@@ -109,6 +109,25 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   Future<void> _startNewItem(String name, {String? barcode}) async {
     final settingsRepository = ref.read(settingsRepositoryProvider);
     final locale = _locale;
+    // THE DUPLICATE GUARD, before a new item is started: the "+ Add" row can
+    // be a keystroke behind the search, and "ارز" is the "أرز" that is
+    // already a product — or already a new item of this very sale. Either
+    // way the seller is selling THAT one again. (With a barcode the item
+    // goes on as typed: the save gives an existing product its barcode.)
+    if (barcode == null) {
+      final repository = ref.read(productRepositoryProvider);
+      final saved = await repository.findByName(name);
+      if (!mounted) return;
+      if (saved != null && saved.isActive) {
+        await _tapProduct(saved);
+        return;
+      }
+      final pending = pendingItemNamed(ref.read(cartProvider).lines, name);
+      if (pending != null) {
+        await _tapPending(pending);
+        return;
+      }
+    }
     // All three are requested before the first await (see _lineFor).
     final (ctx, saleSettings, unit) = await (
       ref.read(currencyContextProvider.future),
@@ -154,6 +173,21 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     _clearSearch();
   }
 
+  /// Sells more of [pending], a new item already in this sale (typed earlier,
+  /// becoming a product on save): the sheet opens on one more of it with its
+  /// price, unit and kind, and a line at the same price and unit folds into
+  /// it — one product-to-be, one line.
+  Future<void> _tapPending(CartLine pending) async {
+    final line = await showQuantitySheet(
+      context,
+      line: pending.copyWith(id: 0, qtyThousandths: 1000),
+    );
+    if (line == null || !mounted) return;
+    ref.read(cartProvider.notifier).add(line);
+    _clearSearch();
+    _searchFocus.requestFocus();
+  }
+
   Future<void> _editLine(CartLine line) async {
     final edited =
         await showQuantitySheet(context, line: line, isEdit: true);
@@ -193,11 +227,20 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       return;
     }
 
-    final results = await searchForSale(repository, raw);
+    final results = await searchForSale(
+      repository,
+      raw,
+      cart: ref.read(cartProvider).lines,
+    );
     if (!mounted) return;
     final exact = results.exactMatch;
     if (exact != null) {
       await _tapProduct(exact);
+      return;
+    }
+    final pending = results.pendingMatch;
+    if (pending != null) {
+      await _tapPending(pending);
       return;
     }
     if (_digitsOnly.hasMatch(normalizeCode(results.query))) {
@@ -678,6 +721,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                   )
                 : _SearchResults(
                     onTap: _tapProduct,
+                    onPendingTap: _tapPending,
                     onAddNew: _startNewItem,
                   ),
           ),
@@ -980,9 +1024,16 @@ class _SecondaryTotalsDialog extends ConsumerWidget {
 }
 
 class _SearchResults extends ConsumerWidget {
-  const _SearchResults({required this.onTap, required this.onAddNew});
+  const _SearchResults({
+    required this.onTap,
+    required this.onPendingTap,
+    required this.onAddNew,
+  });
 
   final ValueChanged<Product> onTap;
+
+  /// The row of a new item already in this sale was tapped.
+  final ValueChanged<CartLine> onPendingTap;
 
   /// "+ Add «text»" was tapped: sell the typed text as a new item.
   final ValueChanged<String> onAddNew;
@@ -1011,10 +1062,36 @@ class _SearchResults extends ConsumerWidget {
         // too: the duplicate guard on save makes that harmless.
         final offerNew =
             typed.isNotEmpty && (found.query != typed || found.offersNewItem);
-        final offset = offerNew ? 1 : 0;
+        // The typed name is a new item already in this sale: that line is
+        // the match, and there is no "+ Add" for a second one.
+        final pending = found.query == typed ? found.pendingMatch : null;
+        final offset = (offerNew || pending != null) ? 1 : 0;
         return ListView.builder(
           itemCount: products.length + offset,
           itemBuilder: (context, index) {
+            if (index < offset && pending != null) {
+              final currency = ctx?.lookup(pending.priceCurrencyCode);
+              return ListTile(
+                key: const ValueKey('pending-item-match'),
+                leading: Icon(Icons.shopping_cart_outlined,
+                    color: theme.colorScheme.primary),
+                title: Text(pending.name),
+                subtitle: Text([
+                  l10n.pendingItemInSale,
+                  if (currency != null)
+                    formatMinor(
+                      pending.unitPriceMinor,
+                      decimals: currency.decimalPlaces,
+                      locale: locale,
+                      symbol: currency.symbol.isEmpty
+                          ? currency.code
+                          : currency.symbol,
+                    ),
+                ].join(' · ')),
+                trailing: const Icon(Icons.add_circle_outline),
+                onTap: () => onPendingTap(pending),
+              );
+            }
             if (index < offset) {
               return ListTile(
                 key: const ValueKey('add-new-item'),

@@ -1327,5 +1327,20 @@
   "contactEditTitle": "تعديل رقم التواصل",
   "contactNameLabel": "الاسم (اختياري)",
   "contactPhoneLabel": "رقم الهاتف",
-  "contactPhoneInvalid": "أدخل رقم هاتف"
+  "contactPhoneInvalid": "أدخل رقم هاتف",
+  "pendingItemInSale": "صنف جديد في هذه الفاتورة",
+  "productNameTaken": "يوجد منتج بهذا الاسم: «{name}»",
+  "mergeDuplicatesTitle": "دمج المكررات",
+  "mergeDuplicatesHint": "منتجات أسماؤها واحدة إذا تجاهلنا اختلاف الكتابة (أ/ا، ة/ه، ى/ي، «ال» في أول الكلمة). اختر في كل مجموعة المنتج الذي يبقى: يأخذ باركود الباقين ورمزهم ونجمتهم وباقات الزبائن، وتُعطَّل البقية. الفواتير السابقة تبقى كما هي تماماً.",
+  "mergeDuplicatesEmpty": "لا توجد منتجات مكررة.",
+  "mergeKeep": "يبقى",
+  "mergeAction": "دمج",
+  "mergeTimesSold": "بيع {count} مرة",
+  "mergeConfirmTitle": "الدمج في «{name}»؟",
+  "mergeConfirmMessage": "تُعطَّل بقية منتجات هذه المجموعة، وينتقل باركودها ورمزها ونجمتها وباقات الزبائن إلى «{name}» إن لم يكن له مثلها. لا تتغير الفواتير السابقة.",
+  "mergeDone": "تم الدمج في «{name}»",
+  "mergeBlockedStock": "ما زال لدى «{name}» {count} بطاقة في المخزون. أبقِه هو، أو بِع بطاقاته أولاً. لم يُدمج شيء.",
+  "mergeFailed": "تعذّر دمج المنتجات. لم يتغير شيء.",
+  "pinReasonMergeProducts": "أدخل رمز PIN لدمج المنتجات المكررة.",
+  "auditProductMerge": "دمج منتجات مكررة"
 }

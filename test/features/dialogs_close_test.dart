@@ -73,6 +73,7 @@ import 'package:souqi/features/backup/backup_screen.dart';
 import 'package:souqi/features/license/license_gate.dart';
 import 'package:souqi/features/license/license_screen.dart';
 import 'package:souqi/features/products/bulk_price_screen.dart';
+import 'package:souqi/features/products/merge_duplicates_screen.dart';
 import 'package:souqi/data/repositories/invoice_correction_repository.dart';
 import 'package:souqi/domain/models/invoice_return.dart';
 import 'package:souqi/features/returns/return_items_screen.dart';
@@ -1467,6 +1468,27 @@ void main() {
       open: openHost,
       shown: find.byType(BulkPriceScreen),
       isPage: true,
+    ),
+    Closable(
+      'merge-duplicates page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MergeDuplicatesScreen(),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(MergeDuplicatesScreen),
+      isPage: true,
+    ),
+    Closable(
+      'merge confirmation dialog',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const MergeConfirmDialog(keptName: 'أرز'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('merge-confirm-dialog')),
+      button: cancel,
     ),
     Closable(
       'product chooser of the price change',

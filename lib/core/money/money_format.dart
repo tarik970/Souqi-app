@@ -64,6 +64,23 @@ String localizeDigits(String text, String locale) {
   return out.toString();
 }
 
+/// The number a keypad buffer holds ("1250000", "20.", "9999.99"), shown the
+/// way the locale writes numbers: thousands grouped, its digit shapes and
+/// decimal separator ("1,250,000", "20.", "9,999.99"). What was typed after
+/// the separator is kept as typed — a trailing "." or "0" is the seller
+/// still typing. Display only.
+String formatTypedNumber(String plain, String locale) {
+  final dot = plain.indexOf('.');
+  final whole = dot < 0 ? plain : plain.substring(0, dot);
+  final value = int.tryParse(whole);
+  if (value == null || value < 0) return localizeDigits(plain, locale);
+  final nf = NumberFormat.decimalPattern(locale);
+  final grouped = nf.format(value);
+  if (dot < 0) return grouped;
+  return '$grouped${nf.symbols.DECIMAL_SEP}'
+      '${_localizeDigits(plain.substring(dot + 1), nf)}';
+}
+
 /// The locale's decimal separator, for the keypad's decimal key.
 String decimalSeparator(String locale) =>
     NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP;

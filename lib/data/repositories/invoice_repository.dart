@@ -176,6 +176,10 @@ class InvoiceRepository {
     InvoiceItem item,
   ) async {
     final barcode = item.newProductBarcode;
+    // Asked HERE, inside the save's transaction, and once per item: what the
+    // sale screen saw may be stale (another sale saved the name meanwhile),
+    // and an earlier line of this same invoice may have just created it —
+    // "أرز" then "ارز" in one cart is one product.
     final existing = await products.findByName(item.productName);
     if (existing != null) {
       // Selling it again with "save" on means the shop wants it back.

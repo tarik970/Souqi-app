@@ -134,6 +134,98 @@ void main() {
       expect(cart.lines, hasLength(2));
     });
 
+    group('new items that become ONE product on save', () {
+      CartLine typed(
+        String name, {
+        int priceMinor = 1500,
+        int? unitId = 1,
+        bool save = true,
+        String? barcode,
+        int qty = 1000,
+      }) =>
+          CartLine(
+            name: name,
+            unitId: unitId,
+            unitName: unitId == null ? null : 'kg',
+            unitPriceMinor: priceMinor,
+            priceCurrencyCode: 'SYP',
+            qtyThousandths: qty,
+            saveAsProduct: save,
+            barcode: barcode,
+          );
+
+      const pairs = [
+        ('أرز', 'ارز'),
+        ('إبريق', 'ابريق'),
+        ('آيس', 'ايس'),
+        ('السكر', 'سكر'),
+        ('قهوة', 'قهوه'),
+      ];
+
+      for (final (first, second) in pairs) {
+        test('"$first" then "$second" at the same price and unit: one line',
+            () {
+          final cart = const Cart()
+              .add(typed(first, qty: 1000))
+              .add(typed(second, qty: 2000));
+          expect(cart.lines, hasLength(1));
+          expect(cart.lines.single.qtyThousandths, 3000);
+          // The name the seller typed first.
+          expect(cart.lines.single.name, first);
+        });
+      }
+
+      test('a different price stays a separate line', () {
+        final cart = const Cart()
+            .add(typed('أرز', priceMinor: 1500))
+            .add(typed('ارز', priceMinor: 1200));
+        expect(cart.lines, hasLength(2));
+      });
+
+      test('a different unit stays a separate line', () {
+        final cart =
+            const Cart().add(typed('أرز', unitId: 1)).add(typed('ارز', unitId: 2));
+        expect(cart.lines, hasLength(2));
+      });
+
+      test('an item sold once ("don\'t save") never merges', () {
+        final cart = const Cart()
+            .add(typed('أرز', save: false))
+            .add(typed('ارز', save: false));
+        expect(cart.lines, hasLength(2));
+        final mixed =
+            const Cart().add(typed('أرز')).add(typed('ارز', save: false));
+        expect(mixed.lines, hasLength(2));
+      });
+
+      test('a genuinely different name stays a separate line', () {
+        final cart =
+            const Cart().add(typed('سكر')).add(typed('سكر خشن'));
+        expect(cart.lines, hasLength(2));
+      });
+
+      test('the merged line keeps a barcode one of them brought', () {
+        final cart = const Cart()
+            .add(typed('أرز'))
+            .add(typed('ارز', barcode: '6221234567890'));
+        expect(cart.lines.single.barcode, '6221234567890');
+        final clash = const Cart()
+            .add(typed('أرز', barcode: '111'))
+            .add(typed('ارز', barcode: '222'));
+        expect(clash.lines, hasLength(2),
+            reason: 'two barcodes cannot become one product');
+      });
+
+      test('editing a new item into its twin folds the two', () {
+        var cart = const Cart()
+            .add(typed('أرز', priceMinor: 1500))
+            .add(typed('ارز', priceMinor: 1200, qty: 2000));
+        cart = cart.replace(cart.lines[1].copyWith(unitPriceMinor: 1500));
+        expect(cart.lines, hasLength(1));
+        expect(cart.lines.single.qtyThousandths, 3000);
+      });
+    });
+
     test('editing a line into a twin folds the two together', () {
       var cart = const Cart()
           .add(line(productId: 7, priceMinor: 1500, qty: 1000))

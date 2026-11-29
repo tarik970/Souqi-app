@@ -244,7 +244,7 @@ void main() {
       await seedSugar(tester);
       await addSugarLine(tester);
       await openCartLine(tester);
-      expect(shownPrice(tester), '1000');
+      expect(shownPrice(tester), '1,000');
 
       await tester.tap(find.byKey(const ValueKey('price-field')));
       await settle(tester, 2);

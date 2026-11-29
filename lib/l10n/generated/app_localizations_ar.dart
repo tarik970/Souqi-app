@@ -4687,4 +4687,62 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get contactPhoneInvalid => 'أدخل رقم هاتف';
+
+  @override
+  String get pendingItemInSale => 'صنف جديد في هذه الفاتورة';
+
+  @override
+  String productNameTaken(String name) {
+    return 'يوجد منتج بهذا الاسم: «$name»';
+  }
+
+  @override
+  String get mergeDuplicatesTitle => 'دمج المكررات';
+
+  @override
+  String get mergeDuplicatesHint =>
+      'منتجات أسماؤها واحدة إذا تجاهلنا اختلاف الكتابة (أ/ا، ة/ه، ى/ي، «ال» في أول الكلمة). اختر في كل مجموعة المنتج الذي يبقى: يأخذ باركود الباقين ورمزهم ونجمتهم وباقات الزبائن، وتُعطَّل البقية. الفواتير السابقة تبقى كما هي تماماً.';
+
+  @override
+  String get mergeDuplicatesEmpty => 'لا توجد منتجات مكررة.';
+
+  @override
+  String get mergeKeep => 'يبقى';
+
+  @override
+  String get mergeAction => 'دمج';
+
+  @override
+  String mergeTimesSold(String count) {
+    return 'بيع $count مرة';
+  }
+
+  @override
+  String mergeConfirmTitle(String name) {
+    return 'الدمج في «$name»؟';
+  }
+
+  @override
+  String mergeConfirmMessage(String name) {
+    return 'تُعطَّل بقية منتجات هذه المجموعة، وينتقل باركودها ورمزها ونجمتها وباقات الزبائن إلى «$name» إن لم يكن له مثلها. لا تتغير الفواتير السابقة.';
+  }
+
+  @override
+  String mergeDone(String name) {
+    return 'تم الدمج في «$name»';
+  }
+
+  @override
+  String mergeBlockedStock(String name, String count) {
+    return 'ما زال لدى «$name» $count بطاقة في المخزون. أبقِه هو، أو بِع بطاقاته أولاً. لم يُدمج شيء.';
+  }
+
+  @override
+  String get mergeFailed => 'تعذّر دمج المنتجات. لم يتغير شيء.';
+
+  @override
+  String get pinReasonMergeProducts => 'أدخل رمز PIN لدمج المنتجات المكررة.';
+
+  @override
+  String get auditProductMerge => 'دمج منتجات مكررة';
 }

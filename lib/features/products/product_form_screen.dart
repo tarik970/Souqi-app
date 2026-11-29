@@ -41,6 +41,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   late bool _requiresAccount;
   late bool _codeStock;
   late bool _active;
+  String? _nameError;
   String? _codeError;
   String? _barcodeError;
   bool _saving = false;
@@ -108,6 +109,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   Future<void> _save(Currency currency) async {
     final l10n = AppLocalizations.of(context);
     setState(() {
+      _nameError = null;
       _codeError = null;
       _barcodeError = null;
     });
@@ -125,6 +127,20 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     // The list is refreshed through the container: the save must show up
     // even if this screen was closed while it ran.
     final container = ProviderScope.containerOf(context, listen: false);
+    // One name, one product: "ارز" is the "أرز" that already exists. Only
+    // asked when the name is new or changed, so a product the shop already
+    // has twice can still be edited (and merged, from the list's menu).
+    final initial = _initial;
+    if (initial == null ||
+        normalizeName(initial.name) != normalizeName(_name.text)) {
+      final twin =
+          await repo.findActiveByName(_name.text, excludeId: initial?.id);
+      if (!mounted) return;
+      if (twin != null) {
+        setState(() => _nameError = l10n.productNameTaken(twin.name));
+        return;
+      }
+    }
     if (code != null &&
         await repo.isCodeTaken(code, excludeId: _initial?.id)) {
       if (!mounted) return;
@@ -232,7 +248,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         children: [
           TextFormField(
             controller: _name,
-            decoration: InputDecoration(labelText: l10n.productName),
+            decoration: InputDecoration(
+              labelText: l10n.productName,
+              errorText: _nameError,
+            ),
             textInputAction: TextInputAction.next,
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? l10n.fieldRequired : null,

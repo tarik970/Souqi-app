@@ -168,6 +168,25 @@ class ProductRepository {
     return rows.isEmpty ? null : Product.fromMap(rows.first);
   }
 
+  /// The ACTIVE product, other than [excludeId], whose name is [name] once
+  /// spelling is ignored — the product form's duplicate check ("ارز" when
+  /// "أرز" exists). A deactivated product does not block a name: the shop
+  /// put it away, and the sale's guard reuses it only when it is sold again.
+  Future<Product?> findActiveByName(String name, {int? excludeId}) async {
+    final normalized = normalizeName(name);
+    if (normalized.isEmpty) return null;
+    final rows = await _db.query(
+      'products',
+      where: excludeId == null
+          ? 'is_active = 1 AND name_norm = ?'
+          : 'is_active = 1 AND name_norm = ? AND id != ?',
+      whereArgs: excludeId == null ? [normalized] : [normalized, excludeId],
+      orderBy: 'id ASC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : Product.fromMap(rows.first);
+  }
+
   /// "Remember last price": sets the saved price to what the product was just
   /// sold for. Only when the product is priced in [currencyCode] — a price in
   /// another currency is a different number, not a new price — and never to

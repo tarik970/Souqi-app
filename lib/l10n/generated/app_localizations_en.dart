@@ -4682,4 +4682,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactPhoneInvalid => 'Enter a phone number';
+
+  @override
+  String get pendingItemInSale => 'New item in this sale';
+
+  @override
+  String productNameTaken(String name) {
+    return 'A product with this name already exists: «$name»';
+  }
+
+  @override
+  String get mergeDuplicatesTitle => 'Merge duplicates';
+
+  @override
+  String get mergeDuplicatesHint =>
+      'Products whose names are the same once spelling is ignored (أ/ا, ة/ه, ى/ي, a leading ال). Pick the one to keep in each group: it takes the others\' barcode, code, star and customer packages, and the others are deactivated. Past invoices stay exactly as they are.';
+
+  @override
+  String get mergeDuplicatesEmpty => 'No duplicate products.';
+
+  @override
+  String get mergeKeep => 'Keep';
+
+  @override
+  String get mergeAction => 'Merge';
+
+  @override
+  String mergeTimesSold(String count) {
+    return 'Sold $count×';
+  }
+
+  @override
+  String mergeConfirmTitle(String name) {
+    return 'Merge into «$name»?';
+  }
+
+  @override
+  String mergeConfirmMessage(String name) {
+    return 'The other products of this group are deactivated. Their barcode, code, star and customer packages move to «$name» where it has none. Past invoices are not changed.';
+  }
+
+  @override
+  String mergeDone(String name) {
+    return 'Merged into «$name»';
+  }
+
+  @override
+  String mergeBlockedStock(String name, String count) {
+    return '«$name» still has $count cards in stock. Keep that one, or sell its cards first. Nothing was merged.';
+  }
+
+  @override
+  String get mergeFailed =>
+      'The products could not be merged. Nothing was changed.';
+
+  @override
+  String get pinReasonMergeProducts =>
+      'Enter the PIN to merge duplicate products.';
+
+  @override
+  String get auditProductMerge => 'Duplicate products merged';
 }

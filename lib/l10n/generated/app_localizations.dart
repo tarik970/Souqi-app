@@ -7872,6 +7872,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a phone number'**
   String get contactPhoneInvalid;
+
+  /// No description provided for @pendingItemInSale.
+  ///
+  /// In en, this message translates to:
+  /// **'New item in this sale'**
+  String get pendingItemInSale;
+
+  /// No description provided for @productNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'A product with this name already exists: «{name}»'**
+  String productNameTaken(String name);
+
+  /// No description provided for @mergeDuplicatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge duplicates'**
+  String get mergeDuplicatesTitle;
+
+  /// No description provided for @mergeDuplicatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Products whose names are the same once spelling is ignored (أ/ا, ة/ه, ى/ي, a leading ال). Pick the one to keep in each group: it takes the others\' barcode, code, star and customer packages, and the others are deactivated. Past invoices stay exactly as they are.'**
+  String get mergeDuplicatesHint;
+
+  /// No description provided for @mergeDuplicatesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No duplicate products.'**
+  String get mergeDuplicatesEmpty;
+
+  /// No description provided for @mergeKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get mergeKeep;
+
+  /// No description provided for @mergeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get mergeAction;
+
+  /// No description provided for @mergeTimesSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold {count}×'**
+  String mergeTimesSold(String count);
+
+  /// No description provided for @mergeConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge into «{name}»?'**
+  String mergeConfirmTitle(String name);
+
+  /// No description provided for @mergeConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The other products of this group are deactivated. Their barcode, code, star and customer packages move to «{name}» where it has none. Past invoices are not changed.'**
+  String mergeConfirmMessage(String name);
+
+  /// No description provided for @mergeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged into «{name}»'**
+  String mergeDone(String name);
+
+  /// No description provided for @mergeBlockedStock.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» still has {count} cards in stock. Keep that one, or sell its cards first. Nothing was merged.'**
+  String mergeBlockedStock(String name, String count);
+
+  /// No description provided for @mergeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The products could not be merged. Nothing was changed.'**
+  String get mergeFailed;
+
+  /// No description provided for @pinReasonMergeProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to merge duplicate products.'**
+  String get pinReasonMergeProducts;
+
+  /// No description provided for @auditProductMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate products merged'**
+  String get auditProductMerge;
 }
 
 class _AppLocalizationsDelegate

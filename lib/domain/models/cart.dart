@@ -10,6 +10,7 @@ library;
 
 import '../../core/money/exchange.dart';
 import '../../core/money/quantity.dart';
+import '../../core/utils/normalize.dart';
 import 'currency.dart';
 import 'product.dart';
 
@@ -147,17 +148,35 @@ class CartLine {
       unitPriceMinor > 0;
 
   /// Same saved product, same unit, same unit price, same currency →
-  /// quantities merge. Unsaved items (no [productId]) never merge, so each
-  /// typed line stays on its own row.
+  /// quantities merge.
+  ///
+  /// Typed items that become a product on save merge the same way when their
+  /// names are the same name ([normalizeName]: "أرز" and "ارز", "قهوة" and
+  /// "قهوه"): they are going to be ONE product, so they are one line. Typed
+  /// items sold once and not saved (a quick item, "don't save") never merge.
   ///
   /// The unit is part of it because the quantity sheet can change it per line:
   /// 2 bags and 3 kg of the same sugar are two rows, not five of something.
-  bool mergesWith(CartLine other) =>
-      productId != null &&
-      other.productId == productId &&
-      other.unitId == unitId &&
-      other.unitPriceMinor == unitPriceMinor &&
-      other.priceCurrencyCode == priceCurrencyCode;
+  bool mergesWith(CartLine other) {
+    if (other.unitId != unitId ||
+        other.unitPriceMinor != unitPriceMinor ||
+        other.priceCurrencyCode != priceCurrencyCode) {
+      return false;
+    }
+    if (productId != null) return other.productId == productId;
+    return other.productId == null &&
+        createsProduct &&
+        other.createsProduct &&
+        other.kind == kind &&
+        (barcode == null || other.barcode == null || barcode == other.barcode) &&
+        isSameName(other.name);
+  }
+
+  /// [name] is this line's name once spelling is ignored ([normalizeName]).
+  bool isSameName(String name) {
+    final mine = normalizeName(this.name);
+    return mine.isNotEmpty && mine == normalizeName(name);
+  }
 
   CartLine copyWith({
     int? id,
@@ -171,6 +190,7 @@ class CartLine {
     String? priceCurrencyCode,
     int? qtyThousandths,
     bool? saveAsProduct,
+    String? Function()? barcode,
   }) {
     return CartLine(
       id: id ?? this.id,
@@ -189,9 +209,19 @@ class CartLine {
       listUnitId: listUnitId,
       requiresAccount: requiresAccount,
       codeStock: codeStock,
-      barcode: barcode,
+      barcode: barcode != null ? barcode() : this.barcode,
     );
   }
+
+  /// [other] folded into this line: the quantities add up. A typed item
+  /// keeps its own name (the spelling the seller typed first) and takes the
+  /// other line's barcode when it had none.
+  CartLine absorb(CartLine other) => copyWith(
+        qtyThousandths: qtyThousandths + other.qtyThousandths,
+        barcode: barcode == null && other.barcode != null
+            ? () => other.barcode
+            : null,
+      );
 }
 
 /// Everything the cart math needs to know about currencies: the live table,
@@ -296,11 +326,7 @@ class Cart {
     }
     final index = lines.indexWhere((l) => l.mergesWith(line));
     if (index >= 0) {
-      final existing = lines[index];
-      final merged = existing.copyWith(
-        qtyThousandths: existing.qtyThousandths + line.qtyThousandths,
-      );
-      return _copy(lines: [...lines]..[index] = merged);
+      return _copy(lines: [...lines]..[index] = lines[index].absorb(line));
     }
     return _copy(
       lines: [...lines, line.copyWith(id: nextLineId)],
@@ -323,10 +349,7 @@ class Cart {
       (l) => l.id != line.id && l.mergesWith(line),
     );
     if (twin < 0) return _copy(lines: updated);
-    final target = updated[twin];
-    updated[twin] = target.copyWith(
-      qtyThousandths: target.qtyThousandths + line.qtyThousandths,
-    );
+    updated[twin] = updated[twin].absorb(line);
     updated.removeWhere((l) => l.id == line.id);
     return _copy(lines: updated);
   }

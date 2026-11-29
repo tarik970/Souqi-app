@@ -14,6 +14,7 @@ import '../data/repositories/invoice_correction_repository.dart';
 import '../data/repositories/invoice_repository.dart';
 import '../data/repositories/pin_repository.dart';
 import '../data/repositories/price_change_repository.dart';
+import '../data/repositories/product_merge_repository.dart';
 import '../data/repositories/product_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/stats_repository.dart';
@@ -68,6 +69,11 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
 
 final productRepositoryProvider = Provider<ProductRepository>(
   (ref) => ProductRepository(ref.watch(databaseProvider).db),
+);
+
+/// Takes the Database itself: a merge is one transaction.
+final productMergeRepositoryProvider = Provider<ProductMergeRepository>(
+  (ref) => ProductMergeRepository(ref.watch(databaseProvider).db),
 );
 
 final priceChangeRepositoryProvider = Provider<PriceChangeRepository>(

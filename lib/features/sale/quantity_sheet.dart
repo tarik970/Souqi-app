@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
+import '../../core/widgets/fit_one_line.dart';
 import '../../core/widgets/number_pad.dart';
 import '../../domain/models/cart.dart';
 import '../../domain/models/currency.dart';
@@ -287,40 +291,84 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     // above them scrolls: on a small phone at a large system font the keypad
     // alone is taller than what is left of the screen, and the seller must
     // never have to scroll to reach the button that adds the line.
+    //
+    // On an ordinary phone nothing scrolls: the keypad's keys get shorter
+    // (down to 44 dp) until the whole keypad fits above the buttons. A
+    // Samsung 1080×2340 at the default font hid the ".", "0" and backspace
+    // row under them. Only when even the smallest keys do not fit — a very
+    // small screen, a very large font — does the sheet scroll.
+    const scrollPadding = EdgeInsets.fromLTRB(16, 12, 16, 8);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: _form(
-              l10n: l10n,
-              theme: theme,
-              locale: locale,
-              ctx: ctx,
-              priceCurrency: priceCurrency,
-              invoiceCurrency: invoiceCurrency,
-              sellable: sellable,
-              units: units,
-              kind: kind,
-              unitName: unitName,
-              qty: qty,
-              priceMinor: priceMinor,
-              lineTotal: lineTotal,
-              updatesProductPrice: updatesProductPrice,
-              cardsLeft: cardsLeft,
-              overStock: overStock,
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              key: const ValueKey('qty-sheet-scroll'),
+              padding: scrollPadding,
+              child: KeypadFit(
+                availableHeight:
+                    constraints.maxHeight - scrollPadding.vertical,
+                minKeypadHeight: _keypadGap + NumberPad.minHeight,
+                maxKeypadHeight: _keypadGap + NumberPad.height,
+                keypad: LayoutBuilder(
+                  builder: (context, pad) {
+                    final (keyHeight, gap) =
+                        NumberPad.sizeFor(pad.maxHeight - _keypadGap);
+                    return Padding(
+                      padding: const EdgeInsets.only(top: _keypadGap),
+                      child: NumberPad(
+                        locale: locale,
+                        separatorEnabled: _maxDecimals > 0,
+                        keyHeight: keyHeight,
+                        keyGap: gap,
+                        onDigit: _tapDigit,
+                        onSeparator: _tapSeparator,
+                        onBackspace: _backspace,
+                        onClear: () => _setBuffer(''),
+                      ),
+                    );
+                  },
+                ),
+                top: _form(
+                  l10n: l10n,
+                  theme: theme,
+                  locale: locale,
+                  ctx: ctx,
+                  priceCurrency: priceCurrency,
+                  invoiceCurrency: invoiceCurrency,
+                  sellable: sellable,
+                  units: units,
+                  kind: kind,
+                  unitName: unitName,
+                  qty: qty,
+                  priceMinor: priceMinor,
+                  lineTotal: lineTotal,
+                  updatesProductPrice: updatesProductPrice,
+                  cardsLeft: cardsLeft,
+                  overStock: overStock,
+                ),
+              ),
             ),
           ),
         ),
         Padding(
           // The keyboard's inset sits under the buttons, so the footer stays
           // just above an OS keyboard raised over the sheet.
+          //
+          // The sheet reaches the bottom edge of the screen (the bottom
+          // sheet applies no safe area there), and on an edge-to-edge phone
+          // the navigation bar is drawn over that edge: the buttons sit
+          // above it too.
           padding: EdgeInsets.fromLTRB(
             16,
             4,
             16,
-            12 + MediaQuery.viewInsetsOf(context).bottom,
+            12 +
+                math.max(
+                  MediaQuery.viewInsetsOf(context).bottom,
+                  MediaQuery.viewPaddingOf(context).bottom,
+                ),
           ),
           child: Row(
             children: [
@@ -380,6 +428,8 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     required int? cardsLeft,
     required bool overStock,
   }) {
+    final lineTotalStyle =
+        theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -459,7 +509,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                 label: l10n.quantityLabel,
                 value: _qtyText.isEmpty
                     ? '0'
-                    : localizeDigits(_qtyText, locale),
+                    : formatTypedNumber(_qtyText, locale),
                 suffix: unitName,
                 selected: _active == _Field.qty,
                 // Nothing typed into it yet, so its value is shown
@@ -476,7 +526,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                 label: l10n.unitPriceLabel,
                 value: _priceText.isEmpty
                     ? '0'
-                    : localizeDigits(_priceText, locale),
+                    : formatTypedNumber(_priceText, locale),
                 suffix: priceCurrency.symbol.isEmpty
                     ? priceCurrency.code
                     : priceCurrency.symbol,
@@ -583,41 +633,62 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
           child: Row(
             children: [
               Expanded(
+                flex: 2,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.lineTotalLabel,
-                        style: theme.textTheme.bodySmall),
+                    Text(
+                      l10n.lineTotalLabel,
+                      style: theme.textTheme.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     if (priceCurrency.code != invoiceCurrency.code &&
                         priceMinor != null)
-                      Text(
-                        formatMinor(
-                          priceMinor,
-                          decimals: priceCurrency.decimalPlaces,
-                          locale: locale,
-                          symbol: priceCurrency.code,
+                      FitOneLine(
+                        style: theme.textTheme.bodySmall,
+                        child: Text(
+                          formatMinor(
+                            priceMinor,
+                            decimals: priceCurrency.decimalPlaces,
+                            locale: locale,
+                            symbol: priceCurrency.code,
+                          ),
+                          key: const ValueKey('qty-line-price'),
+                          textDirection: TextDirection.ltr,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: theme.colorScheme.outline),
                         ),
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: theme.colorScheme.outline),
                       ),
                   ],
                 ),
               ),
-              Flexible(
-                child: Text(
-                  formatMinor(
-                    lineTotal,
-                    decimals: invoiceCurrency.decimalPlaces,
-                    locale: locale,
-                    symbol: invoiceCurrency.symbol.isEmpty
-                        ? invoiceCurrency.code
-                        : invoiceCurrency.symbol,
+              const SizedBox(width: 8),
+              // The total, like the fields: one LTR unit, scaled down to
+              // fit rather than cut ("15,000,000 ل.س" on a narrow phone).
+              Expanded(
+                flex: 3,
+                child: FitOneLine(
+                  key: const ValueKey('qty-line-total-fit'),
+                  style: lineTotalStyle,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    formatMinor(
+                      lineTotal,
+                      decimals: invoiceCurrency.decimalPlaces,
+                      locale: locale,
+                      symbol: invoiceCurrency.symbol.isEmpty
+                          ? invoiceCurrency.code
+                          : invoiceCurrency.symbol,
+                    ),
+                    key: const ValueKey('qty-line-total'),
+                    textDirection: TextDirection.ltr,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: lineTotalStyle,
                   ),
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -642,18 +713,154 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
-        NumberPad(
-          locale: locale,
-          separatorEnabled: _maxDecimals > 0,
-          onDigit: _tapDigit,
-          onSeparator: _tapSeparator,
-          onBackspace: _backspace,
-          onClear: () => _setBuffer(''),
-        ),
       ],
     );
   }
+}
+
+/// Between the quantity presets and the keypad.
+const double _keypadGap = 8;
+
+/// Lays out [top] at its natural height, then gives [keypad] what is left of
+/// [availableHeight] — never more than [maxKeypadHeight], never less than
+/// [minKeypadHeight]. When even the smallest keypad does not fit, the whole
+/// is taller than [availableHeight] and the scroll view around it scrolls.
+///
+/// One layout pass, no measuring frame: the keys never jump after the sheet
+/// has appeared.
+class KeypadFit extends MultiChildRenderObjectWidget {
+  KeypadFit({
+    super.key,
+    required this.availableHeight,
+    required this.minKeypadHeight,
+    required this.maxKeypadHeight,
+    required Widget top,
+    required Widget keypad,
+  }) : super(children: [top, keypad]);
+
+  final double availableHeight;
+  final double minKeypadHeight;
+  final double maxKeypadHeight;
+
+  @override
+  RenderKeypadFit createRenderObject(BuildContext context) => RenderKeypadFit(
+        availableHeight: availableHeight,
+        minKeypadHeight: minKeypadHeight,
+        maxKeypadHeight: maxKeypadHeight,
+      );
+
+  @override
+  void updateRenderObject(BuildContext context, RenderKeypadFit renderObject) {
+    renderObject
+      ..availableHeight = availableHeight
+      ..minKeypadHeight = minKeypadHeight
+      ..maxKeypadHeight = maxKeypadHeight;
+  }
+}
+
+class _KeypadFitParentData extends ContainerBoxParentData<RenderBox> {}
+
+/// The render object of [KeypadFit].
+class RenderKeypadFit extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _KeypadFitParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _KeypadFitParentData> {
+  RenderKeypadFit({
+    required this._availableHeight,
+    required this._minKeypadHeight,
+    required this._maxKeypadHeight,
+  });
+
+  double _availableHeight;
+  set availableHeight(double value) {
+    if (value == _availableHeight) return;
+    _availableHeight = value;
+    markNeedsLayout();
+  }
+
+  double _minKeypadHeight;
+  set minKeypadHeight(double value) {
+    if (value == _minKeypadHeight) return;
+    _minKeypadHeight = value;
+    markNeedsLayout();
+  }
+
+  double _maxKeypadHeight;
+  set maxKeypadHeight(double value) {
+    if (value == _maxKeypadHeight) return;
+    _maxKeypadHeight = value;
+    markNeedsLayout();
+  }
+
+  /// The keypad's height under a top part [topHeight] tall.
+  double keypadHeightFor(double topHeight) {
+    final room = _availableHeight - topHeight;
+    if (room.isNaN) return _maxKeypadHeight;
+    return room.clamp(_minKeypadHeight, _maxKeypadHeight);
+  }
+
+  RenderBox get _top => firstChild!;
+  RenderBox get _keypad => childAfter(firstChild!)!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _KeypadFitParentData) {
+      child.parentData = _KeypadFitParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    _top.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
+    final topHeight = _top.size.height;
+    final keypadHeight = keypadHeightFor(topHeight);
+    _keypad.layout(
+      BoxConstraints.tightFor(width: width, height: keypadHeight),
+      parentUsesSize: true,
+    );
+    (_top.parentData! as _KeypadFitParentData).offset = Offset.zero;
+    (_keypad.parentData! as _KeypadFitParentData).offset =
+        Offset(0, topHeight);
+    size = constraints.constrain(Size(width, topHeight + keypadHeight));
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final width = constraints.maxWidth;
+    final topHeight =
+        _top.getDryLayout(BoxConstraints.tightFor(width: width)).height;
+    return constraints
+        .constrain(Size(width, topHeight + keypadHeightFor(topHeight)));
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+        _top.getMinIntrinsicWidth(double.infinity),
+        _keypad.getMinIntrinsicWidth(double.infinity),
+      );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => math.max(
+        _top.getMaxIntrinsicWidth(double.infinity),
+        _keypad.getMaxIntrinsicWidth(double.infinity),
+      );
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _top.getMinIntrinsicHeight(width) + _minKeypadHeight;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _top.getMaxIntrinsicHeight(width) + _maxKeypadHeight;
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// The units as one horizontally scrollable row of chips, the selected one
@@ -750,6 +957,8 @@ class _ValueField extends StatelessWidget {
             : theme.dividerColor;
     // Only the field the keypad types into can show a selected value.
     final highlight = selected && valueSelected;
+    final valueStyle =
+        theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold);
     return InkWell(
       key: ValueKey('$fieldKey-field'),
       onTap: onTap,
@@ -763,54 +972,70 @@ class _ValueField extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: theme.textTheme.bodySmall),
+            Text(
+              label,
+              style: theme.textTheme.bodySmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             const SizedBox(height: 2),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Flexible(
-                  // Highlighted like selected text while the next key still
-                  // replaces it, so the seller can see that typing wipes
-                  // this number instead of adding to it.
-                  child: Container(
-                    key: highlight ? ValueKey('$fieldKey-selected') : null,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: highlight
-                        ? BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(6),
-                          )
-                        : null,
-                    child: Text(
-                      value,
-                      key: ValueKey('$fieldKey-value'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: highlight
-                            ? theme.colorScheme.onPrimaryContainer
-                            : muted
-                                ? theme.colorScheme.outline
-                                : null,
+            // THE VALUE IS NEVER CUT. The number and its currency (or unit)
+            // are one left-to-right unit — "20.00 $" in Arabic too, never a
+            // "$" thrown to the far side — and a number too long for the
+            // field is drawn smaller instead of losing digits: "20.00" once
+            // showed as "…20." on a phone.
+            FitOneLine(
+              key: ValueKey('$fieldKey-fit'),
+              style: valueStyle,
+              padding: const EdgeInsets.symmetric(vertical: 1),
+              alignment: AlignmentDirectional.centerStart,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    // Highlighted like selected text while the next key
+                    // still replaces it, so the seller can see that typing
+                    // wipes this number instead of adding to it.
+                    Container(
+                      key: highlight ? ValueKey('$fieldKey-selected') : null,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 1),
+                      decoration: highlight
+                          ? BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            )
+                          : null,
+                      child: Text(
+                        value,
+                        key: ValueKey('$fieldKey-value'),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: valueStyle?.copyWith(
+                          color: highlight
+                              ? theme.colorScheme.onPrimaryContainer
+                              : muted
+                                  ? theme.colorScheme.outline
+                                  : null,
+                        ),
                       ),
                     ),
-                  ),
+                    if (suffix != null) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        suffix!,
+                        key: ValueKey('$fieldKey-suffix'),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ],
                 ),
-                if (suffix != null) ...[
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      suffix!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ],
+              ),
             ),
           ],
         ),

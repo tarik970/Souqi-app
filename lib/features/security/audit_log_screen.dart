@@ -192,6 +192,7 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.paymentQrOn => l10n.auditPaymentQrOn,
       AuditAction.paymentQrOff => l10n.auditPaymentQrOff,
       AuditAction.paymentQrText => l10n.auditPaymentQrText,
+      AuditAction.productMerge => l10n.auditProductMerge,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -238,6 +239,7 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.paymentQrOff ||
       AuditAction.paymentQrText =>
         Icons.qr_code_2,
+      AuditAction.productMerge => Icons.merge_type,
       null => Icons.info_outline,
     };
 

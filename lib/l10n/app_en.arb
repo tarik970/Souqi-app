@@ -2481,5 +2481,51 @@
   "contactEditTitle": "Edit the contact number",
   "contactNameLabel": "Name (optional)",
   "contactPhoneLabel": "Phone number",
-  "contactPhoneInvalid": "Enter a phone number"
+  "contactPhoneInvalid": "Enter a phone number",
+  "pendingItemInSale": "New item in this sale",
+  "productNameTaken": "A product with this name already exists: «{name}»",
+  "@productNameTaken": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mergeDuplicatesTitle": "Merge duplicates",
+  "mergeDuplicatesHint": "Products whose names are the same once spelling is ignored (أ/ا, ة/ه, ى/ي, a leading ال). Pick the one to keep in each group: it takes the others' barcode, code, star and customer packages, and the others are deactivated. Past invoices stay exactly as they are.",
+  "mergeDuplicatesEmpty": "No duplicate products.",
+  "mergeKeep": "Keep",
+  "mergeAction": "Merge",
+  "mergeTimesSold": "Sold {count}×",
+  "@mergeTimesSold": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "mergeConfirmTitle": "Merge into «{name}»?",
+  "@mergeConfirmTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mergeConfirmMessage": "The other products of this group are deactivated. Their barcode, code, star and customer packages move to «{name}» where it has none. Past invoices are not changed.",
+  "@mergeConfirmMessage": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mergeDone": "Merged into «{name}»",
+  "@mergeDone": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mergeBlockedStock": "«{name}» still has {count} cards in stock. Keep that one, or sell its cards first. Nothing was merged.",
+  "@mergeBlockedStock": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "count": {"type": "String"}
+    }
+  },
+  "mergeFailed": "The products could not be merged. Nothing was changed.",
+  "pinReasonMergeProducts": "Enter the PIN to merge duplicate products.",
+  "auditProductMerge": "Duplicate products merged"
 }

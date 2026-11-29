@@ -346,6 +346,7 @@ class SaleSearchResults {
     this.query = '',
     this.products = const [],
     this.exactMatch,
+    this.pendingMatch,
   });
 
   /// The typed text, trimmed, with runs of spaces collapsed — also the name
@@ -358,19 +359,46 @@ class SaleSearchResults {
   /// The product whose code, barcode or normalized name IS the typed text.
   final Product? exactMatch;
 
+  /// No saved product has the typed name, but a NEW item of this sale does:
+  /// a line typed earlier that becomes a product when the invoice is saved
+  /// ("أرز" in the cart, "ارز" typed now). It is the same product-to-be, so
+  /// it is offered instead of "+ Add" — a second spelling must not start a
+  /// second product.
+  final CartLine? pendingMatch;
+
   /// "+ Add «typed text»" is offered whenever the text is not already a
-  /// product — also when other products merely contain it, so "سكر خشن" can be
-  /// added although "سكر" exists.
-  bool get offersNewItem => query.isNotEmpty && exactMatch == null;
+  /// product (saved, or new in this cart) — also when other products merely
+  /// contain it, so "سكر خشن" can be added although "سكر" exists.
+  bool get offersNewItem =>
+      query.isNotEmpty && exactMatch == null && pendingMatch == null;
+}
+
+/// The search box's text the way it is searched and the way a new item is
+/// named: trimmed, runs of spaces collapsed.
+String cleanSaleQuery(String raw) => raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// The new item of [lines] — typed into this sale, becoming a product on save
+/// — whose name is [name] once spelling is ignored ([normalizeName]).
+CartLine? pendingItemNamed(Iterable<CartLine> lines, String name) {
+  for (final line in lines) {
+    if (line.createsProduct && line.isSameName(name)) return line;
+  }
+  return null;
 }
 
 /// Runs the sale search. Shared by the results list and by Enter on the
 /// search box, so both always agree on what the top row is.
+///
+/// The exact match compares NORMALIZED names ([normalizeName]): "ارز" is the
+/// saved "أرز". [cart] is the sale in progress: with no saved product of
+/// that name, a new item already in it counts as the match
+/// ([SaleSearchResults.pendingMatch]).
 Future<SaleSearchResults> searchForSale(
   ProductRepository repository,
-  String rawQuery,
-) async {
-  final query = rawQuery.trim().replaceAll(RegExp(r'\s+'), ' ');
+  String rawQuery, {
+  Iterable<CartLine> cart = const [],
+}) async {
+  final query = cleanSaleQuery(rawQuery);
   if (query.isEmpty) return const SaleSearchResults();
   final products = await repository.list(query: query);
   final code = normalizeCode(query);
@@ -379,12 +407,17 @@ Future<SaleSearchResults> searchForSale(
   for (final product in products) {
     if (product.code == code ||
         product.barcode == code ||
-        normalizeName(product.name) == name) {
+        (name.isNotEmpty && normalizeName(product.name) == name)) {
       exact = product;
       break;
     }
   }
-  return SaleSearchResults(query: query, products: products, exactMatch: exact);
+  return SaleSearchResults(
+    query: query,
+    products: products,
+    exactMatch: exact,
+    pendingMatch: exact == null ? pendingItemNamed(cart, query) : null,
+  );
 }
 
 /// Products matching the sale screen's search box. Empty query → no results
@@ -392,7 +425,12 @@ Future<SaleSearchResults> searchForSale(
 final saleSearchResultsProvider =
     FutureProvider.autoDispose<SaleSearchResults>((ref) {
   final query = ref.watch(saleSearchProvider);
-  return searchForSale(ref.watch(productRepositoryProvider), query);
+  final cart = ref.watch(cartProvider);
+  return searchForSale(
+    ref.watch(productRepositoryProvider),
+    query,
+    cart: cart.lines,
+  );
 });
 
 /// Units by id, for the unit name snapshot on each cart line.

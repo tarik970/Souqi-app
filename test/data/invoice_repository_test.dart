@@ -7,6 +7,7 @@ import 'package:souqi/domain/models/cart.dart';
 import 'package:souqi/domain/models/currency.dart';
 import 'package:souqi/domain/models/invoice.dart';
 import 'package:souqi/domain/models/product.dart';
+import 'package:souqi/features/sale/sale_providers.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'db_test_utils.dart';
@@ -406,6 +407,80 @@ void main() {
         expect(await productRows(), hasLength(3));
         expect(saved.items[0].productId, isNotNull);
         expect(saved.items[1].productId, saved.items[0].productId);
+      });
+
+      // The spellings a shop really typed: hamza forms, ta marbuta / ha, the
+      // article.
+      const pairs = [
+        ('أرز', 'ارز'),
+        ('إبريق', 'ابريق'),
+        ('آيس', 'ايس'),
+        ('السكر', 'سكر'),
+        ('قهوة', 'قهوه'),
+      ];
+
+      for (final (first, second) in pairs) {
+        test('"$first" and "$second" in ONE cart are one product', () async {
+          final before = (await productRows()).length;
+          // At two prices they are two lines…
+          final cart = const Cart()
+              .add(typed(first, priceMinor: 700))
+              .add(typed(second, priceMinor: 800));
+          expect(cart.lines, hasLength(2));
+          final saved = await invoices.save(draftOf(cart));
+
+          // …of one product, named the way it was typed first.
+          final rows = await productRows();
+          expect(rows, hasLength(before + 1));
+          expect(rows.last['name'], first);
+          expect(saved.items[0].productId, rows.last['id']);
+          expect(saved.items[1].productId, rows.last['id']);
+          // The invoice still says what was typed on each line.
+          expect(saved.items.map((i) => i.productName), [first, second]);
+
+          // At one price and unit they are one line to begin with.
+          expect(
+            const Cart().add(typed(first)).add(typed(second)).lines,
+            hasLength(1),
+          );
+        });
+
+        test('"$first", then "$second" on the next invoice: the same product',
+            () async {
+          final before = (await productRows()).length;
+          final one =
+              await invoices.save(draftOf(const Cart().add(typed(first))));
+          final two =
+              await invoices.save(draftOf(const Cart().add(typed(second))));
+
+          expect(await productRows(), hasLength(before + 1));
+          expect(two.items.single.productId, one.items.single.productId);
+
+          // And the sale search already offers it as THE match: no "+ Add".
+          final results =
+              await searchForSale(ProductRepository(database.db), second);
+          expect(results.exactMatch?.id, one.items.single.productId);
+          expect(results.offersNewItem, isFalse);
+        });
+      }
+
+      test('the guard is asked again inside the save transaction', () async {
+        // The cart was built while no "أرز" existed; another sale (or the
+        // products screen) saved it before this one was.
+        final draft = draftOf(const Cart().add(typed('ارز')));
+        final existingId = await ProductRepository(database.db).insert(
+          const Product(
+            name: 'أرز',
+            kind: ProductKind.goods,
+            priceMinor: 700,
+            currencyCode: 'SYP',
+          ),
+        );
+        final before = (await productRows()).length;
+
+        final saved = await invoices.save(draft);
+        expect(saved.items.single.productId, existingId);
+        expect(await productRows(), hasLength(before));
       });
 
       test('a deactivated product with that name is reused and reactivated',

@@ -17,6 +17,8 @@ class NumberPad extends StatelessWidget {
     required this.onSeparator,
     required this.onBackspace,
     required this.onClear,
+    this.keyHeight = idealKeyHeight,
+    this.keyGap = idealKeyGap,
   });
 
   /// The app language: the digits and the separator are shown in its shapes.
@@ -29,10 +31,41 @@ class NumberPad extends StatelessWidget {
   final VoidCallback onBackspace;
   final VoidCallback onClear;
 
-  /// The height of the whole pad: four rows of keys with their padding.
-  static const double height = 4 * (_keyHeight + 8);
+  /// The height of one key, and the space between two keys, where there is
+  /// room for them.
+  static const double idealKeyHeight = 54;
+  static const double idealKeyGap = 8;
 
-  static const double _keyHeight = 54;
+  /// The smallest a key gets where room is short: still a comfortable
+  /// finger target (Android asks for 48 dp touch targets; 44 is the floor).
+  static const double minKeyHeight = 44;
+  static const double minKeyGap = 4;
+
+  /// The height of the whole pad at the ideal size: four rows of keys with
+  /// their padding.
+  static const double height = 4 * (idealKeyHeight + idealKeyGap);
+
+  /// The height of the whole pad at its smallest.
+  static const double minHeight = 4 * (minKeyHeight + minKeyGap);
+
+  /// The key height and gap for a pad [padHeight] tall (between [minHeight]
+  /// and [height]): the gap shrinks with the keys, from 8 down to 4.
+  static (double keyHeight, double gap) sizeFor(double padHeight) {
+    final row = (padHeight / 4).clamp(
+      minKeyHeight + minKeyGap,
+      idealKeyHeight + idealKeyGap,
+    );
+    const span = (idealKeyHeight + idealKeyGap) - (minKeyHeight + minKeyGap);
+    final gap = minKeyGap +
+        (idealKeyGap - minKeyGap) * (row - minKeyHeight - minKeyGap) / span;
+    return (row - gap, gap);
+  }
+
+  /// The height of each key.
+  final double keyHeight;
+
+  /// The space between two keys (half of it on each side of a key).
+  final double keyGap;
 
   @override
   Widget build(BuildContext context) {
@@ -44,9 +77,9 @@ class NumberPad extends StatelessWidget {
     }) {
       return Expanded(
         child: Padding(
-          padding: const EdgeInsets.all(4),
+          padding: EdgeInsets.all(keyGap / 2),
           child: SizedBox(
-            height: _keyHeight,
+            height: keyHeight,
             child: OutlinedButton(
               key: id == null ? null : ValueKey('keypad-$id'),
               onPressed: onTap,

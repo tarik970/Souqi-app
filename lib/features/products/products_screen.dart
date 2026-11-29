@@ -12,6 +12,7 @@ import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../vouchers/voucher_providers.dart';
 import 'bulk_price_screen.dart';
+import 'merge_duplicates_screen.dart';
 import 'product_form_screen.dart';
 import 'products_providers.dart';
 
@@ -51,6 +52,15 @@ class ProductsScreen extends ConsumerWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const BulkPriceScreen(),
+                  ),
+                ),
+              ),
+              PopupMenuItem<void>(
+                key: const ValueKey('products-merge-duplicates'),
+                child: Text(l10n.mergeDuplicatesTitle),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MergeDuplicatesScreen(),
                   ),
                 ),
               ),

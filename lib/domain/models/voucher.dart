@@ -375,7 +375,11 @@ enum AuditAction {
   paymentQrRemove('PAYMENT_QR_REMOVE'),
   paymentQrOn('PAYMENT_QR_ON'),
   paymentQrOff('PAYMENT_QR_OFF'),
-  paymentQrText('PAYMENT_QR_TEXT');
+  paymentQrText('PAYMENT_QR_TEXT'),
+
+  /// Products with the same name under two spellings merged into one
+  /// (Products → Merge duplicates): the kept product, the ones deactivated.
+  productMerge('PRODUCT_MERGE');
 
   const AuditAction(this.db);
 
