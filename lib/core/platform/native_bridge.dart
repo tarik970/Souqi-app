@@ -24,6 +24,9 @@ enum OutputFailure {
   /// The license does not allow printing or sharing (phase 5b): the trial
   /// is over, or the license expired.
   licenseRequired,
+
+  /// The seller cancelled a print that was waiting for a busy printer.
+  printCancelled,
   unknown,
 }
 
@@ -134,27 +137,40 @@ abstract class NativeBridge {
   Future<List<PairedDevice>> pairedDevices();
 
   /// Connects to [address] (reusing an open connection) and writes [bytes]
-  /// in [chunkSize]-byte pieces with [chunkDelayMs] between them. Throws
-  /// [OutputException].
+  /// in [chunkSize]-byte pieces with [chunkDelayMs] between them. Unless
+  /// [keepConnected], the connection is closed right after the job (once
+  /// the last bytes have had time to leave the phone), so another phone
+  /// can use the printer. [job] lets [cancelPrinterJob] stop it before it
+  /// prints. Throws [OutputException]. Use it through `PrinterLink`.
   Future<void> printBytes(
     String address,
     Uint8List bytes, {
     int chunkSize,
     int chunkDelayMs,
+    bool keepConnected,
+    int? job,
   });
 
   /// Connects to [address] (reusing an open connection), sends [bytes] — a
   /// status question — and returns what the printer answered within
   /// [timeoutMs] milliseconds; empty when it said nothing. The connection
-  /// stays open for the print job that follows. Throws [OutputException]
-  /// like [printBytes]. See `detectPrinterLanguage`.
+  /// stays open for the next question: the caller disconnects (see
+  /// `PrinterLink.session`). Throws [OutputException] like [printBytes].
+  /// See `detectPrinterLanguage`.
   Future<Uint8List> queryPrinter(
     String address,
     Uint8List bytes, {
     int timeoutMs,
+    int? job,
   });
 
+  /// Closes the printer connection, if one is open — the socket fully
+  /// closed.
   Future<void> disconnectPrinter();
+
+  /// [job] must not start printing if it has not yet (it is still
+  /// connecting): it fails with [OutputFailure.printCancelled] instead.
+  Future<void> cancelPrinterJob(int job);
 
   Future<void> openBluetoothSettings();
 
@@ -263,6 +279,7 @@ class MethodChannelNativeBridge implements NativeBridge {
     'BT_PERMISSION': OutputFailure.bluetoothPermissionDenied,
     'BT_UNREACHABLE': OutputFailure.printerUnreachable,
     'BT_WRITE': OutputFailure.printerWriteFailed,
+    'BT_CANCELLED': OutputFailure.printCancelled,
     'STORAGE_PERMISSION': OutputFailure.storagePermissionDenied,
   };
 
@@ -317,12 +334,16 @@ class MethodChannelNativeBridge implements NativeBridge {
     Uint8List bytes, {
     int chunkSize = defaultPrintChunkSize,
     int chunkDelayMs = defaultPrintChunkDelayMs,
+    bool keepConnected = false,
+    int? job,
   }) =>
       _invoke<void>('btPrint', {
         'address': address,
         'bytes': bytes,
         'chunkSize': chunkSize,
         'chunkDelayMs': chunkDelayMs,
+        'keepOpen': keepConnected,
+        'job': ?job,
       });
 
   @override
@@ -330,16 +351,22 @@ class MethodChannelNativeBridge implements NativeBridge {
     String address,
     Uint8List bytes, {
     int timeoutMs = 400,
+    int? job,
   }) async =>
       await _invoke<Uint8List>('btQuery', {
         'address': address,
         'bytes': bytes,
         'timeoutMs': timeoutMs,
+        'job': ?job,
       }) ??
       Uint8List(0);
 
   @override
   Future<void> disconnectPrinter() => _invoke<void>('btDisconnect');
+
+  @override
+  Future<void> cancelPrinterJob(int job) =>
+      _invoke<void>('btCancel', {'job': job});
 
   @override
   Future<void> openBluetoothSettings() => _invoke<void>('openBluetoothSettings');

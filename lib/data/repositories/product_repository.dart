@@ -1,7 +1,27 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/utils/barcode.dart';
 import '../../core/utils/normalize.dart';
 import '../../domain/models/product.dart';
+
+/// What [ProductRepository.assignBarcode] did.
+enum BarcodeAssignResult {
+  /// The product carries the barcode now.
+  assigned,
+
+  /// It already did.
+  alreadyThere,
+
+  /// The product has a DIFFERENT barcode and `replace` was not asked: a
+  /// product has one barcode, so the caller asks the seller first.
+  hasOther,
+
+  /// Another product carries this barcode (one barcode, one product).
+  takenByOther,
+
+  /// Nothing to assign (blank), or the product is gone.
+  invalid,
+}
 
 enum ProductDeleteResult {
   /// The product had no invoice/voucher history and was removed.
@@ -88,6 +108,12 @@ class ProductRepository {
 
     final name = normalizeName(q);
     final exactCode = normalizeCode(q);
+    // The barcode is compared in its canonical form (and the other form a
+    // UPC-E may be stored under): "036000291452" finds "0036000291452".
+    final barcodeKeys = barcodeLookupKeys(q);
+    final barcodeIn = barcodeKeys.isEmpty
+        ? '0'
+        : 'p.barcode IN (${List.filled(barcodeKeys.length, '?').join(', ')})';
     final codePrefix = '${_escapeLike(normalizeDigits(q))}%';
     // A query that normalizes to nothing (only diacritics, say) must not turn
     // into LIKE '%%' and match every product: '' never equals a name.
@@ -98,7 +124,7 @@ class ProductRepository {
       '''
       SELECT p.*,
              CASE
-               WHEN p.code = ? OR p.barcode = ? THEN 0
+               WHEN p.code = ? OR $barcodeIn THEN 0
                WHEN p.name_norm = ? THEN 1
                WHEN p.name_norm LIKE ? ESCAPE '!'
                     OR p.code LIKE ? ESCAPE '!' THEN 2
@@ -110,7 +136,7 @@ class ProductRepository {
          AND (p.name_norm LIKE ? ESCAPE '!'
               OR p.code LIKE ? ESCAPE '!'
               OR p.code = ?
-              OR p.barcode = ?)
+              OR $barcodeIn)
        ORDER BY p.is_active DESC,
                 match_rank ASC,
                 COALESCE(s.times, 0) DESC,
@@ -118,10 +144,10 @@ class ProductRepository {
                 p.is_favorite DESC,
                 p.name_norm ASC''',
       [
-        exactCode, exactCode, name, namePrefix, codePrefix, // CASE
+        exactCode, ...barcodeKeys, name, namePrefix, codePrefix, // CASE
         _windowStart(now), // sales subquery
         ...whereArgs,
-        nameAnywhere, codePrefix, exactCode, exactCode,
+        nameAnywhere, codePrefix, exactCode, ...barcodeKeys,
       ],
     );
     return rows.map(Product.fromMap).toList();
@@ -214,16 +240,15 @@ class ProductRepository {
   Future<Product?> getByExactCode(String code) async {
     final normalized = normalizeCode(code);
     if (normalized.isEmpty) return null;
-    for (final column in ['code', 'barcode']) {
-      final rows = await _db.query(
-        'products',
-        where: 'is_active = 1 AND $column = ?',
-        whereArgs: [normalized],
-        limit: 1,
-      );
-      if (rows.isNotEmpty) return Product.fromMap(rows.first);
-    }
-    return null;
+    final rows = await _db.query(
+      'products',
+      where: 'is_active = 1 AND code = ?',
+      whereArgs: [normalized],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) return Product.fromMap(rows.first);
+    final byBarcode = await findByBarcode(code);
+    return byBarcode != null && byBarcode.isActive ? byBarcode : null;
   }
 
   /// Whether a product with this id still exists.
@@ -244,41 +269,74 @@ class ProductRepository {
     return rows.isEmpty ? null : Product.fromMap(rows.first);
   }
 
-  /// A barcode as it is stored and looked up: [normalizeCode] (no spaces or
-  /// dashes, Western digits, upper case). Null for nothing at all.
-  static String? normalizeBarcode(String? barcode) {
-    if (barcode == null) return null;
-    final normalized = normalizeCode(barcode);
-    return normalized.isEmpty ? null : normalized;
-  }
+  /// A barcode as it is stored and looked up: THE barcode normalizer
+  /// ([normalizeBarcodeOrNull] in core/utils/barcode.dart — the camera, a
+  /// hardware scanner, the product form, the search and the unique index
+  /// all go through it). Null for nothing at all.
+  static String? normalizeBarcode(String? barcode) =>
+      normalizeBarcodeOrNull(barcode);
 
-  /// The product carrying [barcode] — active or not, the active one first.
-  Future<Product?> findByBarcode(String barcode) async {
-    final normalized = normalizeBarcode(barcode);
-    if (normalized == null) return null;
-    final rows = await _db.query(
-      'products',
-      where: 'barcode = ?',
-      whereArgs: [normalized],
-      orderBy: 'is_active DESC, id ASC',
-      limit: 1,
+  /// The first product (other than [excludeId]) carrying [barcode] in any
+  /// of its stored forms ([barcodeLookupKeys]): the canonical form first,
+  /// then an active product, then the oldest.
+  Future<Product?> _carrying(String barcode, {int? excludeId}) async {
+    final keys = barcodeLookupKeys(barcode);
+    if (keys.isEmpty) return null;
+    final marks = List.filled(keys.length, '?').join(', ');
+    final rows = await _db.rawQuery(
+      'SELECT * FROM products WHERE barcode IN ($marks)'
+      '${excludeId == null ? '' : ' AND id != ?'} '
+      'ORDER BY barcode = ? DESC, is_active DESC, id ASC LIMIT 1',
+      [...keys, ?excludeId, keys.first],
     );
     return rows.isEmpty ? null : Product.fromMap(rows.first);
   }
 
+  /// The product carrying [barcode] — active or not, the active one first.
+  Future<Product?> findByBarcode(String barcode) => _carrying(barcode);
+
   /// True when [barcode] is already on a different product (one barcode,
   /// one product: a scan must never have to choose).
-  Future<bool> isBarcodeTaken(String barcode, {int? excludeId}) async {
+  Future<bool> isBarcodeTaken(String barcode, {int? excludeId}) async =>
+      await _carrying(barcode, excludeId: excludeId) != null;
+
+  /// The product other than [excludeId] that carries [barcode], if any.
+  Future<Product?> barcodeOwner(String barcode, {int? excludeId}) =>
+      _carrying(barcode, excludeId: excludeId);
+
+  /// Puts [barcode] on product [id] NOW — "link this barcode to an existing
+  /// product" on the sale screen, and a name typed for an unknown barcode
+  /// that turned out to be a product the shop already has. A product with a
+  /// different barcode keeps it unless [replace] (the seller was asked); a
+  /// barcode another product carries is never moved.
+  Future<BarcodeAssignResult> assignBarcode(
+    int id,
+    String barcode, {
+    bool replace = false,
+  }) async {
     final normalized = normalizeBarcode(barcode);
-    if (normalized == null) return false;
-    final rows = await _db.query(
+    if (normalized == null) return BarcodeAssignResult.invalid;
+    final product = await getById(id);
+    if (product == null) return BarcodeAssignResult.invalid;
+    if (barcodeLookupKeys(normalized).contains(product.barcode)) {
+      return BarcodeAssignResult.alreadyThere;
+    }
+    if (await isBarcodeTaken(normalized, excludeId: id)) {
+      return BarcodeAssignResult.takenByOther;
+    }
+    if (product.barcode != null && !replace) {
+      return BarcodeAssignResult.hasOther;
+    }
+    await _db.update(
       'products',
-      columns: ['id'],
-      where: excludeId == null ? 'barcode = ?' : 'barcode = ? AND id != ?',
-      whereArgs: excludeId == null ? [normalized] : [normalized, excludeId],
-      limit: 1,
+      {
+        'barcode': normalized,
+        'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
     );
-    return rows.isNotEmpty;
+    return BarcodeAssignResult.assigned;
   }
 
   /// Gives a product the barcode it was first sold under, unless it has one

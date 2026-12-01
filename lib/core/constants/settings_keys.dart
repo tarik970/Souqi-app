@@ -50,6 +50,11 @@ abstract final class SettingsKeys {
   /// dot (the label test comes out white on black without it).
   static const tsplOneIsBlack = 'tspl_one_is_black';
 
+  /// '1': the Bluetooth connection to the printer stays open between
+  /// jobs (one phone only). '0' (the default): connect, print, let go,
+  /// so a second phone can print on the same printer.
+  static const keepPrinterConnected = 'keep_printer_connected';
+
   // Invoice content.
   static const baseFontSize = 'base_font_size';
   static const headerText = 'header_text';
@@ -294,6 +299,7 @@ abstract final class SettingsKeys {
     printChunkSize: '1024',
     printChunkDelayMs: '12',
     tsplOneIsBlack: '0',
+    keepPrinterConnected: '0',
     baseFontSize: '22',
     headerText: '',
     footerText: '',

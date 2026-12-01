@@ -117,6 +117,32 @@ void main() {
       expect(await products.isBarcodeTaken('654321'), isFalse);
     });
 
+    test('assignBarcode: attaches, asks before replacing, never steals',
+        () async {
+      final rice = await insertProduct(database.db, name: 'Rice');
+      final tea = await insertProduct(database.db, name: 'Tea');
+      expect(await products.assignBarcode(rice, '036000291452'),
+          BarcodeAssignResult.assigned);
+      expect((await products.getById(rice))!.barcode, '0036000291452');
+      expect(await products.assignBarcode(rice, '0036000291452'),
+          BarcodeAssignResult.alreadyThere);
+      // Another code on the same product: not without asking.
+      expect(await products.assignBarcode(rice, '4006381333931'),
+          BarcodeAssignResult.hasOther);
+      expect((await products.getById(rice))!.barcode, '0036000291452');
+      expect(
+        await products.assignBarcode(rice, '4006381333931', replace: true),
+        BarcodeAssignResult.assigned,
+      );
+      expect((await products.getById(rice))!.barcode, '4006381333931');
+      // Rice's code stays Rice's.
+      expect(await products.assignBarcode(tea, '4006381333931', replace: true),
+          BarcodeAssignResult.takenByOther);
+      expect((await products.getById(tea))!.barcode, isNull);
+      expect(await products.assignBarcode(tea, ' '), BarcodeAssignResult.invalid);
+      expect((await products.barcodeOwner('4006381333931'))!.id, rice);
+    });
+
     test('search finds a product by its barcode', () async {
       await products.insert(const Product(
         name: 'Biscuits',
@@ -157,6 +183,33 @@ void main() {
       expect(rows.single['name'], 'Biscuits');
       final crackers = (await products.findByName('Crackers'))!;
       expect(crackers.barcode, isNull);
+    });
+
+    test('lines merged in the cart keep the barcode, whichever came first',
+        () async {
+      // Typed first without a barcode, then the same item from its barcode:
+      // one line, and the product made from it carries the code.
+      var cart = const Cart()
+          .add(typed('Biscuits'))
+          .add(typed('biscuits', barcode: '0036000291452'));
+      expect(cart.lines, hasLength(1));
+      expect(cart.lines.single.barcode, '0036000291452');
+      cart = cart.add(typed('Biscuits'));
+      expect(cart.lines.single.barcode, '0036000291452');
+      await invoices.save(Invoice.fromCart(
+          cart: cart, ctx: ctx, createdAt: DateTime.utc(2026, 11, 26)));
+      final product = (await products.findByBarcode('036000291452'))!;
+      expect(product.name, 'Biscuits');
+      expect(product.barcode, '0036000291452');
+    });
+
+    test('the same packet read as UPC-A, then as EAN-13, is one product',
+        () async {
+      await sell([
+        typed('Cola', barcode: ProductRepository.normalizeBarcode('036000291452')),
+      ]);
+      expect((await products.getByExactCode('0036000291452'))!.name, 'Cola');
+      expect((await products.getByExactCode('036000291452'))!.name, 'Cola');
     });
 
     test('an abandoned cart creates nothing', () async {

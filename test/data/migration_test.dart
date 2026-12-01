@@ -39,8 +39,8 @@ void main() {
   group('schema', () {
     test('user_version is the latest migration', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
-      expect(rows.first.values.first, 8);
-      expect(AppDatabase.schemaVersion, 8);
+      expect(rows.first.values.first, 9);
+      expect(AppDatabase.schemaVersion, 9);
     });
 
     test('foreign keys are enforced', () async {
@@ -1429,7 +1429,8 @@ void main() {
       final upgraded =
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final db = upgraded.db;
-      expect((await db.rawQuery('PRAGMA user_version')).first.values.first, 8);
+      expect((await db.rawQuery('PRAGMA user_version')).first.values.first,
+          AppDatabase.schemaVersion);
 
       // Not a row lost, in any table; the scratch copy is gone; nothing
       // dangles.
@@ -1740,6 +1741,142 @@ void main() {
             at: day),
         throwsA(isA<DatabaseException>()),
       );
+    });
+  });
+
+  group('v8 → v9 (every barcode in the one canonical form)', () {
+    Future<Database> openV8(String path) => databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 8,
+            onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+            onCreate: (db, _) async {
+              for (final m in AppDatabase.migrations) {
+                if (m.version <= 8) await m.apply(db);
+              }
+            },
+          ),
+        );
+
+    Future<int> product(
+      Database db,
+      String name, {
+      String? barcode,
+      bool active = true,
+    }) async {
+      final id = await insertProduct(db, name: name);
+      await db.update(
+        'products',
+        {'barcode': barcode, 'is_active': active ? 1 : 0},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      return id;
+    }
+
+    test('UPC-A, UPC-E, GTIN-14 and invisible characters are rewritten; a '
+        'clash keeps the barcode on the product a scan finds and is logged',
+        () async {
+      final dir = await databaseFactoryFfi.getDatabasesPath();
+      final path = '$dir/souqi_migration_v8_barcodes_test.db';
+      await databaseFactoryFfi.deleteDatabase(path);
+      final old = await openV8(path);
+      // The same cola twice: stored as EAN-13 on a product put away, and
+      // as UPC-A (the form a camera read reported) on the one in use.
+      final oldCola =
+          await product(old, 'Old cola', barcode: '0036000291452', active: false);
+      final cola = await product(old, 'Cola', barcode: '036000291452');
+      // A UPC-E that is not also an EAN-8: expanded.
+      final gum = await product(old, 'Gum', barcode: '04252614');
+      // A direction mark from a keyboard, then the same code as GTIN-14.
+      final biscuits =
+          await product(old, 'Biscuits', barcode: '\u200E4006381333931');
+      final biscuits14 =
+          await product(old, 'Biscuits 14', barcode: '04006381333931');
+      // Untouched: an EAN-8, a Code 39 label, an EAN-13 whose check digit
+      // is wrong (a shop's own label), and no barcode at all.
+      final ean8 = await product(old, 'Small', barcode: '96385074');
+      final label = await product(old, 'Label', barcode: 'ABC123');
+      final own = await product(old, 'Own', barcode: '6221234567890');
+      final none = await product(old, 'No barcode');
+      final productsBefore = await old.query('products', orderBy: 'id');
+      await old.close();
+
+      final upgraded =
+          await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+      final db = upgraded.db;
+      expect((await db.rawQuery('PRAGMA user_version')).first.values.first,
+          AppDatabase.schemaVersion);
+
+      final barcodes = {
+        for (final row in await db.query('products', orderBy: 'id'))
+          row['id'] as int: row['barcode'] as String?,
+      };
+      expect(barcodes, {
+        oldCola: null,
+        cola: '0036000291452',
+        gum: '0042100005264',
+        biscuits: '4006381333931',
+        biscuits14: null,
+        ean8: '96385074',
+        label: 'ABC123',
+        own: '6221234567890',
+        none: null,
+      });
+      // Nothing but the barcode changed.
+      final productsAfter = await db.query('products', orderBy: 'id');
+      for (var i = 0; i < productsBefore.length; i++) {
+        final before = Map.of(productsBefore[i])..remove('barcode');
+        final after = Map.of(productsAfter[i])..remove('barcode');
+        expect(after, before, reason: '${before['name']}');
+      }
+
+      final log = await AuditRepository(db).list();
+      expect(log.single.action, MigrationV7.auditAction);
+      expect(log.single.details['products'], 2);
+      expect(log.single.details['names'], 'Biscuits 14, Old cola');
+
+      // Every spelling of a code finds its product now.
+      final products = ProductRepository(db);
+      expect((await products.findByBarcode('036000291452'))!.id, cola);
+      expect((await products.getByExactCode('0036000291452'))!.id, cola);
+      expect((await products.getByExactCode('00036000291452'))!.id, cola);
+      expect((await products.findByBarcode('04252614'))!.id, gum);
+      expect((await products.findByBarcode('042100005264'))!.id, gum);
+      expect((await products.getByExactCode(' 4006381333931\n'))!.id, biscuits);
+      expect(
+        (await products.list(query: '036000291452')).first.id,
+        cola,
+      );
+      // Still one barcode, one product.
+      await expectLater(
+        db.update('products', {'barcode': '0036000291452'},
+            where: 'id = ?', whereArgs: [none]),
+        throwsA(isA<DatabaseException>()),
+      );
+
+      await upgraded.close();
+      await databaseFactoryFfi.deleteDatabase(path);
+    });
+
+    test('a database whose barcodes are already canonical gets no audit line',
+        () async {
+      final dir = await databaseFactoryFfi.getDatabasesPath();
+      final path = '$dir/souqi_migration_v8_clean_test.db';
+      await databaseFactoryFfi.deleteDatabase(path);
+      final old = await openV8(path);
+      final a = await product(old, 'A', barcode: '0036000291452');
+      final b = await product(old, 'B', barcode: 'ABC123');
+      await old.close();
+
+      final upgraded =
+          await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+      final rows = await upgraded.db.query('products', orderBy: 'id');
+      expect(rows.map((r) => (r['id'], r['barcode'])),
+          [(a, '0036000291452'), (b, 'ABC123')]);
+      expect(await upgraded.db.query('audit_log'), isEmpty);
+      await upgraded.close();
+      await databaseFactoryFfi.deleteDatabase(path);
     });
   });
 

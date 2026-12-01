@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/features.dart';
 import '../../core/platform/external_action_bridge.dart';
 import '../../core/platform/native_bridge.dart';
+import '../../core/printing/printer_link.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/audit_repository.dart';
 import '../../data/repositories/settings_repository.dart';
@@ -34,6 +35,23 @@ final nativeBridgeProvider = Provider<NativeBridge>((ref) {
     onStarting: guard.externalActionStarting,
     onNotStarted: guard.externalActionFailed,
   );
+});
+
+/// How long a busy or unreachable printer is retried before the print
+/// fails. Tests set it to zero: no retries, the failure at once.
+final printerRetryWindowProvider =
+    Provider<Duration>((ref) => PrinterLink.defaultRetryWindow);
+
+/// The ONE way to the Bluetooth printer: every job, test print and
+/// language detection runs in a session of it, which releases the printer
+/// when it is done (see [PrinterLink]).
+final printerLinkProvider = Provider<PrinterLink>((ref) {
+  final link = PrinterLink(
+    NativePrinterTransport(() => ref.read(nativeBridgeProvider)),
+    retryWindow: ref.watch(printerRetryWindowProvider),
+  );
+  ref.onDispose(link.dispose);
+  return link;
 });
 
 /// The invoice settings, loaded from the `settings` table.

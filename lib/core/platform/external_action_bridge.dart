@@ -163,12 +163,16 @@ class ExternalActionBridge implements NativeBridge {
     Uint8List bytes, {
     int chunkSize = defaultPrintChunkSize,
     int chunkDelayMs = defaultPrintChunkDelayMs,
+    bool keepConnected = false,
+    int? job,
   }) =>
       _inner.printBytes(
         address,
         bytes,
         chunkSize: chunkSize,
         chunkDelayMs: chunkDelayMs,
+        keepConnected: keepConnected,
+        job: job,
       );
 
   @override
@@ -176,11 +180,15 @@ class ExternalActionBridge implements NativeBridge {
     String address,
     Uint8List bytes, {
     int timeoutMs = 400,
+    int? job,
   }) =>
-      _inner.queryPrinter(address, bytes, timeoutMs: timeoutMs);
+      _inner.queryPrinter(address, bytes, timeoutMs: timeoutMs, job: job);
 
   @override
   Future<void> disconnectPrinter() => _inner.disconnectPrinter();
+
+  @override
+  Future<void> cancelPrinterJob(int job) => _inner.cancelPrinterJob(job);
 
   @override
   Future<List<String>> whatsAppPackages() => _inner.whatsAppPackages();

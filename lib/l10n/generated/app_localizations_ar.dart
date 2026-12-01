@@ -798,7 +798,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String errorPrinterUnreachable(String name) {
-    return 'تعذّر الوصول إلى الطابعة $name. تأكد أنها تعمل وقريبة ومقترنة بالهاتف.';
+    return 'تعذّر الوصول إلى الطابعة $name. قد يكون هاتف آخر يطبع عليها — انتظر قليلاً وحاول مجدداً. وإلا فتأكد أنها تعمل وقريبة ومقترنة بالهاتف.';
   }
 
   @override
@@ -4745,4 +4745,80 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get auditProductMerge => 'دمج منتجات مكررة';
+
+  @override
+  String get scanBarcodeFrameHint =>
+      'ضع الباركود داخل الإطار وثبّت الهاتف. المس الصورة لضبط التركيز، وشغّل الضوء إن كان المكان مظلماً.';
+
+  @override
+  String get scanTorchOn => 'تشغيل الضوء';
+
+  @override
+  String get scanTorchOff => 'إطفاء الضوء';
+
+  @override
+  String get barcodeUnknownTitle => 'باركود غير معروف';
+
+  @override
+  String get barcodeUnknownHint =>
+      'لا يوجد منتج بهذا الباركود بعد. قارنه بالأرقام المطبوعة تحت الخطوط، ثم اكتب اسم المنتج الجديد أو اربط الباركود بمنتج موجود.';
+
+  @override
+  String get barcodeNewProductName => 'اسم المنتج الجديد';
+
+  @override
+  String get barcodeLinkExisting => 'ربطه بمنتج موجود';
+
+  @override
+  String get barcodeNewProduct => 'منتج جديد';
+
+  @override
+  String get barcodeLinkPickTitle => 'أي منتج يحمل هذا الباركود؟';
+
+  @override
+  String get barcodeReplaceTitle => 'استبدال الباركود؟';
+
+  @override
+  String barcodeReplaceMessage(String name, String oldCode, String newCode) {
+    return '«$name» له الباركود $oldCode. للمنتج باركود واحد فقط، فلا يمكن الاحتفاظ بالاثنين.\n\nهل تستبدله بـ $newCode؟';
+  }
+
+  @override
+  String get barcodeReplace => 'استبدال';
+
+  @override
+  String barcodeBelongsTo(String code, String name) {
+    return 'الباركود $code مسجّل على «$name».';
+  }
+
+  @override
+  String get productPickerHint => 'ابحث بالاسم أو الرمز';
+
+  @override
+  String get productPickerEmpty => 'لا يوجد منتج مطابق';
+
+  @override
+  String get productPickerNoBarcode => 'بلا باركود بعد';
+
+  @override
+  String productPickerBarcode(String code) {
+    return 'الباركود: $code';
+  }
+
+  @override
+  String get newItemSavedWithBarcode => 'سيُحفظ منتجاً بهذا الباركود';
+
+  @override
+  String get printerBusyRetrying =>
+      'الطابعة مشغولة بجهاز آخر — جارٍ إعادة المحاولة…';
+
+  @override
+  String get printCancelled => 'أُلغيت الطباعة.';
+
+  @override
+  String get keepPrinterConnectedLabel => 'إبقاء الطابعة متصلة (هاتف واحد فقط)';
+
+  @override
+  String get keepPrinterConnectedHint =>
+      'يوفّر نحو ثانية في كل طباعة. اتركه مطفأً إن كان أكثر من هاتف يطبع على هذه الطابعة: ما دام هاتف متصلاً بها لا تستطيع الهواتف الأخرى الطباعة.';
 }

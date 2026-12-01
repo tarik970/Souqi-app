@@ -81,5 +81,5 @@ final browsingUnlicensedProvider =
 /// null when the user backs out. Tests replace it.
 final licenseScannerProvider =
     Provider<Future<String?> Function(BuildContext context)>(
-  (ref) => scanOneBarcode,
+  (ref) => scanOneCode,
 );

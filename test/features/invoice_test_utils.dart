@@ -136,11 +136,17 @@ class FakeNativeBridge implements NativeBridge {
     Uint8List bytes, {
     int chunkSize = 1024,
     int chunkDelayMs = 0,
+    bool keepConnected = false,
+    int? job,
   }) async {
     final error = printError;
     if (error != null) throw error;
     printed.add((address: address, bytes: bytes));
+    printKeptConnected.add(keepConnected);
   }
+
+  /// [printBytes]' keepConnected, one per job printed.
+  final printKeptConnected = <bool>[];
 
   /// What the printer answers to a status question, by the question's first
   /// byte (0x10 = the ESC/POS one, 0x1B = the TSPL one). Nothing by
@@ -154,6 +160,7 @@ class FakeNativeBridge implements NativeBridge {
     String address,
     Uint8List bytes, {
     int timeoutMs = 400,
+    int? job,
   }) async {
     final error = queryError;
     if (error != null) throw error;
@@ -161,8 +168,16 @@ class FakeNativeBridge implements NativeBridge {
     return Uint8List.fromList(statusReplies[bytes.first] ?? const []);
   }
 
+  /// How often the printer connection was closed.
+  int disconnects = 0;
+
   @override
-  Future<void> disconnectPrinter() async {}
+  Future<void> disconnectPrinter() async => disconnects++;
+
+  final cancelledJobs = <int>[];
+
+  @override
+  Future<void> cancelPrinterJob(int job) async => cancelledJobs.add(job);
 
   @override
   Future<void> openBluetoothSettings() async {}

@@ -33,8 +33,10 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.IOException
+import java.util.Collections
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Hosts the Flutter UI and the "souqi/native" method channel — the Android
@@ -65,6 +67,13 @@ class MainActivity : FlutterActivity() {
 
     /** One thread for all blocking work, so print jobs never interleave. */
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
+
+    /**
+     * Print jobs the seller cancelled while they waited for a busy printer
+     * ("btCancel", answered on the main thread at once): a job in this set
+     * that is still connecting does not print.
+     */
+    private val cancelledJobs: MutableSet<Int> = Collections.synchronizedSet(HashSet())
     private val main = Handler(Looper.getMainLooper())
 
     /** Completion of the runtime-permission request in flight, if any. */
@@ -124,6 +133,16 @@ class MainActivity : FlutterActivity() {
         if (ReportLaunch.offer(intent)) ReportChannel.pushToApp("launchAction")
     }
 
+    override fun onStop() {
+        // Leaving the app lets go of the printer, whatever the settings say:
+        // another phone may need it, and the next job reconnects.
+        try {
+            io.execute { printer.close() }
+        } catch (_: RejectedExecutionException) {
+        }
+        super.onStop()
+    }
+
     override fun onDestroy() {
         io.execute { printer.close() }
         io.shutdown()
@@ -148,6 +167,10 @@ class MainActivity : FlutterActivity() {
             "btDisconnect" -> io.execute {
                 printer.close()
                 main.post { result.success(null) }
+            }
+            "btCancel" -> {
+                call.argument<Int>("job")?.let { cancelledJobs.add(it) }
+                result.success(null)
             }
             "openBluetoothSettings" -> {
                 open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
@@ -281,10 +304,20 @@ class MainActivity : FlutterActivity() {
         }
         val chunkSize = call.argument<Int>("chunkSize") ?: 1024
         val chunkDelayMs = (call.argument<Int>("chunkDelayMs") ?: 0).toLong()
+        // Connect, print, let go — unless the shop keeps the printer
+        // connected (one phone only).
+        val keepOpen = call.argument<Boolean>("keepOpen") ?: false
+        val job = call.argument<Int>("job")
         val adapter = usableAdapter(result) ?: return
         io.execute {
+            var printed = false
             try {
-                printer.write(adapter, address, bytes, chunkSize, chunkDelayMs)
+                printer.write(adapter, address, bytes, chunkSize, chunkDelayMs) {
+                    job != null && cancelledJobs.contains(job)
+                }
+                printed = true
+                // Answered before the socket is closed: the seller does not
+                // wait for the last bytes to drain.
                 main.post { result.success(null) }
             } catch (e: PrinterException) {
                 main.post { result.error(e.code, e.message, null) }
@@ -292,6 +325,11 @@ class MainActivity : FlutterActivity() {
                 main.post { result.error(BT_PERMISSION, e.message, null) }
             } catch (e: Exception) {
                 main.post { result.error(PrinterConnection.WRITE, e.message, null) }
+            } finally {
+                job?.let { cancelledJobs.remove(it) }
+                if (!keepOpen) {
+                    if (printed) printer.releaseAfterJob(bytes.size) else printer.close()
+                }
             }
         }
     }
@@ -309,10 +347,13 @@ class MainActivity : FlutterActivity() {
             return
         }
         val timeoutMs = (call.argument<Int>("timeoutMs") ?: 400).coerceIn(50, 3000).toLong()
+        val job = call.argument<Int>("job")
         val adapter = usableAdapter(result) ?: return
         io.execute {
             try {
-                val reply = printer.query(adapter, address, bytes, timeoutMs)
+                val reply = printer.query(adapter, address, bytes, timeoutMs) {
+                    job != null && cancelledJobs.contains(job)
+                }
                 main.post { result.success(reply) }
             } catch (e: PrinterException) {
                 main.post { result.error(e.code, e.message, null) }
@@ -320,6 +361,8 @@ class MainActivity : FlutterActivity() {
                 main.post { result.error(BT_PERMISSION, e.message, null) }
             } catch (e: Exception) {
                 main.post { result.error(PrinterConnection.WRITE, e.message, null) }
+            } finally {
+                job?.let { cancelledJobs.remove(it) }
             }
         }
     }

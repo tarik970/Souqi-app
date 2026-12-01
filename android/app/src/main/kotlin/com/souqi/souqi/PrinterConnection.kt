@@ -17,8 +17,11 @@ class PrinterException(val code: String, message: String?) : Exception(message)
  * One Bluetooth Classic (RFCOMM / serial port profile) connection to a
  * receipt printer.
  *
- * The socket is kept open between print jobs — reconnecting takes one to two
- * seconds — and is reopened when the address changes or the link turns out
+ * A classic Bluetooth printer accepts ONE connection at a time, so by
+ * default the socket is closed right after each job ([releaseAfterJob]) and
+ * a second phone can print next. Only with the shop's "keep the printer
+ * connected" setting (one phone only) is it kept open between jobs; it is
+ * then reused, and reopened when the address changes or the link turns out
  * to be dead. All methods block: call them from a background thread, never
  * from the main thread. Access is serialised by the caller's single-thread
  * executor.
@@ -40,6 +43,7 @@ class PrinterConnection {
         data: ByteArray,
         chunkSize: Int,
         chunkDelayMs: Long,
+        isCancelled: () -> Boolean = { false },
     ) {
         // Android only accepts MAC addresses with uppercase hex digits.
         val target = printerAddress.trim().uppercase()
@@ -48,6 +52,9 @@ class PrinterConnection {
         }
         val reused = isOpenTo(target)
         if (!reused) connect(adapter, target)
+        // The seller gave up while this was connecting to a busy printer:
+        // nothing is printed.
+        stopIfCancelled(isCancelled)
         try {
             send(data, chunkSize, chunkDelayMs)
         } catch (e: IOException) {
@@ -79,6 +86,7 @@ class PrinterConnection {
         printerAddress: String,
         request: ByteArray,
         timeoutMs: Long,
+        isCancelled: () -> Boolean = { false },
     ): ByteArray {
         val target = printerAddress.trim().uppercase()
         if (!BluetoothAdapter.checkBluetoothAddress(target)) {
@@ -86,6 +94,7 @@ class PrinterConnection {
         }
         val reused = isOpenTo(target)
         if (!reused) connect(adapter, target)
+        stopIfCancelled(isCancelled)
         try {
             return exchange(request, timeoutMs)
         } catch (e: IOException) {
@@ -102,13 +111,49 @@ class PrinterConnection {
         }
     }
 
-    fun close() {
+    /**
+     * Lets go of the printer after a job of [byteCount] bytes: waits until
+     * the last bytes have had time to leave the phone, then closes the
+     * socket. flush() only hands the bytes to the Bluetooth stack; closing at
+     * once can cut off the end of the receipt.
+     */
+    fun releaseAfterJob(byteCount: Int) {
+        if (socket == null) return
+        val linger = (LINGER_BASE_MS + byteCount.toLong() * 1000L / DRAIN_BYTES_PER_SECOND)
+            .coerceAtMost(LINGER_MAX_MS)
         try {
-            socket?.close()
-        } catch (_: IOException) {
+            Thread.sleep(linger)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
+        close()
+    }
+
+    /** Closes the connection completely: both streams, then the socket. */
+    fun close() {
+        val open = socket
         socket = null
         address = null
+        if (open == null) return
+        try {
+            open.inputStream.close()
+        } catch (_: IOException) {
+        }
+        try {
+            open.outputStream.close()
+        } catch (_: IOException) {
+        }
+        try {
+            open.close()
+        } catch (_: IOException) {
+        }
+    }
+
+    private fun stopIfCancelled(isCancelled: () -> Boolean) {
+        if (isCancelled()) {
+            close()
+            throw PrinterException(CANCELLED, "cancelled")
+        }
     }
 
     private fun isOpenTo(target: String): Boolean =
@@ -224,11 +269,21 @@ class PrinterConnection {
         private const val REPLY_SETTLE_MS = 60L
         private const val MAX_REPLY_BYTES = 256
 
+        /**
+         * How long the socket stays open after the last write: a base, plus
+         * the time the job takes at the speed of a slow printer's serial
+         * link (about 12 KB/s), at most [LINGER_MAX_MS].
+         */
+        private const val LINGER_BASE_MS = 400L
+        private const val DRAIN_BYTES_PER_SECOND = 12_000L
+        private const val LINGER_MAX_MS = 6_000L
+
         /** The standard Serial Port Profile service UUID. */
         private val SPP_UUID: UUID =
             UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
         const val UNREACHABLE = "BT_UNREACHABLE"
         const val WRITE = "BT_WRITE"
+        const val CANCELLED = "BT_CANCELLED"
     }
 }

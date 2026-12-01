@@ -46,6 +46,7 @@ import 'package:souqi/features/invoice/contact_numbers_settings.dart';
 import 'package:souqi/features/invoice/payment_qr_reader.dart';
 import 'package:souqi/features/invoice/payment_qr_settings.dart';
 import 'package:souqi/features/products/product_form_screen.dart';
+import 'package:souqi/features/products/product_picker_screen.dart';
 import 'package:souqi/features/products/products_screen.dart';
 import 'package:souqi/features/sale/cash_received.dart';
 import 'package:souqi/features/sale/discount_sheet.dart';
@@ -76,6 +77,7 @@ import 'package:souqi/features/products/bulk_price_screen.dart';
 import 'package:souqi/features/products/merge_duplicates_screen.dart';
 import 'package:souqi/data/repositories/invoice_correction_repository.dart';
 import 'package:souqi/domain/models/invoice_return.dart';
+import 'package:souqi/domain/models/product.dart';
 import 'package:souqi/features/returns/return_items_screen.dart';
 import 'package:souqi/features/returns/return_screen.dart';
 import 'package:souqi/features/returns/void_flow.dart';
@@ -1504,7 +1506,7 @@ void main() {
     ),
     Closable(
       '"new product with this barcode" dialog',
-      home: host((context) => showDialog<String>(
+      home: host((context) => showDialog<BarcodeItemChoice>(
             context: context,
             builder: (_) => const NewBarcodeItemDialog(barcode: '6221234567890'),
           )),
@@ -1512,6 +1514,31 @@ void main() {
       shown: find.byKey(const ValueKey('new-barcode-dialog')),
       button: cancel,
       keyboard: true,
+    ),
+    Closable(
+      '"replace the barcode?" dialog',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const ReplaceBarcodeDialog(
+              productName: 'Rice',
+              oldBarcode: '4006381333931',
+              newBarcode: '96385074',
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('replace-barcode-dialog')),
+      button: cancel,
+    ),
+    Closable(
+      'product picker ("link this barcode to an existing product")',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<Product>(
+              builder: (_) => const ProductPickerScreen(title: 'Pick'),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(ProductPickerScreen),
+      isPage: true,
     ),
     Closable(
       'backup & restore page',

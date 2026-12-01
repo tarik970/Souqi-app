@@ -545,6 +545,21 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
         if (_isTypedItem) ...[
           Row(
             children: [
+              // Started from a barcode: becoming a product that carries it
+              // is the whole point, so "don't save" is not offered.
+              if (widget.line.barcode != null)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 12),
+                    child: Text(
+                      l10n.newItemSavedWithBarcode,
+                      key: const ValueKey('new-item-barcode-saved'),
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: theme.colorScheme.outline),
+                    ),
+                  ),
+                )
+              else
               Expanded(
                 child: InkWell(
                   key: const ValueKey('new-item-dont-save'),

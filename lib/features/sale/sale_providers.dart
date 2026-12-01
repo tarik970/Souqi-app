@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
+import '../../core/utils/barcode.dart';
 import '../../core/utils/normalize.dart';
 import '../../data/repositories/product_repository.dart';
 import '../../domain/models/cart.dart';
@@ -402,11 +403,12 @@ Future<SaleSearchResults> searchForSale(
   if (query.isEmpty) return const SaleSearchResults();
   final products = await repository.list(query: query);
   final code = normalizeCode(query);
+  final barcodes = barcodeLookupKeys(query);
   final name = normalizeName(query);
   Product? exact;
   for (final product in products) {
     if (product.code == code ||
-        product.barcode == code ||
+        (product.barcode != null && barcodes.contains(product.barcode)) ||
         (name.isNotEmpty && normalizeName(product.name) == name)) {
       exact = product;
       break;

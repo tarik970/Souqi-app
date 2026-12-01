@@ -91,6 +91,9 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(database),
           nativeBridgeProvider.overrideWithValue(bridge),
+          // An unreachable printer fails at once: no retries in these tests
+          // (the retrying is test/core/printer_link_test.dart's).
+          printerRetryWindowProvider.overrideWithValue(Duration.zero),
           outputDirectoryProvider.overrideWithValue(() async => outputDir),
         ],
         child: MaterialApp(

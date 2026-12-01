@@ -12,6 +12,7 @@ import '../../core/licensing/license_status.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/security/code_cipher.dart';
+import '../../core/utils/barcode.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/utils/normalize.dart';
 import '../../domain/models/cart.dart';
@@ -21,6 +22,7 @@ import '../../domain/models/debt.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
+import '../../data/repositories/product_repository.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../archive/archive_providers.dart';
 import '../customers/customer_picker_screen.dart';
@@ -243,6 +245,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       await _tapPending(pending);
       return;
     }
+    // A put-away product's barcode, or the barcode of a new item of this
+    // sale: sold, not asked about.
+    if (await _sellKnownBarcode(results.query) || !mounted) return;
     if (_digitsOnly.hasMatch(normalizeCode(results.query))) {
       // A hardware scanner typed it, or a code was mistyped: never an item
       // by itself — but one tap makes it a new product with this barcode.
@@ -304,7 +309,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   /// The camera: a known barcode adds its product, an unknown one offers a
-  /// new product with it.
+  /// new product with it (or a link to an existing one).
   Future<void> _scan() async {
     final repository = ref.read(productRepositoryProvider);
     final scanned = await scanOneBarcode(context);
@@ -313,21 +318,166 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     if (!mounted) return;
     if (product != null) {
       await _addOne(product);
-    } else {
-      await _offerNewProduct(scanned);
+    } else if (!await _sellKnownBarcode(scanned)) {
+      if (mounted) await _offerNewProduct(scanned);
     }
   }
 
-  /// "No product has this barcode — new product?": asks for the name, then
-  /// the usual type-to-sell sheet (price first) with the barcode attached.
-  Future<void> _offerNewProduct(String barcode) async {
+  /// A barcode that [ProductRepository.getByExactCode] did not find but the
+  /// app still KNOWS, sold without asking anything — true when it was:
+  ///
+  /// - a product the shop put away (deactivated) carries it: scanning it to
+  ///   sell it means the shop wants it back, so it is reactivated. (Asking
+  ///   for a name here would make a second product that can never get the
+  ///   barcode, and the next scan would ask again.)
+  /// - a new item of THIS sale was started from it and is not saved yet:
+  ///   one more of it.
+  Future<bool> _sellKnownBarcode(String raw) async {
+    final keys = barcodeLookupKeys(raw);
+    if (keys.isEmpty) return false;
+    for (final line in ref.read(cartProvider).lines) {
+      if (line.createsProduct && keys.contains(line.barcode)) {
+        ref
+            .read(cartProvider.notifier)
+            .add(line.copyWith(id: 0, qtyThousandths: 1000));
+        _clearSearch();
+        _searchFocus.requestFocus();
+        return true;
+      }
+    }
+    final repository = ref.read(productRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final hidden = await repository.findByBarcode(raw);
+    if (hidden == null || !mounted) return false;
+    if (!hidden.isActive) {
+      await repository.setActive(hidden.id!, true);
+      container
+        ..invalidate(productsListProvider)
+        ..invalidate(favoriteProductsProvider);
+      if (!mounted) return true;
+    }
+    await _addOne(hidden.copyWith(isActive: true));
+    return true;
+  }
+
+  /// "No product has this barcode": shows it big and asks what it is —
+  /// a NEW product (its name, then the usual type-to-sell sheet, price
+  /// first, with the barcode attached), or a LINK to a product the shop
+  /// already has. Either way the barcode ends up on the product, so the
+  /// next scan finds it:
+  ///
+  /// - a linked product, or a typed name that IS an existing product
+  ///   ("Biscuits" when Biscuits exists), gets the barcode NOW — and when
+  ///   it has a different one the seller is asked to replace it (a product
+  ///   has one barcode; keeping both is not possible);
+  /// - a typed name that is a new item already in this sale gets it on
+  ///   that line; the product made on save carries it.
+  Future<void> _offerNewProduct(String raw) async {
     if (!mounted) return;
-    final name = await showDialog<String>(
+    final barcode = normalizeBarcode(raw);
+    if (barcode.isEmpty) return;
+    final choice = await showDialog<BarcodeItemChoice>(
       context: context,
       builder: (_) => NewBarcodeItemDialog(barcode: barcode),
     );
-    if (name == null || name.trim().isEmpty || !mounted) return;
-    await _startNewItem(name.trim(), barcode: barcode);
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case LinkProductChoice(:final product):
+        await _linkBarcode(product, barcode);
+      case NewProductChoice(:final name):
+        final repository = ref.read(productRepositoryProvider);
+        final existing = await repository.findByName(name);
+        if (!mounted) return;
+        if (existing != null) {
+          await _linkBarcode(existing, barcode);
+          return;
+        }
+        final pending = pendingItemNamed(ref.read(cartProvider).lines, name);
+        if (pending != null) {
+          await _attachToPending(pending, barcode);
+          return;
+        }
+        await _startNewItem(name, barcode: barcode);
+    }
+  }
+
+  /// [barcode] onto [product], saved right away, then one of it into the
+  /// cart. A product with another barcode asks first (Replace / Cancel).
+  Future<void> _linkBarcode(Product product, String barcode) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = ref.read(productRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    var result = await repository.assignBarcode(product.id!, barcode);
+    if (!mounted) return;
+    if (result == BarcodeAssignResult.hasOther) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (_) => ReplaceBarcodeDialog(
+          productName: product.name,
+          oldBarcode: product.barcode ?? '',
+          newBarcode: barcode,
+        ),
+      );
+      if (replace != true || !mounted) return;
+      result =
+          await repository.assignBarcode(product.id!, barcode, replace: true);
+      if (!mounted) return;
+    }
+    switch (result) {
+      case BarcodeAssignResult.takenByOther:
+        final owner = await repository.barcodeOwner(barcode);
+        if (!mounted) return;
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text(l10n.barcodeBelongsTo(
+              isolateForRtl(l10n.localeName, barcode),
+              owner?.name ?? '',
+            )),
+          ));
+        return;
+      case BarcodeAssignResult.invalid || BarcodeAssignResult.hasOther:
+        return;
+      case BarcodeAssignResult.assigned || BarcodeAssignResult.alreadyThere:
+        break;
+    }
+    // Selling it again means the shop wants it back.
+    if (!product.isActive) await repository.setActive(product.id!, true);
+    container
+      ..invalidate(productsListProvider)
+      ..invalidate(favoriteProductsProvider);
+    if (!mounted) return;
+    final saved = await repository.getById(product.id!);
+    if (saved == null || !mounted) return;
+    // No "saved" snack bar: it would sit over Save for seconds, and the
+    // product opening for sale says enough.
+    await _tapProduct(saved);
+  }
+
+  /// The name typed for an unknown barcode is a new item already in this
+  /// sale: its lines get the barcode (asked first when they carry another),
+  /// and the sheet opens on one more of it.
+  Future<void> _attachToPending(CartLine pending, String barcode) async {
+    final other = pending.barcode;
+    if (other != null && other != barcode) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (_) => ReplaceBarcodeDialog(
+          productName: pending.name,
+          oldBarcode: other,
+          newBarcode: barcode,
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+    final cart = ref.read(cartProvider.notifier);
+    for (final line in ref.read(cartProvider).lines) {
+      if (line.createsProduct && line.isSameName(pending.name)) {
+        cart.replace(line.copyWith(barcode: () => barcode));
+      }
+    }
+    await _tapPending(pending.copyWith(barcode: () => barcode));
   }
 
   // ---- Hardware barcode scanners ----------------------------------------

@@ -1566,7 +1566,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorPrinterUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Cannot reach the printer {name}. Check that it is switched on, close by and paired.'**
+  /// **'Cannot reach the printer {name}. Another phone may be printing on it — wait a moment and try again. Otherwise check that it is switched on, close by and paired.'**
   String errorPrinterUnreachable(String name);
 
   /// No description provided for @errorPrinterWrite.
@@ -7962,6 +7962,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Duplicate products merged'**
   String get auditProductMerge;
+
+  /// No description provided for @scanBarcodeFrameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the barcode inside the frame and keep still. Tap the picture to focus; turn on the light if it is dark.'**
+  String get scanBarcodeFrameHint;
+
+  /// No description provided for @scanTorchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light on'**
+  String get scanTorchOn;
+
+  /// No description provided for @scanTorchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light off'**
+  String get scanTorchOff;
+
+  /// No description provided for @barcodeUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown barcode'**
+  String get barcodeUnknownTitle;
+
+  /// No description provided for @barcodeUnknownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No product has this barcode yet. Compare it with the digits under the bars, then name the new product or link the code to a product you already have.'**
+  String get barcodeUnknownHint;
+
+  /// No description provided for @barcodeNewProductName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the new product'**
+  String get barcodeNewProductName;
+
+  /// No description provided for @barcodeLinkExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to an existing product'**
+  String get barcodeLinkExisting;
+
+  /// No description provided for @barcodeNewProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'New product'**
+  String get barcodeNewProduct;
+
+  /// No description provided for @barcodeLinkPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which product has this barcode?'**
+  String get barcodeLinkPickTitle;
+
+  /// No description provided for @barcodeReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the barcode?'**
+  String get barcodeReplaceTitle;
+
+  /// No description provided for @barcodeReplaceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” already has the barcode {oldCode}. A product can have only one barcode, so keeping both is not possible.\n\nReplace it with {newCode}?'**
+  String barcodeReplaceMessage(String name, String oldCode, String newCode);
+
+  /// No description provided for @barcodeReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get barcodeReplace;
+
+  /// No description provided for @barcodeBelongsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'The barcode {code} already belongs to “{name}”.'**
+  String barcodeBelongsTo(String code, String name);
+
+  /// No description provided for @productPickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or code'**
+  String get productPickerHint;
+
+  /// No description provided for @productPickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No product found'**
+  String get productPickerEmpty;
+
+  /// No description provided for @productPickerNoBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'No barcode yet'**
+  String get productPickerNoBarcode;
+
+  /// No description provided for @productPickerBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode: {code}'**
+  String productPickerBarcode(String code);
+
+  /// No description provided for @newItemSavedWithBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as a product with this barcode'**
+  String get newItemSavedWithBarcode;
+
+  /// No description provided for @printerBusyRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'The printer is busy with another device — retrying…'**
+  String get printerBusyRetrying;
+
+  /// No description provided for @printCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Printing cancelled.'**
+  String get printCancelled;
+
+  /// No description provided for @keepPrinterConnectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep printer connected (single phone only)'**
+  String get keepPrinterConnectedLabel;
+
+  /// No description provided for @keepPrinterConnectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves about a second per print. Leave it off if more than one phone prints on this printer: while one phone holds the connection, the others cannot print.'**
+  String get keepPrinterConnectedHint;
 }
 
 class _AppLocalizationsDelegate

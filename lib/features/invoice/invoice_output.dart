@@ -14,6 +14,7 @@ import '../../core/printing/calibration_pattern.dart';
 import '../../core/printing/pdf_builder.dart';
 import '../../core/printing/png_encoder.dart';
 import '../../core/printing/print_job.dart';
+import '../../core/printing/printer_link.dart';
 import '../../core/printing/printer_detect.dart';
 import '../../core/printing/raster.dart';
 import '../../core/printing/widget_capture.dart';
@@ -75,6 +76,8 @@ class InvoiceOutput {
   final Ref _ref;
 
   NativeBridge get _bridge => _ref.read(nativeBridgeProvider);
+
+  PrinterLink get _link => _ref.read(printerLinkProvider);
 
   Future<InvoiceRenderContext> _context() =>
       _ref.read(invoiceRenderContextProvider.future);
@@ -260,14 +263,23 @@ class InvoiceOutput {
   /// itself — a status question in each language, 0.4 s each at most
   /// ([detectPrinterLanguage]). Throws [OutputException] when the printer
   /// cannot be reached.
+  ///
+  /// The questions are asked in one session of the printer link: the
+  /// printer is released afterwards (unless [keepConnected]), so the app
+  /// never holds it just because it once asked what it speaks.
   Future<PrinterDetection> detectPrinter({
     required String address,
     String? name,
+    bool keepConnected = false,
   }) =>
-      detectPrinterLanguage(
-        name: name,
-        query: (request, timeoutMs) =>
-            _bridge.queryPrinter(address, request, timeoutMs: timeoutMs),
+      _link.session(
+        address,
+        keepConnected: keepConnected,
+        (session) => detectPrinterLanguage(
+          name: name,
+          query: (request, timeoutMs) =>
+              session.query(request, timeoutMs: timeoutMs),
+        ),
       );
 
   /// PRINTING OUT OF THE BOX: [settings] with the language of the chosen
@@ -284,6 +296,7 @@ class InvoiceOutput {
     final detection = await detectPrinter(
       address: address,
       name: settings.printerName,
+      keepConnected: settings.keepPrinterConnected,
     );
     await _ref
         .read(invoiceSettingsProvider.notifier)
@@ -304,13 +317,19 @@ class InvoiceOutput {
   }
 
   /// Writes [job] to the printer at [address], paced as the compatibility
-  /// settings say (chunk size and the pause between chunks).
+  /// settings say (chunk size and the pause between chunks): connect,
+  /// print, let go — unless the shop keeps the printer connected. A busy
+  /// printer (another phone printing) is retried for a while; see
+  /// [PrinterLink].
   Future<void> send(InvoiceSettings settings, String address, Uint8List job) =>
-      _bridge.printBytes(
+      _link.session(
         address,
-        job,
-        chunkSize: settings.printChunkSize,
-        chunkDelayMs: settings.printChunkDelayMs,
+        keepConnected: settings.keepPrinterConnected,
+        (session) => session.write(
+          job,
+          chunkSize: settings.printChunkSize,
+          chunkDelayMs: settings.printChunkDelayMs,
+        ),
       );
 
   // ---- Printer diagnostics ---------------------------------------------

@@ -9,6 +9,7 @@ import 'features/backup/restart_notice.dart';
 import 'features/debts/report/report_launch.dart';
 import 'features/debts/report/report_providers.dart';
 import 'features/home/home_screen.dart';
+import 'features/invoice/printer_busy_banner.dart';
 import 'features/license/license_gate.dart';
 import 'features/security/pin_session.dart';
 import 'features/settings/storage_providers.dart';
@@ -115,7 +116,12 @@ class SouqiApp extends ConsumerWidget {
           // After a restore the app starts over; this says how it went.
           child: RestartNoticeListener(
             navigatorKey: navigatorKey,
-            child: _Housekeeping(child: child ?? const SizedBox.shrink()),
+            child: _Housekeeping(
+              // A print waiting for a busy printer says so, with Cancel.
+              child: PrinterBusyBanner(
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
           ),
         ),
       ),

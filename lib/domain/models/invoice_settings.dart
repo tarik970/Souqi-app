@@ -61,6 +61,7 @@ class InvoiceSettings {
     this.printChunkSize = 1024,
     this.printChunkDelayMs = 12,
     this.tsplOneIsBlack = false,
+    this.keepPrinterConnected = false,
     this.baseFontSize = 22,
     this.shopName = '',
     this.logoPng,
@@ -138,6 +139,11 @@ class InvoiceSettings {
   /// TSPL only: this printer's firmware burns a dot for a 1 bit (the
   /// convention is 0).
   final bool tsplOneIsBlack;
+
+  /// Keep the Bluetooth connection open between print jobs. Off by
+  /// default: a classic Bluetooth printer takes one phone at a time, and
+  /// a connection kept open would lock every other phone out.
+  final bool keepPrinterConnected;
 
   static const List<int> chunkSizes = [1024, 512, 256];
   static const List<int> chunkDelaysMs = [12, 30, 60];
@@ -501,6 +507,7 @@ class InvoiceSettings {
       printChunkDelayMs:
           chunkDelaysMs.contains(chunkDelay) ? chunkDelay! : 12,
       tsplOneIsBlack: _bool(get(SettingsKeys.tsplOneIsBlack)),
+      keepPrinterConnected: _bool(get(SettingsKeys.keepPrinterConnected)),
       baseFontSize: (int.tryParse(get(SettingsKeys.baseFontSize)) ?? 22)
           .clamp(minFontSize, maxFontSize),
       shopName: get(SettingsKeys.shopName),
@@ -568,6 +575,7 @@ class InvoiceSettings {
         SettingsKeys.printChunkSize: '$printChunkSize',
         SettingsKeys.printChunkDelayMs: '$printChunkDelayMs',
         SettingsKeys.tsplOneIsBlack: tsplOneIsBlack ? '1' : '0',
+        SettingsKeys.keepPrinterConnected: keepPrinterConnected ? '1' : '0',
         SettingsKeys.baseFontSize: '$baseFontSize',
         SettingsKeys.shopName: shopName,
         SettingsKeys.shopLogoBase64:
@@ -629,6 +637,7 @@ class InvoiceSettings {
     int? printChunkSize,
     int? printChunkDelayMs,
     bool? tsplOneIsBlack,
+    bool? keepPrinterConnected,
     int? baseFontSize,
     String? shopName,
     Uint8List? Function()? logoPng,
@@ -687,6 +696,7 @@ class InvoiceSettings {
       printChunkSize: printChunkSize ?? this.printChunkSize,
       printChunkDelayMs: printChunkDelayMs ?? this.printChunkDelayMs,
       tsplOneIsBlack: tsplOneIsBlack ?? this.tsplOneIsBlack,
+      keepPrinterConnected: keepPrinterConnected ?? this.keepPrinterConnected,
       baseFontSize: baseFontSize ?? this.baseFontSize,
       shopName: shopName ?? this.shopName,
       logoPng: logoPng != null ? logoPng() : this.logoPng,

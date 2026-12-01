@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -348,6 +350,25 @@ class _PrinterDiagnosticsScreenState
                       _change((s) => s.copyWith(printChunkDelayMs: delay)),
                 ),
                 _Note(l10n.diagCompatHint),
+                // Off by default: a Bluetooth printer takes one phone at a
+                // time, and a connection kept open locks the others out.
+                SwitchListTile(
+                  key: const ValueKey('diag-keep-connected'),
+                  title: Text(l10n.keepPrinterConnectedLabel),
+                  subtitle: Text(l10n.keepPrinterConnectedHint),
+                  value: s.keepPrinterConnected,
+                  onChanged: (on) {
+                    _change((s) => s.copyWith(keepPrinterConnected: on));
+                    // Turned off: let go of the printer now, not after the
+                    // next job.
+                    if (!on) {
+                      unawaited(ref
+                          .read(nativeBridgeProvider)
+                          .disconnectPrinter()
+                          .catchError((Object _) {}));
+                    }
+                  },
+                ),
 
                 // ---- Advanced: calibration and the rare switches ----
                 ExpansionTile(

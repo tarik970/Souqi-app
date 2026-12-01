@@ -798,7 +798,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String errorPrinterUnreachable(String name) {
-    return 'Cannot reach the printer $name. Check that it is switched on, close by and paired.';
+    return 'Cannot reach the printer $name. Another phone may be printing on it — wait a moment and try again. Otherwise check that it is switched on, close by and paired.';
   }
 
   @override
@@ -4742,4 +4742,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get auditProductMerge => 'Duplicate products merged';
+
+  @override
+  String get scanBarcodeFrameHint =>
+      'Hold the barcode inside the frame and keep still. Tap the picture to focus; turn on the light if it is dark.';
+
+  @override
+  String get scanTorchOn => 'Turn the light on';
+
+  @override
+  String get scanTorchOff => 'Turn the light off';
+
+  @override
+  String get barcodeUnknownTitle => 'Unknown barcode';
+
+  @override
+  String get barcodeUnknownHint =>
+      'No product has this barcode yet. Compare it with the digits under the bars, then name the new product or link the code to a product you already have.';
+
+  @override
+  String get barcodeNewProductName => 'Name of the new product';
+
+  @override
+  String get barcodeLinkExisting => 'Link to an existing product';
+
+  @override
+  String get barcodeNewProduct => 'New product';
+
+  @override
+  String get barcodeLinkPickTitle => 'Which product has this barcode?';
+
+  @override
+  String get barcodeReplaceTitle => 'Replace the barcode?';
+
+  @override
+  String barcodeReplaceMessage(String name, String oldCode, String newCode) {
+    return '“$name” already has the barcode $oldCode. A product can have only one barcode, so keeping both is not possible.\n\nReplace it with $newCode?';
+  }
+
+  @override
+  String get barcodeReplace => 'Replace';
+
+  @override
+  String barcodeBelongsTo(String code, String name) {
+    return 'The barcode $code already belongs to “$name”.';
+  }
+
+  @override
+  String get productPickerHint => 'Search by name or code';
+
+  @override
+  String get productPickerEmpty => 'No product found';
+
+  @override
+  String get productPickerNoBarcode => 'No barcode yet';
+
+  @override
+  String productPickerBarcode(String code) {
+    return 'Barcode: $code';
+  }
+
+  @override
+  String get newItemSavedWithBarcode => 'Saved as a product with this barcode';
+
+  @override
+  String get printerBusyRetrying =>
+      'The printer is busy with another device — retrying…';
+
+  @override
+  String get printCancelled => 'Printing cancelled.';
+
+  @override
+  String get keepPrinterConnectedLabel =>
+      'Keep printer connected (single phone only)';
+
+  @override
+  String get keepPrinterConnectedHint =>
+      'Saves about a second per print. Leave it off if more than one phone prints on this printer: while one phone holds the connection, the others cannot print.';
 }

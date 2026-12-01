@@ -23,6 +23,7 @@ String outputFailureMessage(
     OutputFailure.printerWriteFailed => l10n.errorPrinterWrite,
     OutputFailure.storagePermissionDenied => l10n.errorStoragePermission,
     OutputFailure.licenseRequired => l10n.licenseNeededPrint,
+    OutputFailure.printCancelled => l10n.printCancelled,
     OutputFailure.unknown => l10n.errorOutputUnknown(error.detail ?? ''),
   };
 }

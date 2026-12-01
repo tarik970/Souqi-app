@@ -165,7 +165,7 @@ flutter symbolize -i souqi-error-log.txt -d releases/1.0.0+1/symbols/app.android
 key into `releases/<version>-UNSIGNED/` — for looking at the size or trying
 the build on your own phone, never for a customer.
 
-A new version: raise `version:` in `pubspec.yaml` (`1.0.1+2` — the number
+A new version: raise `version:` in `pubspec.yaml` (`1.0.2+3` — the number
 after `+` is Android's version code and must grow with every release), commit,
 build. An update installs over the old app and keeps its data **only** when it
 is signed with the same keystore and has a higher version code.

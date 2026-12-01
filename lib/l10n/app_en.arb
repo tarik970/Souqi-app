@@ -353,7 +353,7 @@
   "errorBluetoothUnsupported": "This device has no Bluetooth.",
   "errorBluetoothOff": "Bluetooth is off. Turn it on and try again.",
   "errorBluetoothPermission": "Souqi is not allowed to use Bluetooth. Allow \"Nearby devices\" in the app settings.",
-  "errorPrinterUnreachable": "Cannot reach the printer {name}. Check that it is switched on, close by and paired.",
+  "errorPrinterUnreachable": "Cannot reach the printer {name}. Another phone may be printing on it — wait a moment and try again. Otherwise check that it is switched on, close by and paired.",
   "@errorPrinterUnreachable": {
     "placeholders": {
       "name": {"type": "String"}
@@ -2527,5 +2527,46 @@
   },
   "mergeFailed": "The products could not be merged. Nothing was changed.",
   "pinReasonMergeProducts": "Enter the PIN to merge duplicate products.",
-  "auditProductMerge": "Duplicate products merged"
+  "auditProductMerge": "Duplicate products merged",
+  "scanBarcodeFrameHint": "Hold the barcode inside the frame and keep still. Tap the picture to focus; turn on the light if it is dark.",
+  "scanTorchOn": "Turn the light on",
+  "scanTorchOff": "Turn the light off"
+,
+  "barcodeUnknownTitle": "Unknown barcode",
+  "barcodeUnknownHint": "No product has this barcode yet. Compare it with the digits under the bars, then name the new product or link the code to a product you already have.",
+  "barcodeNewProductName": "Name of the new product",
+  "barcodeLinkExisting": "Link to an existing product",
+  "barcodeNewProduct": "New product",
+  "barcodeLinkPickTitle": "Which product has this barcode?",
+  "barcodeReplaceTitle": "Replace the barcode?",
+  "barcodeReplaceMessage": "“{name}” already has the barcode {oldCode}. A product can have only one barcode, so keeping both is not possible.\n\nReplace it with {newCode}?",
+  "@barcodeReplaceMessage": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "oldCode": {"type": "String"},
+      "newCode": {"type": "String"}
+    }
+  },
+  "barcodeReplace": "Replace",
+  "barcodeBelongsTo": "The barcode {code} already belongs to “{name}”.",
+  "@barcodeBelongsTo": {
+    "placeholders": {
+      "code": {"type": "String"},
+      "name": {"type": "String"}
+    }
+  },
+  "productPickerHint": "Search by name or code",
+  "productPickerEmpty": "No product found",
+  "productPickerNoBarcode": "No barcode yet",
+  "productPickerBarcode": "Barcode: {code}",
+  "@productPickerBarcode": {
+    "placeholders": {
+      "code": {"type": "String"}
+    }
+  },
+  "newItemSavedWithBarcode": "Saved as a product with this barcode",
+  "printerBusyRetrying": "The printer is busy with another device — retrying…",
+  "printCancelled": "Printing cancelled.",
+  "keepPrinterConnectedLabel": "Keep printer connected (single phone only)",
+  "keepPrinterConnectedHint": "Saves about a second per print. Leave it off if more than one phone prints on this printer: while one phone holds the connection, the others cannot print."
 }

@@ -10,6 +10,7 @@ import 'migrations/migration_v5.dart';
 import 'migrations/migration_v6.dart';
 import 'migrations/migration_v7.dart';
 import 'migrations/migration_v8.dart';
+import 'migrations/migration_v9.dart';
 
 /// Owns the sqflite [Database]: opening, PRAGMAs and versioned migrations.
 class AppDatabase {
@@ -34,6 +35,7 @@ class AppDatabase {
     MigrationV6(),
     MigrationV7(),
     MigrationV8(),
+    MigrationV9(),
   ];
 
   static int get schemaVersion => migrations.last.version;
