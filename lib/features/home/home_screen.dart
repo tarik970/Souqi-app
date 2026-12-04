@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/features.dart';
+import '../../config/wholesale.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../domain/models/customer.dart';
@@ -45,6 +46,11 @@ import '../vouchers/voucher_providers.dart';
 ///   tile into an empty screen, and the tile appears by itself the day there
 ///   is data behind it.
 ///
+/// - Wholesale: Sale, Customers, Debts, Products, Archive, Statistics,
+///   Settings — the debtors list is a tile of its own (through the debt PIN
+///   like everywhere else). Due for renewal and Card stock follow Products
+///   under the grocery rule: only while there is something behind them.
+///
 /// Typing in the search box replaces everything under it with the results.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -69,6 +75,19 @@ class HomeScreen extends ConsumerStatefulWidget {
     'sale',
     'products',
     'customers',
+    'due',
+    'cards',
+    'archive',
+    'stats',
+    'settings',
+  ];
+
+  /// The order a wholesale shop wants them in.
+  static const List<String> _wholesaleOrder = [
+    'sale',
+    'customers',
+    'debts',
+    'products',
     'due',
     'cards',
     'archive',
@@ -124,6 +143,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// — unless their session is still unlocked. With it off (as read when
   /// the home was built) the tile opens at once, exactly as before.
   Future<void> _open(_NavItem item) async {
+    // The debtors list has its own way in: the debt PIN, when it is set.
+    if (item.id == 'debts') return openDebtors(context);
     if (_adminTiles.contains(item.id) &&
         ref.read(adminRequirePinProvider).value != false) {
       if (!await requireAdminAccess(context) || !mounted) return;
@@ -139,7 +160,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final shopType = ref.watch(shopTypeProvider).value ?? shopTypeGrocery;
-    final grocery = shopType == shopTypeGrocery;
+    final wholesale = shopType == shopTypeWholesale;
+    // A grocer and a wholesaler get the renewal and card-stock tiles only
+    // once there is something behind them.
+    final grocery = shopType == shopTypeGrocery || wholesale;
     // The renewals card belongs to a shop that sells subscriptions.
     final renewalsCard = featureOn(Feature.customers) && featureOn(Feature.accounts) && !grocery;
     final dueCount =
@@ -183,6 +207,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           badge: dueCount,
           builder: (_) => const DueScreen(),
         ),
+      // Wholesale: the debtors list as a tile of its own.
+      if (wholesale && debtOn)
+        'debts': _NavItem(
+          id: 'debts',
+          label: l10n.debtsTitle,
+          icon: Icons.account_balance_wallet_outlined,
+          // Opened by openDebtors (see _open), never by this builder alone.
+          builder: (_) => const DebtorsScreen(),
+        ),
       'products': _NavItem(
         id: 'products',
         label: l10n.navProducts,
@@ -220,7 +253,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     };
     final order = shopType == shopTypeCards
         ? HomeScreen._cardsOrder
-        : HomeScreen._goodsOrder;
+        : wholesale
+            ? HomeScreen._wholesaleOrder
+            : HomeScreen._goodsOrder;
     final items = [
       for (final id in order) ?byId[id],
     ];

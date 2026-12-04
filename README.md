@@ -165,7 +165,7 @@ flutter symbolize -i souqi-error-log.txt -d releases/1.0.0+1/symbols/app.android
 key into `releases/<version>-UNSIGNED/` — for looking at the size or trying
 the build on your own phone, never for a customer.
 
-A new version: raise `version:` in `pubspec.yaml` (`1.0.2+3` — the number
+A new version: raise `version:` in `pubspec.yaml` (`1.1.0+4` — the number
 after `+` is Android's version code and must grow with every release), commit,
 build. An update installs over the old app and keeps its data **only** when it
 is signed with the same keystore and has a higher version code.
@@ -203,7 +203,16 @@ dart run bin/keygen.dart issue --request K7QM-29XD-HF4P-8WZN --shop "Al Noor" --
 - `--shop` is the name printed on every invoice of that shop
   (`--shop-file name.txt` when the console cannot type Arabic).
 - `--features`: `debt`, `customers`, `accounts`, `vouchers`, `barcode`,
-  `discount`, `multiCurrency`, `dailyReport`, `backup`, or `all`.
+  `discount`, `multiCurrency`, `dailyReport`, `backup`, and the three
+  wholesale ones — `priceLevels`, `packages`, `a4`. Bundles: `standard`
+  (the first nine: everything a shop had before 1.1.0), `wholesale` (the
+  last three) and `all` (both). A wholesaler usually gets `--features all`;
+  `--features standard,wholesale` is the same thing.
+- **A license issued before 1.1.0 does not contain the wholesale features**,
+  whatever it was issued with: the shop needs a new code (same request
+  code, same command with `all` or `wholesale` added) before the Wholesale
+  section appears in its settings. Everything else in the old license keeps
+  working after the update.
 - It prints the code (send it as text; spaces and line breaks do not matter)
   and writes a QR code to `out/` that the app can scan.
 - A PIN-reset code for a shop that lost its PIN **and** its recovery code is
@@ -245,12 +254,31 @@ A new module: add a `Feature`, a flag, and a bit in `licenseFeatureBits`
 (`license_codec.dart`, in both projects). Tests turn a feature off with
 `FeatureGate.applyWithout([...])` and `addTearDown(FeatureGate.reset)`.
 
-"Shop type" (Grocery / Cards & subscriptions / Both) is a runtime setting,
-not a flag: it only changes defaults and what is shown first.
+### Wholesale (1.1.0): three features the shop switches on
+
+`Feature.priceLevels`, `Feature.packages` and `Feature.a4`
+(`priceLevelsEnabled`, `packagesEnabled`, `a4Enabled`) have a fourth
+condition: **the shop switched them on**. Licensed is not enough — a grocery
+that happens to hold an "all" license must see exactly what it saw in 1.0.2.
+
+- The switches are settings rows (`lib/config/wholesale.dart`,
+  `loadFeatureSwitches` on every start). Settings → Wholesale has one switch
+  per licensed feature; choosing the shop type **Wholesale (جملة)** in the
+  setup or in the settings switches all three on and makes invoices and
+  account statements A4 (`applyWholesaleDefaults`).
+- A feature the license does not have has no switch, and a stored "on" for it
+  does nothing.
+- Tests: these three are **off** unless the test says
+  `FeatureGate.switchOn([Feature.priceLevels, ...])`; `FeatureGate.reset()`
+  in the tear-down.
+
+"Shop type" (Grocery / Cards & subscriptions / Both / Wholesale) is a runtime
+setting, not a flag: it only changes defaults and what is shown first — and,
+for Wholesale, switches the three features above on.
 
 ## Database versions
 
-The schema is at **version 8**. Each version is one class in
+The schema is at **version 10**. Each version is one class in
 `lib/data/db/migrations/`, listed in `AppDatabase.migrations`.
 
 1. **A schema change is always a new version step**, added at the end.
@@ -298,6 +326,8 @@ What each version did:
 | 6 | The undo record of a bulk price change |
 | 7 | `products.barcode` unique (duplicates cleared, logged as `BARCODE_DEDUP`); short codes stored the way they are looked up |
 | 8 | Void and returns: `invoices.voided_at` / `void_reason` and the renewal dates before the sale; `invoice_returns` + `invoice_return_items`; the ledger rebuilt once more for the RETURN type (`return_id`, `return_no`), every row and id kept |
+| 9 | No table change: every stored barcode in the one canonical form (UPC-A as EAN-13, UPC-E expanded, GTIN-14 with a leading 0 shortened); barcodes that became equal are cleared by the rule of version 7 |
+| 10 | Wholesale (1.1.0). New tables and new columns (NULL or their default on existing rows) — no existing value changes; `price_change_items` is rebuilt with every row kept: `price_levels` (five slots; `products.price_minor` IS level 1, Retail), `product_level_prices`, `product_packages` + `package_level_prices` (one barcode across products and packages: unique index + triggers), `customer_prices`, `customers.price_level_id` / `address`, `currencies.price_round_minor`, the invoice snapshots (`price_level_id` / `price_level_name` / `customer_address`; per line `price_source`, `package_id`, `package_factor_thousandths`, `base_qty_thousandths`, `base_unit_name`; the same three package columns on return lines), `price_changes.level_id` / `price_change_items.package_id` |
 
 ## Printers
 
@@ -315,6 +345,28 @@ Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
   Printer diagnostics has "Detect the printer's language", the two language
   tests, the image modes and pacing; calibration (moving or narrowing the
   print) is under Advanced there.
+
+### A4 documents (wholesale, 1.1.0)
+
+With `Feature.a4` on, each kind of document — invoice, return, payment
+receipt, account statement — has its own format in Settings → Invoice &
+printing: **Thermal** (the default, the receipt printer exactly as before) or
+**A4**. A wholesale shop starts with A4 for invoices and statements.
+
+- An A4 document is a PDF of real text made by the `pdf` package
+  (`lib/features/a4/`), in the invoice language, right to left for Arabic,
+  with the table header and "page X of Y" on every page.
+- **Print** opens Android's own print dialog (`NativeBridge.printPdf` →
+  `PrintManager` in `MainActivity.kt`): any WiFi or USB printer the phone
+  has a print service for, or "Save as PDF". There is no printer plugin and
+  no permission. Share PDF, Send on WhatsApp and Save to phone use the same
+  file.
+- The preview on the screen stays the receipt strip, with a line saying the
+  document goes out as A4.
+- Text for the pdf package goes through `BidiSafeTtfFont` and
+  `bidiPassSafe` (`lib/core/printing/pdf_fonts.dart`): without them it
+  prints boxes for the invisible direction marks and crashes on a vowel
+  sign after a hamza letter ("أَحمد").
 
 ## The error log
 

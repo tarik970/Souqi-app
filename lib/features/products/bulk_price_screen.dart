@@ -9,7 +9,9 @@ import '../../core/utils/bidi.dart';
 import '../../core/utils/normalize.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/price_change.dart';
+import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
+import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../sale/sale_providers.dart';
 import '../security/audit_providers.dart';
@@ -36,6 +38,11 @@ enum _Direction { raise, lower }
 /// Products → "Change prices": one percentage for all products, the ones
 /// priced in one currency, or a chosen few; a rounding step; a PREVIEW of
 /// every old and new price; then one transaction — and one step of undo.
+///
+/// With price levels on (wholesale) it first asks WHICH price: Retail — the
+/// default, and exactly what the screen always did — or one of the levels
+/// above it, of which only the prices that were set change. With packages
+/// on, the prices given to packages change along with their products'.
 class BulkPriceScreen extends ConsumerStatefulWidget {
   const BulkPriceScreen({super.key});
 
@@ -50,6 +57,10 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
   Set<int> _selected = {};
   _Direction _direction = _Direction.raise;
   PriceRounding _rounding = PriceRounding.none;
+
+  /// The level whose prices change; Retail unless the seller chose another
+  /// (only offered while price levels are on).
+  int _levelId = retailLevelId;
   PriceChangePlan? _plan;
   bool _busy = false;
   String? _percentError;
@@ -116,6 +127,8 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
         scope: _scope,
         currencyCode: _currency,
         productIds: _selected,
+        levelId: featureOn(Feature.priceLevels) ? _levelId : retailLevelId,
+        includePackages: featureOn(Feature.packages),
       );
       if (mounted) setState(() => _plan = plan);
     } finally {
@@ -144,8 +157,11 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
       refreshPrices(container);
       if (!mounted) return;
       setState(() => _plan = null);
+      final count = formatMinor(changed, decimals: 0, locale: locale);
       _say(
-        l10n.bulkApplied(formatMinor(changed, decimals: 0, locale: locale)),
+        _countsPrices(plan)
+            ? l10n.bulkLevelApplied(count)
+            : l10n.bulkApplied(count),
         action: SnackBarAction(
           label: l10n.bulkUndo,
           onPressed: _undo,
@@ -187,6 +203,12 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
     _changed(() => _selected = picked);
   }
 
+  /// A plan about a level above Retail, or one that reaches into packages,
+  /// counts PRICES; the plain Retail change counts products, as always.
+  static bool _countsPrices(PriceChangePlan plan) =>
+      plan.levelId != retailLevelId ||
+      plan.lines.any((line) => line.packageId != 0);
+
   String _price(int minor, String code, Map<String, Currency> currencies,
       String locale) {
     final currency = currencies[code];
@@ -207,6 +229,21 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
     final currencies =
         ref.watch(currencyMapProvider).value ?? const <String, Currency>{};
     final last = ref.watch(lastPriceChangeProvider).value;
+    // The levels to choose from: Retail alone while price levels are off.
+    final levels = featureOn(Feature.priceLevels)
+        ? ref.watch(activePriceLevelsProvider).value ?? const <PriceLevel>[]
+        : const <PriceLevel>[];
+    final allLevels = featureOn(Feature.priceLevels)
+        ? ref.watch(priceLevelsProvider).value ?? const <int, PriceLevel>{}
+        : const <int, PriceLevel>{};
+    final units = featureOn(Feature.packages)
+        ? ref.watch(unitMapProvider).value ?? const <int, Unit>{}
+        : const <int, Unit>{};
+    // A level switched off while it was chosen here: back to Retail.
+    if (!levels.any((level) => level.id == _levelId)) {
+      _levelId = retailLevelId;
+    }
+    final retailName = allLevels[retailLevelId]?.nameFor(locale) ?? '';
     final plan = _plan;
     final changing = plan?.changing ?? const <PriceChangeLine>[];
     final currencyChoices = [
@@ -240,9 +277,17 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
                     ltrIsolate(formatBasisPoints(last.basisPoints)),
                     formatMinor(last.productCount, decimals: 0, locale: locale),
                   )),
-                  subtitle: Text(DateFormat.yMd(locale)
-                      .add_jm()
-                      .format(last.createdAt.toLocal())),
+                  subtitle: Text([
+                    DateFormat.yMd(locale)
+                        .add_jm()
+                        .format(last.createdAt.toLocal()),
+                    // Which level it changed, when that was not Retail.
+                    if (last.levelId != retailLevelId &&
+                        allLevels[last.levelId] != null)
+                      l10n.bulkLevelLast(
+                        allLevels[last.levelId]!.nameFor(locale),
+                      ),
+                  ].join('\n')),
                   trailing: TextButton(
                     key: const ValueKey('bulk-undo'),
                     onPressed: _undo,
@@ -250,6 +295,50 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
                   ),
                 ),
               ),
+            if (levels.length > 1) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Text(
+                  l10n.bulkLevelTitle,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final level in levels)
+                      ChoiceChip(
+                        key: ValueKey('bulk-level-${level.id}'),
+                        label: Text(level.nameFor(locale)),
+                        selected: _levelId == level.id,
+                        onSelected: (_) =>
+                            _changed(() => _levelId = level.id),
+                      ),
+                  ],
+                ),
+              ),
+              if (_levelId != retailLevelId || featureOn(Feature.packages))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Text(
+                    _levelId != retailLevelId
+                        ? l10n.bulkLevelHintOther(
+                            levels
+                                .firstWhere((level) => level.id == _levelId)
+                                .nameFor(locale),
+                            retailName,
+                          )
+                        : l10n.bulkLevelHintRetailPackages,
+                    key: const ValueKey('bulk-level-hint'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text(l10n.bulkWhich, style: theme.textTheme.titleSmall),
@@ -396,9 +485,16 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
               ),
               for (final line in changing)
                 ListTile(
-                  key: ValueKey('bulk-line-${line.productId}'),
+                  // A product's own price keeps the key it always had; a
+                  // package's has the package in it.
+                  key: ValueKey(line.packageId == 0
+                      ? 'bulk-line-${line.productId}'
+                      : 'bulk-line-${line.productId}-${line.packageId}'),
                   dense: true,
-                  title: Text(line.name),
+                  title: Text(line.packageId == 0
+                      ? line.name
+                      : '${line.name} · '
+                          '${units[line.unitId]?.nameFor(locale) ?? ''}'),
                   subtitle: Row(
                     children: [
                       Flexible(
@@ -418,7 +514,10 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
                         child: Text(
                           _price(line.newPriceMinor, line.currencyCode,
                               currencies, locale),
-                          key: ValueKey('bulk-new-${line.productId}'),
+                          key: ValueKey(line.packageId == 0
+                              ? 'bulk-new-${line.productId}'
+                              : 'bulk-new-${line.productId}-'
+                                  '${line.packageId}'),
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: theme.colorScheme.primary,
@@ -434,9 +533,16 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
                   key: const ValueKey('bulk-apply'),
                   onPressed: _busy || changing.isEmpty ? null : _apply,
                   icon: const Icon(Icons.check),
-                  label: Text(l10n.bulkApply(
-                    formatMinor(changing.length, decimals: 0, locale: locale),
-                  )),
+                  label: Text(() {
+                    final count = formatMinor(
+                      changing.length,
+                      decimals: 0,
+                      locale: locale,
+                    );
+                    return _countsPrices(plan)
+                        ? l10n.bulkLevelApply(count)
+                        : l10n.bulkApply(count);
+                  }()),
                 ),
               ),
             ],

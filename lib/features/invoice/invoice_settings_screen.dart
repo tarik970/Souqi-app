@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/features.dart';
+import '../../config/wholesale.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../core/printing/print_geometry.dart';
 import '../../core/printing/print_job.dart';
@@ -13,6 +14,8 @@ import '../../core/widgets/numeric_input.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../a4/a4_documents.dart';
+import '../a4/a4_output.dart';
 import '../license/license_providers.dart';
 import '../security/pin_session.dart';
 import 'invoice_output.dart';
@@ -72,6 +75,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   late final TextEditingController _shopName;
   late final TextEditingController _header;
   late final TextEditingController _footer;
+  late final TextEditingController _a4Notes;
   late bool _customPaper;
   final _sampleTime = DateTime.now();
 
@@ -82,6 +86,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   /// The same for the width override, when the width warning fixes it.
   int _dotsEpoch = 0;
   bool _testing = false;
+  bool _a4Sampling = false;
 
   InvoiceSettings get _settings =>
       ref.read(invoiceSettingsProvider).requireValue;
@@ -93,6 +98,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     _shopName = TextEditingController(text: s.shopName);
     _header = TextEditingController(text: s.headerText);
     _footer = TextEditingController(text: s.footerText);
+    _a4Notes = TextEditingController(text: s.a4Notes);
     _customPaper = s.paperWidthMm != InvoiceSettings.paper80 &&
         s.paperWidthMm != InvoiceSettings.paper58;
   }
@@ -102,6 +108,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     _shopName.dispose();
     _header.dispose();
     _footer.dispose();
+    _a4Notes.dispose();
     super.dispose();
   }
 
@@ -184,6 +191,53 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       }
     } finally {
       if (mounted) setState(() => _testing = false);
+    }
+  }
+
+  /// Opens the system print dialog on the sample invoice as an A4 page: the
+  /// way to see the A4 layout (and to try a printer) before a real sale.
+  Future<void> _printA4Sample() async {
+    if (_a4Sampling) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _a4Sampling = true);
+    // `ref` is only read before the first await.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final output = ref.read(a4OutputProvider);
+    final settings = _settings;
+    try {
+      final currencies = await container.read(currenciesProvider.future);
+      final baseCode = await container.read(baseCurrencyCodeProvider.future);
+      final opened = await output.printDocument(
+        invoiceA4Paper(
+          buildSampleInvoice(
+            settings: settings,
+            currencies: currencies,
+            baseCode: baseCode,
+            withDebtLines: featureOn(Feature.debt),
+          ),
+        ),
+      );
+      if (!opened) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.a4PrintUnavailable)));
+      }
+    } on OutputException catch (e) {
+      if (mounted) {
+        showOutputError(context, ref, e, offerInvoiceSettings: false);
+      }
+    } catch (e) {
+      if (mounted) {
+        showOutputError(
+          context,
+          ref,
+          OutputException(OutputFailure.unknown, '$e'),
+          offerInvoiceSettings: false,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _a4Sampling = false);
     }
   }
 
@@ -291,6 +345,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         ..._outputSection(l10n, theme, s),
+        ..._documentFormatSection(l10n, s),
         ..._printerSection(l10n, theme, s),
         ..._paperSection(l10n, theme, s),
         ..._shopSection(l10n, theme, s),
@@ -357,6 +412,91 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         ),
       ),
       _Hint(l10n.outputModeHint),
+    ];
+  }
+
+  /// WHOLESALE: which documents go out as an A4 PDF instead of the receipt
+  /// strip, and what the A4 page adds. Only with the A4 feature on — a
+  /// grocery or cards shop never sees the section.
+  List<Widget> _documentFormatSection(AppLocalizations l10n, InvoiceSettings s) {
+    if (!featureOn(Feature.a4)) return const [];
+    String kindLabel(DocumentKind kind) => switch (kind) {
+          DocumentKind.invoice => l10n.docKindInvoice,
+          DocumentKind.saleReturn => l10n.docKindReturn,
+          DocumentKind.receipt => l10n.docKindReceipt,
+          DocumentKind.statement => l10n.docKindStatement,
+        };
+    final anyA4 = DocumentKind.values
+        .any((kind) => s.formatOf(kind) == DocumentFormat.a4);
+    return [
+      _SectionTitle(l10n.a4SectionTitle),
+      for (final kind in DocumentKind.values)
+        ListTile(
+          dense: true,
+          title: Text(kindLabel(kind)),
+          trailing: SegmentedButton<DocumentFormat>(
+            key: ValueKey('doc-format-${kind.name}'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: DocumentFormat.thermal,
+                label: Text(l10n.docFormatThermal),
+              ),
+              ButtonSegment(
+                value: DocumentFormat.a4,
+                label: Text(l10n.docFormatA4),
+              ),
+            ],
+            selected: {s.formatOf(kind)},
+            onSelectionChanged: (selection) =>
+                _change((s) => s.withFormat(kind, selection.first)),
+          ),
+        ),
+      _Hint(l10n.a4SectionHint),
+      // What the A4 page adds: only while some document is A4.
+      if (anyA4) ...[
+        _Padded(
+          child: TextField(
+            key: const ValueKey('a4-notes'),
+            controller: _a4Notes,
+            minLines: 2,
+            maxLines: 5,
+            keyboardType: TextInputType.multiline,
+            decoration: InputDecoration(
+              labelText: l10n.a4NotesSettingLabel,
+              helperText: l10n.a4NotesSettingHint,
+              helperMaxLines: 3,
+              alignLabelWithHint: true,
+            ),
+            onChanged: (text) => _change((s) => s.copyWith(a4Notes: text)),
+          ),
+        ),
+        SwitchListTile(
+          key: const ValueKey('a4-signature-lines'),
+          title: Text(l10n.a4SignatureLinesLabel),
+          subtitle: Text(l10n.a4SignatureLinesHint),
+          value: s.a4SignatureLines,
+          onChanged: (value) =>
+              _change((s) => s.copyWith(a4SignatureLines: value)),
+        ),
+        _Padded(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.tonalIcon(
+              key: const ValueKey('a4-sample-print'),
+              onPressed: _a4Sampling ? null : _printA4Sample,
+              icon: _a4Sampling
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.description_outlined),
+              label: Text(l10n.a4SamplePrint),
+            ),
+          ),
+        ),
+      ],
     ];
   }
 
@@ -754,6 +894,11 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       toggle(l10n.showUnitLabel, s.showUnit, (s, v) => s.copyWith(showUnit: v)),
       toggle(l10n.showUnitPriceLabel, s.showUnitPrice,
           (s, v) => s.copyWith(showUnitPrice: v)),
+      // The name of the sale's price level, on the invoice (wholesale).
+      if (featureOn(Feature.priceLevels))
+        toggle(l10n.showPriceLevelLabel, s.showPriceLevel,
+            (s, v) => s.copyWith(showPriceLevel: v),
+            key: const ValueKey('toggle-price-level')),
       if (featureOn(Feature.customers)) ...[
         toggle(l10n.showCustomerNameLabel, s.showCustomerName,
             (s, v) => s.copyWith(showCustomerName: v)),

@@ -12,6 +12,7 @@ import '../../core/money/exchange.dart';
 import '../../core/money/quantity.dart';
 import '../../core/utils/normalize.dart';
 import 'currency.dart';
+import 'pricing.dart';
 import 'product.dart';
 
 enum DiscountType {
@@ -79,7 +80,49 @@ class CartLine {
     this.requiresAccount = false,
     this.codeStock = false,
     this.barcode,
+    this.packageId,
+    this.packageFactorThousandths,
+    this.baseUnitName,
+    this.priceSource,
+    this.listSource,
+    this.alsoSetRetail = false,
   });
+
+  // --- Wholesale (all null / false unless the features are on) ------------
+
+  /// The package this line sells ("كرتونة" of 12), or null for the base
+  /// unit. [unitId] / [unitName] are then the package's unit, the quantity
+  /// is in packages and the price is for one package.
+  final int? packageId;
+
+  /// Base units in one package, in thousandths. Null without a package.
+  final int? packageFactorThousandths;
+
+  /// The product's own unit ("قطعة") — what the quantity of a package line
+  /// is counted in for the statistics.
+  final String? baseUnitName;
+
+  /// Where [unitPriceMinor] came from. Null = not tracked (price levels
+  /// off): the invoice then stores nothing about it.
+  final PriceSource? priceSource;
+
+  /// Where [listPriceMinor] came from: a level's price, or the customer's
+  /// special price — which a price typed over it is never written back to.
+  final PriceSource? listSource;
+
+  /// For a typed item sold at a level above Retail: the product made on
+  /// save gets this price as its Retail price too.
+  final bool alsoSetRetail;
+
+  /// The seller typed this line's price: it survives a change of customer
+  /// or price level.
+  bool get isManualPrice => priceSource == PriceSource.manual;
+
+  /// The quantity in BASE units (a line sold by the package), or the
+  /// quantity itself.
+  int get baseQtyThousandths => packageFactorThousandths == null
+      ? qtyThousandths
+      : baseQuantityThousandths(qtyThousandths, packageFactorThousandths!);
 
   /// Stable identity inside one cart (not a database id).
   final int id;
@@ -143,6 +186,8 @@ class CartLine {
       productId != null &&
       listPriceMinor != null &&
       listCurrencyCode == priceCurrencyCode &&
+      // A price typed over a customer's SPECIAL price is this sale's.
+      listSource != PriceSource.special &&
       (listUnitId == null || unitId == listUnitId) &&
       unitPriceMinor != listPriceMinor &&
       unitPriceMinor > 0;
@@ -159,6 +204,7 @@ class CartLine {
   /// 2 bags and 3 kg of the same sugar are two rows, not five of something.
   bool mergesWith(CartLine other) {
     if (other.unitId != unitId ||
+        other.packageId != packageId ||
         other.unitPriceMinor != unitPriceMinor ||
         other.priceCurrencyCode != priceCurrencyCode) {
       return false;
@@ -191,6 +237,11 @@ class CartLine {
     int? qtyThousandths,
     bool? saveAsProduct,
     String? Function()? barcode,
+    int? Function()? packageId,
+    int? Function()? packageFactorThousandths,
+    String? Function()? baseUnitName,
+    PriceSource? Function()? priceSource,
+    bool? alsoSetRetail,
   }) {
     return CartLine(
       id: id ?? this.id,
@@ -210,8 +261,51 @@ class CartLine {
       requiresAccount: requiresAccount,
       codeStock: codeStock,
       barcode: barcode != null ? barcode() : this.barcode,
+      packageId: packageId != null ? packageId() : this.packageId,
+      packageFactorThousandths: packageFactorThousandths != null
+          ? packageFactorThousandths()
+          : this.packageFactorThousandths,
+      baseUnitName: baseUnitName != null ? baseUnitName() : this.baseUnitName,
+      priceSource: priceSource != null ? priceSource() : this.priceSource,
+      listSource: listSource,
+      alsoSetRetail: alsoSetRetail ?? this.alsoSetRetail,
     );
   }
+
+  /// This line with a new LIST price — the price the catalog gives it now,
+  /// for the sale's level and customer. [keepPrice]: the seller's own price
+  /// stays (a manual line), only what it is compared with changes.
+  CartLine withListPrice(
+    ResolvedPrice list, {
+    required String currencyCode,
+    required int? unitId,
+    bool keepPrice = false,
+  }) =>
+      CartLine(
+        id: id,
+        productId: productId,
+        name: name,
+        code: code,
+        kind: kind,
+        unitId: this.unitId,
+        unitName: unitName,
+        unitPriceMinor: keepPrice ? unitPriceMinor : list.priceMinor,
+        priceCurrencyCode: keepPrice ? priceCurrencyCode : currencyCode,
+        qtyThousandths: qtyThousandths,
+        saveAsProduct: saveAsProduct,
+        listPriceMinor: list.priceMinor,
+        listCurrencyCode: currencyCode,
+        listUnitId: unitId,
+        requiresAccount: requiresAccount,
+        codeStock: codeStock,
+        barcode: barcode,
+        packageId: packageId,
+        packageFactorThousandths: packageFactorThousandths,
+        baseUnitName: baseUnitName,
+        priceSource: keepPrice ? PriceSource.manual : list.source,
+        listSource: list.source,
+        alsoSetRetail: alsoSetRetail,
+      );
 
   /// [other] folded into this line: the quantities add up. A typed item
   /// keeps its own name (the spelling the seller typed first) and takes the
@@ -272,7 +366,12 @@ class Cart {
     this.discount,
     this.invoiceCurrencyCode,
     this.nextLineId = 1,
+    this.priceLevelId,
   });
+
+  /// The price level of this sale (wholesale). Null = Retail — and always
+  /// null while price levels are off.
+  final int? priceLevelId;
 
   final List<CartLine> lines;
 
@@ -369,6 +468,7 @@ class Cart {
   Cart clear() => Cart(
         invoiceCurrencyCode: invoiceCurrencyCode,
         nextLineId: nextLineId,
+        priceLevelId: priceLevelId,
       );
 
   Cart withDiscount(Discount? discount) => Cart(
@@ -376,7 +476,62 @@ class Cart {
         discount: discount,
         invoiceCurrencyCode: invoiceCurrencyCode,
         nextLineId: nextLineId,
+        priceLevelId: priceLevelId,
       );
+
+  /// The sale moves to another price level ([levelId] null = Retail) and
+  /// its lines are priced again from [pricing] (by product id): every line
+  /// of a saved product takes the price the catalog gives it at that level
+  /// for this customer — EXCEPT the lines whose price the seller typed,
+  /// which keep it ([CartLine.isManualPrice]). Lines of products missing
+  /// from [pricing], typed items and quick items are left alone.
+  ///
+  /// Also the way a change of CUSTOMER re-prices the cart: same level or
+  /// not, [pricing] then carries the new customer's special prices.
+  Cart repriced({
+    required int? levelId,
+    required Map<int, ProductPricing> pricing,
+    required Map<int, PriceLevel> levels,
+  }) =>
+      Cart(
+        lines: [
+          for (final line in lines)
+            _repricedLine(line, levelId, pricing[line.productId], levels),
+        ],
+        discount: discount,
+        invoiceCurrencyCode: invoiceCurrencyCode,
+        nextLineId: nextLineId,
+        priceLevelId: levelId,
+      );
+
+  static CartLine _repricedLine(
+    CartLine line,
+    int? levelId,
+    ProductPricing? pricing,
+    Map<int, PriceLevel> levels,
+  ) {
+    if (pricing == null || line.productId == null) return line;
+    // The package may have been removed from the product since: the line
+    // then stays what it was sold as, at its own price.
+    if (line.packageId != null &&
+        pricing.packageById(line.packageId) == null) {
+      return line;
+    }
+    final list = resolvePrice(
+      pricing: pricing,
+      levels: levels,
+      levelId: levelId,
+      packageId: line.packageId,
+    );
+    return line.withListPrice(
+      list,
+      currencyCode: pricing.currencyCode,
+      unitId: line.listUnitId,
+      // A price in another currency than the product's was typed too.
+      keepPrice: line.isManualPrice ||
+          line.priceCurrencyCode != pricing.currencyCode,
+    );
+  }
 
   /// An AMOUNT discount is in the invoice currency and does not survive a
   /// change of it: 5,000 (pounds) read as 50.00 dollars would wipe the
@@ -390,6 +545,7 @@ class Cart {
             : discount,
         invoiceCurrencyCode: code,
         nextLineId: nextLineId,
+        priceLevelId: priceLevelId,
       );
 
   Cart _copy({List<CartLine>? lines, int? nextLineId}) => Cart(
@@ -397,6 +553,7 @@ class Cart {
         discount: discount,
         invoiceCurrencyCode: invoiceCurrencyCode,
         nextLineId: nextLineId ?? this.nextLineId,
+        priceLevelId: priceLevelId,
       );
 }
 

@@ -297,12 +297,33 @@ class ProductRepository {
 
   /// True when [barcode] is already on a different product (one barcode,
   /// one product: a scan must never have to choose).
+  ///
+  /// A barcode on a PACKAGE (schema version 10) is taken too — also for
+  /// the package's own product ([excludeId]): the carton and the piece
+  /// cannot share one.
   Future<bool> isBarcodeTaken(String barcode, {int? excludeId}) async =>
-      await _carrying(barcode, excludeId: excludeId) != null;
+      await barcodeOwner(barcode, excludeId: excludeId) != null;
 
-  /// The product other than [excludeId] that carries [barcode], if any.
-  Future<Product?> barcodeOwner(String barcode, {int? excludeId}) =>
-      _carrying(barcode, excludeId: excludeId);
+  /// The product other than [excludeId] that carries [barcode], if any —
+  /// on itself, or on one of its packages.
+  Future<Product?> barcodeOwner(String barcode, {int? excludeId}) async =>
+      await _carrying(barcode, excludeId: excludeId) ??
+      await _packageOwner(barcode);
+
+  /// The product one of whose packages carries [barcode].
+  Future<Product?> _packageOwner(String barcode) async {
+    final keys = barcodeLookupKeys(barcode);
+    if (keys.isEmpty) return null;
+    final marks = List.filled(keys.length, '?').join(', ');
+    final rows = await _db.rawQuery(
+      'SELECT p.* FROM product_packages k '
+      'JOIN products p ON p.id = k.product_id '
+      'WHERE k.barcode IN ($marks) '
+      'ORDER BY p.is_active DESC, k.id ASC LIMIT 1',
+      keys,
+    );
+    return rows.isEmpty ? null : Product.fromMap(rows.first);
+  }
 
   /// Puts [barcode] on product [id] NOW — "link this barcode to an existing
   /// product" on the sale screen, and a name typed for an unknown barcode

@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/features.dart';
 import '../../core/money/exchange.dart';
+import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/numeric_input.dart';
 import '../../domain/models/currency.dart';
+import '../../domain/models/price_change.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /// Adds a currency (code + names + rate) or edits an existing one
@@ -28,6 +31,12 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
   late final TextEditingController _rate;
   late int _decimals;
 
+  /// The step a CALCULATED price is rounded to (a level's rule, a package
+  /// priced as unit price × quantity), in minor units; 1 = none. Only shown
+  /// — and only saved — while a wholesale feature that calculates prices is
+  /// on ([_offersPriceRounding]).
+  late int _roundStep;
+
   /// Editing a currency that already has amounts stored in it: its decimal
   /// places are frozen. True until the check has answered.
   bool _decimalsLocked = true;
@@ -38,6 +47,9 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
 
   bool get _isNew => _initial == null;
 
+  bool get _offersPriceRounding =>
+      featureOn(Feature.priceLevels) || featureOn(Feature.packages);
+
   @override
   void initState() {
     super.initState();
@@ -47,6 +59,7 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
     _symbol = TextEditingController(text: _initial?.symbol ?? '');
     _rate = TextEditingController();
     _decimals = _initial?.decimalPlaces ?? 0;
+    _roundStep = _initial?.priceRoundMinor ?? 1;
     final initial = _initial;
     if (initial == null) {
       _decimalsLocked = false;
@@ -80,6 +93,7 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
     // The list is refreshed through the container: the save must show up
     // even if this screen was closed while it ran.
     final container = ProviderScope.containerOf(context, listen: false);
+    final rounding = _offersPriceRounding;
     if (_isNew) {
       final code = _code.text.trim().toUpperCase();
       if (await repo.codeExists(code)) {
@@ -98,6 +112,7 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
         rate: parseRateFraction(_rate.text),
         rateUpdatedAt: DateTime.now().toUtc(),
       ));
+      if (rounding) await repo.setPriceRounding(code, _roundStep);
     } else {
       setState(() => _saving = true);
       await repo.update(Currency(
@@ -111,6 +126,7 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
         isActive: _initial!.isActive,
         sortOrder: _initial!.sortOrder,
       ));
+      if (rounding) await repo.setPriceRounding(_initial!.code, _roundStep);
     }
     container.invalidate(currenciesProvider);
     if (mounted) Navigator.of(context).pop();
@@ -120,6 +136,7 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final baseCode = ref.watch(baseCurrencyCodeProvider).value ?? '';
+    final locale = ref.watch(appLocaleProvider).languageCode;
 
     return Scaffold(
       appBar: AppBar(
@@ -183,6 +200,40 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
                   ? null
                   : (v) => setState(() => _decimals = v ?? 0),
             ),
+            if (_offersPriceRounding) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                // The steps are shown in the currency's own units: 500 minor
+                // units are 500 pounds for SYP and 5.00 for USD.
+                key: const ValueKey('currency-price-rounding'),
+                initialValue: _roundStep,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l10n.priceLevelRoundingLabel,
+                  helperText: l10n.priceLevelRoundingHint,
+                  helperMaxLines: 4,
+                ),
+                items: [
+                  for (final step in {
+                    for (final r in PriceRounding.values) r.step,
+                    _roundStep,
+                  })
+                    DropdownMenuItem(
+                      value: step,
+                      child: Text(
+                        step <= 1
+                            ? l10n.bulkRoundNone
+                            : l10n.bulkRoundNearest(formatMinor(
+                                step,
+                                decimals: _decimals,
+                                locale: locale,
+                              )),
+                      ),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _roundStep = v ?? 1),
+              ),
+            ],
             if (_isNew) ...[
               const SizedBox(height: 12),
               SelectAllOnFocus(

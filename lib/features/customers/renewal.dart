@@ -71,6 +71,13 @@ Future<void> startRenewal(BuildContext context, CustomerHit hit) async {
     container
         .read(cartProvider.notifier)
         .add(cartLineForProduct(package, unitName: unitName));
+    // Wholesale: the package at this customer's level and special price.
+    if (wholesalePricingOn) {
+      await repriceSale(
+        container,
+        levelId: container.read(cartProvider).priceLevelId,
+      );
+    }
   }
 
   if (!navigator.mounted) return;

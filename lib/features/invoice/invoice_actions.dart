@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/features.dart';
+import '../../config/wholesale.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../core/providers.dart';
 import '../../core/utils/normalize.dart';
@@ -9,6 +10,8 @@ import '../../domain/models/invoice.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../a4/a4_documents.dart';
+import '../a4/a4_output.dart';
 import '../customers/contact_actions.dart';
 import '../security/audit_providers.dart';
 import '../security/pin_dialogs.dart';
@@ -35,6 +38,12 @@ enum InvoiceAction {
 ///
 /// Reusable: the post-sale screen shows it now, and the archive / reprint
 /// screens of phase 4 drop in the same widget for any stored [Invoice].
+///
+/// WHEN INVOICES GO OUT AS A4 ([usesA4]) the same bar puts out the A4 PDF
+/// instead: Print opens Android's print dialog, Share and WhatsApp carry
+/// the PDF, Save writes it to the phone — and the two picture actions are
+/// not offered. Everything else here (the card-code guard, the copy mark)
+/// applies to both.
 ///
 /// AN INVOICE THAT CARRIES CARD CODES is cash on paper, so putting it out a
 /// second time is guarded: the PIN is asked for, the output is marked
@@ -97,9 +106,9 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
       };
 
   String _label(AppLocalizations l10n, InvoiceAction action,
-          {bool primary = false}) =>
+          {bool primary = false, bool a4 = false}) =>
       switch (action) {
-        InvoiceAction.print => l10n.printInvoice,
+        InvoiceAction.print => a4 ? l10n.a4Print : l10n.printInvoice,
         InvoiceAction.shareImage =>
           primary ? l10n.shareInvoice : l10n.shareAsImage,
         InvoiceAction.sharePdf => l10n.sharePdf,
@@ -124,6 +133,20 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
     final output = _output;
     final invoice = _invoice;
     final container = ProviderScope.containerOf(context, listen: false);
+    // The A4 form of this invoice, when invoices go out as A4. Its card
+    // codes are fetched when the page is made, like the thermal print's.
+    final a4 = usesA4(
+      ref.read(invoiceSettingsProvider).value,
+      DocumentKind.invoice,
+    )
+        ? (
+            output: ref.read(a4OutputProvider),
+            paper: invoiceA4Paper(
+              invoice,
+              codes: () => output.codesOf(invoice),
+            ),
+          )
+        : null;
     var isCopy = copy;
     try {
       final sold = await _soldCodes(container, invoice);
@@ -149,18 +172,32 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
       var done = true;
       switch (action) {
         case InvoiceAction.print:
-          await output.printInvoice(invoice, copy: isCopy);
-          _snack(l10n.printSent);
+          if (a4 != null) {
+            // The system print dialog: the seller picks the printer there.
+            done = await a4.output.printDocument(a4.paper, copy: isCopy);
+            if (!done) _snack(l10n.a4PrintUnavailable);
+          } else {
+            await output.printInvoice(invoice, copy: isCopy);
+            _snack(l10n.printSent);
+          }
         case InvoiceAction.shareImage:
           await output.shareImage(invoice, copy: isCopy);
         case InvoiceAction.sharePdf:
-          await output.sharePdfFile(invoice, copy: isCopy);
+          if (a4 != null) {
+            await a4.output.sharePdf(a4.paper, copy: isCopy);
+          } else {
+            await output.sharePdfFile(invoice, copy: isCopy);
+          }
         case InvoiceAction.whatsApp:
-          done = await _sendOnWhatsApp(l10n, isCopy);
+          done = await _sendOnWhatsApp(l10n, isCopy, a4);
         case InvoiceAction.saveImage:
           _snack(l10n.savedToPhone(await output.saveImage(invoice, copy: isCopy)));
         case InvoiceAction.savePdf:
-          _snack(l10n.savedToPhone(await output.savePdf(invoice, copy: isCopy)));
+          _snack(l10n.savedToPhone(
+            a4 != null
+                ? await a4.output.savePdf(a4.paper, copy: isCopy)
+                : await output.savePdf(invoice, copy: isCopy),
+          ));
       }
       if (done) _outputs++;
     } on OutputException catch (e) {
@@ -193,12 +230,20 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
 
   /// Returns whether the invoice left the app (to WhatsApp or, failing
   /// that, to the share sheet) — false when the user backed out.
-  Future<bool> _sendOnWhatsApp(AppLocalizations l10n, bool isCopy) async {
+  Future<bool> _sendOnWhatsApp(
+    AppLocalizations l10n,
+    bool isCopy,
+    ({A4Output output, A4Paper paper})? a4,
+  ) async {
     // Taken before the first await: the two dialogs below can outlive this
     // widget, and neither `ref` nor `widget` may be touched after that.
     final output = _output;
     final bridge = ref.read(nativeBridgeProvider);
     final invoice = _invoice;
+    // The share sheet, with the picture — or the A4 PDF.
+    Future<void> share() => a4 != null
+        ? a4.output.sharePdf(a4.paper, copy: isCopy)
+        : output.shareImage(invoice, copy: isCopy);
     final settings = await ref.read(invoiceSettingsProvider.future);
     if (!mounted) return false;
     // No customer phone on the invoice: ask for a number for this one send.
@@ -215,22 +260,29 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
     if (!mounted) return false;
     if (packages.isEmpty) {
       _snack(l10n.whatsAppNotInstalled);
-      await output.shareImage(invoice, copy: isCopy);
+      await share();
       return true;
     }
     final package =
         packages.length == 1 ? packages.single : await _askPackage(packages);
     if (package == null || !mounted) return false;
 
-    final opened = await output.sendToWhatsApp(
-      invoice,
-      package: package,
-      internationalPhone: phone,
-      copy: isCopy,
-    );
+    final opened = a4 != null
+        ? await a4.output.sendToWhatsApp(
+            a4.paper,
+            package: package,
+            internationalPhone: phone,
+            copy: isCopy,
+          )
+        : await output.sendToWhatsApp(
+            invoice,
+            package: package,
+            internationalPhone: phone,
+            copy: isCopy,
+          );
     if (!opened) {
       _snack(l10n.whatsAppUnsupported); // checks `mounted` itself
-      await output.shareImage(invoice, copy: isCopy);
+      await share();
     }
     return true;
   }
@@ -250,7 +302,10 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
   Future<String?> _askPackage(List<String> packages) =>
       askWhatsAppPackage(context, packages);
 
-  Future<void> _showMore(List<InvoiceAction> actions) async {
+  Future<void> _showMore(
+    List<InvoiceAction> actions, {
+    bool a4 = false,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final picked = await showModalBottomSheet<InvoiceAction>(
       context: context,
@@ -264,7 +319,7 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
               ListTile(
                 key: ValueKey('invoice-more-${action.name}'),
                 leading: Icon(_icon(action)),
-                title: Text(_label(l10n, action)),
+                title: Text(_label(l10n, action, a4: a4)),
                 onTap: () => Navigator.of(context).pop(action),
               ),
           ],
@@ -288,22 +343,28 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
     final settings = ref.watch(invoiceSettingsProvider).value;
     final mode = settings?.outputMode ?? OutputMode.print;
     final busy = _running != null;
+    // Invoices go out as A4: the PDF is what is printed, shared and saved.
+    final a4 = usesA4(settings, DocumentKind.invoice);
 
     final primary = [
       if (mode.prints) InvoiceAction.print,
-      if (mode.shares) InvoiceAction.shareImage,
+      if (mode.shares) a4 ? InvoiceAction.sharePdf : InvoiceAction.shareImage,
     ];
     final hasPhone = _customerPhone(settings) != null;
     final more = [
       for (final action in InvoiceAction.values)
         if (!primary.contains(action) &&
-            !(action == InvoiceAction.whatsApp && hasPhone))
+            !(action == InvoiceAction.whatsApp && hasPhone) &&
+            !(a4 &&
+                (action == InvoiceAction.shareImage ||
+                    action == InvoiceAction.saveImage)))
           action,
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (a4) const A4OutputNotice(),
         Row(
           children: [
             for (final (index, action) in primary.indexed) ...[
@@ -315,7 +376,10 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
                   icon: _spinnerOr(action),
                   label: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(_label(l10n, action, primary: true)),
+                    child: Text(
+                      _label(l10n, action, primary: true, a4: a4),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ),
@@ -337,7 +401,7 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
         const SizedBox(height: 8),
         OutlinedButton.icon(
           key: const ValueKey('invoice-more'),
-          onPressed: busy ? null : () => _showMore(more),
+          onPressed: busy ? null : () => _showMore(more, a4: a4),
           icon: busy && !primary.contains(_running) &&
                   _running != InvoiceAction.whatsApp
               ? const SizedBox(

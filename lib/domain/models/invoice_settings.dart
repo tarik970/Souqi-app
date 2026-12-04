@@ -6,6 +6,7 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../config/wholesale.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/printing/escpos.dart';
 import '../../core/printing/print_geometry.dart';
@@ -101,7 +102,50 @@ class InvoiceSettings {
     this.contacts = const [],
     this.contactsPosition = ContactsPosition.header,
     this.trialNotice = false,
+    this.showPriceLevel = false,
+    this.invoiceFormat = DocumentFormat.thermal,
+    this.returnFormat = DocumentFormat.thermal,
+    this.receiptFormat = DocumentFormat.thermal,
+    this.statementFormat = DocumentFormat.thermal,
+    this.a4Notes = '',
+    this.a4SignatureLines = true,
   });
+
+  // Wholesale (app version 1.1.0).
+  /// Print the name of the sale's price level on the invoice (only an
+  /// invoice that has one). Shown and honoured only with price levels on.
+  final bool showPriceLevel;
+
+  /// The STORED output format of each kind of document. What a document
+  /// really goes out in also depends on the A4 feature being on: ask
+  /// `usesA4` (lib/features/a4/a4_output.dart), not these fields.
+  final DocumentFormat invoiceFormat;
+  final DocumentFormat returnFormat;
+  final DocumentFormat receiptFormat;
+  final DocumentFormat statementFormat;
+
+  /// The stored format of [kind].
+  DocumentFormat formatOf(DocumentKind kind) => switch (kind) {
+        DocumentKind.invoice => invoiceFormat,
+        DocumentKind.saleReturn => returnFormat,
+        DocumentKind.receipt => receiptFormat,
+        DocumentKind.statement => statementFormat,
+      };
+
+  /// These settings with [kind] going out in [format].
+  InvoiceSettings withFormat(DocumentKind kind, DocumentFormat format) =>
+      switch (kind) {
+        DocumentKind.invoice => copyWith(invoiceFormat: format),
+        DocumentKind.saleReturn => copyWith(returnFormat: format),
+        DocumentKind.receipt => copyWith(receiptFormat: format),
+        DocumentKind.statement => copyWith(statementFormat: format),
+      };
+
+  /// Notes printed under the totals of every A4 invoice ('' = none).
+  final String a4Notes;
+
+  /// Print the "Received by" / "Seller" signature lines on A4 documents.
+  final bool a4SignatureLines;
 
   // Paper and printer.
   final double paperWidthMm;
@@ -549,6 +593,14 @@ class InvoiceSettings {
       contacts: InvoiceContact.listFromJson(get(SettingsKeys.contacts)),
       contactsPosition:
           ContactsPosition.fromDb(get(SettingsKeys.contactsPosition)),
+      showPriceLevel: _bool(get(SettingsKeys.showPriceLevel)),
+      invoiceFormat: DocumentFormat.fromDb(get(SettingsKeys.docFormatInvoice)),
+      returnFormat: DocumentFormat.fromDb(get(SettingsKeys.docFormatReturn)),
+      receiptFormat: DocumentFormat.fromDb(get(SettingsKeys.docFormatReceipt)),
+      statementFormat:
+          DocumentFormat.fromDb(get(SettingsKeys.docFormatStatement)),
+      a4Notes: get(SettingsKeys.a4Notes),
+      a4SignatureLines: _bool(get(SettingsKeys.a4SignatureLines)),
     );
   }
 
@@ -620,6 +672,13 @@ class InvoiceSettings {
         SettingsKeys.contactsEnabled: showContacts ? '1' : '0',
         SettingsKeys.contacts: InvoiceContact.listToJson(contacts),
         SettingsKeys.contactsPosition: contactsPosition.db,
+        SettingsKeys.showPriceLevel: showPriceLevel ? '1' : '0',
+        SettingsKeys.docFormatInvoice: invoiceFormat.db,
+        SettingsKeys.docFormatReturn: returnFormat.db,
+        SettingsKeys.docFormatReceipt: receiptFormat.db,
+        SettingsKeys.docFormatStatement: statementFormat.db,
+        SettingsKeys.a4Notes: a4Notes,
+        SettingsKeys.a4SignatureLines: a4SignatureLines ? '1' : '0',
       };
 
   InvoiceSettings copyWith({
@@ -677,6 +736,13 @@ class InvoiceSettings {
     List<InvoiceContact>? contacts,
     ContactsPosition? contactsPosition,
     bool? trialNotice,
+    bool? showPriceLevel,
+    DocumentFormat? invoiceFormat,
+    DocumentFormat? returnFormat,
+    DocumentFormat? receiptFormat,
+    DocumentFormat? statementFormat,
+    String? a4Notes,
+    bool? a4SignatureLines,
   }) {
     return InvoiceSettings(
       paperWidthMm: paperWidthMm ?? this.paperWidthMm,
@@ -738,6 +804,13 @@ class InvoiceSettings {
       contacts: contacts ?? this.contacts,
       contactsPosition: contactsPosition ?? this.contactsPosition,
       trialNotice: trialNotice ?? this.trialNotice,
+      showPriceLevel: showPriceLevel ?? this.showPriceLevel,
+      invoiceFormat: invoiceFormat ?? this.invoiceFormat,
+      returnFormat: returnFormat ?? this.returnFormat,
+      receiptFormat: receiptFormat ?? this.receiptFormat,
+      statementFormat: statementFormat ?? this.statementFormat,
+      a4Notes: a4Notes ?? this.a4Notes,
+      a4SignatureLines: a4SignatureLines ?? this.a4SignatureLines,
     );
   }
 }

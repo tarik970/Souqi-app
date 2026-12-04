@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/features.dart';
+import '../../config/wholesale.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -22,6 +23,7 @@ import '../units/units_screen.dart';
 import 'about_screen.dart';
 import 'renewal_settings.dart';
 import 'retention_tile.dart';
+import 'wholesale_settings.dart';
 
 final shopTypeProvider = FutureProvider<String>(
   (ref) => ref.watch(settingsRepositoryProvider).getString(
@@ -120,6 +122,7 @@ class SettingsScreen extends ConsumerWidget {
                   (shopTypeGrocery, l10n.shopTypeGrocery),
                   (shopTypeCards, l10n.shopTypeCards),
                   (shopTypeBoth, l10n.shopTypeBoth),
+                  (shopTypeWholesale, l10n.shopTypeWholesale),
                 ])
                   DropdownMenuItem(
                     value: value,
@@ -134,9 +137,23 @@ class SettingsScreen extends ConsumerWidget {
                 if (value == null) return;
                 final container =
                     ProviderScope.containerOf(context, listen: false);
-                await ref
+                // Before the first await: choosing "Wholesale" starts the
+                // app over, and this page is gone by then.
+                final restart = container.read(appRestartProvider);
+                await container
                     .read(settingsRepositoryProvider)
                     .setString(SettingsKeys.shopType, value);
+                // Any other type changes nothing but the type: no feature
+                // is switched off and nothing is deleted.
+                if (value == shopTypeWholesale && shopType != value) {
+                  // The three wholesale features on, A4 for invoices and
+                  // statements, the carton and pack units — and every
+                  // screen built again with them.
+                  await becomeWholesale(container);
+                  container.invalidate(shopTypeProvider);
+                  await restart(container.read(databaseProvider), null);
+                  return;
+                }
                 container.invalidate(shopTypeProvider);
               },
             ),
@@ -289,6 +306,11 @@ class SettingsScreen extends ConsumerWidget {
             const OpeningBalancesTile(),
             const Divider(),
           ],
+          // Price levels, packages, A4: only what the license has (nothing
+          // at all, header included, for a license with none of them).
+          // Last before "About", so that every setting a shop already knows
+          // is where it always was.
+          const WholesaleSettingsSection(),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.aboutTitle),

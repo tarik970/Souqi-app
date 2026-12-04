@@ -4,6 +4,7 @@ import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/customer_repository.dart';
+import '../../data/repositories/pricing_repository.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/product.dart';
 import '../invoice/invoice_providers.dart';
@@ -214,6 +215,14 @@ final customerHistoryProvider = FutureProvider.autoDispose
       .history(args.customerId, limit: args.limit),
 );
 
+/// The customer's SPECIAL prices (wholesale), by product name: the customer
+/// page's count and the "Special prices" page. Invalidate after one was
+/// set or removed.
+final customerPricesProvider =
+    FutureProvider.autoDispose.family<List<CustomerPrice>, int>(
+  (ref, id) => ref.watch(pricingRepositoryProvider).customerPrices(id),
+);
+
 /// Providers typed before, for the autocomplete under the provider field.
 final providerSuggestionsProvider = FutureProvider.autoDispose<List<String>>(
   (ref) => ref.watch(customerRepositoryProvider).providerSuggestions(),
@@ -249,5 +258,6 @@ void refreshCustomerData(ProviderContainer container) {
     ..invalidate(customerAccountsProvider)
     ..invalidate(customerTotalsProvider)
     ..invalidate(customerHistoryProvider)
+    ..invalidate(customerPricesProvider)
     ..invalidate(providerSuggestionsProvider);
 }

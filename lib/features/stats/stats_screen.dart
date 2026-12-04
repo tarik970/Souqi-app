@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../domain/models/currency.dart';
+import '../../domain/models/pricing.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../debts/debt_stats_card.dart';
 import '../security/admin_lock.dart';
@@ -409,6 +410,25 @@ class _StatCard extends ConsumerWidget {
       );
 }
 
+/// "240 قطعة = 20 كرتونة": the quantity of [stat] in its base unit and — for
+/// a product that has packages — as its first package. Just the number for
+/// a product with no unit.
+String statQuantityLine(ProductStat stat, String locale) {
+  final packaging = stat.packaging;
+  final base = [
+    formatQuantity(stat.qtyThousandths, locale: locale),
+    ?packaging?.baseUnitFor(locale),
+  ].join(' ');
+  final factor = packaging?.packageFactorThousandths;
+  final package = packaging?.packageFor(locale);
+  if (factor == null || package == null) return base;
+  final packages = formatQuantity(
+    packagesOfBaseQuantity(stat.qtyThousandths, factor),
+    locale: locale,
+  );
+  return '$base = $packages $package';
+}
+
 class _ProductTable extends ConsumerWidget {
   const _ProductTable({
     required this.keyName,
@@ -443,9 +463,22 @@ class _ProductTable extends ConsumerWidget {
               title: Text(row.name, maxLines: 1, overflow: TextOverflow.ellipsis),
               // An item that was sold without ever being saved as a product
               // is still a row here, grouped by its normalized name.
+              //
+              // WHOLESALE (packages on): a product says how much of it was
+              // sold, in its base unit and as packages.
               subtitle: row.productId == null
                   ? Text(l10n.statsUnsavedItemBadge)
-                  : null,
+                  : row.packaging == null
+                      ? null
+                      : Text(
+                          statQuantityLine(
+                            row,
+                            ref.watch(appLocaleProvider).languageCode,
+                          ),
+                          key: ValueKey('$keyName-qty-${row.productId}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
               trailing: Text(
                 trailing(row),
                 style: theme.textTheme.bodyMedium

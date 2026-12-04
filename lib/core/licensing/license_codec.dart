@@ -75,10 +75,32 @@ const Map<String, int> licenseFeatureBits = {
   'multiCurrency': 1 << 6,
   'dailyReport': 1 << 7,
   'backup': 1 << 8,
+  // Wholesale (app version 1.1.0).
+  'priceLevels': 1 << 9,
+  'packages': 1 << 10,
+  'a4': 1 << 11,
 };
 
 /// Every feature this version knows.
-const int allLicenseFeatures = (1 << 9) - 1;
+const int allLicenseFeatures = (1 << 12) - 1;
+
+/// Names that stand for several features at once in the key generator's
+/// `--features` (beside "all"): "wholesale" is the three wholesale
+/// features, "standard" everything a shop had before them.
+const Map<String, List<String>> licenseFeatureBundles = {
+  'wholesale': ['priceLevels', 'packages', 'a4'],
+  'standard': [
+    'debt',
+    'customers',
+    'accounts',
+    'vouchers',
+    'barcode',
+    'discount',
+    'multiCurrency',
+    'dailyReport',
+    'backup',
+  ],
+};
 
 /// A feature that only works with another one: the generator adds what is
 /// required, the app refuses to run one without the other.
@@ -96,7 +118,8 @@ List<String> featureNamesOf(int mask) => [
 
 /// The mask of [names], with everything they require added. Throws
 /// [FormatException] for a name that is not a feature. Names are matched
-/// without regard to case, dashes or underscores ("multi-currency").
+/// without regard to case, dashes or underscores ("multi-currency"); "all"
+/// and the names of [licenseFeatureBundles] ("wholesale") are accepted too.
 int featureMaskOf(Iterable<String> names) {
   String key(String name) =>
       name.toLowerCase().replaceAll('-', '').replaceAll('_', '').trim();
@@ -116,6 +139,11 @@ int featureMaskOf(Iterable<String> names) {
   for (final raw in names) {
     if (key(raw).isEmpty) continue;
     if (key(raw) == 'all') return allLicenseFeatures;
+    final bundle = licenseFeatureBundles[key(raw)];
+    if (bundle != null) {
+      bundle.forEach(add);
+      continue;
+    }
     final name = byKey[key(raw)];
     if (name == null) throw FormatException('unknown feature "$raw"');
     add(name);

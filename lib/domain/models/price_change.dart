@@ -8,6 +8,7 @@ library;
 
 import '../../core/money/rounding.dart';
 import '../../core/utils/normalize.dart';
+import 'pricing.dart' show retailLevelId;
 
 /// The rounding step, in MINOR units of the product's own currency: for a
 /// 0-decimal currency (SYP) "nearest 500" is 500 pounds; for a 2-decimal one
@@ -83,7 +84,8 @@ int bulkNewPrice(int oldMinor, int basisPoints, PriceRounding rounding) {
   return result < step ? step : result;
 }
 
-/// One product in the preview (and in the undo record).
+/// One price in the preview (and in the undo record): a product's own, or
+/// the one of a package of it.
 class PriceChangeLine {
   const PriceChangeLine({
     required this.productId,
@@ -91,9 +93,20 @@ class PriceChangeLine {
     required this.currencyCode,
     required this.oldPriceMinor,
     required this.newPriceMinor,
+    this.packageId = 0,
+    this.unitId,
   });
 
   final int productId;
+
+  /// 0 = the product's own price (its base unit); otherwise the package
+  /// whose price this is (wholesale, schema version 10).
+  final int packageId;
+
+  /// The unit the package is named after; null for the product's own price.
+  final int? unitId;
+
+  /// The product's name.
   final String name;
   final String currencyCode;
   final int oldPriceMinor;
@@ -110,7 +123,13 @@ class PriceChangePlan {
     required this.scope,
     this.scopeCurrency,
     required this.lines,
+    this.levelId = retailLevelId,
   });
+
+  /// The price level whose prices change. Retail (1) is the price every
+  /// product has; a level above it changes only the prices that were SET
+  /// for that level — a price that falls back to Retail follows Retail.
+  final int levelId;
 
   final int basisPoints;
   final PriceRounding rounding;
@@ -134,8 +153,10 @@ PriceChangePlan planBulkPriceChange({
   required PriceRounding rounding,
   required PriceChangeScope scope,
   String? scopeCurrency,
+  int levelId = retailLevelId,
 }) =>
     PriceChangePlan(
+      levelId: levelId,
       basisPoints: basisPoints,
       rounding: rounding,
       scope: scope,
@@ -162,9 +183,13 @@ class PriceChangeRecord {
     required this.scope,
     this.scopeCurrency,
     required this.productCount,
+    this.levelId = retailLevelId,
   });
 
   final int id;
+
+  /// The price level it changed (1 = Retail).
+  final int levelId;
   final DateTime createdAt;
   final int basisPoints;
   final PriceRounding rounding;

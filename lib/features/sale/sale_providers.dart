@@ -9,6 +9,7 @@ import '../../data/repositories/product_repository.dart';
 import '../../domain/models/cart.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/customer.dart';
+import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/unit.dart';
 import '../invoice/invoice_providers.dart';
@@ -107,6 +108,15 @@ class CartNotifier extends Notifier<Cart> {
   void setInvoiceCurrency(String? code) =>
       state = state.withInvoiceCurrency(code);
 
+  /// Moves the sale to [levelId] and prices its lines again from [pricing]
+  /// (see [Cart.repriced]: lines priced by hand keep their price).
+  void reprice({
+    required int? levelId,
+    required Map<int, ProductPricing> pricing,
+    required Map<int, PriceLevel> levels,
+  }) =>
+      state = state.repriced(levelId: levelId, pricing: pricing, levels: levels);
+
   /// Starts a brand-new sale: no lines, no discount, invoice currency back to
   /// the base currency.
   void reset() {
@@ -124,10 +134,137 @@ class SaleCustomerNotifier extends Notifier<SaleCustomer?> {
   @override
   SaleCustomer? build() => null;
 
-  void attach(SaleCustomer customer) =>
-      state = featureOn(Feature.customers) ? customer : null;
+  /// ATTACHING A CUSTOMER SWITCHES THE PRICE LEVEL (wholesale): the sale
+  /// moves to the customer's own level — a customer without one leaves the
+  /// level where it is — and its lines are priced again with that customer's
+  /// special prices. Lines priced by hand keep their price.
+  ///
+  /// [reprice] false: the sale is being SAVED with this customer (picked in
+  /// the payment sheet, after the total was agreed) — it keeps the prices
+  /// the seller saw.
+  void attach(SaleCustomer customer, {bool reprice = true}) {
+    state = featureOn(Feature.customers) ? customer : null;
+    if (state == null || !reprice || !wholesalePricingOn) return;
+    repriceSale(
+      ref.container,
+      levelId: featureOn(Feature.priceLevels)
+          ? (customer.priceLevelId ?? ref.read(cartProvider).priceLevelId)
+          : null,
+    );
+  }
 
-  void clear() => state = null;
+  /// Without a customer the sale is a Retail sale again (the level chip can
+  /// say otherwise afterwards), and nobody's special prices apply.
+  ///
+  /// [reprice] false: the sale is over and its cart was started afresh.
+  void clear({bool reprice = true}) {
+    final had = state != null;
+    state = null;
+    if (had && reprice && wholesalePricingOn) {
+      repriceSale(ref.container, levelId: null);
+    }
+  }
+}
+
+/// Price levels or packages are on: a line's price is worked out by
+/// [resolvePrice]. While both are off nothing below touches the database
+/// and every line is priced exactly as it always was.
+bool get wholesalePricingOn =>
+    featureOn(Feature.priceLevels) || featureOn(Feature.packages);
+
+/// What a line of [productId] costs in the sale in progress — its pricing
+/// with the attached customer's special prices, and the level table — or
+/// null while wholesale pricing is off (or the product is gone).
+Future<({ProductPricing pricing, Map<int, PriceLevel> levels})?>
+    salePricingFor(ProviderContainer container, int? productId) async {
+  if (productId == null || !wholesalePricingOn) return null;
+  final customer = featureOn(Feature.priceLevels)
+      ? container.read(saleCustomerProvider)
+      : null;
+  final repository = container.read(pricingRepositoryProvider);
+  final levels = await container.read(priceLevelsProvider.future);
+  final pricing = await repository.pricingFor(
+    productId,
+    customerId: customer?.customerId,
+  );
+  return pricing == null ? null : (pricing: pricing, levels: levels);
+}
+
+/// Moves the sale in progress to [levelId] (null = Retail) and re-prices
+/// its lines for the customer attached NOW — the one place a change of
+/// level or of customer reaches the cart. Does nothing while wholesale
+/// pricing is off.
+Future<void> repriceSale(
+  ProviderContainer container, {
+  required int? levelId,
+}) async {
+  if (!wholesalePricingOn) return;
+  final customer = featureOn(Feature.priceLevels)
+      ? container.read(saleCustomerProvider)
+      : null;
+  final repository = container.read(pricingRepositoryProvider);
+  final levels = await container.read(priceLevelsProvider.future);
+  final level = featureOn(Feature.priceLevels)
+      ? effectiveLevelId(levels, levelId)
+      : retailLevelId;
+  final pricing = await repository.pricingForMany(
+    [
+      for (final line in container.read(cartProvider).lines)
+        if (line.productId != null) line.productId!,
+    ],
+    customerId: customer?.customerId,
+  );
+  // The customer changed again while the prices were read: that change has
+  // its own pass, with its own prices.
+  if (featureOn(Feature.priceLevels) &&
+      container.read(saleCustomerProvider)?.customerId !=
+          customer?.customerId) {
+    return;
+  }
+  container.read(cartProvider.notifier).reprice(
+        levelId: level == retailLevelId ? null : level,
+        pricing: pricing,
+        levels: levels,
+      );
+}
+
+/// [line] — a saved product's line — priced by the catalog for the sale's
+/// level and customer: the price, where it came from, and (with [package])
+/// the package it is sold by, [packageUnitName] and [baseUnitName] being
+/// the unit names in the app language.
+CartLine pricedCartLine(
+  CartLine line, {
+  required ProductPricing pricing,
+  required Map<int, PriceLevel> levels,
+  required int? levelId,
+  ProductPackage? package,
+  String? packageUnitName,
+  String? baseUnitName,
+}) {
+  final list = resolvePrice(
+    pricing: pricing,
+    levels: levels,
+    levelId: levelId,
+    packageId: package?.id,
+  );
+  final target = package == null
+      ? line.copyWith(
+          packageId: () => null,
+          packageFactorThousandths: () => null,
+          baseUnitName: () => null,
+        )
+      : line.copyWith(
+          unitId: () => package.unitId,
+          unitName: () => packageUnitName,
+          packageId: () => package.id,
+          packageFactorThousandths: () => package.factorThousandths,
+          baseUnitName: () => baseUnitName,
+        );
+  return target.withListPrice(
+    list,
+    currencyCode: pricing.currencyCode,
+    unitId: package?.unitId ?? line.listUnitId,
+  );
 }
 
 final saleCustomerProvider =

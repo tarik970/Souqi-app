@@ -261,6 +261,19 @@ class FakeNativeBridge implements NativeBridge {
     shared.add((path: filePath, mimeType: mimeType, text: text));
   }
 
+  /// Whether the system print dialog comes up, and what it was opened on.
+  bool printDialogOpens = true;
+  OutputException? printPdfError;
+  final printedPdfs = <({String path, String jobName, int? pageCount})>[];
+
+  @override
+  Future<bool> printPdf(String path, String jobName, {int? pageCount}) async {
+    final error = printPdfError;
+    if (error != null) throw error;
+    printedPdfs.add((path: path, jobName: jobName, pageCount: pageCount));
+    return printDialogOpens;
+  }
+
   /// What the file picker returns; null = the user backed out.
   PickedTextFile? fileToPick;
   int beeps = 0;

@@ -14,6 +14,8 @@ import '../data/repositories/invoice_correction_repository.dart';
 import '../data/repositories/invoice_repository.dart';
 import '../data/repositories/pin_repository.dart';
 import '../data/repositories/price_change_repository.dart';
+import '../data/repositories/pricing_repository.dart';
+import '../data/repositories/product_catalog_repository.dart';
 import '../data/repositories/product_merge_repository.dart';
 import '../data/repositories/product_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -21,6 +23,7 @@ import '../data/repositories/stats_repository.dart';
 import '../data/repositories/unit_repository.dart';
 import '../data/repositories/voucher_repository.dart';
 import '../domain/models/currency.dart';
+import '../domain/models/pricing.dart';
 import '../domain/models/unit.dart';
 import 'constants/settings_keys.dart';
 import 'licensing/license_service.dart';
@@ -79,6 +82,39 @@ final productMergeRepositoryProvider = Provider<ProductMergeRepository>(
 final priceChangeRepositoryProvider = Provider<PriceChangeRepository>(
   (ref) => PriceChangeRepository(ref.watch(databaseProvider).db),
 );
+
+/// Price levels, packages and special prices (wholesale).
+final pricingRepositoryProvider = Provider<PricingRepository>(
+  (ref) => PricingRepository(ref.watch(databaseProvider).db),
+);
+
+/// The product form's Save (product + level prices + packages in one
+/// transaction) and the audited save of a price level (wholesale).
+final productCatalogRepositoryProvider = Provider<ProductCatalogRepository>(
+  (ref) => ProductCatalogRepository(ref.watch(databaseProvider).db),
+);
+
+/// The price level slots, by id — every one of the five, active or not.
+/// Invalidate after saving a level.
+final priceLevelsProvider = FutureProvider<Map<int, PriceLevel>>(
+  (ref) => ref.watch(pricingRepositoryProvider).levelMap(),
+);
+
+/// The levels a sale, a customer or a price field can choose from: the
+/// active ones in their order, Retail first. Only Retail while price levels
+/// are off.
+final activePriceLevelsProvider = FutureProvider<List<PriceLevel>>((ref) async {
+  final levels = await ref.watch(priceLevelsProvider.future);
+  final active = [
+    for (final level in levels.values)
+      if (level.isRetail ||
+          (featureOn(Feature.priceLevels) && level.isActive))
+        level,
+  ]..sort((a, b) => a.sortOrder != b.sortOrder
+      ? a.sortOrder.compareTo(b.sortOrder)
+      : a.id.compareTo(b.id));
+  return active;
+});
 
 final unitRepositoryProvider = Provider<UnitRepository>(
   (ref) => UnitRepository(ref.watch(databaseProvider).db),

@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:pdf/widgets.dart' as pw;
 
+import '../../config/wholesale.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../core/printing/pdf_builder.dart';
 import '../../core/printing/png_encoder.dart';
@@ -15,6 +17,8 @@ import '../../core/printing/widget_capture.dart';
 import '../../core/utils/normalize.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../a4/a4_layout.dart';
+import '../a4/a4_output.dart';
 import '../customers/contact_actions.dart';
 import '../invoice/invoice_output.dart';
 import '../invoice/invoice_providers.dart';
@@ -28,7 +32,31 @@ class LedgerPaper {
     required this.caption,
     required this.build,
     this.customerPhone,
+    this.kind,
+    this.a4,
   });
+
+  /// Which "document format" setting governs this paper (wholesale): with
+  /// [a4], it goes out as an A4 PDF when that format is A4 and the feature
+  /// is on. Null = the receipt strip only, as always.
+  final DocumentKind? kind;
+
+  /// The same paper as an A4 document (see lib/features/a4/).
+  final pw.Document Function(A4Context context, {required bool copy})? a4;
+
+  /// This paper for the A4 output pipeline; null when it has no A4 form.
+  A4Paper? get a4Paper {
+    final kind = this.kind;
+    final a4 = this.a4;
+    if (kind == null || a4 == null) return null;
+    return A4Paper(
+      kind: kind,
+      fileName: fileName,
+      caption: caption,
+      customerPhone: customerPhone,
+      build: (context, {required copy}) async => a4(context, copy: copy),
+    );
+  }
 
   /// Without extension: "receipt-37", "statement-12-20261125".
   final String fileName;
@@ -274,6 +302,10 @@ enum PaperAction { print, shareImage, sharePdf, whatsApp, saveImage, savePdf }
 /// like the buttons under an invoice: the OUTPUT MODE setting decides the
 /// big primary buttons, a customer phone adds a direct WhatsApp button, and
 /// everything else is one tap away under "More".
+///
+/// A paper whose format is A4 ([usesA4]) goes out as its A4 PDF instead:
+/// Print opens Android's print dialog, Share and WhatsApp carry the PDF,
+/// Save writes it to the phone; the two picture actions are not offered.
 class PaperActions extends ConsumerStatefulWidget {
   const PaperActions({super.key, required this.paper, this.copy = false});
 
@@ -298,10 +330,16 @@ class _PaperActionsState extends ConsumerState<PaperActions> {
         PaperAction.savePdf => Icons.download_for_offline_outlined,
       };
 
+  /// The A4 form of the paper when its format is A4; null = the strip.
+  A4Paper? _a4(InvoiceSettings? settings) {
+    final paper = widget.paper;
+    return usesA4(settings, paper.kind) ? paper.a4Paper : null;
+  }
+
   String _label(AppLocalizations l10n, PaperAction action,
-          {bool primary = false}) =>
+          {bool primary = false, bool a4 = false}) =>
       switch (action) {
-        PaperAction.print => l10n.printInvoice,
+        PaperAction.print => a4 ? l10n.a4Print : l10n.printInvoice,
         PaperAction.shareImage =>
           primary ? l10n.shareInvoice : l10n.shareAsImage,
         PaperAction.sharePdf => l10n.sharePdf,
@@ -334,21 +372,38 @@ class _PaperActionsState extends ConsumerState<PaperActions> {
     final output = ref.read(ledgerPaperOutputProvider);
     final paper = widget.paper;
     final copy = widget.copy;
+    final a4 = _a4(ref.read(invoiceSettingsProvider).value);
+    final a4Output = ref.read(a4OutputProvider);
     try {
       switch (action) {
         case PaperAction.print:
-          await output.print(paper, copy: copy);
-          _snack(l10n.printSent);
+          if (a4 != null) {
+            // The system print dialog: the seller picks the printer there.
+            if (!await a4Output.printDocument(a4, copy: copy)) {
+              _snack(l10n.a4PrintUnavailable);
+            }
+          } else {
+            await output.print(paper, copy: copy);
+            _snack(l10n.printSent);
+          }
         case PaperAction.shareImage:
           await output.shareImage(paper, copy: copy);
         case PaperAction.sharePdf:
-          await output.sharePdfFile(paper, copy: copy);
+          if (a4 != null) {
+            await a4Output.sharePdf(a4, copy: copy);
+          } else {
+            await output.sharePdfFile(paper, copy: copy);
+          }
         case PaperAction.whatsApp:
-          await _sendOnWhatsApp(l10n, output, paper, copy);
+          await _sendOnWhatsApp(l10n, output, paper, copy, a4, a4Output);
         case PaperAction.saveImage:
           _snack(l10n.savedToPhone(await output.saveImage(paper, copy: copy)));
         case PaperAction.savePdf:
-          _snack(l10n.savedToPhone(await output.savePdf(paper, copy: copy)));
+          _snack(l10n.savedToPhone(
+            a4 != null
+                ? await a4Output.savePdf(a4, copy: copy)
+                : await output.savePdf(paper, copy: copy),
+          ));
       }
     } on OutputException catch (e) {
       if (mounted) showOutputError(context, ref, e);
@@ -371,13 +426,19 @@ class _PaperActionsState extends ConsumerState<PaperActions> {
     LedgerPaperOutput output,
     LedgerPaper paper,
     bool copy,
+    A4Paper? a4,
+    A4Output a4Output,
   ) async {
     final bridge = ref.read(nativeBridgeProvider);
+    // The share sheet, with the picture — or the A4 PDF.
+    Future<void> share() => a4 != null
+        ? a4Output.sharePdf(a4, copy: copy)
+        : output.shareImage(paper, copy: copy);
     final settings = await ref.read(invoiceSettingsProvider.future);
     if (!mounted) return;
     final phone = _phone(settings);
     if (phone == null) {
-      await output.shareImage(paper, copy: copy);
+      await share();
       return;
     }
     List<String> packages;
@@ -389,26 +450,36 @@ class _PaperActionsState extends ConsumerState<PaperActions> {
     if (!mounted) return;
     if (packages.isEmpty) {
       _snack(l10n.whatsAppNotInstalled);
-      await output.shareImage(paper, copy: copy);
+      await share();
       return;
     }
     final package = packages.length == 1
         ? packages.single
         : await askWhatsAppPackage(context, packages);
     if (package == null || !mounted) return;
-    final opened = await output.sendToWhatsApp(
-      paper,
-      package: package,
-      internationalPhone: phone,
-      copy: copy,
-    );
+    final opened = a4 != null
+        ? await a4Output.sendToWhatsApp(
+            a4,
+            package: package,
+            internationalPhone: phone,
+            copy: copy,
+          )
+        : await output.sendToWhatsApp(
+            paper,
+            package: package,
+            internationalPhone: phone,
+            copy: copy,
+          );
     if (!opened) {
       _snack(l10n.whatsAppUnsupported);
-      await output.shareImage(paper, copy: copy);
+      await share();
     }
   }
 
-  Future<void> _showMore(List<PaperAction> actions) async {
+  Future<void> _showMore(
+    List<PaperAction> actions, {
+    bool a4 = false,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final picked = await showModalBottomSheet<PaperAction>(
       context: context,
@@ -422,7 +493,7 @@ class _PaperActionsState extends ConsumerState<PaperActions> {
               ListTile(
                 key: ValueKey('paper-more-${action.name}'),
                 leading: Icon(_icon(action)),
-                title: Text(_label(l10n, action)),
+                title: Text(_label(l10n, action, a4: a4)),
                 onTap: () => Navigator.of(context).pop(action),
               ),
           ],
@@ -446,19 +517,27 @@ class _PaperActionsState extends ConsumerState<PaperActions> {
     final settings = ref.watch(invoiceSettingsProvider).value;
     final mode = settings?.outputMode ?? OutputMode.print;
     final busy = _running != null;
+    // This paper goes out as A4: the PDF is what is printed and shared.
+    final a4 = _a4(settings) != null;
     final primary = [
       if (mode.prints) PaperAction.print,
-      if (mode.shares) PaperAction.shareImage,
+      if (mode.shares) a4 ? PaperAction.sharePdf : PaperAction.shareImage,
     ];
     final hasPhone = _phone(settings) != null;
     final more = [
       for (final action in PaperAction.values)
-        if (!primary.contains(action) && action != PaperAction.whatsApp) action,
+        if (!primary.contains(action) &&
+            action != PaperAction.whatsApp &&
+            !(a4 &&
+                (action == PaperAction.shareImage ||
+                    action == PaperAction.saveImage)))
+          action,
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (a4) const A4OutputNotice(),
         Row(
           children: [
             for (final (index, action) in primary.indexed) ...[
@@ -471,7 +550,7 @@ class _PaperActionsState extends ConsumerState<PaperActions> {
                   label: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Text(
-                      _label(l10n, action, primary: true),
+                      _label(l10n, action, primary: true, a4: a4),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -495,7 +574,7 @@ class _PaperActionsState extends ConsumerState<PaperActions> {
         const SizedBox(height: 8),
         OutlinedButton.icon(
           key: const ValueKey('paper-more'),
-          onPressed: busy ? null : () => _showMore(more),
+          onPressed: busy ? null : () => _showMore(more, a4: a4),
           icon: const Icon(Icons.more_horiz),
           label: Text(l10n.moreActions),
         ),

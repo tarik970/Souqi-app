@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/widgets/numeric_input.dart';
 import '../../domain/models/customer.dart';
+import '../../domain/models/pricing.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../debts/debt_providers.dart';
 import 'account_form_screen.dart';
@@ -14,6 +15,10 @@ import 'customers_providers.dart';
 
 /// Add or edit a customer: name (required), phone and notes — and, with the
 /// debt ledger on, an optional credit limit and number of days to pay.
+///
+/// Wholesale (only while switched on): the customer's default PRICE LEVEL
+/// (price levels on; Retail is stored as "none") and an optional ADDRESS
+/// for the A4 documents (A4 on).
 ///
 /// When ADDING, the form can also take the customer's first card / account
 /// number and provider, so "this card is not registered yet" at the till is
@@ -54,6 +59,10 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
   late final TextEditingController _provider;
   late final TextEditingController _creditLimit;
   late final TextEditingController _dueDays;
+  late final TextEditingController _address;
+
+  /// The customer's price level; null = Retail.
+  int? _levelId;
   bool _saving = false;
 
   Customer? get _initial => widget.customer;
@@ -72,6 +81,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
     // The limit is prefilled once the base currency (its decimals) is known.
     _creditLimit = TextEditingController();
     _dueDays = TextEditingController(text: c?.defaultDueDays?.toString() ?? '');
+    _address = TextEditingController(text: c?.address ?? '');
+    _levelId = c?.priceLevelId == retailLevelId ? null : c?.priceLevelId;
     final limit = c?.creditLimitBaseMinor;
     if (limit != null) {
       ref.read(baseCurrencyProvider.future).then((base) {
@@ -92,6 +103,7 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
     _provider.dispose();
     _creditLimit.dispose();
     _dueDays.dispose();
+    _address.dispose();
     super.dispose();
   }
 
@@ -124,6 +136,12 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
     final provider = _provider.text.trim();
     // Debt ledger: both optional, both already checked by their validators.
     final debtOn = featureOn(Feature.debt);
+    // Wholesale: each only while its feature is on (and so on screen).
+    final levelsOn = featureOn(Feature.priceLevels);
+    final addressOn = featureOn(Feature.a4);
+    final levelId = _levelId;
+    final typedAddress = _address.text.trim();
+    final address = typedAddress.isEmpty ? null : typedAddress;
     final base = await ref.read(baseCurrencyProvider.future);
     if (!mounted) return;
     final creditLimit = _creditLimit.text.trim().isEmpty
@@ -157,6 +175,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
         // With the ledger off the fields are not shown: keep what is stored.
         creditLimitBaseMinor: debtOn ? () => creditLimit : null,
         defaultDueDays: debtOn ? () => dueDays : null,
+        priceLevelId: levelsOn ? () => levelId : null,
+        address: addressOn ? () => address : null,
       ));
       refreshCustomerData(container);
       if (navigator.mounted) navigator.pop();
@@ -171,6 +191,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
         notes: notes,
         creditLimitBaseMinor: debtOn ? creditLimit : null,
         defaultDueDays: debtOn ? dueDays : null,
+        priceLevelId: levelsOn ? levelId : null,
+        address: addressOn ? address : null,
       ),
       account: hasAccount
           ? CustomerAccount(
@@ -189,6 +211,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
       accountId: accountId,
       accountNumber: accountId == null ? null : accountNumber,
       accountProvider: accountId == null || provider.isEmpty ? null : provider,
+      priceLevelId: levelsOn ? levelId : null,
+      address: addressOn ? address : null,
     ));
   }
 
@@ -199,6 +223,18 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
     final debtOn = featureOn(Feature.debt);
     final base = ref.watch(baseCurrencyProvider).value;
     final shopDueDays = ref.watch(debtDefaultDueDaysProvider).value ?? 30;
+    final locale = Localizations.localeOf(context).languageCode;
+    // Wholesale: the levels to choose from — the active ones, and the
+    // customer's own when it was deactivated since (it stays theirs until
+    // someone picks another).
+    final levelsOn = featureOn(Feature.priceLevels);
+    final activeLevels = levelsOn
+        ? ref.watch(activePriceLevelsProvider).value
+        : null;
+    final allLevels = levelsOn ? ref.watch(priceLevelsProvider).value : null;
+    final ownLevel = _levelId == null ? null : allLevels?[_levelId];
+    final ownIsListed = ownLevel == null ||
+        (activeLevels?.any((level) => level.id == ownLevel.id) ?? false);
 
     return Scaffold(
       appBar: AppBar(
@@ -245,6 +281,54 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
               maxLines: 3,
               decoration: InputDecoration(labelText: l10n.notesLabel),
             ),
+            if (activeLevels != null && allLevels != null) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                key: const ValueKey('customer-level-field'),
+                initialValue: ownLevel == null ? retailLevelId : ownLevel.id,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l10n.customerLevelLabel),
+                items: [
+                  for (final level in activeLevels)
+                    DropdownMenuItem<int>(
+                      key: ValueKey('customer-level-${level.id}'),
+                      value: level.id,
+                      child: Text(
+                        level.nameFor(locale),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  if (ownLevel != null && !ownIsListed)
+                    DropdownMenuItem<int>(
+                      key: ValueKey('customer-level-${ownLevel.id}'),
+                      value: ownLevel.id,
+                      child: Text(
+                        l10n.customerLevelNotInUse(ownLevel.nameFor(locale)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => setState(
+                  () => _levelId = value == retailLevelId ? null : value,
+                ),
+              ),
+            ],
+            if (featureOn(Feature.a4)) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey('customer-address-field'),
+                controller: _address,
+                minLines: 1,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: l10n.customerAddressLabel,
+                  helperText: l10n.customerAddressHint,
+                ),
+              ),
+            ],
             if (debtOn) ...[
               const SizedBox(height: 12),
               SelectAllOnFocus(
@@ -285,8 +369,7 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
                   decoration: InputDecoration(
                     labelText: l10n.customerDueDaysLabel,
                     helperText: l10n.customerDueDaysHint(
-                      localizeDigits('$shopDueDays',
-                          Localizations.localeOf(context).languageCode),
+                      localizeDigits('$shopDueDays', locale),
                     ),
                     helperMaxLines: 2,
                   ),

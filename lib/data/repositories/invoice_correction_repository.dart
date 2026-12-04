@@ -8,6 +8,7 @@ import '../../core/utils/due_dates.dart';
 import '../../core/utils/normalize.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/invoice_return.dart';
+import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
 import 'archive_repository.dart';
@@ -697,6 +698,9 @@ class InvoiceCorrectionRepository {
       });
       for (var i = 0; i < refund.lines.length; i++) {
         final line = refund.lines[i];
+        // A line sold by the package comes back by the package; what that
+        // is in base units is kept beside it, for the statistics.
+        final factor = line.item.packageFactorThousandths;
         await txn.insert('invoice_return_items', {
           'return_id': id,
           'invoice_item_id': line.item.id,
@@ -710,6 +714,15 @@ class InvoiceCorrectionRepository {
           'qty_thousandths': line.qtyThousandths,
           'gross_minor': line.grossMinor,
           'refund_minor': line.refundMinor,
+          'package_factor_thousandths': factor,
+          'base_qty_thousandths': factor == null
+              ? null
+              : returnedBaseQuantityThousandths(
+                  factorThousandths: factor,
+                  returnedBefore: before[line.item.id!] ?? 0,
+                  returning: line.qtyThousandths,
+                ),
+          'base_unit_name': factor == null ? null : line.item.baseUnitName,
         });
       }
 

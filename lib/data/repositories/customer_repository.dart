@@ -58,7 +58,8 @@ class CustomerRepository {
   static const String _customerColumns =
       'c.id AS c_id, c.name AS c_name, c.phone AS c_phone, '
       'c.notes AS c_notes, c.is_active AS c_is_active, '
-      'c.created_at AS c_created_at';
+      'c.created_at AS c_created_at, '
+      'c.price_level_id AS c_price_level_id, c.address AS c_address';
 
   static const String _accountColumns =
       'a.id AS a_id, a.customer_id AS a_customer_id, '
@@ -116,6 +117,8 @@ class CustomerRepository {
       'is_active': customer.isActive ? 1 : 0,
       'credit_limit_base_minor': customer.creditLimitBaseMinor,
       'default_due_days': customer.defaultDueDays,
+      'price_level_id': customer.priceLevelId,
+      'address': _blankToNull(customer.address),
     };
   }
 

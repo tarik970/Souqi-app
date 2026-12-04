@@ -71,3 +71,58 @@ class _BidiSafePdfTtfFont extends PdfTtfFont {
 
 /// A [BidiSafeTtfFont] from the bytes of a .ttf file.
 pw.Font bidiSafeTtf(ByteData data) => BidiSafeTtfFont(data);
+
+/// A combining mark: the Arabic vowel signs (harakat) and Quranic marks,
+/// and the Latin combining accents.
+bool _isCombiningMark(int rune) =>
+    (rune >= 0x0300 && rune <= 0x036F) ||
+    (rune >= 0x0610 && rune <= 0x061A) ||
+    (rune >= 0x064B && rune <= 0x065F) ||
+    rune == 0x0670 ||
+    (rune >= 0x06D6 && rune <= 0x06DC) ||
+    (rune >= 0x06DF && rune <= 0x06E4) ||
+    rune == 0x06E7 ||
+    rune == 0x06E8 ||
+    (rune >= 0x06EA && rune <= 0x06ED);
+
+/// A letter Unicode can also write as a base letter and a mark: آ أ ؤ إ ئ
+/// (alef + hamza …) and the accented Latin letters (é = e + ´).
+bool _isPrecomposedLetter(int rune) =>
+    (rune >= 0x0622 && rune <= 0x0626) ||
+    rune == 0x06C0 ||
+    rune == 0x06C2 ||
+    rune == 0x06D3 ||
+    (rune >= 0x00C0 && rune <= 0x024F) ||
+    (rune >= 0x1E00 && rune <= 0x1EFF);
+
+/// [text] without the one thing that CRASHES the pdf package's bidi pass.
+///
+/// To order a right-to-left text the bidi package (2.0.13) takes every
+/// precomposed letter apart and puts it together again. A vowel mark typed
+/// right after such a letter — "أُ", "إِ", vocalised Arabic — gets in
+/// between, its bookkeeping runs off the end of a list and the layout dies
+/// with a RangeError (`Normalization._compose`): no PDF at all. Rare on a
+/// paper, but real: the app's own "أُلغيت في" is such a text, and so is a
+/// customer saved as "أَحمد".
+///
+/// The marks right after such a letter are left out — the letter keeps its
+/// hamza and only loses its vowel sign; every other mark stays. Text for a
+/// pdf widget that is set right to left goes through here first.
+String bidiPassSafe(String text) {
+  if (!text.runes.any(_isPrecomposedLetter)) return text;
+  final out = <int>[];
+  var afterPrecomposed = false;
+  var changed = false;
+  for (final rune in text.runes) {
+    if (_isCombiningMark(rune)) {
+      if (afterPrecomposed) {
+        changed = true;
+        continue;
+      }
+    } else {
+      afterPrecomposed = _isPrecomposedLetter(rune);
+    }
+    out.add(rune);
+  }
+  return changed ? String.fromCharCodes(out) : text;
+}

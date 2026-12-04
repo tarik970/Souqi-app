@@ -25,10 +25,19 @@ class Customer {
     this.createdAt,
     this.creditLimitBaseMinor,
     this.defaultDueDays,
+    this.priceLevelId,
+    this.address,
   });
 
   final int? id;
   final String name;
+
+  /// The price level this customer buys at (wholesale). Null = the shop's
+  /// Retail prices.
+  final int? priceLevelId;
+
+  /// Printed in the customer block of an A4 document. Optional.
+  final String? address;
 
   /// Exactly as typed ("0944 123 456"); the digits-only search form lives in
   /// the `phone_norm` column.
@@ -57,6 +66,8 @@ class Customer {
     bool? isActive,
     int? Function()? creditLimitBaseMinor,
     int? Function()? defaultDueDays,
+    int? Function()? priceLevelId,
+    String? Function()? address,
   }) =>
       Customer(
         id: id ?? this.id,
@@ -70,6 +81,9 @@ class Customer {
             : this.creditLimitBaseMinor,
         defaultDueDays:
             defaultDueDays != null ? defaultDueDays() : this.defaultDueDays,
+        priceLevelId:
+            priceLevelId != null ? priceLevelId() : this.priceLevelId,
+        address: address != null ? address() : this.address,
       );
 
   /// [prefix] is for joined queries that alias the columns ("c_name").
@@ -83,6 +97,8 @@ class Customer {
         createdAt: _dateOrNull(map['${prefix}created_at']),
         creditLimitBaseMinor: map['${prefix}credit_limit_base_minor'] as int?,
         defaultDueDays: map['${prefix}default_due_days'] as int?,
+        priceLevelId: map['${prefix}price_level_id'] as int?,
+        address: _blankToNull(map['${prefix}address'] as String?),
       );
 }
 
@@ -215,6 +231,8 @@ class CustomerHit {
         accountNumber: account?.accountNumber,
         accountProvider: account?.provider,
         defaultProductId: account?.defaultProductId,
+        priceLevelId: customer.priceLevelId,
+        address: customer.address,
       );
 }
 
@@ -229,11 +247,17 @@ class SaleCustomer {
     this.accountNumber,
     this.accountProvider,
     this.defaultProductId,
+    this.priceLevelId,
+    this.address,
   });
 
   final int customerId;
   final String name;
   final String? phone;
+
+  /// The customer's price level and address when they were attached.
+  final int? priceLevelId;
+  final String? address;
   final int? accountId;
   final String? accountNumber;
   final String? accountProvider;

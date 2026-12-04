@@ -201,12 +201,14 @@ final statsReportProvider = FutureProvider<StatsReport>((ref) async {
       to: range.to,
       baseDecimals: base.decimalPlaces,
       ranking: ProductRanking.sales,
+      withPackaging: featureOn(Feature.packages),
     ),
     repository.topProducts(
       from: range.from,
       to: range.to,
       baseDecimals: base.decimalPlaces,
       ranking: ProductRanking.amount,
+      withPackaging: featureOn(Feature.packages),
     ),
     repository.byCurrency(from: range.from, to: range.to),
     featureOn(Feature.accounts)

@@ -97,6 +97,18 @@ class CurrencyRepository {
     return used == 1;
   }
 
+  /// The step computed prices in [code] are rounded to (wholesale: a price
+  /// level's rule, a package priced as base × factor), in minor units of
+  /// the currency. 1 = no rounding.
+  Future<void> setPriceRounding(String code, int stepMinor) async {
+    await _db.update(
+      'currencies',
+      {'price_round_minor': stepMinor < 1 ? 1 : stepMinor},
+      where: 'code = ?',
+      whereArgs: [code],
+    );
+  }
+
   /// Updates names, symbol and decimal places (not the code, not the rate).
   ///
   /// The decimal places only while nothing is stored in the currency

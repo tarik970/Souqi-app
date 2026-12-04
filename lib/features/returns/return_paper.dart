@@ -2,11 +2,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../../config/wholesale.dart';
 import '../../core/money/money_format.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/invoice_return.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../a4/a4_documents.dart';
 import '../debts/debt_output.dart';
 import '../debts/debt_papers.dart';
 import '../invoice/invoice_text.dart';
@@ -237,8 +239,12 @@ class _ReturnedLine extends StatelessWidget {
 }
 
 /// A return document as a [LedgerPaper]: it prints, shares, goes to
-/// WhatsApp and saves through the same pipeline as a receipt.
+/// WhatsApp and saves through the same pipeline as a receipt — and as an A4
+/// PDF when returns are set to A4.
 LedgerPaper returnPaper(InvoiceReturn document) => LedgerPaper(
+      kind: DocumentKind.saleReturn,
+      a4: (context, {required copy}) =>
+          buildA4Return(document, context: context, copy: copy),
       fileName: 'return-${document.returnNo}',
       caption: (l10n) => '${l10n.returnNoLabel('${document.returnNo}')} — '
           '${l10n.returnFromInvoice('${document.invoiceNo}')}',

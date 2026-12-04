@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/wholesale.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../a4/a4_documents.dart';
 import '../invoice/invoice_providers.dart';
 import 'debt_output.dart';
 import 'debt_papers.dart';
@@ -14,6 +16,9 @@ import 'debt_widgets.dart';
 
 /// The receipt of a payment as a [LedgerPaper].
 LedgerPaper receiptPaper(ReceiptData data) => LedgerPaper(
+      kind: DocumentKind.receipt,
+      a4: (context, {required copy}) =>
+          buildA4Receipt(data, context: context, copy: copy),
       fileName: 'receipt-${data.payment.receiptNo ?? data.payment.id}',
       caption: (l10n) => l10n.receiptNoLabel('${data.payment.receiptNo ?? ''}'),
       customerPhone: data.customerPhone,
@@ -32,6 +37,9 @@ LedgerPaper statementPaper(StatementData data, {required int customerId}) {
   final at = data.printedAt.toLocal();
   String two(int v) => v.toString().padLeft(2, '0');
   return LedgerPaper(
+    kind: DocumentKind.statement,
+    a4: (context, {required copy}) =>
+        buildA4Statement(data, context: context, copy: copy),
     fileName:
         'statement-$customerId-${at.year}${two(at.month)}${two(at.day)}',
     caption: (l10n) => '${l10n.accountStatement} — ${data.customerName}',
@@ -62,6 +70,7 @@ final receiptDataProvider =
     payment: entry,
     customerName: customer?.name ?? '',
     customerPhone: customer?.phone,
+    customerAddress: customer?.address,
     baseCurrencyCode: baseCode,
   );
 });
@@ -156,6 +165,7 @@ final statementDataProvider = FutureProvider.autoDispose
     statement: statement,
     customerName: customer.name,
     customerPhone: customer.phone,
+    customerAddress: customer.address,
     baseCurrencyCode: await ref.watch(baseCurrencyCodeProvider.future),
     printedAt: DateTime.now(),
   );

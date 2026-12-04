@@ -18,9 +18,16 @@ import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
@@ -32,6 +39,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Collections
 import java.util.concurrent.ExecutorService
@@ -48,6 +57,7 @@ import java.util.concurrent.RejectedExecutionException
  *  - picking a .txt / .csv file of card codes and reading it as text,
  *  - the beep that confirms a scanned card,
  *  - shortcuts into the system Bluetooth and app settings,
+ *  - the system print dialog on an A4 document (a PDF the Dart side made),
  *  - the daily debt report's screens: the folder picker, a file manager on
  *    the report folder, the battery-optimization exemption and the
  *    notification permission (its files, schedule and notification are on
@@ -193,6 +203,7 @@ class MainActivity : FlutterActivity() {
                 shareText(call.argument<String>("text"), call.argument<String>("package")),
             )
             "saveToDownloads" -> saveToDownloads(call, result)
+            "printPdf" -> printPdf(call, result)
             "pickTextFile" -> pickTextFile(result)
             "pickFile" -> pickFile(result)
             "beep" -> {
@@ -508,6 +519,107 @@ class MainActivity : FlutterActivity() {
             result.success(true)
         } catch (_: ActivityNotFoundException) {
             result.success(false)
+        }
+    }
+
+    // ---- The system print dialog (A4 documents) ------------------------
+
+    /**
+     * Opens Android's print dialog on a PDF the Dart side has written to the
+     * app's cache. The system does the rest — the printer list (WiFi, USB,
+     * print-service apps, "Save as PDF"), the preview, the job — and reads
+     * the file through [PdfFileAdapter] when the seller presses Print. No
+     * permission is needed and nothing here uses the network.
+     *
+     * Replies true once the dialog was asked for, false when this phone has
+     * no print service; PRINT_FAILED when the file is not there.
+     */
+    private fun printPdf(call: MethodCall, result: MethodChannel.Result) {
+        val path = call.argument<String>("path")
+        val jobName = call.argument<String>("jobName")?.takeIf { it.isNotBlank() } ?: FOLDER
+        val pages = call.argument<Int>("pages")
+        val file = path?.takeIf { it.isNotEmpty() }?.let(::File)
+        if (file == null || !file.isFile || !file.canRead()) {
+            result.error(PRINT_FAILED, "the document is missing", null)
+            return
+        }
+        // The dialog belongs to the activity: an application context cannot
+        // show it.
+        val manager = getSystemService(Context.PRINT_SERVICE) as? PrintManager
+        if (manager == null) {
+            result.success(false)
+            return
+        }
+        try {
+            manager.print(
+                jobName,
+                PdfFileAdapter(file, jobName, pages),
+                PrintAttributes.Builder()
+                    .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                    .build(),
+            )
+            result.success(true)
+        } catch (_: RuntimeException) {
+            // A phone whose print spooler is disabled or missing.
+            result.success(false)
+        }
+    }
+
+    /**
+     * Hands a finished PDF file to the print framework as it is: the layout
+     * was done on the Dart side, so whatever paper the seller picks, the
+     * system scales the A4 pages onto it.
+     */
+    private class PdfFileAdapter(
+        private val file: File,
+        private val name: String,
+        private val pages: Int?,
+    ) : PrintDocumentAdapter() {
+        override fun onLayout(
+            oldAttributes: PrintAttributes?,
+            newAttributes: PrintAttributes?,
+            cancellationSignal: CancellationSignal?,
+            callback: LayoutResultCallback,
+            extras: Bundle?,
+        ) {
+            if (cancellationSignal?.isCanceled == true) {
+                callback.onLayoutCancelled()
+                return
+            }
+            val info = PrintDocumentInfo.Builder(if (name.endsWith(".pdf")) name else "$name.pdf")
+                .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                .setPageCount(pages?.takeIf { it > 0 } ?: PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
+                .build()
+            // The file never changes with the attributes: only the first
+            // layout is a new document.
+            callback.onLayoutFinished(info, oldAttributes == null)
+        }
+
+        override fun onWrite(
+            pageRanges: Array<out PageRange>?,
+            destination: ParcelFileDescriptor,
+            cancellationSignal: CancellationSignal?,
+            callback: WriteResultCallback,
+        ) {
+            // Off the main thread: a long statement is a few hundred KB.
+            Thread {
+                try {
+                    FileInputStream(file).use { input ->
+                        FileOutputStream(destination.fileDescriptor).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    if (cancellationSignal?.isCanceled == true) {
+                        callback.onWriteCancelled()
+                    } else {
+                        callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                    }
+                } catch (e: IOException) {
+                    callback.onWriteFailed(e.message)
+                } catch (e: RuntimeException) {
+                    callback.onWriteFailed(e.message)
+                }
+            }.start()
         }
     }
 
@@ -924,6 +1036,7 @@ class MainActivity : FlutterActivity() {
         private const val BT_PERMISSION = "BT_PERMISSION"
         private const val STORAGE_PERMISSION = "STORAGE_PERMISSION"
         private const val SAVE_FAILED = "SAVE_FAILED"
+        private const val PRINT_FAILED = "PRINT_FAILED"
 
         private val BLUETOOTH_PERMISSIONS = arrayOf(
             Manifest.permission.BLUETOOTH_CONNECT,

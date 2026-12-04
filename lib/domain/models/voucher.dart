@@ -377,6 +377,16 @@ enum AuditAction {
   paymentQrOff('PAYMENT_QR_OFF'),
   paymentQrText('PAYMENT_QR_TEXT'),
 
+  /// A customer's SPECIAL price for a product (or one of its packages) set
+  /// or changed, and removed (wholesale, version 1.1.0): the customer, the
+  /// product, the old and the new price.
+  customerPriceSet('CUSTOMER_PRICE_SET'),
+  customerPriceRemove('CUSTOMER_PRICE_REMOVE'),
+
+  /// A price level renamed, switched on or off, or given another rule
+  /// (wholesale, version 1.1.0): the level as it now is, and what it was.
+  priceLevelChange('PRICE_LEVEL_CHANGE'),
+
   /// Products with the same name under two spellings merged into one
   /// (Products → Merge duplicates): the kept product, the ones deactivated.
   productMerge('PRODUCT_MERGE');

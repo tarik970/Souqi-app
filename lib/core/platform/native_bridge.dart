@@ -232,6 +232,15 @@ abstract class NativeBridge {
     String? text,
   });
 
+  /// Opens Android's SYSTEM PRINT DIALOG on the PDF at [path]: any printer
+  /// the phone knows — WiFi, USB, a print-service app, "Save as PDF".
+  /// [jobName] is what the print queue calls the job; [pageCount] tells the
+  /// dialog how long the document is. The app prints nothing itself: the
+  /// seller picks the printer and presses Print there, and the file has to
+  /// stay where it is meanwhile. Returns false when the phone has nothing
+  /// to print with. Throws [OutputException] when the file cannot be read.
+  Future<bool> printPdf(String path, String jobName, {int? pageCount});
+
   /// Opens the system file picker and returns the chosen file read as text
   /// (a .txt or .csv list of card codes), or null when the user backs out.
   /// Throws [OutputException] when the file cannot be read or is not text.
@@ -474,6 +483,15 @@ class MethodChannelNativeBridge implements NativeBridge {
       ),
     );
   }
+
+  @override
+  Future<bool> printPdf(String path, String jobName, {int? pageCount}) async =>
+      await _invoke<bool>('printPdf', {
+        'path': path,
+        'jobName': jobName,
+        'pages': ?pageCount,
+      }) ??
+      false;
 
   @override
   Future<PickedFolder?> pickFolder() async {

@@ -4,12 +4,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/fit_one_line.dart';
 import '../../core/widgets/number_pad.dart';
 import '../../domain/models/cart.dart';
 import '../../domain/models/currency.dart';
+import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -26,6 +28,7 @@ Future<CartLine?> showQuantitySheet(
   required CartLine line,
   bool isEdit = false,
   bool startAtPrice = false,
+  SheetPricing? pricing,
 }) {
   return showModalBottomSheet<CartLine>(
     context: context,
@@ -35,8 +38,43 @@ Future<CartLine?> showQuantitySheet(
       line: line,
       isEdit: isEdit,
       startAtPrice: startAtPrice,
+      pricing: pricing,
     ),
   );
+}
+
+/// WHOLESALE: what the sheet needs to price a saved product's line by the
+/// catalog — its prices and packages, the level table, the sale's level and
+/// the product's own (base) unit. Null while price levels and packages are
+/// both off: the sheet is then exactly the sheet it always was.
+class SheetPricing {
+  const SheetPricing({
+    required this.pricing,
+    required this.levels,
+    required this.levelId,
+    this.baseUnitName,
+    this.unitNames = const {},
+  });
+
+  final ProductPricing pricing;
+  final Map<int, PriceLevel> levels;
+
+  /// The sale's price level (null = Retail).
+  final int? levelId;
+
+  /// The product's own unit, and its name in the app language.
+  int? get baseUnitId => pricing.baseUnitId;
+  final String? baseUnitName;
+
+  /// The name of each package's unit, in the app language.
+  final Map<int, String> unitNames;
+
+  ResolvedPrice priceOf(int? packageId) => resolvePrice(
+        pricing: pricing,
+        levels: levels,
+        levelId: levelId,
+        packageId: packageId,
+      );
 }
 
 /// Which of the two big fields the keypad is typing into.
@@ -89,11 +127,15 @@ class QuantitySheet extends ConsumerStatefulWidget {
     required this.line,
     required this.isEdit,
     this.startAtPrice = false,
+    this.pricing,
   });
 
   final CartLine line;
   final bool isEdit;
   final bool startAtPrice;
+
+  /// See [SheetPricing]; null = no wholesale pricing for this line.
+  final SheetPricing? pricing;
 
   @override
   ConsumerState<QuantitySheet> createState() => _QuantitySheetState();
@@ -117,6 +159,87 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
   late ProductKind _kind = widget.line.kind;
   late bool _dontSave = !widget.line.saveAsProduct;
   bool _showMore = false;
+
+  // ---- Wholesale ---------------------------------------------------------
+
+  /// The package this line is sold by (null = the base unit).
+  late int? _packageId = widget.line.packageId;
+  late int? _packageFactor = widget.line.packageFactorThousandths;
+
+  /// A new item sold at a level above Retail: "also set as Retail".
+  late bool _alsoRetail = widget.line.alsoSetRetail;
+
+  /// The catalog prices of this line's product, when wholesale pricing is
+  /// on and the line is a saved product.
+  SheetPricing? get _catalog =>
+      widget.line.productId == null ? null : widget.pricing;
+
+  /// The unit chips are the product's own packages (and its base unit)
+  /// instead of every unit of the shop.
+  bool get _hasPackages =>
+      featureOn(Feature.packages) &&
+      _effectiveKind == ProductKind.goods &&
+      (_catalog?.pricing.packages.isNotEmpty ?? false);
+
+  /// Sells by [package] (null = the base unit): the unit, the factor and —
+  /// because a carton does not cost what a piece costs — the price, which
+  /// becomes that unit's catalog price again.
+  void _selectPackage(ProductPackage? package, int decimals) {
+    final catalog = _catalog!;
+    setState(() {
+      _packageId = package?.id;
+      _packageFactor = package?.factorThousandths;
+      _unitId = package?.unitId ?? catalog.baseUnitId;
+      _unitName = package == null
+          ? catalog.baseUnitName
+          : catalog.unitNames[package.unitId];
+      _priceCurrencyCode = catalog.pricing.currencyCode;
+      _priceText = minorToPlainText(
+        catalog.priceOf(package?.id).priceMinor,
+        decimals: decimals,
+      );
+      _pristine[_Field.price] = true;
+    });
+  }
+
+  /// The edited line. With catalog pricing it also says where its price
+  /// came from: the level's (or the customer's special) price when the
+  /// seller left it alone, MANUAL when a different one was typed.
+  CartLine _result({
+    required int qty,
+    required int priceMinor,
+    required String currencyCode,
+    required ProductKind kind,
+    required String? unitName,
+    required bool levelAboveRetail,
+  }) {
+    final catalog = _catalog;
+    final line = widget.line.copyWith(
+      qtyThousandths: qty,
+      unitPriceMinor: priceMinor,
+      priceCurrencyCode: currencyCode,
+      kind: kind,
+      // Also for a saved product: the unit travels with THIS line (and
+      // with its invoice item), never back into the catalog.
+      unitId: () => kind == ProductKind.goods ? _unitId : null,
+      unitName: () => unitName,
+      saveAsProduct: _isTypedItem ? !_dontSave : null,
+      packageId: () => _packageId,
+      packageFactorThousandths: () => _packageFactor,
+      baseUnitName: () => _packageId == null ? null : catalog?.baseUnitName,
+      alsoSetRetail:
+          _isTypedItem ? _alsoRetail && levelAboveRetail && !_dontSave : null,
+    );
+    if (catalog == null) return line;
+    final list = catalog.priceOf(_packageId);
+    return line.withListPrice(
+      list,
+      currencyCode: catalog.pricing.currencyCode,
+      unitId: _packageId == null ? widget.line.listUnitId : _unitId,
+      keepPrice: priceMinor != list.priceMinor ||
+          currencyCode != catalog.pricing.currencyCode,
+    );
+  }
 
   /// An item typed into the sale, not a saved product (yet).
   bool get _isTypedItem => widget.line.productId == null;
@@ -277,6 +400,19 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     );
     final lineTotal = valid ? preview.lines.first.lineTotalMinor : 0;
 
+    // A new item at a level above Retail is priced AT that level.
+    final saleLevelId = featureOn(Feature.priceLevels)
+        ? ref.watch(cartProvider).priceLevelId
+        : null;
+    final saleLevel = saleLevelId == null
+        ? null
+        : ref.watch(priceLevelsProvider).value?[saleLevelId];
+    final levelAboveRetail = saleLevel != null && !saleLevel.isRetail;
+    final allLevels = levelAboveRetail
+        ? ref.watch(priceLevelsProvider).value ?? const <int, PriceLevel>{}
+        : const <int, PriceLevel>{};
+    final retailName = allLevels[retailLevelId]?.nameFor(locale);
+
     final sellable = ref.watch(sellableCurrenciesProvider);
     // Every GOODS line gets the chips, so the unit table is always needed.
     final units = kind == ProductKind.goods
@@ -347,6 +483,12 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                   updatesProductPrice: updatesProductPrice,
                   cardsLeft: cardsLeft,
                   overStock: overStock,
+                  alsoRetailLabel: levelAboveRetail && retailName != null
+                      ? l10n.newItemAlsoRetail(
+                          saleLevel.nameFor(locale),
+                          retailName,
+                        )
+                      : null,
                 ),
               ),
             ),
@@ -383,18 +525,13 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                 flex: 2,
                 child: FilledButton(
                   onPressed: valid
-                      ? () => Navigator.of(context).pop(widget.line.copyWith(
-                            qtyThousandths: qty,
-                            unitPriceMinor: priceMinor,
-                            priceCurrencyCode: priceCurrency.code,
+                      ? () => Navigator.of(context).pop(_result(
+                            qty: qty,
+                            priceMinor: priceMinor,
+                            currencyCode: priceCurrency.code,
                             kind: kind,
-                            // Also for a saved product: the unit travels with
-                            // THIS line (and with its invoice item), never
-                            // back into the catalog.
-                            unitId: () =>
-                                kind == ProductKind.goods ? _unitId : null,
-                            unitName: () => unitName,
-                            saveAsProduct: _isTypedItem ? !_dontSave : null,
+                            unitName: unitName,
+                            levelAboveRetail: levelAboveRetail,
                           ))
                       : null,
                   child: Text(
@@ -427,6 +564,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     required bool updatesProductPrice,
     required int? cardsLeft,
     required bool overStock,
+    required String? alsoRetailLabel,
   }) {
     final lineTotalStyle =
         theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold);
@@ -486,7 +624,41 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
           ),
         // The unit, right under the name and one tap away. A service or a
         // top-up card has no unit at all, so the row is not shown for it.
-        if (kind == ProductKind.goods && units.isNotEmpty) ...[
+        //
+        // WHOLESALE: a product that has packages is sold by ITS units — the
+        // base unit and each package — and picking one prices the line.
+        if (_hasPackages) ...[
+          const SizedBox(height: 10),
+          _PackageChips(
+            catalog: _catalog!,
+            selectedPackageId: _packageId,
+            locale: locale,
+            noneLabel: l10n.unitNone,
+            onChanged: (package) =>
+                _selectPackage(package, priceCurrency.decimalPlaces),
+          ),
+          // "2 كرتونة = 24 قطعة": what the quantity is in base units.
+          if (_packageFactor != null && qty != null && qty > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                [
+                  formatQuantity(qty, locale: locale),
+                  ?unitName,
+                  '=',
+                  formatQuantity(
+                    baseQuantityThousandths(qty, _packageFactor!),
+                    locale: locale,
+                  ),
+                  ?_catalog?.baseUnitName,
+                ].join(' '),
+                key: const ValueKey('package-equals'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.outline),
+              ),
+            ),
+        ] else if (kind == ProductKind.goods && units.isNotEmpty) ...[
           const SizedBox(height: 10),
           _UnitChips(
             units: units,
@@ -588,6 +760,28 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
               ),
             ],
           ),
+          // WHOLESALE: the price typed for a new item is the price of the
+          // sale's level; one tick makes it the Retail price as well.
+          if (alsoRetailLabel != null && !_dontSave)
+            InkWell(
+              key: const ValueKey('new-item-also-retail'),
+              onTap: () => setState(() => _alsoRetail = !_alsoRetail),
+              child: Row(
+                children: [
+                  Checkbox(
+                    value: _alsoRetail,
+                    onChanged: (value) =>
+                        setState(() => _alsoRetail = value ?? false),
+                  ),
+                  Flexible(
+                    child: Text(
+                      alsoRetailLabel,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (_showMore)
             SegmentedButton<ProductKind>(
               key: const ValueKey('new-item-kind'),
@@ -876,6 +1070,58 @@ class RenderKeypadFit extends RenderBox
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
+}
+
+/// WHOLESALE: the units a product with packages is sold by — its base unit
+/// first, then each package with its factor ("كرتونة × 12") — as the same
+/// row of chips. Picking one prices the line (see `_selectPackage`).
+class _PackageChips extends StatelessWidget {
+  const _PackageChips({
+    required this.catalog,
+    required this.selectedPackageId,
+    required this.locale,
+    required this.noneLabel,
+    required this.onChanged,
+  });
+
+  final SheetPricing catalog;
+  final int? selectedPackageId;
+  final String locale;
+  final String noneLabel;
+
+  /// Null = the base unit.
+  final ValueChanged<ProductPackage?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: const ValueKey('unit-chips'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Row(
+        children: [
+          ChoiceChip(
+            key: const ValueKey('package-chip-base'),
+            label: Text(catalog.baseUnitName ?? noneLabel),
+            selected: selectedPackageId == null,
+            onSelected: (_) => onChanged(null),
+          ),
+          for (final package in catalog.pricing.packages) ...[
+            const SizedBox(width: 8),
+            ChoiceChip(
+              key: ValueKey('package-chip-${package.id}'),
+              label: Text(
+                '${catalog.unitNames[package.unitId] ?? ''} × '
+                '${formatQuantity(package.factorThousandths, locale: locale)}',
+              ),
+              selected: package.id == selectedPackageId,
+              onSelected: (_) => onChanged(package),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// The units as one horizontally scrollable row of chips, the selected one

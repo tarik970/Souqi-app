@@ -55,12 +55,20 @@ import 'package:souqi/features/vouchers/code_widgets.dart';
 import 'package:souqi/features/vouchers/expired_codes_screen.dart';
 import 'package:souqi/features/vouchers/product_stock_screen.dart';
 import 'package:souqi/features/vouchers/voucher_providers.dart';
+import 'package:souqi/config/features.dart';
+import 'package:souqi/data/repositories/pricing_repository.dart';
+import 'package:souqi/domain/models/pricing.dart';
+import 'package:souqi/features/customers/special_prices_screen.dart';
 import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
 import 'invoice_test_utils.dart';
 import 'stats_test_utils.dart';
+// ---- wholesale: catalog ----
+import 'catalog_layout_kit.dart';
+// ---- wholesale: A4 ----
+import 'a4_layout_kit.dart';
 
 /// The screens with text input, on the smallest phone this app targets, with
 /// the keyboard up and the system font turned up: nothing may overflow.
@@ -1850,4 +1858,278 @@ void main() {
       }
     }
   });
+
+  // ---- wholesale: customers & settings ----
+  group('wholesale: customers & settings', () {
+    const longName = 'عبد الرحمن محمد الأحمد الحسن الطويل';
+    const longAddress =
+        'دمشق، الحميدية، مقابل الجامع الأموي، بناء التجار، الطابق الثاني، محل ١٢';
+    const longProduct = 'زيت زيتون بكر ممتاز عبوة معدنية كبيرة للمطاعم';
+
+    late int customerId;
+    late int productId;
+
+    // After the outer setUp (the database); the three features are on for
+    // every test of this group and off again after it.
+    setUp(() => FeatureGate.switchOn(Feature.wholesale));
+    tearDown(FeatureGate.reset);
+
+    /// A customer on the Wholesale level with a long address, and a product
+    /// with a carton of 12 — a special price for each of the two.
+    Future<void> seedWholesale(WidgetTester tester) => db(tester, () async {
+          customerId = await CustomerRepository(database.db).insert(
+            const Customer(
+              name: longName,
+              phone: '+963 944 123 456',
+              priceLevelId: 2,
+              address: longAddress,
+            ),
+          );
+          final piece = await insertUnit(database.db);
+          productId = await insertProduct(
+            database.db,
+            name: longProduct,
+            unitId: piece,
+          );
+          final carton = await database.db.insert('units', {
+            'name_ar': 'كرتونة',
+            'name_en': 'carton',
+            'is_preset': 0,
+            'is_active': 1,
+            'sort_order': 100,
+          });
+          final pricing = PricingRepository(database.db);
+          final package = (await pricing.savePackages(productId, [
+            ProductPackage(
+              productId: productId,
+              unitId: carton,
+              factorThousandths: 12000,
+            ),
+          ]))
+              .single;
+          await pricing.setCustomerPrice(
+            customerId: customerId,
+            productId: productId,
+            priceMinor: 1250000,
+          );
+          await pricing.setCustomerPrice(
+            customerId: customerId,
+            productId: productId,
+            packageId: package.id!,
+            priceMinor: 14500000,
+          );
+          return true;
+        });
+
+    /// Pumps [screen] on the 360×640 phone at font scale 1.3 and checks it.
+    Future<void> pumpPhone(
+      WidgetTester tester,
+      Widget screen, {
+      required String locale,
+    }) async {
+      tester.view.devicePixelRatio = 2;
+      tester.view.physicalSize = phone * tester.view.devicePixelRatio;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            appLocaleProvider
+                .overrideWith(() => AppLocaleNotifier(Locale(locale))),
+          ],
+          child: MaterialApp(
+            locale: Locale(locale),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: screen,
+          ),
+        ),
+      );
+      await settle(tester, 24);
+      expect(tester.takeException(), isNull);
+    }
+
+    Future<void> keyboard(WidgetTester tester, {required bool up}) async {
+      tester.view.viewInsets = up
+          ? FakeViewPadding(
+              bottom: keyboardInset * tester.view.devicePixelRatio,
+            )
+          : FakeViewPadding.zero;
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    }
+
+    Future<void> reach(WidgetTester tester, Finder target) async {
+      await tester.scrollUntilVisible(
+        target,
+        120,
+        scrollable: verticalScrollable(),
+        // The settings list is long at this font size, and the wholesale
+        // section is at its end.
+        maxScrolls: 200,
+      );
+      await settle(tester, 4);
+      expect(tester.takeException(), isNull);
+    }
+
+    Finder byKey(String key) => find.byKey(ValueKey(key));
+
+    for (final locale in ['en', 'ar']) {
+      testWidgets(
+          'the customer form fits with the price level and the address '
+          '($locale)', (tester) async {
+        await seedWholesale(tester);
+        final customer = await db(
+          tester,
+          () async =>
+              (await CustomerRepository(database.db).getById(customerId))!,
+        );
+        await pumpPhone(
+          tester,
+          CustomerFormScreen(customer: customer),
+          locale: locale,
+        );
+        // The level menu, open on the small screen.
+        await reach(tester, byKey('customer-level-field'));
+        await tester.tap(byKey('customer-level-field'));
+        await settle(tester, 28);
+        expect(tester.takeException(), isNull);
+        await tester.tapAt(const Offset(4, 4));
+        await settle(tester, 28);
+        // The address: focused, the keyboard up, as long as addresses get.
+        await reach(tester, byKey('customer-address-field'));
+        await tester.tap(byKey('customer-address-field'));
+        await keyboard(tester, up: true);
+        await tester.enterText(
+          byKey('customer-address-field'),
+          '$longAddress\n$longAddress',
+        );
+        await settle(tester, 4);
+        expect(tester.takeException(), isNull);
+        await keyboard(tester, up: false);
+        await reach(tester, byKey('customer-save'));
+      });
+
+      testWidgets(
+          'the customer page fits with the level, the address and the '
+          'special prices ($locale)', (tester) async {
+        await seedWholesale(tester);
+        await pumpPhone(
+          tester,
+          CustomerDetailScreen(customerId: customerId),
+          locale: locale,
+        );
+        expect(byKey('customer-address'), findsOneWidget);
+        expect(byKey('customer-level'), findsOneWidget);
+        await reach(tester, byKey('customer-special-prices'));
+      });
+
+      testWidgets(
+          'the special prices page, its dialog and its question fit '
+          '($locale)', (tester) async {
+        await seedWholesale(tester);
+        await pumpPhone(
+          tester,
+          SpecialPricesScreen(customerId: customerId),
+          locale: locale,
+        );
+        expect(byKey('special-price-$productId-0'), findsOneWidget);
+
+        // Edit: the dialog with the keyboard up and its error line.
+        await tester.tap(byKey('special-price-$productId-0'));
+        await settle(tester, 28);
+        expect(byKey('special-price-dialog'), findsOneWidget);
+        await keyboard(tester, up: true);
+        await tester.enterText(byKey('special-price-field'), '');
+        await tester.tap(byKey('special-price-save'));
+        await settle(tester, 4);
+        expect(tester.takeException(), isNull);
+        await keyboard(tester, up: false);
+        await tester.tap(find.descendant(
+          of: byKey('special-price-dialog'),
+          matching: find.byType(TextButton),
+        ));
+        await settle(tester, 28);
+        expect(byKey('special-price-dialog'), findsNothing);
+
+        // Add: the picker under the keyboard, then unit and price.
+        await tester.tap(byKey('special-price-add'));
+        await settle(tester, 28);
+        await keyboard(tester, up: true);
+        await tester.tap(byKey('product-picker-$productId'));
+        await settle(tester, 40);
+        expect(byKey('special-price-unit-field'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.tap(byKey('special-price-unit-field'));
+        await settle(tester, 28);
+        expect(tester.takeException(), isNull);
+        await tester.tapAt(const Offset(4, 4));
+        await settle(tester, 28);
+        await keyboard(tester, up: false);
+        await tester.tap(find.descendant(
+          of: byKey('special-price-dialog'),
+          matching: find.byType(TextButton),
+        ));
+        await settle(tester, 28);
+
+        // Remove: the question.
+        await tester.tap(byKey('special-price-remove-$productId-0'));
+        await settle(tester, 28);
+        expect(byKey('special-price-remove-dialog'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the settings screen fits with the wholesale section '
+          '($locale)', (tester) async {
+        await pumpPhone(tester, const SettingsScreen(), locale: locale);
+        for (final key in [
+          'setting-wholesale-priceLevels',
+          'setting-wholesale-packages',
+          'setting-wholesale-a4',
+          'setting-price-levels',
+        ]) {
+          await reach(tester, byKey(key));
+          expect(byKey(key), findsOneWidget, reason: key);
+        }
+      });
+
+      testWidgets('the home screen of a wholesale shop fits ($locale)',
+          (tester) async {
+        await seedWholesale(tester);
+        await db(tester, () async {
+          await SettingsRepository(database.db)
+              .setString(SettingsKeys.shopType, 'WHOLESALE');
+          return true;
+        });
+        await pumpPhone(tester, const HomeScreen(), locale: locale);
+        await tester.drag(
+          find.byKey(const ValueKey('home-idle')),
+          const Offset(0, -500),
+        );
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(
+          find.byKey(const ValueKey('home-nav-debts'), skipOffstage: false),
+          findsOneWidget,
+        );
+      });
+    }
+  });
+
+  // ---- wholesale: catalog ----
+  // The product form with level prices and packages, the package page,
+  // the price levels screen, the currency's rounding step and the bulk
+  // change by level (catalog_layout_kit.dart).
+  catalogLayoutTests(() => database);
+
+  // ---- wholesale: A4 ----
+  // The document formats in the invoice settings and every output bar in
+  // its A4 form (a4_layout_kit.dart).
+  a4LayoutTests(() => database);
 }

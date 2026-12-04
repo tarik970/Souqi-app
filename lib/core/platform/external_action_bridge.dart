@@ -116,6 +116,15 @@ class ExternalActionBridge implements NativeBridge {
         ),
       );
 
+  /// The system print dialog (an A4 document): a system screen in front of
+  /// the app, like the share sheet.
+  @override
+  Future<bool> printPdf(String path, String jobName, {int? pageCount}) =>
+      _external(
+        () => _inner.printPdf(path, jobName, pageCount: pageCount),
+        opened: (answer) => answer,
+      );
+
   @override
   Future<PickedTextFile?> pickTextFile() => _external(_inner.pickTextFile);
 

@@ -4,10 +4,12 @@ import '../../core/licensing/license_status.dart';
 import '../../core/security/code_cipher.dart';
 import '../../domain/models/debt.dart';
 import '../../domain/models/invoice.dart';
+import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 import 'counter_repository.dart';
 import 'customer_repository.dart';
 import 'debt_repository.dart';
+import 'pricing_repository.dart';
 import 'product_repository.dart';
 import 'voucher_repository.dart';
 
@@ -129,11 +131,7 @@ class InvoiceRepository {
         } else if (productId == null && item.saveAsProduct) {
           productId = await _productForTypedItem(txn, products, item);
         } else if (productId != null && item.updateProductPrice) {
-          await products.updatePriceFromSale(
-            productId,
-            priceMinor: item.origUnitPriceMinor,
-            currencyCode: item.origCurrencyCode,
-          );
+          await _rememberPrice(txn, products, productId, item);
         }
         final itemId = await txn.insert('invoice_items', {
           ...item.toRow(invoiceId: id, sortOrder: i),
@@ -166,6 +164,35 @@ class InvoiceRepository {
     return saved;
   }
 
+  /// "Remember last price": the price the seller changed becomes the saved
+  /// price of what was sold. Retail and the base unit — every sale before
+  /// wholesale, and every sale without it — is the product's own price, as
+  /// it always was; a sale at another price level, or by the package,
+  /// writes THAT level's or package's price instead and leaves Retail alone.
+  static Future<void> _rememberPrice(
+    Transaction txn,
+    ProductRepository products,
+    int productId,
+    InvoiceItem item,
+  ) async {
+    final level = item.priceLevelId ?? retailLevelId;
+    if (item.packageId == null && level == retailLevelId) {
+      await products.updatePriceFromSale(
+        productId,
+        priceMinor: item.origUnitPriceMinor,
+        currencyCode: item.origCurrencyCode,
+      );
+      return;
+    }
+    await PricingRepository(txn).updatePriceFromSale(
+      productId,
+      packageId: item.packageId,
+      levelId: level,
+      priceMinor: item.origUnitPriceMinor,
+      currencyCode: item.origCurrencyCode,
+    );
+  }
+
   /// The product a typed item belongs to: the existing product with the same
   /// normalized name (the duplicate guard — "السكر" is "سكر"), otherwise a new
   /// one made from the line. No code is assigned; it can be added later from
@@ -187,11 +214,7 @@ class InvoiceRepository {
       // Started from its barcode: the product learns it (if it had none).
       if (barcode != null) await products.adoptBarcode(existing.id!, barcode);
       if (item.updateProductPrice) {
-        await products.updatePriceFromSale(
-          existing.id!,
-          priceMinor: item.origUnitPriceMinor,
-          currencyCode: item.origCurrencyCode,
-        );
+        await _rememberPrice(txn, products, existing.id!, item);
       }
       return existing.id!;
     }
@@ -209,7 +232,13 @@ class InvoiceRepository {
       );
       if (rows.isEmpty) unitId = null;
     }
-    return products.insert(Product(
+    // A NEW ITEM SOLD AT A LEVEL ABOVE RETAIL: its price is that level's
+    // price. Retail gets the same price only when the seller said so
+    // ("also set as Retail"); otherwise the product has no Retail price yet
+    // (0), and the first Retail sale asks for one.
+    final level = item.priceLevelId ?? retailLevelId;
+    final aboveRetail = level != retailLevelId;
+    final productId = await products.insert(Product(
       name: item.productName,
       // One barcode, one product: never a second product on the same one.
       barcode: barcode != null && !await products.isBarcodeTaken(barcode)
@@ -217,9 +246,16 @@ class InvoiceRepository {
           : null,
       kind: item.kind,
       unitId: unitId,
-      priceMinor: item.origUnitPriceMinor,
+      priceMinor: aboveRetail && !item.alsoSetRetail
+          ? 0
+          : item.origUnitPriceMinor,
       currencyCode: item.origCurrencyCode,
     ));
+    if (aboveRetail && item.origUnitPriceMinor > 0) {
+      await PricingRepository(txn)
+          .setLevelPrice(productId, level, item.origUnitPriceMinor);
+    }
+    return productId;
   }
 
   Future<Invoice?> getById(int id) async {

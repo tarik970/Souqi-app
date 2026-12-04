@@ -192,6 +192,9 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.paymentQrOn => l10n.auditPaymentQrOn,
       AuditAction.paymentQrOff => l10n.auditPaymentQrOff,
       AuditAction.paymentQrText => l10n.auditPaymentQrText,
+      AuditAction.customerPriceSet => l10n.specialPriceAuditSet,
+      AuditAction.customerPriceRemove => l10n.specialPriceAuditRemove,
+      AuditAction.priceLevelChange => l10n.priceLevelAuditChange,
       AuditAction.productMerge => l10n.auditProductMerge,
       // Written by a newer version of the app: show what was stored.
       null => action,
@@ -239,6 +242,10 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.paymentQrOff ||
       AuditAction.paymentQrText =>
         Icons.qr_code_2,
+      AuditAction.customerPriceSet ||
+      AuditAction.customerPriceRemove =>
+        Icons.sell_outlined,
+      AuditAction.priceLevelChange => Icons.layers_outlined,
       AuditAction.productMerge => Icons.merge_type,
       null => Icons.info_outline,
     };
@@ -301,6 +308,9 @@ class _AuditTile extends ConsumerWidget {
         ltrIsolate(details['account'] as String),
       if (details['folder'] is String)
         l10n.auditDetailFolder(details['folder'] as String),
+      // The price level a bulk change or a level's settings were about.
+      if (details[locale == 'ar' ? 'level_ar' : 'level_en'] is String)
+        details[locale == 'ar' ? 'level_ar' : 'level_en'] as String,
       // Bulk price changes and backups.
       if (details['percent'] is String) ltrIsolate(details['percent'] as String),
       if (details['products'] is int)

@@ -4821,4 +4821,430 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get keepPrinterConnectedHint =>
       'يوفّر نحو ثانية في كل طباعة. اتركه مطفأً إن كان أكثر من هاتف يطبع على هذه الطابعة: ما دام هاتف متصلاً بها لا تستطيع الهواتف الأخرى الطباعة.';
+
+  @override
+  String get licenseFeaturePriceLevels => 'مستويات الأسعار (جملة)';
+
+  @override
+  String get licenseFeaturePackages => 'التعبئة (كرتونة، شدّة…)';
+
+  @override
+  String get licenseFeatureA4 => 'مستندات A4';
+
+  @override
+  String get shopTypeWholesale => 'جملة';
+
+  @override
+  String get wholesaleSection => 'الجملة';
+
+  @override
+  String get wholesaleSwitchPriceLevels => 'مستويات الأسعار';
+
+  @override
+  String get wholesaleSwitchPriceLevelsHint =>
+      'مفرق، جملة، موزع: سعر لكل مستوى، ومستوى افتراضي لكل زبون، وأسعار خاصة.';
+
+  @override
+  String get wholesaleSwitchPackages => 'التعبئة';
+
+  @override
+  String get wholesaleSwitchPackagesHint =>
+      'البيع بالكرتونة أو الشدّة إلى جانب القطعة، ولكل عبوة باركودها وسعرها.';
+
+  @override
+  String get wholesaleSwitchA4 => 'مستندات A4';
+
+  @override
+  String get wholesaleSwitchA4Hint =>
+      'الفواتير والمرتجعات والإيصالات وكشوف الحساب على ورق A4 (PDF).';
+
+  @override
+  String get wholesaleLevelsSettings => 'إعدادات مستويات الأسعار';
+
+  @override
+  String get customerLevelLabel => 'مستوى السعر';
+
+  @override
+  String customerLevelNotInUse(String name) {
+    return '$name (غير مستخدم)';
+  }
+
+  @override
+  String customerLevelLine(String name) {
+    return 'مستوى السعر: $name';
+  }
+
+  @override
+  String get customerAddressLabel => 'العنوان';
+
+  @override
+  String get customerAddressHint => 'يُطبع على مستندات A4';
+
+  @override
+  String get specialPricesTitle => 'أسعار خاصة';
+
+  @override
+  String get specialPricesNone => 'لا توجد أسعار خاصة';
+
+  @override
+  String specialPricesCount(String count) {
+    return 'منتجات لها سعر خاص: $count';
+  }
+
+  @override
+  String specialPricesPrecedence(String retail) {
+    return 'السعر الخاص أولاً، ثم مستوى سعر الزبون، ثم $retail.';
+  }
+
+  @override
+  String get specialPricesEmpty =>
+      'لا توجد أسعار خاصة لهذا الزبون. أضف سعراً لمنتج يشتريه بسعر متفق عليه.';
+
+  @override
+  String get specialPriceAdd => 'إضافة سعر خاص';
+
+  @override
+  String get specialPricePickProduct => 'اختر منتجاً';
+
+  @override
+  String get specialPriceDialogTitle => 'سعر خاص';
+
+  @override
+  String get specialPriceUnitLabel => 'الوحدة أو العبوة';
+
+  @override
+  String get specialPriceBaseUnit => 'الوحدة الأساسية';
+
+  @override
+  String get specialPriceRemove => 'إزالة السعر الخاص';
+
+  @override
+  String specialPriceRemoveMessage(String name) {
+    return 'إزالة السعر الخاص لـ «$name» لهذا الزبون؟ يعود إلى سعر مستواه.';
+  }
+
+  @override
+  String get specialPricePinReason => 'تعديل الأسعار الخاصة لزبون';
+
+  @override
+  String get specialPriceAuditSet => 'تحديد سعر خاص';
+
+  @override
+  String get specialPriceAuditRemove => 'إزالة سعر خاص';
+
+  @override
+  String get a4InvoiceTitle => 'فاتورة';
+
+  @override
+  String get a4ColNo => 'م';
+
+  @override
+  String get a4ColItem => 'الصنف';
+
+  @override
+  String get a4ColUnit => 'الوحدة';
+
+  @override
+  String get a4ColQty => 'الكمية';
+
+  @override
+  String get a4ColUnitPrice => 'سعر الوحدة';
+
+  @override
+  String get a4ColTotal => 'الإجمالي';
+
+  @override
+  String get a4ColRefund => 'المردود';
+
+  @override
+  String get a4ColDescription => 'البيان';
+
+  @override
+  String get a4AddressLabel => 'العنوان';
+
+  @override
+  String get a4PriceLevelLabel => 'مستوى السعر';
+
+  @override
+  String get a4PeriodLabel => 'الفترة';
+
+  @override
+  String get a4PrintedOnLabel => 'تاريخ الطباعة';
+
+  @override
+  String get a4CardCodesTitle => 'رموز البطاقات';
+
+  @override
+  String get a4ReceivedBy => 'المستلم';
+
+  @override
+  String get a4Seller => 'البائع';
+
+  @override
+  String get a4Print => 'طباعة (A4)';
+
+  @override
+  String get a4PrintUnavailable =>
+      'لا توجد خدمة طباعة على هذا الهاتف. شارك ملف PDF أو احفظه.';
+
+  @override
+  String get a4OutputNotice =>
+      'يصدر كصفحة A4 (ملف PDF): أي طابعة واي فاي أو USB عبر نافذة الطباعة في الهاتف. في الأسفل المحتوى نفسه بشكل إيصال.';
+
+  @override
+  String get a4SectionTitle => 'صيغة المستندات';
+
+  @override
+  String get a4SectionHint =>
+      'حراري: طابعة الإيصالات وصورة الفاتورة كما هي دائماً. A4: صفحة PDF لأي طابعة واي فاي أو USB عبر نافذة الطباعة في الهاتف.';
+
+  @override
+  String get docFormatThermal => 'حراري';
+
+  @override
+  String get docFormatA4 => 'A4';
+
+  @override
+  String get docKindInvoice => 'الفواتير';
+
+  @override
+  String get docKindReturn => 'المرتجعات';
+
+  @override
+  String get docKindReceipt => 'سندات القبض';
+
+  @override
+  String get docKindStatement => 'كشوف الحساب';
+
+  @override
+  String get a4NotesSettingLabel => 'ملاحظات على فواتير A4';
+
+  @override
+  String get a4NotesSettingHint =>
+      'تُطبع تحت الإجمالي في كل فاتورة A4: الشروط، بيانات الحساب البنكي، سياسة الإرجاع.';
+
+  @override
+  String get a4SignatureLinesLabel => 'خانات التوقيع';
+
+  @override
+  String get a4SignatureLinesHint => '«المستلم» و«البائع» في نهاية مستندات A4';
+
+  @override
+  String get a4SamplePrint => 'طباعة نموذج A4';
+
+  @override
+  String get showPriceLevelLabel => 'إظهار مستوى السعر';
+
+  @override
+  String newItemAlsoRetail(String level, String retail) {
+    return 'السعر لمستوى «$level». اجعله سعر «$retail» أيضاً';
+  }
+
+  @override
+  String get salePriceLevel => 'مستوى السعر';
+
+  @override
+  String get cartManualPrice => 'سعر يدوي';
+
+  @override
+  String get cartSpecialPrice => 'سعر خاص';
+
+  @override
+  String get invoicePriceLevelLabel => 'مستوى السعر';
+
+  @override
+  String get priceLevelsTitle => 'مستويات الأسعار';
+
+  @override
+  String priceLevelsIntro(String retail) {
+    return 'يمكن أن يكون للمنتج سعر في كل مستوى. $retail هو السعر الموجود لكل منتج؛ والمنتج الذي ليس له سعر في مستوى آخر يُباع بسعر $retail، أو بقاعدة ذلك المستوى.';
+  }
+
+  @override
+  String get priceLevelEditTitle => 'مستوى السعر';
+
+  @override
+  String get priceLevelNameAr => 'الاسم بالعربية';
+
+  @override
+  String get priceLevelNameEn => 'الاسم بالإنجليزية';
+
+  @override
+  String get priceLevelAlwaysOn => 'مفعّل دائماً: السعر الموجود لكل منتج';
+
+  @override
+  String get priceLevelRuleLabel =>
+      'المنتج الذي ليس له سعر في هذا المستوى يُباع بـ';
+
+  @override
+  String priceLevelRuleSame(String retail) {
+    return 'سعر $retail';
+  }
+
+  @override
+  String priceLevelRuleLower(String retail) {
+    return '$retail − %';
+  }
+
+  @override
+  String priceLevelRuleHigher(String retail) {
+    return '$retail + %';
+  }
+
+  @override
+  String get priceLevelRulePercent => 'النسبة المئوية';
+
+  @override
+  String priceLevelRuleSummary(String rule) {
+    return 'بلا سعر خاص: $rule';
+  }
+
+  @override
+  String get priceLevelPinReason => 'أدخل رمز PIN لتعديل مستويات الأسعار.';
+
+  @override
+  String get priceLevelAuditChange => 'تعديل مستوى سعر';
+
+  @override
+  String get priceLevelRoundingLabel => 'تقريب الأسعار المحسوبة';
+
+  @override
+  String get priceLevelRoundingHint =>
+      'للأسعار التي يحسبها التطبيق نفسه: قاعدة مستوى السعر، وسعر العبوة المحسوب من سعر الوحدة × الكمية.';
+
+  @override
+  String get priceLevelPricesTitle => 'الأسعار حسب المستوى';
+
+  @override
+  String priceLevelPriceLabel(String level) {
+    return 'سعر $level';
+  }
+
+  @override
+  String priceLevelEmptyFallback(String price) {
+    return 'فارغ = $price';
+  }
+
+  @override
+  String get packagesTitle => 'التعبئة';
+
+  @override
+  String get packagesHint =>
+      'بيع المنتج نفسه بالكرتونة أو الشدّة أو العلبة — ولكل عبوة باركودها وسعرها.';
+
+  @override
+  String get packageAdd => 'إضافة عبوة';
+
+  @override
+  String get packageEditTitle => 'عبوة';
+
+  @override
+  String get packageNeedsUnit =>
+      'اختر وحدة المنتج أولاً: بها تُعدّ محتويات العبوة.';
+
+  @override
+  String packageLimitReached(String count) {
+    return 'للمنتج $count عبوات على الأكثر';
+  }
+
+  @override
+  String get packageUnitLabel => 'العبوة (وحدة: كرتونة، شدّة، علبة)';
+
+  @override
+  String get packageUnitNew => 'وحدة جديدة';
+
+  @override
+  String get packageUnitTaken => 'لهذا المنتج عبوة بهذه الوحدة';
+
+  @override
+  String get packageUnitIsBase => 'إحدى العبوات أدناه مسمّاة بهذه الوحدة';
+
+  @override
+  String packageFactorLabel(String unit) {
+    return 'كم $unit في الواحدة';
+  }
+
+  @override
+  String get packageFactorInvalid =>
+      'أدخل كمية أكبر من صفر (3 خانات عشرية على الأكثر)';
+
+  @override
+  String get packageBarcodeLabel => 'باركود العبوة (اختياري)';
+
+  @override
+  String packageBarcodeTaken(String owner) {
+    return 'هذا الباركود للمنتج «$owner»';
+  }
+
+  @override
+  String get packageBarcodeSameProduct =>
+      'هذا الباركود موجود على المنتج نفسه أو على عبوة أخرى له';
+
+  @override
+  String get packagePriceTitle => 'سعر العبوة';
+
+  @override
+  String get packagePriceComputed => 'سعر الوحدة × الكمية';
+
+  @override
+  String get packagePriceOwn => 'سعر خاص بها';
+
+  @override
+  String get packageRoundPrice => 'تقريب السعر المحسوب';
+
+  @override
+  String packageRoundNoStep(String code) {
+    return 'لم يُحدَّد تقريب للعملة $code (العملات ← تعديل العملة)';
+  }
+
+  @override
+  String packageExample(
+    String one,
+    String unit,
+    String factor,
+    String baseUnit,
+  ) {
+    return '$one $unit = $factor $baseUnit';
+  }
+
+  @override
+  String packageExampleWithPrice(String example, String price) {
+    return '$example، السعر $price';
+  }
+
+  @override
+  String get packageMoveUp => 'تحريك للأعلى';
+
+  @override
+  String get packageMoveDown => 'تحريك للأسفل';
+
+  @override
+  String get packageRemove => 'حذف العبوة';
+
+  @override
+  String get bulkLevelTitle => 'أي سعر';
+
+  @override
+  String get bulkLevelHintRetailPackages =>
+      'يغيّر أيضاً الأسعار المحددة للعبوات. العبوة المسعّرة بسعر الوحدة × الكمية تتبع منتجها.';
+
+  @override
+  String bulkLevelHintOther(String level, String retail) {
+    return 'يغيّر فقط الأسعار المحددة لمستوى $level. المنتج الذي ليس له سعر $level يتبع سعر $retail.';
+  }
+
+  @override
+  String bulkLevelApply(String count) {
+    return 'تطبيق على $count سعر';
+  }
+
+  @override
+  String bulkLevelApplied(String count) {
+    return 'حُفظت الأسعار الجديدة: $count';
+  }
+
+  @override
+  String bulkLevelLast(String level) {
+    return 'مستوى السعر: $level';
+  }
 }

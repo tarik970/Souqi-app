@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/wholesale.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../invoice/invoice_providers.dart';
+import '../settings/wholesale_settings.dart';
 
 const shopTypeGrocery = 'GROCERY';
 const shopTypeCards = 'CARDS';
@@ -14,6 +16,10 @@ const shopTypeBoth = 'BOTH';
 /// First-launch screen: choose the app language, the shop type and whether
 /// the shop has a receipt printer (which sets the invoice output mode:
 /// Print, or Share for shops without one). All three can be changed later.
+///
+/// The shop type "Wholesale" also switches the three wholesale features on,
+/// makes invoices and statements A4 and adds the carton and pack units
+/// ([becomeWholesale]); the other types switch nothing on.
 class SetupScreen extends ConsumerStatefulWidget {
   const SetupScreen({super.key});
 
@@ -37,6 +43,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       SettingsKeys.outputMode,
       (_hasPrinter ? OutputMode.print : OutputMode.share).db,
     );
+    if (_shopType == shopTypeWholesale) await becomeWholesale(container);
     // The invoice settings may already be loaded; make them re-read.
     container.invalidate(invoiceSettingsProvider);
     await settings.setBool(SettingsKeys.setupDone, true);
@@ -53,6 +60,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       (shopTypeGrocery, l10n.shopTypeGrocery, Icons.storefront),
       (shopTypeCards, l10n.shopTypeCards, Icons.sim_card),
       (shopTypeBoth, l10n.shopTypeBoth, Icons.all_inclusive),
+      (shopTypeWholesale, l10n.shopTypeWholesale, Icons.warehouse_outlined),
     ];
 
     return Scaffold(
@@ -94,6 +102,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             for (final (value, label, icon) in shopTypes)
               Card(
                 child: ListTile(
+                  key: ValueKey('setup-shop-$value'),
                   leading: Icon(icon),
                   title: Text(label),
                   trailing: _shopType == value

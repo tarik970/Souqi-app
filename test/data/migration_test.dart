@@ -15,6 +15,8 @@ import 'package:souqi/data/repositories/invoice_correction_repository.dart';
 import 'package:souqi/domain/models/debt.dart';
 import 'package:souqi/domain/models/invoice_return.dart';
 import 'package:souqi/data/repositories/price_change_repository.dart';
+import 'package:souqi/data/repositories/pricing_repository.dart';
+import 'package:souqi/domain/models/pricing.dart';
 import 'package:souqi/data/repositories/product_repository.dart';
 import 'package:souqi/domain/models/price_change.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
@@ -39,8 +41,8 @@ void main() {
   group('schema', () {
     test('user_version is the latest migration', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
-      expect(rows.first.values.first, 9);
-      expect(AppDatabase.schemaVersion, 9);
+      expect(rows.first.values.first, 10);
+      expect(AppDatabase.schemaVersion, 10);
     });
 
     test('foreign keys are enforced', () async {
@@ -1875,6 +1877,399 @@ void main() {
       expect(rows.map((r) => (r['id'], r['barcode'])),
           [(a, '0036000291452'), (b, 'ABC123')]);
       expect(await upgraded.db.query('audit_log'), isEmpty);
+      await upgraded.close();
+      await databaseFactoryFfi.deleteDatabase(path);
+    });
+  });
+
+  group('v9 → v10 (wholesale: price levels, packages, A4)', () {
+    /// A database exactly as version 9 of the app (release 1.0.2) left it.
+    Future<Database> openV9(String path) => databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 9,
+            onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+            onCreate: (db, _) async {
+              for (final m in AppDatabase.migrations) {
+                if (m.version <= 9) await m.apply(db);
+              }
+            },
+          ),
+        );
+
+    /// Every row of every table, by table — what "nothing was lost" is
+    /// checked against.
+    Future<Map<String, List<Map<String, Object?>>>> dump(Database db) async {
+      final tables = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' "
+          'ORDER BY name');
+      return {
+        for (final table in tables)
+          table['name'] as String: [
+            for (final row in await db.rawQuery(
+                'SELECT * FROM ${table['name']} ORDER BY rowid'))
+              Map<String, Object?>.of(row),
+          ],
+      };
+    }
+
+    test('a populated version-9 database upgrades without losing a row: '
+        'every product keeps its price as its level-1 price and has no '
+        'package', () async {
+      final dir = await databaseFactoryFfi.getDatabasesPath();
+      final path = '$dir/souqi_migration_v9_test.db';
+      await databaseFactoryFfi.deleteDatabase(path);
+      final old = await openV9(path);
+
+      // A shop that has been selling for a while: goods with units,
+      // barcodes and two currencies, a service, a card product with stock,
+      // customers, invoices, a return, a debt, a bulk price change that can
+      // still be undone, its settings.
+      final kg = await insertUnit(old);
+      final sugar =
+          await insertProduct(old, name: 'Sugar', code: '101', unitId: kg);
+      final tea = await insertProduct(old, name: 'Tea', currency: 'USD');
+      final adsl = await insertProduct(old, name: 'ADSL', kind: 'SERVICE');
+      final card = await insertProduct(old,
+          name: 'Card 5000', kind: 'SERVICE', soldFromCodeStock: 1);
+      final oldStock = await insertProduct(old, name: 'Old stock');
+      await old.update('products',
+          {'price_minor': 8500, 'barcode': '6221234567890', 'is_favorite': 1},
+          where: 'id = ?', whereArgs: [sugar]);
+      await old.update('products', {'price_minor': 250},
+          where: 'id = ?', whereArgs: [tea]);
+      await old.update('products', {'price_minor': 35000},
+          where: 'id = ?', whereArgs: [adsl]);
+      await old.update('products', {'price_minor': 0, 'is_active': 0},
+          where: 'id = ?', whereArgs: [oldStock]);
+      await old.update(
+        'currencies',
+        {'rate_num': 13000, 'rate_den': 1, 'rate_updated_at': 5},
+        where: 'code = ?',
+        whereArgs: ['USD'],
+      );
+      final ahmad = await insertCustomer(old, name: 'Ahmad');
+      await insertCustomer(old, name: 'Sara');
+      await old.insert('customer_accounts', {
+        'customer_id': ahmad,
+        'account_number': '0011-2233',
+        'account_number_norm': '00112233',
+        'renewal_days': 30,
+        'created_at': 1,
+      });
+      await old.insert('settings',
+          {'key': 'shop_name', 'value': 'Al-Baraka', 'updated_at': 1});
+      await old.insert('settings',
+          {'key': 'shop_type', 'value': 'GROCERY', 'updated_at': 1});
+      await old.update('counters', {'value': 2},
+          where: 'name = ?', whereArgs: ['invoice_no']);
+      final first = await insertInvoice(old,
+          invoiceNo: 1, subtotalMinor: 21250, customerName: 'Ahmad');
+      final sugarItem = await insertInvoiceItem(old,
+          invoiceId: first,
+          productId: sugar,
+          qtyThousandths: 2500,
+          unitPriceMinor: 8500);
+      final second = await insertInvoice(old,
+          invoiceNo: 2,
+          currency: 'USD',
+          rateNum: 13000,
+          subtotalMinor: 500,
+          totalBaseMinor: 65000);
+      await insertInvoiceItem(old,
+          invoiceId: second,
+          productId: tea,
+          name: 'Tea',
+          qtyThousandths: 2000,
+          unitPriceMinor: 250,
+          currency: 'USD',
+          rateNum: 13000);
+      await insertInvoiceItem(old,
+          invoiceId: second, name: 'A quick item', sortOrder: 1);
+      final returned = await old.insert('invoice_returns', {
+        'return_no': 1,
+        'invoice_id': first,
+        'invoice_no': 1,
+        'created_at': 2000,
+        'currency_code': 'SYP',
+        'base_currency_code': 'SYP',
+        'rate_num': 1,
+        'rate_den': 1,
+        'refund_minor': 8500,
+        'refund_base_minor': 8500,
+        'refund_method': 'CASH',
+        'cash_minor': 8500,
+      });
+      await old.insert('invoice_return_items', {
+        'return_id': returned,
+        'invoice_item_id': sugarItem,
+        'product_id': sugar,
+        'product_name': 'Sugar',
+        'product_name_norm': 'sugar',
+        'kind': 'GOODS',
+        'unit_name': 'kg',
+        'qty_thousandths': 1000,
+        'gross_minor': 8500,
+        'refund_minor': 8500,
+      });
+      await DebtRepository(old)
+          .addManualDebt(customerId: ahmad, amountBaseMinor: 5000);
+      final batch = await insertVoucherBatch(old, productId: card);
+      await insertVoucherCode(old,
+          productId: card, batchId: batch, codeHash: 'h1');
+      // The last bulk price change, as version 6…9 recorded it: +10 % on
+      // two products, not undone.
+      final change = await old.insert('price_changes', {
+        'created_at': 3000,
+        'percent_bp': 1000,
+        'rounding_step': 50,
+        'scope': 'ALL',
+        'product_count': 2,
+      });
+      for (final (product, before, after) in [
+        (sugar, 7750, 8500),
+        (adsl, 31800, 35000),
+      ]) {
+        await old.insert('price_change_items', {
+          'change_id': change,
+          'product_id': product,
+          'currency_code': 'SYP',
+          'old_price_minor': before,
+          'new_price_minor': after,
+        });
+      }
+      final before = await dump(old);
+      await old.close();
+
+      final upgraded =
+          await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+      final db = upgraded.db;
+      expect((await db.rawQuery('PRAGMA user_version')).first.values.first,
+          10);
+      expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+      expect(await db.rawQuery('PRAGMA integrity_check'),
+          [{'integrity_check': 'ok'}]);
+
+      // NOTHING WAS LOST AND NOTHING CHANGED: every table of version 9 has
+      // every row it had, and every column it had holds what it held.
+      final after = await dump(db);
+      expect(after.keys, containsAll(before.keys));
+      for (final MapEntry(key: table, value: rows) in before.entries) {
+        expect(after[table], hasLength(rows.length), reason: table);
+        for (var i = 0; i < rows.length; i++) {
+          final now = after[table]![i];
+          for (final MapEntry(key: column, :value) in rows[i].entries) {
+            expect(now[column], value, reason: '$table[$i].$column');
+          }
+        }
+      }
+      // Only the audit line of each migration could have been added, and
+      // this one writes none.
+      expect(after['audit_log'], hasLength(before['audit_log']!.length));
+
+      // EVERY PRODUCT: its level-1 (Retail) price IS its current price,
+      // there is no price at any other level, and no package.
+      final levels = await PricingRepository(db).levelMap();
+      expect(levels.keys, [1, 2, 3, 4, 5]);
+      expect(levels[1]!.isRetail, isTrue);
+      expect([for (final level in levels.values) level.isActive],
+          [true, true, false, false, false]);
+      for (final MapEntry(key: id, value: price) in {
+        sugar: 8500,
+        tea: 250,
+        adsl: 35000,
+        card: 1000,
+        oldStock: 0,
+      }.entries) {
+        final pricing = (await PricingRepository(db).pricingFor(id))!;
+        expect(pricing.retailMinor, price, reason: 'product $id');
+        expect(pricing.levelPrices, isEmpty);
+        expect(pricing.packages, isEmpty);
+        expect(pricing.roundStepMinor, 1);
+        // At Retail — and at every other level, which has nothing of its
+        // own yet — the product costs what it cost yesterday.
+        for (final level in [null, 1, 2, 3]) {
+          expect(
+            resolvePrice(pricing: pricing, levels: levels, levelId: level),
+            ResolvedPrice(price, PriceSource.level),
+            reason: 'product $id at level $level',
+          );
+        }
+      }
+      for (final table in [
+        'product_level_prices',
+        'product_packages',
+        'package_level_prices',
+        'customer_prices',
+      ]) {
+        expect(await db.query(table), isEmpty, reason: table);
+      }
+
+      // The new columns say "nothing" on every old row.
+      for (final (table, columns) in [
+        ('customers', ['price_level_id', 'address']),
+        ('invoices', ['price_level_id', 'price_level_name', 'customer_address']),
+        (
+          'invoice_items',
+          [
+            'price_source',
+            'package_id',
+            'package_factor_thousandths',
+            'base_qty_thousandths',
+            'base_unit_name',
+          ]
+        ),
+        (
+          'invoice_return_items',
+          ['package_factor_thousandths', 'base_qty_thousandths', 'base_unit_name']
+        ),
+      ]) {
+        for (final row in await db.query(table)) {
+          for (final column in columns) {
+            expect(row[column], isNull, reason: '$table.$column');
+          }
+        }
+      }
+      expect(
+        [for (final row in await db.query('currencies')) row['price_round_minor']],
+        everyElement(1),
+      );
+      // The bulk change is a Retail change of two products' own prices…
+      expect((await db.query('price_changes')).single['level_id'], 1);
+      expect(
+        [
+          for (final row in await db.query('price_change_items',
+              orderBy: 'product_id'))
+            (row['product_id'], row['package_id'], row['old_price_minor'])
+        ],
+        [(sugar, 0, 7750), (adsl, 0, 31800)],
+      );
+      // …and a deleted product still takes its undo line with it.
+      await db.delete('products', where: 'id = ?', whereArgs: [adsl]);
+      expect(await db.query('price_change_items'), hasLength(1));
+
+      // The old shop sells on: an old product gets a wholesale price and a
+      // carton, and the statistics read old and new lines alike.
+      final carton = await db.insert('units', {
+        'name_ar': 'كرتونة',
+        'name_en': 'carton',
+        'is_preset': 0,
+        'is_active': 1,
+        'sort_order': 60,
+      });
+      final pricing = PricingRepository(db);
+      await pricing.setLevelPrice(sugar, 2, 8000);
+      final saved = await pricing.savePackages(sugar, [
+        ProductPackage(
+          productId: sugar,
+          unitId: carton,
+          factorThousandths: 10000,
+          barcode: '5901234123457',
+        ),
+      ]);
+      // A barcode an old product carries is not free for a package.
+      await expectLater(
+        pricing.savePackages(sugar, [
+          ProductPackage(
+            productId: sugar,
+            unitId: carton,
+            factorThousandths: 10000,
+            barcode: '6221234567890',
+          ),
+        ]),
+        throwsA(isA<PackageBarcodeTakenException>()),
+      );
+      expect(
+        resolvePrice(
+          pricing: (await pricing.pricingFor(sugar))!,
+          levels: levels,
+          levelId: 2,
+          packageId: saved.single.id,
+        ),
+        const ResolvedPrice(80000, PriceSource.level),
+      );
+
+      await upgraded.close();
+      await databaseFactoryFfi.deleteDatabase(path);
+    });
+
+    test('a fresh install and an upgraded one have the same schema — every '
+        'table, index and trigger', () async {
+      final dir = await databaseFactoryFfi.getDatabasesPath();
+      final path = '$dir/souqi_migration_v9_schema_test.db';
+      await databaseFactoryFfi.deleteDatabase(path);
+      await (await openV9(path)).close();
+      final upgraded =
+          await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+
+      Future<Map<Object?, Object?>> schema(Database database) async => {
+            for (final row in await database.rawQuery(
+                "SELECT name, sql FROM sqlite_master "
+                "WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'"))
+              row['name']: row['sql'],
+          };
+
+      // `db` is the fresh in-memory database of setUp.
+      final fresh = await schema(db);
+      final migrated = await schema(upgraded.db);
+      expect(migrated.keys.toSet(), fresh.keys.toSet());
+      for (final name in fresh.keys) {
+        expect(migrated[name], fresh[name], reason: '$name');
+      }
+      for (final name in [
+        'price_levels',
+        'product_level_prices',
+        'product_packages',
+        'package_level_prices',
+        'customer_prices',
+        'idx_packages_barcode',
+        'trg_package_barcode_insert',
+        'trg_package_barcode_update',
+        'trg_product_barcode_insert',
+        'trg_product_barcode_update',
+        'trg_package_delete_prices',
+      ]) {
+        expect(fresh.keys, contains(name));
+      }
+      // The undo table was made again under its own name, with its index.
+      expect(fresh.keys, isNot(contains('price_change_items_v6')));
+      expect('${fresh['price_change_items']}', contains('package_id'));
+      expect(fresh.keys, contains('idx_price_change_product'));
+      // And the same seeded levels either way.
+      expect(
+        await upgraded.db.query('price_levels', orderBy: 'id'),
+        await db.query('price_levels', orderBy: 'id'),
+      );
+
+      await upgraded.close();
+      await databaseFactoryFfi.deleteDatabase(path);
+    });
+
+    test('an empty version-9 database upgrades too, and nothing but SQL '
+        'that sqlite 3.9 knows is in the step', () async {
+      final dir = await databaseFactoryFfi.getDatabasesPath();
+      final path = '$dir/souqi_migration_v9_empty_test.db';
+      await databaseFactoryFfi.deleteDatabase(path);
+      await (await openV9(path)).close();
+      final upgraded =
+          await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+      expect(await upgraded.db.query('price_changes'), isEmpty);
+      expect(await upgraded.db.query('price_levels'), hasLength(5));
+      // No UPSERT, no window function, no RENAME COLUMN, no generated
+      // column anywhere in the schema it leaves behind.
+      final sql = [
+        for (final row in await upgraded.db
+            .rawQuery('SELECT sql FROM sqlite_master WHERE sql IS NOT NULL'))
+          '${row['sql']}'.toUpperCase(),
+      ].join('\n');
+      for (final banned in [
+        'ON CONFLICT(',
+        ' OVER (',
+        'GENERATED ALWAYS',
+      ]) {
+        expect(sql, isNot(contains(banned)), reason: banned);
+      }
       await upgraded.close();
       await databaseFactoryFfi.deleteDatabase(path);
     });

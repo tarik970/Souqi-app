@@ -9,7 +9,7 @@ abstract final class SettingsKeys {
   static const baseCurrencyCode = 'base_currency_code';
   static const appLanguage = 'app_language';
   static const invoiceLanguage = 'invoice_language';
-  static const shopType = 'shop_type'; // GROCERY / CARDS / BOTH
+  static const shopType = 'shop_type'; // GROCERY / CARDS / BOTH / WHOLESALE
   static const setupDone = 'setup_done';
   static const shopName = 'shop_name';
 
@@ -266,6 +266,29 @@ abstract final class SettingsKeys {
   /// HEADER (under the header) / FOOTER (above the footer).
   static const contactsPosition = 'contacts_position';
 
+  // Wholesale (app version 1.1.0). The three features are OPT-IN: on only
+  // when the license has them AND the shop switched them on here — which
+  // choosing the shop type "Wholesale" does. See `FeatureGate.applySwitches`
+  // and lib/config/wholesale.dart.
+  static const wholesalePriceLevels = 'wholesale_price_levels';
+  static const wholesalePackages = 'wholesale_packages';
+  static const wholesaleA4 = 'wholesale_a4';
+
+  /// Print the price level's name on the invoice.
+  static const showPriceLevel = 'show_price_level';
+
+  /// The output format of each kind of document: THERMAL (the receipt
+  /// printer, as always) or A4 (a PDF through the system print dialog).
+  static const docFormatInvoice = 'doc_format_invoice';
+  static const docFormatReturn = 'doc_format_return';
+  static const docFormatReceipt = 'doc_format_receipt';
+  static const docFormatStatement = 'doc_format_statement';
+
+  /// The notes printed under the totals of an A4 invoice ('' = none) and
+  /// whether the "Received by" signature lines are printed.
+  static const a4Notes = 'a4_notes';
+  static const a4SignatureLines = 'a4_signature_lines';
+
   /// Settings that belong to the DEVICE, not to the shop's data: a backup
   /// does not carry them and a restore does not replace them.
   static const List<String> deviceBoundKeys = [licenseCode];
@@ -371,5 +394,15 @@ abstract final class SettingsKeys {
     contactsEnabled: '0',
     contacts: '[]',
     contactsPosition: 'HEADER',
+    wholesalePriceLevels: '0',
+    wholesalePackages: '0',
+    wholesaleA4: '0',
+    showPriceLevel: '0',
+    docFormatInvoice: 'THERMAL',
+    docFormatReturn: 'THERMAL',
+    docFormatReceipt: 'THERMAL',
+    docFormatStatement: 'THERMAL',
+    a4Notes: '',
+    a4SignatureLines: '1',
   };
 }

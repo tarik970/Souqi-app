@@ -401,6 +401,38 @@ void main() {
         expect(warnings, isEmpty);
         expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
       });
+
+      // A hamza letter with a vowel sign right after it ("أَ") used to kill
+      // the pdf package's right-to-left pass with a RangeError: no report
+      // at all for a shop with one such customer.
+      test('[$language] a vocalised name (أَحمد) does not stop the report',
+          () async {
+        final fonts = await testReportFonts();
+        final base = many(3, language);
+        final data = DebtReportData(
+          generatedAt: base.generatedAt,
+          shopName: 'مؤَسسة الأَمل',
+          language: language,
+          currency: base.currency,
+          summary: base.summary,
+          debtors: [
+            DebtReportDebtor(
+              name: 'أَحمد إِبراهيم',
+              phone: '0944 000001',
+              balanceBaseMinor: 150000,
+              oldestUnpaidAt: DateTime(2026, 1, 3),
+              lastPaymentAt: null,
+              overdue: true,
+            ),
+            ...base.debtors,
+          ],
+          movements: const [],
+          balances: const [],
+        );
+        final doc = await buildDebtReportDocument(data, fonts: fonts);
+        final bytes = await doc.save();
+        expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+      });
     }
   });
 

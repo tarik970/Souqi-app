@@ -104,6 +104,11 @@ class InvoiceView extends StatelessWidget {
     final accountNumber = invoice.accountNumber?.trim() ?? '';
     final accountProvider = invoice.accountProvider?.trim() ?? '';
     final rates = invoiceRatesUsed(invoice);
+    // WHOLESALE: the price level the sale was made at — its name as it was
+    // on the day, and only when the shop asked for it to be printed.
+    final priceLevel = featureOn(Feature.priceLevels) && s.showPriceLevel
+        ? invoice.priceLevelName?.trim() ?? ''
+        : '';
 
     final meta = <Widget>[
       if (s.showInvoiceNumber || s.showDateTime)
@@ -126,6 +131,12 @@ class InvoiceView extends StatelessWidget {
                 textDirection: TextDirection.ltr,
               ),
           ],
+        ),
+      if (priceLevel.isNotEmpty)
+        PaperPair(
+          label: l10n.invoicePriceLevelLabel,
+          gap: gap,
+          value: Text(priceLevel),
         ),
       if (featureOn(Feature.customers) && s.showCustomerName && customerName.isNotEmpty)
         PaperPair(label: l10n.invoiceCustomerLabel, gap: gap, value: Text(customerName)),

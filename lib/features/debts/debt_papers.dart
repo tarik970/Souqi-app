@@ -23,6 +23,7 @@ class ReceiptData {
     required this.payment,
     required this.customerName,
     this.customerPhone,
+    this.customerAddress,
     required this.baseCurrencyCode,
   });
 
@@ -30,6 +31,9 @@ class ReceiptData {
   final DebtEntry payment;
   final String customerName;
   final String? customerPhone;
+
+  /// Printed on the A4 receipt only (the receipt strip has no room for it).
+  final String? customerAddress;
   final String baseCurrencyCode;
 }
 
@@ -39,6 +43,7 @@ class StatementData {
     required this.statement,
     required this.customerName,
     this.customerPhone,
+    this.customerAddress,
     required this.baseCurrencyCode,
     required this.printedAt,
   });
@@ -46,6 +51,9 @@ class StatementData {
   final AccountStatement statement;
   final String customerName;
   final String? customerPhone;
+
+  /// Printed on the A4 statement only.
+  final String? customerAddress;
   final String baseCurrencyCode;
   final DateTime printedAt;
 }

@@ -23,6 +23,9 @@ const bool voucherStockEnabled = true;
 const bool multiCurrencyEnabled = true;
 const bool dailyReportEnabled = true;
 const bool backupEnabled = true;
+const bool priceLevelsEnabled = true;
+const bool packagesEnabled = true;
+const bool a4Enabled = true;
 
 /// Accounts and debt both require customers. Asserted at startup.
 const bool featureFlagsConsistent =
@@ -57,9 +60,30 @@ enum Feature {
   dailyReport('dailyReport', dailyReportEnabled),
 
   /// Backup and restore (by hand and the daily automatic one).
-  backup('backup', backupEnabled);
+  backup('backup', backupEnabled),
 
-  const Feature(this.wire, this.compiledIn);
+  /// WHOLESALE: price levels (Retail / Wholesale / …), a customer's level
+  /// and special prices.
+  priceLevels('priceLevels', priceLevelsEnabled, optIn: true),
+
+  /// WHOLESALE: packages of a product (carton of 12) with their own
+  /// barcodes and prices.
+  packages('packages', packagesEnabled, optIn: true),
+
+  /// WHOLESALE: A4 documents (PDF, the system print dialog).
+  a4('a4', a4Enabled, optIn: true);
+
+  const Feature(this.wire, this.compiledIn, {this.optIn = false});
+
+  /// The three wholesale features.
+  static const List<Feature> wholesale = [priceLevels, packages, a4];
+
+  /// An OPT-IN feature is on only when, beside the build and the license,
+  /// THE SHOP switched it on (shop type "Wholesale", or Settings →
+  /// Wholesale). Everything a grocery or cards shop sees is exactly what it
+  /// was before these features existed — also during a trial, which has
+  /// every feature.
+  final bool optIn;
 
   /// Its name in a license and in the key generator's `--features`.
   final String wire;
@@ -99,8 +123,27 @@ bool featureOn(Feature feature) => FeatureGate.isOn(feature);
 abstract final class FeatureGate {
   static int _licensed = allLicenseFeatures;
 
+  /// The opt-in features the shop switched on ([Feature.optIn]).
+  static int _switchedOn = 0;
+
   /// The mask in force.
   static int get mask => _licensed;
+
+  /// Puts the shop's own switches in force: of the opt-in features, exactly
+  /// [on] are switched on. Read from the settings on every app start and
+  /// when one of them changes (`featureSwitchesProvider`).
+  static void applySwitches(Iterable<Feature> on) => _switchedOn = maskOf(on);
+
+  /// Switches [features] on beside what is on already (tests).
+  static void switchOn(Iterable<Feature> features) =>
+      _switchedOn |= maskOf(features);
+
+  /// Whether the license (and the build) would allow [feature], whatever
+  /// the shop's own switch says — what decides if the switch is offered.
+  static bool isAvailable(Feature feature) {
+    final needs = _needs[feature]!;
+    return needs.compiledIn && _licensed & needs.mask == needs.mask;
+  }
 
   /// Puts a license's feature mask in force.
   static void apply(int mask) => _licensed = mask;
@@ -109,8 +152,12 @@ abstract final class FeatureGate {
   static void applyWithout(Iterable<Feature> off) =>
       _licensed = allLicenseFeatures & ~maskOf(off);
 
-  /// Back to "everything the build has" (tests).
-  static void reset() => _licensed = allLicenseFeatures;
+  /// Back to "everything the build has", the opt-in features switched off
+  /// (tests).
+  static void reset() {
+    _licensed = allLicenseFeatures;
+    _switchedOn = 0;
+  }
 
   /// For each feature: itself and everything it requires, all the way down —
   /// worked out once, because [isOn] is asked in every build.
@@ -130,8 +177,8 @@ abstract final class FeatureGate {
   }
 
   static bool isOn(Feature feature) {
-    final needs = _needs[feature]!;
-    return needs.compiledIn && _licensed & needs.mask == needs.mask;
+    if (feature.optIn && _switchedOn & feature.bit == 0) return false;
+    return isAvailable(feature);
   }
 
   /// The mask of [features] (tests and the key generator's own table).

@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/customer.dart';
+import '../../domain/models/pricing.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../archive/invoice_detail_screen.dart';
 import '../debts/account_tab.dart';
@@ -21,6 +22,7 @@ import 'customer_form_screen.dart';
 import 'customer_widgets.dart';
 import 'customers_providers.dart';
 import 'renewal.dart';
+import 'special_prices_screen.dart';
 
 /// The tabs of a customer's page (only with the debt ledger on; without it
 /// the page is the details alone).
@@ -221,6 +223,15 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
     final soonDays = ref.watch(dueSoonDaysProvider).value ?? 3;
     final now = ref.watch(clockProvider)();
     final dates = DateFormat.yMd(locale);
+    // Wholesale, each only while its feature is on: the customer's price
+    // level and special prices, and the address of the A4 documents.
+    final levelsOn = featureOn(Feature.priceLevels);
+    final levels = levelsOn ? ref.watch(priceLevelsProvider).value : null;
+    final level =
+        levels == null ? null : levels[customer.priceLevelId ?? retailLevelId];
+    final specialPrices =
+        levelsOn ? ref.watch(customerPricesProvider(_id)).value : null;
+    final address = featureOn(Feature.a4) ? customer.address : null;
 
     Widget header(String text, {Widget? action}) => Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 8, 4),
@@ -275,6 +286,24 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                   padding: const EdgeInsets.only(top: 4),
                   child:
                       Text(customer.notes!, style: theme.textTheme.bodyMedium),
+                ),
+              if (address != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    address,
+                    key: const ValueKey('customer-address'),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              if (level != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    l10n.customerLevelLine(level.nameFor(locale)),
+                    key: const ValueKey('customer-level'),
+                    style: theme.textTheme.bodyMedium,
+                  ),
                 ),
               if (customer.hasPhone)
                 Padding(
@@ -331,6 +360,27 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                   ),
               ],
             ),
+          ),
+        if (levelsOn)
+          ListTile(
+            key: const ValueKey('customer-special-prices'),
+            leading: const Icon(Icons.sell_outlined),
+            title: Text(l10n.specialPricesTitle),
+            subtitle: specialPrices == null
+                ? null
+                : Text(
+                    specialPrices.isEmpty
+                        ? l10n.specialPricesNone
+                        : l10n.specialPricesCount(formatMinor(
+                            specialPrices.length,
+                            decimals: 0,
+                            locale: locale,
+                          )),
+                  ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => SpecialPricesScreen(customerId: _id),
+            )),
           ),
         if (featureOn(Feature.accounts)) ...[
           header(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'config/features.dart';
+import 'config/wholesale.dart';
 import 'core/constants/settings_keys.dart';
 import 'core/licensing/license_service.dart';
 import 'core/platform/license_platform.dart';
@@ -57,6 +58,9 @@ class AppStart {
     FeatureGate.apply(status.featureMask);
 
     final settings = SettingsRepository(database.db);
+    // The wholesale features are the shop's own choice on top of the
+    // license: read on every start, like the license itself.
+    await loadFeatureSwitches(settings);
     return AppStart(
       database: database,
       license: license,

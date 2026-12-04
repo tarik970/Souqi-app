@@ -11,7 +11,13 @@ class Currency {
     this.rateUpdatedAt,
     this.isActive = true,
     this.sortOrder = 0,
+    this.priceRoundMinor = 1,
   });
+
+  /// The step a COMPUTED price in this currency is rounded to, in its
+  /// minor units (a price level's rule, a package priced as base × factor):
+  /// 100 = to the nearest 100 pounds, or 1.00 dollar. 1 = no rounding.
+  final int priceRoundMinor;
 
   final String code;
   final String nameAr;
@@ -45,6 +51,7 @@ class Currency {
           : DateTime.fromMillisecondsSinceEpoch(updatedAt, isUtc: true),
       isActive: map['is_active'] == 1,
       sortOrder: map['sort_order'] as int,
+      priceRoundMinor: (map['price_round_minor'] as int?) ?? 1,
     );
   }
 
@@ -59,5 +66,7 @@ class Currency {
         'rate_updated_at': rateUpdatedAt?.millisecondsSinceEpoch,
         'is_active': isActive ? 1 : 0,
         'sort_order': sortOrder,
+        // [priceRoundMinor] is written by its own repository method
+        // (CurrencyRepository.setPriceRounding), never from here.
       };
 }

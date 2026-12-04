@@ -82,6 +82,15 @@ import 'package:souqi/features/returns/return_items_screen.dart';
 import 'package:souqi/features/returns/return_screen.dart';
 import 'package:souqi/features/returns/void_flow.dart';
 import 'package:souqi/features/sale/new_barcode_item_dialog.dart';
+import 'package:souqi/config/features.dart';
+import 'package:souqi/data/repositories/pricing_repository.dart';
+import 'package:souqi/features/customers/special_prices_screen.dart';
+// ---- wholesale: catalog ----
+import 'package:souqi/domain/models/pricing.dart';
+import 'package:souqi/features/pricing/price_levels_screen.dart';
+import 'package:souqi/features/products/package_edit_screen.dart';
+// ---- wholesale: A4 ----
+import 'package:souqi/config/wholesale.dart';
 import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -1838,6 +1847,243 @@ void main() {
       button: find.byKey(const ValueKey('contact-cancel')),
       keyboard: true,
     ),
+    // ---- wholesale: customers & settings ----
+    Closable(
+      'special prices page, from the customer page',
+      home: const CustomerDetailScreen(customerId: 1),
+      seed: _wholesaleCustomer,
+      open: (tester) async {
+        await tester
+            .tap(find.byKey(const ValueKey('customer-special-prices')));
+        await animated(tester);
+      },
+      shown: find.byType(SpecialPricesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'product picker, from the special prices page',
+      home: const SpecialPricesScreen(customerId: 1),
+      seed: _wholesaleCustomer,
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('special-price-add')));
+        await animated(tester);
+      },
+      shown: find.byType(ProductPickerScreen),
+      button: find.byType(BackButton),
+      keyboard: true,
+      isPage: true,
+    ),
+    Closable(
+      'special price dialog, from the special prices page',
+      home: const SpecialPricesScreen(customerId: 1),
+      seed: _wholesaleCustomer,
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('special-price-1-0')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('special-price-dialog')),
+      button: find.descendant(
+        of: find.byKey(const ValueKey('special-price-dialog')),
+        matching: find.text('Cancel'),
+      ),
+      keyboard: true,
+    ),
+    Closable(
+      'remove special price question',
+      home: const SpecialPricesScreen(customerId: 1),
+      seed: _wholesaleCustomer,
+      open: (tester) async {
+        await tester
+            .tap(find.byKey(const ValueKey('special-price-remove-1-0')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('special-price-remove-dialog')),
+      button: find.descendant(
+        of: find.byKey(const ValueKey('special-price-remove-dialog')),
+        matching: find.text('Cancel'),
+      ),
+    ),
+    // ---- wholesale: catalog ----
+    Closable(
+      'price levels page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PriceLevelsScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(PriceLevelsScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'price level dialog',
+      home: host((context) => showDialog<PriceLevel>(
+            context: context,
+            builder: (_) => const PriceLevelEditDialog(
+              level: PriceLevel(
+                id: 2,
+                nameAr: 'جملة',
+                nameEn: 'Wholesale',
+                ruleBasisPoints: -1000,
+              ),
+              retailName: 'Retail',
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('price-level-dialog')),
+      button: find.byKey(const ValueKey('price-level-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      'price level dialog, from the price levels page',
+      home: const PriceLevelsScreen(),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('price-level-3')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('price-level-dialog')),
+      button: find.byKey(const ValueKey('price-level-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      'package page, from the product form',
+      home: const ProductFormScreen(product: _catalogSugar),
+      seed: _catalogProduct,
+      open: (tester) async {
+        final row = find.byKey(const ValueKey('package-row-0'));
+        await tester.ensureVisible(row);
+        await settle(tester, 4);
+        await tester.tap(row);
+        await animated(tester);
+      },
+      shown: find.byType(PackageEditScreen),
+      button: find.byType(CloseButton),
+      isPage: true,
+    ),
+    Closable(
+      'package menu of the product form',
+      home: const ProductFormScreen(product: _catalogSugar),
+      seed: _catalogProduct,
+      open: (tester) async {
+        final menu = find.byKey(const ValueKey('package-menu-0'));
+        await tester.ensureVisible(menu);
+        await settle(tester, 4);
+        await tester.tap(menu);
+        await animated(tester);
+      },
+      shown: find.text('Remove package'),
+    ),
+    Closable(
+      'new unit dialog of a package',
+      home: host((context) => showDialog<String>(
+            context: context,
+            builder: (_) => const PackageUnitNameDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('package-unit-dialog')),
+      button: find.byKey(const ValueKey('package-unit-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      'new unit dialog, from the package page',
+      home: const ProductFormScreen(product: _catalogSugar),
+      seed: _catalogProduct,
+      open: (tester) async {
+        // The second time round the package page is already open.
+        if (find.byType(PackageEditScreen).evaluate().isEmpty) {
+          final add = find.byKey(const ValueKey('package-add'));
+          await tester.ensureVisible(add);
+          await settle(tester, 4);
+          await tester.tap(add);
+          await animated(tester);
+        }
+        await tester.tap(find.byKey(const ValueKey('package-unit-new')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('package-unit-dialog')),
+      button: find.byKey(const ValueKey('package-unit-cancel')),
+      keyboard: true,
+    ),
+    // ---- wholesale: A4 ----
+    Closable(
+      'more-actions sheet of an A4 invoice',
+      home: actions,
+      seed: _a4Documents,
+      open: (tester) async {
+        expect(find.byKey(const ValueKey('a4-output-notice')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('invoice-more')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('invoice-more-savePdf')),
+    ),
+    Closable(
+      'more-actions sheet of an A4 receipt',
+      home: const ReceiptScreen(entryId: 2),
+      seed: (database) async {
+        await _a4Documents(database);
+        await ahmadOwes(database);
+      },
+      open: (tester) async {
+        expect(find.byKey(const ValueKey('a4-output-notice')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('paper-more')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('paper-more-savePdf')),
+    ),
+    // ---- wholesale: sale ----
+    Closable(
+      'quantity sheet of a product with packages',
+      home: const SaleScreen(),
+      seed: _wholesaleSale,
+      open: (tester) async {
+        await tester.tap(find.text('Sugar'));
+        await animated(tester);
+        // The carton: the sheet prices the line again, then is dismissed.
+        await tester.tap(find.byKey(const ValueKey('package-chip-1')));
+        await settle(tester, 4);
+        expect(find.byKey(const ValueKey('package-equals')), findsOneWidget);
+      },
+      shown: find.byType(QuantitySheet),
+      button: find.widgetWithText(OutlinedButton, 'Cancel'),
+      after: (tester) async => expect(find.text('Cart is empty'), findsOneWidget),
+    ),
+    Closable(
+      'price level menu of the sale',
+      home: const SaleScreen(),
+      seed: _wholesaleSale,
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('sale-level-chip')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('sale-level-2')),
+      after: (tester) async => expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('sale-level-chip')),
+          matching: find.text('Retail'),
+        ),
+        findsOneWidget,
+        reason: 'dismissed: the sale stays at its level',
+      ),
+    ),
+    Closable(
+      'new-item sheet at a price level ("also set as Retail")',
+      home: const SaleScreen(),
+      seed: _wholesaleSale,
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('sale-level-chip')));
+        await animated(tester);
+        await tester.tap(find.byKey(const ValueKey('sale-level-2')));
+        await animated(tester);
+        await tester.enterText(find.byType(TextField), 'Bread');
+        await settle(tester);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await animated(tester);
+        await tester.tap(find.byKey(const ValueKey('new-item-also-retail')));
+        await settle(tester, 4);
+      },
+      shown: find.byType(QuantitySheet),
+      button: find.widgetWithText(OutlinedButton, 'Cancel'),
+    ),
   ];
 
   setUp(() async {
@@ -2047,3 +2293,72 @@ final _sampleManifest = BackupManifest(
   files: const [],
   kdf: const BackupKdf(iterations: 1000, salt: [1, 2, 3, 4, 5, 6, 7, 8]),
 );
+
+// ---- wholesale: customers & settings ----
+
+/// Price levels on (until the test ends), customer 1 "Ahmad" and product 1
+/// "Sugar" with a special price for him.
+Future<void> _wholesaleCustomer(AppDatabase database) async {
+  FeatureGate.switchOn([Feature.priceLevels]);
+  addTearDown(FeatureGate.reset);
+  final customerId = await CustomerRepository(database.db)
+      .insert(const Customer(name: 'Ahmad', phone: '0944 123 456'));
+  final productId = await insertProduct(database.db, name: 'Sugar');
+  await PricingRepository(database.db).setCustomerPrice(
+    customerId: customerId,
+    productId: productId,
+    priceMinor: 900,
+  );
+}
+
+// ---- wholesale: sale ----
+
+/// Price levels and packages on (until the test ends), and a favorite
+/// "Sugar" sold by the piece (preset unit 4) with package 1: a box (preset
+/// unit 5) of 12.
+Future<void> _wholesaleSale(AppDatabase database) async {
+  FeatureGate.switchOn([Feature.priceLevels, Feature.packages]);
+  addTearDown(FeatureGate.reset);
+  final productId = await insertProduct(database.db, name: 'Sugar', unitId: 4);
+  await database.db.update('products', {'is_favorite': 1},
+      where: 'id = ?', whereArgs: [productId]);
+  await PricingRepository(database.db).savePackages(productId, [
+    ProductPackage(productId: productId, unitId: 5, factorThousandths: 12000),
+  ]);
+}
+
+// ---- wholesale: catalog ----
+
+/// Product 1 as the product form is given it: "Sugar", sold by the piece
+/// (preset unit 4).
+const _catalogSugar = Product(
+  id: 1,
+  name: 'Sugar',
+  kind: ProductKind.goods,
+  unitId: 4,
+  priceMinor: 1000,
+  currencyCode: 'SYP',
+);
+
+/// Price levels and packages on (until the test ends), and product 1
+/// "Sugar" with one package: a box (preset unit 5) of 12.
+Future<void> _catalogProduct(AppDatabase database) async {
+  FeatureGate.switchOn([Feature.priceLevels, Feature.packages]);
+  addTearDown(FeatureGate.reset);
+  final productId = await insertProduct(database.db, name: 'Sugar', unitId: 4);
+  await PricingRepository(database.db).savePackages(productId, [
+    ProductPackage(productId: productId, unitId: 5, factorThousandths: 12000),
+  ]);
+}
+
+// ---- wholesale: A4 ----
+
+/// A4 on (until the test ends) and every document set to go out as A4.
+Future<void> _a4Documents(AppDatabase database) async {
+  FeatureGate.switchOn([Feature.a4]);
+  addTearDown(FeatureGate.reset);
+  await SettingsRepository(database.db).setMany({
+    for (final kind in DocumentKind.values)
+      kind.settingsKey: DocumentFormat.a4.db,
+  });
+}

@@ -8094,6 +8094,731 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saves about a second per print. Leave it off if more than one phone prints on this printer: while one phone holds the connection, the others cannot print.'**
   String get keepPrinterConnectedHint;
+
+  /// No description provided for @licenseFeaturePriceLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Price levels (wholesale)'**
+  String get licenseFeaturePriceLevels;
+
+  /// No description provided for @licenseFeaturePackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages (carton, pack…)'**
+  String get licenseFeaturePackages;
+
+  /// No description provided for @licenseFeatureA4.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 documents'**
+  String get licenseFeatureA4;
+
+  /// No description provided for @shopTypeWholesale.
+  ///
+  /// In en, this message translates to:
+  /// **'Wholesale'**
+  String get shopTypeWholesale;
+
+  /// No description provided for @wholesaleSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Wholesale'**
+  String get wholesaleSection;
+
+  /// No description provided for @wholesaleSwitchPriceLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Price levels'**
+  String get wholesaleSwitchPriceLevels;
+
+  /// No description provided for @wholesaleSwitchPriceLevelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Retail, wholesale, distributor: a price for each, a default level for each customer, and special prices.'**
+  String get wholesaleSwitchPriceLevelsHint;
+
+  /// No description provided for @wholesaleSwitchPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages'**
+  String get wholesaleSwitchPackages;
+
+  /// No description provided for @wholesaleSwitchPackagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell by carton or pack as well as by piece, each with its own barcode and price.'**
+  String get wholesaleSwitchPackagesHint;
+
+  /// No description provided for @wholesaleSwitchA4.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 documents'**
+  String get wholesaleSwitchA4;
+
+  /// No description provided for @wholesaleSwitchA4Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices, returns, receipts and account statements as A4 pages (PDF).'**
+  String get wholesaleSwitchA4Hint;
+
+  /// No description provided for @wholesaleLevelsSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level settings'**
+  String get wholesaleLevelsSettings;
+
+  /// No description provided for @customerLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level'**
+  String get customerLevelLabel;
+
+  /// No description provided for @customerLevelNotInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (not in use)'**
+  String customerLevelNotInUse(String name);
+
+  /// No description provided for @customerLevelLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level: {name}'**
+  String customerLevelLine(String name);
+
+  /// No description provided for @customerAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get customerAddressLabel;
+
+  /// No description provided for @customerAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed on A4 documents'**
+  String get customerAddressHint;
+
+  /// No description provided for @specialPricesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Special prices'**
+  String get specialPricesTitle;
+
+  /// No description provided for @specialPricesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No special prices'**
+  String get specialPricesNone;
+
+  /// No description provided for @specialPricesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Products with a special price: {count}'**
+  String specialPricesCount(String count);
+
+  /// No description provided for @specialPricesPrecedence.
+  ///
+  /// In en, this message translates to:
+  /// **'The special price comes first, then the customer\'s price level, then {retail}.'**
+  String specialPricesPrecedence(String retail);
+
+  /// No description provided for @specialPricesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer has no special prices. Add one for a product they buy at an agreed price.'**
+  String get specialPricesEmpty;
+
+  /// No description provided for @specialPriceAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add special price'**
+  String get specialPriceAdd;
+
+  /// No description provided for @specialPricePickProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a product'**
+  String get specialPricePickProduct;
+
+  /// No description provided for @specialPriceDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Special price'**
+  String get specialPriceDialogTitle;
+
+  /// No description provided for @specialPriceUnitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit or package'**
+  String get specialPriceUnitLabel;
+
+  /// No description provided for @specialPriceBaseUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Base unit'**
+  String get specialPriceBaseUnit;
+
+  /// No description provided for @specialPriceRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove special price'**
+  String get specialPriceRemove;
+
+  /// No description provided for @specialPriceRemoveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the special price of «{name}» for this customer? They pay the price of their level again.'**
+  String specialPriceRemoveMessage(String name);
+
+  /// No description provided for @specialPricePinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing a customer\'s special prices'**
+  String get specialPricePinReason;
+
+  /// No description provided for @specialPriceAuditSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Special price set'**
+  String get specialPriceAuditSet;
+
+  /// No description provided for @specialPriceAuditRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Special price removed'**
+  String get specialPriceAuditRemove;
+
+  /// No description provided for @a4InvoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get a4InvoiceTitle;
+
+  /// No description provided for @a4ColNo.
+  ///
+  /// In en, this message translates to:
+  /// **'#'**
+  String get a4ColNo;
+
+  /// No description provided for @a4ColItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get a4ColItem;
+
+  /// No description provided for @a4ColUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get a4ColUnit;
+
+  /// No description provided for @a4ColQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get a4ColQty;
+
+  /// No description provided for @a4ColUnitPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price'**
+  String get a4ColUnitPrice;
+
+  /// No description provided for @a4ColTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get a4ColTotal;
+
+  /// No description provided for @a4ColRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get a4ColRefund;
+
+  /// No description provided for @a4ColDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get a4ColDescription;
+
+  /// No description provided for @a4AddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get a4AddressLabel;
+
+  /// No description provided for @a4PriceLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level'**
+  String get a4PriceLevelLabel;
+
+  /// No description provided for @a4PeriodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get a4PeriodLabel;
+
+  /// No description provided for @a4PrintedOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed on'**
+  String get a4PrintedOnLabel;
+
+  /// No description provided for @a4CardCodesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Card codes'**
+  String get a4CardCodesTitle;
+
+  /// No description provided for @a4ReceivedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Received by'**
+  String get a4ReceivedBy;
+
+  /// No description provided for @a4Seller.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller'**
+  String get a4Seller;
+
+  /// No description provided for @a4Print.
+  ///
+  /// In en, this message translates to:
+  /// **'Print (A4)'**
+  String get a4Print;
+
+  /// No description provided for @a4PrintUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no print service. Share or save the PDF instead.'**
+  String get a4PrintUnavailable;
+
+  /// No description provided for @a4OutputNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes out as an A4 page (PDF): any WiFi or USB printer through the phone\'s print dialog. Below is the same content as a receipt strip.'**
+  String get a4OutputNotice;
+
+  /// No description provided for @a4SectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document format'**
+  String get a4SectionTitle;
+
+  /// No description provided for @a4SectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal: the receipt printer and the invoice picture, as always. A4: a PDF page for any WiFi or USB printer, through the phone\'s print dialog.'**
+  String get a4SectionHint;
+
+  /// No description provided for @docFormatThermal.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal'**
+  String get docFormatThermal;
+
+  /// No description provided for @docFormatA4.
+  ///
+  /// In en, this message translates to:
+  /// **'A4'**
+  String get docFormatA4;
+
+  /// No description provided for @docKindInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get docKindInvoice;
+
+  /// No description provided for @docKindReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get docKindReturn;
+
+  /// No description provided for @docKindReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipts'**
+  String get docKindReceipt;
+
+  /// No description provided for @docKindStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Account statements'**
+  String get docKindStatement;
+
+  /// No description provided for @a4NotesSettingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes on A4 invoices'**
+  String get a4NotesSettingLabel;
+
+  /// No description provided for @a4NotesSettingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed under the totals of every A4 invoice: terms, bank details, return policy.'**
+  String get a4NotesSettingHint;
+
+  /// No description provided for @a4SignatureLinesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature lines'**
+  String get a4SignatureLinesLabel;
+
+  /// No description provided for @a4SignatureLinesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'“Received by” and “Seller” at the end of A4 documents'**
+  String get a4SignatureLinesHint;
+
+  /// No description provided for @a4SamplePrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print an A4 sample'**
+  String get a4SamplePrint;
+
+  /// No description provided for @showPriceLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the price level'**
+  String get showPriceLevelLabel;
+
+  /// No description provided for @newItemAlsoRetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Price is for «{level}». Also set it as the «{retail}» price'**
+  String newItemAlsoRetail(String level, String retail);
+
+  /// No description provided for @salePriceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level'**
+  String get salePriceLevel;
+
+  /// No description provided for @cartManualPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual price'**
+  String get cartManualPrice;
+
+  /// No description provided for @cartSpecialPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Special price'**
+  String get cartSpecialPrice;
+
+  /// No description provided for @invoicePriceLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level'**
+  String get invoicePriceLevelLabel;
+
+  /// No description provided for @priceLevelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price levels'**
+  String get priceLevelsTitle;
+
+  /// No description provided for @priceLevelsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A product can have a price at each level. {retail} is the price every product has; a product with no price at another level sells at the {retail} price, or at that level\'s rule.'**
+  String priceLevelsIntro(String retail);
+
+  /// No description provided for @priceLevelEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level'**
+  String get priceLevelEditTitle;
+
+  /// No description provided for @priceLevelNameAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Name in Arabic'**
+  String get priceLevelNameAr;
+
+  /// No description provided for @priceLevelNameEn.
+  ///
+  /// In en, this message translates to:
+  /// **'Name in English'**
+  String get priceLevelNameEn;
+
+  /// No description provided for @priceLevelAlwaysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on: the price every product has'**
+  String get priceLevelAlwaysOn;
+
+  /// No description provided for @priceLevelRuleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'A product with no price at this level sells at'**
+  String get priceLevelRuleLabel;
+
+  /// No description provided for @priceLevelRuleSame.
+  ///
+  /// In en, this message translates to:
+  /// **'{retail} price'**
+  String priceLevelRuleSame(String retail);
+
+  /// No description provided for @priceLevelRuleLower.
+  ///
+  /// In en, this message translates to:
+  /// **'{retail} − %'**
+  String priceLevelRuleLower(String retail);
+
+  /// No description provided for @priceLevelRuleHigher.
+  ///
+  /// In en, this message translates to:
+  /// **'{retail} + %'**
+  String priceLevelRuleHigher(String retail);
+
+  /// No description provided for @priceLevelRulePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get priceLevelRulePercent;
+
+  /// No description provided for @priceLevelRuleSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'No own price: {rule}'**
+  String priceLevelRuleSummary(String rule);
+
+  /// No description provided for @priceLevelPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to change the price levels.'**
+  String get priceLevelPinReason;
+
+  /// No description provided for @priceLevelAuditChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level changed'**
+  String get priceLevelAuditChange;
+
+  /// No description provided for @priceLevelRoundingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Round calculated prices'**
+  String get priceLevelRoundingLabel;
+
+  /// No description provided for @priceLevelRoundingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For the prices the app works out itself: a price level\'s rule, and a package priced as unit price × quantity.'**
+  String get priceLevelRoundingHint;
+
+  /// No description provided for @priceLevelPricesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices by level'**
+  String get priceLevelPricesTitle;
+
+  /// No description provided for @priceLevelPriceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{level} price'**
+  String priceLevelPriceLabel(String level);
+
+  /// No description provided for @priceLevelEmptyFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = {price}'**
+  String priceLevelEmptyFallback(String price);
+
+  /// No description provided for @packagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages'**
+  String get packagesTitle;
+
+  /// No description provided for @packagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell the same product by the carton, the pack or the box — each with its own barcode and price.'**
+  String get packagesHint;
+
+  /// No description provided for @packageAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add package'**
+  String get packageAdd;
+
+  /// No description provided for @packageEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get packageEditTitle;
+
+  /// No description provided for @packageNeedsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the product\'s unit first: a package is counted in it.'**
+  String get packageNeedsUnit;
+
+  /// No description provided for @packageLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'A product can have up to {count} packages'**
+  String packageLimitReached(String count);
+
+  /// No description provided for @packageUnitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Package (a unit: carton, pack, box)'**
+  String get packageUnitLabel;
+
+  /// No description provided for @packageUnitNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New unit'**
+  String get packageUnitNew;
+
+  /// No description provided for @packageUnitTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This product already has a package of this unit'**
+  String get packageUnitTaken;
+
+  /// No description provided for @packageUnitIsBase.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the packages below is named after this unit'**
+  String get packageUnitIsBase;
+
+  /// No description provided for @packageFactorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How many {unit} in one'**
+  String packageFactorLabel(String unit);
+
+  /// No description provided for @packageFactorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a quantity above zero (3 decimals at most)'**
+  String get packageFactorInvalid;
+
+  /// No description provided for @packageBarcodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Package barcode (optional)'**
+  String get packageBarcodeLabel;
+
+  /// No description provided for @packageBarcodeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This barcode belongs to «{owner}»'**
+  String packageBarcodeTaken(String owner);
+
+  /// No description provided for @packageBarcodeSameProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'This barcode is already on this product or on another of its packages'**
+  String get packageBarcodeSameProduct;
+
+  /// No description provided for @packagePriceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Package price'**
+  String get packagePriceTitle;
+
+  /// No description provided for @packagePriceComputed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price × quantity'**
+  String get packagePriceComputed;
+
+  /// No description provided for @packagePriceOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Its own price'**
+  String get packagePriceOwn;
+
+  /// No description provided for @packageRoundPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Round the calculated price'**
+  String get packageRoundPrice;
+
+  /// No description provided for @packageRoundNoStep.
+  ///
+  /// In en, this message translates to:
+  /// **'No rounding step is set for {code} (Currencies → edit the currency)'**
+  String packageRoundNoStep(String code);
+
+  /// No description provided for @packageExample.
+  ///
+  /// In en, this message translates to:
+  /// **'{one} {unit} = {factor} {baseUnit}'**
+  String packageExample(
+    String one,
+    String unit,
+    String factor,
+    String baseUnit,
+  );
+
+  /// No description provided for @packageExampleWithPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{example} · price {price}'**
+  String packageExampleWithPrice(String example, String price);
+
+  /// No description provided for @packageMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get packageMoveUp;
+
+  /// No description provided for @packageMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get packageMoveDown;
+
+  /// No description provided for @packageRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove package'**
+  String get packageRemove;
+
+  /// No description provided for @bulkLevelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which price'**
+  String get bulkLevelTitle;
+
+  /// No description provided for @bulkLevelHintRetailPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Also changes the prices given to packages. A package priced as unit price × quantity follows its product.'**
+  String get bulkLevelHintRetailPackages;
+
+  /// No description provided for @bulkLevelHintOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes only the prices that were set for {level}. A product with no {level} price follows the {retail} price.'**
+  String bulkLevelHintOther(String level, String retail);
+
+  /// No description provided for @bulkLevelApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to {count} prices'**
+  String bulkLevelApply(String count);
+
+  /// No description provided for @bulkLevelApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'New prices saved: {count}'**
+  String bulkLevelApplied(String count);
+
+  /// No description provided for @bulkLevelLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level: {level}'**
+  String bulkLevelLast(String level);
 }
 
 class _AppLocalizationsDelegate

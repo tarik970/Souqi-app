@@ -550,7 +550,21 @@ class InvoiceReturnItem {
     required this.qtyThousandths,
     required this.grossMinor,
     required this.refundMinor,
+    this.packageFactorThousandths,
+    this.baseQtyThousandths,
+    this.baseUnitName,
   });
+
+  /// WHOLESALE — a line that was sold by the package is returned by the
+  /// package: [unitName] and [qtyThousandths] are the package's, and these
+  /// say what that is in the product's base unit (what the statistics
+  /// count). All null for a line sold by its own unit.
+  final int? packageFactorThousandths;
+  final int? baseQtyThousandths;
+  final String? baseUnitName;
+
+  /// The quantity the statistics count: base units.
+  int get countedQtyThousandths => baseQtyThousandths ?? qtyThousandths;
 
   final int? id;
   final int invoiceItemId;
@@ -577,6 +591,9 @@ class InvoiceReturnItem {
         qtyThousandths: map['qty_thousandths'] as int,
         grossMinor: map['gross_minor'] as int,
         refundMinor: map['refund_minor'] as int,
+        packageFactorThousandths: map['package_factor_thousandths'] as int?,
+        baseQtyThousandths: map['base_qty_thousandths'] as int?,
+        baseUnitName: map['base_unit_name'] as String?,
       );
 }
 

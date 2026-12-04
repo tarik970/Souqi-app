@@ -86,6 +86,10 @@ pw.Document _document(DebtReportData data, ReportFonts fonts) {
   const rule = PdfColor.fromInt(0xFFB9C7C0);
   const shade = PdfColor.fromInt(0xFFE8EFEA);
   final small = pw.TextStyle(fontSize: 8, color: PdfColors.grey700);
+  // What the shop typed — its name, its customers' names — may be vocalised
+  // ("أَحمد"), which the pdf package's right-to-left pass cannot take: see
+  // [bidiPassSafe]. Left-to-right text skips that pass and is left as it is.
+  String typed(String text) => rtl ? bidiPassSafe(text) : text;
 
   pw.Widget cell(
     String text, {
@@ -175,7 +179,7 @@ pw.Document _document(DebtReportData data, ReportFonts fonts) {
       for (final d in data.debtors)
         pw.TableRow(
           children: _ordered([
-            cell(d.name),
+            cell(typed(d.name)),
             // A phone number reads left to right in both languages.
             cell(d.phone ?? ''),
             cell(money(d.balanceBaseMinor), number: true),
@@ -216,7 +220,7 @@ pw.Document _document(DebtReportData data, ReportFonts fonts) {
           children: [
             if (data.shopName.isNotEmpty)
               pw.Text(
-                data.shopName,
+                typed(data.shopName),
                 style: pw.TextStyle(
                   fontSize: 14,
                   fontWeight: pw.FontWeight.bold,

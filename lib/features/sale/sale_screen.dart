@@ -20,6 +20,7 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
 import '../../domain/models/invoice.dart';
+import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
 import '../../data/repositories/product_repository.dart';
@@ -74,16 +75,64 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   /// Builds a cart line from a saved product, snapshotting its unit name.
   /// Awaits the unit table so the snapshot is never silently empty on the
   /// first sale after launch.
-  Future<CartLine> _lineFor(Product product,
-      {int qtyThousandths = 1000}) async {
+  ///
+  /// WHOLESALE (price levels or packages on): the line is priced by the
+  /// catalog for the sale's level and customer — and, with [packageId], sold
+  /// by that package. [sheet] is that catalog when the caller already has it.
+  Future<CartLine> _lineFor(
+    Product product, {
+    int qtyThousandths = 1000,
+    int? packageId,
+    SheetPricing? sheet,
+  }) async {
     // Read before the await: `ref` must not be used once the screen may be
     // gone.
     final locale = _locale;
-    final units = await ref.read(saleUnitsProvider.future);
-    return cartLineForProduct(
+    final unitsFuture = ref.read(saleUnitsProvider.future);
+    final sheetFuture = sheet != null || !wholesalePricingOn
+        ? null
+        : _sheetPricing(product.id);
+    final units = await unitsFuture;
+    final line = cartLineForProduct(
       product,
       unitName: units[product.unitId]?.nameFor(locale),
       qtyThousandths: qtyThousandths,
+    );
+    final priced = sheet ?? await sheetFuture;
+    if (priced == null) return line;
+    final package = priced.pricing.packageById(packageId);
+    return pricedCartLine(
+      line,
+      pricing: priced.pricing,
+      levels: priced.levels,
+      levelId: priced.levelId,
+      package: package,
+      packageUnitName: priced.unitNames[package?.unitId],
+      baseUnitName: priced.baseUnitName,
+    );
+  }
+
+  /// WHOLESALE: what the catalog says about [productId] for this sale — its
+  /// prices at the sale's level, the customer's special prices, its packages
+  /// and their unit names. Null while price levels and packages are both
+  /// off, for a typed item, and for a product that is gone.
+  Future<SheetPricing?> _sheetPricing(int? productId) async {
+    if (productId == null || !wholesalePricingOn) return null;
+    final locale = _locale;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final unitsFuture = ref.read(saleUnitsProvider.future);
+    final priced = await salePricingFor(container, productId);
+    if (priced == null) return null;
+    final units = await unitsFuture;
+    return SheetPricing(
+      pricing: priced.pricing,
+      levels: priced.levels,
+      levelId: container.read(cartProvider).priceLevelId,
+      baseUnitName: units[priced.pricing.baseUnitId]?.nameFor(locale),
+      unitNames: {
+        for (final package in priced.pricing.packages)
+          package.unitId: units[package.unitId]?.nameFor(locale) ?? '',
+      },
     );
   }
 
@@ -167,9 +216,11 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   Future<void> _tapProduct(Product product) async {
-    final draft = await _lineFor(product);
+    final sheet = wholesalePricingOn ? await _sheetPricing(product.id) : null;
     if (!mounted) return;
-    final line = await showQuantitySheet(context, line: draft);
+    final draft = await _lineFor(product, sheet: sheet);
+    if (!mounted) return;
+    final line = await showQuantitySheet(context, line: draft, pricing: sheet);
     if (line == null || !mounted) return;
     ref.read(cartProvider.notifier).add(line);
     _clearSearch();
@@ -191,8 +242,15 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   Future<void> _editLine(CartLine line) async {
-    final edited =
-        await showQuantitySheet(context, line: line, isEdit: true);
+    final sheet =
+        wholesalePricingOn ? await _sheetPricing(line.productId) : null;
+    if (!mounted) return;
+    final edited = await showQuantitySheet(
+      context,
+      line: line,
+      isEdit: true,
+      pricing: sheet,
+    );
     if (edited == null || !mounted) return;
     ref.read(cartProvider.notifier).replace(edited);
   }
@@ -228,6 +286,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       await _addOne(byCode);
       return;
     }
+    // The barcode of a PACKAGE: one carton, not one piece.
+    if (await _sellPackageBarcode(raw) || !mounted) return;
 
     final results = await searchForSale(
       repository,
@@ -318,9 +378,40 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     if (!mounted) return;
     if (product != null) {
       await _addOne(product);
-    } else if (!await _sellKnownBarcode(scanned)) {
+      return;
+    }
+    if (await _sellPackageBarcode(scanned) || !mounted) return;
+    if (!await _sellKnownBarcode(scanned)) {
       if (mounted) await _offerNewProduct(scanned);
     }
+  }
+
+  /// WHOLESALE: [raw] is the barcode of a PACKAGE (a carton has its own):
+  /// one of that package goes straight into the cart, at the package's
+  /// price for the sale's level — true when it was. Like any other known
+  /// barcode, it brings a put-away product back.
+  Future<bool> _sellPackageBarcode(String raw) async {
+    if (!featureOn(Feature.packages)) return false;
+    final products = ref.read(productRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final hit = await ref.read(pricingRepositoryProvider).packageByBarcode(raw);
+    if (hit == null) return false;
+    if (!mounted) return true;
+    var product = hit.product;
+    if (!product.isActive) {
+      await products.setActive(product.id!, true);
+      container
+        ..invalidate(productsListProvider)
+        ..invalidate(favoriteProductsProvider);
+      if (!mounted) return true;
+      product = product.copyWith(isActive: true);
+    }
+    final line = await _lineFor(product, packageId: hit.package.id);
+    if (!mounted) return true;
+    ref.read(cartProvider.notifier).add(line);
+    _clearSearch();
+    _searchFocus.requestFocus();
+    return true;
   }
 
   /// A barcode that [ProductRepository.getByExactCode] did not find but the
@@ -610,6 +701,19 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       ref.read(saleSettingsProvider.future),
     ).wait;
     if (!mounted) return;
+    // WHOLESALE: the level this sale was priced at goes onto the invoice,
+    // by name, in the invoice's language. Nothing while price levels are off.
+    PriceLevel? priceLevel;
+    String? priceLevelName;
+    if (featureOn(Feature.priceLevels)) {
+      final (levels, invoiceSettings) = await (
+        ref.read(priceLevelsProvider.future),
+        ref.read(invoiceSettingsProvider.future),
+      ).wait;
+      if (!mounted) return;
+      priceLevel = levels[effectiveLevelId(levels, cart.priceLevelId)];
+      priceLevelName = priceLevel?.nameFor(invoiceSettings.language);
+    }
 
     final totals = computeCartTotals(cart, ctx);
     if (totals.currenciesNeedingRate.isNotEmpty) {
@@ -640,8 +744,11 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       payment = choice.payment;
       final picked = choice.customer;
       if (picked != null && picked.customerId != customer?.customerId) {
-        // Picked in the sheet: the sale now belongs to them.
-        container.read(saleCustomerProvider.notifier).attach(picked);
+        // Picked in the sheet: the sale now belongs to them — at the prices
+        // on screen, the total the payment was just typed against.
+        container
+            .read(saleCustomerProvider.notifier)
+            .attach(picked, reprice: false);
         customer = picked;
       }
     }
@@ -665,13 +772,16 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
               accountId: hasAccount ? customer!.accountId : null,
               accountNumber: hasAccount ? customer!.accountNumber : null,
               accountProvider: hasAccount ? customer!.accountProvider : null,
+              priceLevel: priceLevel,
+              priceLevelName: priceLevelName,
+              customerAddress: customer?.address,
             ),
             // …and what was not paid goes onto the customer's account, in
             // that same transaction.
             payment: payment,
           );
       container.read(cartProvider.notifier).reset();
-      container.read(saleCustomerProvider.notifier).clear();
+      container.read(saleCustomerProvider.notifier).clear(reprice: false);
       // New products, new prices and new "most sold" numbers.
       container.invalidate(productsListProvider);
       container.invalidate(favoriteProductsProvider);
@@ -834,6 +944,13 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       // keyboard dropped, `typing` went back to false and the whole thing
       // flipped back — a loop that made the field impossible to type in on a
       // phone. Each slot now collapses or swaps its own contents instead.
+      //
+      // The last two slots share what is left under the search box
+      // (`_CartAndTotals`): the totals panel is never taller than that, so a
+      // panel grown past it — a customer, a price level, two currencies and
+      // the rate shortcut each on a line of their own at a large system font
+      // on a small phone — scrolls its top lines instead of pushing Save
+      // under the navigation bar.
       body: Column(
         children: [
           _FavoritesSlot(collapsed: typing, onTap: _tapProduct),
@@ -864,18 +981,18 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
             ),
           ),
           Expanded(
-            child: query.isEmpty
-                ? _CartList(
-                    totals: totals,
-                    onEdit: _editLine,
-                  )
-                : _SearchResults(
-                    onTap: _tapProduct,
-                    onPendingTap: _tapPending,
-                    onAddNew: _startNewItem,
-                  ),
-          ),
-          _TotalsSlot(
+            child: _CartAndTotals(
+              list: query.isEmpty
+                  ? _CartList(
+                      totals: totals,
+                      onEdit: _editLine,
+                    )
+                  : _SearchResults(
+                      onTap: _tapProduct,
+                      onPendingTap: _tapPending,
+                      onAddNew: _startNewItem,
+                    ),
+              totals: _TotalsSlot(
             compact: typing,
             compactBuilder: (_) =>
                 _CompactTotalBar(totals: totals, locale: locale),
@@ -912,10 +1029,36 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                   ref.read(saleCustomerProvider.notifier).clear,
             ),
           ),
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+/// The cart (or the search results) over the totals: the list takes what the
+/// totals leave, and the totals are held to the height of the two together.
+/// With room to spare — every phone at the ordinary font — this is the plain
+/// column it always was.
+class _CartAndTotals extends StatelessWidget {
+  const _CartAndTotals({required this.list, required this.totals});
+
+  final Widget list;
+  final Widget totals;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            Expanded(child: list),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+              child: totals,
+            ),
+          ],
+        ),
+      );
 }
 
 /// The favorites bar's slot: always the Column's first child, empty while the
@@ -1360,10 +1503,22 @@ class _CartList extends ConsumerWidget {
               );
       }
       if (line.createsProduct) return l10n.cartNewProduct;
+      // WHOLESALE: a line whose price the seller typed says so — it is the
+      // one a change of customer or level leaves alone — and so does a line
+      // at the customer's special price.
+      final mark = !featureOn(Feature.priceLevels)
+          ? null
+          : line.isManualPrice
+              ? l10n.cartManualPrice
+              : line.priceSource == PriceSource.special
+                  ? l10n.cartSpecialPrice
+                  : null;
       if (updatePrices && line.hasPriceOverride) {
-        return l10n.cartPriceWillUpdate;
+        return mark == null
+            ? l10n.cartPriceWillUpdate
+            : '$mark · ${l10n.cartPriceWillUpdate}';
       }
-      return null;
+      return mark;
     }
 
     /// "qty × unit price", the same wording as the printed invoice. A line
@@ -1384,7 +1539,16 @@ class _CartList extends ConsumerWidget {
                 ? line.priceCurrencyCode
                 : origin.symbol),
       );
-      return '${formatQuantity(line.qtyThousandths, locale: locale)} × $price';
+      final sold =
+          '${formatQuantity(line.qtyThousandths, locale: locale)} × $price';
+      // Sold by the package: what that is in base units ("= 24 قطعة").
+      if (line.packageFactorThousandths == null) return sold;
+      return [
+        sold,
+        '=',
+        formatQuantity(line.baseQtyThousandths, locale: locale),
+        ?line.baseUnitName,
+      ].join(' ');
     }
 
     return ListView.separated(
@@ -1409,14 +1573,22 @@ class _CartList extends ConsumerWidget {
               // Scaled down rather than wrapped: a long quantity ("12.345")
               // or unit name ("piece", a custom unit) must not push the box
               // past the height of the row.
+              //
+              // The quantity is Flexible: a list tile gives this box 56
+              // pixels and no more, and at a large system font the two texts
+              // at their own size are a pixel taller than that. The quantity
+              // then scales down into what the unit leaves; at the ordinary
+              // font both fit and nothing is scaled.
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    formatQuantity(line.qtyThousandths, locale: locale),
-                    maxLines: 1,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      formatQuantity(line.qtyThousandths, locale: locale),
+                      maxLines: 1,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
                 if (line.unitName != null)
@@ -1623,6 +1795,11 @@ class _TotalsPanel extends ConsumerWidget {
 
     final focus = _rateFocus(ctx, totals);
     final needRate = totals.currenciesNeedingRate;
+    // WHOLESALE: the levels this sale can be priced at. One level (or price
+    // levels off) = no chip.
+    final levels = featureOn(Feature.priceLevels)
+        ? ref.watch(activePriceLevelsProvider).value ?? const <PriceLevel>[]
+        : const <PriceLevel>[];
 
     return Material(
       elevation: 8,
@@ -1633,7 +1810,20 @@ class _TotalsPanel extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            // As tall as its lines, and no taller than the screen has left
+            // (`_CartAndTotals`).
+            mainAxisSize: MainAxisSize.min,
             children: [
+              // Everything above the total. The total, the warnings and Save
+              // always show; when the panel is held shorter than its lines,
+              // these are the ones that scroll.
+              Flexible(
+                child: SingleChildScrollView(
+                  key: const ValueKey('sale-panel-top'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
               // A Wrap, not a Row: at a large system font the rate shortcut
               // is wider than what is left beside the currency picker, and it
               // then takes a line of its own instead of overflowing.
@@ -1648,6 +1838,12 @@ class _TotalsPanel extends ConsumerWidget {
                       customer: customer,
                       onTap: onPickCustomer,
                       onRemove: onRemoveCustomer,
+                    ),
+                  if (levels.length > 1)
+                    _PriceLevelChip(
+                      levels: levels,
+                      selectedId: cart.priceLevelId,
+                      locale: locale,
                     ),
                   if (sellable.length > 1)
                     DropdownButton<String>(
@@ -1760,6 +1956,10 @@ class _TotalsPanel extends ConsumerWidget {
                       ),
                   ],
                 ),
+                    ],
+                  ),
+                ),
+              ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -1950,6 +2150,69 @@ class _TotalsPanel extends ConsumerWidget {
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// WHOLESALE: the price level of this sale, beside the customer chip. Tap to
+/// choose another: the sale moves to it and every line the seller did not
+/// price by hand is priced again (see `repriceSale`). Attaching a customer
+/// moves it too, to that customer's level.
+class _PriceLevelChip extends StatelessWidget {
+  const _PriceLevelChip({
+    required this.levels,
+    required this.selectedId,
+    required this.locale,
+  });
+
+  /// The active levels, Retail first.
+  final List<PriceLevel> levels;
+
+  /// Null = Retail.
+  final int? selectedId;
+  final String locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final current = levels.firstWhere(
+      (level) => level.id == (selectedId ?? retailLevelId),
+      orElse: () => levels.first,
+    );
+    return PopupMenuButton<int>(
+      key: const ValueKey('sale-level-chip'),
+      tooltip: l10n.salePriceLevel,
+      initialValue: current.id,
+      onSelected: (id) => repriceSale(
+        ProviderScope.containerOf(context, listen: false),
+        levelId: id == retailLevelId ? null : id,
+      ),
+      itemBuilder: (context) => [
+        for (final level in levels)
+          PopupMenuItem<int>(
+            key: ValueKey('sale-level-${level.id}'),
+            value: level.id,
+            child: Text(level.nameFor(locale)),
+          ),
+      ],
+      child: Chip(
+        avatar: Icon(
+          Icons.sell_outlined,
+          size: 18,
+          // Not Retail: the sale is priced differently, and that shows.
+          color: current.isRetail ? null : theme.colorScheme.primary,
+        ),
+        // Bounded, like the customer's name beside it.
+        label: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 140),
+          child: Text(
+            current.nameFor(locale),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ),

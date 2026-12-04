@@ -4819,4 +4819,433 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get keepPrinterConnectedHint =>
       'Saves about a second per print. Leave it off if more than one phone prints on this printer: while one phone holds the connection, the others cannot print.';
+
+  @override
+  String get licenseFeaturePriceLevels => 'Price levels (wholesale)';
+
+  @override
+  String get licenseFeaturePackages => 'Packages (carton, pack…)';
+
+  @override
+  String get licenseFeatureA4 => 'A4 documents';
+
+  @override
+  String get shopTypeWholesale => 'Wholesale';
+
+  @override
+  String get wholesaleSection => 'Wholesale';
+
+  @override
+  String get wholesaleSwitchPriceLevels => 'Price levels';
+
+  @override
+  String get wholesaleSwitchPriceLevelsHint =>
+      'Retail, wholesale, distributor: a price for each, a default level for each customer, and special prices.';
+
+  @override
+  String get wholesaleSwitchPackages => 'Packages';
+
+  @override
+  String get wholesaleSwitchPackagesHint =>
+      'Sell by carton or pack as well as by piece, each with its own barcode and price.';
+
+  @override
+  String get wholesaleSwitchA4 => 'A4 documents';
+
+  @override
+  String get wholesaleSwitchA4Hint =>
+      'Invoices, returns, receipts and account statements as A4 pages (PDF).';
+
+  @override
+  String get wholesaleLevelsSettings => 'Price level settings';
+
+  @override
+  String get customerLevelLabel => 'Price level';
+
+  @override
+  String customerLevelNotInUse(String name) {
+    return '$name (not in use)';
+  }
+
+  @override
+  String customerLevelLine(String name) {
+    return 'Price level: $name';
+  }
+
+  @override
+  String get customerAddressLabel => 'Address';
+
+  @override
+  String get customerAddressHint => 'Printed on A4 documents';
+
+  @override
+  String get specialPricesTitle => 'Special prices';
+
+  @override
+  String get specialPricesNone => 'No special prices';
+
+  @override
+  String specialPricesCount(String count) {
+    return 'Products with a special price: $count';
+  }
+
+  @override
+  String specialPricesPrecedence(String retail) {
+    return 'The special price comes first, then the customer\'s price level, then $retail.';
+  }
+
+  @override
+  String get specialPricesEmpty =>
+      'This customer has no special prices. Add one for a product they buy at an agreed price.';
+
+  @override
+  String get specialPriceAdd => 'Add special price';
+
+  @override
+  String get specialPricePickProduct => 'Choose a product';
+
+  @override
+  String get specialPriceDialogTitle => 'Special price';
+
+  @override
+  String get specialPriceUnitLabel => 'Unit or package';
+
+  @override
+  String get specialPriceBaseUnit => 'Base unit';
+
+  @override
+  String get specialPriceRemove => 'Remove special price';
+
+  @override
+  String specialPriceRemoveMessage(String name) {
+    return 'Remove the special price of «$name» for this customer? They pay the price of their level again.';
+  }
+
+  @override
+  String get specialPricePinReason => 'Changing a customer\'s special prices';
+
+  @override
+  String get specialPriceAuditSet => 'Special price set';
+
+  @override
+  String get specialPriceAuditRemove => 'Special price removed';
+
+  @override
+  String get a4InvoiceTitle => 'Invoice';
+
+  @override
+  String get a4ColNo => '#';
+
+  @override
+  String get a4ColItem => 'Item';
+
+  @override
+  String get a4ColUnit => 'Unit';
+
+  @override
+  String get a4ColQty => 'Qty';
+
+  @override
+  String get a4ColUnitPrice => 'Unit price';
+
+  @override
+  String get a4ColTotal => 'Total';
+
+  @override
+  String get a4ColRefund => 'Refund';
+
+  @override
+  String get a4ColDescription => 'Description';
+
+  @override
+  String get a4AddressLabel => 'Address';
+
+  @override
+  String get a4PriceLevelLabel => 'Price level';
+
+  @override
+  String get a4PeriodLabel => 'Period';
+
+  @override
+  String get a4PrintedOnLabel => 'Printed on';
+
+  @override
+  String get a4CardCodesTitle => 'Card codes';
+
+  @override
+  String get a4ReceivedBy => 'Received by';
+
+  @override
+  String get a4Seller => 'Seller';
+
+  @override
+  String get a4Print => 'Print (A4)';
+
+  @override
+  String get a4PrintUnavailable =>
+      'This phone has no print service. Share or save the PDF instead.';
+
+  @override
+  String get a4OutputNotice =>
+      'Goes out as an A4 page (PDF): any WiFi or USB printer through the phone\'s print dialog. Below is the same content as a receipt strip.';
+
+  @override
+  String get a4SectionTitle => 'Document format';
+
+  @override
+  String get a4SectionHint =>
+      'Thermal: the receipt printer and the invoice picture, as always. A4: a PDF page for any WiFi or USB printer, through the phone\'s print dialog.';
+
+  @override
+  String get docFormatThermal => 'Thermal';
+
+  @override
+  String get docFormatA4 => 'A4';
+
+  @override
+  String get docKindInvoice => 'Invoices';
+
+  @override
+  String get docKindReturn => 'Returns';
+
+  @override
+  String get docKindReceipt => 'Payment receipts';
+
+  @override
+  String get docKindStatement => 'Account statements';
+
+  @override
+  String get a4NotesSettingLabel => 'Notes on A4 invoices';
+
+  @override
+  String get a4NotesSettingHint =>
+      'Printed under the totals of every A4 invoice: terms, bank details, return policy.';
+
+  @override
+  String get a4SignatureLinesLabel => 'Signature lines';
+
+  @override
+  String get a4SignatureLinesHint =>
+      '“Received by” and “Seller” at the end of A4 documents';
+
+  @override
+  String get a4SamplePrint => 'Print an A4 sample';
+
+  @override
+  String get showPriceLevelLabel => 'Show the price level';
+
+  @override
+  String newItemAlsoRetail(String level, String retail) {
+    return 'Price is for «$level». Also set it as the «$retail» price';
+  }
+
+  @override
+  String get salePriceLevel => 'Price level';
+
+  @override
+  String get cartManualPrice => 'Manual price';
+
+  @override
+  String get cartSpecialPrice => 'Special price';
+
+  @override
+  String get invoicePriceLevelLabel => 'Price level';
+
+  @override
+  String get priceLevelsTitle => 'Price levels';
+
+  @override
+  String priceLevelsIntro(String retail) {
+    return 'A product can have a price at each level. $retail is the price every product has; a product with no price at another level sells at the $retail price, or at that level\'s rule.';
+  }
+
+  @override
+  String get priceLevelEditTitle => 'Price level';
+
+  @override
+  String get priceLevelNameAr => 'Name in Arabic';
+
+  @override
+  String get priceLevelNameEn => 'Name in English';
+
+  @override
+  String get priceLevelAlwaysOn => 'Always on: the price every product has';
+
+  @override
+  String get priceLevelRuleLabel =>
+      'A product with no price at this level sells at';
+
+  @override
+  String priceLevelRuleSame(String retail) {
+    return '$retail price';
+  }
+
+  @override
+  String priceLevelRuleLower(String retail) {
+    return '$retail − %';
+  }
+
+  @override
+  String priceLevelRuleHigher(String retail) {
+    return '$retail + %';
+  }
+
+  @override
+  String get priceLevelRulePercent => 'Percent';
+
+  @override
+  String priceLevelRuleSummary(String rule) {
+    return 'No own price: $rule';
+  }
+
+  @override
+  String get priceLevelPinReason => 'Enter the PIN to change the price levels.';
+
+  @override
+  String get priceLevelAuditChange => 'Price level changed';
+
+  @override
+  String get priceLevelRoundingLabel => 'Round calculated prices';
+
+  @override
+  String get priceLevelRoundingHint =>
+      'For the prices the app works out itself: a price level\'s rule, and a package priced as unit price × quantity.';
+
+  @override
+  String get priceLevelPricesTitle => 'Prices by level';
+
+  @override
+  String priceLevelPriceLabel(String level) {
+    return '$level price';
+  }
+
+  @override
+  String priceLevelEmptyFallback(String price) {
+    return 'Empty = $price';
+  }
+
+  @override
+  String get packagesTitle => 'Packages';
+
+  @override
+  String get packagesHint =>
+      'Sell the same product by the carton, the pack or the box — each with its own barcode and price.';
+
+  @override
+  String get packageAdd => 'Add package';
+
+  @override
+  String get packageEditTitle => 'Package';
+
+  @override
+  String get packageNeedsUnit =>
+      'Choose the product\'s unit first: a package is counted in it.';
+
+  @override
+  String packageLimitReached(String count) {
+    return 'A product can have up to $count packages';
+  }
+
+  @override
+  String get packageUnitLabel => 'Package (a unit: carton, pack, box)';
+
+  @override
+  String get packageUnitNew => 'New unit';
+
+  @override
+  String get packageUnitTaken =>
+      'This product already has a package of this unit';
+
+  @override
+  String get packageUnitIsBase =>
+      'One of the packages below is named after this unit';
+
+  @override
+  String packageFactorLabel(String unit) {
+    return 'How many $unit in one';
+  }
+
+  @override
+  String get packageFactorInvalid =>
+      'Enter a quantity above zero (3 decimals at most)';
+
+  @override
+  String get packageBarcodeLabel => 'Package barcode (optional)';
+
+  @override
+  String packageBarcodeTaken(String owner) {
+    return 'This barcode belongs to «$owner»';
+  }
+
+  @override
+  String get packageBarcodeSameProduct =>
+      'This barcode is already on this product or on another of its packages';
+
+  @override
+  String get packagePriceTitle => 'Package price';
+
+  @override
+  String get packagePriceComputed => 'Unit price × quantity';
+
+  @override
+  String get packagePriceOwn => 'Its own price';
+
+  @override
+  String get packageRoundPrice => 'Round the calculated price';
+
+  @override
+  String packageRoundNoStep(String code) {
+    return 'No rounding step is set for $code (Currencies → edit the currency)';
+  }
+
+  @override
+  String packageExample(
+    String one,
+    String unit,
+    String factor,
+    String baseUnit,
+  ) {
+    return '$one $unit = $factor $baseUnit';
+  }
+
+  @override
+  String packageExampleWithPrice(String example, String price) {
+    return '$example · price $price';
+  }
+
+  @override
+  String get packageMoveUp => 'Move up';
+
+  @override
+  String get packageMoveDown => 'Move down';
+
+  @override
+  String get packageRemove => 'Remove package';
+
+  @override
+  String get bulkLevelTitle => 'Which price';
+
+  @override
+  String get bulkLevelHintRetailPackages =>
+      'Also changes the prices given to packages. A package priced as unit price × quantity follows its product.';
+
+  @override
+  String bulkLevelHintOther(String level, String retail) {
+    return 'Changes only the prices that were set for $level. A product with no $level price follows the $retail price.';
+  }
+
+  @override
+  String bulkLevelApply(String count) {
+    return 'Apply to $count prices';
+  }
+
+  @override
+  String bulkLevelApplied(String count) {
+    return 'New prices saved: $count';
+  }
+
+  @override
+  String bulkLevelLast(String level) {
+    return 'Price level: $level';
+  }
 }

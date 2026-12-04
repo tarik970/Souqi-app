@@ -6,6 +6,7 @@ library;
 import '../../core/money/exchange.dart';
 import '../../core/utils/normalize.dart';
 import 'cart.dart';
+import 'pricing.dart';
 import 'product.dart';
 
 /// The cart holds a product marked "requires customer account" and the sale
@@ -53,9 +54,50 @@ class InvoiceItem {
     this.unitId,
     this.updateProductPrice = false,
     this.newProductBarcode,
+    this.priceSource,
+    this.packageId,
+    this.packageFactorThousandths,
+    this.baseQtyThousandths,
+    this.baseUnitName,
+    this.priceLevelId,
+    this.alsoSetRetail = false,
   });
 
   final int? id;
+
+  // --- Wholesale (snapshots; all null on a line sold without them) --------
+
+  /// Where the unit price came from: the sale's level, the customer's
+  /// special price, or the seller's own hand. Null = not recorded (price
+  /// levels off, or an invoice from before version 10).
+  final PriceSource? priceSource;
+
+  /// The package this line was sold by; [unitName] is then the package's
+  /// name, [qtyThousandths] the number of packages and the unit price the
+  /// price of one package.
+  final int? packageId;
+
+  /// Base units in one package, in thousandths.
+  final int? packageFactorThousandths;
+
+  /// The same quantity in the product's BASE unit ([baseUnitName]) — what
+  /// the statistics count. Null for a line not sold by the package.
+  final int? baseQtyThousandths;
+  final String? baseUnitName;
+
+  /// Sold by the package.
+  bool get isPackage => packageFactorThousandths != null;
+
+  /// What the statistics count: base units.
+  int get countedQtyThousandths => baseQtyThousandths ?? qtyThousandths;
+
+  /// Catalog instruction (see below): the level whose price a changed or
+  /// new price is written to. Null = Retail.
+  final int? priceLevelId;
+
+  /// Catalog instruction: a NEW product priced at a level above Retail gets
+  /// the same price as its Retail price too.
+  final bool alsoSetRetail;
 
   /// Null for an item sold without saving a product, or once the product is
   /// hard-deleted.
@@ -119,6 +161,11 @@ class InvoiceItem {
         origRate: origRate,
         unitPriceMinor: unitPriceMinor,
         lineTotalMinor: lineTotalMinor,
+        priceSource: priceSource,
+        packageId: packageId,
+        packageFactorThousandths: packageFactorThousandths,
+        baseQtyThousandths: baseQtyThousandths,
+        baseUnitName: baseUnitName,
       );
 
   Map<String, Object?> toRow({required int invoiceId, required int sortOrder}) =>
@@ -139,6 +186,11 @@ class InvoiceItem {
         'orig_rate_den': origRate.denominator,
         'unit_price_minor': unitPriceMinor,
         'line_total_minor': lineTotalMinor,
+        'price_source': priceSource?.db,
+        'package_id': packageId,
+        'package_factor_thousandths': packageFactorThousandths,
+        'base_qty_thousandths': baseQtyThousandths,
+        'base_unit_name': baseUnitName,
       };
 
   static InvoiceItem fromMap(Map<String, Object?> map) => InvoiceItem(
@@ -157,6 +209,11 @@ class InvoiceItem {
         ),
         unitPriceMinor: map['unit_price_minor'] as int,
         lineTotalMinor: map['line_total_minor'] as int,
+        priceSource: PriceSource.fromDb(map['price_source'] as String?),
+        packageId: map['package_id'] as int?,
+        packageFactorThousandths: map['package_factor_thousandths'] as int?,
+        baseQtyThousandths: map['base_qty_thousandths'] as int?,
+        baseUnitName: map['base_unit_name'] as String?,
       );
 }
 
@@ -189,9 +246,22 @@ class Invoice {
     this.newBalanceBaseMinor,
     this.voidedAt,
     this.voidReason,
+    this.priceLevelId,
+    this.priceLevelName,
+    this.customerAddress,
   });
 
   final int? id;
+
+  // --- Wholesale -----------------------------------------------------------
+
+  /// The price level the sale was made at, and its name then (a snapshot,
+  /// in the invoice language). Null on a sale made without price levels.
+  final int? priceLevelId;
+  final String? priceLevelName;
+
+  /// The customer's address when the sale was made (A4 documents).
+  final String? customerAddress;
 
   // --- Void ----------------------------------------------------------------
   // A voided invoice is never deleted: it keeps its number and its items and
@@ -301,6 +371,9 @@ class Invoice {
     String? accountNumber,
     String? accountProvider,
     String? note,
+    PriceLevel? priceLevel,
+    String? priceLevelName,
+    String? customerAddress,
   }) {
     if (cart.isEmpty) {
       throw StateError('cannot save an empty cart');
@@ -342,9 +415,32 @@ class Invoice {
       accountNumber: accountNumber,
       accountProvider: accountProvider,
       note: note,
+      // [priceLevel] is only given while price levels are on: without it
+      // the invoice records neither a level nor where its prices came from.
+      priceLevelId: priceLevel?.id,
+      priceLevelName: priceLevel == null
+          ? null
+          : (priceLevelName ?? priceLevel.nameAr),
+      customerAddress: customerAddress,
       items: [
         for (final line in totals.lines)
           InvoiceItem(
+            priceSource: priceLevel == null
+                ? null
+                : (line.line.priceSource ??
+                    (line.line.productId == null && !line.line.createsProduct
+                        ? PriceSource.manual
+                        : PriceSource.level)),
+            packageId: line.line.packageId,
+            packageFactorThousandths: line.line.packageFactorThousandths,
+            baseQtyThousandths: line.line.packageFactorThousandths == null
+                ? null
+                : line.line.baseQtyThousandths,
+            baseUnitName: line.line.packageFactorThousandths == null
+                ? null
+                : line.line.baseUnitName,
+            priceLevelId: priceLevel?.id,
+            alsoSetRetail: line.line.alsoSetRetail,
             productId: line.line.productId,
             productName: line.line.name,
             productCode: line.line.code,
@@ -407,6 +503,9 @@ class Invoice {
         newBalanceBaseMinor: newBalanceBaseMinor ?? this.newBalanceBaseMinor,
         voidedAt: voidedAt ?? this.voidedAt,
         voidReason: voidReason ?? this.voidReason,
+        priceLevelId: priceLevelId,
+        priceLevelName: priceLevelName,
+        customerAddress: customerAddress,
       );
 
   /// Row for the `invoices` table. [invoiceNo] is passed separately because
@@ -453,6 +552,9 @@ class Invoice {
       'credit_used_minor': creditUsedMinor,
       'prev_balance_base_minor': prevBalanceBaseMinor,
       'new_balance_base_minor': newBalanceBaseMinor,
+      'price_level_id': priceLevelId,
+      'price_level_name': priceLevelName,
+      'customer_address': customerAddress,
     };
   }
 
@@ -511,6 +613,9 @@ class Invoice {
               isUtc: true,
             ),
       voidReason: map['void_reason'] as String?,
+      priceLevelId: map['price_level_id'] as int?,
+      priceLevelName: map['price_level_name'] as String?,
+      customerAddress: map['customer_address'] as String?,
     );
   }
 }

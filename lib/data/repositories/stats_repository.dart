@@ -73,7 +73,12 @@ class ProductStat {
     required this.salesCount,
     required this.qtyThousandths,
     required this.amountBaseMinor,
+    this.packaging,
   });
+
+  /// WHOLESALE: the units this product's quantity is told in. Null unless
+  /// asked for ([StatsRepository.topProducts] `withPackaging`).
+  final StatPackaging? packaging;
 
   /// `p<id>` for a saved product, `n<normalized name>` for items that were
   /// sold without ever becoming products.
@@ -88,11 +93,49 @@ class ProductStat {
   /// How many invoice lines sold it in the period.
   final int salesCount;
 
-  /// Summed quantity in thousandths. Only meaningful within one unit, so the
-  /// screens lead with [salesCount] and [amountBaseMinor].
+  /// Summed quantity in thousandths, in the product's BASE unit: a line
+  /// sold by the package counts its base units (2 cartons of 12 = 24). Only
+  /// meaningful within one unit, so the screens lead with [salesCount] and
+  /// [amountBaseMinor].
   final int qtyThousandths;
 
   final int amountBaseMinor;
+
+  ProductStat withPackaging(StatPackaging? packaging) => ProductStat(
+        groupKey: groupKey,
+        name: name,
+        productId: productId,
+        salesCount: salesCount,
+        qtyThousandths: qtyThousandths,
+        amountBaseMinor: amountBaseMinor,
+        packaging: packaging,
+      );
+}
+
+/// WHOLESALE: how a product's quantity is told in the statistics —
+/// "240 قطعة = 20 كرتونة": its base unit, and its first package.
+class StatPackaging {
+  const StatPackaging({
+    this.baseUnitAr,
+    this.baseUnitEn,
+    this.packageAr,
+    this.packageEn,
+    this.packageFactorThousandths,
+  });
+
+  final String? baseUnitAr;
+  final String? baseUnitEn;
+
+  /// The product's first package; null (with its factor) when it has none.
+  final String? packageAr;
+  final String? packageEn;
+  final int? packageFactorThousandths;
+
+  String? baseUnitFor(String languageCode) =>
+      languageCode == 'ar' ? baseUnitAr : baseUnitEn;
+
+  String? packageFor(String languageCode) =>
+      languageCode == 'ar' ? packageAr : packageEn;
 }
 
 /// How the top-products table is ordered.
@@ -240,6 +283,7 @@ class StatsRepository {
     ProductRanking ranking = ProductRanking.amount,
     int limit = topProductsLimit,
     bool renewalsOnly = false,
+    bool withPackaging = false,
   }) async {
     final pow = _pow10(baseDecimals);
     final amount = _toBaseSql('it.line_total_minor', pow);
@@ -268,7 +312,9 @@ class StatsRepository {
       "SELECT CASE WHEN it.product_id IS NOT NULL THEN 'p' || it.product_id "
       "ELSE 'n' || it.product_name_norm END AS gkey, "
       'it.product_id AS product_id, i.created_at AS last_at, '
-      'it.product_name AS name, 1 AS sales, it.qty_thousandths AS qty, '
+      // BASE units: a line sold by the package counts what was in it.
+      'it.product_name AS name, 1 AS sales, '
+      'COALESCE(it.base_qty_thousandths, it.qty_thousandths) AS qty, '
       '$amount AS amount '
       'FROM invoice_items it '
       'JOIN invoices i ON i.id = it.invoice_id '
@@ -278,7 +324,8 @@ class StatsRepository {
       'UNION ALL '
       "SELECT CASE WHEN it.product_id IS NOT NULL THEN 'p' || it.product_id "
       "ELSE 'n' || it.product_name_norm END, "
-      'it.product_id, 0, it.product_name, 0, -it.qty_thousandths, '
+      'it.product_id, 0, it.product_name, 0, '
+      '-COALESCE(it.base_qty_thousandths, it.qty_thousandths), '
       '-($returned) '
       'FROM invoice_return_items it '
       'JOIN invoice_returns i ON i.id = it.return_id '
@@ -294,7 +341,7 @@ class StatsRepository {
       'ORDER BY $order LIMIT ?',
       [fromMs, toMs, fromMs, toMs, limit],
     );
-    return [
+    final stats = [
       for (final row in rows)
         ProductStat(
           groupKey: row['gkey'] as String,
@@ -305,6 +352,45 @@ class StatsRepository {
           amountBaseMinor: (row['amount'] as int?) ?? 0,
         ),
     ];
+    if (!withPackaging) return stats;
+    final packaging = await _packagingOf([
+      for (final stat in stats)
+        if (stat.productId != null) stat.productId!,
+    ]);
+    return [
+      for (final stat in stats) stat.withPackaging(packaging[stat.productId]),
+    ];
+  }
+
+  /// The base unit and the first package of each of [productIds] — a top
+  /// table's worth (ten), so one statement and far from the 999-parameter
+  /// limit.
+  Future<Map<int, StatPackaging>> _packagingOf(List<int> productIds) async {
+    if (productIds.isEmpty) return const {};
+    final marks = List.filled(productIds.length, '?').join(', ');
+    final rows = await _db.rawQuery(
+      'SELECT p.id, bu.name_ar AS base_ar, bu.name_en AS base_en, '
+      'ku.name_ar AS pack_ar, ku.name_en AS pack_en, '
+      'k.factor_thousandths AS factor '
+      'FROM products p '
+      'LEFT JOIN units bu ON bu.id = p.unit_id '
+      'LEFT JOIN product_packages k ON k.id = ('
+      'SELECT k2.id FROM product_packages k2 WHERE k2.product_id = p.id '
+      'ORDER BY k2.sort_order ASC, k2.id ASC LIMIT 1) '
+      'LEFT JOIN units ku ON ku.id = k.unit_id '
+      'WHERE p.id IN ($marks)',
+      productIds,
+    );
+    return {
+      for (final row in rows)
+        row['id'] as int: StatPackaging(
+          baseUnitAr: row['base_ar'] as String?,
+          baseUnitEn: row['base_en'] as String?,
+          packageAr: row['pack_ar'] as String?,
+          packageEn: row['pack_en'] as String?,
+          packageFactorThousandths: row['factor'] as int?,
+        ),
+    };
   }
 
   /// An invoice linked to a customer's card / account, told by the account
