@@ -361,8 +361,8 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     final invoiceCode = ref.watch(cartProvider).effectiveCurrencyCode(ctx);
     final invoiceCurrency = ctx.require(invoiceCode);
 
-    final qty = parseQuantityThousandths(_qtyText);
-    final priceMinor = parseAmountMinor(
+    final qty = parsePlainQuantityThousandths(_qtyText);
+    final priceMinor = parsePlainAmountMinor(
       _priceText,
       decimals: priceCurrency.decimalPlaces,
     );

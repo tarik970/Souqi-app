@@ -9,7 +9,7 @@ library;
 import 'quantity.dart';
 import 'rounding.dart';
 
-import '../utils/normalize.dart';
+import 'number_input.dart';
 
 /// An exact exchange rate to the base currency.
 class RateFraction {
@@ -119,13 +119,12 @@ int toBaseMinor({
 final _ratePattern = RegExp(r'^[0-9]+(\.[0-9]+)?$');
 
 /// Parses a user-entered decimal rate ("13000", "0.0000769", "1.5", with
-/// Western or Arabic-Indic digits, '.', ',' or '٫' as decimal separator)
-/// into an exact reduced fraction. Throws [FormatException] for anything
-/// else, for zero, or for inputs too long to stay exact in 64-bit math.
+/// Western or Arabic-Indic digits and the separators of either number
+/// format — read by the one rule of `typedNumberToPlain`) into an exact
+/// reduced fraction. Throws [FormatException] for anything else, for zero,
+/// or for inputs too long to stay exact in 64-bit math.
 RateFraction parseRateFraction(String input) {
-  var s = normalizeDigits(input.trim())
-      .replaceAll('٫', '.') // Arabic decimal separator
-      .replaceAll(',', '.');
+  final s = typedNumberToPlain(input) ?? '';
   if (!_ratePattern.hasMatch(s)) {
     throw FormatException('invalid rate', input);
   }

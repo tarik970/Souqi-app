@@ -284,6 +284,7 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
               ),
               Text(
                 l10n.debtorsOwingCount(
+                  data.owingCount,
                   localizeCount(data.owingCount, locale),
                 ),
                 key: const ValueKey('debtors-count'),
@@ -446,7 +447,10 @@ class DebtorTile extends ConsumerWidget {
                     Text(
                       age <= 0
                           ? l10n.oldestDebtToday
-                          : l10n.oldestDebtAge(localizeCount(age, locale)),
+                          : l10n.oldestDebtAge(
+                              age,
+                              localizeCount(age, locale),
+                            ),
                       style: small,
                     ),
                   Text(

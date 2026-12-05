@@ -9,6 +9,7 @@ import '../../core/money/money_format.dart';
 import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/reminder_text.dart' show formatReminderDate;
+import '../../core/l10n/languages.dart';
 
 /// A balance in words: "عليه 5,000 ل.س" (the customer owes), "له 2,000 ل.س"
 /// (the shop owes the customer), or "no balance". [money] formats the
@@ -123,11 +124,11 @@ const List<String> debtReminderPlaceholders = [
   '{last_payment_date}',
 ];
 
-/// The built-in reminder in [language] ('ar' / 'en'), with its placeholders
+/// The built-in reminder in [language] ('ar' / 'en' / 'tr'), with its placeholders
 /// still in it — what the settings dialog shows until the shop writes its
 /// own, and what "Use default" goes back to.
 String defaultDebtReminderTemplate(String language) =>
-    lookupAppLocalizations(Locale(language == 'en' ? 'en' : 'ar'))
+    lookupAppLocalizations(Locale(normalizeLanguage(language)))
         .debtReminderDefaultText(
       '{name}',
       '{shop}',
@@ -171,6 +172,11 @@ String buildDebtReminderText({
       // "a reminder from {shop}:" → "a reminder:".
       text = text.replaceAll(
         RegExp('\\s+(from|من)\\s+${RegExp.escape(entry.key)}'),
+        '',
+      );
+      // Turkish: "{shop} olarak hatırlatıyoruz:" → "hatırlatıyoruz:".
+      text = text.replaceAll(
+        RegExp('${RegExp.escape(entry.key)}\\s+olarak\\s+'),
         '',
       );
     }

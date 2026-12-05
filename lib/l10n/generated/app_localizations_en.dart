@@ -67,6 +67,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageEnglish => 'English';
 
   @override
+  String get languageTurkish => 'Türkçe';
+
+  @override
   String get setupShopType => 'Shop type';
 
   @override
@@ -185,7 +188,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String unitInUse(int count) {
-    return 'Cannot delete: $count product(s) use this unit';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products use',
+      one: '1 product uses',
+    );
+    return 'Cannot delete: $_temp0 this unit';
   }
 
   @override
@@ -891,8 +900,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String archiveMatchCount(String count, String total) {
-    return '$count invoices · $total';
+  String archiveMatchCount(int n, String count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count invoices',
+      one: '1 invoice',
+    );
+    return '$_temp0 · $total';
   }
 
   @override
@@ -902,8 +917,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get archiveDeleteRangeTitle => 'Delete invoices?';
 
   @override
-  String archiveDeleteRangeMessage(String count, String total) {
-    return '$count invoices totalling $total will be deleted. Products, invoice numbering and sold card codes are kept.';
+  String archiveDeleteRangeMessage(int n, String count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count invoices',
+      one: '1 invoice',
+    );
+    return '$_temp0 totalling $total will be deleted. Products, invoice numbering and sold card codes are kept.';
   }
 
   @override
@@ -914,8 +935,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get archiveDeleteRangeEmpty => 'There are no invoices in this range.';
 
   @override
-  String archiveDeletedMessage(String count) {
-    return '$count invoices deleted';
+  String archiveDeletedMessage(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count invoices deleted',
+      one: '1 invoice deleted',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -955,8 +982,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retentionOff => 'Off';
 
   @override
-  String retentionDays(String days) {
-    return 'After $days days';
+  String retentionDays(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'After $days days',
+      one: 'After 1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -969,8 +1002,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retentionCustomHint => 'Days';
 
   @override
-  String retentionNotice(String count, String days) {
-    return '$count invoices older than $days days were deleted';
+  String retentionNotice(int nCount, int nDays, String count, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count invoices',
+      one: '1 invoice',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Deleted $_temp0 older than $_temp1';
   }
 
   @override
@@ -1021,8 +1066,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsTopByAmount => 'Top 10 by amount';
 
   @override
-  String statsSalesCount(String count) {
-    return '$count sales';
+  String statsSalesCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count sales',
+      one: '1 sale',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1051,8 +1102,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Spread over the last 365 days, for performance testing';
 
   @override
-  String debugSeedDone(String count) {
-    return '$count test invoices created';
+  String debugSeedDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count test invoices created',
+      one: '1 test invoice created',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1070,8 +1127,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String archiveDeletePartial(String deleted, String remaining) {
-    return '$deleted invoices deleted, $remaining still there. Try again.';
+  String archiveDeletePartial(int n, String deleted, String remaining) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$deleted invoices',
+      one: '1 invoice',
+    );
+    return '$_temp0 deleted, $remaining still there. Try again.';
   }
 
   @override
@@ -1471,8 +1534,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsTopCustomers => 'Sales per customer';
 
   @override
-  String statsInvoicesCount(String count) {
-    return '$count invoices';
+  String statsInvoicesCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count invoices',
+      one: '1 invoice',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1483,8 +1552,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Each with 2 cards / accounts, for testing the quick search and the due list';
 
   @override
-  String debugSeedCustomersDone(String count) {
-    return '$count test customers created';
+  String debugSeedCustomersDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count test customers created',
+      one: '1 test customer created',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1644,8 +1719,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String cardsCount(String count) {
-    return '$count cards';
+  String cardsCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count cards',
+      one: '1 card',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1697,8 +1778,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expiredCodesTitle => 'Expired codes';
 
   @override
-  String expiredCodesNotice(String count) {
-    return '$count expired codes are not being sold. Decide what to do with them.';
+  String expiredCodesNotice(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$count expired codes are not being sold. Decide what to do with them.',
+      one: '1 expired code is not being sold. Decide what to do with it.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1739,8 +1827,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This batch has sold codes and cannot be deleted.';
 
   @override
-  String batchDeleted(String count) {
-    return '$count codes deleted';
+  String batchDeleted(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count codes deleted',
+      one: '1 code deleted',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1766,8 +1860,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportSave => 'Save to phone';
 
   @override
-  String exportDone(String count) {
-    return '$count codes exported';
+  String exportDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count codes exported',
+      one: '1 code exported',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1966,13 +2066,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voidExpiredTitle => 'Void the expired codes?';
 
   @override
-  String voidExpiredMessage(String count, String name) {
-    return '$count expired codes of \"$name\" will be voided.';
+  String voidExpiredMessage(int n, String count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count expired codes',
+      one: '1 expired code',
+    );
+    return '$_temp0 of \"$name\" will be voided.';
   }
 
   @override
-  String expiredVoided(String count) {
-    return '$count codes voided';
+  String expiredVoided(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count codes voided',
+      one: '1 code voided',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2092,8 +2204,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Two card products with made-up codes, one batch near expiry, for testing card sales';
 
   @override
-  String debugSeedCardsDone(String count) {
-    return '$count test codes created';
+  String debugSeedCardsDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count test codes created',
+      one: '1 test code created',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2227,8 +2345,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String oldestDebtAge(String days) {
-    return 'Oldest debt: $days days';
+  String oldestDebtAge(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Oldest debt: $_temp0';
   }
 
   @override
@@ -2464,8 +2588,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debtorsTotalOutstanding => 'Total outstanding';
 
   @override
-  String debtorsOwingCount(String count) {
-    return '$count customers owe';
+  String debtorsOwingCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count customers owe',
+      one: '1 customer owes',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3389,8 +3519,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auditBackupPasswordChange => 'Daily backup password changed';
 
   @override
-  String auditDetailProducts(String count) {
-    return '$count products';
+  String auditDetailProducts(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3404,8 +3540,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String auditDetailInvoices(String count) {
-    return '$count invoices';
+  String auditDetailInvoices(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count invoices',
+      one: '1 invoice',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3498,13 +3640,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String bulkApply(String count) {
-    return 'Apply to $count products';
+  String bulkApply(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return 'Apply to $_temp0';
   }
 
   @override
-  String bulkApplied(String count) {
-    return 'New prices saved for $count products';
+  String bulkApplied(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return 'New prices saved for $_temp0';
   }
 
   @override
@@ -3515,18 +3669,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkUndo => 'Undo';
 
   @override
-  String bulkLast(String percent, String count) {
-    return 'Last change: $percent on $count products';
+  String bulkLast(int n, String percent, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return 'Last change: $percent on $_temp0';
   }
 
   @override
-  String bulkUndone(String count) {
-    return 'The old prices are back for $count products';
+  String bulkUndone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return 'The old prices are back for $_temp0';
   }
 
   @override
-  String bulkUndoneSkipped(String restored, String skipped) {
-    return 'The old prices are back for $restored products; $skipped were changed again since and were left as they are';
+  String bulkUndoneSkipped(int n, String restored, String skipped) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$restored products',
+      one: '1 product',
+    );
+    return 'The old prices are back for $_temp0; $skipped were changed again since and were left as they are';
   }
 
   @override
@@ -3902,8 +4074,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get licenseFeatureBackup => 'Backup & restore';
 
   @override
-  String licenseTrialLeft(String days, String invoices) {
-    return 'Left in the trial: $days days or $invoices invoices, whichever ends first. Every feature is on.';
+  String licenseTrialLeft(
+    int nDays,
+    int nInvoices,
+    String days,
+    String invoices,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nInvoices,
+      locale: localeName,
+      other: '$invoices invoices',
+      one: '1 invoice',
+    );
+    return 'Left in the trial: $_temp0 or $_temp1, whichever ends first. Every feature is on.';
   }
 
   @override
@@ -4019,8 +4208,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'The phone\'s date went back. Set the correct date and time. Until then the trial and the license are counted from the latest date this phone has shown.';
 
   @override
-  String licenseBannerTrial(String days, String invoices) {
-    return 'Trial version — $days days / $invoices invoices left';
+  String licenseBannerTrial(
+    int nDays,
+    int nInvoices,
+    String days,
+    String invoices,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nInvoices,
+      locale: localeName,
+      other: '$invoices invoices',
+      one: '1 invoice',
+    );
+    return 'Trial version — $_temp0 / $_temp1 left';
   }
 
   @override
@@ -4062,8 +4268,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Lost the recovery code too? Send this phone\'s request code to the developer and enter the reset code you receive:';
 
   @override
-  String licenseBannerEnding(String days) {
-    return 'The license ends in $days days. Ask the developer for a new activation code.';
+  String licenseBannerEnding(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'The license ends in $days days',
+      one: 'The license ends in 1 day',
+      zero: 'The license ends today',
+    );
+    return '$_temp0. Ask the developer for a new activation code.';
   }
 
   @override
@@ -4162,8 +4375,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retentionConfirmTitle => 'Delete old invoices?';
 
   @override
-  String retentionConfirmMessage(String count, String days) {
-    return '$count invoices older than $days days will be deleted now, and older invoices will be deleted every day from now on. This cannot be undone. Products, invoice numbering and sold card codes are kept.';
+  String retentionConfirmMessage(
+    int nCount,
+    int nDays,
+    String count,
+    String days,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count invoices',
+      one: '1 invoice',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0 older than $_temp1 will be deleted now, and older invoices will be deleted every day from now on. This cannot be undone. Products, invoice numbering and sold card codes are kept.';
   }
 
   @override
@@ -4466,8 +4696,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get archiveNoReturns => 'No returns in this period.';
 
   @override
-  String archiveReturnsCount(String count, String total) {
-    return '$count returns · $total given back';
+  String archiveReturnsCount(int n, String count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count returns',
+      one: '1 return',
+    );
+    return '$_temp0 · $total given back';
   }
 
   @override
@@ -4696,7 +4932,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mergeDuplicatesHint =>
-      'Products whose names are the same once spelling is ignored (أ/ا, ة/ه, ى/ي, a leading ال). Pick the one to keep in each group: it takes the others\' barcode, code, star and customer packages, and the others are deactivated. Past invoices stay exactly as they are.';
+      'Products whose names are the same once spelling is ignored (أ/ا, ة/ه, ى/ي, a leading ال; ş/s, ç/c, ğ/g, ı/i, ö/o, ü/u). Pick the one to keep in each group: it takes the others\' barcode, code, star and customer packages, and the others are deactivated. Past invoices stay exactly as they are.';
 
   @override
   String get mergeDuplicatesEmpty => 'No duplicate products.';
@@ -4708,8 +4944,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mergeAction => 'Merge';
 
   @override
-  String mergeTimesSold(String count) {
-    return 'Sold $count×';
+  String mergeTimesSold(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Sold $count×',
+      zero: 'Never sold',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4728,8 +4970,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mergeBlockedStock(String name, String count) {
-    return '«$name» still has $count cards in stock. Keep that one, or sell its cards first. Nothing was merged.';
+  String mergeBlockedStock(int n, String name, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count cards',
+      one: '1 card',
+    );
+    return '«$name» still has $_temp0 in stock. Keep that one, or sell its cards first. Nothing was merged.';
   }
 
   @override
@@ -5235,8 +5483,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String bulkLevelApply(String count) {
-    return 'Apply to $count prices';
+  String bulkLevelApply(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count prices',
+      one: '1 price',
+    );
+    return 'Apply to $_temp0';
   }
 
   @override
@@ -5259,4 +5513,274 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packagesRemoveConfirm => 'Remove and save';
+
+  @override
+  String get docTitleThermalDefault => 'Information receipt';
+
+  @override
+  String get docTitleA4Default => 'Sales document';
+
+  @override
+  String get legalFooterDefault =>
+      'Information receipt — not a fiscal document';
+
+  @override
+  String get taxNameDefault => 'VAT';
+
+  @override
+  String get legalTaxOfficeLabel => 'Tax office';
+
+  @override
+  String get legalTaxNumberLabel => 'Tax no.';
+
+  @override
+  String get legalTaxNumberField => 'Tax number';
+
+  @override
+  String get legalMersisLabel => 'MERSIS no.';
+
+  @override
+  String get legalTradeRegistryLabel => 'Trade registry no.';
+
+  @override
+  String get legalAddressLabel => 'Address';
+
+  @override
+  String percentValue(String value) {
+    return '$value%';
+  }
+
+  @override
+  String taxBaseLine(String rate) {
+    return 'Taxable $rate';
+  }
+
+  @override
+  String taxAmountLine(String name, String rate) {
+    return '$name $rate';
+  }
+
+  @override
+  String taxTotalLine(String name) {
+    return 'Total $name';
+  }
+
+  @override
+  String get legalSettingsTitle => 'Legal & tax';
+
+  @override
+  String get legalSettingsSubtitle =>
+      'Document titles, legal footer, tax identity, VAT';
+
+  @override
+  String get legalNotOfficialNote =>
+      'Souqi documents are not official fiscal documents; check with your accountant.';
+
+  @override
+  String get legalTextsLanguage => 'Texts for invoices in';
+
+  @override
+  String get legalTextsLanguageHint =>
+      'Each text below is kept separately for each invoice language.';
+
+  @override
+  String get legalTitlesSection => 'Document title';
+
+  @override
+  String get legalTitleThermal => 'Thermal receipt';
+
+  @override
+  String get legalTitleA4 => 'A4 document';
+
+  @override
+  String get legalTitlesHint =>
+      'Souqi does not issue official invoices (e-Fatura / e-Arşiv). Choose a title that does not say it does.';
+
+  @override
+  String get legalFooterSection => 'Legal footer';
+
+  @override
+  String get legalFooterSwitch => 'Print the legal footer line';
+
+  @override
+  String get legalFooterSwitchHint =>
+      'On invoices and return documents. On by default for Turkish invoices.';
+
+  @override
+  String get legalFooterText => 'Footer text';
+
+  @override
+  String get legalFooterPinReason => 'Change the legal footer';
+
+  @override
+  String get legalIdentitySection => 'Business identity';
+
+  @override
+  String get legalIdentityHint =>
+      'All optional. What you fill in is printed under the shop name.';
+
+  @override
+  String get legalTextNone => 'Not printed';
+
+  @override
+  String get legalTextEmptyHint => 'Leave empty to print nothing.';
+
+  @override
+  String get faturaWarningTitle => 'Not an official invoice';
+
+  @override
+  String get faturaWarningMessage =>
+      'Souqi does not issue official e-Fatura or e-Arşiv documents. A paper titled “Fatura” from this app is not an official invoice. Check with your accountant before using this title.';
+
+  @override
+  String get faturaWarningOk => 'I understand';
+
+  @override
+  String get auditLegalFooterChange => 'Legal footer changed';
+
+  @override
+  String get taxSection => 'Tax (VAT)';
+
+  @override
+  String get taxSwitch => 'Show tax on invoices';
+
+  @override
+  String get taxSwitchHint =>
+      'Each invoice shows the taxable amount and the tax per rate. Off: invoices print as before.';
+
+  @override
+  String get taxNameLabel => 'Name of the tax on papers';
+
+  @override
+  String get taxPricesInclude => 'Prices include tax';
+
+  @override
+  String get taxPricesIncludeOn =>
+      'The price you enter is what the customer pays.';
+
+  @override
+  String get taxPricesIncludeOff => 'The tax is added on top of your prices.';
+
+  @override
+  String get taxDefaultRate => 'Default rate';
+
+  @override
+  String get taxDefaultRateHint =>
+      'For products without a rate of their own. A product\'s rate is set in its form.';
+
+  @override
+  String get taxRatesLabel => 'Rates';
+
+  @override
+  String get taxRatesHint => 'The rates a product can be given.';
+
+  @override
+  String get taxAddRate => 'Add rate';
+
+  @override
+  String get taxRateFieldLabel => 'Rate';
+
+  @override
+  String get taxRateInvalid => 'Enter a rate between 0 and 100';
+
+  @override
+  String get productTaxRateLabel => 'Tax rate';
+
+  @override
+  String productTaxRateDefault(String rate) {
+    return 'Default ($rate)';
+  }
+
+  @override
+  String get productTaxRateHintIncluded => 'The price includes this tax.';
+
+  @override
+  String get productTaxRateHintExcluded => 'This tax is added to the price.';
+
+  @override
+  String statsSalesExTax(String name) {
+    return 'Net sales excluding $name';
+  }
+
+  @override
+  String statsTaxTotal(String name) {
+    return '$name in sales';
+  }
+
+  @override
+  String get regionTitle => 'Region';
+
+  @override
+  String get regionSubtitle =>
+      'Country, number and date format, first day of the week';
+
+  @override
+  String get regionCountryLabel => 'Country';
+
+  @override
+  String get regionPresetNote =>
+      'A country only fills in defaults. You can change each of them at any time.';
+
+  @override
+  String get countrySyria => 'Syria';
+
+  @override
+  String get countryTurkey => 'Turkey';
+
+  @override
+  String get countryOther => 'Other';
+
+  @override
+  String regionApplyTitle(String country) {
+    return 'Use the defaults of $country?';
+  }
+
+  @override
+  String get regionApplyMessage =>
+      'The app language, the invoice language, the date format, the first day of the week and the phone country code are set to the usual ones for this country. The base currency is changed only if the shop has no products, sales or debts yet.\n\nNothing you have saved is changed, and you can change each setting afterwards.';
+
+  @override
+  String get regionApplyButton => 'Use defaults';
+
+  @override
+  String regionCurrencyKept(String code) {
+    return 'The base currency stays $code: it cannot be changed once the shop has products, sales or debts.';
+  }
+
+  @override
+  String get regionFormatsSection => 'Numbers and dates';
+
+  @override
+  String get regionNumberFormat => 'Number format';
+
+  @override
+  String get regionNumberFormatHint =>
+      'Automatic follows the language: the app language on screens, the invoice language on papers. When you type, both 1.250,50 and 1250.50 are understood.';
+
+  @override
+  String get regionDateFormat => 'Date format';
+
+  @override
+  String get regionWeekStart => 'First day of the week';
+
+  @override
+  String get regionWeekStartHint =>
+      'Used by “This week” in the archive and the statistics.';
+
+  @override
+  String regionAutomatic(String sample) {
+    return 'Automatic ($sample)';
+  }
+
+  @override
+  String get debugExportTranslations => 'Export translations';
+
+  @override
+  String debugExportTranslationsHint(String count) {
+    return '$count texts as one CSV: key, Arabic, English, Turkish';
+  }
+
+  @override
+  String get debugExportTranslationsFailed =>
+      'Could not export the translations';
 }

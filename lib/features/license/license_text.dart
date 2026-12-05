@@ -63,6 +63,8 @@ String licenseStateLine(
       return '${l10n.licenseStatusLicensed} · $until';
     case LicenseMode.trial:
       return l10n.licenseBannerTrial(
+        status.trialDaysLeft(now),
+        status.trialInvoicesLeft ?? 0,
         '${status.trialDaysLeft(now)}',
         '${status.trialInvoicesLeft ?? 0}',
       );

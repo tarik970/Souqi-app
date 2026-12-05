@@ -99,12 +99,117 @@ const _arabicFold = <String, String>{
 
 final _arabicFoldPattern = RegExp('[${_arabicFold.keys.join()}]');
 
+/// The four Turkish i's as ONE letter, before lowercasing. Turkish has a
+/// dotted pair (İ / i) and a dotless pair (I / ı); a phone keyboard, a
+/// spreadsheet and a seller in a hurry mix all four, and Dart's own
+/// `toLowerCase` is not Turkish-aware ("IŞIK" becomes "işik", "İ" becomes
+/// "i" plus a combining dot). So for SEARCH all four are "i": "İSTANBUL" =
+/// "istanbul", "IŞIK" = "ışık". The combining dot above (U+0307) goes too —
+/// it is what a decomposed "İ" leaves behind. English and Arabic names have
+/// none of these letters and normalize exactly as before.
+/// ([_foldLatinLetters] then reads ş as s: the search form of both is
+/// "isik".)
+///
+/// Written as numbers, like the ranges above: a literal combining mark in
+/// source code is a trap.
+String _foldTurkishI(String input) {
+  if (!input.codeUnits.any(
+    (unit) =>
+        unit == _capitalDottedI ||
+        unit == _smallDotlessI ||
+        unit == _combiningDotAbove,
+  )) {
+    return input;
+  }
+  final out = StringBuffer();
+  for (final unit in input.codeUnits) {
+    if (unit == _combiningDotAbove) continue;
+    out.writeCharCode(
+      unit == _capitalDottedI || unit == _smallDotlessI ? _smallI : unit,
+    );
+  }
+  return out.toString();
+}
+
+const _capitalDottedI = 0x0130; // İ
+const _smallDotlessI = 0x0131; // ı
+const _combiningDotAbove = 0x0307;
+const _smallI = 0x69; // i
+
+/// THE TURKISH LETTERS A HURRIED SELLER TYPES WITHOUT THEIR MARKS, folded to
+/// the plain letter — after lowercasing, so the capitals come with them.
+/// "sut" finds "süt", "cay" finds "çay", "sogan" finds "soğan" and, with the
+/// four i's above, "isik" finds "ışık": the same idea as أ → ا. Only the
+/// SEARCH form changes; a name is shown and stored as it was typed.
+///
+/// The circumflex letters of Turkish spelling (kâğıt, dükkân) are folded
+/// too: "kagit" must find "kâğıt".
+const _latinFold = <int, int>{
+  0x015F: 0x73, // ş → s
+  0x00E7: 0x63, // ç → c
+  0x011F: 0x67, // ğ → g
+  0x00F6: 0x6F, // ö → o
+  0x00FC: 0x75, // ü → u
+  0x00E2: 0x61, // â → a
+  0x00EE: 0x69, // î → i
+  0x00FB: 0x75, // û → u
+};
+
+/// The same letters written in two parts — a plain letter and a combining
+/// mark, as a file made on another system can hold them: the mark is
+/// dropped after the letters it makes one of [_latinFold] with, and nowhere
+/// else.
+const _latinFoldMarks = <int, List<int>>{
+  0x0327: [0x73, 0x63], // cedilla after s, c
+  0x0306: [0x67], // breve after g
+  0x0308: [0x6F, 0x75], // diaeresis after o, u
+  0x0302: [0x61, 0x69, 0x75], // circumflex after a, i, u
+};
+
+/// [lowercased] with the letters of [_latinFold] as plain letters.
+String _foldLatinLetters(String lowercased) {
+  final units = lowercased.codeUnits;
+  if (!units.any(
+    (u) => _latinFold.containsKey(u) || _latinFoldMarks.containsKey(u),
+  )) {
+    return lowercased;
+  }
+  final out = <int>[];
+  for (final unit in units) {
+    final bases = _latinFoldMarks[unit];
+    if (bases != null && out.isNotEmpty && bases.contains(out.last)) continue;
+    out.add(_latinFold[unit] ?? unit);
+  }
+  return String.fromCharCodes(out);
+}
+
+/// Every character whose presence in a name can change what
+/// [normalizeName] makes of it since app 1.1.1: the Turkish i's, the
+/// letters of [_latinFold] in both cases, and the combining marks. A name
+/// with none of them normalizes exactly as it did in 1.1.0 — which is how
+/// migration v11 knows the rows it must recompute.
+final List<String> foldedLatinLetters = List.unmodifiable([
+  for (final unit in [_capitalDottedI, _smallDotlessI, _combiningDotAbove])
+    String.fromCharCode(unit),
+  for (final unit in _latinFold.keys) ...[
+    String.fromCharCode(unit),
+    String.fromCharCode(unit).toUpperCase(),
+  ],
+  for (final unit in _latinFoldMarks.keys) String.fromCharCode(unit),
+]);
+
+/// Whether [name] holds one of [foldedLatinLetters].
+bool hasFoldedLatinLetter(String name) =>
+    foldedLatinLetters.any(name.contains);
+
 /// Name normalization for search columns and the duplicate-product guard
 /// (products, customers). Two names that normalize to the same text are the
 /// same name as far as the app is concerned:
 ///
 /// - trim and collapse internal whitespace;
 /// - Arabic-Indic digits → 0-9, Latin letters lowercased;
+/// - the Turkish İ / I / ı / i all read as "i" ("IŞIK" = "ışık"), and
+///   ş ç ğ ö ü (â î û) as s c g o u (a i u): "sut" = "süt", "isik" = "ışık";
 /// - tatweel and diacritics removed ("سُكَّر" = "سكر", "ســكر" = "سكر");
 /// - أ / إ / آ → ا, ة → ه, ى → ي;
 /// - a leading "ال" dropped from every word ("السكر الناعم" = "سكر ناعم"),
@@ -115,9 +220,13 @@ final _arabicFoldPattern = RegExp('[${_arabicFold.keys.join()}]');
 /// which is what makes "السكر" find "سكر".
 String normalizeName(String input) {
   final folded = _stripNameNoise(normalizeDigits(input))
-      .replaceAllMapped(_arabicFoldPattern, (m) => _arabicFold[m[0]]!)
-      .toLowerCase()
-      .trim();
+      .replaceAllMapped(_arabicFoldPattern, (m) => _arabicFold[m[0]]!);
+  return _wordsOf(
+    _foldLatinLetters(_foldTurkishI(folded).toLowerCase()).trim(),
+  );
+}
+
+String _wordsOf(String folded) {
   if (folded.isEmpty) return '';
   return folded.split(RegExp(r'\s+')).map((word) {
     return word.length >= 4 && word.startsWith('ال') ? word.substring(2) : word;

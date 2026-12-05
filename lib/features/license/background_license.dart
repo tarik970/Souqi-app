@@ -3,8 +3,12 @@ import 'dart:io';
 import 'package:sqflite/sqflite.dart';
 
 import '../../config/features.dart';
+import '../../core/constants/settings_keys.dart';
+import '../../core/format/region_format.dart';
+import '../../core/l10n/languages.dart';
 import '../../core/licensing/license_service.dart';
 import '../../core/platform/report_platform.dart';
+import '../../data/repositories/settings_repository.dart';
 import '../debts/report/daily_job.dart';
 import '../debts/report/debt_report_pdf.dart';
 
@@ -60,6 +64,13 @@ Future<DailyJobResult> runDailyJobInBackground({
   DateTime Function() clock = DateTime.now,
 }) async {
   final rights = await dailyJobRights(license);
+  // The shop's number format, date format and week start: this engine never
+  // ran `AppStart.load`, and the report must be written as the app writes it.
+  final stored = await SettingsRepository(db).getAll();
+  RegionFormats.apply(
+    RegionFormat.fromMap(stored),
+    appLanguage: normalizeLanguage(stored[SettingsKeys.appLanguage]),
+  );
   return DailyReportJob(
     db: db,
     platform: platform,

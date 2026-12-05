@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/licensing/license_status.dart';
@@ -15,6 +14,7 @@ import '../license/license_gate.dart';
 import '../security/pin_dialogs.dart';
 import 'return_items_screen.dart' show invoiceMoney;
 import 'returns_providers.dart';
+import '../../core/format/region_format.dart';
 
 /// The quick reasons of a void. "Other" is typed.
 enum VoidReason { wrongItems, wrongPrice, customerCancelled, duplicate, other }
@@ -242,7 +242,7 @@ class VoidConfirmDialog extends ConsumerWidget {
         ? ''
         : isolateForRtl(l10n.localeName, renewal.accountNumber);
     final creditUsed = invoice.creditUsedMinor ?? 0;
-    final dates = DateFormat.yMd(locale);
+    final dates = shortDateFormat(locale);
     String number(int value) => formatMinor(value, decimals: 0, locale: locale);
 
     final effects = <(IconData, String)>[

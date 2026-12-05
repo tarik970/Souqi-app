@@ -24,6 +24,8 @@ import 'about_screen.dart';
 import 'renewal_settings.dart';
 import 'retention_tile.dart';
 import 'wholesale_settings.dart';
+import '../../core/widgets/language_segments.dart';
+import '../region/region_settings_screen.dart';
 
 final shopTypeProvider = FutureProvider<String>(
   (ref) => ref.watch(settingsRepositoryProvider).getString(
@@ -90,20 +92,15 @@ class SettingsScreen extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'ar', label: Text(l10n.languageArabic)),
-                ButtonSegment(value: 'en', label: Text(l10n.languageEnglish)),
-              ],
-              selected: {locale.languageCode},
-              onSelectionChanged: (selection) {
-                ref
-                    .read(appLocaleProvider.notifier)
-                    .set(Locale(selection.first));
-              },
+            child: LanguageSegments(
+              selected: locale.languageCode,
+              onChanged: (code) =>
+                  ref.read(appLocaleProvider.notifier).set(Locale(code)),
             ),
           ),
           const SizedBox(height: 8),
+          // Country, number and date format, first day of the week.
+          const RegionSettingsTile(),
           ListTile(
             leading: const Icon(Icons.store),
             title: Text(l10n.setupShopType),

@@ -156,7 +156,7 @@ void main() {
     });
 
     test('the default lists the four placeholders', () {
-      for (final language in ['ar', 'en']) {
+      for (final language in ['ar', 'en', 'tr']) {
         final text = defaultDebtReminderTemplate(language);
         for (final placeholder in debtReminderPlaceholders) {
           expect(text, contains(placeholder), reason: '$language $placeholder');

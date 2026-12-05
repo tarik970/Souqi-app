@@ -121,7 +121,7 @@ void main() {
     expect(line.right, moreOrLessEquals(center + bar.width / 4, epsilon: 0.5));
   }
 
-  for (final locale in ['ar', 'en']) {
+  for (final locale in ['ar', 'en', 'tr']) {
     for (final system in Brightness.values) {
       testWidgets(
           'the customer page: white labels and a gold line on the green bar '

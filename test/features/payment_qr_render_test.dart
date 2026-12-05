@@ -300,7 +300,7 @@ void main() {
 
   group('on the printed invoice', () {
     for (final paper in papers) {
-      for (final language in ['ar', 'en']) {
+      for (final language in ['ar', 'en', 'tr']) {
         testWidgets('${paper.name}, ${language == 'ar' ? 'Arabic' : 'English'}',
             (tester) async {
           final l10n = lookupAppLocalizations(Locale(language));
@@ -593,7 +593,7 @@ void main() {
       ).dx;
     }
 
-    for (final language in ['ar', 'en']) {
+    for (final language in ['ar', 'en', 'tr']) {
       for (final position in ContactsPosition.values) {
         testWidgets('$language, ${position.name}: digits keep their order',
             (tester) async {
@@ -717,7 +717,7 @@ void main() {
       printedAt: DateTime(2026, 11, 25, 16),
     );
 
-    for (final language in ['ar', 'en']) {
+    for (final language in ['ar', 'en', 'tr']) {
       testWidgets('$language: statement yes by default, receipt when asked, '
           'contacts on both', (tester) async {
         final s = withQr(InvoiceSettings(

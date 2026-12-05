@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dart:async';
@@ -9,6 +8,7 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../data/backup/backup_service.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../core/format/region_format.dart';
 
 /// A NEW backup password, typed twice, under the warning that a forgotten
 /// one cannot be recovered. Pops the password, or null.
@@ -147,7 +147,7 @@ List<String> backupFacts(
   final counts = manifest.counts;
   return [
     l10n.backupInfoDate(
-      DateFormat.yMd(locale).add_jm().format(manifest.createdAt.toLocal()),
+      shortDateFormat(locale).add_jm().format(manifest.createdAt.toLocal()),
     ),
     l10n.backupInfoApp(manifest.appVersion),
     l10n.backupInfoInvoices(n(counts.invoices)),

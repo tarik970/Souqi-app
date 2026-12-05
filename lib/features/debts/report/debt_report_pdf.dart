@@ -12,23 +12,89 @@ import '../../../domain/models/debt.dart';
 import '../../../domain/models/debt_report.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../debt_text.dart';
+import '../../../core/format/region_format.dart';
+import '../../../core/text/app_fonts.dart';
 
-/// The fonts the PDF is set in: the app's own Tajawal, which shapes Arabic
-/// and carries Latin letters and digits — bundled, never downloaded. Built
+/// The fonts the PDFs are set in — bundled, never downloaded: the app's own
+/// Tajawal ([regular], [bold]), which shapes Arabic and carries Latin
+/// letters and digits, and its Latin companion Barlow ([latinRegular],
+/// [latinBold]), which has the Turkish letters Tajawal lacks. Built
 /// bidi-safe, so the marks in Arabic dates and amounts order the text
 /// instead of printing as boxes (see pdf_fonts.dart).
+///
+/// WHICH ONE LEADS follows lib/core/text/app_fonts.dart: a Turkish document
+/// is set in Barlow with Tajawal behind it, every other one in Tajawal with
+/// Barlow behind it — ask [baseFor], [boldFor], [fallbackFor], [themeFor].
+/// Without the Latin pair (a test that loads Tajawal only) everything is
+/// Tajawal, as before 1.1.1.
 class ReportFonts {
-  const ReportFonts({required this.regular, required this.bold});
+  const ReportFonts({
+    required this.regular,
+    required this.bold,
+    this.latinRegular,
+    this.latinBold,
+  });
 
-  ReportFonts.fromBytes({required ByteData regular, required ByteData bold})
-      : regular = bidiSafeTtf(regular),
-        bold = bidiSafeTtf(bold);
+  ReportFonts.fromBytes({
+    required ByteData regular,
+    required ByteData bold,
+    ByteData? latinRegular,
+    ByteData? latinBold,
+  })  : regular = bidiSafeTtf(regular),
+        bold = bidiSafeTtf(bold),
+        latinRegular = latinRegular == null ? null : bidiSafeTtf(latinRegular),
+        latinBold = latinBold == null ? null : bidiSafeTtf(latinBold);
 
+  /// Tajawal.
   final pw.Font regular;
   final pw.Font bold;
 
-  static const String regularAsset = 'assets/fonts/Tajawal-Regular.ttf';
-  static const String boldAsset = 'assets/fonts/Tajawal-Bold.ttf';
+  /// Barlow; null = not loaded.
+  final pw.Font? latinRegular;
+  final pw.Font? latinBold;
+
+  static const String regularAsset = FontAssets.arabicRegular;
+  static const String boldAsset = FontAssets.arabicBold;
+  static const String latinRegularAsset = FontAssets.latinRegular;
+  static const String latinBoldAsset = FontAssets.latinBold;
+
+  bool _latinLeads(String language) =>
+      language.startsWith('tr') && latinRegular != null;
+
+  /// The font of ordinary text in a document in [language].
+  pw.Font baseFor(String language) =>
+      _latinLeads(language) ? latinRegular! : regular;
+
+  /// The font of bold text.
+  pw.Font boldFor(String language) =>
+      _latinLeads(language) ? (latinBold ?? latinRegular!) : bold;
+
+  /// What stands behind them, for a letter they have no glyph for: the
+  /// other family, in the same weight first.
+  List<pw.Font> fallbackFor(String language, {bool bold = false}) {
+    if (_latinLeads(language)) {
+      return bold ? [this.bold, regular] : [regular, this.bold];
+    }
+    final latin = latinRegular;
+    if (latin == null) return const [];
+    final heavy = latinBold ?? latin;
+    return bold ? [heavy, latin] : [latin, heavy];
+  }
+
+  /// The page theme of a document in [language].
+  pw.ThemeData themeFor(String language) => pw.ThemeData.withFont(
+        base: baseFor(language),
+        bold: boldFor(language),
+        fontFallback: fallbackFor(language),
+      );
+
+  /// Every font of a document in [language], the leading one first — for
+  /// what asks "can this be drawn at all?".
+  List<pw.Font> allFor(String language) => [
+        baseFor(language),
+        boldFor(language),
+        ...fallbackFor(language),
+      ];
 }
 
 /// A Table cannot run right to left by itself: an Arabic table gets its
@@ -77,10 +143,10 @@ pw.Document _document(DebtReportData data, ReportFonts fonts) {
         symbol: currency.label,
       );
   String count(int value) => formatMinor(value, decimals: 0, locale: locale);
-  final dateFormat = DateFormat.yMd(locale);
+  final dateFormat = shortDateFormat(locale);
   String date(DateTime? at) => at == null ? '' : dateFormat.format(at.toLocal());
   final generated =
-      DateFormat.yMd(locale).add_Hm().format(data.generatedAt);
+      shortDateFormat(locale).add_Hm().format(data.generatedAt);
 
   const ink = PdfColor.fromInt(0xFF12332B);
   const rule = PdfColor.fromInt(0xFFB9C7C0);
@@ -109,6 +175,9 @@ pw.Document _document(DebtReportData data, ReportFonts fonts) {
           style: pw.TextStyle(
             fontSize: 9,
             fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+            // A bold Turkish letter in an Arabic report comes from the bold
+            // companion font, not the regular one.
+            fontFallback: fonts.fallbackFor(data.language, bold: bold),
             color: color,
           ),
         ),
@@ -205,7 +274,7 @@ pw.Document _document(DebtReportData data, ReportFonts fonts) {
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(32, 28, 32, 28),
       textDirection: rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
-      theme: pw.ThemeData.withFont(base: fonts.regular, bold: fonts.bold),
+      theme: fonts.themeFor(data.language),
       // The check is a debug-build guard against runaway layouts; a shop
       // with thousands of debtors legitimately needs hundreds of pages.
       maxPages: 100000,
@@ -224,6 +293,7 @@ pw.Document _document(DebtReportData data, ReportFonts fonts) {
                 style: pw.TextStyle(
                   fontSize: 14,
                   fontWeight: pw.FontWeight.bold,
+                  fontFallback: fonts.fallbackFor(data.language, bold: true),
                   color: ink,
                 ),
               ),
@@ -251,6 +321,7 @@ pw.Document _document(DebtReportData data, ReportFonts fonts) {
           style: pw.TextStyle(
             fontSize: 12,
             fontWeight: pw.FontWeight.bold,
+            fontFallback: fonts.fallbackFor(data.language, bold: true),
             color: ink,
           ),
         ),
@@ -262,6 +333,7 @@ pw.Document _document(DebtReportData data, ReportFonts fonts) {
           style: pw.TextStyle(
             fontSize: 12,
             fontWeight: pw.FontWeight.bold,
+            fontFallback: fonts.fallbackFor(data.language, bold: true),
             color: ink,
           ),
         ),

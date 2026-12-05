@@ -1,6 +1,8 @@
 /// Keeping numbers readable inside right-to-left text.
 library;
 
+import '../l10n/languages.dart';
+
 /// LEFT-TO-RIGHT ISOLATE and POP DIRECTIONAL ISOLATE. Built from their code
 /// points on purpose: literal invisible characters in source are a trap.
 final String _lri = String.fromCharCode(0x2066);
@@ -18,4 +20,4 @@ String ltrIsolate(String text) => text.isEmpty ? text : '$_lri$text$_pdi';
 /// text as it is elsewhere. [localeName] is the language of the sentence
 /// the text goes into (`AppLocalizations.localeName`).
 String isolateForRtl(String localeName, String text) =>
-    localeName.startsWith('ar') ? ltrIsolate(text) : text;
+    isRtlLanguage(localeName) ? ltrIsolate(text) : text;

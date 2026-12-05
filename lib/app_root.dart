@@ -13,6 +13,8 @@ import 'core/security/secure_key_store.dart';
 import 'data/db/app_database.dart';
 import 'data/repositories/settings_repository.dart';
 import 'features/settings/storage_providers.dart';
+import 'core/format/region_format.dart';
+import 'core/l10n/languages.dart';
 
 /// What the app starts from: the open database, the LICENSE CHECK of this
 /// start, and the two settings the first frame needs.
@@ -61,10 +63,18 @@ class AppStart {
     // The wholesale features are the shop's own choice on top of the
     // license: read on every start, like the license itself.
     await loadFeatureSwitches(settings);
+    // How numbers and dates are written and where the week starts: asked by
+    // every formatter, so in force before the first frame.
+    final language =
+        normalizeLanguage(await settings.getString(SettingsKeys.appLanguage));
+    RegionFormats.apply(
+      RegionFormat.fromMap(await settings.getAll()),
+      appLanguage: language,
+    );
     return AppStart(
       database: database,
       license: license,
-      locale: Locale(await settings.getString(SettingsKeys.appLanguage)),
+      locale: Locale(language),
       setupDone: await settings.getBool(SettingsKeys.setupDone),
       keys: keys,
       platform: platform,

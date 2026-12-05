@@ -683,6 +683,11 @@ class InvoiceCorrectionRepository {
         'rate_den': invoice.rate.denominator,
         'refund_minor': refund.refundMinor,
         'refund_base_minor': refundBase,
+        'tax_base_minor': refundTaxBaseMinor(
+          invoice: invoice,
+          returnedBeforeMinor: refund.returnedBeforeMinor,
+          returnedAfterMinor: refund.returnedAfterMinor,
+        ),
         'refund_method': split.method.db,
         'cash_minor': split.cashMinor,
         'debt_minor': split.debtMinor,

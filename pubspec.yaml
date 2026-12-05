@@ -2,7 +2,7 @@ name: souqi
 description: "Souqi — offline point-of-sale and invoice app for small shops."
 publish_to: 'none'
 
-version: 1.1.0+4
+version: 1.1.1+5
 
 environment:
   sdk: ^3.14.0
@@ -112,4 +112,14 @@ flutter:
         - asset: assets/fonts/Tajawal-Medium.ttf
           weight: 500
         - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
+    # Latin with full Turkish coverage (ğ ş İ …, ₺), which Tajawal lacks:
+    # the font of Turkish text and the fallback of everything else. SIL OFL
+    # (assets/fonts/Barlow-OFL.txt). See lib/core/text/app_fonts.dart.
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow-Regular.ttf
+        - asset: assets/fonts/Barlow-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Barlow-Bold.ttf
           weight: 700

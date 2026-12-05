@@ -252,7 +252,7 @@ void main() {
       return match?[0] ?? '';
     }
 
-    for (final language in ['ar', 'en']) {
+    for (final language in ['ar', 'en', 'tr']) {
       test('[$language] four sheets, numeric cells, phones as text', () async {
         await seed();
         await SettingsRepository(database.db)
@@ -265,10 +265,15 @@ void main() {
         expect(names.toSet(), hasLength(4));
         final workbook = files['xl/workbook.xml']!;
         for (final (i, name) in names.indexed) {
+          // What Excel accepts as a sheet name.
+          expect(name.length, lessThanOrEqualTo(31));
+          expect(name, isNot(matches(RegExp(r'[\[\]:*?/\\]'))));
           expect(workbook, contains('<sheet name="${const HtmlEscape(HtmlEscapeMode.attribute).convert(name)}" sheetId="${i + 1}"'));
         }
         if (language == 'en') {
           expect(names, ['Summary', 'Debtors', "Today's movements", 'All balances']);
+        } else if (language == 'tr') {
+          expect(names, ['Özet', 'Borçlular', 'Bugünün hareketleri', 'Tüm bakiyeler']);
         } else {
           expect(names, ['الملخص', 'المدينون', 'حركات اليوم', 'كل الأرصدة']);
         }
@@ -308,7 +313,18 @@ void main() {
         expect(cell(debtorsSheet, 'D2'), contains('<v>100000</v>'));
         expect(cell(debtorsSheet, 'E2'), contains('s="${XlsxStyle.date.index}"'));
         expect(cell(debtorsSheet, 'G2'),
-            contains(language == 'en' ? '>Yes<' : '>نعم<'));
+            contains(switch (language) {
+              'en' => '>Yes<',
+              'tr' => '>Evet<',
+              _ => '>نعم<',
+            }));
+        // Dates are real date cells, shown the way the country writes them.
+        expect(
+          files['xl/styles.xml'],
+          contains(language == 'tr'
+              ? 'formatCode="dd.mm.yyyy"'
+              : 'formatCode="yyyy-mm-dd"'),
+        );
         expect(RegExp('<row ').allMatches(debtorsSheet), hasLength(4));
 
         // Today's movements: the header and nine entries; amounts numeric.
@@ -353,7 +369,7 @@ void main() {
           balances: const [],
         );
 
-    for (final language in ['ar', 'en']) {
+    for (final language in ['ar', 'en', 'tr']) {
       test('[$language] 500 debtors: A4 portrait, paginated', () async {
         final fonts = await testReportFonts();
         final doc = await buildDebtReportDocument(many(500, language), fonts: fonts);
@@ -506,6 +522,35 @@ void main() {
       await job().run(ReportTrigger.scheduled);
       expect(platform.notices.single.title, 'Debt report ready');
       expect(platform.notices.single.text, '3 debtors, 76,000 SYP outstanding');
+    });
+
+    test('in Turkish: "3 borçlu, 76.000 SYP borç", and a failure that says '
+        'where to go', () async {
+      await seed();
+      await SettingsRepository(database.db)
+          .setString(SettingsKeys.appLanguage, 'tr');
+      await database.db.update('currencies', {'symbol': ''},
+          where: 'code = ?', whereArgs: ['SYP']);
+      await configure(const DebtReportSettings(enabled: true));
+      await job().run(ReportTrigger.scheduled);
+      final ready = platform.notices.single;
+      expect(ready.channelName, 'Veresiye raporları');
+      expect(ready.title, 'Veresiye raporu hazır');
+      expect(ready.text, '3 borçlu, 76.000 SYP borç');
+      expect(ready.shareLabel, isNotNull);
+
+      platform
+        ..folderOk = false
+        ..downloadsFail = true;
+      await job().run(ReportTrigger.manual);
+      final failed = platform.notices.last;
+      expect(failed.title, 'Veresiye raporu oluşturulamadı');
+      // The reason opens the sentence, so it is capitalised.
+      expect(
+        failed.text,
+        'Dosya yazılamadı. Tekrar denemek için Ayarlar → Veresiye → Günlük '
+        'veresiye raporu bölümünü açın.',
+      );
     });
 
     test('running again the same day overwrites that day\'s files', () async {

@@ -200,7 +200,7 @@ void main() {
     await reachAndTap(tester, key('bulk-preview'));
     expect(key('bulk-line-${sugar.id}'), findsOneWidget);
     expect(key('bulk-line-${sugar.id}-$cartonId'), findsNothing);
-    expect(find.text('Apply to 1 products'), findsOneWidget);
+    expect(find.text('Apply to 1 product'), findsOneWidget);
     await reachAndTap(tester, key('bulk-apply'));
     final bulk = await onDb(tester, () async => (
           product: (await products.getById(sugar.id!))!,

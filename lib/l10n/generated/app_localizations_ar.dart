@@ -67,6 +67,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get languageEnglish => 'English';
 
   @override
+  String get languageTurkish => 'Türkçe';
+
+  @override
   String get setupShopType => 'نوع المحل';
 
   @override
@@ -185,7 +188,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String unitInUse(int count) {
-    return 'لا يمكن الحذف: $count منتج يستخدم هذه الوحدة';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجين',
+      one: 'منتج واحد',
+    );
+    return 'لا يمكن الحذف: الوحدة مستخدمة في $_temp0';
   }
 
   @override
@@ -578,7 +590,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String printableWidthInfo(String dots, String mm) {
-    return 'عرض الطباعة: $dots نقطة ($mm مم)';
+    return 'عرض الطباعة بالنقاط: $dots ($mm مم)';
   }
 
   @override
@@ -891,8 +903,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String archiveMatchCount(String count, String total) {
-    return '$count فاتورة · $total';
+  String archiveMatchCount(int n, String count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count فاتورة',
+      many: '$count فاتورة',
+      few: '$count فواتير',
+      two: 'فاتورتان',
+      one: 'فاتورة واحدة',
+    );
+    return '$_temp0 · $total';
   }
 
   @override
@@ -902,8 +923,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get archiveDeleteRangeTitle => 'حذف الفواتير؟';
 
   @override
-  String archiveDeleteRangeMessage(String count, String total) {
-    return 'سيتم حذف $count فاتورة بمجموع $total. تبقى المواد وترقيم الفواتير وأكواد البطاقات المبيعة كما هي.';
+  String archiveDeleteRangeMessage(int n, String count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count فاتورة',
+      many: '$count فاتورة',
+      few: '$count فواتير',
+      two: 'فاتورتين',
+      one: 'فاتورة واحدة',
+    );
+    return 'سيتم حذف $_temp0 بمجموع $total. تبقى المواد وترقيم الفواتير وأكواد البطاقات المبيعة كما هي.';
   }
 
   @override
@@ -914,8 +944,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get archiveDeleteRangeEmpty => 'لا فواتير في هذه المدة.';
 
   @override
-  String archiveDeletedMessage(String count) {
-    return 'تم حذف $count فاتورة';
+  String archiveDeletedMessage(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count فاتورة',
+      many: '$count فاتورة',
+      few: '$count فواتير',
+      two: 'فاتورتين',
+      one: 'فاتورة واحدة',
+    );
+    return 'تم حذف $_temp0';
   }
 
   @override
@@ -955,8 +994,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get retentionOff => 'معطّل';
 
   @override
-  String retentionDays(String days) {
-    return 'بعد $days يوم';
+  String retentionDays(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'بعد $days يوم',
+      many: 'بعد $days يوماً',
+      few: 'بعد $days أيام',
+      two: 'بعد يومين',
+      one: 'بعد يوم واحد',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -969,8 +1017,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get retentionCustomHint => 'عدد الأيام';
 
   @override
-  String retentionNotice(String count, String days) {
-    return 'تم حذف $count فاتورة أقدم من $days يوم';
+  String retentionNotice(int nCount, int nDays, String count, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count فاتورة',
+      many: '$count فاتورة',
+      few: '$count فواتير',
+      two: 'فاتورتين',
+      one: 'فاتورة واحدة',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يوماً',
+      few: '$days أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+    );
+    return 'تم حذف $_temp0 أقدم من $_temp1';
   }
 
   @override
@@ -1021,8 +1087,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statsTopByAmount => 'أكثر 10 مواد بالمبلغ';
 
   @override
-  String statsSalesCount(String count) {
-    return '$count عملية بيع';
+  String statsSalesCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count عملية بيع',
+      many: '$count عملية بيع',
+      few: '$count عمليات بيع',
+      two: 'عمليتا بيع',
+      one: 'عملية بيع واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1050,8 +1125,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get debugSeedHint => 'موزّعة على آخر 365 يوماً، لاختبار الأداء';
 
   @override
-  String debugSeedDone(String count) {
-    return 'تم إنشاء $count فاتورة تجربة';
+  String debugSeedDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count فاتورة تجربة',
+      many: '$count فاتورة تجربة',
+      few: '$count فواتير تجربة',
+      two: 'فاتورتي تجربة',
+      one: 'فاتورة تجربة واحدة',
+    );
+    return 'تم إنشاء $_temp0';
   }
 
   @override
@@ -1069,8 +1153,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String archiveDeletePartial(String deleted, String remaining) {
-    return 'تم حذف $deleted فاتورة، وبقيت $remaining. أعد المحاولة.';
+  String archiveDeletePartial(int n, String deleted, String remaining) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$deleted فاتورة',
+      many: '$deleted فاتورة',
+      few: '$deleted فواتير',
+      two: 'فاتورتين',
+      one: 'فاتورة واحدة',
+    );
+    return 'تم حذف $_temp0، وبقيت $remaining. أعد المحاولة.';
   }
 
   @override
@@ -1171,6 +1264,7 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countString بطاقة / حساب',
+      many: '$countString بطاقة / حساباً',
       few: '$countString بطاقات / حسابات',
       two: 'بطاقتان / حسابان',
       one: 'بطاقة / حساب واحد',
@@ -1287,7 +1381,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'متأخر $daysString يوماً',
+      other: 'متأخر $daysString يوم',
+      many: 'متأخر $daysString يوماً',
       few: 'متأخر $daysString أيام',
       two: 'متأخر يومين',
       one: 'متأخر يوماً واحداً',
@@ -1308,7 +1403,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'يستحق بعد $daysString يوماً',
+      other: 'يستحق بعد $daysString يوم',
+      many: 'يستحق بعد $daysString يوماً',
       few: 'يستحق بعد $daysString أيام',
       two: 'يستحق بعد يومين',
       one: 'يستحق غداً',
@@ -1342,7 +1438,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'تستحق خلال $daysString يوماً ($count)',
+      other: 'تستحق خلال $daysString يوم ($count)',
+      many: 'تستحق خلال $daysString يوماً ($count)',
       few: 'تستحق خلال $daysString أيام ($count)',
       two: 'تستحق خلال يومين ($count)',
       one: 'تستحق غداً ($count)',
@@ -1381,7 +1478,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$daysString يوماً',
+      other: '$daysString يوم',
+      many: '$daysString يوماً',
       few: '$daysString أيام',
       two: 'يومان',
       one: 'يوم واحد',
@@ -1476,8 +1574,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statsTopCustomers => 'المبيعات حسب الزبون';
 
   @override
-  String statsInvoicesCount(String count) {
-    return '$count فاتورة';
+  String statsInvoicesCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count فاتورة',
+      many: '$count فاتورة',
+      few: '$count فواتير',
+      two: 'فاتورتان',
+      one: 'فاتورة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1488,8 +1595,17 @@ class AppLocalizationsAr extends AppLocalizations {
       'لكل زبون بطاقتان / حسابان، لتجربة البحث السريع وقائمة المستحقات';
 
   @override
-  String debugSeedCustomersDone(String count) {
-    return 'تم إنشاء $count زبون للتجربة';
+  String debugSeedCustomersDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count زبون',
+      many: '$count زبوناً',
+      few: '$count زبائن',
+      two: 'زبونين',
+      one: 'زبون واحد',
+    );
+    return 'تم إنشاء $_temp0 للتجربة';
   }
 
   @override
@@ -1545,6 +1661,7 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: 'بقيت $count محاولة',
+      many: 'بقيت $count محاولة',
       few: 'بقيت $count محاولات',
       two: 'بقيت محاولتان',
       one: 'بقيت محاولة واحدة',
@@ -1651,8 +1768,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String cardsCount(String count) {
-    return '$count بطاقة';
+  String cardsCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count بطاقة',
+      many: '$count بطاقة',
+      few: '$count بطاقات',
+      two: 'بطاقتان',
+      one: 'بطاقة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1704,8 +1830,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get expiredCodesTitle => 'الرموز المنتهية';
 
   @override
-  String expiredCodesNotice(String count) {
-    return '$count رمز منتهي الصلاحية لا يُباع. قرّر ما تفعل بها.';
+  String expiredCodesNotice(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count رمز منتهي الصلاحية لا تُباع. قرّر ما تفعل بها.',
+      many: '$count رمزاً منتهي الصلاحية لا تُباع. قرّر ما تفعل بها.',
+      few: '$count رموز منتهية الصلاحية لا تُباع. قرّر ما تفعل بها.',
+      two: 'رمزان منتهيا الصلاحية لا يُباعان. قرّر ما تفعل بهما.',
+      one: 'رمز واحد منتهي الصلاحية لا يُباع. قرّر ما تفعل به.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1745,8 +1880,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get batchDeleteBlocked => 'في هذه الدفعة رموز مباعة ولا يمكن حذفها.';
 
   @override
-  String batchDeleted(String count) {
-    return 'تم حذف $count رمز';
+  String batchDeleted(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count رمز',
+      many: '$count رمزاً',
+      few: '$count رموز',
+      two: 'رمزين',
+      one: 'رمز واحد',
+    );
+    return 'تم حذف $_temp0';
   }
 
   @override
@@ -1772,8 +1916,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get exportSave => 'حفظ في الهاتف';
 
   @override
-  String exportDone(String count) {
-    return 'تم تصدير $count رمز';
+  String exportDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count رمز',
+      many: '$count رمزاً',
+      few: '$count رموز',
+      two: 'رمزين',
+      one: 'رمز واحد',
+    );
+    return 'تم تصدير $_temp0';
   }
 
   @override
@@ -1830,7 +1983,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'تخطّي $count رمزاً مكرراً',
+      other: 'تخطّي $count رمز مكرر',
+      many: 'تخطّي $count رمزاً مكرراً',
       few: 'تخطّي $count رموز مكررة',
       two: 'تخطّي رمزين مكررين',
       one: 'تخطّي رمز مكرر واحد',
@@ -1843,7 +1997,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count سطراً فارغاً',
+      other: '$count سطر فارغ',
+      many: '$count سطراً فارغاً',
       few: '$count أسطر فارغة',
       two: 'سطران فارغان',
       one: 'سطر فارغ واحد',
@@ -1856,7 +2011,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count سطراً بلا رمز',
+      other: '$count سطر بلا رمز',
+      many: '$count سطراً بلا رمز',
       few: '$count أسطر بلا رمز',
       two: 'سطران بلا رمز',
       one: 'سطر واحد بلا رمز',
@@ -1977,13 +2133,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get voidExpiredTitle => 'إلغاء الرموز المنتهية؟';
 
   @override
-  String voidExpiredMessage(String count, String name) {
-    return 'سيُلغى $count رمز منتهٍ من «$name».';
+  String voidExpiredMessage(int n, String count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'سيُلغى $count رمز منتهٍ',
+      many: 'سيُلغى $count رمزاً منتهياً',
+      few: 'ستُلغى $count رموز منتهية',
+      two: 'سيُلغى رمزان منتهيان',
+      one: 'سيُلغى رمز واحد منتهٍ',
+    );
+    return '$_temp0 من «$name».';
   }
 
   @override
-  String expiredVoided(String count) {
-    return 'تم إلغاء $count رمز';
+  String expiredVoided(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count رمز',
+      many: '$count رمزاً',
+      few: '$count رموز',
+      two: 'رمزين',
+      one: 'رمز واحد',
+    );
+    return 'تم إلغاء $_temp0';
   }
 
   @override
@@ -2102,8 +2276,17 @@ class AppLocalizationsAr extends AppLocalizations {
       'منتجا بطاقات برموز وهمية، وإحدى الدفعات قريبة الانتهاء، لتجربة بيع البطاقات';
 
   @override
-  String debugSeedCardsDone(String count) {
-    return 'تم إنشاء $count رمز للتجربة';
+  String debugSeedCardsDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count رمز',
+      many: '$count رمزاً',
+      few: '$count رموز',
+      two: 'رمزين',
+      one: 'رمز واحد',
+    );
+    return 'تم إنشاء $_temp0 للتجربة';
   }
 
   @override
@@ -2158,6 +2341,7 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: 'بقيت $count محاولة',
+      many: 'بقيت $count محاولة',
       few: 'بقيت $count محاولات',
       two: 'بقيت محاولتان',
       one: 'بقيت محاولة واحدة',
@@ -2238,8 +2422,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String oldestDebtAge(String days) {
-    return 'أقدم دين: منذ $days يوم';
+  String oldestDebtAge(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يوماً',
+      few: '$days أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+    );
+    return 'أقدم دين: منذ $_temp0';
   }
 
   @override
@@ -2474,8 +2667,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get debtorsTotalOutstanding => 'إجمالي الديون';
 
   @override
-  String debtorsOwingCount(String count) {
-    return '$count زبون مدين';
+  String debtorsOwingCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count زبون مدين',
+      many: '$count زبوناً مديناً',
+      few: '$count زبائن مدينين',
+      two: 'زبونان مدينان',
+      one: 'زبون واحد مدين',
+      zero: 'لا يوجد زبون مدين',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2718,7 +2921,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String homeDebtsOverdue(String count) {
-    return '$count متأخر';
+    return 'المتأخرون: $count';
   }
 
   @override
@@ -2820,6 +3023,7 @@ class AppLocalizationsAr extends AppLocalizations {
       minutes,
       locale: localeName,
       other: '$minutesString دقيقة',
+      many: '$minutesString دقيقة',
       few: '$minutesString دقائق',
       two: 'دقيقتان',
       one: 'دقيقة واحدة',
@@ -2962,12 +3166,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String widthTooWideWarning(String dots, String paper, String head) {
-    return 'عرض الصورة $dots نقطة، لكن رأس الطباعة لورق $paper مم يكون عادةً $head نقطة. الصورة الأعرض تُقصّ أو تُطبع رموزاً غريبة.';
+    return 'عرض الصورة بالنقاط $dots، لكن عرض رأس الطباعة لورق $paper مم يكون عادةً $head. الصورة الأعرض تُقصّ أو تُطبع رموزاً غريبة.';
   }
 
   @override
   String widthUseHead(String head) {
-    return 'استخدام $head نقطة';
+    return 'استخدام العرض $head';
   }
 
   @override
@@ -2985,12 +3189,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String horizontalOffsetValue(String offset) {
-    return 'الإزاحة الأفقية: $offset نقطة';
+    return 'الإزاحة الأفقية بالنقاط: $offset';
   }
 
   @override
   String printableWidthValue(String dots) {
-    return 'عرض الطباعة: $dots نقطة';
+    return 'عرض الطباعة بالنقاط: $dots';
   }
 
   @override
@@ -3011,7 +3215,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String printerCalibrationInfo(String dots, String offset) {
-    return 'العرض $dots نقطة · الإزاحة $offset';
+    return 'العرض بالنقاط $dots · الإزاحة $offset';
   }
 
   @override
@@ -3352,7 +3556,10 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString مدينين، $amount مستحقة',
+      other: '$countString مدين، $amount مستحقة',
+      many: '$countString مديناً، $amount مستحقة',
+      few: '$countString مدينين، $amount مستحقة',
+      two: 'مدينان، $amount مستحقة',
       one: 'مدين واحد، $amount مستحقة',
       zero: 'لا يوجد زبون عليه دين',
     );
@@ -3398,8 +3605,17 @@ class AppLocalizationsAr extends AppLocalizations {
       'تغيير كلمة سر النسخ الاحتياطي اليومي';
 
   @override
-  String auditDetailProducts(String count) {
-    return '$count منتج';
+  String auditDetailProducts(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3413,8 +3629,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String auditDetailInvoices(String count) {
-    return '$count فاتورة';
+  String auditDetailInvoices(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count فاتورة',
+      many: '$count فاتورة',
+      few: '$count فواتير',
+      two: 'فاتورتان',
+      one: 'فاتورة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3458,7 +3683,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String bulkChosen(String count) {
-    return '$count مختار';
+    return 'تم اختيار $count';
   }
 
   @override
@@ -3503,17 +3728,35 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String bulkPreviewCount(String changing, String total) {
-    return 'يتغير $changing من $total سعر';
+    return 'الأسعار التي تتغير: $changing من $total';
   }
 
   @override
-  String bulkApply(String count) {
-    return 'تطبيق على $count منتج';
+  String bulkApply(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجين',
+      one: 'منتج واحد',
+    );
+    return 'تطبيق على $_temp0';
   }
 
   @override
-  String bulkApplied(String count) {
-    return 'حُفظت الأسعار الجديدة لـ $count منتج';
+  String bulkApplied(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجين',
+      one: 'منتج واحد',
+    );
+    return 'حُفظت الأسعار الجديدة لـ $_temp0';
   }
 
   @override
@@ -3523,18 +3766,45 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bulkUndo => 'تراجع';
 
   @override
-  String bulkLast(String percent, String count) {
-    return 'آخر تغيير: $percent على $count منتج';
+  String bulkLast(int n, String percent, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجين',
+      one: 'منتج واحد',
+    );
+    return 'آخر تغيير: $percent على $_temp0';
   }
 
   @override
-  String bulkUndone(String count) {
-    return 'عادت الأسعار القديمة لـ $count منتج';
+  String bulkUndone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجين',
+      one: 'منتج واحد',
+    );
+    return 'عادت الأسعار القديمة لـ $_temp0';
   }
 
   @override
-  String bulkUndoneSkipped(String restored, String skipped) {
-    return 'عادت الأسعار القديمة لـ $restored منتج؛ و$skipped تغيّرت أسعارها بعد ذلك فتُركت كما هي';
+  String bulkUndoneSkipped(int n, String restored, String skipped) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$restored منتج',
+      many: '$restored منتجاً',
+      few: '$restored منتجات',
+      two: 'منتجين',
+      one: 'منتج واحد',
+    );
+    return 'عادت الأسعار القديمة لـ $_temp0؛ و$skipped تغيّرت أسعارها بعد ذلك فتُركت كما هي';
   }
 
   @override
@@ -3910,8 +4180,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get licenseFeatureBackup => 'النسخ الاحتياطي والاستعادة';
 
   @override
-  String licenseTrialLeft(String days, String invoices) {
-    return 'المتبقي من التجربة: $days يوم أو $invoices فاتورة، أيهما ينتهي أولاً. كل الميزات تعمل.';
+  String licenseTrialLeft(
+    int nDays,
+    int nInvoices,
+    String days,
+    String invoices,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يوماً',
+      few: '$days أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nInvoices,
+      locale: localeName,
+      other: '$invoices فاتورة',
+      many: '$invoices فاتورة',
+      few: '$invoices فواتير',
+      two: 'فاتورتان',
+      one: 'فاتورة واحدة',
+    );
+    return 'المتبقي من التجربة: $_temp0 أو $_temp1، أيهما ينتهي أولاً. كل الميزات تعمل.';
   }
 
   @override
@@ -4025,8 +4318,31 @@ class AppLocalizationsAr extends AppLocalizations {
       'تاريخ الهاتف رجع إلى الوراء. اضبط التاريخ والوقت الصحيحين. حتى ذلك الحين تُحسب التجربة والترخيص من آخر تاريخ ظهر على هذا الهاتف.';
 
   @override
-  String licenseBannerTrial(String days, String invoices) {
-    return 'نسخة تجريبية — بقي $days يوم / $invoices فاتورة';
+  String licenseBannerTrial(
+    int nDays,
+    int nInvoices,
+    String days,
+    String invoices,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يوماً',
+      few: '$days أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nInvoices,
+      locale: localeName,
+      other: '$invoices فاتورة',
+      many: '$invoices فاتورة',
+      few: '$invoices فواتير',
+      two: 'فاتورتان',
+      one: 'فاتورة واحدة',
+    );
+    return 'نسخة تجريبية — بقي $_temp0 / $_temp1';
   }
 
   @override
@@ -4066,8 +4382,18 @@ class AppLocalizationsAr extends AppLocalizations {
       'أضعت رمز الاسترجاع أيضاً؟ أرسل رمز طلب هذا الهاتف إلى المطوّر وأدخل رمز إعادة التعيين الذي يصلك:';
 
   @override
-  String licenseBannerEnding(String days) {
-    return 'ينتهي الترخيص خلال $days يوم. اطلب من المطوّر رمز تفعيل جديداً.';
+  String licenseBannerEnding(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'ينتهي الترخيص خلال $days يوم',
+      many: 'ينتهي الترخيص خلال $days يوماً',
+      few: 'ينتهي الترخيص خلال $days أيام',
+      two: 'ينتهي الترخيص خلال يومين',
+      one: 'ينتهي الترخيص خلال يوم واحد',
+      zero: 'ينتهي الترخيص اليوم',
+    );
+    return '$_temp0. اطلب من المطوّر رمز تفعيل جديداً.';
   }
 
   @override
@@ -4164,8 +4490,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get retentionConfirmTitle => 'حذف الفواتير القديمة؟';
 
   @override
-  String retentionConfirmMessage(String count, String days) {
-    return 'سيُحذف الآن $count فاتورة أقدم من $days يوماً، وستُحذف الفواتير الأقدم كل يوم بعد ذلك. لا يمكن التراجع عن هذا. تبقى المنتجات وترقيم الفواتير وأكواد البطاقات المباعة.';
+  String retentionConfirmMessage(
+    int nCount,
+    int nDays,
+    String count,
+    String days,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: 'ستُحذف الآن $count فاتورة',
+      many: 'ستُحذف الآن $count فاتورة',
+      few: 'ستُحذف الآن $count فواتير',
+      two: 'ستُحذف الآن فاتورتان',
+      one: 'ستُحذف الآن فاتورة واحدة',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يوماً',
+      few: '$days أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+    );
+    return '$_temp0 أقدم من $_temp1، وستُحذف الفواتير الأقدم كل يوم بعد ذلك. لا يمكن التراجع عن هذا. تبقى المنتجات وترقيم الفواتير وأكواد البطاقات المباعة.';
   }
 
   @override
@@ -4223,6 +4572,7 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: 'أكواد البطاقات المباعة فيها ($countString)',
+      many: 'أكواد البطاقات المباعة فيها ($countString)',
       few: 'أكواد البطاقات المباعة فيها ($countString)',
       two: 'كودا البطاقتين المباعتين فيها',
       one: 'كود البطاقة المباعة فيها',
@@ -4275,6 +4625,7 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: 'يُلغى $countString كود بطاقة.',
+      many: 'يُلغى $countString كود بطاقة.',
       few: 'تُلغى $countString أكواد بطاقات.',
       two: 'يُلغى كودا بطاقتين.',
       one: 'يُلغى كود بطاقة واحد.',
@@ -4292,6 +4643,7 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: 'يعود $countString كود بطاقة إلى المخزون.',
+      many: 'يعود $countString كود بطاقة إلى المخزون.',
       few: 'تعود $countString أكواد بطاقات إلى المخزون.',
       two: 'يعود كودا بطاقتين إلى المخزون.',
       one: 'يعود كود بطاقة واحد إلى المخزون.',
@@ -4331,7 +4683,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'مضى على هذه الفاتورة أكثر من $daysString يوماً',
+      other: 'مضى على هذه الفاتورة أكثر من $daysString يوم',
+      many: 'مضى على هذه الفاتورة أكثر من $daysString يوماً',
       few: 'مضى على هذه الفاتورة أكثر من $daysString أيام',
       two: 'مضى على هذه الفاتورة أكثر من يومين',
       one: 'مضى على هذه الفاتورة أكثر من يوم واحد',
@@ -4456,6 +4809,7 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: 'يُحذف معها $countString مستند مرتجع خاص بها.',
+      many: 'يُحذف معها $countString مستند مرتجع خاصاً بها.',
       few: 'تُحذف معها $countString مستندات مرتجع خاصة بها.',
       two: 'يُحذف معها مستندا المرتجع الخاصان بها.',
       one: 'يُحذف معها مستند المرتجع الخاص بها.',
@@ -4476,8 +4830,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get archiveNoReturns => 'لا مرتجعات في هذه الفترة.';
 
   @override
-  String archiveReturnsCount(String count, String total) {
-    return '$count مرتجع · رُدّ $total';
+  String archiveReturnsCount(int n, String count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count مرتجع',
+      many: '$count مرتجعاً',
+      few: '$count مرتجعات',
+      two: 'مرتجعان',
+      one: 'مرتجع واحد',
+    );
+    return '$_temp0 · رُدّ $total';
   }
 
   @override
@@ -4701,7 +5064,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mergeDuplicatesHint =>
-      'منتجات أسماؤها واحدة إذا تجاهلنا اختلاف الكتابة (أ/ا، ة/ه، ى/ي، «ال» في أول الكلمة). اختر في كل مجموعة المنتج الذي يبقى: يأخذ باركود الباقين ورمزهم ونجمتهم وباقات الزبائن، وتُعطَّل البقية. الفواتير السابقة تبقى كما هي تماماً.';
+      'منتجات أسماؤها واحدة إذا تجاهلنا اختلاف الكتابة (أ/ا، ة/ه، ى/ي، «ال» في أول الكلمة؛ ş/s، ç/c، ğ/g، ı/i، ö/o، ü/u). اختر في كل مجموعة المنتج الذي يبقى: يأخذ باركود الباقين ورمزهم ونجمتهم وباقات الزبائن، وتُعطَّل البقية. الفواتير السابقة تبقى كما هي تماماً.';
 
   @override
   String get mergeDuplicatesEmpty => 'لا توجد منتجات مكررة.';
@@ -4713,8 +5076,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mergeAction => 'دمج';
 
   @override
-  String mergeTimesSold(String count) {
-    return 'بيع $count مرة';
+  String mergeTimesSold(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'بيع $count مرة',
+      many: 'بيع $count مرة',
+      few: 'بيع $count مرات',
+      two: 'بيع مرتين',
+      one: 'بيع مرة واحدة',
+      zero: 'لم يُبع بعد',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4733,8 +5106,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String mergeBlockedStock(String name, String count) {
-    return 'ما زال لدى «$name» $count بطاقة في المخزون. أبقِه هو، أو بِع بطاقاته أولاً. لم يُدمج شيء.';
+  String mergeBlockedStock(int n, String name, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count بطاقة',
+      many: '$count بطاقة',
+      few: '$count بطاقات',
+      two: 'بطاقتان',
+      one: 'بطاقة واحدة',
+    );
+    return 'ما زال لدى «$name» $_temp0 في المخزون. أبقِه هو، أو بِع بطاقاته أولاً. لم يُدمج شيء.';
   }
 
   @override
@@ -5234,8 +5616,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String bulkLevelApply(String count) {
-    return 'تطبيق على $count سعر';
+  String bulkLevelApply(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count سعر',
+      many: '$count سعراً',
+      few: '$count أسعار',
+      two: 'سعرين',
+      one: 'سعر واحد',
+    );
+    return 'تطبيق على $_temp0';
   }
 
   @override
@@ -5258,4 +5649,270 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get packagesRemoveConfirm => 'احذف واحفظ';
+
+  @override
+  String get docTitleThermalDefault => 'إيصال معلومات';
+
+  @override
+  String get docTitleA4Default => 'مستند بيع';
+
+  @override
+  String get legalFooterDefault => 'إيصال معلومات — ليست له قيمة ضريبية';
+
+  @override
+  String get taxNameDefault => 'الضريبة';
+
+  @override
+  String get legalTaxOfficeLabel => 'الدائرة الضريبية';
+
+  @override
+  String get legalTaxNumberLabel => 'الرقم الضريبي';
+
+  @override
+  String get legalTaxNumberField => 'الرقم الضريبي';
+
+  @override
+  String get legalMersisLabel => 'رقم MERSİS';
+
+  @override
+  String get legalTradeRegistryLabel => 'رقم السجل التجاري';
+
+  @override
+  String get legalAddressLabel => 'العنوان';
+
+  @override
+  String percentValue(String value) {
+    return '$value%';
+  }
+
+  @override
+  String taxBaseLine(String rate) {
+    return 'الخاضع للضريبة $rate';
+  }
+
+  @override
+  String taxAmountLine(String name, String rate) {
+    return '$name $rate';
+  }
+
+  @override
+  String taxTotalLine(String name) {
+    return 'إجمالي $name';
+  }
+
+  @override
+  String get legalSettingsTitle => 'البيانات القانونية والضريبة';
+
+  @override
+  String get legalSettingsSubtitle =>
+      'عناوين المستندات، التذييل القانوني، البيانات الضريبية، الضريبة';
+
+  @override
+  String get legalNotOfficialNote =>
+      'مستندات Souqi ليست مستندات ضريبية رسمية؛ راجع محاسبك.';
+
+  @override
+  String get legalTextsLanguage => 'نصوص الفواتير باللغة';
+
+  @override
+  String get legalTextsLanguageHint =>
+      'كل نص أدناه يُحفظ على حدة لكل لغة فاتورة.';
+
+  @override
+  String get legalTitlesSection => 'عنوان المستند';
+
+  @override
+  String get legalTitleThermal => 'الإيصال الحراري';
+
+  @override
+  String get legalTitleA4 => 'مستند A4';
+
+  @override
+  String get legalTitlesHint =>
+      'Souqi لا يصدر فواتير رسمية (e-Fatura / e-Arşiv). اختر عنواناً لا يوحي بذلك.';
+
+  @override
+  String get legalFooterSection => 'التذييل القانوني';
+
+  @override
+  String get legalFooterSwitch => 'طباعة سطر التذييل القانوني';
+
+  @override
+  String get legalFooterSwitchHint =>
+      'على الفواتير ومستندات المرتجع. مفعَّل افتراضياً للفواتير التركية.';
+
+  @override
+  String get legalFooterText => 'نص التذييل';
+
+  @override
+  String get legalFooterPinReason => 'تغيير التذييل القانوني';
+
+  @override
+  String get legalIdentitySection => 'بيانات المنشأة';
+
+  @override
+  String get legalIdentityHint =>
+      'كلها اختيارية. ما تملؤه يُطبع تحت اسم المحل.';
+
+  @override
+  String get legalTextNone => 'لا يُطبع';
+
+  @override
+  String get legalTextEmptyHint => 'اتركه فارغاً كي لا يُطبع شيء.';
+
+  @override
+  String get faturaWarningTitle => 'ليست فاتورة رسمية';
+
+  @override
+  String get faturaWarningMessage =>
+      'Souqi لا يصدر مستندات e-Fatura أو e-Arşiv رسمية. الورقة المعنونة «Fatura» من هذا التطبيق ليست فاتورة رسمية. راجع محاسبك قبل استخدام هذا العنوان.';
+
+  @override
+  String get faturaWarningOk => 'فهمت';
+
+  @override
+  String get auditLegalFooterChange => 'تغيير التذييل القانوني';
+
+  @override
+  String get taxSection => 'الضريبة';
+
+  @override
+  String get taxSwitch => 'إظهار الضريبة على الفواتير';
+
+  @override
+  String get taxSwitchHint =>
+      'تُظهر كل فاتورة المبلغ الخاضع للضريبة والضريبة لكل نسبة. عند الإيقاف تُطبع الفواتير كما كانت.';
+
+  @override
+  String get taxNameLabel => 'اسم الضريبة على الأوراق';
+
+  @override
+  String get taxPricesInclude => 'الأسعار تشمل الضريبة';
+
+  @override
+  String get taxPricesIncludeOn => 'السعر الذي تُدخله هو ما يدفعه الزبون.';
+
+  @override
+  String get taxPricesIncludeOff => 'تُضاف الضريبة فوق أسعارك.';
+
+  @override
+  String get taxDefaultRate => 'النسبة الافتراضية';
+
+  @override
+  String get taxDefaultRateHint =>
+      'للمنتجات التي ليس لها نسبة خاصة. تُحدَّد نسبة المنتج من صفحته.';
+
+  @override
+  String get taxRatesLabel => 'النِّسب';
+
+  @override
+  String get taxRatesHint => 'النِّسب التي يمكن إعطاؤها للمنتج.';
+
+  @override
+  String get taxAddRate => 'إضافة نسبة';
+
+  @override
+  String get taxRateFieldLabel => 'النسبة';
+
+  @override
+  String get taxRateInvalid => 'أدخل نسبة بين 0 و100';
+
+  @override
+  String get productTaxRateLabel => 'نسبة الضريبة';
+
+  @override
+  String productTaxRateDefault(String rate) {
+    return 'الافتراضية ($rate)';
+  }
+
+  @override
+  String get productTaxRateHintIncluded => 'السعر يشمل هذه الضريبة.';
+
+  @override
+  String get productTaxRateHintExcluded => 'تُضاف هذه الضريبة إلى السعر.';
+
+  @override
+  String statsSalesExTax(String name) {
+    return 'صافي المبيعات بدون $name';
+  }
+
+  @override
+  String statsTaxTotal(String name) {
+    return '$name ضمن المبيعات';
+  }
+
+  @override
+  String get regionTitle => 'المنطقة';
+
+  @override
+  String get regionSubtitle => 'البلد، صيغة الأرقام والتاريخ، أول أيام الأسبوع';
+
+  @override
+  String get regionCountryLabel => 'البلد';
+
+  @override
+  String get regionPresetNote =>
+      'اختيار البلد يملأ القيم الافتراضية فقط. يمكنك تغيير أي منها في أي وقت.';
+
+  @override
+  String get countrySyria => 'سوريا';
+
+  @override
+  String get countryTurkey => 'تركيا';
+
+  @override
+  String get countryOther => 'بلد آخر';
+
+  @override
+  String regionApplyTitle(String country) {
+    return 'استخدام الإعدادات الافتراضية لبلد $country؟';
+  }
+
+  @override
+  String get regionApplyMessage =>
+      'تُضبط لغة التطبيق ولغة الفاتورة وصيغة التاريخ وأول أيام الأسبوع ورمز الهاتف الدولي على المعتاد في هذا البلد. العملة الأساسية لا تتغير إلا إذا لم يكن في المحل منتجات أو مبيعات أو ديون بعد.\n\nلا يتغير شيء مما حفظته، ويمكنك تغيير كل إعداد بعد ذلك.';
+
+  @override
+  String get regionApplyButton => 'استخدام الافتراضية';
+
+  @override
+  String regionCurrencyKept(String code) {
+    return 'العملة الأساسية بقيت $code: لا يمكن تغييرها بعد وجود منتجات أو مبيعات أو ديون.';
+  }
+
+  @override
+  String get regionFormatsSection => 'الأرقام والتواريخ';
+
+  @override
+  String get regionNumberFormat => 'صيغة الأرقام';
+
+  @override
+  String get regionNumberFormatHint =>
+      '«تلقائي» يتبع اللغة: لغة التطبيق على الشاشات ولغة الفاتورة على الأوراق. عند الكتابة تُفهم الصيغتان 1.250,50 و 1250.50.';
+
+  @override
+  String get regionDateFormat => 'صيغة التاريخ';
+
+  @override
+  String get regionWeekStart => 'أول أيام الأسبوع';
+
+  @override
+  String get regionWeekStartHint =>
+      'يُستخدم في «هذا الأسبوع» في الأرشيف والإحصائيات.';
+
+  @override
+  String regionAutomatic(String sample) {
+    return 'تلقائي ($sample)';
+  }
+
+  @override
+  String get debugExportTranslations => 'تصدير الترجمات';
+
+  @override
+  String debugExportTranslationsHint(String count) {
+    return '$count نصاً في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية';
+  }
+
+  @override
+  String get debugExportTranslationsFailed => 'تعذّر تصدير الترجمات';
 }

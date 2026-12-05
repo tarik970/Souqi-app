@@ -21,6 +21,7 @@ library;
 
 import '../../core/money/rounding.dart';
 import 'product.dart';
+import '../../core/l10n/languages.dart';
 
 /// Level 1: the price a product always has.
 const int retailLevelId = 1;
@@ -55,7 +56,8 @@ class PriceLevel {
 
   bool get isRetail => id == retailLevelId;
 
-  String nameFor(String languageCode) => languageCode == 'ar' ? nameAr : nameEn;
+  String nameFor(String languageCode) =>
+      localizedName(ar: nameAr, en: nameEn, languageCode: languageCode);
 
   PriceLevel copyWith({
     String? nameAr,

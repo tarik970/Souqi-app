@@ -270,7 +270,7 @@ void main() {
     expect(tester.takeException(), isNull, reason: 'opened, keyboard up');
   }
 
-  for (final locale in ['ar', 'en']) {
+  for (final locale in ['ar', 'en', 'tr']) {
     group('[$locale]', () {
       testWidgets('the Account tab: summary, actions, filters and every kind '
           'of ledger line', (tester) async {

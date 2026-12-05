@@ -2,8 +2,8 @@
 
 An offline point-of-sale and invoice app for small shops: groceries,
 internet-card and subscription shops, anything that sells products, services
-or cards. Android only, Arabic and English, no server, no internet, no
-accounts. Everything lives in one SQLite database on the phone.
+or cards. Android only; Arabic, English and Turkish; no server, no internet,
+no accounts. Everything lives in one SQLite database on the phone.
 
 The permanent project brief — what the app does and the rules its code
 follows — is `.cursor/rules/souqi.mdc`. This file is about building,
@@ -16,6 +16,7 @@ releasing and maintaining it.
 - [Licensing and the key generator](#licensing-and-the-key-generator)
 - [Feature flags](#feature-flags)
 - [Database versions](#database-versions)
+- [Languages, regions, legal and tax (1.1.1)](#languages-regions-legal-and-tax-111)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -290,7 +291,7 @@ for Wholesale, switches the three features above on.
 
 ## Database versions
 
-The schema is at **version 10**. Each version is one class in
+The schema is at **version 11**. Each version is one class in
 `lib/data/db/migrations/`, listed in `AppDatabase.migrations`.
 
 1. **A schema change is always a new version step**, added at the end.
@@ -340,6 +341,145 @@ What each version did:
 | 8 | Void and returns: `invoices.voided_at` / `void_reason` and the renewal dates before the sale; `invoice_returns` + `invoice_return_items`; the ledger rebuilt once more for the RETURN type (`return_id`, `return_no`), every row and id kept |
 | 9 | No table change: every stored barcode in the one canonical form (UPC-A as EAN-13, UPC-E expanded, GTIN-14 with a leading 0 shortened); barcodes that became equal are cleared by the rule of version 7 |
 | 10 | Wholesale (1.1.0). New tables and new columns (NULL or their default on existing rows) — no existing value changes; `price_change_items` is rebuilt with every row kept: `price_levels` (five slots; `products.price_minor` IS level 1, Retail), `product_level_prices`, `product_packages` + `package_level_prices` (one barcode across products and packages: unique index + triggers), `customer_prices`, `customers.price_level_id` / `address`, `currencies.price_round_minor`, the invoice snapshots (`price_level_id` / `price_level_name` / `customer_address`; per line `price_source`, `package_id`, `package_factor_thousandths`, `base_qty_thousandths`, `base_unit_name`; the same three package columns on return lines), `price_changes.level_id` / `price_change_items.package_id` |
+| 11 | Turkish and tax (1.1.1). New columns only, every one 0 / NULL on existing rows: `products.tax_rate_bp` (NULL = the shop's default rate), `invoice_items.tax_rate_bp`, `invoices.tax_mode` / `tax_minor` / `tax_base_minor` / `tax_breakdown`, `invoice_returns.tax_base_minor`. The name search columns are recomputed ONLY for rows whose name has a letter the search folds since 1.1.1 — İ, ı, ş, ç, ğ, ö, ü, â, î, û in either case (they were stored lower-cased by the old rule and would no longer be found) |
+
+## Languages, regions, legal and tax (1.1.1)
+
+Version 1.1.1 adds Turkish and nothing a shop has to use: a shop updated from
+1.1.0 looks and prints exactly as before until its owner changes a setting.
+
+### Three languages
+
+- The app language and the invoice language are each Arabic / English /
+  Türkçe (`lib/core/l10n/languages.dart` is the one list; the setup, the
+  settings and the invoice settings draw it with `LanguageSegments`).
+  Turkish is left-to-right.
+- `lib/l10n/app_tr.arb` has every key of `app_en.arb`.
+  `test/l10n/arb_parity_test.dart` fails on a missing key, a placeholder that
+  differs, a plural without the forms its language needs (Arabic: one, two,
+  few, many, other) and on the word "Fatura" anywhere but the warning about
+  it.
+- **Fonts.** Tajawal has no ğ, İ, ş, Ğ, Ş or ₺. Barlow (SIL Open Font
+  License, `assets/fonts/Barlow-*.ttf` with its licence beside it) is bundled
+  for them: Turkish text uses Barlow first and Tajawal after it, Arabic and
+  English use Tajawal first and Barlow after it — on screen
+  (`lib/core/text/app_fonts.dart`), on the printed raster and in the PDFs
+  (`ReportFonts.themeFor(language)`). `test/core/turkish_fonts_test.dart`
+  reads the font files and draws the letters.
+- **Search.** `normalizeName` folds İ and ı to "i" before it lower-cases, so
+  "İSTANBUL" finds "istanbul" and "IŞIK" finds "ışık" whatever the phone's
+  language is. It also reads ş, ç, ğ, ö, ü as s, c, g, o, u (and â, î, û as
+  a, i, u), the way أ is ا: a name typed without its Turkish letters —
+  "sut", "cay", "isik", "sogan" — finds "süt", "çay", "ışık", "soğan". The
+  duplicate-product question uses the same rule, so "sut" is offered as the
+  existing "süt". Only the search form is folded: a name is stored, shown
+  and printed as it was typed. Other marked letters (é, ñ) are left alone;
+  codes and barcodes are not touched.
+
+### Numbers, dates, the week
+
+`RegionFormats` (`lib/core/format/region_format.dart`) is the one place that
+knows how a number and a date are written and which day starts the week. It
+is filled on every start, in the background job, and when the language or a
+region setting changes.
+
+| | Arabic | English | Turkish |
+| --- | --- | --- | --- |
+| Numbers (automatic) | 1,250.50 | 1,250.50 | 1.250,50 |
+| Dates on paper (automatic) | 2026/11/24 | 2026/11/24 | 24.11.2026 |
+| Week starts (automatic) | Saturday | Saturday | Monday |
+
+Arabic and English are what they were in 1.1.0. Each of the three can be set
+by hand in Settings → Region: numbers 1,250.50 or 1.250,50, dates dd/MM/yyyy
+or dd.MM.yyyy, the week from Saturday, Sunday or Monday.
+
+**What a typed number means** (`typedNumberToPlain`,
+`lib/core/money/number_input.dart`, by example in
+`test/core/number_input_test.dart`):
+
+1. Arabic digits are digits; "٫" is a decimal mark and "٬" a thousands mark.
+2. With both "." and ",", the LAST one is the decimal mark: `1.250,50` and
+   `1,250.50` are both 1250.5.
+3. One kind of mark typed more than once is thousands: `1.250.000`,
+   `1,250,000`.
+4. One mark alone is the decimal mark: `1250.50`, `1250,50`, `12,5`, `0.125`.
+5. The one exception, only where numbers are written 1.250,50: a single DOT
+   after one to three digits (not a leading 0) and followed by exactly three
+   digits is thousands — `1.250` is 1250 there, as a Turkish owner means it.
+   `1,250` is 1.25 there and `1.250` is 1.25 everywhere else.
+
+Numbers the app stores or writes for a machine (the database, backups, CSV)
+never pass through this: they use the `parsePlain…` / `…ToPlainText`
+functions, always with a dot.
+
+### Country presets
+
+The setup and Settings → Region offer Syria / Turkey / Other
+(`lib/features/region/region_presets.dart`). A preset only FILLS defaults —
+every one of them stays a setting the owner can change:
+
+| | Syria | Turkey | Other |
+| --- | --- | --- | --- |
+| App and invoice language | Arabic | Turkish | unchanged |
+| Base currency | SYP | TRY "₺", 2 decimals | unchanged |
+| Dates | automatic | dd.MM.yyyy | unchanged |
+| Week starts | Saturday | Monday | unchanged |
+| Numbers | automatic | automatic | unchanged |
+| Phone country code | 963 | 90 | unchanged |
+
+The base currency is only changed in a shop that has no product, sale or
+debt yet; anywhere else the preset says it kept the currency. A shop from
+before 1.1.1 has no country and nothing of it is changed by the update.
+
+### Legal & tax (Settings → Invoice → Legal & tax)
+
+Nothing here is hard-coded for a country; the texts are stored per invoice
+language (`doc_title_thermal_tr`, …), and a text that was never edited is
+the built-in one of that language (`lib/domain/models/legal_settings.dart`,
+`lib/features/invoice/legal_text.dart`).
+
+- **Document titles**, one for the thermal receipt and one for the A4
+  invoice. Turkish defaults: "Bilgi Fişi" and "Satış Belgesi"; Arabic and
+  English print what they printed in 1.1.0. The app never proposes "Fatura"
+  or "e-Arşiv", and the first time the owner types a title with "Fatura" it
+  says once that Souqi does not issue official e-Fatura / e-Arşiv documents.
+- **Legal footer line**: a switch and a text, on for Turkish invoices by
+  default ("Bilgi Fişi — Mali değeri yoktur"). Changing it asks for the PIN
+  when one is set and is written to the audit log (`LEGAL_FOOTER_CHANGE`).
+- **Business identity**: tax number (VKN/TCKN), tax office, MERSİS no, trade
+  registry no, address. All optional; a filled one is printed in the header.
+- **Tax (KDV / VAT)**, off by default, for any country. On: a rate per
+  product from an editable list (0 / 1 / 10 / 20 % to start with) and a
+  default rate; prices include the tax unless switched; the invoice shows the
+  taxable amount and the tax per rate and the totals; the statistics can show
+  sales without the tax.
+  - The arithmetic is `computeTax` (`lib/domain/models/tax.dart`): lines are
+    grouped by rate, the invoice discount is shared between the groups in
+    proportion, and each group is rounded ONCE, half up, in minor units.
+  - A sale stores what it showed (`invoices.tax_mode`, `tax_minor`,
+    `tax_base_minor`, `tax_breakdown`, and the rate on every line), so a
+    reprint never changes when a rate or the switch does.
+- The page ends with: "Souqi documents are not official fiscal documents;
+  check with your accountant."
+
+### Having the translation reviewed
+
+- **Debug builds only**: Settings → About → Export translations shares one
+  CSV (key, Arabic, English, Turkish) that opens in Excel.
+- The reviewer corrects the Turkish column; then
+
+  ```
+  dart run tool/import_translations.dart corrected.csv
+  flutter gen-l10n
+  dart run tool/gen_translation_table.dart
+  ```
+
+  The import changes only the lines of `app_tr.arb` whose text changed, and
+  refuses a text whose placeholders differ from the English ones.
+- `lib/l10n/translation_table.dart` is generated
+  (`dart run tool/gen_translation_table.dart` after any ARB change — a test
+  fails when it is stale). It is only referenced under `kDebugMode`, so a
+  release build does not contain it.
 
 ## Printers
 
@@ -424,6 +564,9 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
 - [ ] The daily report or backup runs at its time **while the app is open**,
       and a sale still saves afterwards.
 - [ ] Settings → About → Share error log opens the share sheet.
+- [ ] Settings → About has no "Export translations" row.
+- [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
+      as letters, not boxes, on the shop's printer.
 
 After handing it out: write the customer, the request code and the license
 number down (the key generator's `issued.csv` does it), and keep the APK you

@@ -1,0 +1,5776 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Turkish (`tr`).
+class AppLocalizationsTr extends AppLocalizations {
+  AppLocalizationsTr([String locale = 'tr']) : super(locale);
+
+  @override
+  String get appTitle => 'Souqi';
+
+  @override
+  String get navSale => 'Satış';
+
+  @override
+  String get navProducts => 'Ürünler';
+
+  @override
+  String get navArchive => 'Arşiv';
+
+  @override
+  String get navStats => 'İstatistikler';
+
+  @override
+  String get navSettings => 'Ayarlar';
+
+  @override
+  String get save => 'Kaydet';
+
+  @override
+  String get cancel => 'Vazgeç';
+
+  @override
+  String get delete => 'Sil';
+
+  @override
+  String get edit => 'Düzenle';
+
+  @override
+  String get add => 'Ekle';
+
+  @override
+  String get fieldRequired => 'Bu alan zorunlu';
+
+  @override
+  String get activeLabel => 'Aktif';
+
+  @override
+  String get setupWelcome => 'Souqi\'ye hoş geldiniz';
+
+  @override
+  String get setupIntro =>
+      'Uygulama dilini ve dükkân türünü seçin. İkisini de sonra Ayarlar\'dan değiştirebilirsiniz.';
+
+  @override
+  String get setupLanguage => 'Uygulama dili';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageTurkish => 'Türkçe';
+
+  @override
+  String get setupShopType => 'Dükkân türü';
+
+  @override
+  String get shopTypeGrocery => 'Bakkal / market';
+
+  @override
+  String get shopTypeCards => 'Kart ve abonelik';
+
+  @override
+  String get shopTypeBoth => 'İkisi de';
+
+  @override
+  String get setupStart => 'Başla';
+
+  @override
+  String get searchProductsHint => 'Ad veya kodla ara';
+
+  @override
+  String get filterAll => 'Tümü';
+
+  @override
+  String get filterGoods => 'Mallar';
+
+  @override
+  String get filterServices => 'Kart ve hizmetler';
+
+  @override
+  String get addProduct => 'Ürün ekle';
+
+  @override
+  String get editProduct => 'Ürünü düzenle';
+
+  @override
+  String get productName => 'Ad';
+
+  @override
+  String get productCode => 'Kod (isteğe bağlı)';
+
+  @override
+  String get productCodeTaken => 'Bu kod zaten kullanılıyor';
+
+  @override
+  String get productKind => 'Tür';
+
+  @override
+  String get kindGoods => 'Mal';
+
+  @override
+  String get kindService => 'Kart / hizmet';
+
+  @override
+  String get productUnit => 'Birim';
+
+  @override
+  String get productPrice => 'Fiyat';
+
+  @override
+  String get invalidPrice => 'Geçersiz fiyat';
+
+  @override
+  String get productCurrency => 'Fiyat para birimi';
+
+  @override
+  String get favoriteLabel => 'Favori';
+
+  @override
+  String get requiresAccount => 'Müşteri hesabı gerektirir';
+
+  @override
+  String get requiresAccountHint =>
+      'Bu ürünün satışı müşterinin kart veya hesap numarasına bağlanmalıdır';
+
+  @override
+  String get showInactive => 'Pasifleri göster';
+
+  @override
+  String get inactiveBadge => 'Pasif';
+
+  @override
+  String get deleteProductTitle => 'Ürün silinsin mi?';
+
+  @override
+  String deleteProductMessage(String name) {
+    return '\"$name\" silinsin mi?';
+  }
+
+  @override
+  String get productDeactivatedMessage =>
+      'Bu ürün fişlerde veya bir hesabın varsayılan paketi olarak kullanıldığı için silinmedi, pasife alındı.';
+
+  @override
+  String get noProducts => 'Henüz ürün yok';
+
+  @override
+  String get unitsTitle => 'Birimler';
+
+  @override
+  String get addUnit => 'Birim ekle';
+
+  @override
+  String get editUnit => 'Birimi düzenle';
+
+  @override
+  String get unitName => 'Birim adı';
+
+  @override
+  String get presetBadge => 'Hazır';
+
+  @override
+  String get deleteUnitTitle => 'Birim silinsin mi?';
+
+  @override
+  String deleteUnitMessage(String name) {
+    return '\"$name\" silinsin mi?';
+  }
+
+  @override
+  String unitInUse(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ürün',
+      one: '1 ürün',
+    );
+    return 'Silinemez: bu birimi $_temp0 kullanıyor';
+  }
+
+  @override
+  String get settingsCurrencies => 'Para birimleri ve kurlar';
+
+  @override
+  String get showPoweredBy =>
+      'Fişlerde \"Souqi ile hazırlanmıştır\" yazısını göster';
+
+  @override
+  String get poweredByFooter => 'Souqi ile hazırlanmıştır';
+
+  @override
+  String get aboutTitle => 'Souqi hakkında';
+
+  @override
+  String get aboutTagline => 'Souqi — Satış ve fiş sistemi';
+
+  @override
+  String versionLabel(String version) {
+    return 'Sürüm $version';
+  }
+
+  @override
+  String get currenciesTitle => 'Para birimleri';
+
+  @override
+  String get addCurrency => 'Para birimi ekle';
+
+  @override
+  String get editCurrency => 'Para birimini düzenle';
+
+  @override
+  String get currencyCode => 'Kod (örn. USD)';
+
+  @override
+  String get currencyCodeExists => 'Bu kod zaten var';
+
+  @override
+  String get currencyNameAr => 'Arapça ad';
+
+  @override
+  String get currencyNameEn => 'İngilizce ad';
+
+  @override
+  String get currencySymbol => 'Sembol';
+
+  @override
+  String get currencyDecimals => 'Ondalık basamak sayısı';
+
+  @override
+  String get exchangeRate => 'Kur';
+
+  @override
+  String rateHint(String code, String base) {
+    return '1 $code = ? $base';
+  }
+
+  @override
+  String rateDisplay(String code, String value, String base) {
+    return '1 $code = $value $base';
+  }
+
+  @override
+  String get invalidRate => 'Geçersiz kur';
+
+  @override
+  String rateUpdatedAt(String date) {
+    return 'Kur güncellendi: $date';
+  }
+
+  @override
+  String get rateNeverUpdated => 'Kur henüz girilmedi';
+
+  @override
+  String get updateRate => 'Kuru güncelle';
+
+  @override
+  String get baseBadge => 'Ana';
+
+  @override
+  String get setAsBase => 'Ana para birimi yap';
+
+  @override
+  String get baseChangeTitle => 'Ana para birimi değişsin mi?';
+
+  @override
+  String baseChangeWarning(String code) {
+    return 'Tüm toplamlar ve istatistikler ana para birimiyle hesaplanır. Diğer para birimlerinin kurları $code karşılığı yeniden girilmelidir.';
+  }
+
+  @override
+  String get baseChangeLocked =>
+      'Kayıtlı fiş veya borç olduğu için ana para birimi kilitli.';
+
+  @override
+  String get cannotDisableBase => 'Ana para birimi pasife alınamaz.';
+
+  @override
+  String get saleFavorites => 'Favoriler';
+
+  @override
+  String get saleFavoritesHint =>
+      'Yıldızlı ürünler ve en çok satanlar burada tek dokunuşluk düğmeler olarak görünür';
+
+  @override
+  String get saleSearchHint => 'Ürün adı veya kodu yazın';
+
+  @override
+  String get cartEmpty => 'Sepet boş';
+
+  @override
+  String get cartEmptyHint =>
+      'Satmak için ürün adını yazın veya bir favoriye dokunun';
+
+  @override
+  String get noMatchingProducts => 'Eşleşen ürün yok';
+
+  @override
+  String codeNotFound(String code) {
+    return '$code kodlu ürün yok';
+  }
+
+  @override
+  String get invoiceCurrency => 'Fiş para birimi';
+
+  @override
+  String get subtotalLabel => 'Ara toplam';
+
+  @override
+  String get discountLabel => 'İndirim';
+
+  @override
+  String get totalLabel => 'Toplam';
+
+  @override
+  String itemsCount(int count) {
+    return 'Kalem: $count';
+  }
+
+  @override
+  String get quantityLabel => 'Miktar';
+
+  @override
+  String get unitPriceLabel => 'Birim fiyat';
+
+  @override
+  String get unitPriceThisSaleOnly =>
+      'Yalnızca bu satış için — ürünün kayıtlı fiyatı değişmez';
+
+  @override
+  String get lineTotalLabel => 'Satır toplamı';
+
+  @override
+  String get addToCart => 'Ekle';
+
+  @override
+  String get updateLine => 'Güncelle';
+
+  @override
+  String get clearCartTitle => 'Sepet boşaltılsın mı?';
+
+  @override
+  String get clearCartMessage => 'Bu satıştaki tüm kalemler kaldırılacak.';
+
+  @override
+  String get clearCart => 'Sepeti boşalt';
+
+  @override
+  String get removeLine => 'Kaldır';
+
+  @override
+  String get invalidQuantity => 'Geçersiz miktar';
+
+  @override
+  String get quantityMustBePositive => 'Miktar sıfırdan büyük olmalı';
+
+  @override
+  String get discountTitle => 'Fiş indirimi';
+
+  @override
+  String get discountTypeAmount => 'Tutar';
+
+  @override
+  String get discountTypePercent => 'Yüzde';
+
+  @override
+  String get discountNone => 'İndirim yok';
+
+  @override
+  String get invalidDiscount => 'Geçersiz indirim';
+
+  @override
+  String get discountCappedNote => 'İndirim ara toplamı aşamaz.';
+
+  @override
+  String get quickItemTitle => 'Hızlı kalem';
+
+  @override
+  String get quickItemHint => 'Ürünlere kaydedilmeden bir kez satılır';
+
+  @override
+  String get quickItemName => 'Kalem adı';
+
+  @override
+  String get saveAsProduct => 'Ürünlere de kaydet';
+
+  @override
+  String get unitOptional => 'Birim (isteğe bağlı)';
+
+  @override
+  String get unitNone => 'Birimsiz';
+
+  @override
+  String get ratesTitle => 'Kurlar';
+
+  @override
+  String rateNeeded(String code) {
+    return 'Bu satışı kaydetmeden önce $code kurunu girin';
+  }
+
+  @override
+  String get secondaryTotalTitle => 'İkinci para biriminde toplam';
+
+  @override
+  String get secondaryTotalNone => 'Yok';
+
+  @override
+  String get done => 'Bitti';
+
+  @override
+  String addNewItem(String name) {
+    return '«$name» ekle';
+  }
+
+  @override
+  String get newItemDontSave => 'Ürünlere kaydetme';
+
+  @override
+  String get newItemMore => 'Daha fazla';
+
+  @override
+  String get newItemLess => 'Daha az';
+
+  @override
+  String get unitPriceUpdatesProduct =>
+      'Değiştirilen fiyat, fiş kaydedilince ürüne de kaydedilir';
+
+  @override
+  String get cartNewProduct => 'Yeni ürün';
+
+  @override
+  String get cartPriceWillUpdate => 'Yeni fiyat kaydedilecek';
+
+  @override
+  String get sectionSelling => 'Satış';
+
+  @override
+  String get settingSaveNewItems => 'Yeni kalemleri ürünlere kaydet';
+
+  @override
+  String get settingSaveNewItemsHint =>
+      'Satış sırasında yazılan kalem, fişi kaydedilince ürünlere eklenir';
+
+  @override
+  String get settingUpdatePrices => 'Ürün fiyatını satıştan güncelle';
+
+  @override
+  String get settingUpdatePricesHint =>
+      'Satışta değiştirilen fiyat, ürünün kayıtlı fiyatı olur';
+
+  @override
+  String get settingAutoFavorites => 'Otomatik favoriler';
+
+  @override
+  String get settingAutoFavoritesHint =>
+      'Favori çubuğu, yıldızlı ürünlerden sonra son 30 günün en çok satanlarını gösterir';
+
+  @override
+  String get invoiceSavedTitle => 'Fiş kaydedildi';
+
+  @override
+  String invoiceNoLabel(String no) {
+    return 'Fiş no $no';
+  }
+
+  @override
+  String get printInvoice => 'Yazdır';
+
+  @override
+  String get sharePdf => 'PDF olarak paylaş';
+
+  @override
+  String get newSale => 'Yeni satış';
+
+  @override
+  String get backToHome => 'Ana sayfaya dön';
+
+  @override
+  String get setupPrinterQuestion => 'Fiş yazıcınız var mı?';
+
+  @override
+  String get setupPrinterYes => 'Evet, fişleri yazdırıyorum';
+
+  @override
+  String get setupPrinterNo => 'Hayır, paylaşıyorum (resim / WhatsApp)';
+
+  @override
+  String get invoiceSettingsTitle => 'Fiş ve yazdırma';
+
+  @override
+  String get previewTitle => 'Önizleme';
+
+  @override
+  String get sectionOutput => 'Satış kaydedildikten sonra';
+
+  @override
+  String get outputModePrint => 'Yazdır';
+
+  @override
+  String get outputModeShare => 'Paylaş';
+
+  @override
+  String get outputModeBoth => 'Yazdır + Paylaş';
+
+  @override
+  String get outputModeHint =>
+      'Satış kaydedildikten sonraki ana düğmeyi belirler. Diğer işlemler menüde kalır.';
+
+  @override
+  String get sectionPrinter => 'Bluetooth yazıcı';
+
+  @override
+  String get printerNone => 'Yazıcı seçilmedi';
+
+  @override
+  String get choosePrinter => 'Yazıcı seç';
+
+  @override
+  String get forgetPrinter => 'Bu yazıcıyı unut';
+
+  @override
+  String get pairedDevicesTitle => 'Eşleştirilmiş cihazlar';
+
+  @override
+  String get noPairedDevices =>
+      'Eşleştirilmiş cihaz yok. Önce yazıcıyı telefonun Bluetooth ayarlarından eşleştirin (PIN genellikle 0000 veya 1234), sonra buraya dönün.';
+
+  @override
+  String get openBluetoothSettings => 'Bluetooth ayarları';
+
+  @override
+  String get openAppSettings => 'Uygulama ayarları';
+
+  @override
+  String get refresh => 'Yenile';
+
+  @override
+  String get testPrint => 'Test baskısı';
+
+  @override
+  String get feedLinesLabel => 'Yazdırma sonrası boş satır';
+
+  @override
+  String get cutPaperLabel => 'Yazdırdıktan sonra kâğıdı kes';
+
+  @override
+  String get cutPaperHint => 'Yalnızca kesicili yazıcılar için';
+
+  @override
+  String get sectionPaper => 'Kâğıt';
+
+  @override
+  String get paperWidthLabel => 'Kâğıt genişliği';
+
+  @override
+  String paperWidthPreset(String mm) {
+    return '$mm mm';
+  }
+
+  @override
+  String get paperCustom => 'Özel';
+
+  @override
+  String get paperWidthMmLabel => 'Kâğıt genişliği (mm)';
+
+  @override
+  String get printerDpiLabel => 'Yazıcı çözünürlüğü (DPI)';
+
+  @override
+  String get sideMarginLabel => 'Yan boşluk (mm)';
+
+  @override
+  String printableWidthInfo(String dots, String mm) {
+    return 'Baskı genişliği: $dots nokta ($mm mm)';
+  }
+
+  @override
+  String get advancedSection => 'Gelişmiş';
+
+  @override
+  String get printableDotsOverrideLabel => 'Baskı genişliği (nokta)';
+
+  @override
+  String get printableDotsOverrideHint =>
+      'Boş bırakırsanız kâğıt genişliği, yan boşluk ve DPI\'ya göre hesaplanır';
+
+  @override
+  String get invalidNumber => 'Geçersiz sayı';
+
+  @override
+  String get sectionShop => 'Dükkân bilgileri';
+
+  @override
+  String get shopNameLabel => 'Dükkân adı';
+
+  @override
+  String get logoLabel => 'Logo';
+
+  @override
+  String get logoHint =>
+      'Beyaz zemin üzerinde sade, koyu bir logo en iyi basılır';
+
+  @override
+  String get pickLogo => 'Resim seç';
+
+  @override
+  String get removeLogo => 'Kaldır';
+
+  @override
+  String get logoError => 'Bu resim okunamadı';
+
+  @override
+  String get headerTextLabel => 'Üst yazı';
+
+  @override
+  String get footerTextLabel => 'Alt yazı';
+
+  @override
+  String get sectionContent => 'Fiş içeriği';
+
+  @override
+  String get invoiceLanguageLabel => 'Fiş dili';
+
+  @override
+  String get baseFontSizeLabel => 'Yazı boyutu';
+
+  @override
+  String get showItemCodeLabel => 'Ürün kodu';
+
+  @override
+  String get showUnitLabel => 'Birim';
+
+  @override
+  String get showUnitPriceLabel => 'Birim fiyat';
+
+  @override
+  String get showDateTimeLabel => 'Tarih ve saat';
+
+  @override
+  String get showInvoiceNumberLabel => 'Fiş no';
+
+  @override
+  String get showCustomerNameLabel => 'Müşteri adı';
+
+  @override
+  String get showCustomerPhoneLabel => 'Müşteri telefonu';
+
+  @override
+  String get showAccountNumberLabel => 'Hesap / kart no';
+
+  @override
+  String get maskAccountLabel => 'Son 4 hane dışında gizle';
+
+  @override
+  String get sectionCurrency => 'Fişteki para birimleri';
+
+  @override
+  String get currencyDisplayLabel => 'Para birimi gösterimi';
+
+  @override
+  String get currencyDisplaySymbol => 'Sembol';
+
+  @override
+  String get currencyDisplayCode => 'Kod';
+
+  @override
+  String get extraCurrenciesLabel => 'Toplamı şu para biriminde de göster';
+
+  @override
+  String get extraCurrenciesHint =>
+      'En fazla 2 para birimi. Kullanılan kur toplamın altına yazdırılır.';
+
+  @override
+  String get extraCurrenciesNone =>
+      'Bunu kullanmak için başka bir para biriminin kurunu girin.';
+
+  @override
+  String get sectionSharing => 'Paylaşım';
+
+  @override
+  String get shareWidthLabel => 'Paylaşılan resmin genişliği';
+
+  @override
+  String get shareWidthSameAsPaper => 'Kâğıtla aynı';
+
+  @override
+  String get shareWidthMmLabel => 'Paylaşım genişliği (mm)';
+
+  @override
+  String get defaultCountryCodeLabel => 'Varsayılan ülke kodu';
+
+  @override
+  String defaultCountryCodeHint(String code) {
+    return 'WhatsApp ile gönderim için: 09… diye yazılan numara +$code 9… numarasına gönderilir';
+  }
+
+  @override
+  String get invoiceCustomerLabel => 'Müşteri';
+
+  @override
+  String get invoicePhoneLabel => 'Telefon';
+
+  @override
+  String get invoiceAccountLabel => 'Hesap no';
+
+  @override
+  String get sampleItemSugar => 'Şeker';
+
+  @override
+  String get sampleItemTea => 'Çay';
+
+  @override
+  String get sampleItemPackage => 'İnternet paketi 100 GB';
+
+  @override
+  String get sampleUnitKg => 'kg';
+
+  @override
+  String get sampleUnitBox => 'kutu';
+
+  @override
+  String get sampleCustomerName => 'Ahmet';
+
+  @override
+  String get shareInvoice => 'Paylaş';
+
+  @override
+  String get shareAsImage => 'Resim olarak paylaş';
+
+  @override
+  String get sendOnWhatsApp => 'WhatsApp ile gönder';
+
+  @override
+  String get saveImageToPhone => 'Resmi telefona kaydet';
+
+  @override
+  String get savePdfToPhone => 'PDF\'yi telefona kaydet';
+
+  @override
+  String get moreActions => 'Daha fazla';
+
+  @override
+  String get printSent => 'Yazıcıya gönderildi';
+
+  @override
+  String savedToPhone(String path) {
+    return 'Kaydedildi: $path';
+  }
+
+  @override
+  String get whatsAppNotInstalled =>
+      'WhatsApp yüklü değil — bunun yerine paylaşım menüsü açılıyor';
+
+  @override
+  String get whatsAppUnsupported =>
+      'Sohbet doğrudan açılamadı — bunun yerine paylaşım menüsü açılıyor';
+
+  @override
+  String get whatsAppChooseTitle => 'Şununla gönder';
+
+  @override
+  String get whatsAppRegular => 'WhatsApp';
+
+  @override
+  String get whatsAppBusiness => 'WhatsApp Business';
+
+  @override
+  String get whatsAppPhoneTitle => 'WhatsApp numarası';
+
+  @override
+  String get whatsAppPhoneHint => 'örn. 0944 123 456';
+
+  @override
+  String get invalidPhone => 'Geçersiz telefon numarası';
+
+  @override
+  String get send => 'Gönder';
+
+  @override
+  String get errorNoPrinter =>
+      'Yazıcı seçilmedi. Ayarlar → Fiş ve yazdırma bölümünden seçin.';
+
+  @override
+  String get errorBluetoothUnsupported => 'Bu cihazda Bluetooth yok.';
+
+  @override
+  String get errorBluetoothOff => 'Bluetooth kapalı. Açıp tekrar deneyin.';
+
+  @override
+  String get errorBluetoothPermission =>
+      'Souqi\'nin Bluetooth kullanma izni yok. Uygulama ayarlarından \"Yakındaki cihazlar\" iznini verin.';
+
+  @override
+  String errorPrinterUnreachable(String name) {
+    return '$name yazıcısına ulaşılamıyor. Başka bir telefon ondan yazdırıyor olabilir — biraz bekleyip tekrar deneyin. Değilse yazıcının açık, yakında ve eşleştirilmiş olduğunu kontrol edin.';
+  }
+
+  @override
+  String get errorPrinterWrite =>
+      'Yazdırma sırasında yazıcı bağlantısı koptu. Tekrar deneyin.';
+
+  @override
+  String get errorStoragePermission =>
+      'Souqi\'nin dosya kaydetme izni yok. Uygulama ayarlarından depolama iznini verin.';
+
+  @override
+  String errorOutputUnknown(String detail) {
+    return 'Bir sorun oluştu: $detail';
+  }
+
+  @override
+  String get storageTitle => 'Depolama';
+
+  @override
+  String get storageInvoiceCount => 'Kayıtlı fişler';
+
+  @override
+  String get storageDatabaseSize => 'Veritabanı boyutu';
+
+  @override
+  String get optimizingStorage => 'İyileştiriliyor…';
+
+  @override
+  String sizeInBytes(String size) {
+    return '$size B';
+  }
+
+  @override
+  String sizeInKilobytes(String size) {
+    return '$size KB';
+  }
+
+  @override
+  String sizeInMegabytes(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String get archiveSearchProductHint => 'Satılan ürün';
+
+  @override
+  String get archiveSearchCustomerHint => 'Müşteri, telefon veya kart no';
+
+  @override
+  String get archiveInvoiceNoHint => 'Fiş no';
+
+  @override
+  String get archiveFilters => 'Filtreler';
+
+  @override
+  String get archiveClearFilters => 'Filtreleri temizle';
+
+  @override
+  String get periodAll => 'Tümü';
+
+  @override
+  String get periodToday => 'Bugün';
+
+  @override
+  String get periodYesterday => 'Dün';
+
+  @override
+  String get periodThisWeek => 'Bu hafta';
+
+  @override
+  String get periodThisMonth => 'Bu ay';
+
+  @override
+  String get periodCustom => 'Özel';
+
+  @override
+  String periodRangeLabel(String from, String to) {
+    return '$from — $to';
+  }
+
+  @override
+  String get archiveNoInvoices => 'Henüz fiş yok';
+
+  @override
+  String get archiveNoMatches => 'Bu filtrelere uyan fiş yok';
+
+  @override
+  String archiveItemsLabel(String count) {
+    return 'Kalem: $count';
+  }
+
+  @override
+  String archiveMatchCount(int n, String count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count fiş',
+      one: '1 fiş',
+    );
+    return '$_temp0 · $total';
+  }
+
+  @override
+  String get archiveDeleteRange => 'Bu fişleri sil';
+
+  @override
+  String get archiveDeleteRangeTitle => 'Fişler silinsin mi?';
+
+  @override
+  String archiveDeleteRangeMessage(int n, String count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count fiş',
+      one: '1 fiş',
+    );
+    return 'Toplamı $total olan $_temp0 silinecek. Ürünler, fiş numaralandırması ve satılan kart kodları korunur.';
+  }
+
+  @override
+  String get archiveDeleteWholeArchive =>
+      'Tarih aralığı seçilmedi; bu işlem arşivdeki TÜM fişleri siler.';
+
+  @override
+  String get archiveDeleteRangeEmpty => 'Bu aralıkta fiş yok.';
+
+  @override
+  String archiveDeletedMessage(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count fiş silindi',
+      one: '1 fiş silindi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteInvoiceTitle => 'Fiş silinsin mi?';
+
+  @override
+  String deleteInvoiceMessage(String number) {
+    return '$number numaralı fiş silinecek. Ürünler ve satılan kart kodları korunur; numara bir daha kullanılmaz.';
+  }
+
+  @override
+  String invoiceDeletedMessage(String number) {
+    return '$number numaralı fiş silindi';
+  }
+
+  @override
+  String get invoiceNotFound => 'Bu fiş artık arşivde yok.';
+
+  @override
+  String get invoiceCopyMark => 'KOPYA';
+
+  @override
+  String get invoiceCopyNotice =>
+      'Buradan yazdırılan veya paylaşılan her şey kopya olarak işaretlenir.';
+
+  @override
+  String get sectionArchive => 'Arşiv';
+
+  @override
+  String get settingAutoDelete => 'Eski fişleri otomatik sil';
+
+  @override
+  String get settingAutoDeleteHint =>
+      'Bundan eski fişler her günün ilk açılışında silinir. Ürünler, fiş numaralandırması ve satılan kart kodları korunur.';
+
+  @override
+  String get retentionOff => 'Kapalı';
+
+  @override
+  String retentionDays(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$days gün sonra',
+      one: '1 gün sonra',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get retentionCustom => 'Özel…';
+
+  @override
+  String get retentionCustomTitle => 'Kaç günden eski fişler silinsin?';
+
+  @override
+  String get retentionCustomHint => 'Gün';
+
+  @override
+  String retentionNotice(int nCount, int nDays, String count, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days günden',
+      one: '1 günden',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count fiş',
+      one: '1 fiş',
+    );
+    return '$_temp0 eski $_temp1 silindi';
+  }
+
+  @override
+  String statsBaseCurrencyNote(String code) {
+    return 'Tüm tutarlar $code cinsinden, her fişle kaydedilen kur üzerinden.';
+  }
+
+  @override
+  String get statsTotalSales => 'Toplam satış';
+
+  @override
+  String get statsInvoiceCount => 'Fiş sayısı';
+
+  @override
+  String get statsAverageInvoice => 'Ortalama fiş';
+
+  @override
+  String get statsTotalDiscounts => 'İndirimler';
+
+  @override
+  String statsPreviousValue(String value) {
+    return 'Önceki dönem: $value';
+  }
+
+  @override
+  String statsTrendUp(String percent) {
+    return '%$percent artış';
+  }
+
+  @override
+  String statsTrendDown(String percent) {
+    return '%$percent düşüş';
+  }
+
+  @override
+  String get statsTrendFlat => 'Değişmedi';
+
+  @override
+  String get statsTrendNew => 'Yeni — önceki dönemde yoktu';
+
+  @override
+  String get statsTrendGone => 'Bu dönemde yok';
+
+  @override
+  String get statsTopBySales => 'Satış sayısına göre ilk 10';
+
+  @override
+  String get statsTopByAmount => 'Tutara göre ilk 10';
+
+  @override
+  String statsSalesCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count satış',
+      one: '1 satış',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsUnsavedItemBadge => 'kayıtlı ürün değil';
+
+  @override
+  String get statsNoData => 'Bu dönemde satış yok';
+
+  @override
+  String get statsByCurrency => 'Fiş para birimine göre satışlar';
+
+  @override
+  String get statsShowByCurrency => 'Fiş para birimine göre ayır';
+
+  @override
+  String get debugTools => 'Geliştirici araçları (hata ayıklama sürümü)';
+
+  @override
+  String get debugSeedInvoices => 'Test fişleri oluştur';
+
+  @override
+  String get debugSeedTitle => 'Kaç fiş?';
+
+  @override
+  String get debugSeedHint => 'Performans testi için son 365 güne yayılır';
+
+  @override
+  String debugSeedDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count test fişi oluşturuldu',
+      one: '1 test fişi oluşturuldu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get archiveCounting => 'Sayılıyor…';
+
+  @override
+  String get archiveDeletingTitle => 'Fişler siliniyor';
+
+  @override
+  String get archiveDeletingHint => 'Bitene kadar uygulamayı açık tutun.';
+
+  @override
+  String progressCount(String done, String total) {
+    return '$done / $total';
+  }
+
+  @override
+  String archiveDeletePartial(int n, String deleted, String remaining) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$deleted fiş',
+      one: '1 fiş',
+    );
+    return '$_temp0 silindi, $remaining fiş duruyor. Tekrar deneyin.';
+  }
+
+  @override
+  String archiveDeleteFailed(String detail) {
+    return 'Temizlik durdu: $detail';
+  }
+
+  @override
+  String get housekeepingBusy => 'Başka bir temizlik hâlâ sürüyor.';
+
+  @override
+  String get debugSeedingTitle => 'Test fişleri oluşturuluyor';
+
+  @override
+  String get archiveDeleteNeedsNoSearch =>
+      'Dönem silmek için aramayı temizleyin';
+
+  @override
+  String get navCustomers => 'Müşteriler';
+
+  @override
+  String get navDue => 'Yenilemesi gelenler';
+
+  @override
+  String get customerName => 'Ad';
+
+  @override
+  String get customerPhone => 'Telefon (isteğe bağlı)';
+
+  @override
+  String get notesLabel => 'Notlar';
+
+  @override
+  String get addCustomer => 'Müşteri ekle';
+
+  @override
+  String get editCustomer => 'Müşteriyi düzenle';
+
+  @override
+  String get newCustomer => 'Yeni müşteri';
+
+  @override
+  String get searchCustomersHint => 'Ad veya telefonla ara';
+
+  @override
+  String get noCustomers => 'Henüz müşteri yok';
+
+  @override
+  String get deactivate => 'Pasife al';
+
+  @override
+  String get reactivate => 'Aktife al';
+
+  @override
+  String get deactivateCustomerTitle => 'Müşteri pasife alınsın mı?';
+
+  @override
+  String deactivateCustomerMessage(String name) {
+    return '\"$name\" artık aramada ve yenileme listesinde görünmeyecek. Fişleri ve hesapları saklanır; istediğiniz zaman yeniden aktife alabilirsiniz.';
+  }
+
+  @override
+  String get customerNotFound => 'Bu müşteri artık yok';
+
+  @override
+  String get callCustomer => 'Telefon et';
+
+  @override
+  String get whatsAppCustomer => 'WhatsApp';
+
+  @override
+  String get cannotDial => 'Telefon uygulaması açılamadı';
+
+  @override
+  String get whatsAppChatNotInstalled => 'Bu telefonda WhatsApp yüklü değil';
+
+  @override
+  String get whatsAppChatFailed => 'WhatsApp sohbeti açılamadı';
+
+  @override
+  String get accountsTitle => 'Kartlar ve hesaplar';
+
+  @override
+  String get addAccount => 'Kart / hesap ekle';
+
+  @override
+  String get editAccount => 'Kartı / hesabı düzenle';
+
+  @override
+  String get noAccounts => 'Henüz kart veya hesap yok';
+
+  @override
+  String accountsCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString kart / hesap',
+      one: '1 kart / hesap',
+      zero: 'Kart yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountNumberLabel => 'Kart / hesap no';
+
+  @override
+  String get accountLabelLabel => 'Tür (örn. internet kartı, ADSL hattı)';
+
+  @override
+  String get accountProviderLabel => 'Sağlayıcı';
+
+  @override
+  String get accountPackageLabel => 'Varsayılan paket';
+
+  @override
+  String get accountNoPackage => 'Yok';
+
+  @override
+  String get accountRenewalDaysLabel => 'Yenileme süresi (gün)';
+
+  @override
+  String get accountRenewalDaysHint =>
+      'Örn. 30. Düzenli yenileme yoksa boş bırakın.';
+
+  @override
+  String get accountLastRenewalLabel => 'Son yenileme';
+
+  @override
+  String get accountNextDueLabel => 'Sonraki yenileme tarihi';
+
+  @override
+  String get accountNextDueHint =>
+      'Son yenileme + süre. Elle de ayarlayabilirsiniz.';
+
+  @override
+  String get accountNotSet => 'Belirlenmedi';
+
+  @override
+  String get clearDate => 'Temizle';
+
+  @override
+  String get accountDuplicateTitle => 'Numara zaten kayıtlı';
+
+  @override
+  String accountDuplicateMessage(String number, String customer) {
+    return '$number aynı sağlayıcıda şu müşteriye kayıtlı: $customer. Yine de kaydedilsin mi?';
+  }
+
+  @override
+  String get saveAnyway => 'Yine de kaydet';
+
+  @override
+  String get firstAccountSection => 'İlk kart / hesap (isteğe bağlı)';
+
+  @override
+  String get historyTitle => 'Alışverişler ve yenilemeler';
+
+  @override
+  String get noHistory => 'Henüz fiş yok';
+
+  @override
+  String get showMore => 'Daha fazla göster';
+
+  @override
+  String get customerInvoiceCount => 'Fişler';
+
+  @override
+  String get customerTotalSpent => 'Toplam';
+
+  @override
+  String get customerLastPurchase => 'Son alışveriş';
+
+  @override
+  String historyMoreItems(String count) {
+    return '+$count daha';
+  }
+
+  @override
+  String get quickSearchHint => 'Müşteri, telefon veya kart no';
+
+  @override
+  String quickSearchEmpty(String query) {
+    return '\"$query\" ile eşleşen müşteri veya kart yok';
+  }
+
+  @override
+  String get quickSearchPrompt =>
+      'Ad, telefon numarası veya kart / hesap no yazın';
+
+  @override
+  String get renew => 'Yenile';
+
+  @override
+  String packageLabel(String name) {
+    return 'Paket: $name';
+  }
+
+  @override
+  String lastRenewalLabel(String date) {
+    return 'Son yenileme: $date';
+  }
+
+  @override
+  String dueOverdueBy(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$daysString gün gecikti',
+      one: '1 gün gecikti',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dueToday => 'Bugün doluyor';
+
+  @override
+  String dueInDays(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$daysString gün sonra doluyor',
+      one: 'Yarın doluyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dueOk => 'Geçerli';
+
+  @override
+  String get dueNoDate => 'Yenileme tarihi yok';
+
+  @override
+  String dueSectionOverdue(String count) {
+    return 'Gecikmiş ($count)';
+  }
+
+  @override
+  String dueSectionToday(String count) {
+    return 'Bugün doluyor ($count)';
+  }
+
+  @override
+  String dueSectionSoon(int days, String count) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$daysString gün içinde doluyor ($count)',
+      one: 'Yarın doluyor ($count)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dueEmpty => 'Yenilemesi gelen yok';
+
+  @override
+  String dueSeeAll(String count) {
+    return 'Tümünü gör ($count)';
+  }
+
+  @override
+  String get sendReminder => 'WhatsApp ile hatırlat';
+
+  @override
+  String get sectionCustomers => 'Müşteriler ve yenilemeler';
+
+  @override
+  String get settingDueSoonDays => 'Yenileme uyarı süresi';
+
+  @override
+  String get settingDueSoonDaysHint =>
+      'Bu kadar gün içinde dolacak hesaplar \"Yenilemesi gelenler\" altında listelenir';
+
+  @override
+  String daysCount(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$daysString gün',
+      one: '1 gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingReminderText => 'Yenileme hatırlatma mesajı';
+
+  @override
+  String get settingReminderTextHint =>
+      'Yenileme listesinden müşterinin WhatsApp sohbetinde açılır. Göndermeden önce orada düzenleyebilirsiniz.';
+
+  @override
+  String get reminderDialogTitle => 'Hatırlatma mesajı';
+
+  @override
+  String reminderPlaceholdersHint(String placeholders) {
+    return 'Şunlar her müşteriye göre doldurulur: $placeholders';
+  }
+
+  @override
+  String get reminderResetDefault => 'Varsayılanı kullan';
+
+  @override
+  String reminderDefaultText(String name, String account, String date) {
+    return 'Merhaba $name, aboneliğinizin ($account) yenileme tarihi $date; hatırlatmak istedik.';
+  }
+
+  @override
+  String get saleCustomerChip => 'Müşteri';
+
+  @override
+  String get saleCustomerRemove => 'Müşteriyi kaldır';
+
+  @override
+  String accountRequiredMessage(String name) {
+    return '\"$name\" bir müşterinin kartına veya hesabına bağlanmalı';
+  }
+
+  @override
+  String get chooseAccount => 'Hesap seç';
+
+  @override
+  String get customerPickerTitle => 'Müşteri seç';
+
+  @override
+  String newCustomerNamed(String text) {
+    return 'Yeni müşteri \"$text\"';
+  }
+
+  @override
+  String newCustomerWithPhone(String text) {
+    return 'Yeni müşteri (telefon: $text)';
+  }
+
+  @override
+  String newCustomerWithAccount(String text) {
+    return 'Yeni müşteri (kart no: $text)';
+  }
+
+  @override
+  String packageChangedNotice(String name) {
+    return 'Bu yenilemede \"$name\" satıldı; bu, hesabın varsayılan paketi değil.';
+  }
+
+  @override
+  String get makeDefaultPackage => 'Bu hesabın varsayılan paketi yap';
+
+  @override
+  String get defaultPackageUpdated => 'Varsayılan paket güncellendi';
+
+  @override
+  String get renewNewSaleTitle => 'Yeni satış başlatılsın mı?';
+
+  @override
+  String get renewNewSaleMessage =>
+      'Mevcut satışta kalemler var. Yenilemeye başlarsanız kaldırılırlar.';
+
+  @override
+  String get renewNoPackage =>
+      'Bu hesabın varsayılan paketi yok. Satılacak ürünü ekleyin.';
+
+  @override
+  String get statsRenewals => 'Yenilemeler';
+
+  @override
+  String get statsTopPackages => 'En çok satan paketler';
+
+  @override
+  String get statsTopCustomers => 'Müşteriye göre satışlar';
+
+  @override
+  String statsInvoicesCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count fiş',
+      one: '1 fiş',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get debugSeedCustomers => 'Test müşterileri oluştur';
+
+  @override
+  String get debugSeedCustomersHint =>
+      'Her birinde 2 kart / hesap; hızlı aramayı ve yenileme listesini test etmek için';
+
+  @override
+  String debugSeedCustomersDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count test müşterisi oluşturuldu',
+      one: '1 test müşterisi oluşturuldu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get debugSeedingCustomersTitle => 'Test müşterileri oluşturuluyor';
+
+  @override
+  String get sectionSecurity => 'Güvenlik';
+
+  @override
+  String get pinLockTitle => 'PIN kilidi';
+
+  @override
+  String get pinNotSet => 'PIN belirlenmedi';
+
+  @override
+  String get pinIsSet => 'PIN belirlendi';
+
+  @override
+  String get pinSetTitle => 'PIN belirleyin';
+
+  @override
+  String get pinChangeTitle => 'Yeni PIN';
+
+  @override
+  String get pinSetIntro =>
+      'PIN, kart kodlarını ve diğer hassas işlemleri korur. 4-6 hane kullanın.';
+
+  @override
+  String get pinNeededIntro =>
+      'Burada PIN gerekiyor ama henüz belirlenmedi. Şimdi belirleyin: 4-6 hane.';
+
+  @override
+  String get pinNewLabel => 'PIN';
+
+  @override
+  String get pinConfirmLabel => 'PIN\'i tekrarlayın';
+
+  @override
+  String get pinInvalid => 'PIN 4-6 haneli olmalı';
+
+  @override
+  String get pinMismatch => 'İki PIN aynı değil';
+
+  @override
+  String get pinEnterTitle => 'PIN\'i girin';
+
+  @override
+  String get pinLabel => 'PIN';
+
+  @override
+  String pinWrong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count deneme hakkı kaldı',
+      one: '1 deneme hakkı kaldı',
+      zero: 'Deneme hakkı kalmadı',
+    );
+    return 'Yanlış PIN. $_temp0';
+  }
+
+  @override
+  String pinLocked(String time) {
+    return 'Çok fazla yanlış deneme. $time sonra tekrar deneyin.';
+  }
+
+  @override
+  String get pinConfirmAction => 'Devam';
+
+  @override
+  String get pinForgetWarning =>
+      'Ardından bir kurtarma kodu alacaksınız: PIN unutulursa içeri girmenin tek yolu budur.';
+
+  @override
+  String get pinChangeAction => 'PIN\'i değiştir';
+
+  @override
+  String get pinRemoveAction => 'PIN\'i kaldır';
+
+  @override
+  String get pinRemoveTitle => 'PIN kaldırılsın mı?';
+
+  @override
+  String get pinRemoveMessage =>
+      'PIN olmadan, bu telefonu eline alan herkes yeni bir PIN belirleyip kart kodlarını gösterebilir veya yeniden yazdırabilir.';
+
+  @override
+  String get pinSaved => 'PIN kaydedildi';
+
+  @override
+  String get pinRemoved => 'PIN kaldırıldı';
+
+  @override
+  String get pinReasonReprint =>
+      'Bu fişte kart kodları var. Yeniden yazdırmak veya paylaşmak için PIN gerekir ve fiş kopya olarak işaretlenir.';
+
+  @override
+  String get pinReasonCodes => 'Kart kodları PIN ile korunur.';
+
+  @override
+  String get auditLogTitle => 'İşlem kaydı';
+
+  @override
+  String get auditLogHint =>
+      'Gösterilen, yeniden yazdırılan, iptal edilen, yüklenen veya dışa aktarılan kodlar';
+
+  @override
+  String get auditEmpty => 'Bu dönemde hassas işlem yok';
+
+  @override
+  String get loadMore => 'Daha fazla göster';
+
+  @override
+  String get auditCodeImport => 'Kodlar yüklendi';
+
+  @override
+  String get auditCodeReveal => 'Kod ekranda gösterildi';
+
+  @override
+  String get auditCodeLookup => 'Kodla arama';
+
+  @override
+  String get auditCodeVoid => 'Kod iptal edildi';
+
+  @override
+  String get auditCodeRestore => 'Kod stoğa geri alındı';
+
+  @override
+  String get auditCodeExport => 'Kodlar dışa aktarıldı';
+
+  @override
+  String get auditCodeExpiryChange => 'Son kullanma tarihi değiştirildi';
+
+  @override
+  String get auditBatchDelete => 'Parti silindi';
+
+  @override
+  String get auditInvoiceReprint => 'Kodlu fiş yeniden yazdırıldı';
+
+  @override
+  String get auditPinSet => 'PIN belirlendi';
+
+  @override
+  String get auditPinChange => 'PIN değiştirildi';
+
+  @override
+  String get auditPinRemove => 'PIN kaldırıldı';
+
+  @override
+  String auditDetailFound(String count) {
+    return '$count bulundu';
+  }
+
+  @override
+  String auditDetailReason(String reason) {
+    return 'Neden: $reason';
+  }
+
+  @override
+  String cardsCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count kart',
+      one: '1 kart',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serialLabel(String serial) {
+    return 'Seri no $serial';
+  }
+
+  @override
+  String get navCardStock => 'Kart stoğu';
+
+  @override
+  String get stockAvailable => 'Mevcut';
+
+  @override
+  String get stockSold => 'Satılan';
+
+  @override
+  String get stockVoid => 'İptal';
+
+  @override
+  String get stockExpired => 'Süresi dolan';
+
+  @override
+  String stockCount(String count) {
+    return 'Stokta: $count';
+  }
+
+  @override
+  String get stockOut => 'Stok tükendi';
+
+  @override
+  String stockLowWarning(String name, String count) {
+    return '$name: yalnızca $count kaldı';
+  }
+
+  @override
+  String stockOutWarning(String name) {
+    return '$name: stok tükendi';
+  }
+
+  @override
+  String get cardStockEmpty =>
+      'Henüz kod stoğundan satılan ürün yok. Bir kart / hizmet ürününü açıp \"Kod stoğundan satılır\" seçeneğini açın.';
+
+  @override
+  String get cardStockLookup => 'Koduyla kart bul';
+
+  @override
+  String get expiredCodesTitle => 'Süresi dolan kodlar';
+
+  @override
+  String expiredCodesNotice(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'Süresi dolan $count kod satılmıyor. Bunlarla ne yapılacağına karar verin.',
+      one:
+          'Süresi dolan 1 kod satılmıyor. Bununla ne yapılacağına karar verin.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expiredEmpty => 'Süresi dolan kod yok';
+
+  @override
+  String get batchesTitle => 'Partiler';
+
+  @override
+  String get batchAdd => 'Kod yükle';
+
+  @override
+  String get batchEmpty => 'Henüz kod yüklenmedi';
+
+  @override
+  String batchCostEach(String amount) {
+    return 'Kart başı maliyet $amount';
+  }
+
+  @override
+  String batchExpires(String date) {
+    return 'Son kullanma: $date';
+  }
+
+  @override
+  String get batchDelete => 'Partiyi sil';
+
+  @override
+  String get batchDeleteTitle => 'Bu parti silinsin mi?';
+
+  @override
+  String batchDeleteMessage(String count) {
+    return 'Satılmamış $count kodu kalıcı olarak silinecek.';
+  }
+
+  @override
+  String get batchDeleteBlocked => 'Bu partide satılmış kodlar var, silinemez.';
+
+  @override
+  String batchDeleted(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count kod silindi',
+      one: '1 kod silindi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchShowCodes => 'Kodları göster';
+
+  @override
+  String get batchChangeExpiry => 'Son kullanma tarihini değiştir';
+
+  @override
+  String get expiryChanged => 'Son kullanma tarihi değiştirildi';
+
+  @override
+  String get exportCodes => 'Satılmamış kodları dışa aktar';
+
+  @override
+  String get exportWarning =>
+      'Dosyada kodlar açık hâlde durur. Dosyayı ele geçiren herkes kartları kullanabilir.';
+
+  @override
+  String get exportShare => 'Dosyayı paylaş';
+
+  @override
+  String get exportSave => 'Telefona kaydet';
+
+  @override
+  String exportDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count kod dışa aktarıldı',
+      one: '1 kod dışa aktarıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exportNothing => 'Dışa aktarılacak satılmamış kod yok';
+
+  @override
+  String get addBatchTitle => 'Kod yükle';
+
+  @override
+  String get loadMethodPaste => 'Yapıştır';
+
+  @override
+  String get loadMethodFile => 'Dosya';
+
+  @override
+  String get loadMethodScan => 'Tara';
+
+  @override
+  String get pasteLabel => 'Kodlar';
+
+  @override
+  String get pasteHint => 'Her satıra bir kart';
+
+  @override
+  String get pickFile => '.txt veya .csv dosyası seçin';
+
+  @override
+  String get fileReadFailed => 'Dosya okunamadı';
+
+  @override
+  String get columnsLabel => 'Her satırın içeriği';
+
+  @override
+  String get columnsCodeOnly => 'Kod';
+
+  @override
+  String get columnsSerialCode => 'Seri no, kod';
+
+  @override
+  String get columnsCodeSerial => 'Kod, seri no';
+
+  @override
+  String importToAdd(String count) {
+    return '$count eklenecek';
+  }
+
+  @override
+  String importAdded(String count) {
+    return '$count eklendi';
+  }
+
+  @override
+  String importDuplicates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mükerrer kod atlandı',
+      one: '1 mükerrer kod atlandı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importEmpty(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count boş satır',
+      one: '1 boş satır',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importInvalid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count satırda kod yok',
+      one: '1 satırda kod yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importHeaderSkipped => 'başlık satırı atlandı';
+
+  @override
+  String get batchExpiryLabel => 'Son kullanma tarihi (isteğe bağlı)';
+
+  @override
+  String get noExpiry => 'Süresiz';
+
+  @override
+  String batchCostLabel(String currency) {
+    return 'Kart başı maliyet, $currency (isteğe bağlı)';
+  }
+
+  @override
+  String get saveBatch => 'Partiyi kaydet';
+
+  @override
+  String get nothingToAdd => 'Eklenecek yeni bir şey yok';
+
+  @override
+  String get scanStart => 'Kartları kamerayla tara';
+
+  @override
+  String get scanTitle => 'Kart tara';
+
+  @override
+  String scanCount(String count) {
+    return '$count tarandı';
+  }
+
+  @override
+  String get scanDuplicate => 'Zaten tarandı';
+
+  @override
+  String get scanHint => 'Kamerayı karttaki QR koda veya barkoda tutun';
+
+  @override
+  String get scanCameraError =>
+      'Kamera açılamadı. Telefon ayarlarından Souqi için kamera iznini verin.';
+
+  @override
+  String scannedCards(String count) {
+    return 'Taranan kartlar: $count';
+  }
+
+  @override
+  String get clearScanned => 'Temizle';
+
+  @override
+  String get codesTitle => 'Kart kodları';
+
+  @override
+  String get codesMaskedNote =>
+      'Kodlar ekranda gizlenir. Yazdırırken ve paylaşırken tam görünür.';
+
+  @override
+  String get codeStatusAvailable => 'Stokta';
+
+  @override
+  String get codeStatusSold => 'Satıldı';
+
+  @override
+  String get codeStatusVoid => 'İptal';
+
+  @override
+  String get codeStatusExpired => 'Süresi doldu';
+
+  @override
+  String get codeReveal => 'Kodu göster';
+
+  @override
+  String get codeVoid => 'İptal et';
+
+  @override
+  String get codeReturn => 'Stoğa geri al';
+
+  @override
+  String get codeRevealedTitle => 'Kart kodu';
+
+  @override
+  String get codeUnreadable => 'Bu kod bu cihazda okunamıyor.';
+
+  @override
+  String get voidCodeTitle => 'Bu kod iptal edilsin mi?';
+
+  @override
+  String get voidCodeMessage =>
+      'Kart ne satılmış ne de stokta sayılır. Bu, işlem kaydına yazılır.';
+
+  @override
+  String get returnCodeTitle => 'Bu kod stoğa geri alınsın mı?';
+
+  @override
+  String get returnCodeMessage =>
+      'Kart yeniden satışa açılır. Bu, işlem kaydına yazılır.';
+
+  @override
+  String get reasonLabel => 'Neden';
+
+  @override
+  String get codeVoided => 'Kod iptal edildi';
+
+  @override
+  String get codeReturned => 'Kod stoğa geri alındı';
+
+  @override
+  String get voidExpiredAction => 'İptal et';
+
+  @override
+  String get voidExpiredTitle => 'Süresi dolan kodlar iptal edilsin mi?';
+
+  @override
+  String voidExpiredMessage(int n, String count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count kodu',
+      one: '1 kodu',
+    );
+    return '\"$name\" ürününün süresi dolan $_temp0 iptal edilecek.';
+  }
+
+  @override
+  String expiredVoided(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count kod iptal edildi',
+      one: '1 kod iptal edildi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchCodesTitle => 'Partinin kodları';
+
+  @override
+  String get lookupTitle => 'Kart bul';
+
+  @override
+  String get lookupHint => 'Kodun tamamını yazın veya yapıştırın';
+
+  @override
+  String get lookupAction => 'Ara';
+
+  @override
+  String get lookupNotFound => 'Bu kodla kart yok';
+
+  @override
+  String lookupSoldOn(String date) {
+    return 'Satış tarihi: $date';
+  }
+
+  @override
+  String lookupCustomer(String name) {
+    return 'Müşteri: $name';
+  }
+
+  @override
+  String lookupAccount(String number) {
+    return 'Hesap: $number';
+  }
+
+  @override
+  String get lookupOpenInvoice => 'Fişi aç';
+
+  @override
+  String get lookupInvoiceDeleted => 'Fişin kendisi arşivden silinmiş';
+
+  @override
+  String codeStockOnly(String count) {
+    return 'Stokta yalnızca $count var';
+  }
+
+  @override
+  String codeStockShort(String name, String wanted, String available) {
+    return '\"$name\": istenen $wanted, stokta $available';
+  }
+
+  @override
+  String get codeStockUnreadable =>
+      'Kart kodları bu cihazda okunamıyor; hiçbir şey satılmadı.';
+
+  @override
+  String codeStockWholeCards(String name) {
+    return '\"$name\" yalnızca tam kart olarak satılır';
+  }
+
+  @override
+  String get soldFromCodeStock => 'Kod stoğundan satılır';
+
+  @override
+  String get soldFromCodeStockHint =>
+      'Her satış, yüklenen stoktan bir kart kodu alır ve fişe yazdırır';
+
+  @override
+  String get lowStockThresholdLabel => 'Stok bu sayıya düşünce uyar';
+
+  @override
+  String get lowStockThresholdHint => 'Boş = uyarı yok';
+
+  @override
+  String get manageStock => 'Bu ürünün kart stoğu';
+
+  @override
+  String get sectionCardCodes => 'Kart kodları';
+
+  @override
+  String get printCodeQrLabel => 'Her kart kodunun QR kodunu yazdır';
+
+  @override
+  String get codesSeparateSlipsLabel => 'Her kartı ayrı kâğıda yazdır';
+
+  @override
+  String get codesSeparateSlipsHint =>
+      'Yazıcı her kartın ardından kâğıdı ilerletir (ve keser). Paylaşılan resim veya PDF her zaman hepsini içerir.';
+
+  @override
+  String get invoiceSerialLabel => 'Seri no';
+
+  @override
+  String invoiceExpiryLabel(String date) {
+    return 'Son kullanma: $date';
+  }
+
+  @override
+  String get invoiceCodeUnreadable => 'Kod bu cihazda okunamıyor';
+
+  @override
+  String get statsCardsSold => 'Satılan kartlar';
+
+  @override
+  String statsCardsProfit(String amount) {
+    return 'Kâr $amount';
+  }
+
+  @override
+  String statsCardsProfitPartial(String amount, String count) {
+    return 'Kâr $amount (maliyeti bilinen $count kartta)';
+  }
+
+  @override
+  String get debugSeedCards => 'Test kart kodları oluştur';
+
+  @override
+  String get debugSeedCardsHint =>
+      'Uydurma kodlu iki kart ürünü, bir partisi son kullanmaya yakın; kart satışını denemek için';
+
+  @override
+  String debugSeedCardsDone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count test kodu oluşturuldu',
+      one: '1 test kodu oluşturuldu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchSaveFailed => 'Parti kaydedilemedi. Hiçbir şey eklenmedi.';
+
+  @override
+  String get importPreviewTitle => 'Önizleme (ilk 5)';
+
+  @override
+  String get recoveryCodeTitle => 'Kurtarma kodu';
+
+  @override
+  String get recoveryCodeIntro =>
+      'PIN unutulursa yenisini seçmenin tek yolu bu koddur. Yalnızca bir kez, şimdi gösterilir. Yazdırın veya kaydedin ve bu telefondan ayrı bir yerde saklayın.';
+
+  @override
+  String get recoveryCodeSaved => 'Kaydettim';
+
+  @override
+  String get recoveryPrint => 'Yazdır';
+
+  @override
+  String get recoveryShare => 'Paylaş';
+
+  @override
+  String get recoverySlipTitle => 'PIN kurtarma kodu';
+
+  @override
+  String get recoverySlipHint =>
+      'Bunu güvenli bir yerde saklayın. Bu kodla PIN sıfırlanabilir.';
+
+  @override
+  String get pinForgot => 'PIN\'i unuttunuz mu?';
+
+  @override
+  String get recoveryEnterTitle => 'PIN\'i sıfırla';
+
+  @override
+  String get recoveryEnterIntro =>
+      'PIN seçilirken size verilen kurtarma kodunu girin.';
+
+  @override
+  String get recoveryEnterIntroSigned =>
+      'PIN seçilirken size verilen kurtarma kodunu veya geliştiriciden aldığınız sıfırlama kodunu girin.';
+
+  @override
+  String get recoveryInvalid => 'Kurtarma kodu 12 harf ve rakamdan oluşur';
+
+  @override
+  String recoveryWrong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count deneme hakkı kaldı',
+      one: '1 deneme hakkı kaldı',
+      zero: 'Deneme hakkı kalmadı',
+    );
+    return 'Kurtarma kodu yanlış. $_temp0';
+  }
+
+  @override
+  String get recoveryRefused => 'Bu kod geçerli değil';
+
+  @override
+  String get auditPinRecover => 'PIN kurtarma koduyla sıfırlandı';
+
+  @override
+  String get auditPinResetSigned => 'PIN geliştirici koduyla sıfırlandı';
+
+  @override
+  String get recoveryMissingTitle => 'Bu PIN\'in kurtarma kodu yok';
+
+  @override
+  String get recoveryMissingMessage =>
+      'PIN unutulursa yeniden girmenin yolu olmaz.';
+
+  @override
+  String get recoveryCreateNow => 'Şimdi kurtarma kodu oluştur';
+
+  @override
+  String get recoveryCreateArmed =>
+      'PIN\'i girin. Ardından kurtarma kodu gösterilir.';
+
+  @override
+  String get auditRecoveryCodeCreate => 'Kurtarma kodu oluşturuldu';
+
+  @override
+  String get debtsTitle => 'Veresiye';
+
+  @override
+  String get debtorsTitle => 'Borçlular';
+
+  @override
+  String get accountTab => 'Hesap';
+
+  @override
+  String get customerDetailsTab => 'Bilgiler';
+
+  @override
+  String get balanceLabel => 'Bakiye';
+
+  @override
+  String balanceOwes(String amount) {
+    return '$amount borçlu';
+  }
+
+  @override
+  String balanceCredit(String amount) {
+    return '$amount alacaklı';
+  }
+
+  @override
+  String get balanceSettled => 'Bakiye yok';
+
+  @override
+  String get creditLimitLabel => 'Veresiye limiti';
+
+  @override
+  String get lastPaymentLabel => 'Son ödeme';
+
+  @override
+  String get neverPaid => 'Henüz ödeme yok';
+
+  @override
+  String get overdueBadge => 'Gecikmiş';
+
+  @override
+  String overdueAmount(String amount) {
+    return 'Gecikmiş: $amount';
+  }
+
+  @override
+  String oldestDebtAge(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$days gün',
+      one: '1 gün',
+    );
+    return 'En eski borç: $_temp0';
+  }
+
+  @override
+  String get oldestDebtToday => 'En eski borç: bugün';
+
+  @override
+  String get overLimitBadge => 'Limit aşıldı';
+
+  @override
+  String get recordPayment => 'Ödeme kaydet';
+
+  @override
+  String get addDebt => 'Borç ekle';
+
+  @override
+  String get openingBalance => 'Açılış bakiyesi';
+
+  @override
+  String get adjustment => 'Düzeltme';
+
+  @override
+  String get accountStatement => 'Hesap ekstresi';
+
+  @override
+  String get sendDebtReminder => 'WhatsApp ile hatırlat';
+
+  @override
+  String get debtReminderNoPhone => 'Bu müşterinin telefon numarası yok';
+
+  @override
+  String entryInvoice(String no) {
+    return 'Fiş $no';
+  }
+
+  @override
+  String entryReceipt(String no) {
+    return 'Makbuz $no';
+  }
+
+  @override
+  String get entryPayment => 'Ödeme';
+
+  @override
+  String get entryManualDebt => 'Borç';
+
+  @override
+  String entryReversalOf(String what) {
+    return 'Ters kayıt: $what';
+  }
+
+  @override
+  String get entryReversed => 'Ters kayıtlı';
+
+  @override
+  String get ledgerEmpty => 'Henüz kayıt yok';
+
+  @override
+  String get ledgerNoMatch => 'Filtreye uyan kayıt yok';
+
+  @override
+  String get ledgerDebit => 'Borç';
+
+  @override
+  String get ledgerCredit => 'Alacak';
+
+  @override
+  String get dateLabel => 'Tarih';
+
+  @override
+  String get descriptionLabel => 'Açıklama';
+
+  @override
+  String get typeFilterDebts => 'Borçlar';
+
+  @override
+  String get typeFilterPayments => 'Ödemeler';
+
+  @override
+  String get typeFilterOther => 'Diğer';
+
+  @override
+  String invoiceDeletedNote(String no) {
+    return 'Fiş $no arşivden silindi. Borç hesapta kalır.';
+  }
+
+  @override
+  String get openInvoice => 'Fişi aç';
+
+  @override
+  String get viewReceipt => 'Makbuz';
+
+  @override
+  String get reverseEntry => 'Ters kayıt yap';
+
+  @override
+  String get reverseTitle => 'Bu kayda ters kayıt yapılsın mı?';
+
+  @override
+  String get reverseMessage =>
+      'Kayıt defterde üstü çizili olarak kalır ve bir ters kayıt onu geçersiz kılar. Bu işlem geri alınamaz.';
+
+  @override
+  String get reasonRequired => 'Nedeni yazın';
+
+  @override
+  String get pinReasonReverse =>
+      'Defterde ters kayıt yapmak için PIN\'i girin.';
+
+  @override
+  String get pinReasonAdjustment => 'Bakiyeyi düzeltmek için PIN\'i girin.';
+
+  @override
+  String get pinReasonCreditLimit =>
+      'Veresiye limitinin üstünde satış için PIN\'i girin.';
+
+  @override
+  String get pinReasonDebtAccess => 'Veresiyeyi açmak için PIN\'i girin.';
+
+  @override
+  String get entryReversedSnack => 'Ters kayıt yapıldı';
+
+  @override
+  String dueOnLabel(String date) {
+    return 'Vade: $date';
+  }
+
+  @override
+  String get paymentMethodLabel => 'Ödeme yöntemi';
+
+  @override
+  String get methodCash => 'Nakit';
+
+  @override
+  String get methodTransfer => 'Havale';
+
+  @override
+  String get methodOther => 'Diğer';
+
+  @override
+  String get amountLabel => 'Tutar';
+
+  @override
+  String get amountInvalid => 'Sıfırdan büyük bir tutar girin';
+
+  @override
+  String get payFullBalance => 'Bakiyenin tamamını öde';
+
+  @override
+  String get paymentCurrencyLabel => 'Para birimi';
+
+  @override
+  String paymentRateLabel(String base, String code) {
+    return 'Kur: 1 $code kaç $base';
+  }
+
+  @override
+  String paymentCountsAs(String amount) {
+    return '$amount olarak sayılır';
+  }
+
+  @override
+  String paymentOverBalance(String amount) {
+    return 'Bakiyeden fazla: müşterinin $amount alacağı olacak.';
+  }
+
+  @override
+  String get noteOptional => 'Not (isteğe bağlı)';
+
+  @override
+  String get receiptTitle => 'Tahsilat makbuzu';
+
+  @override
+  String receiptNoLabel(String no) {
+    return 'Makbuz no $no';
+  }
+
+  @override
+  String get receiptReceivedFrom => 'Ödeyen';
+
+  @override
+  String get receiptAmountLabel => 'Ödenen tutar';
+
+  @override
+  String get receiptPaidAs => 'Alınan';
+
+  @override
+  String get receiptMethodLabel => 'Yöntem';
+
+  @override
+  String get receiptNoteLabel => 'Not';
+
+  @override
+  String get receiptReversedMark => 'İPTAL';
+
+  @override
+  String get previousBalanceLabel => 'Önceki bakiye';
+
+  @override
+  String get newBalanceLabel => 'Yeni bakiye';
+
+  @override
+  String get paperOwes => 'borçlu';
+
+  @override
+  String get paperCredit => 'alacaklı';
+
+  @override
+  String get statementOpening => 'Devreden bakiye';
+
+  @override
+  String get statementClosing => 'Kapanış bakiyesi';
+
+  @override
+  String get statementTotalDebits => 'Toplam borç';
+
+  @override
+  String get statementTotalCredits => 'Toplam alacak';
+
+  @override
+  String get statementNoEntries => 'Bu dönemde kayıt yok';
+
+  @override
+  String get statementWholeAccount => 'Tüm hesap';
+
+  @override
+  String get statementLast30 => 'Son 30 gün';
+
+  @override
+  String statementUntil(String date) {
+    return '$date tarihine kadar';
+  }
+
+  @override
+  String get debtorsTotalOutstanding => 'Toplam veresiye';
+
+  @override
+  String debtorsOwingCount(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count müşteri borçlu',
+      one: '1 müşteri borçlu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String debtorsCreditTotal(String amount) {
+    return 'Müşterilere borcumuz: $amount';
+  }
+
+  @override
+  String get agingTitle => 'Borçların yaşı';
+
+  @override
+  String get aging0to30 => '0–30 gün';
+
+  @override
+  String get aging31to60 => '31–60 gün';
+
+  @override
+  String get aging61to90 => '61–90 gün';
+
+  @override
+  String get agingOver90 => '90 günden fazla';
+
+  @override
+  String get sortLabel => 'Sırala';
+
+  @override
+  String get sortByAmount => 'En yüksek tutar';
+
+  @override
+  String get sortByOldest => 'En eski borç';
+
+  @override
+  String get sortByLastPayment => 'En uzun süredir ödemeyen';
+
+  @override
+  String get filterOverdue => 'Gecikmiş';
+
+  @override
+  String get filterOverLimit => 'Limiti aşan';
+
+  @override
+  String get filterCreditBalances => 'Alacak bakiyeleri';
+
+  @override
+  String get debtorsEmpty => 'Kimsenin borcu yok';
+
+  @override
+  String get debtorsNoMatch => 'Eşleşen müşteri yok';
+
+  @override
+  String lastPaymentOn(String date) {
+    return 'Son ödeme $date';
+  }
+
+  @override
+  String get paymentSheetTitle => 'Ödeme';
+
+  @override
+  String get payFull => 'Tamamı ödendi';
+
+  @override
+  String get payPartial => 'Kısmi';
+
+  @override
+  String get payCredit => 'Veresiye';
+
+  @override
+  String get amountPaidLabel => 'Ödenen tutar';
+
+  @override
+  String remainingAsDebt(String amount) {
+    return 'Veresiye yazılacak: $amount';
+  }
+
+  @override
+  String get cashReceivedLabel => 'Alınan nakit (isteğe bağlı)';
+
+  @override
+  String changeDue(String amount) {
+    return 'Para üstü: $amount';
+  }
+
+  @override
+  String get cashShort => 'Ödenecek tutardan az';
+
+  @override
+  String get customerRequiredForDebt => 'Veresiye satış için müşteri seçin';
+
+  @override
+  String get chooseCustomer => 'Müşteri seç';
+
+  @override
+  String get changeCustomer => 'Değiştir';
+
+  @override
+  String useCreditBalance(String amount) {
+    return 'Alacak bakiyesini kullan ($amount)';
+  }
+
+  @override
+  String toPayNow(String amount) {
+    return 'Şimdi ödenecek: $amount';
+  }
+
+  @override
+  String get dueDateLabel => 'Vade';
+
+  @override
+  String get creditLimitWarningTitle => 'Veresiye limiti aşılıyor';
+
+  @override
+  String creditLimitWarning(
+    String balance,
+    String sale,
+    String newBalance,
+    String limit,
+  ) {
+    return 'Bakiye $balance + bu satış $sale = $newBalance. Limit $limit.';
+  }
+
+  @override
+  String get overrideAndSave => 'Limiti aşarak kaydet';
+
+  @override
+  String get creditLimitConfirmTitle => 'Limit aşılarak satılsın mı?';
+
+  @override
+  String get creditLimitBlocked =>
+      'Bu satış müşterinin veresiye limitini aşıyor.';
+
+  @override
+  String get partialInvalid => 'Ödenecek tutardan küçük bir tutar girin';
+
+  @override
+  String salePaidLine(String paid, String remaining) {
+    return 'Ödenen $paid · veresiye $remaining';
+  }
+
+  @override
+  String get invoicePaidLabel => 'Ödenen';
+
+  @override
+  String get invoiceFromCreditLabel => 'Alacak bakiyesinden';
+
+  @override
+  String get invoiceRemainingLabel => 'Kalan (borç)';
+
+  @override
+  String get debtLinesSection => 'Borç satırları';
+
+  @override
+  String get debtLinesHint =>
+      'Ödenen ve kalan yalnızca tamamı ödenmemiş satışta, bakiyeler yalnızca fişte müşteri varsa yazdırılır.';
+
+  @override
+  String get showPaidAmount => 'Ödenen tutar';
+
+  @override
+  String get showRemainingAmount => 'Kalan (borç) tutar';
+
+  @override
+  String get showPreviousBalance => 'Müşterinin önceki bakiyesi';
+
+  @override
+  String get showNewBalance => 'Müşterinin yeni bakiyesi';
+
+  @override
+  String get debtSettingsSection => 'Veresiye';
+
+  @override
+  String get defaultDueDaysLabel => 'Ödeme süresi (gün)';
+
+  @override
+  String get defaultDueDaysHint =>
+      'Müşterinin kendi süresi yoksa yeni borç bu kadar gün sonra gecikmiş sayılır.';
+
+  @override
+  String get debtRequirePinTitle => 'Veresiyeyi açmak için PIN';
+
+  @override
+  String get debtRequirePinSubtitle =>
+      'Borçlular listesi ve müşteri hesabı açılmadan önce PIN sorulur. Veresiye satışta sorulmaz.';
+
+  @override
+  String get debtReminderTitle => 'Borç hatırlatma mesajı';
+
+  @override
+  String get debtReminderHint =>
+      'Müşteriye bakiyesini hatırlatırken WhatsApp\'ın açıldığı metin';
+
+  @override
+  String debtReminderDefaultText(
+    String name,
+    String shop,
+    String balance,
+    String lastPayment,
+  ) {
+    return 'Merhaba $name, $shop olarak hatırlatıyoruz: borç bakiyeniz $balance. Son ödeme: $lastPayment. Teşekkür ederiz.';
+  }
+
+  @override
+  String get customerCreditLimitLabel => 'Veresiye limiti (isteğe bağlı)';
+
+  @override
+  String get customerDueDaysLabel => 'Ödeme süresi (gün, isteğe bağlı)';
+
+  @override
+  String customerDueDaysHint(String days) {
+    return 'Boş = dükkânın varsayılanı ($days)';
+  }
+
+  @override
+  String deactivateWithBalanceMessage(String name, String balance) {
+    return '\"$name\" adlı müşterinin açık bakiyesi var: $balance. Pasife alınınca aramada görünmez; bakiye borçlular listesinde kalır.';
+  }
+
+  @override
+  String deleteCarriesDebt(String count) {
+    return 'Bu fişlerin $count tanesinde borç var. Borçlar silinmez: müşterilerin hesaplarında kalır.';
+  }
+
+  @override
+  String get deleteInvoiceCarriesDebt =>
+      'Bu fişte borç var. Borç silinmez: müşterinin hesabında kalır.';
+
+  @override
+  String get statsOutstandingNow => 'Güncel veresiye';
+
+  @override
+  String get statsNewDebt => 'Yeni borç';
+
+  @override
+  String get statsCollected => 'Tahsil edilen';
+
+  @override
+  String get statsCollectionRate => 'Tahsilat oranı';
+
+  @override
+  String get statsTopDebtors => 'En büyük borçlular';
+
+  @override
+  String homeDebtsOverdue(String count) {
+    return '$count gecikmiş';
+  }
+
+  @override
+  String get homeDebtsNoOverdue => 'Geciken yok';
+
+  @override
+  String get debtLockedMessage => 'Veresiye PIN ile korunuyor.';
+
+  @override
+  String get unlock => 'Kilidi aç';
+
+  @override
+  String get openingBalancesTitle => 'Açılış bakiyeleri';
+
+  @override
+  String get openingBalancesIntro =>
+      'Kâğıt defterden geçiş: her müşterinin borcunu sırayla girin.';
+
+  @override
+  String openingExistingBalance(String balance) {
+    return 'Mevcut müşteri · $balance';
+  }
+
+  @override
+  String get openingOwesToggle => 'Dükkâna borçlu';
+
+  @override
+  String get openingCreditToggle => 'Dükkândan alacaklı';
+
+  @override
+  String get openingDateLabel => 'Tarih (isteğe bağlı)';
+
+  @override
+  String get openingAddedNew => 'Yeni müşteri';
+
+  @override
+  String get openingAddedExisting => 'Mevcut müşteri';
+
+  @override
+  String openingSessionTotal(String count) {
+    return '$count girildi';
+  }
+
+  @override
+  String get openingNameRequired => 'Müşterinin adını girin';
+
+  @override
+  String openingPickedCustomer(String name) {
+    return '$name hesabına ekleniyor';
+  }
+
+  @override
+  String get manualDebtNoteHint => 'Ne için? (isteğe bağlı)';
+
+  @override
+  String get adjustmentIncrease => 'Borcu artır';
+
+  @override
+  String get adjustmentDecrease => 'Borcu azalt';
+
+  @override
+  String get entrySaved => 'Kaydedildi';
+
+  @override
+  String get auditDebtReversal => 'Defterde ters kayıt yapıldı';
+
+  @override
+  String get auditDebtAdjustment => 'Bakiye düzeltildi';
+
+  @override
+  String get auditCreditLimitOverride => 'Veresiye limiti aşıldı';
+
+  @override
+  String get seedDebtsTitle => 'Test veresiye defteri oluştur (debug)';
+
+  @override
+  String get seedDebtsSubtitle =>
+      'Borçlular listesini tam boyutta denemek için 5.000 müşteri ve 200.000 defter kaydı';
+
+  @override
+  String seedingDebts(String done, String total) {
+    return 'Defter kayıtları yazılıyor: $done / $total';
+  }
+
+  @override
+  String get pinAutoLockTitle => 'Yeniden kilitlenme süresi';
+
+  @override
+  String get pinAutoLockHint =>
+      'PIN\'in açtıkları — veresiye, işlem kaydı, kart kodları — bu süre boyunca dokunulmazsa, uygulamadan çıkınca ise hemen yeniden kilitlenir.';
+
+  @override
+  String minutesCount(int minutes) {
+    final intl.NumberFormat minutesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String minutesString = minutesNumberFormat.format(minutes);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutesString dakika',
+      one: '1 dakika',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get saleCreditButton => 'Veresiye / Kısmi';
+
+  @override
+  String get settingCashReceived => 'Alınan nakit alanı';
+
+  @override
+  String get settingCashReceivedHint =>
+      'Toplamın altında, para üstünü hesaplayan küçük bir \"alınan nakit\" alanı göster';
+
+  @override
+  String get cashReceivedTitle => 'Alınan nakit';
+
+  @override
+  String cashReceivedValue(String amount) {
+    return 'Alınan $amount';
+  }
+
+  @override
+  String changeShort(String amount) {
+    return 'Para üstü $amount';
+  }
+
+  @override
+  String get cashReceivedClear => 'Temizle';
+
+  @override
+  String get printerLanguageLabel => 'Yazıcı dili';
+
+  @override
+  String get printerLanguageReceipt => 'Fiş (ESC/POS)';
+
+  @override
+  String get printerLanguageReceiptHint => 'Fiş yazıcıları — çoğu yazıcı';
+
+  @override
+  String get printerLanguageTspl => 'Etiket (TSPL)';
+
+  @override
+  String get printerLanguageTsplHint =>
+      'Etiket yazıcıları veya etiket modunda bırakılmış çift modlu yazıcı';
+
+  @override
+  String get printerLanguageHint =>
+      'Emin değilseniz Fiş kalsın. Hiçbir şey yazdırılmazsa Yazıcı tanılama bölümünde ikisini de deneyin.';
+
+  @override
+  String get cutPaperTsplHint => 'Etiket modunda (TSPL) gönderilmez';
+
+  @override
+  String get printerDiagnosticsTitle => 'Yazıcı tanılama';
+
+  @override
+  String get printerDiagnosticsSubtitle =>
+      'Hiç yazdırmıyor veya anlamsız karakterler mi basıyor? Çalışan ayarları bulun.';
+
+  @override
+  String get diagLanguageSection => 'Yazıcı hangi dili anlıyor?';
+
+  @override
+  String get diagLanguageIntro =>
+      'İki testi de yazdırın. Okunaklı çıkan, yazıcının dilidir.';
+
+  @override
+  String get testReceiptMode => 'Fiş modunu dene (ESC/POS)';
+
+  @override
+  String get testLabelMode => 'Etiket modunu dene (TSPL)';
+
+  @override
+  String get diagLanguageHint =>
+      'Yalnızca etiket testi yazdırılırsa Etiket (TSPL) seçin veya yazıcıyı fiş moduna alın (kılavuzuna bakın).';
+
+  @override
+  String get diagDidItPrint => 'Bu test yazdırıldı mı?';
+
+  @override
+  String get diagPrintedUseThis => 'Yazdırıldı — bunu kullan';
+
+  @override
+  String get diagDidNotPrint => 'Yazdırılmadı';
+
+  @override
+  String get diagWorks => 'Bu test yazdırıldı';
+
+  @override
+  String get diagWorksInUse => 'Bu test yazdırıldı — kullanımda';
+
+  @override
+  String get diagNotPrinted => 'Bu test yazdırılmadı';
+
+  @override
+  String get diagImageModeSection => 'Görüntü modu (ESC/POS)';
+
+  @override
+  String get diagImageModeHint =>
+      'Bağlanan ama hiç yazdırmayan veya anlamsız karakterler basan fiş yazıcısı için: her modu deneyin, yazdıranı seçin.';
+
+  @override
+  String imageModeDefault(String mode) {
+    return '$mode (varsayılan)';
+  }
+
+  @override
+  String imageModeEscStar(String mode) {
+    return '$mode (24 nokta, satır satır)';
+  }
+
+  @override
+  String testImageMode(String mode) {
+    return '$mode testi';
+  }
+
+  @override
+  String get diagCompatSection => 'Uyumluluk';
+
+  @override
+  String get diagChunkSizeLabel => 'Parça boyutu (bayt)';
+
+  @override
+  String get diagChunkDelayLabel => 'Parçalar arası bekleme (ms)';
+
+  @override
+  String get diagCompatHint =>
+      'Uzun fişler yarıda kesiliyor veya satır kaybediyorsa daha küçük parça ve daha uzun bekleme deneyin.';
+
+  @override
+  String get tsplOneIsBlackLabel => 'Siyah-beyazı ters çevir (etiket modu)';
+
+  @override
+  String get tsplOneIsBlackHint =>
+      'Etiket testi siyah zemine beyaz yazı basıyorsa açın.';
+
+  @override
+  String widthTooWideWarning(String dots, String paper, String head) {
+    return 'Resim $dots nokta genişliğinde, ama $paper mm kâğıt için baskı kafası genellikle $head noktadır. Daha geniş resim kesilir veya anlamsız karakterler basar.';
+  }
+
+  @override
+  String widthUseHead(String head) {
+    return '$head nokta kullan';
+  }
+
+  @override
+  String get printerTestSlipTitle => 'Yazdırma testi';
+
+  @override
+  String get diagCalibrationSection => 'Kâğıt üzerindeki konum';
+
+  @override
+  String get diagCalibrationHint =>
+      'Kalibrasyon testini yazdırın: üstünde cetvel olan bir çerçeve; bir ucunda LEFT (sol), diğer ucunda RIGHT (sağ) yazar. Çerçevenin iki ucu da kâğıtta görünmelidir. Bir taraf kesikse oklarla baskıyı o taraftan uzaklaştırın. Hâlâ kesikse − ile daraltın. Her dokunuş testi yeniden yazdırır.';
+
+  @override
+  String get calibrationTest => 'Kalibrasyon testi';
+
+  @override
+  String horizontalOffsetValue(String offset) {
+    return 'Yatay kaydırma: $offset nokta';
+  }
+
+  @override
+  String printableWidthValue(String dots) {
+    return 'Baskı genişliği: $dots nokta';
+  }
+
+  @override
+  String get calibrationShiftLeft => 'Baskıyı sola kaydır';
+
+  @override
+  String get calibrationShiftRight => 'Baskıyı sağa kaydır';
+
+  @override
+  String get calibrationNarrower => 'Daha dar';
+
+  @override
+  String get calibrationWider => 'Daha geniş';
+
+  @override
+  String get calibrationReceiptNote =>
+      'Fiş modunda (ESC/POS) baskı yalnızca sağa kaydırılabilir: 0\'ın altındaki kaydırma hiçbir şeyi değiştirmez.';
+
+  @override
+  String printerCalibrationInfo(String dots, String offset) {
+    return 'Genişlik $dots nokta · kaydırma $offset';
+  }
+
+  @override
+  String get reportTitle => 'Veresiye raporu';
+
+  @override
+  String get reportSheetSummary => 'Özet';
+
+  @override
+  String get reportSheetDebtors => 'Borçlular';
+
+  @override
+  String get reportSheetMovements => 'Bugünün hareketleri';
+
+  @override
+  String get reportSheetBalances => 'Tüm bakiyeler';
+
+  @override
+  String get reportGeneratedAt => 'Oluşturulma tarihi';
+
+  @override
+  String get reportShop => 'Dükkân';
+
+  @override
+  String get reportCurrency => 'Para birimi';
+
+  @override
+  String get reportTotalOutstanding => 'Toplam veresiye';
+
+  @override
+  String get reportDebtorsCount => 'Borçlu sayısı';
+
+  @override
+  String get reportOverdueCount => 'Gecikmiş borçlular';
+
+  @override
+  String get reportCreditBalances => 'Alacak bakiyeleri (müşterilere borç)';
+
+  @override
+  String get reportAgingHeading => 'Ödenmemiş borcun yaşı';
+
+  @override
+  String get reportCollectedToday => 'Bugün tahsil edilen';
+
+  @override
+  String get reportNewDebtToday => 'Bugünkü yeni borç';
+
+  @override
+  String get reportColCustomer => 'Müşteri';
+
+  @override
+  String get reportColPhone => 'Telefon';
+
+  @override
+  String get reportColBalance => 'Bakiye';
+
+  @override
+  String get reportColOldestUnpaid => 'En eski ödenmemiş';
+
+  @override
+  String get reportColOverdue => 'Gecikmiş';
+
+  @override
+  String get reportColTime => 'Kayıt zamanı';
+
+  @override
+  String get reportColDate => 'Tarih';
+
+  @override
+  String get reportColEntry => 'Kayıt';
+
+  @override
+  String get reportColDebit => 'Borç (borcu artar)';
+
+  @override
+  String get reportColCredit => 'Alacak (borcu azalır)';
+
+  @override
+  String get reportColReceiptNo => 'Makbuz no';
+
+  @override
+  String get reportColInvoiceNo => 'Fiş no';
+
+  @override
+  String get reportColMethod => 'Yöntem';
+
+  @override
+  String get reportColNote => 'Not';
+
+  @override
+  String get reportColStatus => 'Durum';
+
+  @override
+  String get reportColActive => 'Aktif';
+
+  @override
+  String get reportYes => 'Evet';
+
+  @override
+  String get reportNo => 'Hayır';
+
+  @override
+  String get reportReversed => 'Ters kayıtlı';
+
+  @override
+  String get reportStatusOwes => 'Borçlu';
+
+  @override
+  String get reportStatusCredit => 'Alacaklı';
+
+  @override
+  String get reportStatusSettled => 'Ödendi';
+
+  @override
+  String get reportNoDebtors => 'Hiçbir müşterinin borcu yok.';
+
+  @override
+  String reportPageOf(String page, String pages) {
+    return 'Sayfa $page / $pages';
+  }
+
+  @override
+  String get debtReportTitle => 'Günlük veresiye raporu';
+
+  @override
+  String get debtReportIntro =>
+      'Souqi her gün tüm borçları kendiliğinden bir dosyaya kaydeder — bu telefona veya seçtiğiniz bir klasöre. Uygulamadan hiçbir şey gönderilmez.';
+
+  @override
+  String get debtReportOff => 'Kapalı';
+
+  @override
+  String get debtReportTimeLabel => 'Rapor saati';
+
+  @override
+  String get debtReportTimeHint =>
+      'Yaklaşık bu saatte: pil tasarrufu geciktirebilir.';
+
+  @override
+  String get debtReportFormatsLabel => 'Biçimler';
+
+  @override
+  String get debtReportFormatXlsx => 'Excel (.xlsx)';
+
+  @override
+  String get debtReportFormatPdf => 'PDF';
+
+  @override
+  String get debtReportFormatNeedOne => 'En az bir biçim seçili kalsın.';
+
+  @override
+  String get debtReportFolderLabel => 'Kayıt klasörü';
+
+  @override
+  String get debtReportFolderDownloads =>
+      'Download/Souqi/Reports (bu telefonda)';
+
+  @override
+  String get debtReportFolderWhy =>
+      'SD kartta, USB bellekte veya bir bulut uygulamasında (örn. Google Drive) klasör seçin: telefon bozulur veya kaybolursa borçları koruyan budur.';
+
+  @override
+  String get debtReportFolderOnPhone =>
+      'Bu klasör telefonda: telefon bozulur veya kaybolursa raporlar da gider.';
+
+  @override
+  String get debtReportFolderKindPhone => 'Bu telefonda';
+
+  @override
+  String get debtReportFolderKindRemovable => 'SD kart / USB bellek';
+
+  @override
+  String get debtReportFolderKindCloud => 'Bulut uygulaması';
+
+  @override
+  String get debtReportChooseFolder => 'Klasör seç';
+
+  @override
+  String get debtReportUseDownloads => 'İndirilenler\'i kullan';
+
+  @override
+  String get debtReportFolderChanged => 'Klasör değiştirildi';
+
+  @override
+  String get debtReportKeepLabel => 'Rapor saklama süresi';
+
+  @override
+  String get debtReportKeepHint =>
+      'Raporu olan son günlerin raporları kalır; daha eskiler klasörden silinir. Yalnızca Souqi\'nin kendi rapor dosyaları silinir.';
+
+  @override
+  String get debtReportNotifyLabel => 'Hazır olunca bildir';
+
+  @override
+  String get debtReportNotifyHint =>
+      'Paylaş ve Klasörü aç seçenekli bir bildirim.';
+
+  @override
+  String get debtReportNotificationsBlocked =>
+      'Souqi bildirimleri telefon ayarlarında kapalı.';
+
+  @override
+  String get debtReportAllowNotifications => 'İzin ver';
+
+  @override
+  String get debtReportBatteryTitle => 'Pil tasarrufu raporu geciktirebilir';
+
+  @override
+  String get debtReportBatteryHint =>
+      'Android pil tasarrufu için işleri saatlerce bekletebilir. Souqi\'yi muaf tutarsanız rapor saatine yakın oluşturulur. Souqi arka planda başka hiçbir şey yapmaz.';
+
+  @override
+  String get debtReportBatteryButton => 'Souqi\'yi muaf tut';
+
+  @override
+  String get debtReportBatteryOk => 'Souqi pil optimizasyonundan muaf.';
+
+  @override
+  String get debtReportBatteryLater => 'Şimdi değil';
+
+  @override
+  String get debtReportRunNow => 'Raporu şimdi oluştur';
+
+  @override
+  String get debtReportRunning => 'Rapor oluşturuluyor…';
+
+  @override
+  String get debtReportBusy => 'Şu anda zaten bir rapor oluşturuluyor.';
+
+  @override
+  String debtReportRunDone(String location) {
+    return 'Rapor kaydedildi: $location';
+  }
+
+  @override
+  String debtReportRunFallback(String location) {
+    return 'Klasör kullanılamıyor — rapor şuraya kaydedildi: $location';
+  }
+
+  @override
+  String debtReportRunFailed(String reason) {
+    return 'Rapor kaydedilemedi: $reason';
+  }
+
+  @override
+  String debtReportLastOk(String when) {
+    return 'Son rapor: $when ✓';
+  }
+
+  @override
+  String debtReportLastFallback(String when) {
+    return 'Son rapor: $when — İndirilenler\'e kaydedildi (klasör kullanılamıyor)';
+  }
+
+  @override
+  String debtReportLastFailed(String reason) {
+    return 'Başarısız: $reason';
+  }
+
+  @override
+  String get debtReportNever => 'Henüz rapor yok';
+
+  @override
+  String debtReportNext(String when) {
+    return 'Sonraki rapor: $when';
+  }
+
+  @override
+  String debtReportToday(String time) {
+    return 'bugün $time';
+  }
+
+  @override
+  String debtReportYesterday(String time) {
+    return 'dün $time';
+  }
+
+  @override
+  String debtReportTomorrow(String time) {
+    return 'yarın $time';
+  }
+
+  @override
+  String get debtReportProblemFolder => 'klasör kullanılamıyor';
+
+  @override
+  String get debtReportProblemWrite => 'dosya yazılamadı';
+
+  @override
+  String get debtReportProblemUnknown => 'beklenmeyen hata';
+
+  @override
+  String get debtReportShare => 'Paylaş';
+
+  @override
+  String get debtReportOpenFolder => 'Klasörü aç';
+
+  @override
+  String get debtReportFilesGone =>
+      'Rapor dosyaları artık bu telefonda değil. Raporu yeniden oluşturun.';
+
+  @override
+  String get debtReportFolderCannotOpen =>
+      'Bu telefonda klasörü açabilecek uygulama yok.';
+
+  @override
+  String get debtReportFolderPickFailed => 'Klasör seçici açılamadı.';
+
+  @override
+  String get pinReasonDebtReport =>
+      'Raporda müşterilerin adları, telefonları ve bakiyeleri var. PIN\'i girin.';
+
+  @override
+  String get auditDebtReportOn => 'Günlük veresiye raporu açıldı';
+
+  @override
+  String get auditDebtReportOff => 'Günlük veresiye raporu kapatıldı';
+
+  @override
+  String get auditDebtReportFolder => 'Veresiye raporu klasörü değiştirildi';
+
+  @override
+  String auditDetailFolder(String name) {
+    return 'Klasör: $name';
+  }
+
+  @override
+  String get debtReportChannelName => 'Veresiye raporları';
+
+  @override
+  String get debtReportNoticeReady => 'Veresiye raporu hazır';
+
+  @override
+  String debtReportNoticeReadyText(int count, String amount) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString borçlu, $amount borç',
+      one: '1 borçlu, $amount borç',
+      zero: 'Hiçbir müşterinin borcu yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get debtReportNoticeFallback =>
+      'Veresiye raporu İndirilenler\'e kaydedildi';
+
+  @override
+  String debtReportNoticeFallbackText(String location) {
+    return 'Seçilen klasör kullanılamıyor (izni kaldırılmış veya SD kart ya da USB bellek takılı değil). Rapor şuraya kaydedildi: $location. Klasörü Ayarlar → Veresiye → Günlük veresiye raporu bölümünden yeniden seçin.';
+  }
+
+  @override
+  String get debtReportNoticeFailed => 'Veresiye raporu oluşturulamadı';
+
+  @override
+  String debtReportNoticeFailedText(String reason) {
+    return '$reason. Tekrar denemek için Ayarlar → Veresiye → Günlük veresiye raporu bölümünü açın.';
+  }
+
+  @override
+  String get auditPriceBulkChange => 'Fiyatlar toplu değiştirildi';
+
+  @override
+  String get auditPriceBulkUndo => 'Toplu fiyat değişikliği geri alındı';
+
+  @override
+  String get auditBackupCreate => 'Yedek oluşturuldu';
+
+  @override
+  String get auditBackupRestore => 'Yedek geri yüklendi';
+
+  @override
+  String get auditBackupAutoOn => 'Günlük yedek açıldı';
+
+  @override
+  String get auditBackupAutoOff => 'Günlük yedek kapatıldı';
+
+  @override
+  String get auditBackupPasswordChange => 'Günlük yedek parolası değiştirildi';
+
+  @override
+  String auditDetailProducts(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count ürün',
+      one: '1 ürün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String auditDetailSkipped(String count) {
+    return '$count olduğu gibi bırakıldı';
+  }
+
+  @override
+  String auditDetailBackupDate(String date) {
+    return '$date tarihli yedek';
+  }
+
+  @override
+  String auditDetailInvoices(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count fiş',
+      one: '1 fiş',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get productBarcode => 'Barkod (isteğe bağlı)';
+
+  @override
+  String get productBarcodeHint =>
+      'Yazın, kamerayla tarayın veya barkod okuyucu kullanın';
+
+  @override
+  String get productBarcodeTaken => 'Bu barkod başka bir üründe var';
+
+  @override
+  String get scanBarcodeTitle => 'Barkod tara';
+
+  @override
+  String get scanBarcodeHint => 'Barkodu kameraya tutun';
+
+  @override
+  String get newProductWithBarcode => 'Bu barkodla yeni ürün';
+
+  @override
+  String barcodeUnknown(String code) {
+    return '$code barkodlu ürün yok. Adı ne?';
+  }
+
+  @override
+  String get bulkTitle => 'Fiyatları değiştir';
+
+  @override
+  String get bulkWhich => 'Hangi ürünler';
+
+  @override
+  String get bulkScopeAll => 'Tüm ürünler';
+
+  @override
+  String get bulkScopeCurrency => 'Tek bir para birimindeki ürünler';
+
+  @override
+  String get bulkScopeSelected => 'Seçeceğim ürünler';
+
+  @override
+  String bulkChosen(String count) {
+    return '$count seçildi';
+  }
+
+  @override
+  String get bulkChooseFirst => 'Önce ürünleri seçin';
+
+  @override
+  String get bulkSelectAllShown => 'Görünenleri seç';
+
+  @override
+  String get bulkSelectNone => 'Seçimi temizle';
+
+  @override
+  String get bulkRaise => 'Artır';
+
+  @override
+  String get bulkLower => 'Düşür';
+
+  @override
+  String get bulkPercentLabel => 'Ne kadar (yüzde)';
+
+  @override
+  String get bulkPercentInvalid =>
+      'Bir yüzde girin, örn. 10 veya 7.5 (düşürürken: 100\'den az)';
+
+  @override
+  String get bulkRounding => 'Yeni fiyatları yuvarla';
+
+  @override
+  String get bulkRoundNone => 'Yuvarlama yok';
+
+  @override
+  String bulkRoundNearest(String step) {
+    return 'En yakın $step';
+  }
+
+  @override
+  String get bulkRoundingHint =>
+      'Her ürünün kendi para biriminin en küçük biriminde: SYP için en yakın 500 liraya; USD için en yakın 500 sente (5.00).';
+
+  @override
+  String get bulkPreview => 'Önizleme';
+
+  @override
+  String bulkPreviewCount(String changing, String total) {
+    return '$total fiyattan $changing tanesi değişiyor';
+  }
+
+  @override
+  String bulkApply(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count ürüne',
+      one: '1 ürüne',
+    );
+    return '$_temp0 uygula';
+  }
+
+  @override
+  String bulkApplied(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count ürünün',
+      one: '1 ürünün',
+    );
+    return '$_temp0 yeni fiyatı kaydedildi';
+  }
+
+  @override
+  String get bulkFailed => 'Fiyatlar değiştirilemedi. Hiçbir şey değişmedi.';
+
+  @override
+  String get bulkUndo => 'Geri al';
+
+  @override
+  String bulkLast(int n, String percent, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count üründe',
+      one: '1 üründe',
+    );
+    return 'Son değişiklik: $_temp0 $percent';
+  }
+
+  @override
+  String bulkUndone(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count ürünün',
+      one: '1 ürünün',
+    );
+    return '$_temp0 eski fiyatı geri geldi';
+  }
+
+  @override
+  String bulkUndoneSkipped(int n, String restored, String skipped) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$restored ürünün',
+      one: '1 ürünün',
+    );
+    return '$_temp0 eski fiyatı geri geldi; $skipped ürün sonradan yeniden değiştiği için olduğu gibi bırakıldı';
+  }
+
+  @override
+  String get pinReasonBulkPrice =>
+      'Çok sayıda fiyatı birden değiştirmek için PIN\'i girin.';
+
+  @override
+  String get pinReasonBackup =>
+      'Yedek almak veya yedek ayarlarını değiştirmek için PIN\'i girin.';
+
+  @override
+  String get pinReasonBackupPassword =>
+      'Günlük yedek parolasını değiştirmek için PIN\'i girin.';
+
+  @override
+  String get pinReasonRestore =>
+      'Tüm verileri yedektekilerle değiştirmek için PIN\'i girin.';
+
+  @override
+  String get backupSection => 'Yedekleme';
+
+  @override
+  String get backupTitle => 'Yedekleme ve geri yükleme';
+
+  @override
+  String get backupNever => 'Henüz yedek yok';
+
+  @override
+  String backupLast(String when) {
+    return 'Son yedek: $when';
+  }
+
+  @override
+  String get backupReminderNever => 'Bu dükkân hiç yedeklenmedi';
+
+  @override
+  String get backupReminderOld => 'Son 7 günde yedek alınmadı';
+
+  @override
+  String get backupReminderHint =>
+      'Telefon kaybolur, bozulur veya sıfırlanırsa içindeki her şey gider. Yedek alın ve telefonun dışında saklayın.';
+
+  @override
+  String get backupCreateSection => 'Yedek al';
+
+  @override
+  String get backupCreateHint =>
+      'Her şeyi içeren tek bir .souqi dosyası: fişler, ürünler, müşteriler, borçlar, kart kodları, ayarlar ve logo. Kart kodları yalnızca yedek parolasıyla açılır.';
+
+  @override
+  String get backupCreateButton => 'Yedek oluştur';
+
+  @override
+  String get backupCreateTitle => 'Yedek parolası';
+
+  @override
+  String get backupCreateIntro =>
+      'Bu yedek için bir parola seçin. Yedeği bu telefonda veya başka birinde geri yüklemek için gerekir.';
+
+  @override
+  String get backupPasswordLabel => 'Yedek parolası';
+
+  @override
+  String get backupPasswordAgain => 'Aynı parola tekrar';
+
+  @override
+  String backupPasswordMin(int count) {
+    return 'En az $count karakter';
+  }
+
+  @override
+  String backupPasswordTooShort(int count) {
+    return 'Parola en az $count karakter olmalı';
+  }
+
+  @override
+  String get backupPasswordMismatch => 'İki parola aynı değil';
+
+  @override
+  String get backupPasswordWarning =>
+      'Bu parolayı unutursanız yedekteki kart kodları ASLA geri yüklenemez — kimse kurtaramaz. Bir yere yazın ve telefondan uzakta saklayın.';
+
+  @override
+  String get backupPasswordShow => 'Parolayı göster';
+
+  @override
+  String get backupPasswordHide => 'Parolayı gizle';
+
+  @override
+  String get backupPasswordOk => 'Devam';
+
+  @override
+  String get backupWhereTitle => 'Yedek nereye kaydedilsin?';
+
+  @override
+  String get backupToShare => 'Paylaş';
+
+  @override
+  String get backupToShareHint => 'WhatsApp, Telegram, e-posta, Google Drive…';
+
+  @override
+  String get backupToPhone => 'Telefona kaydet';
+
+  @override
+  String get backupToPhoneHint => 'Download/Souqi/Backups';
+
+  @override
+  String get backupToFolder => 'Günlük rapor klasörü';
+
+  @override
+  String get backupCreating => 'Yedek oluşturuluyor…';
+
+  @override
+  String get backupCreateFailed =>
+      'Yedek oluşturulamadı. Hiçbir şey değişmedi.';
+
+  @override
+  String backupSavedTo(String where) {
+    return 'Yedek kaydedildi: $where';
+  }
+
+  @override
+  String get backupSaveFailed => 'Yedek dosyası oraya kaydedilemedi';
+
+  @override
+  String get backupStorageDenied => 'Kaydetmek için depolama izni gerekli';
+
+  @override
+  String get backupFolderUnavailable =>
+      'Klasör kullanılamıyor (izni kaldırılmış veya kart ya da bellek takılı değil). Yeniden seçin veya telefona kaydedin.';
+
+  @override
+  String get backupPreparing => 'Parola hazırlanıyor…';
+
+  @override
+  String get backupKeystoreFailed =>
+      'Telefonun güvenli deposu yanıt vermedi. Tekrar deneyin.';
+
+  @override
+  String get restoreSection => 'Geri yükleme';
+
+  @override
+  String get restoreHint =>
+      'Bu telefondaki TÜM verileri bir yedek dosyasıyla değiştirir — bu telefondan veya başka birinden. Geri yükleme tamamen başarılı olana kadar mevcut veriler korunur.';
+
+  @override
+  String get restoreButton => 'Yedek dosyasından geri yükle';
+
+  @override
+  String get restoreTitle => 'Bu yedek geri yüklensin mi?';
+
+  @override
+  String get restoreChecking => 'Dosya kontrol ediliyor…';
+
+  @override
+  String get restorePickFailed => 'Dosya açılamadı';
+
+  @override
+  String get restoreNext => 'İleri';
+
+  @override
+  String get restoreCorruptTitle => 'Kullanılabilir bir yedek değil';
+
+  @override
+  String get restoreCorruptText =>
+      'Bu dosya bir Souqi yedeği değil veya bozuk (örneğin kopyalanırken yarıda kesilmiş). Hiçbir şey değişmedi.';
+
+  @override
+  String get restoreTamperedText =>
+      'Parola doğru, ancak dosya yedek alındıktan sonra değiştirilmiş. Geri yüklenmedi. Hiçbir şey değişmedi.';
+
+  @override
+  String get restoreNewerTitle => 'Daha yeni sürümden yedek';
+
+  @override
+  String restoreNewerText(String version) {
+    return 'Bu yedek Souqi\'nin daha yeni bir sürümüyle ($version) alınmış. Önce bu telefondaki uygulamayı güncelleyin, sonra geri yükleyin. Hiçbir şey değişmedi.';
+  }
+
+  @override
+  String get backupWrongPassword =>
+      'Parola yanlış. Hiçbir şey değişmedi — tekrar deneyin.';
+
+  @override
+  String backupInfoDate(String date) {
+    return 'Alındığı tarih: $date';
+  }
+
+  @override
+  String backupInfoApp(String version) {
+    return 'Uygulama sürümü $version';
+  }
+
+  @override
+  String backupInfoInvoices(String count) {
+    return 'Fişler: $count';
+  }
+
+  @override
+  String backupInfoCustomers(String count) {
+    return 'Müşteriler: $count';
+  }
+
+  @override
+  String backupInfoProducts(String count) {
+    return 'Ürünler: $count';
+  }
+
+  @override
+  String backupInfoCodes(String count) {
+    return 'Kart kodları: $count';
+  }
+
+  @override
+  String backupInfoDebts(String count) {
+    return 'Veresiye kayıtları: $count';
+  }
+
+  @override
+  String get restoreConfirmTitle => 'Tüm veriler değiştirilsin mi?';
+
+  @override
+  String get restoreConfirmWarning =>
+      'Şu anda bu telefonda olan her şey — her fiş, ürün, müşteri, borç, kart kodu ve ayar — yedektekilerle değiştirilir. Bu işlem geri alınamaz.';
+
+  @override
+  String get restoreConfirmCheck =>
+      'Anladım: bu telefondaki mevcut veriler değiştirilecek';
+
+  @override
+  String get restoreConfirmButton => 'Tüm verileri değiştir';
+
+  @override
+  String get restoreRunning => 'Geri yükleniyor… Uygulamayı kapatmayın.';
+
+  @override
+  String get restoreBusy =>
+      'Günlük rapor veya yedek şu anda oluşturuluyor. Bir dakika sonra tekrar deneyin.';
+
+  @override
+  String get restoreDoneTitle => 'Yedek geri yüklendi';
+
+  @override
+  String get restoreDoneText =>
+      'Dükkânın verileri artık yedekteki veriler. PIN de yedekteki PIN. Başka bir telefonda: günlük rapor klasörünü yeniden seçin, günlük yedek parolasını yeniden belirleyin ve yazıcıyı yeniden seçin.';
+
+  @override
+  String get restoreFailedTitle => 'Geri yükleme başarısız oldu';
+
+  @override
+  String get restoreFailedText =>
+      'Bu telefondaki veriler olduğu gibi kaldı. Hiçbir şey değişmedi.';
+
+  @override
+  String get backupAutoTitle => 'Günlük otomatik yedek';
+
+  @override
+  String get backupAutoIntro =>
+      'Her gün, günlük raporla birlikte: aynı klasörde, kendi parolasıyla korunan tek bir yedek dosyası.';
+
+  @override
+  String backupAutoLast(String when) {
+    return 'Son günlük yedek: $when';
+  }
+
+  @override
+  String get backupAutoNoKey =>
+      'Bu telefonda günlük yedek parolası belirlenmemiş, bu yüzden yedek alınmıyor.';
+
+  @override
+  String get backupAutoSetPassword => 'Günlük yedek parolasını belirle';
+
+  @override
+  String get backupAutoChangePassword => 'Günlük yedek parolasını değiştir';
+
+  @override
+  String get backupAutoPasswordIntro =>
+      'Bir kez belirlenir; günlük yedekler sormadan kullanır. Telefonun güvenli deposunda yalnızca ondan üretilen bir anahtar saklanır — parolanın kendisi asla.';
+
+  @override
+  String get backupAutoPasswordChanged =>
+      'Parola değiştirildi. Sonraki günlük yedek bunu kullanır; eski yedekler eski parolalarıyla kalır.';
+
+  @override
+  String get backupAutoSharedHint =>
+      'Günlük veresiye raporuyla aynı saatte: tek çalıştırma ikisini de oluşturur.';
+
+  @override
+  String get backupAutoOnPhoneWarning =>
+      'Yedekler bu telefonda kalır ve telefonla birlikte kaybolur. SD kart, USB bellek veya bulut klasörü seçin.';
+
+  @override
+  String get backupAutoKeepLabel => 'Saklanacak günlük yedek sayısı';
+
+  @override
+  String get backupAutoKeepHint =>
+      'Daha eski günlük yedekler klasörden silinir. Elle alınan yedekler asla silinmez.';
+
+  @override
+  String get backupNoticeFallback => 'Günlük yedek İndirilenler\'e kaydedildi';
+
+  @override
+  String backupNoticeFallbackText(String location) {
+    return 'Seçilen klasör kullanılamıyor. Yedek şuraya kaydedildi: $location. Klasörü Ayarlar → Yedekleme ve geri yükleme bölümünden yeniden seçin.';
+  }
+
+  @override
+  String get backupNoticeFailed => 'Günlük yedek alınamadı';
+
+  @override
+  String backupNoticeFailedText(String reason) {
+    return '$reason. Elle yedek almak için Ayarlar → Yedekleme ve geri yükleme bölümünü açın.';
+  }
+
+  @override
+  String get licenseTitle => 'Etkinleştirme';
+
+  @override
+  String get licenseStatusLicensed => 'Etkinleştirildi';
+
+  @override
+  String get licenseStatusTrial => 'Deneme sürümü';
+
+  @override
+  String get licenseStatusUnlicensed => 'Etkinleştirilmedi';
+
+  @override
+  String licenseShopLine(String shop) {
+    return 'Lisans sahibi: $shop';
+  }
+
+  @override
+  String licenseExpiresLine(String date) {
+    return '$date tarihine kadar geçerli';
+  }
+
+  @override
+  String get licenseLifetime => 'Süresiz lisans';
+
+  @override
+  String licenseIdLine(String id) {
+    return 'Lisans no $id';
+  }
+
+  @override
+  String get licenseFeaturesLabel => 'Dahil olanlar';
+
+  @override
+  String get licenseFeatureDebt => 'Veresiye defteri';
+
+  @override
+  String get licenseFeatureCustomers => 'Müşteriler';
+
+  @override
+  String get licenseFeatureAccounts => 'Kartlar ve yenilemeler';
+
+  @override
+  String get licenseFeatureVouchers => 'Kart kodu stoğu';
+
+  @override
+  String get licenseFeatureBarcode => 'Barkodlar';
+
+  @override
+  String get licenseFeatureDiscount => 'İndirimler';
+
+  @override
+  String get licenseFeatureMultiCurrency => 'Birden çok para birimi';
+
+  @override
+  String get licenseFeatureDailyReport => 'Günlük veresiye raporu';
+
+  @override
+  String get licenseFeatureBackup => 'Yedekleme ve geri yükleme';
+
+  @override
+  String licenseTrialLeft(
+    int nDays,
+    int nInvoices,
+    String days,
+    String invoices,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days gün',
+      one: '1 gün',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nInvoices,
+      locale: localeName,
+      other: '$invoices fiş',
+      one: '1 fiş',
+    );
+    return 'Denemede kalan: $_temp0 veya $_temp1, hangisi önce biterse. Tüm özellikler açık.';
+  }
+
+  @override
+  String get licenseReasonTrialDays => '7 günlük deneme süresi doldu.';
+
+  @override
+  String get licenseReasonTrialInvoices => 'Denemenin 30 fişi tükendi.';
+
+  @override
+  String licenseReasonExpired(String date) {
+    return 'Lisansın süresi $date tarihinde doldu.';
+  }
+
+  @override
+  String get licenseReasonWrongDevice =>
+      'Bu verilerle kayıtlı etkinleştirme başka bir telefona ait. Bu telefon için ayrı bir etkinleştirme kodu gerekli.';
+
+  @override
+  String get licenseReasonModified =>
+      'Souqi\'nin bu kopyası değiştirilmiş, özgün uygulama değil. Yeniden satış yapmak için özgün uygulamayı kurun.';
+
+  @override
+  String get licenseReasonUnsealed =>
+      'Bu derlemenin henüz imza parmak izi yok (geliştirici: expectedSigningCertSha256 alanını doldurun). Onsuz yalnızca hata ayıklama derlemeleri çalışır.';
+
+  @override
+  String get licenseLockedNote =>
+      'Satış, yazdırma ve yeni veresiye kayıtları kilitli. Verileriniz güvende: arşiv, müşteri bakiyeleri, yedekler ve günlük rapor çalışmaya devam eder.';
+
+  @override
+  String get licenseRequestTitle => 'İstek kodu';
+
+  @override
+  String get licenseRequestHint =>
+      'Bu telefonun etkinleştirme kodunu almak için bu kodu geliştiriciye gönderin.';
+
+  @override
+  String get licenseRequestUnavailable =>
+      'Bu telefon tanımlanamadı. Uygulamayı kapatıp yeniden açın ve tekrar deneyin.';
+
+  @override
+  String licenseRequestMessage(String code) {
+    return 'Souqi — etkinleştirme isteği\nİstek kodu: $code';
+  }
+
+  @override
+  String get licenseCopy => 'Kopyala';
+
+  @override
+  String get licenseCopied => 'İstek kodu kopyalandı';
+
+  @override
+  String get licenseShareFailed =>
+      'WhatsApp veya paylaşım menüsü açılamadı. Bunun yerine kodu kopyalayın.';
+
+  @override
+  String get licenseEnterTitle => 'Etkinleştirme kodu';
+
+  @override
+  String get licenseEnterHint =>
+      'Aldığınız kodu yapıştırın veya QR kodunu tarayın. Boşluklar, tireler ve satır sonları önemli değil.';
+
+  @override
+  String get licensePaste => 'Yapıştır';
+
+  @override
+  String get licenseScan => 'QR tara';
+
+  @override
+  String get licenseActivate => 'Etkinleştir';
+
+  @override
+  String licenseActivatedFor(String shop) {
+    return '$shop için etkinleştirildi';
+  }
+
+  @override
+  String get licenseErrorNotConfigured =>
+      'Bu derleme henüz etkinleştirme kodu kabul edemiyor (açık anahtarı yok).';
+
+  @override
+  String get licenseErrorMalformed =>
+      'Bu, tam bir etkinleştirme kodu değil. Kodun tamamını yapıştırın.';
+
+  @override
+  String get licenseErrorPinReset =>
+      'Bu bir PIN sıfırlama kodu, etkinleştirme kodu değil. \"PIN\'i unuttunuz mu?\" bölümünden girin.';
+
+  @override
+  String get licenseErrorNewer =>
+      'Bu kod için Souqi\'nin daha yeni bir sürümü gerekli.';
+
+  @override
+  String get licenseErrorSignature =>
+      'Bu kod geçerli değil. Tamamının kopyalandığından emin olun.';
+
+  @override
+  String get licenseErrorWrongDevice =>
+      'Bu kod başka bir telefon için verilmiş. Yukarıda görünen istek kodunu gönderin.';
+
+  @override
+  String get licenseErrorExpired => 'Bu kodun süresi dolmuş.';
+
+  @override
+  String get licenseErrorOlder =>
+      'Bu telefonda zaten daha yeni bir etkinleştirme var.';
+
+  @override
+  String get licenseBrowse => 'Verilerime göz at (salt okunur)';
+
+  @override
+  String get licenseClockWarning =>
+      'Telefonun tarihi geri alınmış. Doğru tarih ve saati ayarlayın. O zamana kadar deneme ve lisans, bu telefonun gösterdiği en son tarihten sayılır.';
+
+  @override
+  String licenseBannerTrial(
+    int nDays,
+    int nInvoices,
+    String days,
+    String invoices,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days gün',
+      one: '1 gün',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nInvoices,
+      locale: localeName,
+      other: '$invoices fiş',
+      one: '1 fiş',
+    );
+    return 'Deneme sürümü — $_temp0 / $_temp1 kaldı';
+  }
+
+  @override
+  String get licenseBannerLocked => 'Etkinleştirilmedi — satış kilitli';
+
+  @override
+  String get licenseNeededTitle => 'Etkinleştirme gerekli';
+
+  @override
+  String get licenseNeededSell => 'Souqi etkinleştirilene kadar satış kilitli.';
+
+  @override
+  String get licenseNeededPrint =>
+      'Souqi etkinleştirilene kadar yazdırma ve paylaşma kilitli.';
+
+  @override
+  String get licenseNeededDebt =>
+      'Souqi etkinleştirilene kadar yeni borç ve ödeme kaydı kilitli. Bakiyeler görüntülenebilir.';
+
+  @override
+  String get licenseActivatedTitle => 'Souqi etkinleştirildi';
+
+  @override
+  String get licenseActivatedText =>
+      'Teşekkürler. Lisansınızın kapsadığı her şey artık açık.';
+
+  @override
+  String get invoiceTrialLine => 'Deneme sürümü';
+
+  @override
+  String get shopNameFromLicense =>
+      'Etkinleştirmeden gelir. Buradan değiştirilemez.';
+
+  @override
+  String get auditLicenseActivate => 'Souqi etkinleştirildi';
+
+  @override
+  String get recoveryRequestIntro =>
+      'Kurtarma kodunu da mı kaybettiniz? Bu telefonun istek kodunu geliştiriciye gönderin ve aldığınız sıfırlama kodunu girin:';
+
+  @override
+  String licenseBannerEnding(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Lisans $days gün sonra bitiyor',
+      one: 'Lisans 1 gün sonra bitiyor',
+      zero: 'Lisans bugün bitiyor',
+    );
+    return '$_temp0. Geliştiriciden yeni bir etkinleştirme kodu isteyin.';
+  }
+
+  @override
+  String get printerDetecting => 'Yazıcı kontrol ediliyor…';
+
+  @override
+  String printerDetectedProfile(String model) {
+    return 'Bilinen yazıcı ($model): denenmiş ayarları kullanılıyor.';
+  }
+
+  @override
+  String printerDetectedAnswered(String language) {
+    return 'Yazıcı yanıt verdi: $language.';
+  }
+
+  @override
+  String get printerDetectedSilent =>
+      'Yazıcı yanıt vermedi, bu yüzden Fiş (ESC/POS) kullanılıyor. Hiçbir şey yazdırılmazsa Etiket (TSPL) seçin.';
+
+  @override
+  String get printerDetectUnreachable =>
+      'Yazıcıya şu anda ulaşılamadı. Dili ilk yazdırmada kontrol edilecek.';
+
+  @override
+  String get printerDetectButton => 'Yazıcının dilini algıla';
+
+  @override
+  String get diagAdvancedSubtitle =>
+      'Kâğıt üzerindeki konum ve neredeyse hiçbir yazıcının gerek duymadığı ayarlar';
+
+  @override
+  String get auditBarcodeDedup =>
+      'Mükerrer barkodlar temizlendi (uygulama güncellemesi)';
+
+  @override
+  String get aboutVersion => 'Sürüm';
+
+  @override
+  String get aboutBuildNumber => 'Derleme numarası';
+
+  @override
+  String get aboutSupportSection => 'Destek';
+
+  @override
+  String get errorLogShare => 'Hata günlüğünü paylaş';
+
+  @override
+  String get errorLogShareHint =>
+      'Bu telefonda oluşan hataların, geliştiriciye göndermek için teknik ayrıntıları. Hiçbir şey kendiliğinden gönderilmez.';
+
+  @override
+  String get errorLogNone => 'Kayıtlı hata yok';
+
+  @override
+  String errorLogCount(String count) {
+    return 'Kayıtlı hata: $count';
+  }
+
+  @override
+  String get errorLogShareFailed => 'Paylaşım menüsü açılamadı.';
+
+  @override
+  String get startupFailedTitle => 'Souqi verilerini açamadı';
+
+  @override
+  String get startupFailedBody =>
+      'Verileriniz silinmedi: hâlâ bu telefonda. Uygulamayı tamamen kapatıp yeniden açın veya Tekrar dene\'ye dokunun. Sürekli oluyorsa hata günlüğünü geliştiriciye gönderin.';
+
+  @override
+  String get startupFailedNewerData =>
+      'Bu veriler, kurulu olandan daha yeni bir Souqi sürümüyle kaydedilmiş. Uygulamanın en son sürümünü kurun. Verileriniz hâlâ bu telefonda.';
+
+  @override
+  String get retry => 'Tekrar dene';
+
+  @override
+  String get loadErrorMessage =>
+      'Bu sayfa yüklenemedi. Geri dönüp yeniden açın. Sürekli oluyorsa Ayarlar → Souqi hakkında bölümünden hata günlüğünü gönderin.';
+
+  @override
+  String get saleSaveFailed =>
+      'Satış kaydedilemedi. Hiçbir şey kaydedilmedi ve sepet olduğu gibi duruyor. Tekrar deneyin; sürekli oluyorsa Ayarlar → Souqi hakkında bölümünden hata günlüğünü gönderin.';
+
+  @override
+  String get saveFailedGeneric =>
+      'Kaydedilemedi. Hiçbir kayıt yapılmadı. Tekrar deneyin.';
+
+  @override
+  String get errorSeeLog =>
+      'ayrıntılar hata günlüğünde (Ayarlar → Souqi hakkında)';
+
+  @override
+  String get currencyDecimalsLocked =>
+      'Ondalık basamaklar değiştirilemez: bu para biriminde kayıtlı fiyat, fiş veya borç var ve bu tutarların her biri farklı okunurdu.';
+
+  @override
+  String get retentionConfirmTitle => 'Eski fişler silinsin mi?';
+
+  @override
+  String retentionConfirmMessage(
+    int nCount,
+    int nDays,
+    String count,
+    String days,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nDays,
+      locale: localeName,
+      other: '$days günden',
+      one: '1 günden',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count fiş',
+      one: '1 fiş',
+    );
+    return '$_temp0 eski $_temp1 şimdi silinecek ve bundan sonra eski fişler her gün silinecek. Bu işlem geri alınamaz. Ürünler, fiş numaralandırması ve satılan kart kodları korunur.';
+  }
+
+  @override
+  String rateSuspicious(String entered, String current) {
+    return '$entered, geçerli kurdan ($current) çok farklı. Virgül veya nokta ondalık ayırıcı olarak okunur: 13,500 değil 13500 yazın. $entered doğruysa Kaydet\'e tekrar dokunun.';
+  }
+
+  @override
+  String get invoiceVoidMark => 'İPTAL';
+
+  @override
+  String get invoiceVoidedOnLabel => 'İptal tarihi';
+
+  @override
+  String invoiceVoidedOn(String date) {
+    return '$date tarihinde iptal edildi';
+  }
+
+  @override
+  String get invoiceVoidedSnack => 'Fiş iptal edildi';
+
+  @override
+  String get voidInvoice => 'Fişi iptal et';
+
+  @override
+  String voidInvoiceTitle(String no) {
+    return 'Fiş $no iptal edilsin mi?';
+  }
+
+  @override
+  String get voidReasonQuestion => 'İptal nedeni nedir?';
+
+  @override
+  String get voidReasonWrongItems => 'Yanlış ürün';
+
+  @override
+  String get voidReasonWrongPrice => 'Yanlış fiyat';
+
+  @override
+  String get voidReasonCustomerCancelled => 'Müşteri vazgeçti';
+
+  @override
+  String get voidReasonDuplicate => 'Mükerrer fiş';
+
+  @override
+  String get voidReasonOther => 'Diğer';
+
+  @override
+  String voidCodesQuestion(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fişteki $countString kart kodu',
+      one: 'Fişteki kart kodu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voidCodesVoid => 'Kodları iptal et';
+
+  @override
+  String get voidCodesToStock => 'Stoğa geri al';
+
+  @override
+  String get voidCodesVoidHint =>
+      'Yazdırılan veya teslim edilen kartlar için: bir daha asla satılamaz.';
+
+  @override
+  String get voidCodesToStockHint =>
+      'Yalnızca müşteri kartları hiç almadıysa: yeniden satışa çıkar.';
+
+  @override
+  String get voidConfirmIntro => 'Şunlar olacak:';
+
+  @override
+  String get voidEffectKept =>
+      'Fiş, İPTAL damgasıyla arşivde kalır. Numarası bir daha kullanılmaz.';
+
+  @override
+  String voidEffectDebt(String amount, String customer) {
+    return '$amount tutarındaki borç, $customer hesabında ters kayıtla geri alınır.';
+  }
+
+  @override
+  String voidEffectCredit(String amount) {
+    return 'Müşterinin alacak bakiyesinden kullanılan $amount bakiyeye geri eklenir.';
+  }
+
+  @override
+  String voidEffectCash(String amount) {
+    return 'Müşteriye $amount geri verin.';
+  }
+
+  @override
+  String voidEffectCodesVoid(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString kart kodu iptal edilir.',
+      one: '1 kart kodu iptal edilir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voidEffectCodesStock(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString kart kodu stoğa geri döner.',
+      one: '1 kart kodu stoğa geri döner.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voidEffectRenewal(String account, String date) {
+    return 'Hesap $account: yenileme geri alınır. Vadesi yeniden $date olur.';
+  }
+
+  @override
+  String voidEffectRenewalNone(String account) {
+    return 'Hesap $account: yenileme geri alınır. Yeniden vadesiz olur.';
+  }
+
+  @override
+  String voidEffectRenewalKept(String account) {
+    return 'Hesap $account: daha yeni bir yenileme geçerli, tarihleri aynı kalır.';
+  }
+
+  @override
+  String get voidAlready => 'Bu fiş zaten iptal edilmiş.';
+
+  @override
+  String get voidHasReturns =>
+      'Bu fişte iade var. İptal etmek yerine kalanını iade alın.';
+
+  @override
+  String voidTooOld(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Bu fiş $daysString günden eski',
+      one: 'Bu fiş 1 günden eski',
+    );
+    return '$_temp0 ve artık iptal edilemez. Süre sınırı Ayarlar → Arşiv bölümünde.';
+  }
+
+  @override
+  String get pinReasonVoid => 'Fişi iptal etmek için PIN\'i girin.';
+
+  @override
+  String get pinReasonReturn => 'İadeyi kaydetmek için PIN\'i girin.';
+
+  @override
+  String get pinReasonVoidAge =>
+      'Fiş iptal süresini değiştirmek için PIN\'i girin.';
+
+  @override
+  String get pinReasonAdminAccess =>
+      'Ayarlar, arşiv ve istatistikleri açmak için PIN\'i girin.';
+
+  @override
+  String get settingVoidAge => 'Fiş iptali';
+
+  @override
+  String get settingVoidAgeHint =>
+      'Fiş, bu süreden eski değilse iptal edilebilir. İadede süre sınırı yoktur.';
+
+  @override
+  String get voidAgeNoLimit => 'Sınırsız';
+
+  @override
+  String get returnTitle => 'İade';
+
+  @override
+  String get returnsTitle => 'İadeler';
+
+  @override
+  String returnNoLabel(String no) {
+    return 'İade no $no';
+  }
+
+  @override
+  String returnFromInvoice(String no) {
+    return 'Fiş $no üzerinden';
+  }
+
+  @override
+  String get returnItems => 'Ürün iade al';
+
+  @override
+  String get returnItemsTitle => 'Ürün iadesi';
+
+  @override
+  String returnItemsHint(String no) {
+    return 'Fiş no $no — bir satıra dokunup iade edilen miktarı yazın.';
+  }
+
+  @override
+  String get returnNothingLeft => 'Bu fişteki her şey zaten iade edilmiş.';
+
+  @override
+  String get returnAll => 'Tümünü iade al';
+
+  @override
+  String returnLineLeft(String sold, String left) {
+    return 'Satılan $sold · İade edilebilir $left';
+  }
+
+  @override
+  String returnLineDone(String sold) {
+    return 'Satılan $sold · tamamı iade edildi';
+  }
+
+  @override
+  String get returnRefundTotal => 'İade tutarı';
+
+  @override
+  String get returnRefundMethod => 'İade şekli';
+
+  @override
+  String get refundMethodCash => 'Nakit';
+
+  @override
+  String get refundMethodDebt => 'Müşterinin borcundan düş';
+
+  @override
+  String get refundMethodCredit => 'Müşteri alacak bakiyesi';
+
+  @override
+  String get refundCashBack => 'Nakit iade';
+
+  @override
+  String get returnReasonOptional => 'Neden (isteğe bağlı)';
+
+  @override
+  String get returnConfirmTitle => 'İadeyi onaylayın';
+
+  @override
+  String get returnConfirmAction => 'İadeyi kaydet';
+
+  @override
+  String get returnChanged =>
+      'Bu fiş bu arada değişti. Miktarları yeniden kontrol edin.';
+
+  @override
+  String get returnNotFound => 'Bu iade artık yok.';
+
+  @override
+  String get viewReturn => 'İade belgesi';
+
+  @override
+  String get continueAction => 'Devam';
+
+  @override
+  String deleteInvoiceHasReturns(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fişin $countString iade belgesi de birlikte silinir.',
+      one: 'Fişin iade belgesi de birlikte silinir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get archiveStatusAll => 'Tümü';
+
+  @override
+  String get archiveStatusVoided => 'İptal edilenler';
+
+  @override
+  String get archiveHasReturns => 'İadesi var';
+
+  @override
+  String get archiveNoReturns => 'Bu dönemde iade yok.';
+
+  @override
+  String archiveReturnsCount(int n, String count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count iade',
+      one: '1 iade',
+    );
+    return '$_temp0 · $total geri verildi';
+  }
+
+  @override
+  String get statsNetSales => 'Net satış';
+
+  @override
+  String get statsSalesBeforeReturns => 'İade öncesi satış';
+
+  @override
+  String statsReturnsCount(String count) {
+    return 'İadeler ($count)';
+  }
+
+  @override
+  String get auditInvoiceVoid => 'Fiş iptal edildi';
+
+  @override
+  String get auditInvoiceReturn => 'İade kaydedildi';
+
+  @override
+  String get auditVoidAgeLimit => 'Fiş iptal süresi değiştirildi';
+
+  @override
+  String get auditAdminLockOn =>
+      'Ayarlar, arşiv ve istatistikler için PIN açıldı';
+
+  @override
+  String get auditAdminLockOff =>
+      'Ayarlar, arşiv ve istatistikler için PIN kapatıldı';
+
+  @override
+  String get adminRequirePinTitle => 'Ayarlar, arşiv ve istatistikler için PIN';
+
+  @override
+  String get adminRequirePinSubtitle =>
+      'Bu üç ekran açılmadan önce PIN sorulur. Satışta asla sorulmaz.';
+
+  @override
+  String get adminLockedMessage => 'Bu ekran PIN ile korunuyor.';
+
+  @override
+  String get paymentQrSection => 'Ödeme QR kodu';
+
+  @override
+  String get paymentQrSwitch => 'Ödeme QR kodu yazdır';
+
+  @override
+  String get paymentQrSwitchHint =>
+      'Müşterinin size para göndermek için taradığı QR kodu: bankanızın, cüzdanınızın veya ödeme uygulamanızın kodu.';
+
+  @override
+  String get paymentQrReplace => 'Değiştir';
+
+  @override
+  String get paymentQrRemove => 'Kaldır';
+
+  @override
+  String get paymentQrFromText =>
+      'Resimden okundu: temiz ve net bir kod olarak yazdırılır';
+
+  @override
+  String get paymentQrFromImage => 'Resim olduğu gibi: okunmayabilir';
+
+  @override
+  String get paymentQrTooDense =>
+      'Bu kod çok fazla metin içeriyor: bu kâğıtta kareleri çok küçük çıkar ve okunmayabilir.';
+
+  @override
+  String get paymentQrSourceTitle => 'QR kodu nerede?';
+
+  @override
+  String get paymentQrSourceGallery => 'Galeri';
+
+  @override
+  String get paymentQrSourceFile => 'Dosyalar';
+
+  @override
+  String get paymentQrSourceCamera => 'Fotoğraf çek';
+
+  @override
+  String get paymentQrConfirmTitle => 'Bu ödeme kodu kullanılsın mı?';
+
+  @override
+  String get paymentQrConfirmHint => 'Böyle yazdırılacak. Kodun içeriği:';
+
+  @override
+  String get paymentQrUse => 'Bu kodu kullan';
+
+  @override
+  String get paymentQrNotReadTitle => 'QR kodu okunamadı';
+
+  @override
+  String get paymentQrNotReadBody =>
+      'Bu resimden QR kodu okunamadı. Kodun tamamının göründüğü daha net bir resim deneyin veya resmi olduğu gibi kullanın.';
+
+  @override
+  String get paymentQrUseImage => 'Resmi olduğu gibi kullan';
+
+  @override
+  String get paymentQrUseImageWarning =>
+      'Yalnızca siyah beyaz yazdırılır ve okunmayabilir. Güvenmeden önce bir telefonla deneyin.';
+
+  @override
+  String get paymentQrChooseAnother => 'Başka resim seç';
+
+  @override
+  String get paymentQrNotAnImage => 'Bu dosya bir resim değil.';
+
+  @override
+  String get paymentQrPickError => 'Resim açılamadı.';
+
+  @override
+  String get paymentQrCaptionLabel => 'Kodun üstündeki satır';
+
+  @override
+  String get paymentQrNoteLabel => 'Kodun altındaki satır';
+
+  @override
+  String get paymentQrNoteHint => 'Örneğin banka adı veya hesap sahibi';
+
+  @override
+  String get paymentQrDefaultCaption => 'Ödemek için tarayın';
+
+  @override
+  String get paymentQrTextNone => 'Yok';
+
+  @override
+  String get paymentQrWhenLabel => 'Göründüğü yer';
+
+  @override
+  String get paymentQrWhenAlways => 'Her fişte';
+
+  @override
+  String get paymentQrWhenUnpaid =>
+      'Yalnızca ödenecek tutar kaldıysa (veresiye / kısmi)';
+
+  @override
+  String get paymentQrOnReceipts => 'Tahsilat makbuzlarında da';
+
+  @override
+  String get paymentQrOnStatements => 'Hesap ekstrelerinde de';
+
+  @override
+  String get pinReasonPaymentQr => 'Ödeme QR kodunu değiştirme';
+
+  @override
+  String get paymentQrImageKind => 'resim';
+
+  @override
+  String get auditPaymentQrSet => 'Ödeme QR kodu ayarlandı';
+
+  @override
+  String get auditPaymentQrRemove => 'Ödeme QR kodu kaldırıldı';
+
+  @override
+  String get auditPaymentQrOn => 'Ödeme QR kodu açıldı';
+
+  @override
+  String get auditPaymentQrOff => 'Ödeme QR kodu kapatıldı';
+
+  @override
+  String get auditPaymentQrText => 'Ödeme QR kodu metni değiştirildi';
+
+  @override
+  String get contactsSection => 'İletişim numaraları';
+
+  @override
+  String get contactsSwitch => 'İletişim numaralarını yazdır';
+
+  @override
+  String get contactsHint =>
+      'Telefon numarasıyla en fazla 3 isim, her biri bir satırda.';
+
+  @override
+  String get contactsEmpty => 'Henüz numara yok.';
+
+  @override
+  String get contactsAdd => 'Numara ekle';
+
+  @override
+  String get contactsMax => 'En fazla 3 numara.';
+
+  @override
+  String get contactsPositionLabel => 'Yazdırılacağı yer';
+
+  @override
+  String get contactsPositionHeader => 'Üst yazının altında';
+
+  @override
+  String get contactsPositionFooter => 'Alt yazının üstünde';
+
+  @override
+  String get contactMoveUp => 'Yukarı taşı';
+
+  @override
+  String get contactMoveDown => 'Aşağı taşı';
+
+  @override
+  String get contactAddTitle => 'İletişim numarası ekle';
+
+  @override
+  String get contactEditTitle => 'İletişim numarasını düzenle';
+
+  @override
+  String get contactNameLabel => 'Ad (isteğe bağlı)';
+
+  @override
+  String get contactPhoneLabel => 'Telefon numarası';
+
+  @override
+  String get contactPhoneInvalid => 'Telefon numarası girin';
+
+  @override
+  String get pendingItemInSale => 'Bu satışta yeni kalem';
+
+  @override
+  String productNameTaken(String name) {
+    return 'Bu adda bir ürün zaten var: «$name»';
+  }
+
+  @override
+  String get mergeDuplicatesTitle => 'Mükerrerleri birleştir';
+
+  @override
+  String get mergeDuplicatesHint =>
+      'Yazım farkı yok sayıldığında adları aynı olan ürünler (ş/s, ç/c, ğ/g, ı/i, ö/o, ü/u; أ/ا, ة/ه, ى/ي, baştaki ال). Her grupta kalacak ürünü seçin: diğerlerinin barkodunu, kodunu, yıldızını ve müşteri paketlerini alır, diğerleri pasife alınır. Eski fişler aynen kalır.';
+
+  @override
+  String get mergeDuplicatesEmpty => 'Mükerrer ürün yok.';
+
+  @override
+  String get mergeKeep => 'Kalsın';
+
+  @override
+  String get mergeAction => 'Birleştir';
+
+  @override
+  String mergeTimesSold(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count× satıldı',
+      zero: 'Hiç satılmadı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mergeConfirmTitle(String name) {
+    return '«$name» ürününde birleştirilsin mi?';
+  }
+
+  @override
+  String mergeConfirmMessage(String name) {
+    return 'Bu gruptaki diğer ürünler pasife alınır. Barkod, kod, yıldız ve müşteri paketleri, kendisinde yoksa «$name» ürününe geçer. Eski fişler değişmez.';
+  }
+
+  @override
+  String mergeDone(String name) {
+    return '«$name» ürününde birleştirildi';
+  }
+
+  @override
+  String mergeBlockedStock(int n, String name, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count kartı',
+      one: '1 kartı',
+    );
+    return '«$name» ürününün stokta hâlâ $_temp0 var. Onu tutun veya önce kartlarını satın. Hiçbir şey birleştirilmedi.';
+  }
+
+  @override
+  String get mergeFailed => 'Ürünler birleştirilemedi. Hiçbir şey değişmedi.';
+
+  @override
+  String get pinReasonMergeProducts =>
+      'Mükerrer ürünleri birleştirmek için PIN\'i girin.';
+
+  @override
+  String get auditProductMerge => 'Mükerrer ürünler birleştirildi';
+
+  @override
+  String get scanBarcodeFrameHint =>
+      'Barkodu çerçevenin içine alın ve telefonu sabit tutun. Netlemek için görüntüye dokunun; ortam karanlıksa ışığı açın.';
+
+  @override
+  String get scanTorchOn => 'Işığı aç';
+
+  @override
+  String get scanTorchOff => 'Işığı kapat';
+
+  @override
+  String get barcodeUnknownTitle => 'Bilinmeyen barkod';
+
+  @override
+  String get barcodeUnknownHint =>
+      'Bu barkodlu ürün henüz yok. Çizgilerin altındaki rakamlarla karşılaştırın, sonra yeni ürüne ad verin veya kodu mevcut bir ürüne bağlayın.';
+
+  @override
+  String get barcodeNewProductName => 'Yeni ürünün adı';
+
+  @override
+  String get barcodeLinkExisting => 'Mevcut ürüne bağla';
+
+  @override
+  String get barcodeNewProduct => 'Yeni ürün';
+
+  @override
+  String get barcodeLinkPickTitle => 'Bu barkod hangi ürünün?';
+
+  @override
+  String get barcodeReplaceTitle => 'Barkod değiştirilsin mi?';
+
+  @override
+  String barcodeReplaceMessage(String name, String oldCode, String newCode) {
+    return '“$name” ürününün barkodu zaten $oldCode. Bir ürünün yalnızca bir barkodu olabilir, ikisi birden tutulamaz.\n\n$newCode ile değiştirilsin mi?';
+  }
+
+  @override
+  String get barcodeReplace => 'Değiştir';
+
+  @override
+  String barcodeBelongsTo(String code, String name) {
+    return '$code barkodu zaten “$name” ürününe ait.';
+  }
+
+  @override
+  String get productPickerHint => 'Ada veya koda göre ara';
+
+  @override
+  String get productPickerEmpty => 'Ürün bulunamadı';
+
+  @override
+  String get productPickerNoBarcode => 'Henüz barkod yok';
+
+  @override
+  String productPickerBarcode(String code) {
+    return 'Barkod: $code';
+  }
+
+  @override
+  String get newItemSavedWithBarcode => 'Bu barkodla ürün olarak kaydedilir';
+
+  @override
+  String get printerBusyRetrying =>
+      'Yazıcı başka bir cihazla meşgul — tekrar deneniyor…';
+
+  @override
+  String get printCancelled => 'Yazdırma durduruldu.';
+
+  @override
+  String get keepPrinterConnectedLabel =>
+      'Yazıcı bağlı kalsın (yalnızca tek telefon)';
+
+  @override
+  String get keepPrinterConnectedHint =>
+      'Her yazdırmada yaklaşık bir saniye kazandırır. Bu yazıcıya birden fazla telefon yazdırıyorsa kapalı bırakın: bir telefon bağlantıyı tutarken diğerleri yazdıramaz.';
+
+  @override
+  String get licenseFeaturePriceLevels => 'Fiyat seviyeleri (toptan)';
+
+  @override
+  String get licenseFeaturePackages => 'Koli satışı (koli, paket…)';
+
+  @override
+  String get licenseFeatureA4 => 'A4 belgeler';
+
+  @override
+  String get shopTypeWholesale => 'Toptan';
+
+  @override
+  String get wholesaleSection => 'Toptan';
+
+  @override
+  String get wholesaleSwitchPriceLevels => 'Fiyat seviyeleri';
+
+  @override
+  String get wholesaleSwitchPriceLevelsHint =>
+      'Perakende, toptan, distribütör: her biri için ayrı fiyat, her müşteri için varsayılan seviye ve özel fiyatlar.';
+
+  @override
+  String get wholesaleSwitchPackages => 'Koliler';
+
+  @override
+  String get wholesaleSwitchPackagesHint =>
+      'Adetin yanında koli veya paketle de satın; her birinin kendi barkodu ve fiyatı olur.';
+
+  @override
+  String get wholesaleSwitchA4 => 'A4 belgeler';
+
+  @override
+  String get wholesaleSwitchA4Hint =>
+      'Fişler, iadeler, makbuzlar ve hesap ekstreleri A4 sayfa (PDF) olarak.';
+
+  @override
+  String get wholesaleLevelsSettings => 'Fiyat seviyesi ayarları';
+
+  @override
+  String get customerLevelLabel => 'Fiyat seviyesi';
+
+  @override
+  String customerLevelNotInUse(String name) {
+    return '$name (kullanılmıyor)';
+  }
+
+  @override
+  String customerLevelLine(String name) {
+    return 'Fiyat seviyesi: $name';
+  }
+
+  @override
+  String get customerAddressLabel => 'Adres';
+
+  @override
+  String get customerAddressHint => 'A4 belgelere yazdırılır';
+
+  @override
+  String get specialPricesTitle => 'Özel fiyatlar';
+
+  @override
+  String get specialPricesNone => 'Özel fiyat yok';
+
+  @override
+  String specialPricesCount(String count) {
+    return 'Özel fiyatlı ürün: $count';
+  }
+
+  @override
+  String specialPricesPrecedence(String retail) {
+    return 'Önce özel fiyat, sonra müşterinin fiyat seviyesi, sonra $retail gelir.';
+  }
+
+  @override
+  String get specialPricesEmpty =>
+      'Bu müşterinin özel fiyatı yok. Anlaşılan fiyattan aldığı bir ürün için ekleyin.';
+
+  @override
+  String get specialPriceAdd => 'Özel fiyat ekle';
+
+  @override
+  String get specialPricePickProduct => 'Ürün seçin';
+
+  @override
+  String get specialPriceDialogTitle => 'Özel fiyat';
+
+  @override
+  String get specialPriceUnitLabel => 'Birim veya koli';
+
+  @override
+  String get specialPriceBaseUnit => 'Ana birim';
+
+  @override
+  String get specialPriceRemove => 'Özel fiyatı kaldır';
+
+  @override
+  String specialPriceRemoveMessage(String name) {
+    return '«$name» için bu müşterinin özel fiyatı kaldırılsın mı? Yeniden kendi seviyesinin fiyatını öder.';
+  }
+
+  @override
+  String get specialPricePinReason => 'Müşterinin özel fiyatlarını değiştirme';
+
+  @override
+  String get specialPriceAuditSet => 'Özel fiyat belirlendi';
+
+  @override
+  String get specialPriceAuditRemove => 'Özel fiyat kaldırıldı';
+
+  @override
+  String get a4InvoiceTitle => 'Satış Belgesi';
+
+  @override
+  String get a4ColNo => '#';
+
+  @override
+  String get a4ColItem => 'Ürün';
+
+  @override
+  String get a4ColUnit => 'Birim';
+
+  @override
+  String get a4ColQty => 'Miktar';
+
+  @override
+  String get a4ColUnitPrice => 'Birim fiyat';
+
+  @override
+  String get a4ColTotal => 'Toplam';
+
+  @override
+  String get a4ColRefund => 'İade tutarı';
+
+  @override
+  String get a4ColDescription => 'Açıklama';
+
+  @override
+  String get a4AddressLabel => 'Adres';
+
+  @override
+  String get a4PriceLevelLabel => 'Fiyat seviyesi';
+
+  @override
+  String get a4PeriodLabel => 'Dönem';
+
+  @override
+  String get a4PrintedOnLabel => 'Yazdırma tarihi';
+
+  @override
+  String get a4CardCodesTitle => 'Kart kodları';
+
+  @override
+  String get a4ReceivedBy => 'Teslim alan';
+
+  @override
+  String get a4Seller => 'Satıcı';
+
+  @override
+  String get a4Print => 'Yazdır (A4)';
+
+  @override
+  String get a4PrintUnavailable =>
+      'Bu telefonda yazdırma hizmeti yok. PDF dosyasını paylaşın veya kaydedin.';
+
+  @override
+  String get a4OutputNotice =>
+      'A4 sayfa (PDF) olarak çıkar: telefonun yazdırma penceresinden herhangi bir WiFi veya USB yazıcıya. Aşağıda aynı içerik fiş şeridi olarak görünür.';
+
+  @override
+  String get a4SectionTitle => 'Belge biçimi';
+
+  @override
+  String get a4SectionHint =>
+      'Termal: her zamanki gibi fiş yazıcısı ve fiş resmi. A4: telefonun yazdırma penceresinden herhangi bir WiFi veya USB yazıcı için PDF sayfası.';
+
+  @override
+  String get docFormatThermal => 'Termal';
+
+  @override
+  String get docFormatA4 => 'A4';
+
+  @override
+  String get docKindInvoice => 'Fişler';
+
+  @override
+  String get docKindReturn => 'İadeler';
+
+  @override
+  String get docKindReceipt => 'Tahsilat makbuzları';
+
+  @override
+  String get docKindStatement => 'Hesap ekstreleri';
+
+  @override
+  String get a4NotesSettingLabel => 'A4 fişlerdeki notlar';
+
+  @override
+  String get a4NotesSettingHint =>
+      'Her A4 fişte toplamların altına yazdırılır: koşullar, banka bilgileri, iade koşulları.';
+
+  @override
+  String get a4SignatureLinesLabel => 'İmza alanları';
+
+  @override
+  String get a4SignatureLinesHint =>
+      'A4 belgelerin sonunda “Teslim alan” ve “Satıcı”';
+
+  @override
+  String get a4SamplePrint => 'A4 örneği yazdır';
+
+  @override
+  String get showPriceLevelLabel => 'Fiyat seviyesini göster';
+
+  @override
+  String newItemAlsoRetail(String level, String retail) {
+    return 'Fiyat «$level» içindir. «$retail» fiyatı olarak da ayarla';
+  }
+
+  @override
+  String get salePriceLevel => 'Fiyat seviyesi';
+
+  @override
+  String get cartManualPrice => 'Elle fiyat';
+
+  @override
+  String get cartSpecialPrice => 'Özel fiyat';
+
+  @override
+  String get invoicePriceLevelLabel => 'Fiyat seviyesi';
+
+  @override
+  String get priceLevelsTitle => 'Fiyat seviyeleri';
+
+  @override
+  String priceLevelsIntro(String retail) {
+    return 'Bir ürünün her seviyede fiyatı olabilir. $retail, her üründe bulunan fiyattır; başka bir seviyede fiyatı olmayan ürün $retail fiyatından veya o seviyenin kuralına göre satılır.';
+  }
+
+  @override
+  String get priceLevelEditTitle => 'Fiyat seviyesi';
+
+  @override
+  String get priceLevelNameAr => 'Arapça ad';
+
+  @override
+  String get priceLevelNameEn => 'İngilizce ad';
+
+  @override
+  String get priceLevelAlwaysOn => 'Her zaman açık: her üründe bulunan fiyat';
+
+  @override
+  String get priceLevelRuleLabel =>
+      'Bu seviyede fiyatı olmayan ürünün satış fiyatı';
+
+  @override
+  String priceLevelRuleSame(String retail) {
+    return '$retail fiyatı';
+  }
+
+  @override
+  String priceLevelRuleLower(String retail) {
+    return '$retail − %';
+  }
+
+  @override
+  String priceLevelRuleHigher(String retail) {
+    return '$retail + %';
+  }
+
+  @override
+  String get priceLevelRulePercent => 'Yüzde';
+
+  @override
+  String priceLevelRuleSummary(String rule) {
+    return 'Kendi fiyatı yoksa: $rule';
+  }
+
+  @override
+  String get priceLevelPinReason =>
+      'Fiyat seviyelerini değiştirmek için PIN\'i girin.';
+
+  @override
+  String get priceLevelAuditChange => 'Fiyat seviyesi değiştirildi';
+
+  @override
+  String get priceLevelRoundingLabel => 'Hesaplanan fiyatları yuvarla';
+
+  @override
+  String get priceLevelRoundingHint =>
+      'Uygulamanın kendi hesapladığı fiyatlar için: fiyat seviyesi kuralı ve birim fiyat × miktar olarak fiyatlanan koli.';
+
+  @override
+  String get priceLevelPricesTitle => 'Seviyeye göre fiyatlar';
+
+  @override
+  String priceLevelPriceLabel(String level) {
+    return '$level fiyatı';
+  }
+
+  @override
+  String priceLevelEmptyFallback(String price) {
+    return 'Boş = $price';
+  }
+
+  @override
+  String get packagesTitle => 'Koliler';
+
+  @override
+  String get packagesHint =>
+      'Aynı ürünü koli, paket veya kutuyla satın — her birinin kendi barkodu ve fiyatı olur.';
+
+  @override
+  String get packageAdd => 'Koli ekle';
+
+  @override
+  String get packageEditTitle => 'Koli';
+
+  @override
+  String get packageNeedsUnit =>
+      'Önce ürünün birimini seçin: koli bu birimle sayılır.';
+
+  @override
+  String packageLimitReached(String count) {
+    return 'Bir ürünün en fazla $count kolisi olabilir';
+  }
+
+  @override
+  String get packageUnitLabel => 'Koli birimi (koli, paket, kutu)';
+
+  @override
+  String get packageUnitNew => 'Yeni birim';
+
+  @override
+  String get packageUnitTaken => 'Bu ürünün bu birimde bir kolisi zaten var';
+
+  @override
+  String get packageUnitIsBase =>
+      'Aşağıdaki kolilerden biri bu birimin adını taşıyor';
+
+  @override
+  String packageFactorLabel(String unit) {
+    return 'Birinde kaç $unit var';
+  }
+
+  @override
+  String get packageFactorInvalid =>
+      'Sıfırdan büyük bir miktar girin (en fazla 3 ondalık)';
+
+  @override
+  String get packageBarcodeLabel => 'Koli barkodu (isteğe bağlı)';
+
+  @override
+  String packageBarcodeTaken(String owner) {
+    return 'Bu barkod «$owner» ürününe ait';
+  }
+
+  @override
+  String get packageBarcodeSameProduct =>
+      'Bu barkod zaten bu üründe veya başka bir kolisinde var';
+
+  @override
+  String get packagePriceTitle => 'Koli fiyatı';
+
+  @override
+  String get packagePriceComputed => 'Birim fiyat × miktar';
+
+  @override
+  String get packagePriceOwn => 'Kendi fiyatı';
+
+  @override
+  String get packageRoundPrice => 'Hesaplanan fiyatı yuvarla';
+
+  @override
+  String packageRoundNoStep(String code) {
+    return '$code için yuvarlama adımı ayarlanmamış (Para birimleri → Para birimini düzenle)';
+  }
+
+  @override
+  String packageExample(
+    String one,
+    String unit,
+    String factor,
+    String baseUnit,
+  ) {
+    return '$one $unit = $factor $baseUnit';
+  }
+
+  @override
+  String packageExampleWithPrice(String example, String price) {
+    return '$example · fiyat $price';
+  }
+
+  @override
+  String get packageMoveUp => 'Yukarı taşı';
+
+  @override
+  String get packageMoveDown => 'Aşağı taşı';
+
+  @override
+  String get packageRemove => 'Koliyi kaldır';
+
+  @override
+  String get bulkLevelTitle => 'Hangi fiyat';
+
+  @override
+  String get bulkLevelHintRetailPackages =>
+      'Kolilere verilen fiyatları da değiştirir. Birim fiyat × miktar olarak fiyatlanan koli, ürününü izler.';
+
+  @override
+  String bulkLevelHintOther(String level, String retail) {
+    return 'Yalnızca $level için belirlenen fiyatları değiştirir. $level fiyatı olmayan ürün $retail fiyatını izler.';
+  }
+
+  @override
+  String bulkLevelApply(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count fiyata',
+      one: '1 fiyata',
+    );
+    return '$_temp0 uygula';
+  }
+
+  @override
+  String bulkLevelApplied(String count) {
+    return 'Yeni fiyatlar kaydedildi: $count';
+  }
+
+  @override
+  String bulkLevelLast(String level) {
+    return 'Fiyat seviyesi: $level';
+  }
+
+  @override
+  String get packagesRemoveTitle => 'Koliler kaldırılsın mı?';
+
+  @override
+  String packagesRemoveBody(String count) {
+    return 'Bu ürünün kolileri var ($count). Kart / hizmet kolisiz satılır: böyle kaydederseniz koliler, barkodları ve fiyatlarıyla birlikte kaldırılır.';
+  }
+
+  @override
+  String get packagesRemoveConfirm => 'Kaldır ve kaydet';
+
+  @override
+  String get docTitleThermalDefault => 'Bilgi Fişi';
+
+  @override
+  String get docTitleA4Default => 'Satış Belgesi';
+
+  @override
+  String get legalFooterDefault => 'Bilgi Fişi — Mali değeri yoktur';
+
+  @override
+  String get taxNameDefault => 'KDV';
+
+  @override
+  String get legalTaxOfficeLabel => 'Vergi Dairesi';
+
+  @override
+  String get legalTaxNumberLabel => 'VKN/TCKN';
+
+  @override
+  String get legalTaxNumberField => 'Vergi numarası (VKN / TCKN)';
+
+  @override
+  String get legalMersisLabel => 'MERSİS No';
+
+  @override
+  String get legalTradeRegistryLabel => 'Ticaret Sicil No';
+
+  @override
+  String get legalAddressLabel => 'Adres';
+
+  @override
+  String percentValue(String value) {
+    return '%$value';
+  }
+
+  @override
+  String taxBaseLine(String rate) {
+    return 'Matrah $rate';
+  }
+
+  @override
+  String taxAmountLine(String name, String rate) {
+    return '$name $rate';
+  }
+
+  @override
+  String taxTotalLine(String name) {
+    return 'Toplam $name';
+  }
+
+  @override
+  String get legalSettingsTitle => 'Yasal bilgiler ve vergi';
+
+  @override
+  String get legalSettingsSubtitle =>
+      'Belge başlıkları, yasal alt bilgi, vergi kimliği, KDV';
+
+  @override
+  String get legalNotOfficialNote =>
+      'Souqi belgeleri resmî mali belge değildir; mali müşavirinize danışın.';
+
+  @override
+  String get legalTextsLanguage => 'Şu dildeki fişlerin metinleri';
+
+  @override
+  String get legalTextsLanguageHint =>
+      'Aşağıdaki her metin, her fiş dili için ayrı saklanır.';
+
+  @override
+  String get legalTitlesSection => 'Belge başlığı';
+
+  @override
+  String get legalTitleThermal => 'Termal fiş';
+
+  @override
+  String get legalTitleA4 => 'A4 belge';
+
+  @override
+  String get legalTitlesHint =>
+      'Souqi resmî e-Fatura / e-Arşiv belgesi düzenlemez. Bunu ima etmeyen bir başlık seçin.';
+
+  @override
+  String get legalFooterSection => 'Yasal alt bilgi';
+
+  @override
+  String get legalFooterSwitch => 'Yasal alt bilgi satırını yazdır';
+
+  @override
+  String get legalFooterSwitchHint =>
+      'Fişlerde ve iade belgelerinde. Türkçe fişlerde varsayılan olarak açıktır.';
+
+  @override
+  String get legalFooterText => 'Alt bilgi metni';
+
+  @override
+  String get legalFooterPinReason => 'Yasal alt bilgiyi değiştirme';
+
+  @override
+  String get legalIdentitySection => 'İşletme bilgileri';
+
+  @override
+  String get legalIdentityHint =>
+      'Hepsi isteğe bağlıdır. Doldurduklarınız dükkân adının altına yazdırılır.';
+
+  @override
+  String get legalTextNone => 'Yazdırılmaz';
+
+  @override
+  String get legalTextEmptyHint =>
+      'Hiçbir şey yazdırılmaması için boş bırakın.';
+
+  @override
+  String get faturaWarningTitle => 'Resmî fatura değildir';
+
+  @override
+  String get faturaWarningMessage =>
+      'Souqi resmî e-Fatura veya e-Arşiv belgesi düzenlemez. Bu uygulamadan çıkan “Fatura” başlıklı bir belge resmî fatura değildir. Bu başlığı kullanmadan önce mali müşavirinize danışın.';
+
+  @override
+  String get faturaWarningOk => 'Anladım';
+
+  @override
+  String get auditLegalFooterChange => 'Yasal alt bilgi değiştirildi';
+
+  @override
+  String get taxSection => 'Vergi (KDV)';
+
+  @override
+  String get taxSwitch => 'Fişlerde KDV göster';
+
+  @override
+  String get taxSwitchHint =>
+      'Her fişte oran bazında matrah ve KDV gösterilir. Kapalıyken fişler eskisi gibi yazdırılır.';
+
+  @override
+  String get taxNameLabel => 'Belgelerde verginin adı';
+
+  @override
+  String get taxPricesInclude => 'Fiyatlara KDV dahil';
+
+  @override
+  String get taxPricesIncludeOn =>
+      'Girdiğiniz fiyat, müşterinin ödediği tutardır.';
+
+  @override
+  String get taxPricesIncludeOff => 'KDV, fiyatlarınızın üzerine eklenir.';
+
+  @override
+  String get taxDefaultRate => 'Varsayılan oran';
+
+  @override
+  String get taxDefaultRateHint =>
+      'Kendi oranı olmayan ürünler için. Bir ürünün oranı ürün formundan belirlenir.';
+
+  @override
+  String get taxRatesLabel => 'Oranlar';
+
+  @override
+  String get taxRatesHint => 'Bir ürüne verilebilecek oranlar.';
+
+  @override
+  String get taxAddRate => 'Oran ekle';
+
+  @override
+  String get taxRateFieldLabel => 'Oran';
+
+  @override
+  String get taxRateInvalid => '0 ile 100 arasında bir oran girin';
+
+  @override
+  String get productTaxRateLabel => 'KDV oranı';
+
+  @override
+  String productTaxRateDefault(String rate) {
+    return 'Varsayılan ($rate)';
+  }
+
+  @override
+  String get productTaxRateHintIncluded => 'Fiyata bu KDV dahildir.';
+
+  @override
+  String get productTaxRateHintExcluded => 'Bu KDV fiyata eklenir.';
+
+  @override
+  String statsSalesExTax(String name) {
+    return '$name hariç net satış';
+  }
+
+  @override
+  String statsTaxTotal(String name) {
+    return 'Satışlardaki $name';
+  }
+
+  @override
+  String get regionTitle => 'Bölge';
+
+  @override
+  String get regionSubtitle => 'Ülke, sayı ve tarih biçimi, haftanın ilk günü';
+
+  @override
+  String get regionCountryLabel => 'Ülke';
+
+  @override
+  String get regionPresetNote =>
+      'Ülke seçimi yalnızca varsayılanları doldurur. Her birini istediğiniz zaman değiştirebilirsiniz.';
+
+  @override
+  String get countrySyria => 'Suriye';
+
+  @override
+  String get countryTurkey => 'Türkiye';
+
+  @override
+  String get countryOther => 'Diğer';
+
+  @override
+  String regionApplyTitle(String country) {
+    return '$country varsayılanları kullanılsın mı?';
+  }
+
+  @override
+  String get regionApplyMessage =>
+      'Uygulama dili, fiş dili, tarih biçimi, haftanın ilk günü ve telefon ülke kodu bu ülkede alışılmış olana göre ayarlanır. Ana para birimi yalnızca dükkânda henüz ürün, satış veya borç yoksa değiştirilir.\n\nKaydettiğiniz hiçbir şey değişmez; her ayarı sonradan değiştirebilirsiniz.';
+
+  @override
+  String get regionApplyButton => 'Varsayılanları kullan';
+
+  @override
+  String regionCurrencyKept(String code) {
+    return 'Ana para birimi $code olarak kaldı: dükkânda ürün, satış veya borç varken değiştirilemez.';
+  }
+
+  @override
+  String get regionFormatsSection => 'Sayılar ve tarihler';
+
+  @override
+  String get regionNumberFormat => 'Sayı biçimi';
+
+  @override
+  String get regionNumberFormatHint =>
+      'Otomatik, dile göre belirlenir: ekranlarda uygulama dili, belgelerde fiş dili. Yazarken hem 1.250,50 hem 1250.50 anlaşılır.';
+
+  @override
+  String get regionDateFormat => 'Tarih biçimi';
+
+  @override
+  String get regionWeekStart => 'Haftanın ilk günü';
+
+  @override
+  String get regionWeekStartHint =>
+      'Arşiv ve istatistiklerdeki “Bu hafta” için kullanılır.';
+
+  @override
+  String regionAutomatic(String sample) {
+    return 'Otomatik ($sample)';
+  }
+
+  @override
+  String get debugExportTranslations => 'Çevirileri dışa aktar';
+
+  @override
+  String debugExportTranslationsHint(String count) {
+    return '$count metin tek bir CSV dosyasında: anahtar, Arapça, İngilizce, Türkçe';
+  }
+
+  @override
+  String get debugExportTranslationsFailed => 'Çeviriler dışa aktarılamadı';
+}

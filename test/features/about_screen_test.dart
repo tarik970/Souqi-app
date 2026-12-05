@@ -16,6 +16,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
 import 'invoice_test_utils.dart';
+import 'package:souqi/core/l10n/translations_csv.dart';
+import 'package:souqi/l10n/translation_table.dart';
 
 /// Settings → About as phase 6 left it: version, build number, license
 /// state, "Share error log" — and no developer tools on a customer's phone.
@@ -132,6 +134,8 @@ void main() {
       findsOneWidget,
     );
     for (final key in [
+      // The translation export is a developer tool too.
+      'debug-export-translations',
       'about-seed-invoices',
       'about-seed-customers',
       'about-seed-cards',
@@ -140,6 +144,39 @@ void main() {
       expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
     }
     expect(find.text('Developer tools (debug build)'), findsNothing);
+  });
+
+  testWidgets('"Export translations" (debug builds) shares one CSV: key, '
+      'Arabic, English, Turkish — every message of the app', (tester) async {
+    await pump(tester, const AboutScreen());
+    final tile = find.byKey(const ValueKey('debug-export-translations'));
+    expect(tile, findsOneWidget);
+    await tester.tap(tile);
+    for (var i = 0; i < 40 && bridge.shared.isEmpty; i++) {
+      await settle(tester, 2);
+    }
+    expect(tester.takeException(), isNull);
+
+    final shared = bridge.shared.single;
+    expect(p.basename(shared.path), 'souqi-translations.csv');
+    expect(shared.mimeType, 'text/plain');
+    final bytes = await tester.runAsync(() => File(shared.path).readAsBytes());
+    // UTF-8 with a byte-order mark: Excel opens the Arabic and the Turkish
+    // letters right.
+    expect(bytes!.take(3), [0xEF, 0xBB, 0xBF]);
+    final rows = decodeCsv(await tester.runAsync(
+      () => File(shared.path).readAsString(),
+    ) as String);
+    expect(rows.first, ['key', 'ar', 'en', 'tr']);
+    expect(rows, hasLength(translationTable.length + 1));
+    final sale = rows.firstWhere((row) => row.first == 'navSale');
+    expect(sale, ['navSale', 'البيع', 'Sale', 'Satış']);
+    // Every row has its four cells, none of them empty.
+    for (final row in rows) {
+      expect(row, hasLength(4), reason: row.first);
+      expect(row.every((cell) => cell.trim().isNotEmpty), isTrue,
+          reason: row.first);
+    }
   });
 
   testWidgets('"Share error log" hands one text file to the share sheet, '

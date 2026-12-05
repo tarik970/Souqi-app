@@ -1697,7 +1697,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Delete these invoices'));
       await settle(tester, 20);
-      expect(find.textContaining('1 invoices totalling'), findsOneWidget);
+      expect(find.textContaining('1 invoice totalling'), findsOneWidget);
       expect(find.byKey(const ValueKey('archive-delete-debt-note')), findsNothing);
     });
 

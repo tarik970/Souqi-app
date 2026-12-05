@@ -15,6 +15,8 @@ import '../../core/printing/printer_detect.dart';
 import '../../core/printing/qr_bitmap.dart';
 import '../../core/utils/normalize.dart';
 import 'invoice_extras.dart';
+import '../../core/l10n/languages.dart';
+import 'legal_settings.dart';
 
 /// What the main button does after a sale is saved.
 enum OutputMode {
@@ -109,7 +111,13 @@ class InvoiceSettings {
     this.statementFormat = DocumentFormat.thermal,
     this.a4Notes = '',
     this.a4SignatureLines = true,
+    this.legal = const LegalSettings(),
   });
+
+  /// Legal & tax (app 1.1.1): the document titles, the legal footer, the
+  /// shop's tax identity and the tax display. See
+  /// lib/domain/models/legal_settings.dart.
+  final LegalSettings legal;
 
   // Wholesale (app version 1.1.0).
   /// Print the name of the sale's price level on the invoice (only an
@@ -319,7 +327,8 @@ class InvoiceSettings {
   final String headerText;
   final String footerText;
 
-  /// The INVOICE language ('ar' / 'en'), independent of the app language.
+  /// The INVOICE language ('ar' / 'en' / 'tr'), independent of the app
+  /// language.
   final String language;
   final bool showItemCode;
   final bool showUnit;
@@ -418,7 +427,7 @@ class InvoiceSettings {
   static const int maxFontSize = 40;
   static const int maxFeedLines = 10;
 
-  bool get isRtl => language == 'ar';
+  bool get isRtl => isRtlLanguage(language);
 
   bool get hasPrinter => printerAddress != null && printerAddress!.isNotEmpty;
 
@@ -558,7 +567,7 @@ class InvoiceSettings {
       logoPng: logo,
       headerText: get(SettingsKeys.headerText),
       footerText: get(SettingsKeys.footerText),
-      language: language == 'en' ? 'en' : 'ar',
+      language: normalizeLanguage(language),
       showItemCode: _bool(get(SettingsKeys.showItemCode)),
       showUnit: _bool(get(SettingsKeys.showUnit)),
       showUnitPrice: _bool(get(SettingsKeys.showUnitPrice)),
@@ -601,6 +610,7 @@ class InvoiceSettings {
           DocumentFormat.fromDb(get(SettingsKeys.docFormatStatement)),
       a4Notes: get(SettingsKeys.a4Notes),
       a4SignatureLines: _bool(get(SettingsKeys.a4SignatureLines)),
+      legal: LegalSettings.fromMap(stored),
     );
   }
 
@@ -679,6 +689,7 @@ class InvoiceSettings {
         SettingsKeys.docFormatStatement: statementFormat.db,
         SettingsKeys.a4Notes: a4Notes,
         SettingsKeys.a4SignatureLines: a4SignatureLines ? '1' : '0',
+        ...legal.toMap(),
       };
 
   InvoiceSettings copyWith({
@@ -743,6 +754,7 @@ class InvoiceSettings {
     DocumentFormat? statementFormat,
     String? a4Notes,
     bool? a4SignatureLines,
+    LegalSettings? legal,
   }) {
     return InvoiceSettings(
       paperWidthMm: paperWidthMm ?? this.paperWidthMm,
@@ -811,6 +823,7 @@ class InvoiceSettings {
       statementFormat: statementFormat ?? this.statementFormat,
       a4Notes: a4Notes ?? this.a4Notes,
       a4SignatureLines: a4SignatureLines ?? this.a4SignatureLines,
+      legal: legal ?? this.legal,
     );
   }
 }

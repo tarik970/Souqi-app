@@ -33,10 +33,10 @@ enum XlsxStyle {
   integer,
   integerBold,
 
-  /// yyyy-mm-dd hh:mm
+  /// The workbook's date format and the time: "yyyy-mm-dd hh:mm".
   dateTime,
 
-  /// yyyy-mm-dd
+  /// The workbook's date format: "yyyy-mm-dd", or "dd.mm.yyyy" in Turkish.
   date,
 
   /// Bigger and bold: the title line of a sheet.
@@ -108,7 +108,12 @@ class XlsxWorkbook {
     required this.sheets,
     required this.moneyDecimals,
     this.moneySymbol = '',
+    this.dateFormat = 'yyyy-mm-dd',
   });
+
+  /// The format code of the date cells ("yyyy-mm-dd", "dd.mm.yyyy"); a
+  /// date-time cell adds " hh:mm". The cells themselves stay real dates.
+  final String dateFormat;
 
   final List<XlsxSheet> sheets;
 
@@ -249,8 +254,8 @@ class XlsxWorkbook {
         '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
         '<numFmts count="3">'
         '<numFmt numFmtId="164" formatCode="${_attr(moneyFormat)}"/>'
-        '<numFmt numFmtId="165" formatCode="yyyy-mm-dd hh:mm"/>'
-        '<numFmt numFmtId="166" formatCode="yyyy-mm-dd"/>'
+        '<numFmt numFmtId="165" formatCode="${_attr('$dateFormat hh:mm')}"/>'
+        '<numFmt numFmtId="166" formatCode="${_attr(dateFormat)}"/>'
         '</numFmts>'
         '<fonts count="3">'
         '<font><sz val="11"/><name val="Calibri"/></font>'

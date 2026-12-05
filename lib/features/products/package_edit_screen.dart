@@ -142,14 +142,14 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
     _factor = TextEditingController(
       text: package == null
           ? ''
-          : quantityToPlainText(package.factorThousandths),
+          : quantityToInputText(package.factorThousandths),
     );
     _barcode = TextEditingController(text: package?.barcode ?? '');
     final own = package?.priceMinor;
     _ownPrice = own != null;
     _round = package?.roundPrice ?? false;
     _price = TextEditingController(
-      text: own == null ? '' : minorToPlainText(own, decimals: _decimals),
+      text: own == null ? '' : minorToInputText(own, decimals: _decimals),
     );
     _levelPrices = {
       for (final level in widget.levels)
@@ -157,7 +157,7 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
           level.id: TextEditingController(
             text: package?.levelPrices[level.id] == null
                 ? ''
-                : minorToPlainText(
+                : minorToInputText(
                     package!.levelPrices[level.id]!,
                     decimals: _decimals,
                   ),

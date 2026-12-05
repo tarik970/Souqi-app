@@ -7,6 +7,8 @@ import 'dart:ui' show Locale;
 import '../../core/money/money_format.dart';
 import '../../domain/models/customer.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../core/l10n/languages.dart';
+import '../../core/format/region_format.dart';
 
 /// The placeholders a reminder may contain, in the order the settings
 /// dialog lists them. Square brackets, so they are easy to type on a phone
@@ -20,20 +22,18 @@ const List<String> reminderPlaceholders = [
   '[shop]',
 ];
 
-/// The built-in reminder in [language] ('ar' / 'en'), with its placeholders
+/// The built-in reminder in [language] ('ar' / 'en' / 'tr'), with its placeholders
 /// still in it — what the settings dialog shows until the shop writes its
 /// own, and what "Use default" goes back to.
 String defaultReminderTemplate(String language) =>
-    lookupAppLocalizations(Locale(language == 'en' ? 'en' : 'ar'))
+    lookupAppLocalizations(Locale(normalizeLanguage(language)))
         .reminderDefaultText('[name]', '[account]', '[date]');
 
-/// "2026/12/01": numeric, the same shape in every language, only the digit
-/// shapes follow [language].
-String formatReminderDate(DateTime day, {required String language}) {
-  final t = day.toLocal();
-  String two(int v) => v.toString().padLeft(2, '0');
-  return localizeDigits('${t.year}/${two(t.month)}/${two(t.day)}', language);
-}
+/// The date in a reminder, as on a paper: "2026/12/01" in Arabic and
+/// English, "01.12.2026" in Turkish (or the format the shop chose), in
+/// [language]'s digit shapes.
+String formatReminderDate(DateTime day, {required String language}) =>
+    localizeDigitShapes(paperDate(day.toLocal(), language: language), language);
 
 /// Fills [template] for one account. An empty [template] means the default
 /// for [language]. Placeholders with nothing to say (no provider, no due

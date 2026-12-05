@@ -77,6 +77,7 @@ class _ExpiredGroup extends ConsumerWidget {
       builder: (_) => ReasonDialog(
         title: l10n.voidExpiredTitle,
         message: l10n.voidExpiredMessage(
+          codes.length,
           count(codes.length),
           first.productName,
         ),
@@ -93,7 +94,7 @@ class _ExpiredGroup extends ConsumerWidget {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(l10n.expiredVoided(count(voided)))),
+        SnackBar(content: Text(l10n.expiredVoided(voided, count(voided)))),
       );
   }
 
@@ -121,6 +122,7 @@ class _ExpiredGroup extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
             child: Text(
               l10n.cardsCount(
+                codes.length,
                 formatMinor(codes.length, decimals: 0, locale: locale),
               ),
               style: theme.textTheme.bodySmall,

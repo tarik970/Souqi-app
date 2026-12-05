@@ -8,6 +8,7 @@ import 'package:souqi/data/db/migrations/migration_v4.dart';
 import 'package:souqi/data/db/migrations/migration_v7.dart';
 import 'package:souqi/core/money/exchange.dart';
 import 'package:souqi/core/utils/due_dates.dart';
+import 'package:souqi/core/utils/normalize.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
 import 'package:souqi/data/repositories/archive_repository.dart';
 import 'package:souqi/data/repositories/audit_repository.dart';
@@ -41,8 +42,8 @@ void main() {
   group('schema', () {
     test('user_version is the latest migration', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
-      expect(rows.first.values.first, 10);
-      expect(AppDatabase.schemaVersion, 10);
+      expect(rows.first.values.first, 11);
+      expect(AppDatabase.schemaVersion, 11);
     });
 
     test('foreign keys are enforced', () async {
@@ -1078,7 +1079,9 @@ void main() {
       expect(productsAfter, hasLength(productsBefore.length));
       for (var i = 0; i < productsBefore.length; i++) {
         final before = Map.of(productsBefore[i])..remove('barcode');
+        // (`tax_rate_bp` came with version 11: NULL on every old product.)
         final after = Map.of(productsAfter[i])..remove('barcode');
+        expect(after.remove('tax_rate_bp'), isNull);
         expect(after, before, reason: '${before['name']}');
       }
       expect(await db.query('invoice_items'), hasLength(1));
@@ -1829,7 +1832,9 @@ void main() {
       final productsAfter = await db.query('products', orderBy: 'id');
       for (var i = 0; i < productsBefore.length; i++) {
         final before = Map.of(productsBefore[i])..remove('barcode');
+        // (`tax_rate_bp` came with version 11: NULL on every old product.)
         final after = Map.of(productsAfter[i])..remove('barcode');
+        expect(after.remove('tax_rate_bp'), isNull);
         expect(after, before, reason: '${before['name']}');
       }
 
@@ -2046,7 +2051,7 @@ void main() {
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final db = upgraded.db;
       expect((await db.rawQuery('PRAGMA user_version')).first.values.first,
-          10);
+          AppDatabase.schemaVersion);
       expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
       expect(await db.rawQuery('PRAGMA integrity_check'),
           [{'integrity_check': 'ok'}]);
@@ -2258,6 +2263,464 @@ void main() {
       expect(await upgraded.db.query('price_levels'), hasLength(5));
       // No UPSERT, no window function, no RENAME COLUMN, no generated
       // column anywhere in the schema it leaves behind.
+      final sql = [
+        for (final row in await upgraded.db
+            .rawQuery('SELECT sql FROM sqlite_master WHERE sql IS NOT NULL'))
+          '${row['sql']}'.toUpperCase(),
+      ].join('\n');
+      for (final banned in [
+        'ON CONFLICT(',
+        ' OVER (',
+        'GENERATED ALWAYS',
+      ]) {
+        expect(sql, isNot(contains(banned)), reason: banned);
+      }
+      await upgraded.close();
+      await databaseFactoryFfi.deleteDatabase(path);
+    });
+  });
+
+  group('v10 → v11 (Turkish: tax columns, Turkish letters in the search '
+      'columns)', () {
+    /// A database exactly as version 10 of the app (release 1.1.0) left it.
+    Future<Database> openV10(String path) => databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 10,
+            onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+            onCreate: (db, _) async {
+              for (final m in AppDatabase.migrations) {
+                if (m.version <= 10) await m.apply(db);
+              }
+            },
+          ),
+        );
+
+    Future<Map<String, List<Map<String, Object?>>>> dump(Database db) async {
+      final tables = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' "
+          'ORDER BY name');
+      return {
+        for (final table in tables)
+          table['name'] as String: [
+            for (final row in await db.rawQuery(
+                'SELECT * FROM ${table['name']} ORDER BY rowid'))
+              Map<String, Object?>.of(row),
+          ],
+      };
+    }
+
+    /// What release 1.1.0 stored as the normalized form of a name with
+    /// Turkish letters: Dart's own lowercase — "İ" became "i" + a combining
+    /// dot, "I" became "i", "ı" stayed "ı".
+    String oldNorm(String name) => name.toLowerCase();
+
+    /// The populated shop of the two tests below. Returns nothing: the
+    /// tests read the rows back by name.
+    Future<void> populate(Database old, {required bool turkishNames}) async {
+      final kg = await insertUnit(old);
+      final names = turkishNames
+          ? [
+              'İSTANBUL Çayı',
+              'ışık',
+              'IŞIK Ampul',
+              'Şeker',
+              'سكر ناعم',
+              'SÜT 1 L',
+              'Kuru soğan',
+              'Gözlük',
+              'Sugar',
+            ]
+          : ['Tea', 'Lamp', 'Bulb', 'Sugar', 'سكر ناعم', 'قهوة عربية ١ كغ'];
+      final ids = <int>[];
+      for (final name in names) {
+        final id = await insertProduct(old, name: name, unitId: kg);
+        await old.update('products', {'name_norm': oldNorm(name)},
+            where: 'id = ?', whereArgs: [id]);
+        ids.add(id);
+      }
+      await old.update(
+          'products', {'price_minor': 8500, 'barcode': '6221234567890'},
+          where: 'id = ?', whereArgs: [ids[0]]);
+      // Wholesale data of version 10: a level price and a package.
+      final carton = await old.insert('units', {
+        'name_ar': 'كرتونة',
+        'name_en': 'carton',
+        'is_preset': 0,
+        'is_active': 1,
+        'sort_order': 60,
+      });
+      await PricingRepository(old).setLevelPrice(ids[0], 2, 8000);
+      await PricingRepository(old).savePackages(ids[0], [
+        ProductPackage(
+          productId: ids[0],
+          unitId: carton,
+          factorThousandths: 12000,
+          barcode: '5901234123457',
+        ),
+      ]);
+
+      final customerName = turkishNames ? 'İbrahim IŞIK' : 'Ibrahim';
+      final customer = await insertCustomer(old, name: customerName);
+      await old.update('customers', {'name_norm': oldNorm(customerName)},
+          where: 'id = ?', whereArgs: [customer]);
+      await insertCustomer(old, name: 'Sara');
+      await old.insert('settings',
+          {'key': 'shop_name', 'value': 'Al-Baraka', 'updated_at': 1});
+      await old.update('counters', {'value': 2},
+          where: 'name = ?', whereArgs: ['invoice_no']);
+
+      final first = await insertInvoice(old,
+          invoiceNo: 1, subtotalMinor: 21250, customerName: customerName);
+      await old.update(
+          'invoices', {'customer_name_norm': oldNorm(customerName)},
+          where: 'id = ?', whereArgs: [first]);
+      final item = await insertInvoiceItem(old,
+          invoiceId: first,
+          productId: ids[0],
+          name: names[0],
+          qtyThousandths: 2500,
+          unitPriceMinor: 8500);
+      await old.update(
+          'invoice_items', {'product_name_norm': oldNorm(names[0])},
+          where: 'id = ?', whereArgs: [item]);
+      final second = await insertInvoice(old, invoiceNo: 2);
+      await insertInvoiceItem(old, invoiceId: second, name: 'A quick item');
+      final returned = await old.insert('invoice_returns', {
+        'return_no': 1,
+        'invoice_id': first,
+        'invoice_no': 1,
+        'created_at': 2000,
+        'currency_code': 'SYP',
+        'base_currency_code': 'SYP',
+        'rate_num': 1,
+        'rate_den': 1,
+        'refund_minor': 8500,
+        'refund_base_minor': 8500,
+        'refund_method': 'CASH',
+        'cash_minor': 8500,
+        'customer_name': customerName,
+        'customer_name_norm': oldNorm(customerName),
+      });
+      await old.insert('invoice_return_items', {
+        'return_id': returned,
+        'invoice_item_id': item,
+        'product_id': ids[0],
+        'product_name': names[0],
+        'product_name_norm': oldNorm(names[0]),
+        'kind': 'GOODS',
+        'unit_name': 'kg',
+        'qty_thousandths': 1000,
+        'gross_minor': 8500,
+        'refund_minor': 8500,
+      });
+      await DebtRepository(old)
+          .addManualDebt(customerId: customer, amountBaseMinor: 5000);
+    }
+
+    /// The (table, normalized column) pairs the step may rewrite.
+    const normColumns = {
+      'products': 'name_norm',
+      'customers': 'name_norm',
+      'invoice_items': 'product_name_norm',
+      'invoices': 'customer_name_norm',
+      'invoice_returns': 'customer_name_norm',
+      'invoice_return_items': 'product_name_norm',
+    };
+
+    test('a populated version-10 database upgrades without losing a row: '
+        'no tax anywhere, and the Turkish names are found in any casing',
+        () async {
+      final dir = await databaseFactoryFfi.getDatabasesPath();
+      final path = '$dir/souqi_migration_v10_test.db';
+      await databaseFactoryFfi.deleteDatabase(path);
+      final old = await openV10(path);
+      await populate(old, turkishNames: true);
+      final before = await dump(old);
+      await old.close();
+
+      final upgraded =
+          await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+      final db = upgraded.db;
+      expect((await db.rawQuery('PRAGMA user_version')).first.values.first,
+          11);
+      expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+      expect(await db.rawQuery('PRAGMA integrity_check'),
+          [{'integrity_check': 'ok'}]);
+
+      // NOTHING WAS LOST: every table has every row it had, and every
+      // column holds what it held — except the normalized form of a name
+      // (never the name itself), checked right below.
+      final after = await dump(db);
+      expect(after.keys.toSet(), before.keys.toSet(),
+          reason: 'version 11 adds no table');
+      for (final MapEntry(key: table, value: rows) in before.entries) {
+        expect(after[table], hasLength(rows.length), reason: table);
+        for (var i = 0; i < rows.length; i++) {
+          final now = after[table]![i];
+          for (final MapEntry(key: column, :value) in rows[i].entries) {
+            if (normColumns[table] == column) continue;
+            expect(now[column], value, reason: '$table[$i].$column');
+          }
+        }
+      }
+
+      // THE SEARCH COLUMNS: every İ / ı / I is the one letter "i" now, ş ç
+      // ğ ö ü are s c g o u, and a name without those letters kept the
+      // value it had, byte for byte.
+      Future<Map<Object?, Object?>> norms(
+        String table,
+        String name,
+        String norm,
+      ) async =>
+          {
+            for (final row in await db.query(table, orderBy: 'id'))
+              if (row[name] != null) row[name]: row[norm],
+          };
+      expect(await norms('products', 'name', 'name_norm'), {
+        'İSTANBUL Çayı': 'istanbul cayi',
+        'ışık': 'isik',
+        'IŞIK Ampul': 'isik ampul',
+        'Şeker': 'seker',
+        'سكر ناعم': 'سكر ناعم',
+        'SÜT 1 L': 'sut 1 l',
+        'Kuru soğan': 'kuru sogan',
+        'Gözlük': 'gozluk',
+        'Sugar': 'sugar',
+      });
+      expect(await norms('customers', 'name', 'name_norm'), {
+        'İbrahim IŞIK': 'ibrahim isik',
+        'Sara': 'sara',
+      });
+      expect(
+        await norms('invoices', 'customer_name', 'customer_name_norm'),
+        {'İbrahim IŞIK': 'ibrahim isik'},
+      );
+      expect(
+        await norms('invoice_items', 'product_name', 'product_name_norm'),
+        {'İSTANBUL Çayı': 'istanbul cayi', 'A quick item': 'a quick item'},
+      );
+      expect(
+        await norms('invoice_returns', 'customer_name', 'customer_name_norm'),
+        {'İbrahim IŞIK': 'ibrahim isik'},
+      );
+      expect(
+        await norms(
+            'invoice_return_items', 'product_name', 'product_name_norm'),
+        {'İSTANBUL Çayı': 'istanbul cayi'},
+      );
+      // No stored normalized name holds a letter the search folds.
+      for (final MapEntry(key: table, value: column) in normColumns.entries) {
+        for (final row in await db.query(table)) {
+          final norm = row[column] as String?;
+          if (norm == null) continue;
+          expect(hasFoldedLatinLetter(norm), isFalse,
+              reason: '$table: $norm');
+        }
+      }
+      // No stored normalized name holds a combining dot any more.
+      for (final MapEntry(key: table, value: column) in normColumns.entries) {
+        expect(
+          await db.rawQuery(
+            'SELECT 1 FROM $table WHERE instr($column, ?) > 0',
+            [String.fromCharCode(0x0307)],
+          ),
+          isEmpty,
+          reason: table,
+        );
+      }
+
+      // …so the search of the app finds them, in any casing.
+      final products = ProductRepository(db);
+      for (final typed in ['istanbul', 'İSTANBUL', 'ISTANBUL']) {
+        expect(
+          [for (final p in await products.list(query: typed)) p.name],
+          ['İSTANBUL Çayı'],
+          reason: typed,
+        );
+      }
+      expect((await products.findByName('IŞIK'))?.name, 'ışık');
+      expect((await products.findByName('Işık ampul'))?.name, 'IŞIK Ampul');
+      // …and typed without the Turkish letters.
+      const plain = {
+        'sut': 'SÜT 1 L',
+        'süt': 'SÜT 1 L',
+        'sogan': 'Kuru soğan',
+        'gozluk': 'Gözlük',
+        'GÖZLÜK': 'Gözlük',
+        'cay': 'İSTANBUL Çayı',
+        'seker': 'Şeker',
+        'sugar': 'Sugar',
+      };
+      for (final MapEntry(key: typed, value: name) in plain.entries) {
+        expect(
+          [for (final p in await products.list(query: typed)) p.name],
+          [name],
+          reason: typed,
+        );
+      }
+      expect((await products.findByName('isik'))?.name, 'ışık');
+      expect((await products.findByName('sut 1 l'))?.name, 'SÜT 1 L');
+      final archive = ArchiveRepository(db);
+      for (final typed in ['ibrahim', 'İBRAHİM', 'ışık', 'isik', 'ISIK']) {
+        final found = await archive.page(
+          filter: ArchiveFilter(customerQuery: typed),
+        );
+        expect([for (final row in found) row.invoiceNo], [1], reason: typed);
+      }
+
+      // THE TAX COLUMNS say "no tax" on every old row.
+      for (final row in await db.query('products')) {
+        expect(row['tax_rate_bp'], isNull);
+      }
+      for (final row in await db.query('invoice_items')) {
+        expect(row['tax_rate_bp'], isNull);
+      }
+      for (final row in await db.query('invoices')) {
+        expect(row['tax_mode'], isNull);
+        expect(row['tax_minor'], 0);
+        expect(row['tax_base_minor'], 0);
+        expect(row['tax_breakdown'], isNull);
+      }
+      expect((await db.query('invoice_returns')).single['tax_base_minor'], 0);
+      // An old invoice reads back as what it is: one without tax.
+      final invoice = (await archive.getById(1))!;
+      expect(invoice.tax, isNull);
+      expect(invoice.taxBaseMinor, 0);
+      expect(invoice.totalMinor, 21250);
+      expect(invoice.items.single.taxRateBp, isNull);
+      expect((await products.findByName('Şeker'))!.taxRateBp, isNull);
+
+      // The rules of the new columns are the database's own.
+      final tea = (await products.findByName('istanbul çayı'))!.id;
+      await db.update('products', {'tax_rate_bp': 2000},
+          where: 'id = ?', whereArgs: [tea]);
+      await db.update('products', {'tax_rate_bp': 0},
+          where: 'id = ?', whereArgs: [tea]);
+      for (final bad in [-1, 10001]) {
+        await expectLater(
+          db.update('products', {'tax_rate_bp': bad},
+              where: 'id = ?', whereArgs: [tea]),
+          throwsA(isA<DatabaseException>()),
+          reason: '$bad',
+        );
+      }
+      await expectLater(
+        db.update('invoices', {'tax_mode': 'SOMETIMES'},
+            where: 'id = ?', whereArgs: [1]),
+        throwsA(isA<DatabaseException>()),
+      );
+
+      // The wholesale data of version 10 is where it was.
+      final pricing = (await PricingRepository(db).pricingFor(tea!))!;
+      expect(pricing.retailMinor, 8500);
+      expect(pricing.levelPrices[2], 8000);
+      expect(pricing.packages.single.barcode, '5901234123457');
+
+      await upgraded.close();
+      await databaseFactoryFfi.deleteDatabase(path);
+    });
+
+    test('a shop without Turkish letters: not one stored value is rewritten',
+        () async {
+      final dir = await databaseFactoryFfi.getDatabasesPath();
+      final path = '$dir/souqi_migration_v10_plain_test.db';
+      await databaseFactoryFfi.deleteDatabase(path);
+      final old = await openV10(path);
+      await populate(old, turkishNames: false);
+      // A normalized value no version would write: if the step rewrote rows
+      // it had no reason to touch, this would come back as "sugar".
+      await old.update('products', {'name_norm': 'kept-as-it-was'},
+          where: 'name = ?', whereArgs: ['Sugar']);
+      final before = await dump(old);
+      await old.close();
+
+      final upgraded =
+          await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+      final after = await dump(upgraded.db);
+      for (final MapEntry(key: table, value: rows) in before.entries) {
+        expect(after[table], hasLength(rows.length), reason: table);
+        for (var i = 0; i < rows.length; i++) {
+          for (final MapEntry(key: column, :value) in rows[i].entries) {
+            expect(after[table]![i][column], value,
+                reason: '$table[$i].$column');
+          }
+        }
+      }
+      // No audit line: the step changes nothing a shop would ask about.
+      expect(after['audit_log'], hasLength(before['audit_log']!.length));
+
+      await upgraded.close();
+      await databaseFactoryFfi.deleteDatabase(path);
+    });
+
+    test('a fresh install and an upgraded one have the same schema — every '
+        'table, index and trigger', () async {
+      final dir = await databaseFactoryFfi.getDatabasesPath();
+      final path = '$dir/souqi_migration_v10_schema_test.db';
+      await databaseFactoryFfi.deleteDatabase(path);
+      await (await openV10(path)).close();
+      final upgraded =
+          await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+
+      Future<Map<Object?, Object?>> schema(Database database) async => {
+            for (final row in await database.rawQuery(
+                "SELECT name, sql FROM sqlite_master "
+                "WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'"))
+              row['name']: row['sql'],
+          };
+
+      // `db` is the fresh in-memory database of setUp.
+      final fresh = await schema(db);
+      final migrated = await schema(upgraded.db);
+      expect(migrated.keys.toSet(), fresh.keys.toSet());
+      for (final name in fresh.keys) {
+        expect(migrated[name], fresh[name], reason: '$name');
+      }
+      for (final (table, column) in [
+        ('products', 'tax_rate_bp'),
+        ('invoice_items', 'tax_rate_bp'),
+        ('invoices', 'tax_mode'),
+        ('invoices', 'tax_minor'),
+        ('invoices', 'tax_base_minor'),
+        ('invoices', 'tax_breakdown'),
+        ('invoice_returns', 'tax_base_minor'),
+      ]) {
+        expect('${fresh[table]}', contains(column), reason: '$table.$column');
+      }
+      // The debt ledger and its triggers are exactly what they were.
+      final v10Path = '$dir/souqi_migration_v10_ledger_test.db';
+      await databaseFactoryFfi.deleteDatabase(v10Path);
+      final v10 = await openV10(v10Path);
+      final was = await schema(v10);
+      for (final name in was.keys) {
+        if ('$name'.contains('debt')) {
+          expect(fresh[name], was[name], reason: '$name');
+        }
+      }
+      await v10.close();
+      await databaseFactoryFfi.deleteDatabase(v10Path);
+
+      await upgraded.close();
+      await databaseFactoryFfi.deleteDatabase(path);
+    });
+
+    test('an empty version-10 database upgrades too, with SQL that sqlite '
+        '3.9 knows', () async {
+      final dir = await databaseFactoryFfi.getDatabasesPath();
+      final path = '$dir/souqi_migration_v10_empty_test.db';
+      await databaseFactoryFfi.deleteDatabase(path);
+      await (await openV10(path)).close();
+      final upgraded =
+          await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+      expect(
+          (await upgraded.db.rawQuery('PRAGMA user_version'))
+              .first
+              .values
+              .first,
+          11);
+      expect(await upgraded.db.query('products'), isEmpty);
       final sql = [
         for (final row in await upgraded.db
             .rawQuery('SELECT sql FROM sqlite_master WHERE sql IS NOT NULL'))

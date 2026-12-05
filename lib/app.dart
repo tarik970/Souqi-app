@@ -15,6 +15,8 @@ import 'features/security/pin_session.dart';
 import 'features/settings/storage_providers.dart';
 import 'features/setup/setup_screen.dart';
 import 'l10n/generated/app_localizations.dart';
+import 'core/l10n/languages.dart';
+import 'core/text/app_fonts.dart';
 
 const _primaryGreen = Color(0xFF12332B);
 const _warmAccent = Color(0xFFE2A13B);
@@ -54,7 +56,9 @@ const surfaceTabBarTheme = TabBarThemeData(
   indicatorSize: TabBarIndicatorSize.tab,
 );
 
-ThemeData buildTheme() {
+/// The app's theme. [languageCode] is the APP language: it decides which of
+/// the two bundled fonts leads (see lib/core/text/app_fonts.dart).
+ThemeData buildTheme([String languageCode = defaultLanguage]) {
   final scheme = ColorScheme.fromSeed(seedColor: _primaryGreen).copyWith(
     primary: _primaryGreen,
     secondary: _warmAccent,
@@ -63,7 +67,8 @@ ThemeData buildTheme() {
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: _cream,
-    fontFamily: 'Tajawal',
+    fontFamily: fontFamilyFor(languageCode),
+    fontFamilyFallback: fontFallbackFor(languageCode),
     appBarTheme: const AppBarTheme(
       backgroundColor: _primaryGreen,
       foregroundColor: _onGreen,
@@ -104,7 +109,7 @@ class SouqiApp extends ConsumerWidget {
         AppLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      theme: buildTheme(),
+      theme: buildTheme(locale.languageCode),
       // Above every screen: the one-off startup housekeeping and the
       // "optimizing…" indicator it (or a delete) may raise — and the watch
       // that locks everything the PIN opened when the app is left.
@@ -294,6 +299,8 @@ class _RetentionNoticeState extends ConsumerState<_RetentionNotice> {
               Flexible(
                 child: Text(
                   l10n.retentionNotice(
+                    deleted,
+                    days,
                     formatMinor(deleted, decimals: 0, locale: locale),
                     formatMinor(days, decimals: 0, locale: locale),
                   ),

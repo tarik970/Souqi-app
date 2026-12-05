@@ -224,7 +224,7 @@ void main() {
         ],
       );
 
-  for (final locale in ['ar', 'en']) {
+  for (final locale in ['ar', 'en', 'tr']) {
     group('[$locale]', () {
       testWidgets('the invoice screen: return and void buttons, its returns, '
           'its card codes', (tester) async {

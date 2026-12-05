@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/load_error_view.dart';
@@ -23,6 +22,7 @@ import 'customer_widgets.dart';
 import 'customers_providers.dart';
 import 'renewal.dart';
 import 'special_prices_screen.dart';
+import '../../core/format/region_format.dart';
 
 /// The tabs of a customer's page (only with the debt ledger on; without it
 /// the page is the details alone).
@@ -222,7 +222,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
         ref.watch(currenciesProvider).value ?? const <Currency>[];
     final soonDays = ref.watch(dueSoonDaysProvider).value ?? 3;
     final now = ref.watch(clockProvider)();
-    final dates = DateFormat.yMd(locale);
+    final dates = shortDateFormat(locale);
     // Wholesale, each only while its feature is on: the customer's price
     // level and special prices, and the address of the A4 documents.
     final levelsOn = featureOn(Feature.priceLevels);
@@ -479,7 +479,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
             subtitle: Text(
               [
                 if (invoice.isVoided) l10n.invoiceVoidMark,
-                DateFormat.yMd(locale)
+                shortDateFormat(locale)
                     .add_jm()
                     .format(invoice.createdAt.toLocal()),
                 l10n.invoiceNoLabel(formatMinor(

@@ -94,8 +94,13 @@ import 'package:souqi/config/wholesale.dart';
 import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:souqi/core/format/region_format.dart';
+import 'package:souqi/features/invoice/legal_settings_screen.dart';
+import 'package:souqi/features/region/region_settings_screen.dart';
+
 import '../data/db_test_utils.dart';
 import 'invoice_test_utils.dart';
+import 'translated_text.dart';
 
 /// How a dialog, sheet or page is dismissed without saving.
 enum CloseBy {
@@ -156,6 +161,9 @@ class Closable {
 /// dismissed three ways — its own button, a tap outside, the Android back
 /// button — and none of them may throw.
 ///
+/// The whole matrix runs twice: in English and in Turkish (the texts the
+/// steps tap are looked up in the app's own messages — translated_text.dart).
+///
 /// This guards a crash seen on a phone: Cancel in the "update rate" dialog
 /// raised `'_dependents.isEmpty': is not true`. The dialog's text controller
 /// was disposed by the code that opened it as soon as `showDialog` returned,
@@ -169,6 +177,10 @@ void main() {
     WidgetController.hitTestWarningShouldBeFatal = true;
   });
   tearDownAll(() => WidgetController.hitTestWarningShouldBeFatal = false);
+  tearDown(() {
+    testLanguage = 'en';
+    RegionFormats.reset();
+  });
 
   late AppDatabase database;
   late FakeNativeBridge bridge;
@@ -214,12 +226,12 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(database),
           appLocaleProvider
-              .overrideWith(() => AppLocaleNotifier(const Locale('en'))),
+              .overrideWith(() => AppLocaleNotifier(Locale(testLanguage))),
           nativeBridgeProvider.overrideWithValue(bridge),
           secretKeyStoreProvider.overrideWithValue(keyStore),
         ],
         child: MaterialApp(
-          locale: const Locale('en'),
+          locale: Locale(testLanguage),
           localizationsDelegates: const [
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,
@@ -375,7 +387,7 @@ void main() {
       );
 
   Future<void> openHost(WidgetTester tester) async {
-    await tester.tap(find.text('open it'));
+    await tester.tap(tx('open it'));
     await animated(tester);
   }
 
@@ -384,7 +396,7 @@ void main() {
   Future<void> openSaleMenu(WidgetTester tester, String item) async {
     await tester.tap(find.byType(PopupMenuButton<void>));
     await animated(tester);
-    await tester.tap(find.text(item));
+    await tester.tap(tx(item));
     await animated(tester);
   }
 
@@ -402,17 +414,17 @@ void main() {
     String item,
   ) async {
     await tester.tap(find.descendant(
-      of: find.widgetWithText(ListTile, title),
+      of: txWidget(ListTile, title),
       matching: find.byType(PopupMenuButton<void>),
     ));
     await animated(tester);
-    await tester.tap(find.text(item));
+    await tester.tap(tx(item));
     await animated(tester);
   }
 
   const rateButton = '1 USD = 13,000 SYP';
   final alert = find.byType(AlertDialog);
-  final cancel = find.text('Cancel');
+  final cancel = tx('Cancel');
   final actions = Scaffold(
     body: Padding(
       padding: const EdgeInsets.all(16),
@@ -721,7 +733,7 @@ void main() {
       open: (tester) async {
         await tester.tap(find.byKey(const ValueKey('customer-menu')));
         await animated(tester);
-        await tester.tap(find.text('Deactivate'));
+        await tester.tap(tx('Deactivate'));
         await animated(tester);
       },
       shown: find.byKey(const ValueKey('deactivate-with-balance')),
@@ -758,7 +770,7 @@ void main() {
       home: const SaleScreen(),
       seed: rateUsd,
       open: (tester) async {
-        await tester.tap(find.text(rateButton));
+        await tester.tap(tx(rateButton));
         await animated(tester);
       },
       shown: find.byType(UpdateRateDialog),
@@ -779,7 +791,7 @@ void main() {
       home: const SaleScreen(),
       seed: rateUsdAndTry,
       open: (tester) async {
-        await tester.tap(find.text(rateButton));
+        await tester.tap(tx(rateButton));
         await animated(tester);
       },
       shown: find.byType(RatesSheet),
@@ -789,9 +801,9 @@ void main() {
       home: const SaleScreen(),
       seed: rateUsdAndTry,
       open: (tester) async {
-        await tester.tap(find.text(rateButton));
+        await tester.tap(tx(rateButton));
         await animated(tester);
-        await tester.tap(find.text('1 TRY = 400 SYP'));
+        await tester.tap(tx('1 TRY = 400 SYP'));
         await animated(tester);
       },
       shown: find.byType(UpdateRateDialog),
@@ -804,7 +816,7 @@ void main() {
       'unit name dialog (add)',
       home: const UnitsScreen(),
       open: (tester) async {
-        await tester.tap(find.text('Add unit'));
+        await tester.tap(tx('Add unit'));
         await animated(tester);
       },
       shown: alert,
@@ -816,7 +828,7 @@ void main() {
       home: const UnitsScreen(),
       seed: (database) => insertUnit(database.db),
       open: (tester) async {
-        await tester.tap(find.byTooltip('Edit'));
+        await tester.tap(txTooltip('Edit'));
         await animated(tester);
       },
       shown: alert,
@@ -828,24 +840,24 @@ void main() {
       home: const UnitsScreen(),
       seed: (database) => insertUnit(database.db),
       open: (tester) async {
-        await tester.tap(find.byTooltip('Delete'));
+        await tester.tap(txTooltip('Delete'));
         await animated(tester);
       },
       shown: alert,
       button: cancel,
-      after: (tester) async => expect(find.byTooltip('Delete'), findsOneWidget),
+      after: (tester) async => expect(txTooltip('Delete'), findsOneWidget),
     ),
     Closable(
       'quantity sheet',
       home: const SaleScreen(),
       seed: sugar,
       open: (tester) async {
-        await tester.tap(find.text('Sugar'));
+        await tester.tap(tx('Sugar'));
         await animated(tester);
       },
       shown: find.byType(QuantitySheet),
-      button: find.widgetWithText(OutlinedButton, 'Cancel'),
-      after: (tester) async => expect(find.text('Cart is empty'), findsOneWidget),
+      button: txWidget(OutlinedButton, 'Cancel'),
+      after: (tester) async => expect(tx('Cart is empty'), findsOneWidget),
     ),
     Closable(
       'new-item sheet with "More" open',
@@ -859,16 +871,16 @@ void main() {
         await settle(tester, 4);
       },
       shown: find.byType(QuantitySheet),
-      button: find.widgetWithText(OutlinedButton, 'Cancel'),
+      button: txWidget(OutlinedButton, 'Cancel'),
     ),
     Closable(
       'quick item sheet',
       home: const SaleScreen(),
       open: (tester) => openSaleMenu(tester, 'Quick item'),
       shown: find.byType(QuickItemSheet),
-      button: find.widgetWithText(OutlinedButton, 'Cancel'),
+      button: txWidget(OutlinedButton, 'Cancel'),
       keyboard: true,
-      after: (tester) async => expect(find.text('Cart is empty'), findsOneWidget),
+      after: (tester) async => expect(tx('Cart is empty'), findsOneWidget),
     ),
     Closable(
       'discount sheet',
@@ -876,15 +888,15 @@ void main() {
       seed: sugar,
       open: (tester) async {
         await addSugarToCart(tester);
-        await tester.tap(find.text('Invoice discount'));
+        await tester.tap(tx('Invoice discount'));
         await animated(tester);
       },
       shown: find.byType(DiscountSheet),
       // The sheet's way out without a discount.
-      button: find.widgetWithText(OutlinedButton, 'No discount'),
+      button: txWidget(OutlinedButton, 'No discount'),
       keyboard: true,
       after: (tester) async =>
-          expect(find.text('Invoice discount'), findsOneWidget),
+          expect(tx('Invoice discount'), findsOneWidget),
     ),
     Closable(
       'secondary-total dialog',
@@ -892,7 +904,7 @@ void main() {
       seed: rateUsd,
       open: (tester) => openSaleMenu(tester, 'Secondary total'),
       shown: alert,
-      button: find.text('Done'),
+      button: tx('Done'),
     ),
     Closable(
       'clear-cart confirmation',
@@ -906,13 +918,13 @@ void main() {
       button: cancel,
       // Not confirmed: the line is still in the cart.
       after: (tester) async =>
-          expect(find.widgetWithText(ListTile, 'Sugar'), findsOneWidget),
+          expect(txWidget(ListTile, 'Sugar'), findsOneWidget),
     ),
     Closable(
       'printer picker',
       home: const InvoiceSettingsScreen(),
       open: (tester) async {
-        await tester.tap(find.text('Choose printer'));
+        await tester.tap(tx('Choose printer'));
         await animated(tester);
       },
       shown: alert,
@@ -968,7 +980,7 @@ void main() {
       shown: alert,
       button: cancel,
       after: (tester) async =>
-          expect(find.widgetWithText(ListTile, 'Sugar'), findsOneWidget),
+          expect(txWidget(ListTile, 'Sugar'), findsOneWidget),
     ),
     Closable(
       'change-base-currency confirmation',
@@ -982,7 +994,7 @@ void main() {
       'currency form',
       home: const CurrenciesScreen(),
       open: (tester) async {
-        await tester.tap(find.text('Add currency'));
+        await tester.tap(tx('Add currency'));
         await animated(tester);
         await tester.tap(find.byType(TextFormField).first);
         await settle(tester, 4);
@@ -1000,7 +1012,7 @@ void main() {
       open: (tester) async {
         await tester.tap(find.byType(PopupMenuButton<void>));
         await animated(tester);
-        await tester.tap(find.text('Delete these invoices'));
+        await tester.tap(tx('Delete these invoices'));
         await animated(tester);
       },
       shown: find.byKey(const ValueKey('archive-delete-range-dialog')),
@@ -1047,7 +1059,7 @@ void main() {
           find.byKey(const ValueKey('setting-auto-delete-dropdown')),
         );
         await animated(tester);
-        await tester.tap(find.text('Custom…').last);
+        await tester.tap(tx('Custom…').last);
         await animated(tester);
       },
       shown: alert,
@@ -1059,7 +1071,7 @@ void main() {
       home: const ProductsScreen(),
       seed: sugar,
       open: (tester) async {
-        await tester.tap(find.text('Add product'));
+        await tester.tap(tx('Add product'));
         await animated(tester);
         await tester.tap(find.byType(TextFormField).first);
         await settle(tester, 4);
@@ -1074,7 +1086,7 @@ void main() {
       'customer form, from the customers screen',
       home: const CustomersScreen(),
       open: (tester) async {
-        await tester.tap(find.text('Add customer'));
+        await tester.tap(tx('Add customer'));
         await animated(tester);
         await tester.tap(find.byType(TextFormField).first);
         await settle(tester, 4);
@@ -1089,7 +1101,7 @@ void main() {
       home: const CustomersScreen(),
       seed: ahmad,
       open: (tester) async {
-        await tester.tap(find.text('Ahmad'));
+        await tester.tap(tx('Ahmad'));
         await animated(tester);
       },
       shown: find.byType(CustomerDetailScreen),
@@ -1142,7 +1154,8 @@ void main() {
         await animated(tester);
       },
       shown: find.byType(DatePickerDialog),
-      button: cancel,
+      // Flutter's own dialog, with Flutter's own word for Cancel.
+      button: txMaterial('Cancel'),
     ),
     Closable(
       'deactivate-customer confirmation',
@@ -1151,7 +1164,7 @@ void main() {
       open: (tester) async {
         await tester.tap(find.byKey(const ValueKey('customer-menu')));
         await animated(tester);
-        await tester.tap(find.text('Deactivate'));
+        await tester.tap(tx('Deactivate'));
         await animated(tester);
       },
       shown: find.byKey(const ValueKey('deactivate-customer-dialog')),
@@ -1194,7 +1207,7 @@ void main() {
       after: (tester) async => expect(
         find.descendant(
           of: find.byKey(const ValueKey('sale-customer-chip')),
-          matching: find.text('Customer'),
+          matching: tx('Customer'),
         ),
         findsOneWidget,
       ),
@@ -1233,7 +1246,7 @@ void main() {
               priceCurrencyCode: 'SYP',
               qtyThousandths: 1000,
             ));
-        await tester.tap(find.text('Renew'));
+        await tester.tap(tx('Renew'));
         await animated(tester);
       },
       shown: find.byKey(const ValueKey('renew-replace-cart-dialog')),
@@ -1382,7 +1395,7 @@ void main() {
       ),
       open: openHost,
       shown: find.byType(RevealedCodeDialog),
-      button: find.text('Done'),
+      button: tx('Done'),
     ),
     Closable(
       'load-codes page',
@@ -1442,7 +1455,7 @@ void main() {
       home: const SaleScreen(),
       seed: cardWithCodes,
       open: (tester) async {
-        await tester.tap(find.widgetWithText(FilledButton, 'Card 5000'));
+        await tester.tap(txWidget(FilledButton, 'Card 5000'));
         await animated(tester);
       },
       shown: find.byType(QuantitySheet),
@@ -1885,7 +1898,7 @@ void main() {
       shown: find.byKey(const ValueKey('special-price-dialog')),
       button: find.descendant(
         of: find.byKey(const ValueKey('special-price-dialog')),
-        matching: find.text('Cancel'),
+        matching: tx('Cancel'),
       ),
       keyboard: true,
     ),
@@ -1901,7 +1914,7 @@ void main() {
       shown: find.byKey(const ValueKey('special-price-remove-dialog')),
       button: find.descendant(
         of: find.byKey(const ValueKey('special-price-remove-dialog')),
-        matching: find.text('Cancel'),
+        matching: tx('Cancel'),
       ),
     ),
     // ---- wholesale: catalog ----
@@ -1971,7 +1984,7 @@ void main() {
         await tester.tap(menu);
         await animated(tester);
       },
-      shown: find.text('Remove package'),
+      shown: tx('Remove package'),
     ),
     Closable(
       'new unit dialog of a package',
@@ -2009,12 +2022,12 @@ void main() {
       home: const ProductFormScreen(product: _catalogSugar),
       seed: _catalogProduct,
       open: (tester) async {
-        final service = find.text('Card / service');
+        final service = tx('Card / service');
         await tester.ensureVisible(service);
         await settle(tester, 4);
         await tester.tap(service);
         await settle(tester, 4);
-        final save = find.widgetWithText(FilledButton, 'Save');
+        final save = txWidget(FilledButton, 'Save');
         await tester.ensureVisible(save);
         await settle(tester, 4);
         await tester.tap(save);
@@ -2023,7 +2036,7 @@ void main() {
       shown: find.byKey(const ValueKey('packages-remove-dialog')),
       button: find.descendant(
         of: find.byKey(const ValueKey('packages-remove-dialog')),
-        matching: find.text('Cancel'),
+        matching: tx('Cancel'),
       ),
     ),
     // ---- wholesale: A4 ----
@@ -2058,7 +2071,7 @@ void main() {
       home: const SaleScreen(),
       seed: _wholesaleSale,
       open: (tester) async {
-        await tester.tap(find.text('Sugar'));
+        await tester.tap(tx('Sugar'));
         await animated(tester);
         // The carton: the sheet prices the line again, then is dismissed.
         await tester.tap(find.byKey(const ValueKey('package-chip-1')));
@@ -2066,8 +2079,8 @@ void main() {
         expect(find.byKey(const ValueKey('package-equals')), findsOneWidget);
       },
       shown: find.byType(QuantitySheet),
-      button: find.widgetWithText(OutlinedButton, 'Cancel'),
-      after: (tester) async => expect(find.text('Cart is empty'), findsOneWidget),
+      button: txWidget(OutlinedButton, 'Cancel'),
+      after: (tester) async => expect(tx('Cart is empty'), findsOneWidget),
     ),
     Closable(
       'price level menu of the sale',
@@ -2081,7 +2094,7 @@ void main() {
       after: (tester) async => expect(
         find.descendant(
           of: find.byKey(const ValueKey('sale-level-chip')),
-          matching: find.text('Retail'),
+          matching: tx('Retail'),
         ),
         findsOneWidget,
         reason: 'dismissed: the sale stays at its level',
@@ -2104,7 +2117,128 @@ void main() {
         await settle(tester, 4);
       },
       shown: find.byType(QuantitySheet),
-      button: find.widgetWithText(OutlinedButton, 'Cancel'),
+      button: txWidget(OutlinedButton, 'Cancel'),
+    ),
+    // ---- Regions, legal & tax (1.1.1) -------------------------------------
+    Closable(
+      'region page, from the settings',
+      home: const SettingsScreen(),
+      open: (tester) async {
+        final tile = find.byKey(const ValueKey('setting-region'));
+        await tester.scrollUntilVisible(
+          tile,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await settle(tester, 4);
+        await tester.tap(tile);
+        await animated(tester);
+      },
+      shown: find.byType(RegionSettingsScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      '"use the defaults of Turkey?" question',
+      home: const RegionSettingsScreen(),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('country-TR')));
+        await animated(tester);
+      },
+      shown: find.byType(RegionPresetDialog),
+      button: cancel,
+      // Nothing was filled in: the shop still has no country.
+      after: (tester) async {
+        final rows = await tester.runAsync(() => database.db.query(
+              'settings',
+              where: 'key = ?',
+              whereArgs: [SettingsKeys.country],
+            ));
+        expect(rows!.every((row) => row['value'] == ''), isTrue);
+      },
+    ),
+    Closable(
+      'legal & tax page, from the invoice settings',
+      home: const InvoiceSettingsScreen(),
+      open: (tester) async {
+        final tile = find.byKey(const ValueKey('setting-legal'));
+        await tester.scrollUntilVisible(
+          tile,
+          200,
+          // The settings form: the preview above it scrolls too.
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await settle(tester, 4);
+        await tester.tap(tile);
+        await animated(tester);
+      },
+      shown: find.byType(LegalSettingsScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'document title dialog (legal & tax)',
+      home: const LegalSettingsScreen(),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('legal-title-thermal')));
+        await animated(tester);
+      },
+      shown: find.byType(LegalTextDialog),
+      button: find.byKey(const ValueKey('legal-text-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      'legal footer text dialog',
+      home: const LegalSettingsScreen(),
+      open: (tester) async {
+        final tile = find.byKey(const ValueKey('legal-footer-text'));
+        await tester.scrollUntilVisible(
+          tile,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await settle(tester, 4);
+        await tester.tap(tile);
+        await animated(tester);
+      },
+      shown: find.byType(LegalTextDialog),
+      button: find.byKey(const ValueKey('legal-text-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      '"Souqi does not issue an official Fatura" warning',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const FaturaWarningDialog(),
+          )),
+      open: openHost,
+      shown: find.byType(FaturaWarningDialog),
+      button: find.byKey(const ValueKey('fatura-warning-ok')),
+    ),
+    Closable(
+      'new tax rate dialog',
+      home: const LegalSettingsScreen(),
+      seed: (database) => SettingsRepository(database.db)
+          .setBool(SettingsKeys.taxEnabled, true),
+      open: (tester) async {
+        final add = find.byKey(const ValueKey('tax-rate-add'));
+        await tester.scrollUntilVisible(
+          add,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await settle(tester, 4);
+        await tester.tap(add);
+        await animated(tester);
+      },
+      shown: find.byType(TaxRateDialog),
+      button: find.byKey(const ValueKey('tax-rate-cancel')),
+      keyboard: true,
     ),
   ];
 
@@ -2116,41 +2250,47 @@ void main() {
 
   tearDown(() async => database.close());
 
-  for (final target in targets) {
-    group(target.name, () {
-      for (final by in CloseBy.values) {
-        if (by == CloseBy.button && target.button == null) continue;
-        if (by == CloseBy.outside && target.isPage) continue;
+  void matrix(String language) {
+    for (final target in targets) {
+      group(target.name, () {
+        for (final by in CloseBy.values) {
+          if (by == CloseBy.button && target.button == null) continue;
+          if (by == CloseBy.outside && target.isPage) continue;
 
-        testWidgets('closes by ${by.name}', (tester) async {
-          final seed = target.seed;
-          if (seed != null) {
-            await tester.runAsync(() => seed(database));
-          }
-          await pumpHome(tester, target.home);
+          testWidgets('closes by ${by.name}', (tester) async {
+            testLanguage = language;
+            final seed = target.seed;
+            if (seed != null) {
+              await tester.runAsync(() => seed(database));
+            }
+            await pumpHome(tester, target.home);
 
-          await target.open(tester);
-          expect(tester.takeException(), isNull);
-          expect(target.shown, findsOneWidget);
-          if (target.keyboard) {
-            tester.view.viewInsets = const FakeViewPadding(bottom: 560);
-            await settle(tester, 4);
-          }
-
-          await close(tester, target, by);
-          await target.after?.call(tester);
-
-          // And it opens and closes a second time: nothing was left behind
-          // disposed or half torn down.
-          if (!target.isPage && target.after == null) {
             await target.open(tester);
+            expect(tester.takeException(), isNull);
             expect(target.shown, findsOneWidget);
+            if (target.keyboard) {
+              tester.view.viewInsets = const FakeViewPadding(bottom: 560);
+              await settle(tester, 4);
+            }
+
             await close(tester, target, by);
-          }
-        });
-      }
-    });
+            await target.after?.call(tester);
+
+            // And it opens and closes a second time: nothing was left behind
+            // disposed or half torn down.
+            if (!target.isPage && target.after == null) {
+              await target.open(tester);
+              expect(target.shown, findsOneWidget);
+              await close(tester, target, by);
+            }
+          });
+        }
+      });
+    }
   }
+
+  matrix('en');
+  group('in Turkish', () => matrix('tr'));
 
   group('the recovery-code dialog', () {
     // Not in the matrix above on purpose: it is the one dialog that must NOT
@@ -2171,7 +2311,7 @@ void main() {
       for (var round = 0; round < 2; round++) {
         await openHost(tester);
         expect(dialog, findsOneWidget);
-        expect(find.text('7K3M'), findsOneWidget);
+        expect(tx('7K3M'), findsOneWidget);
 
         await tester.tapAt(const Offset(6, 6));
         await animated(tester);
@@ -2198,20 +2338,20 @@ void main() {
   group('the dialogs still do their job', () {
     final dialogSave = find.descendant(
       of: find.byType(UpdateRateDialog),
-      matching: find.text('Save'),
+      matching: tx('Save'),
     );
 
     testWidgets('a rate typed into the dialog is saved', (tester) async {
       await tester.runAsync(() => rateUsd(database));
       await pumpHome(tester, const SaleScreen());
-      await tester.tap(find.text(rateButton));
+      await tester.tap(tx(rateButton));
       await animated(tester);
 
       // Not a number: the dialog stays open and says so.
       await tester.enterText(find.byType(TextField).last, 'abc');
       await tester.tap(dialogSave);
       await settle(tester);
-      expect(find.text('Invalid exchange rate'), findsOneWidget);
+      expect(tx('Invalid exchange rate'), findsOneWidget);
       expect(find.byType(UpdateRateDialog), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).last, '14500');
@@ -2231,7 +2371,7 @@ void main() {
       expect(usd['rate_num'], 14500);
       expect(usd['rate_den'], 1);
       // The sale screen shows the new rate straight away.
-      expect(find.text('1 USD = 14,500 SYP'), findsOneWidget);
+      expect(tx('1 USD = 14,500 SYP'), findsOneWidget);
     });
 
     testWidgets('Enter on the keyboard saves the rate too', (tester) async {
@@ -2243,16 +2383,16 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(UpdateRateDialog), findsNothing);
-      expect(find.textContaining('1 USD = 13,000.5 SYP'), findsOneWidget);
+      expect(txContaining('1 USD = 13,000.5 SYP'), findsOneWidget);
     });
 
     testWidgets('a rate saved from the list inside the sheet updates the list',
         (tester) async {
       await tester.runAsync(() => rateUsdAndTry(database));
       await pumpHome(tester, const SaleScreen());
-      await tester.tap(find.text(rateButton));
+      await tester.tap(tx(rateButton));
       await animated(tester);
-      await tester.tap(find.text('1 TRY = 400 SYP'));
+      await tester.tap(tx('1 TRY = 400 SYP'));
       await animated(tester);
       await tester.enterText(find.byType(TextField).last, '425');
       await tester.tap(dialogSave);
@@ -2260,20 +2400,20 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(RatesSheet), findsOneWidget);
-      expect(find.text('1 TRY = 425 SYP'), findsOneWidget);
+      expect(tx('1 TRY = 425 SYP'), findsOneWidget);
     });
 
     testWidgets('a unit can be added and renamed', (tester) async {
       await pumpHome(tester, const UnitsScreen());
-      await tester.tap(find.text('Add unit'));
+      await tester.tap(tx('Add unit'));
       await animated(tester);
       await tester.enterText(find.byType(TextField), '  Dozen ');
-      await tester.tap(find.text('Save'));
+      await tester.tap(tx('Save'));
       await animated(tester);
       expect(tester.takeException(), isNull);
-      expect(find.text('Dozen'), findsOneWidget);
+      expect(tx('Dozen'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Edit'));
+      await tester.tap(txTooltip('Edit'));
       await animated(tester);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
@@ -2283,16 +2423,16 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await animated(tester);
       expect(tester.takeException(), isNull);
-      expect(find.text('Carton'), findsOneWidget);
-      expect(find.text('Dozen'), findsNothing);
+      expect(tx('Carton'), findsOneWidget);
+      expect(tx('Dozen'), findsNothing);
     });
 
     testWidgets('an empty unit name adds nothing', (tester) async {
       await pumpHome(tester, const UnitsScreen());
       final before = find.byType(ListTile).evaluate().length;
-      await tester.tap(find.text('Add unit'));
+      await tester.tap(tx('Add unit'));
       await animated(tester);
-      await tester.tap(find.text('Save'));
+      await tester.tap(tx('Save'));
       await animated(tester);
       expect(tester.takeException(), isNull);
       expect(find.byType(ListTile).evaluate().length, before);

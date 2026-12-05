@@ -120,4 +120,6 @@ ByteData _bytes(String path) {
 Future<ReportFonts> testReportFonts() async => ReportFonts.fromBytes(
       regular: _bytes(ReportFonts.regularAsset),
       bold: _bytes(ReportFonts.boldAsset),
+      latinRegular: _bytes(ReportFonts.latinRegularAsset),
+      latinBold: _bytes(ReportFonts.latinBoldAsset),
     );

@@ -489,6 +489,7 @@ class ProductRepository {
       'requires_account': isService && p.requiresAccount ? 1 : 0,
       'sold_from_code_stock': isService && p.soldFromCodeStock ? 1 : 0,
       'low_stock_threshold': p.lowStockThreshold,
+      'tax_rate_bp': p.taxRateBp,
     };
   }
 }

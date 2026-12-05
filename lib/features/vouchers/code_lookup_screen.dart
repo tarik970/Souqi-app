@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/save_guard.dart';
@@ -13,6 +12,7 @@ import '../archive/invoice_detail_screen.dart';
 import '../security/audit_providers.dart';
 import '../security/pin_session.dart';
 import 'code_widgets.dart';
+import '../../core/format/region_format.dart';
 
 /// "Was this card sold, and to whom?" — type or paste a FULL code; the
 /// answer is its status, the sale date, the invoice number and the customer.
@@ -143,7 +143,7 @@ class _LookupCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final locale = ref.watch(appLocaleProvider).languageCode;
     final theme = Theme.of(context);
-    final dates = DateFormat.yMd(locale).add_jm();
+    final dates = shortDateFormat(locale).add_jm();
 
     Widget line(IconData icon, String text, {Key? key}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),

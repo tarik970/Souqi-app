@@ -3,6 +3,7 @@
 /// the thermal print, the shared image/PDF and the on-screen view.
 library;
 
+import '../../core/format/region_format.dart';
 import '../../core/money/exchange.dart';
 import '../../core/money/money_format.dart';
 import '../../domain/models/currency.dart';
@@ -153,16 +154,19 @@ List<InvoiceRateLine> invoiceRatesUsed(Invoice invoice) {
   ];
 }
 
-/// "2026/11/24 14:35" — numeric, 24-hour, the same in every language (only
-/// the digit shapes follow [locale]). Needs no locale data to be loaded.
-String formatInvoiceDateTime(DateTime moment, {required String locale}) {
-  final t = moment.toLocal();
-  String two(int v) => v.toString().padLeft(2, '0');
-  return localizeDigits(
-    '${t.year}/${two(t.month)}/${two(t.day)} ${two(t.hour)}:${two(t.minute)}',
-    locale,
-  );
-}
+/// The date and time on a paper: "2026/11/24 14:35" in Arabic and English,
+/// "24.11.2026 14:35" in Turkish, or the date format the shop chose
+/// ([paperDateTime]) — numeric, 24-hour, in [locale]'s digit shapes. Needs
+/// no locale data to be loaded.
+String formatInvoiceDateTime(DateTime moment, {required String locale}) =>
+    localizeDigitShapes(
+      paperDateTime(moment.toLocal(), language: locale),
+      locale,
+    );
+
+/// The date alone, the same way: "2026/12/31", "31.12.2026".
+String formatInvoiceDate(DateTime day, {required String locale}) =>
+    localizeDigitShapes(paperDate(day, language: locale), locale);
 
 /// LEFT-TO-RIGHT ISOLATE and POP DIRECTIONAL ISOLATE.
 final _lri = String.fromCharCode(0x2066);

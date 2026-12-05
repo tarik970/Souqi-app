@@ -62,7 +62,7 @@ class _UpdateRateDialogState extends State<UpdateRateDialog> {
   late final _controller = TextEditingController(
     text: widget.currency.rateUpdatedAt == null
         ? ''
-        : rateToPlainText(widget.currency.rate),
+        : rateToInputText(widget.currency.rate),
   );
   String? _errorText;
 
@@ -94,8 +94,8 @@ class _UpdateRateDialogState extends State<UpdateRateDialog> {
       setState(() {
         _confirmedText = _controller.text;
         _errorText = l10n.rateSuspicious(
-          rateToPlainText(rate),
-          rateToPlainText(current.rate),
+          rateToInputText(rate),
+          rateToInputText(current.rate),
         );
       });
       return;

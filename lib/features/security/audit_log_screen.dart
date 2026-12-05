@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/load_error_view.dart';
@@ -12,6 +11,8 @@ import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'audit_providers.dart';
 import 'pin_session.dart';
+import '../../core/format/region_format.dart';
+import '../../core/l10n/languages.dart';
 
 /// The log of sensitive actions: when, what, on which product. Opened from
 /// the settings after the PIN (the caller asks for it — this screen only
@@ -65,7 +66,7 @@ class AuditLogScreen extends ConsumerWidget {
     final log = ref.watch(auditLogProvider);
     final range = period.range;
     final locale = ref.watch(appLocaleProvider).languageCode;
-    final dates = DateFormat.yMd(locale);
+    final dates = shortDateFormat(locale);
 
     return PinGuardedRoute(
       child: Scaffold(
@@ -196,6 +197,7 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.customerPriceRemove => l10n.specialPriceAuditRemove,
       AuditAction.priceLevelChange => l10n.priceLevelAuditChange,
       AuditAction.productMerge => l10n.auditProductMerge,
+      AuditAction.legalFooterChange => l10n.auditLegalFooterChange,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -247,6 +249,7 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
         Icons.sell_outlined,
       AuditAction.priceLevelChange => Icons.layers_outlined,
       AuditAction.productMerge => Icons.merge_type,
+      AuditAction.legalFooterChange => Icons.gavel_outlined,
       null => Icons.info_outline,
     };
 
@@ -287,7 +290,8 @@ class _AuditTile extends ConsumerWidget {
       if (details['new_balance'] is int && details['limit'] is int)
         '${l10n.newBalanceLabel}: ${amount(details['new_balance'])} · '
             '${l10n.creditLimitLabel}: ${amount(details['limit'])}',
-      if (details['count'] is int) l10n.cardsCount(number(details['count'])),
+      if (details['count'] is int)
+        l10n.cardsCount(details['count'] as int, number(details['count'])),
       if (details['found'] is int)
         l10n.auditDetailFound(number(details['found'])),
       if (details['tail'] is String && (details['tail'] as String).isNotEmpty)
@@ -309,26 +313,36 @@ class _AuditTile extends ConsumerWidget {
       if (details['folder'] is String)
         l10n.auditDetailFolder(details['folder'] as String),
       // The price level a bulk change or a level's settings were about.
-      if (details[locale == 'ar' ? 'level_ar' : 'level_en'] is String)
-        details[locale == 'ar' ? 'level_ar' : 'level_en'] as String,
+      if (details['level_ar'] is String || details['level_en'] is String)
+        localizedName(
+          ar: (details['level_ar'] ?? details['level_en']) as String,
+          en: (details['level_en'] ?? details['level_ar']) as String,
+          languageCode: locale,
+        ),
       // Bulk price changes and backups.
       if (details['percent'] is String) ltrIsolate(details['percent'] as String),
       if (details['products'] is int)
-        l10n.auditDetailProducts(number(details['products'])),
+        l10n.auditDetailProducts(
+          details['products'] as int,
+          number(details['products']),
+        ),
       // The products a version-7 upgrade took a duplicate barcode from.
       if (details['names'] is String && (details['names'] as String).isNotEmpty)
         details['names'] as String,
       if (details['skipped'] is int)
         l10n.auditDetailSkipped(number(details['skipped'])),
       if (details['backup_at'] is int)
-        l10n.auditDetailBackupDate(DateFormat.yMd(locale).add_jm().format(
+        l10n.auditDetailBackupDate(shortDateFormat(locale).add_jm().format(
               DateTime.fromMillisecondsSinceEpoch(
                 details['backup_at'] as int,
                 isUtc: true,
               ).toLocal(),
             )),
       if (details['invoices'] is int)
-        l10n.auditDetailInvoices(number(details['invoices'])),
+        l10n.auditDetailInvoices(
+          details['invoices'] as int,
+          number(details['invoices']),
+        ),
       if (details['file'] is String) ltrIsolate(details['file'] as String),
       // The payment QR: what it says (shortened), or that it is a picture;
       // a changed line above or under it, as it now reads.
@@ -357,7 +371,7 @@ class _AuditTile extends ConsumerWidget {
         children: [
           if (facts.isNotEmpty) Text(facts.join(' · ')),
           Text(
-            DateFormat.yMd(locale).add_jm().format(entry.createdAt.toLocal()),
+            shortDateFormat(locale).add_jm().format(entry.createdAt.toLocal()),
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.outline),
           ),

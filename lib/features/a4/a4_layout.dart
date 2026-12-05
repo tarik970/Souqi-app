@@ -41,6 +41,7 @@ import '../debts/report/debt_report_pdf.dart' show ReportFonts;
 import '../invoice/contact_lines.dart' show contactPhoneForPaper;
 import '../invoice/invoice_text.dart';
 import '../invoice/payment_qr.dart';
+import '../invoice/legal_text.dart';
 
 const PdfColor _ink = PdfColors.black;
 const PdfColor _muted = PdfColor.fromInt(0xFF4A4F4D);
@@ -126,6 +127,18 @@ Set<int>? _glyphsOf(pw.Font font) {
       TtfParser(font.data).charToGlyphIndexMap.keys.toSet();
 }
 
+/// The characters any of [fonts] can draw; null when that cannot be told
+/// of one of them.
+Set<int>? _glyphsOfAll(List<pw.Font> fonts) {
+  final all = <int>{};
+  for (final font in fonts) {
+    final glyphs = _glyphsOf(font);
+    if (glyphs == null) return null;
+    all.addAll(glyphs);
+  }
+  return all;
+}
+
 /// The words, numbers and widgets of one A4 document: everything is worded
 /// in the INVOICE language and placed by its direction.
 class A4Kit {
@@ -138,7 +151,11 @@ class A4Kit {
           display: context.settings.currencyDisplay,
           locale: context.settings.language,
         ),
-        _supported = _glyphsOf(context.fonts.regular);
+        // Both families: a Turkish letter Tajawal lacks is drawn by its
+        // Latin companion, never dropped.
+        _supported = _glyphsOfAll(
+          context.fonts.allFor(context.settings.language),
+        );
 
   final A4Context context;
   final InvoiceSettings s;
@@ -155,7 +172,7 @@ class A4Kit {
   // ---- Text -------------------------------------------------------------
 
   /// [raw] as the page can draw it: the isolates turned into embeddings,
-  /// whatever Tajawal has no glyph for (an emoji in the shop's header) left
+  /// whatever neither font has a glyph for (an emoji in the shop's header) left
   /// out — the pdf package would draw a crossed box in its place — and
   /// without the vowel-mark sequence its bidi pass crashes on
   /// ([bidiPassSafe]).
@@ -193,6 +210,7 @@ class A4Kit {
       pw.TextStyle(
         fontSize: size,
         fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+        fontFallback: context.fonts.fallbackFor(language, bold: bold),
         color: color ?? _ink,
         letterSpacing: letterSpacing,
         lineSpacing: 1.5,
@@ -411,11 +429,8 @@ class A4Kit {
   String dateTime(DateTime moment) =>
       formatInvoiceDateTime(moment, locale: language);
 
-  String date(DateTime moment) {
-    final t = moment.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return localizeDigits('${t.year}/${two(t.month)}/${two(t.day)}', language);
-  }
+  String date(DateTime moment) =>
+      formatInvoiceDate(moment.toLocal(), locale: language);
 
   /// An amount: the number and, with [withCurrency], the currency after it
   /// — two texts, so neither can be reordered by the other.
@@ -843,9 +858,14 @@ pw.Document buildA4Document(
   bool cancelled = false,
   bool paymentQr = false,
   bool signatures = true,
+  bool legalFooter = false,
 }) {
   final s = kit.s;
   final l10n = kit.l10n;
+  // LEGAL & TAX (app 1.1.1): the shop's tax identity in the letterhead and,
+  // with [legalFooter], the legal footer line under every page.
+  final identity = legalIdentityLines(s, l10n);
+  final legalLine = legalFooter ? legalFooterLine(s, l10n) : '';
   final shopName = s.shopName.trim();
   final headerText = s.headerText.trim();
   final footerText = s.footerText.trim();
@@ -887,6 +907,7 @@ pw.Document buildA4Document(
   final hasLetterhead = logo != null ||
       shopName.isNotEmpty ||
       headerText.isNotEmpty ||
+      identity.isNotEmpty ||
       contactsOnTop;
 
   pw.Widget firstHeader() => pw.Column(
@@ -924,6 +945,22 @@ pw.Document buildA4Document(
                           align: A4Align.center,
                           maxLines: 6,
                         ),
+                      for (final (label, value) in identity)
+                        if (label.isEmpty)
+                          kit.freeText(
+                            value,
+                            size: A4Kit.smallSize,
+                            align: A4Align.center,
+                            maxLines: 3,
+                          )
+                        else
+                          kit.atoms(
+                            [
+                              kit.atom('$label:', size: A4Kit.smallSize),
+                              kit.atom(value, size: A4Kit.smallSize),
+                            ],
+                            align: A4Align.center,
+                          ),
                       if (contactsOnTop)
                         pw.Padding(
                           padding: const pw.EdgeInsets.only(top: 1),
@@ -987,6 +1024,14 @@ pw.Document buildA4Document(
               size: A4Kit.smallSize,
               align: A4Align.center,
               maxLines: 4,
+            ),
+          if (legalLine.isNotEmpty)
+            kit.text(
+              legalLine,
+              size: A4Kit.smallSize,
+              bold: true,
+              align: A4Align.center,
+              maxLines: 3,
             ),
           pw.Padding(
             padding: const pw.EdgeInsets.only(top: 2),
@@ -1111,10 +1156,7 @@ pw.Document buildA4Document(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(34, 28, 34, 24),
         textDirection: kit.rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
-        theme: pw.ThemeData.withFont(
-          base: kit.context.fonts.regular,
-          bold: kit.context.fonts.bold,
-        ),
+        theme: kit.context.fonts.themeFor(kit.language),
         // A voided invoice says so across every page: a page pulled out of
         // a long invoice still cannot pass for a sale.
         buildBackground: watermark == null
@@ -1128,6 +1170,8 @@ pw.Document buildA4Document(
                       style: pw.TextStyle(
                         color: _watermark,
                         fontWeight: pw.FontWeight.bold,
+                        fontFallback: kit.context.fonts
+                            .fallbackFor(kit.language, bold: true),
                       ),
                     ),
                   ),

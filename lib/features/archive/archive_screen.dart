@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/on_open_and_resume.dart';
@@ -18,6 +17,7 @@ import '../security/admin_lock.dart';
 import '../settings/storage_providers.dart';
 import 'archive_providers.dart';
 import 'invoice_detail_screen.dart';
+import '../../core/format/region_format.dart';
 
 /// Which of the three text filters the one search box is driving.
 enum _SearchTarget { product, customer, invoiceNo }
@@ -303,11 +303,13 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
       }
       if (outcome.remaining > 0) {
         return l10n.archiveDeletePartial(
+          outcome.deleted,
           formatMinor(outcome.deleted, decimals: 0, locale: locale),
           formatMinor(outcome.remaining, decimals: 0, locale: locale),
         );
       }
       return l10n.archiveDeletedMessage(
+        outcome.deleted,
         formatMinor(outcome.deleted, decimals: 0, locale: locale),
       );
     }
@@ -369,6 +371,7 @@ class _DeleteConfirmDialog extends ConsumerWidget {
             Text(l10n.archiveDeleteRangeEmpty)
           else ...[
             Text(l10n.archiveDeleteRangeMessage(
+              summary.count,
               formatMinor(summary.count, decimals: 0, locale: locale),
               formatMinor(
                 summary.totalBaseMinor,
@@ -575,6 +578,7 @@ class _ReturnsSummary extends ConsumerWidget {
         child: Text(
           key: const ValueKey('archive-returns-summary'),
           l10n.archiveReturnsCount(
+            summary.count,
             formatMinor(summary.count, decimals: 0, locale: locale),
             formatMinor(
               summary.totalBaseMinor,
@@ -669,6 +673,7 @@ class _MatchSummary extends ConsumerWidget {
         child: Text(
           key: const ValueKey('archive-match-summary'),
           l10n.archiveMatchCount(
+            summary.count,
             formatMinor(summary.count, decimals: 0, locale: locale),
             formatMinor(
               summary.totalBaseMinor,
@@ -738,7 +743,7 @@ class _InvoiceTile extends ConsumerWidget {
     );
     final customer = entry.customerName?.trim() ?? '';
     final details = [
-      DateFormat.yMd(locale).add_jm().format(entry.createdAt.toLocal()),
+      shortDateFormat(locale).add_jm().format(entry.createdAt.toLocal()),
       l10n.archiveItemsLabel(
         formatMinor(entry.itemCount, decimals: 0, locale: locale),
       ),

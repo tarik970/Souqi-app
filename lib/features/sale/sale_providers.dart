@@ -32,7 +32,16 @@ final currencyContextProvider = FutureProvider<CurrencyContext>((ref) async {
   final currencies = await ref.watch(currenciesProvider.future);
   final baseCode = await ref.watch(baseCurrencyCodeProvider.future);
   final extras = await ref.watch(extraTotalCurrenciesProvider.future);
-  return CurrencyContext.of(currencies, baseCode: baseCode, extraCodes: extras);
+  // The tax display (off unless the owner turned it on): part of the math.
+  final tax = await ref.watch(
+    invoiceSettingsProvider.selectAsync((settings) => settings.legal.tax),
+  );
+  return CurrencyContext.of(
+    currencies,
+    baseCode: baseCode,
+    extraCodes: extras,
+    tax: tax,
+  );
 });
 
 /// Active currencies that can be picked as the invoice currency: the base
@@ -356,6 +365,7 @@ CartLine cartLineForProduct(
       featureOn(Feature.vouchers) &&
       product.kind == ProductKind.service &&
       product.soldFromCodeStock,
+  taxRateBp: product.taxRateBp,
 );
 
 /// The computed cart. Null while the currency table is still loading.

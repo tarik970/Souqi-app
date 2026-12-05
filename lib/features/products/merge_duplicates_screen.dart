@@ -92,6 +92,7 @@ class _MergeDuplicatesScreenState extends ConsumerState<MergeDuplicatesScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: Text(l10n.mergeBlockedStock(
+            e.cardsInStock,
             e.productName,
             '${e.cardsInStock}',
           )),
@@ -225,7 +226,10 @@ class _GroupCard extends ConsumerWidget {
                       '#${member.product.code}',
                     if (member.product.barcode != null)
                       ltrIsolate(member.product.barcode!),
-                    l10n.mergeTimesSold(number(member.timesSold)),
+                    l10n.mergeTimesSold(
+                      member.timesSold,
+                      number(member.timesSold),
+                    ),
                     if (member.cardsInStock > 0)
                       l10n.stockCount(number(member.cardsInStock)),
                   ].join(' · ')),

@@ -180,6 +180,7 @@ class _AccountTabState extends ConsumerState<AccountTab> {
                   ageInDays(oldest, now) <= 0
                       ? l10n.oldestDebtToday
                       : l10n.oldestDebtAge(
+                          ageInDays(oldest, now),
                           localizeCount(ageInDays(oldest, now), locale),
                         ),
                   key: const ValueKey('account-oldest'),

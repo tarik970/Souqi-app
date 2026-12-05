@@ -26,6 +26,8 @@ import '../invoice/invoice_text.dart';
 import '../invoice/payment_qr.dart';
 import 'a4_layout.dart';
 import 'a4_output.dart';
+import '../invoice/legal_text.dart';
+import '../../domain/models/legal_settings.dart';
 
 // ---- The invoice ---------------------------------------------------------
 
@@ -100,6 +102,11 @@ pw.Document buildA4Invoice(
   ];
 
   final rates = invoiceRatesUsed(invoice);
+  final tax = invoice.tax;
+  // The document's own title (Legal & tax): when there is one it is the
+  // heading and the number moves under it.
+  final title = legalText(s, LegalText.titleA4, l10n);
+  final numberLine = l10n.invoiceNoLabel(kit.digits(invoice.invoiceNo));
   final totals = <pw.Widget>[
     if (featureOn(Feature.discount) && invoice.discountMinor != 0) ...[
       kit.pair(
@@ -114,6 +121,21 @@ pw.Document buildA4Invoice(
             : l10n.discountLabel,
         kit.amount(invoice.discountMinor, code, withCurrency: false),
       ),
+      kit.rule(space: 2),
+    ],
+    // The tax per rate — base and tax — as the sale stored it.
+    if (tax != null) ...[
+      for (final line in taxLines(tax, s, l10n))
+        kit.pair(
+          line.label,
+          kit.amount(
+            line.minor,
+            code,
+            withCurrency: false,
+            bold: line.isTotal,
+          ),
+          bold: line.isTotal,
+        ),
       kit.rule(space: 2),
     ],
     kit.pair(
@@ -144,7 +166,9 @@ pw.Document buildA4Invoice(
 
   return buildA4Document(
     kit,
-    heading: l10n.invoiceNoLabel(kit.digits(invoice.invoiceNo)),
+    heading: title.isEmpty ? numberLine : title,
+    subheading: title.isEmpty ? null : numberLine,
+    legalFooter: true,
     meta: meta,
     party: party,
     copy: copy,
@@ -404,6 +428,7 @@ pw.Document buildA4Return(
     kit,
     heading: l10n.returnNoLabel(kit.digits(document.returnNo)),
     subheading: l10n.returnFromInvoice(kit.digits(document.invoiceNo)),
+    legalFooter: true,
     meta: [A4Field(l10n.dateLabel, kit.dateTime(document.createdAt))],
     party: [
       if (s.showCustomerName && name.isNotEmpty)

@@ -289,6 +289,70 @@ abstract final class SettingsKeys {
   static const a4Notes = 'a4_notes';
   static const a4SignatureLines = 'a4_signature_lines';
 
+  // Region (app version 1.1.1). A country preset only FILLS these (and the
+  // languages, the base currency, the country code): every one stays the
+  // owner's to change. None has a row until it is chosen, so a shop from
+  // before 1.1.1 keeps "automatic" — exactly what it always had.
+  /// SY / TR / OTHER; '' = never chosen (a shop set up before 1.1.1).
+  static const country = 'country';
+
+  /// AUTO (by language) / COMMA_DOT (1,250.50) / DOT_COMMA (1.250,50).
+  static const numberFormat = 'number_format';
+
+  /// AUTO (by language) / DMY_SLASH (dd/MM/yyyy) / DMY_DOT (dd.MM.yyyy).
+  static const dateFormat = 'date_format';
+
+  /// AUTO (Monday for a Turkish app, Saturday otherwise) / SATURDAY /
+  /// SUNDAY / MONDAY.
+  static const weekStart = 'week_start';
+
+  // Legal & tax (app version 1.1.1; Settings → Invoice → Legal & tax). All
+  // of it is the shop's own text and choice: nothing here is hard-coded per
+  // country. See lib/domain/models/legal_settings.dart.
+  //
+  // The texts are stored PER INVOICE LANGUAGE: the key below + '_' + the
+  // language code ("doc_title_thermal_tr"). NO DEFAULT ROWS on purpose: an
+  // absent row means "the built-in text of that language" (which may be
+  // empty), '' means "no text".
+  /// The title printed on top of the thermal receipt ("Bilgi Fişi").
+  static const docTitleThermal = 'doc_title_thermal';
+
+  /// The title of an A4 invoice ("Satış Belgesi").
+  static const docTitleA4 = 'doc_title_a4';
+
+  /// The legal line under every paper ("Bilgi Fişi — Mali değeri yoktur").
+  static const legalFooterText = 'legal_footer_text';
+
+  /// What the tax is called on paper ("KDV", "VAT").
+  static const taxName = 'tax_name';
+
+  /// '1' / '0'. NO DEFAULT ROW: absent = on for a Turkish invoice, off for
+  /// the others.
+  static const legalFooterEnabled = 'legal_footer_enabled';
+
+  // The business's identity, printed in the header when filled.
+  static const bizTaxNumber = 'biz_tax_number';
+  static const bizTaxOffice = 'biz_tax_office';
+  static const bizMersisNo = 'biz_mersis_no';
+  static const bizTradeRegistryNo = 'biz_trade_registry_no';
+  static const bizAddress = 'biz_address';
+
+  /// Show the tax (KDV / VAT) on invoices. Off by default.
+  static const taxEnabled = 'tax_enabled';
+
+  /// The rates a product can have, in basis points, comma-separated.
+  static const taxRatesBp = 'tax_rates_bp';
+
+  /// The rate of a product that has none of its own, in basis points.
+  static const taxDefaultRateBp = 'tax_default_rate_bp';
+
+  /// '1' = prices include the tax (the default); '0' = it is added on top.
+  static const taxPricesInclude = 'tax_prices_include';
+
+  /// '1' once the "this app does not issue an official Fatura" warning was
+  /// shown for a title containing that word.
+  static const faturaWarningShown = 'fatura_warning_shown';
+
   /// Settings that belong to the DEVICE, not to the shop's data: a backup
   /// does not carry them and a restore does not replace them.
   static const List<String> deviceBoundKeys = [licenseCode];
@@ -404,5 +468,19 @@ abstract final class SettingsKeys {
     docFormatStatement: 'THERMAL',
     a4Notes: '',
     a4SignatureLines: '1',
+    country: '',
+    numberFormat: 'AUTO',
+    dateFormat: 'AUTO',
+    weekStart: 'AUTO',
+    bizTaxNumber: '',
+    bizTaxOffice: '',
+    bizMersisNo: '',
+    bizTradeRegistryNo: '',
+    bizAddress: '',
+    taxEnabled: '0',
+    taxRatesBp: '0,100,1000,2000',
+    taxDefaultRateBp: '2000',
+    taxPricesInclude: '1',
+    faturaWarningShown: '0',
   };
 }

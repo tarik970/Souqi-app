@@ -389,7 +389,7 @@ void main() {
 
     testWidgets('fits a 58 mm paper at a large font, both languages',
         (tester) async {
-      for (final language in ['ar', 'en']) {
+      for (final language in ['ar', 'en', 'tr']) {
         final narrow = InvoiceSettings(
           language: language,
           paperWidthMm: 58,
@@ -453,7 +453,7 @@ void main() {
       return false;
     }
 
-    for (final language in ['ar', 'en']) {
+    for (final language in ['ar', 'en', 'tr']) {
       testWidgets('return ($language): exact printer width, 2× share image, '
           'PDF, print job; a copy is marked', (tester) async {
         await open(tester, language);

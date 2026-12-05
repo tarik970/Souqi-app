@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/features.dart';
@@ -6,6 +5,7 @@ import '../../core/utils/bidi.dart';
 import '../../core/utils/due_dates.dart';
 import '../../domain/models/customer.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../core/format/region_format.dart';
 
 /// The due status in WORDS: "Overdue by 3 days", "Due today", "Due in 2
 /// days", "OK". Null status (no due date) reads "No due date".
@@ -106,7 +106,7 @@ class CustomerHitTile extends StatelessWidget {
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final customer = hit.customer;
     final account = featureOn(Feature.accounts) ? hit.account : null;
-    final dates = DateFormat.yMd(locale);
+    final dates = shortDateFormat(locale);
 
     final accountLine = account == null
         ? null

@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../currencies/rate_text.dart';
@@ -46,6 +45,7 @@ import 'quick_item_sheet.dart';
 import 'rates_sheet.dart';
 import 'sale_invoice_screen.dart';
 import 'sale_providers.dart';
+import '../../core/format/region_format.dart';
 
 /// The sale screen: favorites bar, search, cart, live total, save.
 class SaleScreen extends ConsumerStatefulWidget {
@@ -2033,7 +2033,7 @@ class _TotalsPanel extends ConsumerWidget {
                                   Text(
                                     focus.rateUpdatedAt == null
                                         ? l10n.rateNeverUpdated
-                                        : DateFormat.yMd(locale)
+                                        : shortDateFormat(locale)
                                               .add_jm()
                                               .format(
                                                 focus.rateUpdatedAt!.toLocal(),
@@ -2064,11 +2064,21 @@ class _TotalsPanel extends ConsumerWidget {
                             // a large system font is wider than what is left of the
                             // row, and then it is cut short instead of overflowing.
                             Expanded(
-                              child: totals.discountMinor == 0
+                              child: totals.discountMinor == 0 &&
+                                      totals.tax == null
                                   ? const SizedBox.shrink()
                                   : Text(
-                                      '${l10n.subtotalLabel}: '
-                                      '${money(totals.subtotalMinor)}',
+                                      [
+                                        if (totals.discountMinor != 0)
+                                          '${l10n.subtotalLabel}: '
+                                              '${money(totals.subtotalMinor)}',
+                                        // The tax inside (or on top of) the
+                                        // total, while the tax display is on.
+                                        if (totals.tax != null)
+                                          '${l10n.taxNameDefault}: '
+                                              '${money(totals.taxMinor)}',
+                                      ].join(' · '),
+                                      key: const ValueKey('cart-subtotal-tax'),
                                       textAlign: TextAlign.end,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,

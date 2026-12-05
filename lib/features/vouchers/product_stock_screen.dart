@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -22,6 +21,7 @@ import 'add_batch_screen.dart';
 import 'card_stock_screen.dart';
 import 'code_widgets.dart';
 import 'voucher_providers.dart';
+import '../../core/format/region_format.dart';
 
 enum _BatchAction { codes, expiry, delete }
 
@@ -218,6 +218,7 @@ class ProductStockScreen extends ConsumerWidget {
     }
     if (target == _ExportTarget.share) {
       say(l10n.exportDone(
+        export.lines.length,
         formatMinor(export.lines.length, decimals: 0, locale: locale),
       ));
     }
@@ -237,13 +238,13 @@ class _BatchTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final currencies =
         ref.watch(currencyMapProvider).value ?? const <String, Currency>{};
-    final dates = DateFormat.yMd(locale);
+    final dates = shortDateFormat(locale);
     String count(int value) => formatMinor(value, decimals: 0, locale: locale);
 
     final cost = batch.costPerCardMinor;
     final costCurrency = currencies[batch.costCurrencyCode];
     final facts = <String>[
-      l10n.cardsCount(count(batch.codeCount)),
+      l10n.cardsCount(batch.codeCount, count(batch.codeCount)),
       if (cost != null && batch.costCurrencyCode != null)
         l10n.batchCostEach(formatMinor(
           cost,
@@ -395,7 +396,10 @@ class _BatchTile extends ConsumerWidget {
     refreshVoucherData(container);
     say(deleted == null
         ? l10n.batchDeleteBlocked
-        : l10n.batchDeleted(formatMinor(deleted, decimals: 0, locale: locale)));
+        : l10n.batchDeleted(
+            deleted,
+            formatMinor(deleted, decimals: 0, locale: locale),
+          ));
   }
 }
 

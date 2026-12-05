@@ -417,7 +417,7 @@ class _SpecialPriceDialogState extends State<SpecialPriceDialog> {
 
   String _textOf(int packageId) {
     final minor = widget.existing[packageId];
-    return minor == null ? '' : minorToPlainText(minor, decimals: _decimals);
+    return minor == null ? '' : minorToInputText(minor, decimals: _decimals);
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import '../../core/l10n/languages.dart';
 
 /// The headline figures of one period, all in the BASE currency.
 class PeriodStats {
@@ -10,7 +11,16 @@ class PeriodStats {
     required this.discountBaseMinor,
     this.returnCount = 0,
     this.returnsBaseMinor = 0,
+    this.taxBaseMinor = 0,
   });
+
+  /// The tax (KDV / VAT) inside [netBaseMinor]: what the period's sales
+  /// carried less what its returns gave back, in base currency. 0 for a
+  /// shop that never turned the tax on.
+  final int taxBaseMinor;
+
+  /// NET SALES WITHOUT THE TAX.
+  int get netExTaxBaseMinor => netBaseMinor - taxBaseMinor;
 
   /// The period: [from] inclusive, [to] exclusive.
   final DateTime from;
@@ -132,10 +142,15 @@ class StatPackaging {
   final int? packageFactorThousandths;
 
   String? baseUnitFor(String languageCode) =>
-      languageCode == 'ar' ? baseUnitAr : baseUnitEn;
+      _named(baseUnitAr, baseUnitEn, languageCode);
 
   String? packageFor(String languageCode) =>
-      languageCode == 'ar' ? packageAr : packageEn;
+      _named(packageAr, packageEn, languageCode);
+}
+
+String? _named(String? ar, String? en, String languageCode) {
+  if (ar == null && en == null) return null;
+  return localizedName(ar: ar ?? en!, en: en ?? ar!, languageCode: languageCode);
 }
 
 /// How the top-products table is ordered.
@@ -200,6 +215,7 @@ class StatsRepository {
     final rows = await _db.rawQuery(
       'SELECT COUNT(*) AS n, '
       'COALESCE(SUM(i.total_base_minor), 0) AS total, '
+      'COALESCE(SUM(i.tax_base_minor), 0) AS tax, '
       'COALESCE(SUM(${_toBaseSql('i.discount_minor', _pow10(baseDecimals))}), 0) '
       'AS discount '
       'FROM invoices i LEFT JOIN currencies c ON c.code = i.currency_code '
@@ -214,7 +230,8 @@ class StatsRepository {
     // today is money that left the till today. A range read of
     // `idx_returns_created`.
     final returns = (await _db.rawQuery(
-      'SELECT COUNT(*) AS n, COALESCE(SUM(r.refund_base_minor), 0) AS total '
+      'SELECT COUNT(*) AS n, COALESCE(SUM(r.refund_base_minor), 0) AS total, '
+      'COALESCE(SUM(r.tax_base_minor), 0) AS tax '
       'FROM invoice_returns r WHERE r.created_at >= ? AND r.created_at < ?',
       [
         from.toUtc().millisecondsSinceEpoch,
@@ -230,6 +247,8 @@ class StatsRepository {
       discountBaseMinor: (row['discount'] as int?) ?? 0,
       returnCount: (returns['n'] as int?) ?? 0,
       returnsBaseMinor: (returns['total'] as int?) ?? 0,
+      taxBaseMinor:
+          ((row['tax'] as int?) ?? 0) - ((returns['tax'] as int?) ?? 0),
     );
   }
 

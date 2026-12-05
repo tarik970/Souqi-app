@@ -389,7 +389,11 @@ enum AuditAction {
 
   /// Products with the same name under two spellings merged into one
   /// (Products → Merge duplicates): the kept product, the ones deactivated.
-  productMerge('PRODUCT_MERGE');
+  productMerge('PRODUCT_MERGE'),
+
+  /// The legal footer line of the papers ("not a fiscal document") turned
+  /// on or off, or rewritten (app 1.1.1, Settings → Invoice → Legal & tax).
+  legalFooterChange('LEGAL_FOOTER_CHANGE');
 
   const AuditAction(this.db);
 

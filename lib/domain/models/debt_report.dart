@@ -4,6 +4,7 @@
 library;
 
 import 'debt.dart';
+import '../../core/l10n/languages.dart';
 
 class DebtReportSummary {
   const DebtReportSummary({
@@ -127,7 +128,7 @@ class DebtReportData {
   final DateTime generatedAt;
   final String shopName;
 
-  /// 'ar' or 'en' — the INVOICE language: the report is a document, like
+  /// 'ar', 'en' or 'tr' — the INVOICE language: the report is a document, like
   /// the invoice, and may be handed to someone else.
   final String language;
   final ReportCurrency currency;
@@ -142,5 +143,5 @@ class DebtReportData {
   /// By name.
   final List<DebtReportBalance> balances;
 
-  bool get rightToLeft => language == 'ar';
+  bool get rightToLeft => isRtlLanguage(language);
 }

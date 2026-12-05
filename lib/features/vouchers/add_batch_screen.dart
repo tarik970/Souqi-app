@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/features.dart';
@@ -21,6 +20,8 @@ import '../products/products_providers.dart';
 import '../security/pin_dialogs.dart';
 import 'code_scan_screen.dart';
 import 'voucher_providers.dart';
+import '../../core/format/region_format.dart';
+import '../../core/l10n/languages.dart';
 
 /// How the codes of a batch are brought in.
 enum LoadMethod { paste, file, scan }
@@ -44,7 +45,7 @@ String importReportText(
     if (emptyLines > 0) l10n.importEmpty(emptyLines),
     if (invalidLines > 0) l10n.importInvalid(invalidLines),
     if (headerSkipped) l10n.importHeaderSkipped,
-  ].join(locale == 'ar' ? '، ' : ', ');
+  ].join(listSeparator(locale));
 }
 
 /// Loads a new batch of codes for ONE product: paste a list, import a .txt
@@ -437,7 +438,7 @@ class _AddBatchScreenState extends ConsumerState<AddBatchScreen> {
             subtitle: Text(
               _expiry == null
                   ? l10n.noExpiry
-                  : DateFormat.yMd(locale).format(_expiry!),
+                  : shortDateFormat(locale).format(_expiry!),
             ),
             trailing: _expiry == null
                 ? null

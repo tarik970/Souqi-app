@@ -17,6 +17,9 @@ import '../../l10n/generated/app_localizations.dart';
 import 'contact_lines.dart';
 import 'invoice_text.dart';
 import 'payment_qr.dart';
+import '../../core/text/app_fonts.dart';
+import 'legal_text.dart';
+import '../../domain/models/legal_settings.dart';
 
 const _ink = Color(0xFF000000);
 const _paper = Color(0xFFFFFFFF);
@@ -83,7 +86,8 @@ class InvoiceView extends StatelessWidget {
     final base = s.baseFontSize.toDouble();
     final gap = base * 0.4;
     final body = TextStyle(
-      fontFamily: 'Tajawal',
+      fontFamily: fontFamilyFor(s.language),
+      fontFamilyFallback: fontFallbackFor(s.language),
       fontSize: base,
       height: 1.3,
       color: _ink,
@@ -178,9 +182,17 @@ class InvoiceView extends StatelessWidget {
     final contactLines = contacts.isEmpty
         ? null
         : PaperContactLines(contacts: contacts, language: s.language, gap: gap);
+    // LEGAL & TAX (app 1.1.1): the document's title, the shop's tax
+    // identity, the tax per rate and the legal footer line — each printed
+    // only when the settings give it something to print.
+    final title = legalText(s, LegalText.titleThermal, l10n);
+    final identity = legalIdentityLines(s, l10n);
+    final legalFooter = legalFooterLine(s, l10n);
+    final tax = invoice.tax;
     final hasHeader = logo != null ||
         shopName.isNotEmpty ||
         header.isNotEmpty ||
+        identity.isNotEmpty ||
         contactsOnTop;
 
     return MediaQuery(
@@ -235,8 +247,20 @@ class InvoiceView extends StatelessWidget {
                     ),
                   if (header.isNotEmpty)
                     Text(header, textAlign: TextAlign.center),
+                  if (identity.isNotEmpty)
+                    PaperIdentityLines(lines: identity, gap: gap, style: small),
                   if (contactsOnTop) contactLines!,
                   if (hasHeader) rule,
+                  if (title.isNotEmpty)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: gap * 0.5),
+                      child: Text(
+                        title,
+                        key: const ValueKey('invoice-doc-title'),
+                        textAlign: TextAlign.center,
+                        style: bold.copyWith(fontSize: base * 1.15),
+                      ),
+                    ),
                   ...meta,
                   if (invoice.isVoided)
                     PaperPair(
@@ -292,6 +316,24 @@ class InvoiceView extends StatelessWidget {
                       )),
                     ),
                   ],
+                  // The tax per rate: base and tax, one pair of lines per
+                  // rate, as the sale stored them.
+                  if (tax != null)
+                    for (final line in taxLines(tax, s, l10n))
+                      PaperPair(
+                        label: line.label,
+                        gap: gap,
+                        colon: false,
+                        labelStyle: line.isTotal ? bold : small,
+                        value: Text(
+                          money.amount(
+                            line.minor,
+                            invoice.currencyCode,
+                            withCurrency: false,
+                          ),
+                          style: line.isTotal ? bold : small,
+                        ),
+                      ),
                   PaperPair(
                     label: l10n.totalLabel,
                     gap: gap,
@@ -343,10 +385,20 @@ class InvoiceView extends StatelessWidget {
                     rule,
                     PaymentQrBlock(settings: s, base: base),
                   ],
-                  if (contactsAtFoot || footer.isNotEmpty) rule,
+                  if (contactsAtFoot ||
+                      footer.isNotEmpty ||
+                      legalFooter.isNotEmpty)
+                    rule,
                   if (contactsAtFoot) contactLines!,
                   if (footer.isNotEmpty)
                     Text(footer, textAlign: TextAlign.center),
+                  if (legalFooter.isNotEmpty)
+                    Text(
+                      legalFooter,
+                      key: const ValueKey('invoice-legal-footer'),
+                      textAlign: TextAlign.center,
+                      style: bold.copyWith(fontSize: base * 0.9),
+                    ),
                   if (s.showPoweredBy)
                     Padding(
                       padding: EdgeInsets.only(top: gap),
@@ -453,6 +505,47 @@ extension on InvoiceView {
           ),
       ],
     ];
+  }
+}
+
+/// The shop's tax identity under its name: the address as it is, then each
+/// filled field as "label: value" — centered, small, the value kept
+/// left-to-right (a tax number is digits).
+class PaperIdentityLines extends StatelessWidget {
+  const PaperIdentityLines({
+    super.key,
+    required this.lines,
+    required this.gap,
+    required this.style,
+  });
+
+  final List<(String label, String value)> lines;
+  final double gap;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTextStyle.merge(
+      style: style,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (label, value) in lines)
+            if (label.isEmpty)
+              Text(value, textAlign: TextAlign.center)
+            else
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: gap * 0.6,
+                children: [
+                  Text('$label:'),
+                  Text(value, textDirection: TextDirection.ltr),
+                ],
+              ),
+        ],
+      ),
+    );
   }
 }
 
@@ -719,13 +812,6 @@ class PaperVoidMark extends StatelessWidget {
   }
 }
 
-/// "2026/12/31" — numeric, the same in every language (only the digit shapes
-/// follow [locale]).
-String formatInvoiceDate(DateTime day, {required String locale}) {
-  String two(int v) => v.toString().padLeft(2, '0');
-  return localizeDigits('${day.year}/${two(day.month)}/${two(day.day)}', locale);
-}
-
 /// One sold card on the paper: the product name, the code in a large
 /// fixed-pitch block grouped in fours ("1234 5678 9012 3456"), its serial,
 /// its expiry and — when the setting is on — a QR code of the code.
@@ -959,7 +1045,8 @@ class CodeSlipView extends StatelessWidget {
     final base = s.baseFontSize.toDouble();
     final gap = base * 0.4;
     final body = TextStyle(
-      fontFamily: 'Tajawal',
+      fontFamily: fontFamilyFor(s.language),
+      fontFamilyFallback: fontFallbackFor(s.language),
       fontSize: base,
       height: 1.3,
       color: _ink,
@@ -1061,7 +1148,8 @@ class RecoverySlipView extends StatelessWidget {
     final l10n = lookupAppLocalizations(Locale(s.language));
     final base = s.baseFontSize.toDouble();
     final body = TextStyle(
-      fontFamily: 'Tajawal',
+      fontFamily: fontFamilyFor(s.language),
+      fontFamilyFallback: fontFallbackFor(s.language),
       fontSize: base,
       height: 1.3,
       color: _ink,

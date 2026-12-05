@@ -15,6 +15,7 @@ import 'debt_report_pdf.dart';
 import 'debt_report_xlsx.dart';
 import 'report_schedule.dart';
 import 'report_settings.dart';
+import '../../../core/l10n/languages.dart';
 
 /// Why the job ran.
 enum ReportTrigger {
@@ -503,7 +504,7 @@ class DailyReportJob {
     DebtReportData? report,
   ) {
     final language =
-        (stored[SettingsKeys.appLanguage] ?? 'ar') == 'en' ? 'en' : 'ar';
+        normalizeLanguage(stored[SettingsKeys.appLanguage]);
     final l10n = lookupAppLocalizations(Locale(language));
     final channel = l10n.debtReportChannelName;
     final location = status.location ?? '';
@@ -542,9 +543,7 @@ class DailyReportJob {
           channelName: channel,
           title: l10n.debtReportNoticeFailed,
           text: l10n.debtReportNoticeFailedText(
-            reason.isEmpty
-                ? reason
-                : reason[0].toUpperCase() + reason.substring(1),
+            capitalizeFirst(reason, language),
           ),
           publicTitle: l10n.debtReportNoticeFailed,
         );
@@ -562,7 +561,7 @@ extension on DailyReportJob {
     DebtReportStatus status,
   ) {
     final language =
-        (stored[SettingsKeys.appLanguage] ?? 'ar') == 'en' ? 'en' : 'ar';
+        normalizeLanguage(stored[SettingsKeys.appLanguage]);
     final l10n = lookupAppLocalizations(Locale(language));
     final channel = l10n.debtReportChannelName;
     switch (status.outcome) {
@@ -583,9 +582,7 @@ extension on DailyReportJob {
           channelName: channel,
           title: l10n.backupNoticeFailed,
           text: l10n.backupNoticeFailedText(
-            reason.isEmpty
-                ? reason
-                : reason[0].toUpperCase() + reason.substring(1),
+            capitalizeFirst(reason, language),
           ),
           publicTitle: l10n.backupNoticeFailed,
         );

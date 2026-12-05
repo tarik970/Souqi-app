@@ -13,6 +13,8 @@ import '../invoice/invoice_text.dart';
 import '../invoice/invoice_view.dart';
 import '../invoice/payment_qr.dart';
 import 'debt_text.dart';
+import '../../core/text/app_fonts.dart';
+import '../invoice/legal_text.dart';
 
 const _ink = Color(0xFF000000);
 const _paper = Color(0xFFFFFFFF);
@@ -76,7 +78,12 @@ class PaperFrame extends StatelessWidget {
     required this.builder,
     this.cancelled = false,
     this.showPaymentQr = false,
+    this.showLegalFooter = false,
   });
+
+  /// Print the legal footer line of the Legal & tax settings (a return
+  /// document does, like the invoice it returns from).
+  final bool showLegalFooter;
 
   final InvoiceSettings settings;
   final ui.Image? logo;
@@ -98,7 +105,8 @@ class PaperFrame extends StatelessWidget {
     final l10n = lookupAppLocalizations(Locale(s.language));
     final base = s.baseFontSize.toDouble();
     final body = TextStyle(
-      fontFamily: 'Tajawal',
+      fontFamily: fontFamilyFor(s.language),
+      fontFamilyFallback: fontFallbackFor(s.language),
       fontSize: base,
       height: 1.3,
       color: _ink,
@@ -131,6 +139,9 @@ class PaperFrame extends StatelessWidget {
             language: s.language,
             gap: style.gap,
           );
+    // The shop's tax identity, on every paper that carries its name.
+    final identity = legalIdentityLines(s, l10n);
+    final legalFooter = showLegalFooter ? legalFooterLine(s, l10n) : '';
 
     return MediaQuery(
       // Fresh data: no text scaling, no bold-text override from the phone.
@@ -186,10 +197,17 @@ class PaperFrame extends StatelessWidget {
                     ),
                   if (header.isNotEmpty)
                     Text(header, textAlign: TextAlign.center),
+                  if (identity.isNotEmpty)
+                    PaperIdentityLines(
+                      lines: identity,
+                      gap: style.gap,
+                      style: style.small,
+                    ),
                   if (contactsOnTop) contactLines!,
                   if (logo != null ||
                       shopName.isNotEmpty ||
                       header.isNotEmpty ||
+                      identity.isNotEmpty ||
                       contactsOnTop)
                     style.rule,
                   Text(
@@ -203,10 +221,19 @@ class PaperFrame extends StatelessWidget {
                     style.rule,
                     PaymentQrBlock(settings: s, base: base),
                   ],
-                  if (contactsAtFoot || footer.isNotEmpty) style.rule,
+                  if (contactsAtFoot ||
+                      footer.isNotEmpty ||
+                      legalFooter.isNotEmpty)
+                    style.rule,
                   if (contactsAtFoot) contactLines!,
                   if (footer.isNotEmpty)
                     Text(footer, textAlign: TextAlign.center),
+                  if (legalFooter.isNotEmpty)
+                    Text(
+                      legalFooter,
+                      textAlign: TextAlign.center,
+                      style: style.bold.copyWith(fontSize: base * 0.9),
+                    ),
                   if (s.showPoweredBy)
                     Padding(
                       padding: EdgeInsets.only(top: style.gap),

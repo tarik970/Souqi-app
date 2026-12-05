@@ -1,4 +1,5 @@
 import '../../core/money/exchange.dart';
+import '../../core/l10n/languages.dart';
 
 class Currency {
   const Currency({
@@ -35,7 +36,7 @@ class Currency {
   final int sortOrder;
 
   String nameFor(String languageCode) =>
-      languageCode == 'ar' ? nameAr : nameEn;
+      localizedName(ar: nameAr, en: nameEn, languageCode: languageCode);
 
   static Currency fromMap(Map<String, Object?> map) {
     final updatedAt = map['rate_updated_at'] as int?;

@@ -6,6 +6,7 @@
 library;
 
 import '../../data/repositories/archive_repository.dart';
+import '../format/region_format.dart';
 
 /// A resolved period.
 class DateRange {
@@ -39,12 +40,15 @@ class DateRange {
 DateTime startOfDay(DateTime moment) =>
     DateTime(moment.year, moment.month, moment.day);
 
-/// The first day of [moment]'s week. The week starts on SATURDAY: that is
-/// the working week in Syria, where the shops using Souqi are.
-DateTime startOfWeek(DateTime moment) {
+/// The first day of [moment]'s week. The week starts on the day the shop
+/// chose in Settings → Region; "automatic" is SATURDAY — the working week
+/// in Syria, where Souqi started — and MONDAY for a Turkish app.
+/// [firstWeekday] (a [DateTime.weekday]) is for tests.
+DateTime startOfWeek(DateTime moment, {int? firstWeekday}) {
   final day = startOfDay(moment);
-  // Monday is 1 … Sunday is 7, so Saturday (6) maps to offset 0.
-  final offset = (day.weekday + 1) % 7;
+  final first = firstWeekday ?? RegionFormats.firstWeekday;
+  // Monday is 1 … Sunday is 7: days since the last [first].
+  final offset = (day.weekday - first + 7) % 7;
   return DateTime(day.year, day.month, day.day - offset);
 }
 

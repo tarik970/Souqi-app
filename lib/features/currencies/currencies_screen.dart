@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'rate_text.dart';
@@ -11,6 +10,7 @@ import '../../domain/models/currency.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'currency_form_screen.dart';
 import 'update_rate_dialog.dart';
+import '../../core/format/region_format.dart';
 
 class CurrenciesScreen extends ConsumerWidget {
   const CurrenciesScreen({super.key});
@@ -66,7 +66,7 @@ class _CurrencyTile extends ConsumerWidget {
           formatRateValue(currency.rate, locale: locale), baseCode!));
       subtitleLines.add(currency.rateUpdatedAt == null
           ? l10n.rateNeverUpdated
-          : l10n.rateUpdatedAt(DateFormat.yMd(locale)
+          : l10n.rateUpdatedAt(shortDateFormat(locale)
               .add_jm()
               .format(currency.rateUpdatedAt!.toLocal())));
     }

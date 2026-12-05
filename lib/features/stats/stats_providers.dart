@@ -132,6 +132,22 @@ class StatsReport {
         previous: previous.netBaseMinor,
       );
 
+  /// The period, or the one before it, sold something with tax in it: the
+  /// screen then shows net sales without the tax too.
+  bool get hasTax =>
+      current.taxBaseMinor != 0 || previous.taxBaseMinor != 0;
+
+  /// Net sales without the tax (KDV / VAT).
+  Comparison get netExTaxComparison => Comparison(
+        current: current.netExTaxBaseMinor,
+        previous: previous.netExTaxBaseMinor,
+      );
+
+  Comparison get taxComparison => Comparison(
+        current: current.taxBaseMinor,
+        previous: previous.taxBaseMinor,
+      );
+
   Comparison get returnsComparison => Comparison(
         current: current.returnsBaseMinor,
         previous: previous.returnsBaseMinor,

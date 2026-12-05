@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money/money_format.dart';
@@ -9,6 +8,7 @@ import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'debt_providers.dart';
 import 'debt_text.dart';
+import '../../core/format/region_format.dart';
 
 /// A money field: digits only (any digit shapes), left-to-right, with the
 /// currency after it. The text is parsed with [parseAmount]; this widget
@@ -204,7 +204,7 @@ class AgingGrid extends ConsumerWidget {
 
 /// "12/25/2026" in the app language.
 String formatDay(DateTime moment, String locale) =>
-    DateFormat.yMd(locale).format(moment.toLocal());
+    shortDateFormat(locale).format(moment.toLocal());
 
 /// A row that shows a date and opens the date picker: "Due date  12/25/2026".
 /// [onChanged] gets the picked day (local midnight); with [onCleared] a

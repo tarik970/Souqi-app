@@ -61,12 +61,19 @@ class _RecordingPdfFont extends PdfTtfFont {
 ReportFonts _recordingFonts(_Sink sink) => ReportFonts(
       regular: RecordingFont(_asset(ReportFonts.regularAsset), sink),
       bold: RecordingFont(_asset(ReportFonts.boldAsset), sink),
+      // Barlow, the Latin companion (app 1.1.1): what a Turkish document is
+      // set in, and what stands behind Tajawal for a Turkish letter.
+      latinRegular:
+          RecordingFont(_asset(ReportFonts.latinRegularAsset), sink),
+      latinBold: RecordingFont(_asset(ReportFonts.latinBoldAsset), sink),
     );
 
 /// The fonts the app itself uses (the bidi-safe wrapper), from the assets.
 ReportFonts a4RealFonts() => ReportFonts.fromBytes(
       regular: _asset(ReportFonts.regularAsset),
       bold: _asset(ReportFonts.boldAsset),
+      latinRegular: _asset(ReportFonts.latinRegularAsset),
+      latinBold: _asset(ReportFonts.latinBoldAsset),
     );
 
 /// Runs [body], catching the pdf package's "Unable to find a font to draw…"

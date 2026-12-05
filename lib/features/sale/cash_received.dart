@@ -152,7 +152,7 @@ class _CashReceivedDialogState extends State<CashReceivedDialog> {
   late final _controller = TextEditingController(
     text: widget.initialMinor == null
         ? ''
-        : minorToPlainText(
+        : minorToInputText(
             widget.initialMinor!,
             decimals: widget.totals.currency.decimalPlaces,
           ),

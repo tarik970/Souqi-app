@@ -30,6 +30,8 @@ import '../sale/sale_providers.dart';
 import '../security/pin_dialogs.dart';
 import '../vouchers/voucher_providers.dart';
 import 'storage_providers.dart';
+import '../../core/l10n/translations_csv.dart';
+import '../../l10n/translation_table.dart';
 
 /// The installed app's version ("1.0.0") and build number ("1"), or null on
 /// a platform that does not say (a widget test).
@@ -132,6 +134,10 @@ class AboutScreen extends ConsumerWidget {
                     ?.copyWith(color: theme.colorScheme.error),
               ),
             ),
+            // Every message of the app as one CSV (key, Arabic, English,
+            // Turkish) for a reviewer; tool/import_translations.dart reads
+            // the corrected file back.
+            const _ExportTranslationsTile(),
             const _SeedInvoicesTile(),
             if (featureOn(Feature.customers)) const _SeedCustomersTile(),
             if (featureOn(Feature.vouchers)) const _SeedCardsTile(),
@@ -139,6 +145,71 @@ class AboutScreen extends ConsumerWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The file "Export translations" shares.
+const String translationsFileName = 'souqi-translations.csv';
+
+/// DEBUG BUILDS ONLY — "Export translations": every message of the app in
+/// its three languages as one CSV, through the share sheet. The table it
+/// reads (lib/l10n/translation_table.dart) is referenced from here alone,
+/// so a release build carries neither.
+class _ExportTranslationsTile extends ConsumerStatefulWidget {
+  const _ExportTranslationsTile();
+
+  @override
+  ConsumerState<_ExportTranslationsTile> createState() =>
+      _ExportTranslationsTileState();
+}
+
+class _ExportTranslationsTileState
+    extends ConsumerState<_ExportTranslationsTile> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // ref is only read before the first await.
+    final output = ref.read(invoiceOutputProvider);
+    setState(() => _busy = true);
+    try {
+      await output.shareTextFile(
+        fileName: translationsFileName,
+        text: translationsCsv(translationTable),
+      );
+    } on Object catch (error, stack) {
+      reportError(error, stack, context: 'export translations');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(l10n.debugExportTranslationsFailed)),
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListTile(
+      key: const ValueKey('debug-export-translations'),
+      leading: const Icon(Icons.translate),
+      title: Text(l10n.debugExportTranslations),
+      subtitle: Text(
+        l10n.debugExportTranslationsHint('${translationTable.length}'),
+      ),
+      trailing: _busy
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : null,
+      onTap: _busy ? null : _export,
     );
   }
 }
@@ -442,6 +513,7 @@ class _SeedInvoicesTile extends ConsumerWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(l10n.debugSeedDone(
+          created,
           formatMinor(created, decimals: 0, locale: locale),
         )),
       ));
@@ -528,6 +600,7 @@ class _SeedCustomersTile extends ConsumerWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(l10n.debugSeedCustomersDone(
+          created,
           formatMinor(created, decimals: 0, locale: locale),
         )),
       ));
@@ -574,6 +647,7 @@ class _SeedCardsTile extends ConsumerWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(l10n.debugSeedCardsDone(
+          added,
           formatMinor(added, decimals: 0, locale: locale),
         )),
       ));

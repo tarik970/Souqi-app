@@ -689,7 +689,7 @@ void main() {
       return false;
     }
 
-    for (final language in ['ar', 'en']) {
+    for (final language in ['ar', 'en', 'tr']) {
       testWidgets('receipt ($language): exact printer width, 2× share image, '
           'PDF, ESC/POS job', (tester) async {
         await open(tester, language);

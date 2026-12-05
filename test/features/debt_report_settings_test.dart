@@ -444,7 +444,7 @@ void main() {
   });
 
   group('layout at 360×640, font scale 1.3', () {
-    for (final locale in ['ar', 'en']) {
+    for (final locale in ['ar', 'en', 'tr']) {
       testWidgets('[$locale] every part of the page, nothing overflows',
           (tester) async {
         await store(

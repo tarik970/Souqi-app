@@ -14,6 +14,7 @@ import '../../core/utils/normalize.dart';
 import 'currency.dart';
 import 'pricing.dart';
 import 'product.dart';
+import 'tax.dart';
 
 enum DiscountType {
   amount('AMOUNT'),
@@ -86,7 +87,13 @@ class CartLine {
     this.priceSource,
     this.listSource,
     this.alsoSetRetail = false,
+    this.taxRateBp,
   });
+
+  /// The product's own tax rate in basis points (2000 = 20 %), or null for
+  /// the shop's default rate — and for every line while the tax is off
+  /// (see lib/domain/models/tax.dart).
+  final int? taxRateBp;
 
   // --- Wholesale (all null / false unless the features are on) ------------
 
@@ -269,6 +276,7 @@ class CartLine {
       priceSource: priceSource != null ? priceSource() : this.priceSource,
       listSource: listSource,
       alsoSetRetail: alsoSetRetail ?? this.alsoSetRetail,
+      taxRateBp: taxRateBp,
     );
   }
 
@@ -305,6 +313,7 @@ class CartLine {
         priceSource: keepPrice ? PriceSource.manual : list.source,
         listSource: list.source,
         alsoSetRetail: alsoSetRetail,
+        taxRateBp: taxRateBp,
       );
 
   /// [other] folded into this line: the quantities add up. A typed item
@@ -325,13 +334,20 @@ class CurrencyContext {
     required this.byCode,
     required this.baseCode,
     this.extraCodes = const [],
+    this.tax = TaxConfig.off,
   });
 
   CurrencyContext.of(
     Iterable<Currency> currencies, {
     required this.baseCode,
     this.extraCodes = const [],
+    this.tax = TaxConfig.off,
   }) : byCode = {for (final c in currencies) c.code: c};
+
+  /// The shop's tax settings (app 1.1.1): off unless the owner turned the
+  /// tax display on. Travels with the currencies because the cart math
+  /// needs both, and nothing else.
+  final TaxConfig tax;
 
   final Map<String, Currency> byCode;
   final String baseCode;
@@ -565,9 +581,14 @@ class LineTotals {
     required this.lineTotalMinor,
     required this.origDecimals,
     required this.origRate,
+    this.taxRateBp = 0,
   });
 
   final CartLine line;
+
+  /// The tax rate this line is taxed at, in basis points: the product's own
+  /// or the shop's default. 0 while the tax is off.
+  final int taxRateBp;
 
   /// Unit price converted into the invoice currency's minor units, rounded on
   /// its own. DISPLAY ONLY — [lineTotalMinor] is not derived from it.
@@ -604,7 +625,34 @@ class CartTotals {
     required this.totalBaseMinor,
     required this.extraTotals,
     required this.currenciesNeedingRate,
+    this.tax,
   });
+
+  /// The tax of this sale, per rate; null while the tax is off. With
+  /// prices that EXCLUDE the tax, [totalMinor] is subtotal − discount + the
+  /// tax; with prices that include it the total is what it always was.
+  final TaxBreakdown? tax;
+
+  int get taxMinor => tax?.taxMinor ?? 0;
+
+  /// The total this cart would have with [discountMinor] in place of its
+  /// own discount — the live preview of the discount sheet. With prices
+  /// that EXCLUDE the tax, the tax is worked out again on the discounted
+  /// amounts, exactly as [computeCartTotals] does.
+  int totalWithDiscount(int discountMinor) {
+    final net = subtotalMinor - discountMinor;
+    final own = tax;
+    if (own == null || own.mode != TaxMode.excluded) return net;
+    return net +
+        computeTax(
+          mode: own.mode,
+          lines: [
+            for (final line in lines) (line.taxRateBp, line.lineTotalMinor),
+          ],
+          subtotalMinor: subtotalMinor,
+          discountMinor: discountMinor,
+        ).taxMinor;
+  }
 
   /// The invoice currency.
   final Currency currency;
@@ -678,6 +726,7 @@ CartTotals computeCartTotals(Cart cart, CurrencyContext ctx) {
       lineTotalMinor: total,
       origDecimals: from.decimalPlaces,
       origRate: from.rate,
+      taxRateBp: ctx.tax.enabled ? ctx.tax.rateFor(line.taxRateBp) : 0,
     ));
   }
 
@@ -693,7 +742,22 @@ CartTotals computeCartTotals(Cart cart, CurrencyContext ctx) {
     };
     if (discountMinor > subtotal) discountMinor = subtotal;
   }
-  final total = subtotal - discountMinor;
+  // THE TAX, per rate group, after the discount (lib/domain/models/tax.dart).
+  final taxMode = ctx.tax.mode;
+  final tax = taxMode == null
+      ? null
+      : computeTax(
+          mode: taxMode,
+          lines: [
+            for (final line in lineTotals)
+              (line.taxRateBp, line.lineTotalMinor),
+          ],
+          subtotalMinor: subtotal,
+          discountMinor: discountMinor,
+        );
+  final total = subtotal -
+      discountMinor +
+      (taxMode == TaxMode.excluded ? tax!.taxMinor : 0);
 
   final totalBase = convertMinor(
     amountMinor: total,
@@ -730,5 +794,6 @@ CartTotals computeCartTotals(Cart cart, CurrencyContext ctx) {
     totalBaseMinor: totalBase,
     extraTotals: extras,
     currenciesNeedingRate: needRate.values.toList(),
+    tax: tax,
   );
 }

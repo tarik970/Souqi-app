@@ -36,6 +36,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../core/licensing/license_test_kit.dart';
 import '../data/db_test_utils.dart';
 import 'invoice_test_utils.dart';
+import 'package:souqi/core/format/region_format.dart';
 
 /// LICENSING ON THE SCREENS: where an unlicensed app opens, what the
 /// activation screen does, what the trial shows — and that a license's
@@ -55,6 +56,9 @@ void main() {
   late TestClock clock;
   late FakeNativeBridge bridge;
   late List<AppRestartNotice?> restarts;
+
+  /// The language the app is pumped in.
+  var appLanguage = 'en';
 
   final t0 = DateTime.utc(2026, 11, 26, 10);
 
@@ -127,7 +131,7 @@ void main() {
         databaseProvider.overrideWithValue(database),
         if (service != null) licenseServiceProvider.overrideWithValue(service),
         appLocaleProvider
-            .overrideWith(() => AppLocaleNotifier(const Locale('en'))),
+            .overrideWith(() => AppLocaleNotifier(Locale(appLanguage))),
         setupDoneProvider.overrideWith(() => SetupDoneNotifier(true)),
         platformBridgeProvider.overrideWithValue(bridge),
         secretKeyStoreProvider.overrideWithValue(keys),
@@ -163,7 +167,7 @@ void main() {
         key: UniqueKey(),
         overrides: [...overrides(service), ...more],
         child: MaterialApp(
-          locale: const Locale('en'),
+          locale: Locale(appLanguage),
           localizationsDelegates: const [
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,
@@ -207,9 +211,82 @@ void main() {
     clock = TestClock(t0);
     bridge = FakeNativeBridge();
     restarts = [];
+    appLanguage = 'en';
   });
 
-  tearDown(() async => database.close());
+  tearDown(() async {
+    RegionFormats.reset();
+    await database.close();
+  });
+
+  group('in Turkish', () {
+    testWidgets('the activation screen and the message it sends on WhatsApp',
+        (tester) async {
+      appLanguage = 'tr';
+      final service = await startService(tester);
+      final code = await licenseFor(tester, shop: 'Işık Toptan Gıda');
+      await pumpScreen(tester, const LicenseScreen(), service: service);
+
+      expect(find.text('Etkinleştirme'), findsWidgets);
+      expectRequestCodeShown(phone.requestCode);
+      // Nothing on the screen is left in English or Arabic.
+      final shown = [
+        for (final text in tester.widgetList<Text>(find.byType(Text)))
+          text.data ?? text.textSpan?.toPlainText() ?? '',
+      ];
+      for (final english in [
+        'Activation',
+        'Copy',
+        'Send on WhatsApp',
+        'Paste',
+        'Scan QR',
+        'Activate',
+      ]) {
+        expect(shown, isNot(contains(english)));
+      }
+      expect(
+        shown.where(
+          (text) => text.runes.any((r) => r >= 0x0600 && r <= 0x06FF),
+        ),
+        isEmpty,
+      );
+
+      // The request code as a message, in Turkish.
+      await tester.tap(find.byKey(const ValueKey('license-whatsapp')));
+      await settle(tester);
+      final sent = developerWhatsAppNumber.isNotEmpty
+          ? bridge.chats.single.text
+          : bridge.sharedTexts.single.text;
+      expect(
+        sent,
+        'Souqi — etkinleştirme isteği\nİstek kodu: ${phone.requestCode}',
+      );
+
+      // A wrong code is refused in Turkish…
+      final field = find.byKey(const ValueKey('license-code-field'));
+      await reveal(tester, field);
+      await tester.enterText(field, 'SOUQI-NOT-A-CODE');
+      final activate = find.byKey(const ValueKey('license-activate'));
+      await reveal(tester, activate);
+      await tester.tap(activate);
+      await settle(tester, 30);
+      expect(service.status.isLicensed, isFalse);
+      expect(
+        find.byKey(const ValueKey('license-reason')).evaluate().isNotEmpty ||
+            find.textContaining('etkinleştirme kodu').evaluate().isNotEmpty,
+        isTrue,
+      );
+
+      // …and the right one activates, for a shop with Turkish letters.
+      await tester.enterText(field, code);
+      await reveal(tester, activate);
+      await tester.tap(activate);
+      await settle(tester, 30);
+      expect(service.status.isLicensed, isTrue);
+      expect(service.status.shopName, 'Işık Toptan Gıda');
+      expect(restarts, [AppRestartNotice.activated]);
+    });
+  });
 
   group('not licensed', () {
     testWidgets('the app opens on the activation screen with the request '

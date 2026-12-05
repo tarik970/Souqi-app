@@ -5,6 +5,7 @@ import '../../domain/models/debt.dart';
 import '../../domain/models/debt_report.dart';
 import 'debt_repository.dart';
 import 'settings_repository.dart';
+import '../../core/l10n/languages.dart';
 
 /// Reads everything the daily debt report shows, at one moment.
 ///
@@ -61,10 +62,9 @@ class DebtReportRepository {
 
   Future<DebtReportData> build({required DateTime now}) async {
     final settings = SettingsRepository(_db);
-    final language =
-        await settings.getString(SettingsKeys.invoiceLanguage) == 'en'
-            ? 'en'
-            : 'ar';
+    final language = normalizeLanguage(
+      await settings.getString(SettingsKeys.invoiceLanguage),
+    );
     final shopName = (await settings.getString(SettingsKeys.shopName)).trim();
     final currency = await _baseCurrency(settings);
 

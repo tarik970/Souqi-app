@@ -63,6 +63,11 @@ void main() {
 
     test('converts Arabic-Indic digits', () {
       expect(normalizeName('انترنت ١٠٠ غيغا'), 'انترنت 100 غيغا');
+      expect(normalizeName('Sugar 5 KG'), 'sugar 5 kg');
+      expect(normalizeName('Coca-Cola 330ml'), 'coca-cola 330ml');
+      expect(normalizeName('أحمد إبراهيم'), 'احمد ابراهيم');
+      expect(normalizeName('مَدْرَسَة'), 'مدرسه');
+      expect(normalizeName('شاي أخضر'), 'شاي اخضر');
     });
 
     test('Latin letters are case-insensitive', () {
@@ -118,6 +123,150 @@ void main() {
 
     test('text made only of marks normalizes to nothing', () {
       expect(normalizeName(' ـــ '), '');
+    });
+  });
+
+  // App 1.1.1. Turkish has four letters where English has two: İ/i (dotted)
+  // and I/ı (dotless). Search does not know which language a name is in, so
+  // the four are read as one letter.
+  group('normalizeName — Turkish casing', () {
+    test('İSTANBUL and istanbul are one name', () {
+      expect(normalizeName('İSTANBUL'), 'istanbul');
+      expect(normalizeName('istanbul'), 'istanbul');
+      expect(normalizeName('İstanbul'), 'istanbul');
+      // Typed on a keyboard without İ.
+      expect(normalizeName('ISTANBUL'), 'istanbul');
+    });
+
+    test('IŞIK and ışık are one name', () {
+      expect(normalizeName('IŞIK'), normalizeName('ışık'));
+      expect(normalizeName('Işık'), normalizeName('ışık'));
+      expect(normalizeName('IŞIK'), 'isik');
+    });
+
+    test('a capital İ leaves no stray combining dot behind', () {
+      // Dart lowercases "İ" to "i" + U+0307; the name must hold neither.
+      final normalized = normalizeName('İİİ');
+      expect(normalized, 'iii');
+      expect(normalized.codeUnits, everyElement(0x69));
+      // "i" + a combining dot above typed by hand is the same letter.
+      expect(normalizeName('i${String.fromCharCode(0x0307)}nci'), 'inci');
+    });
+
+    // A seller in a hurry, or on a keyboard without Turkish letters, types
+    // "sut" for "süt": for SEARCH the marked letters are their plain ones,
+    // the way أ is ا.
+    test('ş ç ğ ö ü are s c g o u, in both cases', () {
+      expect(normalizeName('çğöşü'), 'cgosu');
+      expect(normalizeName('ÇĞÖŞÜ'), 'cgosu');
+      expect(normalizeName('Çay Şeker Öğle Ürün'), 'cay seker ogle urun');
+      expect(normalizeName('şeker'), normalizeName('seker'));
+    });
+
+    test('typed without the Turkish letters, the name is the same name', () {
+      const pairs = {
+        'sut': 'süt',
+        'cay': 'çay',
+        'isik': 'ışık',
+        'sogan': 'soğan',
+        'SÜT': 'süt',
+        'SUT': 'Süt',
+        'ISIK': 'Işık',
+        'CAY': 'ÇAY',
+        'SOGAN': 'SOĞAN',
+        'gozluk': 'GÖZLÜK',
+        'kagit': 'Kâğıt',
+        'dukkan': 'dükkân',
+      };
+      pairs.forEach((typed, name) {
+        expect(normalizeName(typed), normalizeName(name),
+            reason: '$typed / $name');
+      });
+      expect(normalizeName('süt'), 'sut');
+      expect(normalizeName('çay'), 'cay');
+      expect(normalizeName('ışık'), 'isik');
+      expect(normalizeName('soğan'), 'sogan');
+      expect(normalizeName('SÜT'), 'sut');
+    });
+
+    test('the same letters written as a letter and a combining mark', () {
+      String mark(int code) => String.fromCharCode(code);
+      // s + cedilla, c + cedilla, g + breve, o / u + diaeresis.
+      expect(normalizeName('s${mark(0x0327)}eker'), 'seker');
+      expect(normalizeName('C${mark(0x0327)}ay'), 'cay');
+      expect(normalizeName('sog${mark(0x0306)}an'), 'sogan');
+      expect(normalizeName('So${mark(0x0308)}zlu${mark(0x0308)}k'), 'sozluk');
+      expect(normalizeName('ka${mark(0x0302)}r'), 'kar');
+      // A mark after a letter it makes no Turkish letter with is not ours
+      // to drop.
+      expect(normalizeName('e${mark(0x0308)}'), 'e${mark(0x0308)}');
+    });
+
+    test('other marked letters are not folded: only the Turkish ones', () {
+      expect(normalizeName('Café'), 'café');
+      expect(normalizeName('Señor'), 'señor');
+      expect(normalizeName('Straße'), 'straße');
+    });
+
+    test('a search text finds the name whatever the casing', () {
+      const stored = ['İSTANBUL TOPTAN', 'Işık Market', 'KİRAZ', 'Ilık süt'];
+      const typed = [
+        'istanbul', 'ışık', 'IŞIK', 'kiraz', 'KIRAZ', 'ılık', //
+        'isik', 'ISIK', 'ilik sut', 'SÜT', 'sut',
+      ];
+      const finds = [0, 1, 1, 2, 2, 3, 1, 1, 3, 3, 3];
+      for (var i = 0; i < typed.length; i++) {
+        final hit = stored.indexWhere(
+          (name) => normalizeName(name).contains(normalizeName(typed[i])),
+        );
+        expect(hit, finds[i], reason: typed[i]);
+      }
+    });
+
+    test('English and Arabic names normalize exactly as before', () {
+      expect(normalizeName('IRON Pipe'), 'iron pipe');
+      expect(normalizeName('Indomie'), 'indomie');
+      expect(normalizeName('PEPSI Max'), 'pepsi max');
+      expect(normalizeName('السكر الناعم'), 'سكر ناعم');
+      expect(normalizeName('قهوة'), 'قهوه');
+      expect(normalizeName('انترنت ١٠٠ غيغا'), 'انترنت 100 غيغا');
+      expect(normalizeName('Sugar 5 KG'), 'sugar 5 kg');
+      expect(normalizeName('Coca-Cola 330ml'), 'coca-cola 330ml');
+      expect(normalizeName('أحمد إبراهيم'), 'احمد ابراهيم');
+      expect(normalizeName('مَدْرَسَة'), 'مدرسه');
+      expect(normalizeName('شاي أخضر'), 'شاي اخضر');
+    });
+
+    test('hasFoldedLatinLetter marks every name 1.1.1 reads differently', () {
+      expect(hasFoldedLatinLetter('İstanbul'), isTrue);
+      expect(hasFoldedLatinLetter('ışık'), isTrue);
+      expect(hasFoldedLatinLetter('i${String.fromCharCode(0x0307)}'), isTrue);
+      for (final letter in 'şŞçÇğĞöÖüÜâÂîÎûÛ'.split('')) {
+        expect(hasFoldedLatinLetter('a${letter}b'), isTrue, reason: letter);
+      }
+      // An ASCII "I" always lowercased to "i": nothing changed for it.
+      expect(hasFoldedLatinLetter('ISTANBUL'), isFalse);
+      expect(hasFoldedLatinLetter('Sugar 5 kg'), isFalse);
+      expect(hasFoldedLatinLetter('سكر ناعم'), isFalse);
+      expect(hasFoldedLatinLetter('أحمد ١٢٣'), isFalse);
+    });
+
+    test('a name without one of those letters is what 1.1.0 made of it', () {
+      // What 1.1.0 did, for names without Arabic letters to fold.
+      for (final name in ['Sugar 5 KG', 'IRON Pipe', 'Café Señor']) {
+        expect(hasFoldedLatinLetter(name), isFalse, reason: name);
+        expect(normalizeName(name), name.toLowerCase(), reason: name);
+      }
+      // …and every name the fold changes is marked.
+      for (final name in ['süt', 'ÇAY', 'ışık', 'SOĞAN', 'Kâğıt']) {
+        expect(hasFoldedLatinLetter(name), isTrue, reason: name);
+        expect(normalizeName(name), isNot(name.toLowerCase()), reason: name);
+      }
+    });
+
+    test('codes are not names: they keep their own rule', () {
+      expect(normalizeCode('tr-ı1'), 'TRI1');
+      expect(normalizeCode('ab-12'), 'AB12');
     });
   });
 }

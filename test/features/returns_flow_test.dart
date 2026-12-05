@@ -644,7 +644,7 @@ void main() {
 
       await tester.tap(key('return-continue'));
       await animated(tester);
-      expect(find.text('1 cards'), findsOneWidget);
+      expect(find.text('1 card'), findsOneWidget);
       await tester.tap(key('return-confirm'));
       await until(tester, () => key('return-screen').evaluate().isNotEmpty);
 
@@ -767,7 +767,7 @@ void main() {
       expect(find.byKey(const ValueKey('archive-invoice-2')), findsNothing);
       expect(
         textOf(tester, 'archive-returns-summary'),
-        '1 returns · 5,000 ل.س given back',
+        '1 return · 5,000 ل.س given back',
       );
       expect(find.textContaining('From invoice 2'), findsOneWidget);
       expect(find.textContaining('Ahmad'), findsOneWidget);

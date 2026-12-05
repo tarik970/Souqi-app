@@ -8,6 +8,9 @@ import '../../domain/models/invoice_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../invoice/invoice_providers.dart';
 import '../settings/wholesale_settings.dart';
+import '../../core/widgets/language_segments.dart';
+import '../region/region_presets.dart';
+import '../region/region_settings_screen.dart';
 
 const shopTypeGrocery = 'GROCERY';
 const shopTypeCards = 'CARDS';
@@ -32,6 +35,22 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   bool _hasPrinter = true;
   bool _saving = false;
 
+  /// The country whose defaults the shop starts with (app 1.1.1). Syria is
+  /// what a new shop always started as; any of the three can be chosen and
+  /// everything it fills in can be changed afterwards.
+  Country _country = Country.syria;
+
+  /// Choosing a country switches the screen to its language at once — the
+  /// owner sees what they chose — and the language selector above still
+  /// changes it back.
+  void _chooseCountry(Country country) {
+    setState(() => _country = country);
+    final language = RegionPreset.of(country).appLanguage;
+    if (language != null) {
+      ref.read(appLocaleProvider.notifier).set(Locale(language));
+    }
+  }
+
   Future<void> _start() async {
     setState(() => _saving = true);
     final settings = ref.read(settingsRepositoryProvider);
@@ -44,6 +63,10 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       (_hasPrinter ? OutputMode.print : OutputMode.share).db,
     );
     if (_shopType == shopTypeWholesale) await becomeWholesale(container);
+    // The country's defaults: invoice language, base currency, date format,
+    // first day of the week, phone country code. The app language is
+    // already the one on the screen.
+    await applyRegionPreset(container, _country, keepAppLanguage: true);
     // The invoice settings may already be loaded; make them re-read.
     container.invalidate(invoiceSettingsProvider);
     await settings.setBool(SettingsKeys.setupDone, true);
@@ -86,16 +109,21 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             const SizedBox(height: 32),
             Text(l10n.setupLanguage, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'ar', label: Text(l10n.languageArabic)),
-                ButtonSegment(value: 'en', label: Text(l10n.languageEnglish)),
-              ],
-              selected: {locale.languageCode},
-              onSelectionChanged: (selection) {
-                ref.read(appLocaleProvider.notifier).set(Locale(selection.first));
-              },
+            LanguageSegments(
+              selected: locale.languageCode,
+              onChanged: (code) =>
+                  ref.read(appLocaleProvider.notifier).set(Locale(code)),
             ),
+            const SizedBox(height: 24),
+            Text(l10n.regionCountryLabel, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              l10n.regionPresetNote,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.outline),
+            ),
+            const SizedBox(height: 8),
+            CountryCards(selected: _country, onSelected: _chooseCountry),
             const SizedBox(height: 24),
             Text(l10n.setupShopType, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
@@ -135,6 +163,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               ),
             const SizedBox(height: 32),
             FilledButton(
+              key: const ValueKey('setup-start'),
               onPressed: _saving ? null : _start,
               child: Padding(
                 padding: const EdgeInsets.all(12),

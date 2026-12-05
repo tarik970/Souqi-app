@@ -99,7 +99,7 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
     }
     final text = _text[line.item.id] ?? '';
     if (text.isEmpty) return 0;
-    return parseQuantityThousandths(text) ?? -1;
+    return parsePlainQuantityThousandths(text) ?? -1;
   }
 
   bool _isInvalid(ReturnableLine line) {
@@ -823,6 +823,7 @@ class _ReturnConfirmDialogState extends ConsumerState<ReturnConfirmDialog> {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 l10n.cardsCount(
+                  widget.cards,
                   formatMinor(widget.cards, decimals: 0, locale: locale),
                 ),
                 style: theme.textTheme.bodySmall,

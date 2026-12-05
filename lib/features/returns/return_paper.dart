@@ -76,6 +76,7 @@ class ReturnView extends StatelessWidget {
       padding: padding,
       isCopy: isCopy,
       title: lookupAppLocalizations(Locale(s.language)).returnTitle,
+      showLegalFooter: true,
       builder: (style) {
         final l10n = style.l10n;
         final gap = style.gap;

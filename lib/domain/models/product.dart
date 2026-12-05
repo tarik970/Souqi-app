@@ -25,7 +25,13 @@ class Product {
     this.requiresAccount = false,
     this.soldFromCodeStock = false,
     this.lowStockThreshold,
+    this.taxRateBp,
   });
+
+  /// The product's own tax rate in basis points (2000 = 20 %), or null for
+  /// the shop's default rate. Only read while the tax display is on
+  /// (app 1.1.1, lib/domain/models/tax.dart).
+  final int? taxRateBp;
 
   final int? id;
   final String name;
@@ -55,6 +61,7 @@ class Product {
     bool? requiresAccount,
     bool? soldFromCodeStock,
     int? Function()? lowStockThreshold,
+    int? Function()? taxRateBp,
   }) {
     return Product(
       id: id ?? this.id,
@@ -72,6 +79,7 @@ class Product {
       lowStockThreshold: lowStockThreshold != null
           ? lowStockThreshold()
           : this.lowStockThreshold,
+      taxRateBp: taxRateBp != null ? taxRateBp() : this.taxRateBp,
     );
   }
 
@@ -90,6 +98,7 @@ class Product {
       requiresAccount: map['requires_account'] == 1,
       soldFromCodeStock: map['sold_from_code_stock'] == 1,
       lowStockThreshold: map['low_stock_threshold'] as int?,
+      taxRateBp: map['tax_rate_bp'] as int?,
     );
   }
 }

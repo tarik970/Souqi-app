@@ -24,6 +24,8 @@
   "setupLanguage": "App language",
   "languageArabic": "العربية",
   "languageEnglish": "English",
+  "languageTurkish": "Türkçe",
+  "@languageTurkish": {"description":"Name of the Turkish language in the language picker. Always written in Turkish, in every locale."},
   "setupShopType": "Shop type",
   "shopTypeGrocery": "Grocery",
   "shopTypeCards": "Cards & subscriptions",
@@ -73,7 +75,7 @@
       "name": {"type": "String"}
     }
   },
-  "unitInUse": "Cannot delete: {count} product(s) use this unit",
+  "unitInUse": "Cannot delete: {count, plural, =1{1 product uses} other{{count} products use}} this unit",
   "@unitInUse": {
     "placeholders": {
       "count": {"type": "int"}
@@ -416,30 +418,16 @@
       "count": {"type": "String"}
     }
   },
-  "archiveMatchCount": "{count} invoices · {total}",
-  "@archiveMatchCount": {
-    "placeholders": {
-      "count": {"type": "String"},
-      "total": {"type": "String"}
-    }
-  },
+  "archiveMatchCount": "{n, plural, =1{1 invoice} other{{count} invoices}} · {total}",
+  "@archiveMatchCount": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"},"total":{"type":"String"}}},
   "archiveDeleteRange": "Delete these invoices",
   "archiveDeleteRangeTitle": "Delete invoices?",
-  "archiveDeleteRangeMessage": "{count} invoices totalling {total} will be deleted. Products, invoice numbering and sold card codes are kept.",
-  "@archiveDeleteRangeMessage": {
-    "placeholders": {
-      "count": {"type": "String"},
-      "total": {"type": "String"}
-    }
-  },
+  "archiveDeleteRangeMessage": "{n, plural, =1{1 invoice} other{{count} invoices}} totalling {total} will be deleted. Products, invoice numbering and sold card codes are kept.",
+  "@archiveDeleteRangeMessage": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"},"total":{"type":"String"}}},
   "archiveDeleteWholeArchive": "No date range is set, so this deletes EVERY invoice in the archive.",
   "archiveDeleteRangeEmpty": "There are no invoices in this range.",
-  "archiveDeletedMessage": "{count} invoices deleted",
-  "@archiveDeletedMessage": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "archiveDeletedMessage": "{n, plural, =1{1 invoice deleted} other{{count} invoices deleted}}",
+  "@archiveDeletedMessage": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "deleteInvoiceTitle": "Delete invoice?",
   "deleteInvoiceMessage": "Invoice {number} will be deleted. Products and sold card codes are kept, and the number is never reused.",
   "@deleteInvoiceMessage": {
@@ -460,22 +448,13 @@
   "settingAutoDelete": "Auto-delete old invoices",
   "settingAutoDeleteHint": "Invoices older than this are deleted on the first launch of each day. Products, invoice numbering and sold card codes are kept.",
   "retentionOff": "Off",
-  "retentionDays": "After {days} days",
-  "@retentionDays": {
-    "placeholders": {
-      "days": {"type": "String"}
-    }
-  },
+  "retentionDays": "{n, plural, =1{After 1 day} other{After {days} days}}",
+  "@retentionDays": {"placeholders":{"n":{"type":"int"},"days":{"type":"String"}}},
   "retentionCustom": "Custom…",
   "retentionCustomTitle": "Delete invoices older than",
   "retentionCustomHint": "Days",
-  "retentionNotice": "{count} invoices older than {days} days were deleted",
-  "@retentionNotice": {
-    "placeholders": {
-      "count": {"type": "String"},
-      "days": {"type": "String"}
-    }
-  },
+  "retentionNotice": "Deleted {nCount, plural, =1{1 invoice} other{{count} invoices}} older than {nDays, plural, =1{1 day} other{{days} days}}",
+  "@retentionNotice": {"placeholders":{"nCount":{"type":"int"},"nDays":{"type":"int"},"count":{"type":"String"},"days":{"type":"String"}}},
   "statsBaseCurrencyNote": "All amounts in {code}, at the exchange rate stored with each invoice.",
   "@statsBaseCurrencyNote": {
     "placeholders": {
@@ -509,12 +488,8 @@
   "statsTrendGone": "None in this period",
   "statsTopBySales": "Top 10 by number of sales",
   "statsTopByAmount": "Top 10 by amount",
-  "statsSalesCount": "{count} sales",
-  "@statsSalesCount": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "statsSalesCount": "{n, plural, =1{1 sale} other{{count} sales}}",
+  "@statsSalesCount": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "statsUnsavedItemBadge": "not a product",
   "statsNoData": "No sales in this period",
   "statsByCurrency": "Sales by invoice currency",
@@ -523,12 +498,8 @@
   "debugSeedInvoices": "Create test invoices",
   "debugSeedTitle": "How many invoices?",
   "debugSeedHint": "Spread over the last 365 days, for performance testing",
-  "debugSeedDone": "{count} test invoices created",
-  "@debugSeedDone": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "debugSeedDone": "{n, plural, =1{1 test invoice created} other{{count} test invoices created}}",
+  "@debugSeedDone": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "archiveCounting": "Counting…",
   "archiveDeletingTitle": "Deleting invoices",
   "archiveDeletingHint": "Keep the app open until this finishes.",
@@ -543,17 +514,8 @@
       }
     }
   },
-  "archiveDeletePartial": "{deleted} invoices deleted, {remaining} still there. Try again.",
-  "@archiveDeletePartial": {
-    "placeholders": {
-      "deleted": {
-        "type": "String"
-      },
-      "remaining": {
-        "type": "String"
-      }
-    }
-  },
+  "archiveDeletePartial": "{n, plural, =1{1 invoice} other{{deleted} invoices}} deleted, {remaining} still there. Try again.",
+  "@archiveDeletePartial": {"placeholders":{"n":{"type":"int"},"deleted":{"type":"String"},"remaining":{"type":"String"}}},
   "archiveDeleteFailed": "The cleanup stopped: {detail}",
   "@archiveDeleteFailed": {
     "placeholders": {
@@ -774,21 +736,13 @@
   "statsRenewals": "Renewals",
   "statsTopPackages": "Top packages",
   "statsTopCustomers": "Sales per customer",
-  "statsInvoicesCount": "{count} invoices",
-  "@statsInvoicesCount": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "statsInvoicesCount": "{n, plural, =1{1 invoice} other{{count} invoices}}",
+  "@statsInvoicesCount": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
 
   "debugSeedCustomers": "Create test customers",
   "debugSeedCustomersHint": "Each with 2 cards / accounts, for testing the quick search and the due list",
-  "debugSeedCustomersDone": "{count} test customers created",
-  "@debugSeedCustomersDone": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "debugSeedCustomersDone": "{n, plural, =1{1 test customer created} other{{count} test customers created}}",
+  "@debugSeedCustomersDone": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "debugSeedingCustomersTitle": "Creating test customers",
 
   "sectionSecurity": "Security",
@@ -855,12 +809,8 @@
       "reason": {"type": "String"}
     }
   },
-  "cardsCount": "{count} cards",
-  "@cardsCount": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "cardsCount": "{n, plural, =1{1 card} other{{count} cards}}",
+  "@cardsCount": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "serialLabel": "S/N {serial}",
   "@serialLabel": {
     "placeholders": {
@@ -895,12 +845,8 @@
   "cardStockEmpty": "No product is sold from code stock yet. Open a card / service product and turn on \"Sold from code stock\".",
   "cardStockLookup": "Find a card by its code",
   "expiredCodesTitle": "Expired codes",
-  "expiredCodesNotice": "{count} expired codes are not being sold. Decide what to do with them.",
-  "@expiredCodesNotice": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "expiredCodesNotice": "{n, plural, =1{1 expired code is not being sold. Decide what to do with it.} other{{count} expired codes are not being sold. Decide what to do with them.}}",
+  "@expiredCodesNotice": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "expiredEmpty": "No expired codes",
   "batchesTitle": "Batches",
   "batchAdd": "Load codes",
@@ -926,12 +872,8 @@
     }
   },
   "batchDeleteBlocked": "This batch has sold codes and cannot be deleted.",
-  "batchDeleted": "{count} codes deleted",
-  "@batchDeleted": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "batchDeleted": "{n, plural, =1{1 code deleted} other{{count} codes deleted}}",
+  "@batchDeleted": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "batchShowCodes": "Show the codes",
   "batchChangeExpiry": "Change expiry date",
   "expiryChanged": "Expiry date changed",
@@ -939,12 +881,8 @@
   "exportWarning": "The file holds the codes in the clear. Anyone who gets it can use the cards.",
   "exportShare": "Share the file",
   "exportSave": "Save to phone",
-  "exportDone": "{count} codes exported",
-  "@exportDone": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "exportDone": "{n, plural, =1{1 code exported} other{{count} codes exported}}",
+  "@exportDone": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "exportNothing": "No unsold codes to export",
   "addBatchTitle": "Load codes",
   "loadMethodPaste": "Paste",
@@ -1037,19 +975,10 @@
   "codeReturned": "Code returned to stock",
   "voidExpiredAction": "Void them",
   "voidExpiredTitle": "Void the expired codes?",
-  "voidExpiredMessage": "{count} expired codes of \"{name}\" will be voided.",
-  "@voidExpiredMessage": {
-    "placeholders": {
-      "count": {"type": "String"},
-      "name": {"type": "String"}
-    }
-  },
-  "expiredVoided": "{count} codes voided",
-  "@expiredVoided": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "voidExpiredMessage": "{n, plural, =1{1 expired code} other{{count} expired codes}} of \"{name}\" will be voided.",
+  "@voidExpiredMessage": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"},"name":{"type":"String"}}},
+  "expiredVoided": "{n, plural, =1{1 code voided} other{{count} codes voided}}",
+  "@expiredVoided": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "batchCodesTitle": "Codes of the batch",
   "lookupTitle": "Find a card",
   "lookupHint": "Type or paste the full code",
@@ -1129,12 +1058,8 @@
   },
   "debugSeedCards": "Create test card codes",
   "debugSeedCardsHint": "Two card products with made-up codes, one batch near expiry, for testing card sales",
-  "debugSeedCardsDone": "{count} test codes created",
-  "@debugSeedCardsDone": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "debugSeedCardsDone": "{n, plural, =1{1 test code created} other{{count} test codes created}}",
+  "@debugSeedCardsDone": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
 
   "batchSaveFailed": "The batch could not be saved. Nothing was added.",
 
@@ -1194,12 +1119,8 @@
       "amount": {"type": "String"}
     }
   },
-  "oldestDebtAge": "Oldest debt: {days} days",
-  "@oldestDebtAge": {
-    "placeholders": {
-      "days": {"type": "String"}
-    }
-  },
+  "oldestDebtAge": "Oldest debt: {n, plural, =1{1 day} other{{days} days}}",
+  "@oldestDebtAge": {"placeholders":{"n":{"type":"int"},"days":{"type":"String"}}},
   "oldestDebtToday": "Oldest debt: today",
   "overLimitBadge": "Over limit",
   "recordPayment": "Record payment",
@@ -1321,12 +1242,8 @@
     }
   },
   "debtorsTotalOutstanding": "Total outstanding",
-  "debtorsOwingCount": "{count} customers owe",
-  "@debtorsOwingCount": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "debtorsOwingCount": "{n, plural, =1{1 customer owes} other{{count} customers owe}}",
+  "@debtorsOwingCount": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "debtorsCreditTotal": "We owe customers: {amount}",
   "@debtorsCreditTotal": {
     "placeholders": {
@@ -1812,12 +1729,8 @@
   "auditBackupAutoOn": "Daily backup turned on",
   "auditBackupAutoOff": "Daily backup turned off",
   "auditBackupPasswordChange": "Daily backup password changed",
-  "auditDetailProducts": "{count} products",
-  "@auditDetailProducts": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "auditDetailProducts": "{n, plural, =1{1 product} other{{count} products}}",
+  "@auditDetailProducts": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "auditDetailSkipped": "{count} left alone",
   "@auditDetailSkipped": {
     "placeholders": {
@@ -1830,12 +1743,8 @@
       "date": {"type": "String"}
     }
   },
-  "auditDetailInvoices": "{count} invoices",
-  "@auditDetailInvoices": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "auditDetailInvoices": "{n, plural, =1{1 invoice} other{{count} invoices}}",
+  "@auditDetailInvoices": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "productBarcode": "Barcode (optional)",
   "productBarcodeHint": "Type it, scan it with the camera, or use a barcode scanner",
   "productBarcodeTaken": "Another product already has this barcode",
@@ -1883,40 +1792,18 @@
       "total": {"type": "String"}
     }
   },
-  "bulkApply": "Apply to {count} products",
-  "@bulkApply": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
-  "bulkApplied": "New prices saved for {count} products",
-  "@bulkApplied": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "bulkApply": "Apply to {n, plural, =1{1 product} other{{count} products}}",
+  "@bulkApply": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
+  "bulkApplied": "New prices saved for {n, plural, =1{1 product} other{{count} products}}",
+  "@bulkApplied": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "bulkFailed": "The prices could not be changed. Nothing was changed.",
   "bulkUndo": "Undo",
-  "bulkLast": "Last change: {percent} on {count} products",
-  "@bulkLast": {
-    "placeholders": {
-      "percent": {"type": "String"},
-      "count": {"type": "String"}
-    }
-  },
-  "bulkUndone": "The old prices are back for {count} products",
-  "@bulkUndone": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
-  "bulkUndoneSkipped": "The old prices are back for {restored} products; {skipped} were changed again since and were left as they are",
-  "@bulkUndoneSkipped": {
-    "placeholders": {
-      "restored": {"type": "String"},
-      "skipped": {"type": "String"}
-    }
-  },
+  "bulkLast": "Last change: {percent} on {n, plural, =1{1 product} other{{count} products}}",
+  "@bulkLast": {"placeholders":{"n":{"type":"int"},"percent":{"type":"String"},"count":{"type":"String"}}},
+  "bulkUndone": "The old prices are back for {n, plural, =1{1 product} other{{count} products}}",
+  "@bulkUndone": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
+  "bulkUndoneSkipped": "The old prices are back for {n, plural, =1{1 product} other{{restored} products}}; {skipped} were changed again since and were left as they are",
+  "@bulkUndoneSkipped": {"placeholders":{"n":{"type":"int"},"restored":{"type":"String"},"skipped":{"type":"String"}}},
   "pinReasonBulkPrice": "Enter the PIN to change many prices at once.",
   "pinReasonBackup": "Enter the PIN to back up or change the backup settings.",
   "pinReasonBackupPassword": "Enter the PIN to change the daily backup password.",
@@ -2111,13 +1998,8 @@
   "licenseFeatureMultiCurrency": "Multiple currencies",
   "licenseFeatureDailyReport": "Daily debt report",
   "licenseFeatureBackup": "Backup & restore",
-  "licenseTrialLeft": "Left in the trial: {days} days or {invoices} invoices, whichever ends first. Every feature is on.",
-  "@licenseTrialLeft": {
-    "placeholders": {
-      "days": {"type": "String"},
-      "invoices": {"type": "String"}
-    }
-  },
+  "licenseTrialLeft": "Left in the trial: {nDays, plural, =1{1 day} other{{days} days}} or {nInvoices, plural, =1{1 invoice} other{{invoices} invoices}}, whichever ends first. Every feature is on.",
+  "@licenseTrialLeft": {"placeholders":{"nDays":{"type":"int"},"nInvoices":{"type":"int"},"days":{"type":"String"},"invoices":{"type":"String"}}},
   "licenseReasonTrialDays": "The 7-day trial has ended.",
   "licenseReasonTrialInvoices": "The 30 invoices of the trial are used up.",
   "licenseReasonExpired": "The license expired on {date}.",
@@ -2163,13 +2045,8 @@
   "licenseErrorOlder": "A newer activation is already in place on this phone.",
   "licenseBrowse": "Browse my data (read-only)",
   "licenseClockWarning": "The phone's date went back. Set the correct date and time. Until then the trial and the license are counted from the latest date this phone has shown.",
-  "licenseBannerTrial": "Trial version — {days} days / {invoices} invoices left",
-  "@licenseBannerTrial": {
-    "placeholders": {
-      "days": {"type": "String"},
-      "invoices": {"type": "String"}
-    }
-  },
+  "licenseBannerTrial": "Trial version — {nDays, plural, =1{1 day} other{{days} days}} / {nInvoices, plural, =1{1 invoice} other{{invoices} invoices}} left",
+  "@licenseBannerTrial": {"placeholders":{"nDays":{"type":"int"},"nInvoices":{"type":"int"},"days":{"type":"String"},"invoices":{"type":"String"}}},
   "licenseBannerLocked": "Not activated — selling is locked",
   "licenseNeededTitle": "Activation needed",
   "licenseNeededSell": "Selling is locked until Souqi is activated.",
@@ -2182,12 +2059,8 @@
   "auditLicenseActivate": "Souqi activated",
   "recoveryRequestIntro": "Lost the recovery code too? Send this phone's request code to the developer and enter the reset code you receive:",
 
-  "licenseBannerEnding": "The license ends in {days} days. Ask the developer for a new activation code.",
-  "@licenseBannerEnding": {
-    "placeholders": {
-      "days": {"type": "String"}
-    }
-  },
+  "licenseBannerEnding": "{n, plural, =0{The license ends today} =1{The license ends in 1 day} other{The license ends in {days} days}}. Ask the developer for a new activation code.",
+  "@licenseBannerEnding": {"placeholders":{"n":{"type":"int"},"days":{"type":"String"}}},
 
   "printerDetecting": "Checking the printer…",
   "printerDetectedProfile": "Known printer ({model}): its tested settings are used.",
@@ -2231,13 +2104,8 @@
   "errorSeeLog": "the details are in the error log (Settings → About Souqi)",
   "currencyDecimalsLocked": "The decimal places cannot be changed: this currency already has prices, invoices or debts stored in it, and every one of those amounts would be read differently.",
   "retentionConfirmTitle": "Delete old invoices?",
-  "retentionConfirmMessage": "{count} invoices older than {days} days will be deleted now, and older invoices will be deleted every day from now on. This cannot be undone. Products, invoice numbering and sold card codes are kept.",
-  "@retentionConfirmMessage": {
-    "placeholders": {
-      "count": {"type": "String"},
-      "days": {"type": "String"}
-    }
-  },
+  "retentionConfirmMessage": "{nCount, plural, =1{1 invoice} other{{count} invoices}} older than {nDays, plural, =1{1 day} other{{days} days}} will be deleted now, and older invoices will be deleted every day from now on. This cannot be undone. Products, invoice numbering and sold card codes are kept.",
+  "@retentionConfirmMessage": {"placeholders":{"nCount":{"type":"int"},"nDays":{"type":"int"},"count":{"type":"String"},"days":{"type":"String"}}},
   "rateSuspicious": "{entered} is very different from the current rate ({current}). A comma or a dot is read as a decimal point: type 13500, not 13,500. If {entered} is right, tap Save again.",
   "@rateSuspicious": {
     "placeholders": {
@@ -2404,13 +2272,8 @@
   "archiveStatusVoided": "Voided",
   "archiveHasReturns": "Has returns",
   "archiveNoReturns": "No returns in this period.",
-  "archiveReturnsCount": "{count} returns · {total} given back",
-  "@archiveReturnsCount": {
-    "placeholders": {
-      "count": {"type": "String"},
-      "total": {"type": "String"}
-    }
-  },
+  "archiveReturnsCount": "{n, plural, =1{1 return} other{{count} returns}} · {total} given back",
+  "@archiveReturnsCount": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"},"total":{"type":"String"}}},
   "statsNetSales": "Net sales",
   "statsSalesBeforeReturns": "Sales before returns",
   "statsReturnsCount": "Returns ({count})",
@@ -2490,16 +2353,12 @@
     }
   },
   "mergeDuplicatesTitle": "Merge duplicates",
-  "mergeDuplicatesHint": "Products whose names are the same once spelling is ignored (أ/ا, ة/ه, ى/ي, a leading ال). Pick the one to keep in each group: it takes the others' barcode, code, star and customer packages, and the others are deactivated. Past invoices stay exactly as they are.",
+  "mergeDuplicatesHint": "Products whose names are the same once spelling is ignored (أ/ا, ة/ه, ى/ي, a leading ال; ş/s, ç/c, ğ/g, ı/i, ö/o, ü/u). Pick the one to keep in each group: it takes the others' barcode, code, star and customer packages, and the others are deactivated. Past invoices stay exactly as they are.",
   "mergeDuplicatesEmpty": "No duplicate products.",
   "mergeKeep": "Keep",
   "mergeAction": "Merge",
-  "mergeTimesSold": "Sold {count}×",
-  "@mergeTimesSold": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "mergeTimesSold": "{n, plural, =0{Never sold} other{Sold {count}×}}",
+  "@mergeTimesSold": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "mergeConfirmTitle": "Merge into «{name}»?",
   "@mergeConfirmTitle": {
     "placeholders": {
@@ -2518,13 +2377,8 @@
       "name": {"type": "String"}
     }
   },
-  "mergeBlockedStock": "«{name}» still has {count} cards in stock. Keep that one, or sell its cards first. Nothing was merged.",
-  "@mergeBlockedStock": {
-    "placeholders": {
-      "name": {"type": "String"},
-      "count": {"type": "String"}
-    }
-  },
+  "mergeBlockedStock": "«{name}» still has {n, plural, =1{1 card} other{{count} cards}} in stock. Keep that one, or sell its cards first. Nothing was merged.",
+  "@mergeBlockedStock": {"placeholders":{"n":{"type":"int"},"name":{"type":"String"},"count":{"type":"String"}}},
   "mergeFailed": "The products could not be merged. Nothing was changed.",
   "pinReasonMergeProducts": "Enter the PIN to merge duplicate products.",
   "auditProductMerge": "Duplicate products merged",
@@ -2706,8 +2560,8 @@
   "bulkLevelHintRetailPackages": "Also changes the prices given to packages. A package priced as unit price × quantity follows its product.",
   "bulkLevelHintOther": "Changes only the prices that were set for {level}. A product with no {level} price follows the {retail} price.",
   "@bulkLevelHintOther": {"placeholders":{"level":{"type":"String"},"retail":{"type":"String"}}},
-  "bulkLevelApply": "Apply to {count} prices",
-  "@bulkLevelApply": {"placeholders":{"count":{"type":"String"}}},
+  "bulkLevelApply": "Apply to {n, plural, =1{1 price} other{{count} prices}}",
+  "@bulkLevelApply": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "bulkLevelApplied": "New prices saved: {count}",
   "@bulkLevelApplied": {"placeholders":{"count":{"type":"String"}}},
   "bulkLevelLast": "Price level: {level}",
@@ -2715,5 +2569,99 @@
   "packagesRemoveTitle": "Remove the packages?",
   "packagesRemoveBody": "This product has packages ({count}). A card / service is sold without packages: saving it as one removes them, with their barcodes and prices.",
   "@packagesRemoveBody": {"placeholders":{"count":{"type":"String"}}},
-  "packagesRemoveConfirm": "Remove and save"
+  "packagesRemoveConfirm": "Remove and save",
+  "docTitleThermalDefault": "Information receipt",
+  "@docTitleThermalDefault": {"description":"Built-in title of a thermal receipt (printed by default on Turkish receipts only). Must never be 'Fatura'."},
+  "docTitleA4Default": "Sales document",
+  "@docTitleA4Default": {"description":"Built-in title of an A4 sales document (printed by default on Turkish documents only). Must never be 'Fatura'."},
+  "legalFooterDefault": "Information receipt — not a fiscal document",
+  "@legalFooterDefault": {"description":"Built-in legal footer line of a paper."},
+  "taxNameDefault": "VAT",
+  "@taxNameDefault": {"description":"Built-in name of the sales tax."},
+  "legalTaxOfficeLabel": "Tax office",
+  "legalTaxNumberLabel": "Tax no.",
+  "@legalTaxNumberLabel": {"description":"Printed label of the shop's tax number."},
+  "legalTaxNumberField": "Tax number",
+  "legalMersisLabel": "MERSIS no.",
+  "legalTradeRegistryLabel": "Trade registry no.",
+  "legalAddressLabel": "Address",
+  "percentValue": "{value}%",
+  "@percentValue": {"description":"A percentage: the sign comes first in Turkish.","placeholders":{"value":{"type":"String"}}},
+  "taxBaseLine": "Taxable {rate}",
+  "@taxBaseLine": {"description":"Invoice line: the amount the tax of one rate is worked out on.","placeholders":{"rate":{"type":"String"}}},
+  "taxAmountLine": "{name} {rate}",
+  "@taxAmountLine": {"description":"Invoice line: the tax of one rate, e.g. 'KDV %20'.","placeholders":{"name":{"type":"String"},"rate":{"type":"String"}}},
+  "taxTotalLine": "Total {name}",
+  "@taxTotalLine": {"placeholders":{"name":{"type":"String"}}},
+  "legalSettingsTitle": "Legal & tax",
+  "legalSettingsSubtitle": "Document titles, legal footer, tax identity, VAT",
+  "legalNotOfficialNote": "Souqi documents are not official fiscal documents; check with your accountant.",
+  "legalTextsLanguage": "Texts for invoices in",
+  "legalTextsLanguageHint": "Each text below is kept separately for each invoice language.",
+  "legalTitlesSection": "Document title",
+  "legalTitleThermal": "Thermal receipt",
+  "legalTitleA4": "A4 document",
+  "legalTitlesHint": "Souqi does not issue official invoices (e-Fatura / e-Arşiv). Choose a title that does not say it does.",
+  "legalFooterSection": "Legal footer",
+  "legalFooterSwitch": "Print the legal footer line",
+  "legalFooterSwitchHint": "On invoices and return documents. On by default for Turkish invoices.",
+  "legalFooterText": "Footer text",
+  "legalFooterPinReason": "Change the legal footer",
+  "legalIdentitySection": "Business identity",
+  "legalIdentityHint": "All optional. What you fill in is printed under the shop name.",
+  "legalTextNone": "Not printed",
+  "legalTextEmptyHint": "Leave empty to print nothing.",
+  "faturaWarningTitle": "Not an official invoice",
+  "@faturaWarningTitle": {"description":"One-time warning when a document title contains the word 'Fatura'."},
+  "faturaWarningMessage": "Souqi does not issue official e-Fatura or e-Arşiv documents. A paper titled “Fatura” from this app is not an official invoice. Check with your accountant before using this title.",
+  "faturaWarningOk": "I understand",
+  "auditLegalFooterChange": "Legal footer changed",
+  "taxSection": "Tax (VAT)",
+  "taxSwitch": "Show tax on invoices",
+  "taxSwitchHint": "Each invoice shows the taxable amount and the tax per rate. Off: invoices print as before.",
+  "taxNameLabel": "Name of the tax on papers",
+  "taxPricesInclude": "Prices include tax",
+  "taxPricesIncludeOn": "The price you enter is what the customer pays.",
+  "taxPricesIncludeOff": "The tax is added on top of your prices.",
+  "taxDefaultRate": "Default rate",
+  "taxDefaultRateHint": "For products without a rate of their own. A product's rate is set in its form.",
+  "taxRatesLabel": "Rates",
+  "taxRatesHint": "The rates a product can be given.",
+  "taxAddRate": "Add rate",
+  "taxRateFieldLabel": "Rate",
+  "taxRateInvalid": "Enter a rate between 0 and 100",
+  "productTaxRateLabel": "Tax rate",
+  "productTaxRateDefault": "Default ({rate})",
+  "@productTaxRateDefault": {"placeholders":{"rate":{"type":"String"}}},
+  "productTaxRateHintIncluded": "The price includes this tax.",
+  "productTaxRateHintExcluded": "This tax is added to the price.",
+  "statsSalesExTax": "Net sales excluding {name}",
+  "@statsSalesExTax": {"placeholders":{"name":{"type":"String"}}},
+  "statsTaxTotal": "{name} in sales",
+  "@statsTaxTotal": {"placeholders":{"name":{"type":"String"}}},
+  "regionTitle": "Region",
+  "regionSubtitle": "Country, number and date format, first day of the week",
+  "regionCountryLabel": "Country",
+  "regionPresetNote": "A country only fills in defaults. You can change each of them at any time.",
+  "countrySyria": "Syria",
+  "countryTurkey": "Turkey",
+  "countryOther": "Other",
+  "regionApplyTitle": "Use the defaults of {country}?",
+  "@regionApplyTitle": {"placeholders":{"country":{"type":"String"}}},
+  "regionApplyMessage": "The app language, the invoice language, the date format, the first day of the week and the phone country code are set to the usual ones for this country. The base currency is changed only if the shop has no products, sales or debts yet.\n\nNothing you have saved is changed, and you can change each setting afterwards.",
+  "regionApplyButton": "Use defaults",
+  "regionCurrencyKept": "The base currency stays {code}: it cannot be changed once the shop has products, sales or debts.",
+  "@regionCurrencyKept": {"placeholders":{"code":{"type":"String"}}},
+  "regionFormatsSection": "Numbers and dates",
+  "regionNumberFormat": "Number format",
+  "regionNumberFormatHint": "Automatic follows the language: the app language on screens, the invoice language on papers. When you type, both 1.250,50 and 1250.50 are understood.",
+  "regionDateFormat": "Date format",
+  "regionWeekStart": "First day of the week",
+  "regionWeekStartHint": "Used by “This week” in the archive and the statistics.",
+  "regionAutomatic": "Automatic ({sample})",
+  "@regionAutomatic": {"placeholders":{"sample":{"type":"String"}}},
+  "debugExportTranslations": "Export translations",
+  "debugExportTranslationsHint": "{count} texts as one CSV: key, Arabic, English, Turkish",
+  "@debugExportTranslationsHint": {"placeholders":{"count":{"type":"String"}}},
+  "debugExportTranslationsFailed": "Could not export the translations"
 }

@@ -1,3 +1,5 @@
+import '../../core/l10n/languages.dart';
+
 class Unit {
   const Unit({
     this.id,
@@ -15,8 +17,10 @@ class Unit {
   final bool isActive;
   final int sortOrder;
 
+  /// The name in [languageCode]; a Turkish app shows the Turkish name of a
+  /// unit the app seeded, and the "English" (Latin) one otherwise.
   String nameFor(String languageCode) =>
-      languageCode == 'ar' ? nameAr : nameEn;
+      localizedName(ar: nameAr, en: nameEn, languageCode: languageCode);
 
   static Unit fromMap(Map<String, Object?> map) {
     return Unit(

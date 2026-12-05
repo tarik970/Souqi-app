@@ -30,6 +30,8 @@ import 'printer_picker.dart';
 import 'printer_widgets.dart';
 import 'sample_invoice.dart';
 import 'settings_parts.dart';
+import '../../core/widgets/language_segments.dart';
+import 'legal_settings_screen.dart';
 
 /// Invoice & printing settings with a live preview.
 ///
@@ -349,6 +351,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         ..._printerSection(l10n, theme, s),
         ..._paperSection(l10n, theme, s),
         ..._shopSection(l10n, theme, s),
+        // Document titles, legal footer, tax identity, tax display.
+        const LegalSettingsTile(),
         const ContactNumbersSection(),
         const PaymentQrSettingsSection(),
         ..._contentSection(l10n, s),
@@ -860,16 +864,15 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       _SectionTitle(l10n.sectionContent),
       ListTile(
         title: Text(l10n.invoiceLanguageLabel),
-        trailing: SegmentedButton<String>(
-          key: const ValueKey('invoice-language'),
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(value: 'ar', label: Text(l10n.languageArabic)),
-            ButtonSegment(value: 'en', label: Text(l10n.languageEnglish)),
-          ],
-          selected: {s.language},
-          onSelectionChanged: (selection) =>
-              _change((s) => s.copyWith(language: selection.first)),
+        // Under the title, as wide as the tile: three languages do not fit
+        // beside it on a phone.
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: LanguageSegments(
+            key: const ValueKey('invoice-language'),
+            selected: s.language,
+            onChanged: (code) => _change((s) => s.copyWith(language: code)),
+          ),
         ),
       ),
       ListTile(

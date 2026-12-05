@@ -22,6 +22,9 @@ import '../vouchers/product_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
 import 'package_edit_screen.dart';
 import 'products_providers.dart';
+import '../../domain/models/tax.dart';
+import '../invoice/invoice_providers.dart';
+import '../invoice/invoice_text.dart';
 
 enum _PackageAction { up, down, remove }
 
@@ -62,6 +65,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   int? _unitId;
   String? _currencyCode; // null until currencies load (then base)
   late bool _favorite;
+
+  /// The product's own tax rate in basis points; null = the shop's default
+  /// rate. Only shown, and only changed, while the tax display is on.
+  int? _taxRateBp;
   late bool _requiresAccount;
   late bool _codeStock;
   late bool _active;
@@ -143,6 +150,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _unitId = p?.unitId;
     _currencyCode = p?.currencyCode;
     _favorite = p?.isFavorite ?? false;
+    _taxRateBp = p?.taxRateBp;
     _requiresAccount = p?.requiresAccount ?? false;
     _codeStock = p?.soldFromCodeStock ?? false;
     _active = p?.isActive ?? true;
@@ -197,7 +205,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         return TextEditingController(
           text: stored == null
               ? ''
-              : minorToPlainText(stored, decimals: decimals),
+              : minorToInputText(stored, decimals: decimals),
         );
       });
 
@@ -446,6 +454,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ? _parseThreshold(_threshold.text).$2
                 : null)
           : _initial?.lowStockThreshold,
+      taxRateBp: _taxRateBp,
     );
     // The product, its level prices and its packages: one transaction. What
     // the repository refuses (a barcode taken meanwhile, a unit used twice)
@@ -569,6 +578,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     final theme = Theme.of(context);
     final currency = _selectedCurrency(currencies, baseCode)!;
     final decimals = currency.decimalPlaces;
+    // The tax display (Settings → Invoice → Legal & tax): off for most
+    // shops, and then the rate field below is not there at all.
+    final tax =
+        ref.watch(invoiceSettingsProvider).value?.legal.tax ?? TaxConfig.off;
+    String rateText(int bp) =>
+        l10n.percentValue(formatBasisPoints(bp, locale: locale));
     final retailName = levels.isEmpty ? '' : levels.first.nameFor(locale);
     String unitName(int? id) {
       for (final unit in units) {
@@ -579,7 +594,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
     if (_price.text.isEmpty && _initial != null) {
       // Prefill once, using the product currency's decimal places.
-      _price.text = minorToPlainText(
+      _price.text = minorToInputText(
         _initial!.priceMinor,
         decimals: currency.decimalPlaces,
       );
@@ -873,6 +888,32 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+          ],
+          if (tax.enabled) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int?>(
+              key: const ValueKey('product-tax-rate'),
+              initialValue: _taxRateBp,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l10n.productTaxRateLabel,
+                helperText: tax.pricesIncludeTax
+                    ? l10n.productTaxRateHintIncluded
+                    : l10n.productTaxRateHintExcluded,
+                helperMaxLines: 2,
+              ),
+              items: [
+                DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text(
+                    l10n.productTaxRateDefault(rateText(tax.defaultRateBp)),
+                  ),
+                ),
+                for (final bp in tax.choices(also: _taxRateBp))
+                  DropdownMenuItem<int?>(value: bp, child: Text(rateText(bp))),
+              ],
+              onChanged: (bp) => setState(() => _taxRateBp = bp),
+            ),
           ],
           const SizedBox(height: 8),
           SwitchListTile(

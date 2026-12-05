@@ -208,7 +208,7 @@ void catalogLayoutTests(AppDatabase Function() database) {
           ),
         );
 
-    for (final locale in ['en', 'ar']) {
+    for (final locale in ['en', 'ar', 'tr']) {
       testWidgets(
           'the product form fits with four level prices and four packages '
           '($locale)', (tester) async {

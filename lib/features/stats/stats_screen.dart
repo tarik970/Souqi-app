@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/on_open_and_resume.dart';
@@ -15,6 +14,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../debts/debt_stats_card.dart';
 import '../security/admin_lock.dart';
 import 'stats_providers.dart';
+import '../../core/format/region_format.dart';
 
 /// Sales statistics for a period, against the period before it.
 ///
@@ -139,7 +139,7 @@ class _Report extends ConsumerWidget {
         formatMinor(value, decimals: 0, locale: locale);
 
     final range = report.period.range;
-    final dates = DateFormat.yMd(locale);
+    final dates = shortDateFormat(locale);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
@@ -178,6 +178,25 @@ class _Report extends ConsumerWidget {
           format: money,
           emphasize: true,
         ),
+        // SALES EXCLUDING TAX — only for a shop that shows the tax on its
+        // invoices (Settings → Invoice → Legal & tax): what the sales of
+        // the period are worth without it, and the tax itself.
+        if (report.hasTax) ...[
+          _StatCard(
+            keyName: 'stats-ex-tax',
+            label: l10n.statsSalesExTax(l10n.taxNameDefault),
+            value: money(report.current.netExTaxBaseMinor),
+            comparison: report.netExTaxComparison,
+            format: money,
+          ),
+          _StatCard(
+            keyName: 'stats-tax',
+            label: l10n.statsTaxTotal(l10n.taxNameDefault),
+            value: money(report.current.taxBaseMinor),
+            comparison: report.taxComparison,
+            format: money,
+          ),
+        ],
         if (report.hasReturns) ...[
           _StatCard(
             keyName: 'stats-gross',
@@ -226,7 +245,7 @@ class _Report extends ConsumerWidget {
                 (
                   title: card.name,
                   subtitle: [
-                    l10n.cardsCount(count(card.count)),
+                    l10n.cardsCount(card.count, count(card.count)),
                     if (card.hasProfit)
                       card.profitIsPartial
                           ? l10n.statsCardsProfitPartial(
@@ -249,7 +268,8 @@ class _Report extends ConsumerWidget {
             keyName: 'stats-top-sales',
             title: l10n.statsTopBySales,
             rows: report.topBySales,
-            trailing: (p) => l10n.statsSalesCount(count(p.salesCount)),
+            trailing: (p) =>
+                l10n.statsSalesCount(p.salesCount, count(p.salesCount)),
           ),
           _ProductTable(
             keyName: 'stats-top-amount',
@@ -265,7 +285,10 @@ class _Report extends ConsumerWidget {
               title: l10n.statsRenewals,
               rows: [
                 (
-                  title: l10n.statsInvoicesCount(count(report.renewals.count)),
+                  title: l10n.statsInvoicesCount(
+                    report.renewals.count,
+                    count(report.renewals.count),
+                  ),
                   subtitle: null,
                   trailing: money(report.renewals.totalBaseMinor),
                 ),
@@ -279,7 +302,10 @@ class _Report extends ConsumerWidget {
                 for (final package in report.topPackages)
                   (
                     title: package.name,
-                    subtitle: l10n.statsSalesCount(count(package.salesCount)),
+                    subtitle: l10n.statsSalesCount(
+                      package.salesCount,
+                      count(package.salesCount),
+                    ),
                     trailing: money(package.amountBaseMinor),
                   ),
               ],
@@ -292,8 +318,10 @@ class _Report extends ConsumerWidget {
                 for (final customer in report.topCustomers)
                   (
                     title: customer.name,
-                    subtitle:
-                        l10n.statsInvoicesCount(count(customer.invoiceCount)),
+                    subtitle: l10n.statsInvoicesCount(
+                      customer.invoiceCount,
+                      count(customer.invoiceCount),
+                    ),
                     trailing: money(customer.totalBaseMinor),
                   ),
               ],

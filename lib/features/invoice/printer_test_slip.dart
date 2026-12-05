@@ -4,6 +4,7 @@ import '../../domain/models/invoice_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'invoice_text.dart';
 import 'invoice_view.dart';
+import '../../core/text/app_fonts.dart';
 
 const _ink = Color(0xFF000000);
 const _paper = Color(0xFFFFFFFF);
@@ -36,7 +37,8 @@ class PrinterTestSlipView extends StatelessWidget {
     final arabic = lookupAppLocalizations(const Locale('ar'));
     final base = s.baseFontSize.toDouble();
     final body = TextStyle(
-      fontFamily: 'Tajawal',
+      fontFamily: arabicFontFamily,
+      fontFamilyFallback: const [latinFontFamily],
       fontSize: base,
       height: 1.3,
       color: _ink,

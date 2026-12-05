@@ -95,11 +95,16 @@ class LicenseBanner extends ConsumerWidget {
     final locked = status.isUnlicensed;
     final text = status.isLicensed
         ? ending
-            ? l10n.licenseBannerEnding(number(daysLeft < 0 ? 0 : daysLeft))
+            ? l10n.licenseBannerEnding(
+                daysLeft < 0 ? 0 : daysLeft,
+                number(daysLeft < 0 ? 0 : daysLeft),
+              )
             : l10n.licenseClockWarning
         : locked
             ? l10n.licenseBannerLocked
             : l10n.licenseBannerTrial(
+                status.trialDaysLeft(now),
+                status.trialInvoicesLeft ?? 0,
                 number(status.trialDaysLeft(now)),
                 number(status.trialInvoicesLeft ?? 0),
               );

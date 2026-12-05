@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/features.dart';
@@ -17,6 +16,7 @@ import '../sale/sale_providers.dart';
 import '../security/audit_providers.dart';
 import '../security/pin_dialogs.dart';
 import 'products_providers.dart';
+import '../../core/format/region_format.dart';
 
 /// The change "undo" would take back, if any.
 final lastPriceChangeProvider = FutureProvider<PriceChangeRecord?>(
@@ -161,7 +161,7 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
       _say(
         _countsPrices(plan)
             ? l10n.bulkLevelApplied(count)
-            : l10n.bulkApplied(count),
+            : l10n.bulkApplied(changed, count),
         action: SnackBarAction(
           label: l10n.bulkUndo,
           onPressed: _undo,
@@ -188,8 +188,12 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
     if (result == null) return;
     String n(int v) => formatMinor(v, decimals: 0, locale: locale);
     _say(result.skipped == 0
-        ? l10n.bulkUndone(n(result.restored))
-        : l10n.bulkUndoneSkipped(n(result.restored), n(result.skipped)));
+        ? l10n.bulkUndone(result.restored, n(result.restored))
+        : l10n.bulkUndoneSkipped(
+            result.restored,
+            n(result.restored),
+            n(result.skipped),
+          ));
   }
 
   Future<void> _choose() async {
@@ -274,11 +278,12 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
                 child: ListTile(
                   leading: const Icon(Icons.history),
                   title: Text(l10n.bulkLast(
+                    last.productCount,
                     ltrIsolate(formatBasisPoints(last.basisPoints)),
                     formatMinor(last.productCount, decimals: 0, locale: locale),
                   )),
                   subtitle: Text([
-                    DateFormat.yMd(locale)
+                    shortDateFormat(locale)
                         .add_jm()
                         .format(last.createdAt.toLocal()),
                     // Which level it changed, when that was not Retail.
@@ -540,8 +545,8 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
                       locale: locale,
                     );
                     return _countsPrices(plan)
-                        ? l10n.bulkLevelApply(count)
-                        : l10n.bulkApply(count);
+                        ? l10n.bulkLevelApply(changing.length, count)
+                        : l10n.bulkApply(changing.length, count);
                   }()),
                 ),
               ),
@@ -635,19 +640,24 @@ class _ProductChooserScreenState extends ConsumerState<ProductChooserScreen> {
               ),
             ),
           ),
-          Row(
-            children: [
-              TextButton(
-                onPressed: () => setState(
-                  () => _picked.addAll([for (final p in shown) p.id!]),
+          // A Wrap, not a Row: the two labels do not fit one line in every
+          // language (Turkish) or at every font size.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              children: [
+                TextButton(
+                  onPressed: () => setState(
+                    () => _picked.addAll([for (final p in shown) p.id!]),
+                  ),
+                  child: Text(l10n.bulkSelectAllShown),
                 ),
-                child: Text(l10n.bulkSelectAllShown),
-              ),
-              TextButton(
-                onPressed: () => setState(_picked.clear),
-                child: Text(l10n.bulkSelectNone),
-              ),
-            ],
+                TextButton(
+                  onPressed: () => setState(_picked.clear),
+                  child: Text(l10n.bulkSelectNone),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: all == null

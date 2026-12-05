@@ -30,6 +30,7 @@ import 'licensing/license_service.dart';
 import 'money/exchange.dart';
 import 'security/code_cipher.dart';
 import 'security/secure_key_store.dart';
+import 'format/region_format.dart';
 
 /// Overridden in main() with the opened database.
 final databaseProvider = Provider<AppDatabase>(
@@ -221,20 +222,53 @@ class AppLocaleNotifier extends Notifier<Locale> {
   final Locale _initial;
 
   @override
-  Locale build() => _initial;
+  Locale build() {
+    // The formatters ask [RegionFormats] what "automatic" means for what
+    // the seller types and for the week: the language of the screens.
+    RegionFormats.setAppLanguage(_initial.languageCode);
+    return _initial;
+  }
 
   /// Applies the locale instantly and persists it.
   Future<void> set(Locale locale) async {
+    RegionFormats.setAppLanguage(locale.languageCode);
     state = locale;
     await ref
         .read(settingsRepositoryProvider)
         .setString(SettingsKeys.appLanguage, locale.languageCode);
   }
+
+  /// The locale is the same but what is written with it is not (the number
+  /// or date format changed): rebuilds everything that watches the locale.
+  void formatsChanged() => ref.notifyListeners();
 }
 
 /// Current UI locale. Seeded from settings in main(), persisted on change.
 final appLocaleProvider =
     NotifierProvider<AppLocaleNotifier, Locale>(AppLocaleNotifier.new);
+
+/// How numbers and dates are written and where the week starts (app 1.1.1,
+/// Settings → Region). The formatters read [RegionFormats] directly; this
+/// provider is how the setting is CHANGED: it persists the three rows, puts
+/// the new format in force and makes every screen that shows a number or a
+/// date build again.
+class RegionFormatNotifier extends Notifier<RegionFormat> {
+  @override
+  RegionFormat build() => RegionFormats.current;
+
+  Future<void> set(RegionFormat format) async {
+    RegionFormats.apply(format);
+    state = format;
+    await ref.read(settingsRepositoryProvider).setMany(format.toMap());
+    // Every screen that formats watches the locale: tell them all.
+    ref.read(appLocaleProvider.notifier).formatsChanged();
+  }
+}
+
+final regionFormatProvider =
+    NotifierProvider<RegionFormatNotifier, RegionFormat>(
+  RegionFormatNotifier.new,
+);
 
 class SetupDoneNotifier extends Notifier<bool> {
   SetupDoneNotifier([this._initial = false]);

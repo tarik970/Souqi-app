@@ -132,7 +132,9 @@ class CardStockScreen extends ConsumerWidget {
                     leading: Icon(Icons.event_busy,
                         color: theme.colorScheme.error),
                     title: Text(l10n.expiredCodesTitle),
-                    subtitle: Text(l10n.expiredCodesNotice(count(expired))),
+                    subtitle: Text(
+                      l10n.expiredCodesNotice(expired, count(expired)),
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(

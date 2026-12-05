@@ -424,6 +424,8 @@ class _StatusCard extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 l10n.licenseTrialLeft(
+                  status.trialDaysLeft(now),
+                  status.trialInvoicesLeft ?? 0,
                   number(status.trialDaysLeft(now)),
                   number(status.trialInvoicesLeft ?? 0),
                 ),

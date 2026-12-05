@@ -34,11 +34,14 @@ final reportStagingDirProvider = Provider<Future<Directory> Function()>(
   (ref) => appReportStagingDir,
 );
 
-/// The bundled Tajawal fonts, for the PDF. Also used by the background
-/// engine, which has the same asset bundle.
+/// The bundled fonts, for the PDFs: Tajawal and its Latin companion (the
+/// Turkish letters). Also used by the background engine, which has the same
+/// asset bundle.
 Future<ReportFonts> loadBundledReportFonts() async => ReportFonts.fromBytes(
       regular: await rootBundle.load(ReportFonts.regularAsset),
       bold: await rootBundle.load(ReportFonts.boldAsset),
+      latinRegular: await rootBundle.load(ReportFonts.latinRegularAsset),
+      latinBold: await rootBundle.load(ReportFonts.latinBoldAsset),
     );
 
 final reportFontsProvider = Provider<Future<ReportFonts> Function()>(

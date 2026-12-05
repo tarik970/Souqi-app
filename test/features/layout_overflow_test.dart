@@ -825,7 +825,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final locale in ['en', 'ar']) {
+    for (final locale in ['en', 'ar', 'tr']) {
       testWidgets('the whole settings screen fits, top to bottom ($locale)',
           (tester) async {
         // The longest shop type is the one that overflowed on a phone.
@@ -907,7 +907,7 @@ void main() {
         });
         return true;
       });
-      for (final locale in ['en', 'ar']) {
+      for (final locale in ['en', 'ar', 'tr']) {
         await pumpPhone(
           tester,
           const SettingsScreen(),
@@ -918,7 +918,11 @@ void main() {
           tester,
           find.byKey(const ValueKey('setting-auto-delete-dropdown')),
         );
-        expect(find.textContaining('12,345'), findsOneWidget, reason: locale);
+        expect(
+          find.textContaining(locale == 'tr' ? '12.345' : '12,345'),
+          findsOneWidget,
+          reason: locale,
+        );
         expect(tester.takeException(), isNull, reason: locale);
       }
     });
@@ -1192,7 +1196,7 @@ void main() {
       expect(tester.takeException(), isNull);
     }
 
-    for (final locale in ['en', 'ar']) {
+    for (final locale in ['en', 'ar', 'tr']) {
       testWidgets('the card stock screen fits, warnings and all ($locale)',
           (tester) async {
         await seedCards(tester);
@@ -1210,7 +1214,16 @@ void main() {
           ProductStockScreen(productId: cardId),
           locale: locale,
         );
-        expect(find.byKey(ValueKey('batch-$batchId')), findsOneWidget);
+        // The batches come after the summary and the actions: with the
+        // longer Turkish labels at font 1.3 the first one starts below what
+        // a lazy list has built.
+        final batch = find.byKey(ValueKey('batch-$batchId'));
+        await tester.scrollUntilVisible(
+          batch,
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(batch, findsOneWidget);
         await scrollThrough(tester);
       });
 
@@ -1803,7 +1816,7 @@ void main() {
       ),
     ];
 
-    for (final language in ['en', 'ar']) {
+    for (final language in ['en', 'ar', 'tr']) {
       for (final dots in [576, 384, 280]) {
         testWidgets('the printed recovery slip fits $dots dots ($language)',
             (tester) async {
@@ -1835,7 +1848,7 @@ void main() {
       }
     }
 
-    for (final language in ['en', 'ar']) {
+    for (final language in ['en', 'ar', 'tr']) {
       for (final dots in [576, 384, 280]) {
         testWidgets('the printed codes fit $dots dots ($language)',
             (tester) async {
@@ -1980,7 +1993,7 @@ void main() {
 
     Finder byKey(String key) => find.byKey(ValueKey(key));
 
-    for (final locale in ['en', 'ar']) {
+    for (final locale in ['en', 'ar', 'tr']) {
       testWidgets(
           'the customer form fits with the price level and the address '
           '($locale)', (tester) async {

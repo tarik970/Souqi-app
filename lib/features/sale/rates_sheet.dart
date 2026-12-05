@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../currencies/rate_text.dart';
@@ -8,6 +7,7 @@ import '../../core/providers.dart';
 import '../../domain/models/currency.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../currencies/update_rate_dialog.dart';
+import '../../core/format/region_format.dart';
 
 /// Quick exchange-rate update from the sale screen.
 ///
@@ -96,7 +96,7 @@ class RatesSheet extends ConsumerWidget {
                     currency.rateUpdatedAt == null
                         ? l10n.rateNeverUpdated
                         : l10n.rateUpdatedAt(
-                            DateFormat.yMd(locale)
+                            shortDateFormat(locale)
                                 .add_jm()
                                 .format(currency.rateUpdatedAt!.toLocal()),
                           ),

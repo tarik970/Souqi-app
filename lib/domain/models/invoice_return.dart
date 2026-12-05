@@ -12,6 +12,7 @@ import '../../core/money/rounding.dart';
 import 'invoice.dart';
 import 'product.dart';
 import 'voucher.dart';
+import 'tax.dart';
 
 /// How the refund of a return is given back.
 enum RefundMethod {
@@ -595,6 +596,30 @@ class InvoiceReturnItem {
         baseQtyThousandths: map['base_qty_thousandths'] as int?,
         baseUnitName: map['base_unit_name'] as String?,
       );
+}
+
+/// The part of a return's base-currency refund that is TAX (app 1.1.1):
+/// `tax(returned so far) − tax(returned before)`, each the invoice's own
+/// proportion with one rounding — so the returns of an invoice never take
+/// more tax off the statistics than the sale put in, and a complete return
+/// takes off exactly the stored `tax_base_minor`. 0 for an invoice without
+/// tax.
+int refundTaxBaseMinor({
+  required Invoice invoice,
+  required int returnedBeforeMinor,
+  required int returnedAfterMinor,
+}) {
+  int tax(int minor) {
+    if (minor <= 0 || invoice.taxBaseMinor <= 0) return 0;
+    if (minor >= invoice.totalMinor) return invoice.taxBaseMinor;
+    return taxShareMinor(
+      partMinor: minor,
+      taxMinor: invoice.taxBaseMinor,
+      totalMinor: invoice.totalMinor,
+    );
+  }
+
+  return tax(returnedAfterMinor) - tax(returnedBeforeMinor);
 }
 
 /// A saved return ("مرتجع رقم 12 — من فاتورة 152").

@@ -162,7 +162,7 @@ void main() {
       ('Kettle', 999999, 'USD', '9,999.99', r'$'),
       ('Tea', 2000, 'USD', '20.00', r'$'),
     ];
-    for (final locale in ['en', 'ar']) {
+    for (final locale in ['en', 'ar', 'tr']) {
       for (final scale in [1.0, 1.3]) {
         for (final (name, price, currency, shown, suffix) in cases) {
           testWidgets('$shown $currency, $locale, font ×$scale',
@@ -173,8 +173,17 @@ void main() {
                 size: const Size(360, 780), locale: locale, textScale: scale);
             await openSheet(tester, name);
 
-            // Every digit is there: grouped, nothing elided.
-            expect(textOf(tester, 'price-value'), shown);
+            // Every digit is there: grouped (the Turkish way on a Turkish
+            // screen: 1.250.000 and 9.999,99), nothing elided.
+            expect(
+              textOf(tester, 'price-value'),
+              locale == 'tr'
+                  ? shown.replaceAllMapped(
+                      RegExp('[.,]'),
+                      (m) => m[0] == ',' ? '.' : ',',
+                    )
+                  : shown,
+            );
             final value = tester.widget<Text>(
                 find.byKey(const ValueKey('price-value')));
             expect(value.overflow, isNot(TextOverflow.ellipsis));
@@ -208,7 +217,10 @@ void main() {
               'SYP' => '15,000,000 ل.س',
               _ => price == 999999 ? '1,559,998,440 ل.س' : '3,120,000 ل.س',
             };
-            expect(total, expected);
+            expect(
+              total,
+              locale == 'tr' ? expected.replaceAll(',', '.') : expected,
+            );
             expectInside(
               rectOf(tester, 'qty-line-total'),
               rectOf(tester, 'qty-line-total-fit'),
@@ -261,7 +273,7 @@ void main() {
       ('411×891', const Size(1080 / 2.625, 2340 / 2.625), 2.625),
       ('384×832', const Size(1080 / 2.8125, 2340 / 2.8125), 2.8125),
     ]) {
-      for (final locale in ['en', 'ar']) {
+      for (final locale in ['en', 'ar', 'tr']) {
         testWidgets('a saved product on a Samsung $label, $locale',
             (tester) async {
           await seed(tester, name: 'Sugar', priceMinor: 1500);

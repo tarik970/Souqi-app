@@ -129,7 +129,7 @@ class _UnitNameDialog extends StatefulWidget {
 
 class _UnitNameDialogState extends State<_UnitNameDialog> {
   late final _controller =
-      TextEditingController(text: widget.unit?.nameFor('en') ?? '');
+      TextEditingController(text: widget.unit?.nameEn ?? '');
 
   @override
   void dispose() {

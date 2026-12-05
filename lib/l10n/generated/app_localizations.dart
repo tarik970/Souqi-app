@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_tr.dart';
 
 // ignore_for_file: type=lint
 
@@ -97,6 +98,7 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
     Locale('en'),
+    Locale('tr'),
   ];
 
   /// Application name, shown in the app bar and task switcher
@@ -206,6 +208,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'English'**
   String get languageEnglish;
+
+  /// Name of the Turkish language in the language picker. Always written in Turkish, in every locale.
+  ///
+  /// In en, this message translates to:
+  /// **'Türkçe'**
+  String get languageTurkish;
 
   /// No description provided for @setupShopType.
   ///
@@ -432,7 +440,7 @@ abstract class AppLocalizations {
   /// No description provided for @unitInUse.
   ///
   /// In en, this message translates to:
-  /// **'Cannot delete: {count} product(s) use this unit'**
+  /// **'Cannot delete: {count, plural, =1{1 product uses} other{{count} products use}} this unit'**
   String unitInUse(int count);
 
   /// No description provided for @settingsCurrencies.
@@ -1722,8 +1730,8 @@ abstract class AppLocalizations {
   /// No description provided for @archiveMatchCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} invoices · {total}'**
-  String archiveMatchCount(String count, String total);
+  /// **'{n, plural, =1{1 invoice} other{{count} invoices}} · {total}'**
+  String archiveMatchCount(int n, String count, String total);
 
   /// No description provided for @archiveDeleteRange.
   ///
@@ -1740,8 +1748,8 @@ abstract class AppLocalizations {
   /// No description provided for @archiveDeleteRangeMessage.
   ///
   /// In en, this message translates to:
-  /// **'{count} invoices totalling {total} will be deleted. Products, invoice numbering and sold card codes are kept.'**
-  String archiveDeleteRangeMessage(String count, String total);
+  /// **'{n, plural, =1{1 invoice} other{{count} invoices}} totalling {total} will be deleted. Products, invoice numbering and sold card codes are kept.'**
+  String archiveDeleteRangeMessage(int n, String count, String total);
 
   /// No description provided for @archiveDeleteWholeArchive.
   ///
@@ -1758,8 +1766,8 @@ abstract class AppLocalizations {
   /// No description provided for @archiveDeletedMessage.
   ///
   /// In en, this message translates to:
-  /// **'{count} invoices deleted'**
-  String archiveDeletedMessage(String count);
+  /// **'{n, plural, =1{1 invoice deleted} other{{count} invoices deleted}}'**
+  String archiveDeletedMessage(int n, String count);
 
   /// No description provided for @deleteInvoiceTitle.
   ///
@@ -1824,8 +1832,8 @@ abstract class AppLocalizations {
   /// No description provided for @retentionDays.
   ///
   /// In en, this message translates to:
-  /// **'After {days} days'**
-  String retentionDays(String days);
+  /// **'{n, plural, =1{After 1 day} other{After {days} days}}'**
+  String retentionDays(int n, String days);
 
   /// No description provided for @retentionCustom.
   ///
@@ -1848,8 +1856,8 @@ abstract class AppLocalizations {
   /// No description provided for @retentionNotice.
   ///
   /// In en, this message translates to:
-  /// **'{count} invoices older than {days} days were deleted'**
-  String retentionNotice(String count, String days);
+  /// **'Deleted {nCount, plural, =1{1 invoice} other{{count} invoices}} older than {nDays, plural, =1{1 day} other{{days} days}}'**
+  String retentionNotice(int nCount, int nDays, String count, String days);
 
   /// No description provided for @statsBaseCurrencyNote.
   ///
@@ -1932,8 +1940,8 @@ abstract class AppLocalizations {
   /// No description provided for @statsSalesCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} sales'**
-  String statsSalesCount(String count);
+  /// **'{n, plural, =1{1 sale} other{{count} sales}}'**
+  String statsSalesCount(int n, String count);
 
   /// No description provided for @statsUnsavedItemBadge.
   ///
@@ -1986,8 +1994,8 @@ abstract class AppLocalizations {
   /// No description provided for @debugSeedDone.
   ///
   /// In en, this message translates to:
-  /// **'{count} test invoices created'**
-  String debugSeedDone(String count);
+  /// **'{n, plural, =1{1 test invoice created} other{{count} test invoices created}}'**
+  String debugSeedDone(int n, String count);
 
   /// No description provided for @archiveCounting.
   ///
@@ -2016,8 +2024,8 @@ abstract class AppLocalizations {
   /// No description provided for @archiveDeletePartial.
   ///
   /// In en, this message translates to:
-  /// **'{deleted} invoices deleted, {remaining} still there. Try again.'**
-  String archiveDeletePartial(String deleted, String remaining);
+  /// **'{n, plural, =1{1 invoice} other{{deleted} invoices}} deleted, {remaining} still there. Try again.'**
+  String archiveDeletePartial(int n, String deleted, String remaining);
 
   /// No description provided for @archiveDeleteFailed.
   ///
@@ -2598,8 +2606,8 @@ abstract class AppLocalizations {
   /// No description provided for @statsInvoicesCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} invoices'**
-  String statsInvoicesCount(String count);
+  /// **'{n, plural, =1{1 invoice} other{{count} invoices}}'**
+  String statsInvoicesCount(int n, String count);
 
   /// No description provided for @debugSeedCustomers.
   ///
@@ -2616,8 +2624,8 @@ abstract class AppLocalizations {
   /// No description provided for @debugSeedCustomersDone.
   ///
   /// In en, this message translates to:
-  /// **'{count} test customers created'**
-  String debugSeedCustomersDone(String count);
+  /// **'{n, plural, =1{1 test customer created} other{{count} test customers created}}'**
+  String debugSeedCustomersDone(int n, String count);
 
   /// No description provided for @debugSeedingCustomersTitle.
   ///
@@ -2892,8 +2900,8 @@ abstract class AppLocalizations {
   /// No description provided for @cardsCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} cards'**
-  String cardsCount(String count);
+  /// **'{n, plural, =1{1 card} other{{count} cards}}'**
+  String cardsCount(int n, String count);
 
   /// No description provided for @serialLabel.
   ///
@@ -2976,8 +2984,8 @@ abstract class AppLocalizations {
   /// No description provided for @expiredCodesNotice.
   ///
   /// In en, this message translates to:
-  /// **'{count} expired codes are not being sold. Decide what to do with them.'**
-  String expiredCodesNotice(String count);
+  /// **'{n, plural, =1{1 expired code is not being sold. Decide what to do with it.} other{{count} expired codes are not being sold. Decide what to do with them.}}'**
+  String expiredCodesNotice(int n, String count);
 
   /// No description provided for @expiredEmpty.
   ///
@@ -3042,8 +3050,8 @@ abstract class AppLocalizations {
   /// No description provided for @batchDeleted.
   ///
   /// In en, this message translates to:
-  /// **'{count} codes deleted'**
-  String batchDeleted(String count);
+  /// **'{n, plural, =1{1 code deleted} other{{count} codes deleted}}'**
+  String batchDeleted(int n, String count);
 
   /// No description provided for @batchShowCodes.
   ///
@@ -3090,8 +3098,8 @@ abstract class AppLocalizations {
   /// No description provided for @exportDone.
   ///
   /// In en, this message translates to:
-  /// **'{count} codes exported'**
-  String exportDone(String count);
+  /// **'{n, plural, =1{1 code exported} other{{count} codes exported}}'**
+  String exportDone(int n, String count);
 
   /// No description provided for @exportNothing.
   ///
@@ -3408,14 +3416,14 @@ abstract class AppLocalizations {
   /// No description provided for @voidExpiredMessage.
   ///
   /// In en, this message translates to:
-  /// **'{count} expired codes of \"{name}\" will be voided.'**
-  String voidExpiredMessage(String count, String name);
+  /// **'{n, plural, =1{1 expired code} other{{count} expired codes}} of \"{name}\" will be voided.'**
+  String voidExpiredMessage(int n, String count, String name);
 
   /// No description provided for @expiredVoided.
   ///
   /// In en, this message translates to:
-  /// **'{count} codes voided'**
-  String expiredVoided(String count);
+  /// **'{n, plural, =1{1 code voided} other{{count} codes voided}}'**
+  String expiredVoided(int n, String count);
 
   /// No description provided for @batchCodesTitle.
   ///
@@ -3606,8 +3614,8 @@ abstract class AppLocalizations {
   /// No description provided for @debugSeedCardsDone.
   ///
   /// In en, this message translates to:
-  /// **'{count} test codes created'**
-  String debugSeedCardsDone(String count);
+  /// **'{n, plural, =1{1 test code created} other{{count} test codes created}}'**
+  String debugSeedCardsDone(int n, String count);
 
   /// No description provided for @batchSaveFailed.
   ///
@@ -3828,8 +3836,8 @@ abstract class AppLocalizations {
   /// No description provided for @oldestDebtAge.
   ///
   /// In en, this message translates to:
-  /// **'Oldest debt: {days} days'**
-  String oldestDebtAge(String days);
+  /// **'Oldest debt: {n, plural, =1{1 day} other{{days} days}}'**
+  String oldestDebtAge(int n, String days);
 
   /// No description provided for @oldestDebtToday.
   ///
@@ -4254,8 +4262,8 @@ abstract class AppLocalizations {
   /// No description provided for @debtorsOwingCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} customers owe'**
-  String debtorsOwingCount(String count);
+  /// **'{n, plural, =1{1 customer owes} other{{count} customers owe}}'**
+  String debtorsOwingCount(int n, String count);
 
   /// No description provided for @debtorsCreditTotal.
   ///
@@ -5806,8 +5814,8 @@ abstract class AppLocalizations {
   /// No description provided for @auditDetailProducts.
   ///
   /// In en, this message translates to:
-  /// **'{count} products'**
-  String auditDetailProducts(String count);
+  /// **'{n, plural, =1{1 product} other{{count} products}}'**
+  String auditDetailProducts(int n, String count);
 
   /// No description provided for @auditDetailSkipped.
   ///
@@ -5824,8 +5832,8 @@ abstract class AppLocalizations {
   /// No description provided for @auditDetailInvoices.
   ///
   /// In en, this message translates to:
-  /// **'{count} invoices'**
-  String auditDetailInvoices(String count);
+  /// **'{n, plural, =1{1 invoice} other{{count} invoices}}'**
+  String auditDetailInvoices(int n, String count);
 
   /// No description provided for @productBarcode.
   ///
@@ -5986,14 +5994,14 @@ abstract class AppLocalizations {
   /// No description provided for @bulkApply.
   ///
   /// In en, this message translates to:
-  /// **'Apply to {count} products'**
-  String bulkApply(String count);
+  /// **'Apply to {n, plural, =1{1 product} other{{count} products}}'**
+  String bulkApply(int n, String count);
 
   /// No description provided for @bulkApplied.
   ///
   /// In en, this message translates to:
-  /// **'New prices saved for {count} products'**
-  String bulkApplied(String count);
+  /// **'New prices saved for {n, plural, =1{1 product} other{{count} products}}'**
+  String bulkApplied(int n, String count);
 
   /// No description provided for @bulkFailed.
   ///
@@ -6010,20 +6018,20 @@ abstract class AppLocalizations {
   /// No description provided for @bulkLast.
   ///
   /// In en, this message translates to:
-  /// **'Last change: {percent} on {count} products'**
-  String bulkLast(String percent, String count);
+  /// **'Last change: {percent} on {n, plural, =1{1 product} other{{count} products}}'**
+  String bulkLast(int n, String percent, String count);
 
   /// No description provided for @bulkUndone.
   ///
   /// In en, this message translates to:
-  /// **'The old prices are back for {count} products'**
-  String bulkUndone(String count);
+  /// **'The old prices are back for {n, plural, =1{1 product} other{{count} products}}'**
+  String bulkUndone(int n, String count);
 
   /// No description provided for @bulkUndoneSkipped.
   ///
   /// In en, this message translates to:
-  /// **'The old prices are back for {restored} products; {skipped} were changed again since and were left as they are'**
-  String bulkUndoneSkipped(String restored, String skipped);
+  /// **'The old prices are back for {n, plural, =1{1 product} other{{restored} products}}; {skipped} were changed again since and were left as they are'**
+  String bulkUndoneSkipped(int n, String restored, String skipped);
 
   /// No description provided for @pinReasonBulkPrice.
   ///
@@ -6646,8 +6654,13 @@ abstract class AppLocalizations {
   /// No description provided for @licenseTrialLeft.
   ///
   /// In en, this message translates to:
-  /// **'Left in the trial: {days} days or {invoices} invoices, whichever ends first. Every feature is on.'**
-  String licenseTrialLeft(String days, String invoices);
+  /// **'Left in the trial: {nDays, plural, =1{1 day} other{{days} days}} or {nInvoices, plural, =1{1 invoice} other{{invoices} invoices}}, whichever ends first. Every feature is on.'**
+  String licenseTrialLeft(
+    int nDays,
+    int nInvoices,
+    String days,
+    String invoices,
+  );
 
   /// No description provided for @licenseReasonTrialDays.
   ///
@@ -6832,8 +6845,13 @@ abstract class AppLocalizations {
   /// No description provided for @licenseBannerTrial.
   ///
   /// In en, this message translates to:
-  /// **'Trial version — {days} days / {invoices} invoices left'**
-  String licenseBannerTrial(String days, String invoices);
+  /// **'Trial version — {nDays, plural, =1{1 day} other{{days} days}} / {nInvoices, plural, =1{1 invoice} other{{invoices} invoices}} left'**
+  String licenseBannerTrial(
+    int nDays,
+    int nInvoices,
+    String days,
+    String invoices,
+  );
 
   /// No description provided for @licenseBannerLocked.
   ///
@@ -6904,8 +6922,8 @@ abstract class AppLocalizations {
   /// No description provided for @licenseBannerEnding.
   ///
   /// In en, this message translates to:
-  /// **'The license ends in {days} days. Ask the developer for a new activation code.'**
-  String licenseBannerEnding(String days);
+  /// **'{n, plural, =0{The license ends today} =1{The license ends in 1 day} other{The license ends in {days} days}}. Ask the developer for a new activation code.'**
+  String licenseBannerEnding(int n, String days);
 
   /// No description provided for @printerDetecting.
   ///
@@ -7066,8 +7084,13 @@ abstract class AppLocalizations {
   /// No description provided for @retentionConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'{count} invoices older than {days} days will be deleted now, and older invoices will be deleted every day from now on. This cannot be undone. Products, invoice numbering and sold card codes are kept.'**
-  String retentionConfirmMessage(String count, String days);
+  /// **'{nCount, plural, =1{1 invoice} other{{count} invoices}} older than {nDays, plural, =1{1 day} other{{days} days}} will be deleted now, and older invoices will be deleted every day from now on. This cannot be undone. Products, invoice numbering and sold card codes are kept.'**
+  String retentionConfirmMessage(
+    int nCount,
+    int nDays,
+    String count,
+    String days,
+  );
 
   /// No description provided for @rateSuspicious.
   ///
@@ -7474,8 +7497,8 @@ abstract class AppLocalizations {
   /// No description provided for @archiveReturnsCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} returns · {total} given back'**
-  String archiveReturnsCount(String count, String total);
+  /// **'{n, plural, =1{1 return} other{{count} returns}} · {total} given back'**
+  String archiveReturnsCount(int n, String count, String total);
 
   /// No description provided for @statsNetSales.
   ///
@@ -7894,7 +7917,7 @@ abstract class AppLocalizations {
   /// No description provided for @mergeDuplicatesHint.
   ///
   /// In en, this message translates to:
-  /// **'Products whose names are the same once spelling is ignored (أ/ا, ة/ه, ى/ي, a leading ال). Pick the one to keep in each group: it takes the others\' barcode, code, star and customer packages, and the others are deactivated. Past invoices stay exactly as they are.'**
+  /// **'Products whose names are the same once spelling is ignored (أ/ا, ة/ه, ى/ي, a leading ال; ş/s, ç/c, ğ/g, ı/i, ö/o, ü/u). Pick the one to keep in each group: it takes the others\' barcode, code, star and customer packages, and the others are deactivated. Past invoices stay exactly as they are.'**
   String get mergeDuplicatesHint;
 
   /// No description provided for @mergeDuplicatesEmpty.
@@ -7918,8 +7941,8 @@ abstract class AppLocalizations {
   /// No description provided for @mergeTimesSold.
   ///
   /// In en, this message translates to:
-  /// **'Sold {count}×'**
-  String mergeTimesSold(String count);
+  /// **'{n, plural, =0{Never sold} other{Sold {count}×}}'**
+  String mergeTimesSold(int n, String count);
 
   /// No description provided for @mergeConfirmTitle.
   ///
@@ -7942,8 +7965,8 @@ abstract class AppLocalizations {
   /// No description provided for @mergeBlockedStock.
   ///
   /// In en, this message translates to:
-  /// **'«{name}» still has {count} cards in stock. Keep that one, or sell its cards first. Nothing was merged.'**
-  String mergeBlockedStock(String name, String count);
+  /// **'«{name}» still has {n, plural, =1{1 card} other{{count} cards}} in stock. Keep that one, or sell its cards first. Nothing was merged.'**
+  String mergeBlockedStock(int n, String name, String count);
 
   /// No description provided for @mergeFailed.
   ///
@@ -8805,8 +8828,8 @@ abstract class AppLocalizations {
   /// No description provided for @bulkLevelApply.
   ///
   /// In en, this message translates to:
-  /// **'Apply to {count} prices'**
-  String bulkLevelApply(String count);
+  /// **'Apply to {n, plural, =1{1 price} other{{count} prices}}'**
+  String bulkLevelApply(int n, String count);
 
   /// No description provided for @bulkLevelApplied.
   ///
@@ -8837,6 +8860,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove and save'**
   String get packagesRemoveConfirm;
+
+  /// Built-in title of a thermal receipt (printed by default on Turkish receipts only). Must never be 'Fatura'.
+  ///
+  /// In en, this message translates to:
+  /// **'Information receipt'**
+  String get docTitleThermalDefault;
+
+  /// Built-in title of an A4 sales document (printed by default on Turkish documents only). Must never be 'Fatura'.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales document'**
+  String get docTitleA4Default;
+
+  /// Built-in legal footer line of a paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Information receipt — not a fiscal document'**
+  String get legalFooterDefault;
+
+  /// Built-in name of the sales tax.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT'**
+  String get taxNameDefault;
+
+  /// No description provided for @legalTaxOfficeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax office'**
+  String get legalTaxOfficeLabel;
+
+  /// Printed label of the shop's tax number.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax no.'**
+  String get legalTaxNumberLabel;
+
+  /// No description provided for @legalTaxNumberField.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax number'**
+  String get legalTaxNumberField;
+
+  /// No description provided for @legalMersisLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MERSIS no.'**
+  String get legalMersisLabel;
+
+  /// No description provided for @legalTradeRegistryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade registry no.'**
+  String get legalTradeRegistryLabel;
+
+  /// No description provided for @legalAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get legalAddressLabel;
+
+  /// A percentage: the sign comes first in Turkish.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}%'**
+  String percentValue(String value);
+
+  /// Invoice line: the amount the tax of one rate is worked out on.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxable {rate}'**
+  String taxBaseLine(String rate);
+
+  /// Invoice line: the tax of one rate, e.g. 'KDV %20'.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {rate}'**
+  String taxAmountLine(String name, String rate);
+
+  /// No description provided for @taxTotalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {name}'**
+  String taxTotalLine(String name);
+
+  /// No description provided for @legalSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal & tax'**
+  String get legalSettingsTitle;
+
+  /// No description provided for @legalSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document titles, legal footer, tax identity, VAT'**
+  String get legalSettingsSubtitle;
+
+  /// No description provided for @legalNotOfficialNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi documents are not official fiscal documents; check with your accountant.'**
+  String get legalNotOfficialNote;
+
+  /// No description provided for @legalTextsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Texts for invoices in'**
+  String get legalTextsLanguage;
+
+  /// No description provided for @legalTextsLanguageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each text below is kept separately for each invoice language.'**
+  String get legalTextsLanguageHint;
+
+  /// No description provided for @legalTitlesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Document title'**
+  String get legalTitlesSection;
+
+  /// No description provided for @legalTitleThermal.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal receipt'**
+  String get legalTitleThermal;
+
+  /// No description provided for @legalTitleA4.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 document'**
+  String get legalTitleA4;
+
+  /// No description provided for @legalTitlesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi does not issue official invoices (e-Fatura / e-Arşiv). Choose a title that does not say it does.'**
+  String get legalTitlesHint;
+
+  /// No description provided for @legalFooterSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal footer'**
+  String get legalFooterSection;
+
+  /// No description provided for @legalFooterSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the legal footer line'**
+  String get legalFooterSwitch;
+
+  /// No description provided for @legalFooterSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On invoices and return documents. On by default for Turkish invoices.'**
+  String get legalFooterSwitchHint;
+
+  /// No description provided for @legalFooterText.
+  ///
+  /// In en, this message translates to:
+  /// **'Footer text'**
+  String get legalFooterText;
+
+  /// No description provided for @legalFooterPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the legal footer'**
+  String get legalFooterPinReason;
+
+  /// No description provided for @legalIdentitySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Business identity'**
+  String get legalIdentitySection;
+
+  /// No description provided for @legalIdentityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'All optional. What you fill in is printed under the shop name.'**
+  String get legalIdentityHint;
+
+  /// No description provided for @legalTextNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not printed'**
+  String get legalTextNone;
+
+  /// No description provided for @legalTextEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to print nothing.'**
+  String get legalTextEmptyHint;
+
+  /// One-time warning when a document title contains the word 'Fatura'.
+  ///
+  /// In en, this message translates to:
+  /// **'Not an official invoice'**
+  String get faturaWarningTitle;
+
+  /// No description provided for @faturaWarningMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi does not issue official e-Fatura or e-Arşiv documents. A paper titled “Fatura” from this app is not an official invoice. Check with your accountant before using this title.'**
+  String get faturaWarningMessage;
+
+  /// No description provided for @faturaWarningOk.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand'**
+  String get faturaWarningOk;
+
+  /// No description provided for @auditLegalFooterChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal footer changed'**
+  String get auditLegalFooterChange;
+
+  /// No description provided for @taxSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax (VAT)'**
+  String get taxSection;
+
+  /// No description provided for @taxSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tax on invoices'**
+  String get taxSwitch;
+
+  /// No description provided for @taxSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each invoice shows the taxable amount and the tax per rate. Off: invoices print as before.'**
+  String get taxSwitchHint;
+
+  /// No description provided for @taxNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the tax on papers'**
+  String get taxNameLabel;
+
+  /// No description provided for @taxPricesInclude.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices include tax'**
+  String get taxPricesInclude;
+
+  /// No description provided for @taxPricesIncludeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The price you enter is what the customer pays.'**
+  String get taxPricesIncludeOn;
+
+  /// No description provided for @taxPricesIncludeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The tax is added on top of your prices.'**
+  String get taxPricesIncludeOff;
+
+  /// No description provided for @taxDefaultRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Default rate'**
+  String get taxDefaultRate;
+
+  /// No description provided for @taxDefaultRateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For products without a rate of their own. A product\'s rate is set in its form.'**
+  String get taxDefaultRateHint;
+
+  /// No description provided for @taxRatesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates'**
+  String get taxRatesLabel;
+
+  /// No description provided for @taxRatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The rates a product can be given.'**
+  String get taxRatesHint;
+
+  /// No description provided for @taxAddRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rate'**
+  String get taxAddRate;
+
+  /// No description provided for @taxRateFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get taxRateFieldLabel;
+
+  /// No description provided for @taxRateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a rate between 0 and 100'**
+  String get taxRateInvalid;
+
+  /// No description provided for @productTaxRateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax rate'**
+  String get productTaxRateLabel;
+
+  /// No description provided for @productTaxRateDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default ({rate})'**
+  String productTaxRateDefault(String rate);
+
+  /// No description provided for @productTaxRateHintIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'The price includes this tax.'**
+  String get productTaxRateHintIncluded;
+
+  /// No description provided for @productTaxRateHintExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'This tax is added to the price.'**
+  String get productTaxRateHintExcluded;
+
+  /// No description provided for @statsSalesExTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Net sales excluding {name}'**
+  String statsSalesExTax(String name);
+
+  /// No description provided for @statsTaxTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} in sales'**
+  String statsTaxTotal(String name);
+
+  /// No description provided for @regionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get regionTitle;
+
+  /// No description provided for @regionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Country, number and date format, first day of the week'**
+  String get regionSubtitle;
+
+  /// No description provided for @regionCountryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get regionCountryLabel;
+
+  /// No description provided for @regionPresetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A country only fills in defaults. You can change each of them at any time.'**
+  String get regionPresetNote;
+
+  /// No description provided for @countrySyria.
+  ///
+  /// In en, this message translates to:
+  /// **'Syria'**
+  String get countrySyria;
+
+  /// No description provided for @countryTurkey.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkey'**
+  String get countryTurkey;
+
+  /// No description provided for @countryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get countryOther;
+
+  /// No description provided for @regionApplyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the defaults of {country}?'**
+  String regionApplyTitle(String country);
+
+  /// No description provided for @regionApplyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The app language, the invoice language, the date format, the first day of the week and the phone country code are set to the usual ones for this country. The base currency is changed only if the shop has no products, sales or debts yet.\n\nNothing you have saved is changed, and you can change each setting afterwards.'**
+  String get regionApplyMessage;
+
+  /// No description provided for @regionApplyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Use defaults'**
+  String get regionApplyButton;
+
+  /// No description provided for @regionCurrencyKept.
+  ///
+  /// In en, this message translates to:
+  /// **'The base currency stays {code}: it cannot be changed once the shop has products, sales or debts.'**
+  String regionCurrencyKept(String code);
+
+  /// No description provided for @regionFormatsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers and dates'**
+  String get regionFormatsSection;
+
+  /// No description provided for @regionNumberFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Number format'**
+  String get regionNumberFormat;
+
+  /// No description provided for @regionNumberFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic follows the language: the app language on screens, the invoice language on papers. When you type, both 1.250,50 and 1250.50 are understood.'**
+  String get regionNumberFormatHint;
+
+  /// No description provided for @regionDateFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Date format'**
+  String get regionDateFormat;
+
+  /// No description provided for @regionWeekStart.
+  ///
+  /// In en, this message translates to:
+  /// **'First day of the week'**
+  String get regionWeekStart;
+
+  /// No description provided for @regionWeekStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by “This week” in the archive and the statistics.'**
+  String get regionWeekStartHint;
+
+  /// No description provided for @regionAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic ({sample})'**
+  String regionAutomatic(String sample);
+
+  /// No description provided for @debugExportTranslations.
+  ///
+  /// In en, this message translates to:
+  /// **'Export translations'**
+  String get debugExportTranslations;
+
+  /// No description provided for @debugExportTranslationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} texts as one CSV: key, Arabic, English, Turkish'**
+  String debugExportTranslationsHint(String count);
+
+  /// No description provided for @debugExportTranslationsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the translations'**
+  String get debugExportTranslationsFailed;
 }
 
 class _AppLocalizationsDelegate
@@ -8850,7 +9335,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['ar', 'en'].contains(locale.languageCode);
+      <String>['ar', 'en', 'tr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -8863,6 +9348,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsAr();
     case 'en':
       return AppLocalizationsEn();
+    case 'tr':
+      return AppLocalizationsTr();
   }
 
   throw FlutterError(

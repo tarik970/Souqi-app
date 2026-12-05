@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
@@ -11,6 +10,8 @@ import '../../domain/models/customer.dart';
 import '../../domain/models/product.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'customers_providers.dart';
+import '../../core/format/region_format.dart';
+import '../../core/l10n/languages.dart';
 
 /// "This number is already registered": lists who has it and asks whether
 /// to save anyway. A warning, never a block — two people can share a line,
@@ -25,7 +26,7 @@ Future<bool> confirmDuplicateAccount(
   final names = duplicates
       .map((d) => d.customerName)
       .toSet()
-      .join(l10n.localeName == 'ar' ? '، ' : ', ');
+      .join(listSeparator(l10n.localeName));
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -275,7 +276,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     final l10n = AppLocalizations.of(context);
     final locale = ref.watch(appLocaleProvider).languageCode;
     final packages = ref.watch(servicePackagesProvider).value ?? const [];
-    final dates = DateFormat.yMd(locale);
+    final dates = shortDateFormat(locale);
 
     // The account's own package stays selectable even after the product was
     // deactivated: it is shown as it is until the shop picks another.

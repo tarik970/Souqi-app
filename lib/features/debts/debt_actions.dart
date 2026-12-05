@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/licensing/license_status.dart';
@@ -17,6 +16,7 @@ import 'debt_providers.dart';
 import 'debt_text.dart';
 import 'debt_widgets.dart';
 import 'receipt_screen.dart';
+import '../../core/format/region_format.dart';
 
 /// Opens the customer's WhatsApp chat with the debt reminder typed in — the
 /// shop's own text or the default in the invoice language, filled in for
@@ -281,7 +281,7 @@ class _EntrySheet extends ConsumerWidget {
           ),
           fact(
             l10n.dateLabel,
-            DateFormat.yMd(locale).add_jm().format(entry.createdAt.toLocal()),
+            shortDateFormat(locale).add_jm().format(entry.createdAt.toLocal()),
           ),
           if (origCode != null && origAmount != null)
             fact(

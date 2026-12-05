@@ -1639,7 +1639,7 @@ void main() {
       await settle(tester);
       expect(renewals, findsOneWidget);
       expect(
-        find.descendant(of: renewals, matching: find.text('1 invoices')),
+        find.descendant(of: renewals, matching: find.text('1 invoice')),
         findsOneWidget,
       );
       final packages = find.byKey(const ValueKey('stats-top-packages'));

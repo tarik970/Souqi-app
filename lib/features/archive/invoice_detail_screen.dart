@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/licensing/license_status.dart';
@@ -25,6 +24,7 @@ import '../settings/storage_providers.dart';
 import '../vouchers/code_widgets.dart';
 import '../vouchers/voucher_providers.dart';
 import 'archive_providers.dart';
+import '../../core/format/region_format.dart';
 
 /// One archived invoice: the receipt itself through [InvoicePaperPreview],
 /// the full [InvoiceActions] bar, and what can be done to it — RETURN ITEMS,
@@ -208,7 +208,7 @@ class _Body extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          DateFormat.yMd(locale).add_jm().format(invoice.createdAt.toLocal()),
+          shortDateFormat(locale).add_jm().format(invoice.createdAt.toLocal()),
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.outline),
           textAlign: TextAlign.center,
@@ -339,7 +339,7 @@ class _VoidBanner extends ConsumerWidget {
                   ),
                   Text(
                     l10n.invoiceVoidedOn(
-                      DateFormat.yMd(locale)
+                      shortDateFormat(locale)
                           .add_jm()
                           .format(invoice.voidedAt!.toLocal()),
                     ),
@@ -412,7 +412,7 @@ class ReturnTile extends ConsumerWidget {
     final customer = document.customerName?.trim() ?? '';
     final facts = [
       if (showInvoice) l10n.returnFromInvoice(number(document.invoiceNo)),
-      DateFormat.yMd(locale).add_jm().format(document.createdAt.toLocal()),
+      shortDateFormat(locale).add_jm().format(document.createdAt.toLocal()),
       refundMethodLabel(l10n, document.method),
       if (showInvoice && customer.isNotEmpty) customer,
     ].join(' · ');

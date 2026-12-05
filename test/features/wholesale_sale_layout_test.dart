@@ -336,7 +336,7 @@ void main() {
     });
   });
 
-  for (final locale in ['en', 'ar']) {
+  for (final locale in ['en', 'ar', 'tr']) {
     for (final scale in [1.0, 1.3]) {
       final at = '($locale, font $scale)';
       final l10n = lookupAppLocalizations(Locale(locale));

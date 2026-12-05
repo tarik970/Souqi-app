@@ -8,6 +8,7 @@ import '../../core/utils/normalize.dart';
 import 'cart.dart';
 import 'pricing.dart';
 import 'product.dart';
+import 'tax.dart';
 
 /// The cart holds a product marked "requires customer account" and the sale
 /// has no account attached. The sale screen blocks Save before it gets this
@@ -61,9 +62,16 @@ class InvoiceItem {
     this.baseUnitName,
     this.priceLevelId,
     this.alsoSetRetail = false,
+    this.taxRateBp,
   });
 
   final int? id;
+
+  /// The tax rate this line was sold at, in basis points (2000 = 20 %): a
+  /// snapshot of the product's rate — or the shop's default — at the sale.
+  /// Null on a sale made with the tax off (and on every invoice from
+  /// before version 11).
+  final int? taxRateBp;
 
   // --- Wholesale (snapshots; all null on a line sold without them) --------
 
@@ -166,6 +174,7 @@ class InvoiceItem {
         packageFactorThousandths: packageFactorThousandths,
         baseQtyThousandths: baseQtyThousandths,
         baseUnitName: baseUnitName,
+        taxRateBp: taxRateBp,
       );
 
   Map<String, Object?> toRow({required int invoiceId, required int sortOrder}) =>
@@ -191,6 +200,7 @@ class InvoiceItem {
         'package_factor_thousandths': packageFactorThousandths,
         'base_qty_thousandths': baseQtyThousandths,
         'base_unit_name': baseUnitName,
+        'tax_rate_bp': taxRateBp,
       };
 
   static InvoiceItem fromMap(Map<String, Object?> map) => InvoiceItem(
@@ -214,6 +224,7 @@ class InvoiceItem {
         packageFactorThousandths: map['package_factor_thousandths'] as int?,
         baseQtyThousandths: map['base_qty_thousandths'] as int?,
         baseUnitName: map['base_unit_name'] as String?,
+        taxRateBp: map['tax_rate_bp'] as int?,
       );
 }
 
@@ -249,9 +260,25 @@ class Invoice {
     this.priceLevelId,
     this.priceLevelName,
     this.customerAddress,
+    this.tax,
+    this.taxBaseMinor = 0,
   });
 
   final int? id;
+
+  // --- Tax (app 1.1.1) -----------------------------------------------------
+
+  /// The tax of this sale per rate, as it was worked out when the sale was
+  /// saved; null on a sale made with the tax off. With
+  /// [TaxMode.excluded], [totalMinor] is subtotal − discount + the tax.
+  final TaxBreakdown? tax;
+
+  /// The tax in the invoice currency. 0 without tax.
+  int get taxMinor => tax?.taxMinor ?? 0;
+
+  /// The same share of [totalBaseMinor]: the tax in the BASE currency, for
+  /// the statistics ("sales excluding tax").
+  final int taxBaseMinor;
 
   // --- Wholesale -----------------------------------------------------------
 
@@ -400,6 +427,12 @@ class Invoice {
       discountMinor: totals.discountMinor,
       totalMinor: totals.totalMinor,
       totalBaseMinor: totals.totalBaseMinor,
+      tax: totals.tax,
+      taxBaseMinor: taxShareMinor(
+        partMinor: totals.totalBaseMinor,
+        taxMinor: totals.taxMinor,
+        totalMinor: totals.totalMinor,
+      ),
       extraTotals: [
         for (final extra in totals.extraTotals)
           InvoiceExtraTotal(
@@ -441,6 +474,9 @@ class Invoice {
                 : line.line.baseUnitName,
             priceLevelId: priceLevel?.id,
             alsoSetRetail: line.line.alsoSetRetail,
+            taxRateBp: totals.tax == null
+                ? null
+                : ctx.tax.rateFor(line.line.taxRateBp),
             productId: line.line.productId,
             productName: line.line.name,
             productCode: line.line.code,
@@ -506,6 +542,8 @@ class Invoice {
         priceLevelId: priceLevelId,
         priceLevelName: priceLevelName,
         customerAddress: customerAddress,
+        tax: tax,
+        taxBaseMinor: taxBaseMinor,
       );
 
   /// Row for the `invoices` table. [invoiceNo] is passed separately because
@@ -555,6 +593,10 @@ class Invoice {
       'price_level_id': priceLevelId,
       'price_level_name': priceLevelName,
       'customer_address': customerAddress,
+      'tax_mode': tax?.mode.db,
+      'tax_minor': taxMinor,
+      'tax_base_minor': taxBaseMinor,
+      'tax_breakdown': tax?.encode(),
     };
   }
 
@@ -616,6 +658,11 @@ class Invoice {
       priceLevelId: map['price_level_id'] as int?,
       priceLevelName: map['price_level_name'] as String?,
       customerAddress: map['customer_address'] as String?,
+      tax: TaxBreakdown.decode(
+        TaxMode.fromDb(map['tax_mode'] as String?),
+        map['tax_breakdown'] as String?,
+      ),
+      taxBaseMinor: (map['tax_base_minor'] as int?) ?? 0,
     );
   }
 }

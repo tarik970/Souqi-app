@@ -15,6 +15,7 @@ import 'daily_job.dart';
 import 'report_providers.dart';
 import 'report_schedule.dart';
 import 'report_settings.dart';
+import '../../../core/format/region_format.dart';
 
 /// "today 22:01", "yesterday 22:01", "24/11/2026 22:01".
 String formatReportWhen(
@@ -34,7 +35,7 @@ String formatReportWhen(
     0 => l10n.debtReportToday(time),
     -1 => l10n.debtReportYesterday(time),
     1 => l10n.debtReportTomorrow(time),
-    _ => '${DateFormat.yMd(locale).format(local)} $time',
+    _ => '${shortDateFormat(locale).format(local)} $time',
   };
 }
 

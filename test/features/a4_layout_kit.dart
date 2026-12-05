@@ -159,7 +159,7 @@ void a4LayoutTests(AppDatabase Function() database) {
       expect(tester.takeException(), isNull);
     }
 
-    for (final locale in ['en', 'ar']) {
+    for (final locale in ['en', 'ar', 'tr']) {
       testWidgets('the invoice settings fit with the document formats and '
           'the A4 extras ($locale)', (tester) async {
         await allOnA4(tester, locale);

@@ -88,7 +88,7 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
       ref.read(baseCurrencyProvider.future).then((base) {
         if (mounted && _creditLimit.text.isEmpty) {
           _creditLimit.text =
-              minorToPlainText(limit, decimals: base.decimalPlaces);
+              minorToInputText(limit, decimals: base.decimalPlaces);
         }
       });
     }

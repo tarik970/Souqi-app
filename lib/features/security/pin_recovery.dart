@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform/native_bridge.dart';
@@ -13,6 +12,7 @@ import '../invoice/invoice_providers.dart';
 import '../invoice/output_messages.dart';
 import '../license/license_providers.dart';
 import 'pin_dialogs.dart';
+import '../../core/format/region_format.dart';
 
 /// What authorises replacing a forgotten PIN.
 enum PinResetKind {
@@ -83,7 +83,7 @@ class _RecoveryCodeDialogState extends ConsumerState<RecoveryCodeDialog> {
   String _fileText(AppLocalizations l10n, String locale) => [
         '${l10n.appTitle} — ${l10n.recoverySlipTitle}',
         formatRecoveryCode(widget.code),
-        DateFormat.yMd(locale).format(DateTime.now()),
+        shortDateFormat(locale).format(DateTime.now()),
         l10n.recoverySlipHint,
         '',
       ].join('\n');

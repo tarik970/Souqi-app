@@ -32,6 +32,7 @@ class RetentionTile extends ConsumerWidget {
     String label(int value) => value == 0
         ? l10n.retentionOff
         : l10n.retentionDays(
+            value,
             formatMinor(value, decimals: 0, locale: locale),
           );
 
@@ -128,6 +129,8 @@ class RetentionTile extends ConsumerWidget {
             scrollable: true,
             title: Text(l10n.retentionConfirmTitle),
             content: Text(l10n.retentionConfirmMessage(
+              doomed,
+              days,
               formatMinor(doomed, decimals: 0, locale: locale),
               formatMinor(days, decimals: 0, locale: locale),
             )),
@@ -160,6 +163,8 @@ class RetentionTile extends ConsumerWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(l10n.retentionNotice(
+          deleted,
+          days,
           formatMinor(deleted, decimals: 0, locale: locale),
           formatMinor(days, decimals: 0, locale: locale),
         )),

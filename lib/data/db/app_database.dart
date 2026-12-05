@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import 'migrations/migration.dart';
 import 'migrations/migration_v1.dart';
 import 'migrations/migration_v10.dart';
+import 'migrations/migration_v11.dart';
 import 'migrations/migration_v2.dart';
 import 'migrations/migration_v3.dart';
 import 'migrations/migration_v4.dart';
@@ -38,6 +39,7 @@ class AppDatabase {
     MigrationV8(),
     MigrationV9(),
     MigrationV10(),
+    MigrationV11(),
   ];
 
   static int get schemaVersion => migrations.last.version;

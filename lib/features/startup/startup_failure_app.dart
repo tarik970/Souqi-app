@@ -12,6 +12,7 @@ import '../../core/logging/error_reporting.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../core/l10n/languages.dart';
 
 /// What the app shows when it COULD NOT START: the database did not open, or
 /// the first read from it failed. Without this the shop would look at a
@@ -51,7 +52,7 @@ class StartupFailureApp extends StatelessWidget {
       // The phone's language when it is one of the app's, Arabic otherwise
       // (the app's default) — the saved setting cannot be read here.
       localeResolutionCallback: (device, supported) =>
-          device?.languageCode == 'en' ? const Locale('en') : const Locale('ar'),
+          Locale(normalizeLanguage(device?.languageCode)),
       theme: buildTheme(),
       home: _StartupFailureScreen(
         error: error,

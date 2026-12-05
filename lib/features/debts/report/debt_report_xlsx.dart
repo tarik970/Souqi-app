@@ -6,6 +6,7 @@ import '../../../domain/models/debt.dart';
 import '../../../domain/models/debt_report.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../debt_text.dart';
+import '../../../core/format/region_format.dart';
 
 /// The four sheet names, in the report's language — what a test checks and
 /// what the shop sees on the tabs.
@@ -156,5 +157,6 @@ Uint8List buildDebtReportXlsx(DebtReportData data) {
     sheets: [summary, debtors, movements, balances],
     moneyDecimals: decimals,
     moneySymbol: data.currency.label,
+    dateFormat: spreadsheetDateFormat(data.language),
   ).encode();
 }

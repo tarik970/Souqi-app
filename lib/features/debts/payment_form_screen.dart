@@ -59,7 +59,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     setState(() {
       _currencyCode = currency.code == base.code ? null : currency.code;
       _rate.text =
-          currency.code == base.code ? '' : rateToPlainText(currency.rate);
+          currency.code == base.code ? '' : rateToInputText(currency.rate);
       _amountError = null;
       _rateError = null;
     });
@@ -209,7 +209,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                   _currencyCode = null;
                   _rate.text = '';
                   _amount.text =
-                      minorToPlainText(balance, decimals: base.decimalPlaces);
+                      minorToInputText(balance, decimals: base.decimalPlaces);
                   _amountError = null;
                 }),
                 icon: const Icon(Icons.done_all, size: 18),

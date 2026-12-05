@@ -85,11 +85,11 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
       if (existing != null) {
         _type = existing.type;
         _controller.text = switch (existing.type) {
-          DiscountType.amount => minorToPlainText(
+          DiscountType.amount => minorToInputText(
             existing.value,
             decimals: currency.decimalPlaces,
           ),
-          DiscountType.percent => minorToPlainText(existing.value, decimals: 2),
+          DiscountType.percent => minorToInputText(existing.value, decimals: 2),
         };
       }
     }
@@ -167,7 +167,7 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
           const Divider(),
           _Row(
             label: l10n.totalLabel,
-            value: money(totals.subtotalMinor - discountMinor),
+            value: money(totals.totalWithDiscount(discountMinor)),
             emphasize: true,
           ),
           if (capped)

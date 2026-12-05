@@ -14,6 +14,7 @@ import 'package:souqi/domain/models/customer.dart';
 import 'package:souqi/domain/models/debt.dart';
 import 'package:souqi/domain/models/invoice.dart';
 import 'package:souqi/domain/models/product.dart';
+import 'package:souqi/domain/models/tax.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'db_test_utils.dart';
@@ -203,6 +204,7 @@ class TestShop {
     Discount? discount,
     String? currency,
     DateTime? at,
+    TaxConfig tax = TaxConfig.off,
   }) {
     var cart = const Cart();
     for (final line in lines) {
@@ -212,7 +214,10 @@ class TestShop {
     final attach = customer || withAccount;
     final draft = Invoice.fromCart(
       cart: cart,
-      ctx: ctx,
+      // The shop's tax settings travel with the currencies (app 1.1.1).
+      ctx: tax.enabled
+          ? CurrencyContext.of(ctx.byCode.values, baseCode: 'SYP', tax: tax)
+          : ctx,
       createdAt: (at ?? saleTime).toUtc(),
       customerId: attach ? ahmad : null,
       customerName: attach ? 'Ahmad' : null,

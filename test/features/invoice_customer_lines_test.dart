@@ -192,7 +192,7 @@ void main() {
   });
 
   testWidgets('a long provider and number fit 58 mm paper', (tester) async {
-    for (final language in ['ar', 'en']) {
+    for (final language in ['ar', 'en', 'tr']) {
       await pump(
         tester,
         InvoiceSettings(

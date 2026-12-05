@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/features.dart';
@@ -18,6 +17,7 @@ import '../vouchers/code_widgets.dart';
 import '../vouchers/voucher_providers.dart';
 import 'sale_providers.dart';
 import 'sale_screen.dart';
+import '../../core/format/region_format.dart';
 
 /// Shown right after an invoice is saved: a short summary in the app
 /// language, the invoice exactly as it will be printed or shared, and the
@@ -94,7 +94,7 @@ class SaleInvoiceScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    DateFormat.yMd(locale)
+                    shortDateFormat(locale)
                         .add_jm()
                         .format(invoice.createdAt.toLocal()),
                     style: theme.textTheme.bodySmall?.copyWith(
