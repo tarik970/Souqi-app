@@ -86,8 +86,9 @@ class _QuickItemSheetState extends ConsumerState<QuickItemSheet> {
             const SizedBox(height: 2),
             Text(
               l10n.quickItemHint,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.outline),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -105,9 +106,13 @@ class _QuickItemSheetState extends ConsumerState<QuickItemSheet> {
             SegmentedButton<ProductKind>(
               segments: [
                 ButtonSegment(
-                    value: ProductKind.goods, label: Text(l10n.kindGoods)),
+                  value: ProductKind.goods,
+                  label: Text(l10n.kindGoods),
+                ),
                 ButtonSegment(
-                    value: ProductKind.service, label: Text(l10n.kindService)),
+                  value: ProductKind.service,
+                  label: Text(l10n.kindService),
+                ),
               ],
               selected: {_kind},
               onSelectionChanged: (selection) => setState(() {
@@ -148,16 +153,17 @@ class _QuickItemSheetState extends ConsumerState<QuickItemSheet> {
                     child: TextFormField(
                       controller: _price,
                       keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true),
+                        decimal: true,
+                      ),
                       decoration: InputDecoration(
                         labelText: l10n.productPrice,
                         border: const OutlineInputBorder(),
                       ),
                       validator: (value) =>
                           parseAmountMinor(value ?? '', decimals: decimals) ==
-                                  null
-                              ? l10n.invalidPrice
-                              : null,
+                              null
+                          ? l10n.invalidPrice
+                          : null,
                     ),
                   ),
                 ),
@@ -197,8 +203,9 @@ class _QuickItemSheetState extends ConsumerState<QuickItemSheet> {
               controller: _qty,
               child: TextFormField(
                 controller: _qty,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: l10n.quantityLabel,
                   border: const OutlineInputBorder(),
@@ -225,8 +232,7 @@ class _QuickItemSheetState extends ConsumerState<QuickItemSheet> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed:
-                        _busy ? null : () => Navigator.of(context).pop(),
+                    onPressed: _busy ? null : () => Navigator.of(context).pop(),
                     child: Text(l10n.cancel),
                   ),
                 ),
@@ -268,15 +274,17 @@ class _QuickItemSheetState extends ConsumerState<QuickItemSheet> {
     // carries the wish; the product is created with the invoice, in the same
     // transaction and behind the duplicate guard — so an abandoned cart
     // leaves no product behind.
-    navigator.pop(CartLine(
-      name: name,
-      kind: _kind,
-      unitId: _kind == ProductKind.goods ? unit?.id : null,
-      unitName: _kind == ProductKind.goods ? unit?.nameFor(locale) : null,
-      unitPriceMinor: priceMinor,
-      priceCurrencyCode: currencyCode,
-      qtyThousandths: qty,
-      saveAsProduct: _saveAsProduct,
-    ));
+    navigator.pop(
+      CartLine(
+        name: name,
+        kind: _kind,
+        unitId: _kind == ProductKind.goods ? unit?.id : null,
+        unitName: _kind == ProductKind.goods ? unit?.nameFor(locale) : null,
+        unitPriceMinor: priceMinor,
+        priceCurrencyCode: currencyCode,
+        qtyThousandths: qty,
+        saveAsProduct: _saveAsProduct,
+      ),
+    );
   }
 }

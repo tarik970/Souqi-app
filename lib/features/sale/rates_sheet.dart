@@ -84,17 +84,23 @@ class RatesSheet extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final currency = rows[index];
                 return ListTile(
-                  title: Text(rateLine(
-                    l10n,
-                    currency.code,
-                    formatRateValue(currency.rate, locale: locale),
-                    baseCode,
-                  )),
-                  subtitle: Text(currency.rateUpdatedAt == null
-                      ? l10n.rateNeverUpdated
-                      : l10n.rateUpdatedAt(DateFormat.yMd(locale)
-                          .add_jm()
-                          .format(currency.rateUpdatedAt!.toLocal()))),
+                  title: Text(
+                    rateLine(
+                      l10n,
+                      currency.code,
+                      formatRateValue(currency.rate, locale: locale),
+                      baseCode,
+                    ),
+                  ),
+                  subtitle: Text(
+                    currency.rateUpdatedAt == null
+                        ? l10n.rateNeverUpdated
+                        : l10n.rateUpdatedAt(
+                            DateFormat.yMd(locale)
+                                .add_jm()
+                                .format(currency.rateUpdatedAt!.toLocal()),
+                          ),
+                  ),
                   trailing: const Icon(Icons.edit_outlined),
                   onTap: () => showUpdateRateDialog(
                     context,

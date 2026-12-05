@@ -65,12 +65,12 @@ class PaymentMath {
   int get totalMinor => totals.totalMinor;
 
   int _toBase(int minor) => convertMinor(
-        amountMinor: minor,
-        fromDecimals: totals.currency.decimalPlaces,
-        fromRate: totals.currency.rate,
-        toDecimals: totals.baseCurrency.decimalPlaces,
-        toRate: totals.baseCurrency.rate,
-      );
+    amountMinor: minor,
+    fromDecimals: totals.currency.decimalPlaces,
+    fromRate: totals.currency.rate,
+    toDecimals: totals.baseCurrency.decimalPlaces,
+    toRate: totals.baseCurrency.rate,
+  );
 
   /// The customer's credit balance in the INVOICE currency (0 when they
   /// have none).
@@ -257,7 +257,8 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       if (pinSet) {
         ok = await requirePin(context, reason: l10n.pinReasonCreditLimit);
       } else {
-        ok = await showDialog<bool>(
+        ok =
+            await showDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(
                 key: const ValueKey('credit-limit-confirm'),
@@ -285,10 +286,12 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       override = true;
       if (!navigator.mounted) return;
     }
-    Navigator.of(context).pop(PaymentChoice(
-      payment: math.payment(dueAt: _dueDate, overrideCreditLimit: override),
-      customer: _customer,
-    ));
+    Navigator.of(context).pop(
+      PaymentChoice(
+        payment: math.payment(dueAt: _dueDate, overrideCreditLimit: override),
+        customer: _customer,
+      ),
+    );
   }
 
   String _limitText(AppLocalizations l10n, PaymentMath math) {
@@ -318,9 +321,11 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
     final summary = customer == null
         ? null
         : ref.watch(accountSummaryProvider(customer.customerId)).value;
-    final balanceLoaded = customer == null || (record != null && summary != null);
+    final balanceLoaded =
+        customer == null || (record != null && summary != null);
     final balance = summary?.balanceBaseMinor ?? 0;
-    final dueDays = record?.defaultDueDays ??
+    final dueDays =
+        record?.defaultDueDays ??
         ref.watch(debtDefaultDueDaysProvider).value ??
         30;
 
@@ -338,10 +343,10 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
     final blocked = math.needsCustomer && customer != null && !balanceLoaded;
 
     String modeLabel(PayMode mode) => switch (mode) {
-          PayMode.full => l10n.payFull,
-          PayMode.partial => l10n.payPartial,
-          PayMode.credit => l10n.payCredit,
-        };
+      PayMode.full => l10n.payFull,
+      PayMode.partial => l10n.payPartial,
+      PayMode.credit => l10n.payCredit,
+    };
 
     return Padding(
       // Above the keyboard.
@@ -441,8 +446,9 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
               Text(
                 l10n.remainingAsDebt(_money(math.remainingMinor)),
                 key: const ValueKey('pay-remaining'),
-                style: theme.textTheme.titleSmall
-                    ?.copyWith(color: theme.colorScheme.error),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
               ),
               Align(
                 alignment: AlignmentDirectional.centerStart,

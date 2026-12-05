@@ -54,14 +54,10 @@ class SaleInvoiceScreen extends ConsumerWidget {
     final codes = invoiceId == null
         ? const <InvoiceCode>[]
         : ref.watch(invoicePreviewCodesProvider(invoiceId)).value ??
-            const <InvoiceCode>[];
+              const <InvoiceCode>[];
 
-    String money(int minor) => formatMinor(
-          minor,
-          decimals: decimals,
-          locale: locale,
-          symbol: symbol,
-        );
+    String money(int minor) =>
+        formatMinor(minor, decimals: decimals, locale: locale, symbol: symbol);
 
     return Scaffold(
       appBar: AppBar(
@@ -84,8 +80,11 @@ class SaleInvoiceScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  Icon(Icons.check_circle,
-                      size: 48, color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.check_circle,
+                    size: 48,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     // As it is printed: an invoice number has no thousands
@@ -98,8 +97,9 @@ class SaleInvoiceScreen extends ConsumerWidget {
                     DateFormat.yMd(locale)
                         .add_jm()
                         .format(invoice.createdAt.toLocal()),
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.outline),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -121,23 +121,17 @@ class SaleInvoiceScreen extends ConsumerWidget {
                         ),
                         key: const ValueKey('saved-paid-line'),
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.titleSmall
-                            ?.copyWith(color: theme.colorScheme.error),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
                       ),
                     ),
                   for (final extra in invoice.extraTotals)
                     Text(
-                      '≈ ${formatMinor(
-                        extra.totalMinor,
-                        decimals: currencies
-                                ?.lookup(extra.currencyCode)
-                                ?.decimalPlaces ??
-                            0,
-                        locale: locale,
-                        symbol: extra.currencyCode,
-                      )}',
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(color: theme.colorScheme.outline),
+                      '≈ ${formatMinor(extra.totalMinor, decimals: currencies?.lookup(extra.currencyCode)?.decimalPlaces ?? 0, locale: locale, symbol: extra.currencyCode)}',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
                     ),
                 ],
               ),
@@ -237,8 +231,11 @@ class _PackageOfferCardState extends ConsumerState<_PackageOfferCard> {
             if (_done)
               Row(
                 children: [
-                  Icon(Icons.check_circle,
-                      size: 18, color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.check_circle,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

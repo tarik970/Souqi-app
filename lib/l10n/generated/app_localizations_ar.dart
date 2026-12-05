@@ -5247,4 +5247,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String bulkLevelLast(String level) {
     return 'مستوى السعر: $level';
   }
+
+  @override
+  String get packagesRemoveTitle => 'حذف العبوات؟';
+
+  @override
+  String packagesRemoveBody(String count) {
+    return 'لهذا المنتج عبوات (العدد: $count). البطاقة / الخدمة تُباع دون عبوات: حفظه كذلك يحذفها مع باركوداتها وأسعارها.';
+  }
+
+  @override
+  String get packagesRemoveConfirm => 'احذف واحفظ';
 }

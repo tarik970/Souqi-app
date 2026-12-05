@@ -8819,6 +8819,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Price level: {level}'**
   String bulkLevelLast(String level);
+
+  /// No description provided for @packagesRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the packages?'**
+  String get packagesRemoveTitle;
+
+  /// No description provided for @packagesRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This product has packages ({count}). A card / service is sold without packages: saving it as one removes them, with their barcodes and prices.'**
+  String packagesRemoveBody(String count);
+
+  /// No description provided for @packagesRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove and save'**
+  String get packagesRemoveConfirm;
 }
 
 class _AppLocalizationsDelegate

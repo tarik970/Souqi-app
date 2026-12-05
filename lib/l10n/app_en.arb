@@ -2711,5 +2711,9 @@
   "bulkLevelApplied": "New prices saved: {count}",
   "@bulkLevelApplied": {"placeholders":{"count":{"type":"String"}}},
   "bulkLevelLast": "Price level: {level}",
-  "@bulkLevelLast": {"placeholders":{"level":{"type":"String"}}}
+  "@bulkLevelLast": {"placeholders":{"level":{"type":"String"}}},
+  "packagesRemoveTitle": "Remove the packages?",
+  "packagesRemoveBody": "This product has packages ({count}). A card / service is sold without packages: saving it as one removes them, with their barcodes and prices.",
+  "@packagesRemoveBody": {"placeholders":{"count":{"type":"String"}}},
+  "packagesRemoveConfirm": "Remove and save"
 }

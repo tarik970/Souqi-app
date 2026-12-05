@@ -85,95 +85,103 @@ void main() {
   /// chips' row), a product with a long name and four packages with long
   /// unit names, and a customer with a long name on the third level.
   Future<void> seed(WidgetTester tester) => db(tester, () async {
-        final sql = database.db;
-        await sql.update(
-          'currencies',
-          {'rate_num': 13000, 'rate_den': 1, 'rate_updated_at': 1},
-          where: 'code = ?',
-          whereArgs: ['USD'],
-        );
-        final pricing = PricingRepository(sql);
-        for (final (id, ar, en) in [
-          (2, 'جملة', 'Wholesale'),
-          (3, 'نصف جملة للمحلات', 'Half wholesale for shops'),
-          (4, 'موزع معتمد', 'Authorised distributor'),
-          (5, 'سعر خاص بالمطاعم', 'Restaurants and hotels'),
-        ]) {
-          await pricing.saveLevel(PriceLevel(
-            id: id,
-            nameAr: ar,
-            nameEn: en,
-            isActive: true,
-            ruleBasisPoints: id == 3 ? -1000 : null,
-          ));
-        }
-        Future<int> unit(String ar, String en) => sql.insert('units', {
-              'name_ar': ar,
-              'name_en': en,
-              'is_preset': 0,
-              'is_active': 1,
-              'sort_order': 90,
-            });
-        final bottle = await unit('عبوة', 'bottle');
-        final productId = await sql.insert('products', {
-          'name': product,
-          'name_norm': product.toLowerCase(),
-          'kind': 'GOODS',
-          'unit_id': bottle,
-          'price_minor': 15250000,
-          'currency_code': 'SYP',
-          'is_favorite': 1,
-          'is_active': 1,
-          'created_at': 0,
-          'updated_at': 0,
-        });
-        await pricing.setLevelPrice(productId, 2, 14500000);
-        packages = await pricing.savePackages(productId, [
-          ProductPackage(
-            productId: productId,
-            unitId: await unit('كرتونة كبيرة', 'large carton'),
-            factorThousandths: 12000,
-            barcode: cartonBarcode,
-          ),
-          ProductPackage(
-            productId: productId,
-            unitId: await unit('شدّة بلاستيك', 'shrink pack'),
-            factorThousandths: 6000,
-          ),
-          ProductPackage(
-            productId: productId,
-            unitId: await unit('طبلية كاملة', 'full pallet'),
-            factorThousandths: 720000,
-          ),
-          ProductPackage(
-            productId: productId,
-            unitId: await unit('نصف كرتونة', 'half carton'),
-            factorThousandths: 6500,
-          ),
-        ]);
-        customerId = await CustomerRepository(sql).insert(const Customer(
-          name: 'عبد الرحمن محمد الأحمد — سوبر ماركت النور',
-          priceLevelId: 3,
-          address: 'دمشق، المزة، شارع الجلاء',
-        ));
-        await pricing.setCustomerPrice(
-          customerId: customerId,
-          productId: productId,
-          packageId: packages.first.id!,
-          priceMinor: 170000000,
-        );
-        return productId;
-      });
+    final sql = database.db;
+    await sql.update(
+      'currencies',
+      {'rate_num': 13000, 'rate_den': 1, 'rate_updated_at': 1},
+      where: 'code = ?',
+      whereArgs: ['USD'],
+    );
+    final pricing = PricingRepository(sql);
+    for (final (id, ar, en) in [
+      (2, 'جملة', 'Wholesale'),
+      (3, 'نصف جملة للمحلات', 'Half wholesale for shops'),
+      (4, 'موزع معتمد', 'Authorised distributor'),
+      (5, 'سعر خاص بالمطاعم', 'Restaurants and hotels'),
+    ]) {
+      await pricing.saveLevel(
+        PriceLevel(
+          id: id,
+          nameAr: ar,
+          nameEn: en,
+          isActive: true,
+          ruleBasisPoints: id == 3 ? -1000 : null,
+        ),
+      );
+    }
+    Future<int> unit(String ar, String en) => sql.insert('units', {
+      'name_ar': ar,
+      'name_en': en,
+      'is_preset': 0,
+      'is_active': 1,
+      'sort_order': 90,
+    });
+    final bottle = await unit('عبوة', 'bottle');
+    final productId = await sql.insert('products', {
+      'name': product,
+      'name_norm': product.toLowerCase(),
+      'kind': 'GOODS',
+      'unit_id': bottle,
+      'price_minor': 15250000,
+      'currency_code': 'SYP',
+      'is_favorite': 1,
+      'is_active': 1,
+      'created_at': 0,
+      'updated_at': 0,
+    });
+    await pricing.setLevelPrice(productId, 2, 14500000);
+    packages = await pricing.savePackages(productId, [
+      ProductPackage(
+        productId: productId,
+        unitId: await unit('كرتونة كبيرة', 'large carton'),
+        factorThousandths: 12000,
+        barcode: cartonBarcode,
+      ),
+      ProductPackage(
+        productId: productId,
+        unitId: await unit('شدّة بلاستيك', 'shrink pack'),
+        factorThousandths: 6000,
+      ),
+      ProductPackage(
+        productId: productId,
+        unitId: await unit('طبلية كاملة', 'full pallet'),
+        factorThousandths: 720000,
+      ),
+      ProductPackage(
+        productId: productId,
+        unitId: await unit('نصف كرتونة', 'half carton'),
+        factorThousandths: 6500,
+      ),
+    ]);
+    customerId = await CustomerRepository(sql).insert(
+      const Customer(
+        name: 'عبد الرحمن محمد الأحمد — سوبر ماركت النور',
+        priceLevelId: 3,
+        address: 'دمشق، المزة، شارع الجلاء',
+      ),
+    );
+    await pricing.setCustomerPrice(
+      customerId: customerId,
+      productId: productId,
+      packageId: packages.first.id!,
+      priceMinor: 170000000,
+    );
+    return productId;
+  });
 
   Future<void> pumpSale(
     WidgetTester tester, {
     required double textScale,
     required String locale,
+    Size size = phone,
   }) async {
     const dpr = 2.0;
     tester.view.devicePixelRatio = dpr;
-    tester.view.physicalSize = phone * dpr;
-    tester.view.padding = const FakeViewPadding(top: 24 * dpr, bottom: 48 * dpr);
+    tester.view.physicalSize = size * dpr;
+    tester.view.padding = const FakeViewPadding(
+      top: 24 * dpr,
+      bottom: 48 * dpr,
+    );
     tester.view.viewPadding = tester.view.padding;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
@@ -183,7 +191,9 @@ void main() {
         key: UniqueKey(),
         overrides: [
           databaseProvider.overrideWithValue(database),
-          appLocaleProvider.overrideWith(() => AppLocaleNotifier(Locale(locale))),
+          appLocaleProvider.overrideWith(
+            () => AppLocaleNotifier(Locale(locale)),
+          ),
         ],
         child: MaterialApp(
           locale: Locale(locale),
@@ -239,11 +249,92 @@ void main() {
 
   Future<void> scan(WidgetTester tester, String code) async {
     await tester.enterText(
-        find.byKey(const ValueKey('sale-search-field')), code);
+      find.byKey(const ValueKey('sale-search-field')),
+      code,
+    );
     await settle(tester);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
   }
+
+  group('the favorites bar on the smallest phones (every shop)', () {
+    /// Is the favorites bar on the screen?
+    bool favoritesShown(WidgetTester tester) =>
+        find.widgetWithText(FilledButton, product).evaluate().isNotEmpty;
+
+    Future<void> sellOne(WidgetTester tester, [String locale = 'en']) async {
+      await tester.tap(find.widgetWithText(FilledButton, product));
+      await settle(tester, 26);
+      await tester.tap(
+        find.widgetWithText(
+          FilledButton,
+          lookupAppLocalizations(Locale(locale)).addToCart,
+        ),
+      );
+      await settle(tester, 26);
+      expect(find.byType(QuantitySheet), findsNothing);
+    }
+
+    testWidgets('360×640 at font 1.3: the bar folds away while the cart has '
+        'something, the line is on the screen, and it comes back with an '
+        'empty cart', (tester) async {
+      FeatureGate.reset(); // a grocery: no wholesale at all
+      await seed(tester);
+      await pumpSale(tester, textScale: 1.3, locale: 'en');
+      expect(favoritesShown(tester), isTrue);
+      await sellOne(tester);
+      expectNoOverflow(tester);
+      expect(favoritesShown(tester), isFalse);
+      expectOnScreen(
+        tester,
+        find.byKey(const ValueKey('cart-line-detail-1')),
+        'the cart line',
+      );
+      expectOnScreen(tester, find.byKey(const ValueKey('sale-save')), 'Save');
+      // The search box still finds every product.
+      await tester.enterText(
+        find.byKey(const ValueKey('sale-search-field')),
+        'Sunf',
+      );
+      await settle(tester);
+      expect(find.text(product), findsWidgets);
+      await tester.enterText(
+        find.byKey(const ValueKey('sale-search-field')),
+        '',
+      );
+      await settle(tester);
+
+      containerOf(tester).read(cartProvider.notifier).remove(1);
+      await settle(tester);
+      expect(favoritesShown(tester), isTrue);
+      expectNoOverflow(tester);
+    });
+
+    testWidgets('the same phone at the ordinary font keeps the bar', (
+      tester,
+    ) async {
+      FeatureGate.reset();
+      await seed(tester);
+      await pumpSale(tester, textScale: 1.0, locale: 'en');
+      await sellOne(tester);
+      expect(favoritesShown(tester), isTrue);
+      expectNoOverflow(tester);
+    });
+
+    testWidgets('a taller phone at font 1.3 keeps the bar', (tester) async {
+      FeatureGate.reset();
+      await seed(tester);
+      await pumpSale(
+        tester,
+        textScale: 1.3,
+        locale: 'ar',
+        size: const Size(360, 780),
+      );
+      await sellOne(tester, 'ar');
+      expect(favoritesShown(tester), isTrue);
+      expectNoOverflow(tester);
+    });
+  });
 
   for (final locale in ['en', 'ar']) {
     for (final scale in [1.0, 1.3]) {
@@ -262,11 +353,15 @@ void main() {
         await scan(tester, cartonBarcode);
         await scan(tester, cartonBarcode);
         final container = containerOf(tester);
-        container.read(saleCustomerProvider.notifier).attach(SaleCustomer(
-              customerId: customerId,
-              name: 'عبد الرحمن محمد الأحمد — سوبر ماركت النور',
-              priceLevelId: 3,
-            ));
+        container
+            .read(saleCustomerProvider.notifier)
+            .attach(
+              SaleCustomer(
+                customerId: customerId,
+                name: 'عبد الرحمن محمد الأحمد — سوبر ماركت النور',
+                priceLevelId: 3,
+              ),
+            );
         container
             .read(cartProvider.notifier)
             .setDiscount(const Discount.percent(250));
@@ -277,21 +372,39 @@ void main() {
           container.read(cartProvider).lines.single.priceSource,
           PriceSource.special,
         );
-        // The line says so — where the list has the height to show a line:
-        // at the large font on this phone the favorites, the search box and
-        // the totals leave it next to none (as they did before wholesale).
-        if (scale == 1.0) {
-          expect(
-            tester
-                .widget<Text>(find.byKey(const ValueKey('cart-line-hint-1')))
-                .data,
-            l10n.cartSpecialPrice,
-          );
-        }
+        // The line says so — on screen: at the large font the favorites bar
+        // has folded away to give the cart its room.
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('cart-line-hint-1')))
+              .data,
+          l10n.cartSpecialPrice,
+        );
+        // Readable: the line's own text is not squeezed into a column by
+        // its total — at the large font that total goes on its own line.
+        expect(
+          tester
+              .getSize(find.byKey(const ValueKey('cart-line-detail-1')))
+              .height,
+          lessThan(80),
+        );
+        expectOnScreen(
+          tester,
+          find.byKey(const ValueKey('cart-line-total-1')),
+          'the line total',
+        );
+        expectOnScreen(
+          tester,
+          find.byKey(const ValueKey('cart-line-hint-1')),
+          "the line's mark",
+        );
         // Save is on the screen, whole.
         expectOnScreen(tester, find.byKey(const ValueKey('sale-save')), 'Save');
         expectOnScreen(
-            tester, find.byKey(const ValueKey('sale-level-chip')), 'the chip');
+          tester,
+          find.byKey(const ValueKey('sale-level-chip')),
+          'the chip',
+        );
 
         // The level menu: five levels, long names.
         await tester.tap(find.byKey(const ValueKey('sale-level-chip')));
@@ -299,7 +412,10 @@ void main() {
         expectNoOverflow(tester);
         for (var id = 1; id <= 5; id++) {
           expectOnScreen(
-              tester, find.byKey(ValueKey('sale-level-$id')), 'level $id');
+            tester,
+            find.byKey(ValueKey('sale-level-$id')),
+            'level $id',
+          );
         }
         await tester.tap(find.byKey(const ValueKey('sale-level-2')));
         await settle(tester, 24);
@@ -308,7 +424,9 @@ void main() {
 
         // Typing in the search box, the keyboard up.
         await tester.enterText(
-            find.byKey(const ValueKey('sale-search-field')), 'Sunf');
+          find.byKey(const ValueKey('sale-search-field')),
+          'Sunf',
+        );
         await settle(tester);
         raiseKeyboard(tester);
         await settle(tester);
@@ -354,7 +472,11 @@ void main() {
         expectNoOverflow(tester);
         // 6.5 bottles in half a carton.
         expect(
-          containerOf(tester).read(cartProvider).lines.single.baseQtyThousandths,
+          containerOf(tester)
+              .read(cartProvider)
+              .lines
+              .single
+              .baseQtyThousandths,
           6500,
         );
       });
@@ -373,7 +495,9 @@ void main() {
         await settle(tester, 26);
         expect(find.byType(QuantitySheet), findsOneWidget);
         expect(
-            find.byKey(const ValueKey('new-item-also-retail')), findsOneWidget);
+          find.byKey(const ValueKey('new-item-also-retail')),
+          findsOneWidget,
+        );
         expectNoOverflow(tester);
         await tester.ensureVisible(find.byKey(const ValueKey('new-item-more')));
         await settle(tester, 4);

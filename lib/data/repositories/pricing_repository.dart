@@ -114,8 +114,9 @@ class PricingRepository {
     return rows.map(PriceLevel.fromMap).toList();
   }
 
-  Future<Map<int, PriceLevel>> levelMap() async =>
-      {for (final level in await levels()) level.id: level};
+  Future<Map<int, PriceLevel>> levelMap() async => {
+    for (final level in await levels()) level.id: level,
+  };
 
   Future<PriceLevel?> levelById(int id) async {
     final rows = await _db.query(
@@ -180,11 +181,11 @@ class PricingRepository {
       return;
     }
     // INSERT OR REPLACE, not an UPSERT: sqlite 3.9.
-    await _db.insert(
-      'product_level_prices',
-      {'product_id': productId, 'level_id': levelId, 'price_minor': priceMinor},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('product_level_prices', {
+      'product_id': productId,
+      'level_id': levelId,
+      'price_minor': priceMinor,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Replaces every level price of a product (the product form's Save):
@@ -233,8 +234,9 @@ class PricingRepository {
       orderBy: 'sort_order ASC, id ASC',
     );
     if (rows.isEmpty) return const [];
-    final prices =
-        await _packageLevelPrices(_db, 'k.product_id = ?', [productId]);
+    final prices = await _packageLevelPrices(_db, 'k.product_id = ?', [
+      productId,
+    ]);
     return [
       for (final row in rows)
         ProductPackage.fromMap(
@@ -316,132 +318,126 @@ class PricingRepository {
   Future<List<ProductPackage>> savePackages(
     int productId,
     List<ProductPackage> packages,
-  ) =>
-      _atomic((db) async {
-        final productRows = await db.query(
-          'products',
-          columns: ['kind', 'unit_id'],
-          where: 'id = ?',
-          whereArgs: [productId],
-          limit: 1,
+  ) => _atomic((db) async {
+    final productRows = await db.query(
+      'products',
+      columns: ['kind', 'unit_id'],
+      where: 'id = ?',
+      whereArgs: [productId],
+      limit: 1,
+    );
+    if (productRows.isEmpty) {
+      throw StateError('product $productId does not exist');
+    }
+    if (packages.isNotEmpty &&
+        productRows.first['kind'] != ProductKind.goods.db) {
+      throw const PackageKindException();
+    }
+    if (packages.length > maxPackagesPerProduct) {
+      throw const PackageLimitException();
+    }
+    final baseUnitId = productRows.first['unit_id'] as int?;
+    final units = <int>{};
+    final barcodes = <String>{};
+    final normalized = <ProductPackage>[];
+    for (final package in packages) {
+      if (package.factorThousandths <= 0) {
+        throw ArgumentError.value(
+          package.factorThousandths,
+          'factorThousandths',
+          'must be > 0',
         );
-        if (productRows.isEmpty) {
-          throw StateError('product $productId does not exist');
-        }
-        if (packages.isNotEmpty &&
-            productRows.first['kind'] != ProductKind.goods.db) {
-          throw const PackageKindException();
-        }
-        if (packages.length > maxPackagesPerProduct) {
-          throw const PackageLimitException();
-        }
-        final baseUnitId = productRows.first['unit_id'] as int?;
-        final units = <int>{};
-        final barcodes = <String>{};
-        final normalized = <ProductPackage>[];
-        for (final package in packages) {
-          if (package.factorThousandths <= 0) {
-            throw ArgumentError.value(
-              package.factorThousandths,
-              'factorThousandths',
-              'must be > 0',
-            );
-          }
-          if (package.unitId == baseUnitId || !units.add(package.unitId)) {
-            throw PackageUnitTakenException(package.unitId);
-          }
-          final barcode = normalizeBarcodeOrNull(package.barcode);
-          if (barcode != null && !barcodes.add(barcode)) {
-            throw PackageBarcodeTakenException(barcode, '');
-          }
-          normalized.add(package.copyWith(barcode: () => barcode));
-        }
+      }
+      if (package.unitId == baseUnitId || !units.add(package.unitId)) {
+        throw PackageUnitTakenException(package.unitId);
+      }
+      final barcode = normalizeBarcodeOrNull(package.barcode);
+      if (barcode != null && !barcodes.add(barcode)) {
+        throw PackageBarcodeTakenException(barcode, '');
+      }
+      normalized.add(package.copyWith(barcode: () => barcode));
+    }
 
-        final repository = PricingRepository(db);
-        // A package IS its unit ("the carton of this product"): the row of
-        // the same unit is updated, a unit that is new gets a new row, and
-        // the rows whose unit is no longer listed are removed.
-        final existing = await db.query(
+    final repository = PricingRepository(db);
+    // A package IS its unit ("the carton of this product"): the row of
+    // the same unit is updated, a unit that is new gets a new row, and
+    // the rows whose unit is no longer listed are removed.
+    final existing = await db.query(
+      'product_packages',
+      columns: ['id', 'unit_id'],
+      where: 'product_id = ?',
+      whereArgs: [productId],
+    );
+    final idByUnit = {
+      for (final row in existing) row['unit_id'] as int: row['id'] as int,
+    };
+    for (final MapEntry(key: unitId, value: id) in idByUnit.entries) {
+      if (units.contains(unitId)) {
+        // Cleared first, so that packages can exchange barcodes under
+        // the UNIQUE index.
+        await db.update(
           'product_packages',
-          columns: ['id', 'unit_id'],
-          where: 'product_id = ?',
-          whereArgs: [productId],
+          {'barcode': null},
+          where: 'id = ?',
+          whereArgs: [id],
         );
-        final idByUnit = {
-          for (final row in existing) row['unit_id'] as int: row['id'] as int,
-        };
-        for (final MapEntry(key: unitId, value: id) in idByUnit.entries) {
-          if (units.contains(unitId)) {
-            // Cleared first, so that packages can exchange barcodes under
-            // the UNIQUE index.
-            await db.update(
-              'product_packages',
-              {'barcode': null},
-              where: 'id = ?',
-              whereArgs: [id],
-            );
-          } else {
-            await db.delete(
-              'product_packages',
-              where: 'id = ?',
-              whereArgs: [id],
-            );
-          }
-        }
+      } else {
+        await db.delete('product_packages', where: 'id = ?', whereArgs: [id]);
+      }
+    }
 
-        final saved = <ProductPackage>[];
-        for (var i = 0; i < normalized.length; i++) {
-          final package = normalized[i];
-          final barcode = package.barcode;
-          if (barcode != null) {
-            final owner = await repository.barcodeOwnerName(barcode);
-            if (owner != null) {
-              throw PackageBarcodeTakenException(barcode, owner);
-            }
-          }
-          final row = {
-            'product_id': productId,
-            'unit_id': package.unitId,
-            'factor_thousandths': package.factorThousandths,
-            'barcode': barcode,
-            'price_minor': package.priceMinor,
-            // Only a computed price has anything to round.
-            'round_price':
-                package.priceMinor == null && package.roundPrice ? 1 : 0,
-            'sort_order': i,
-          };
-          var id = idByUnit[package.unitId];
-          if (id != null) {
-            await db.update(
-              'product_packages',
-              row,
-              where: 'id = ?',
-              whereArgs: [id],
-            );
-          } else {
-            id = await db.insert('product_packages', {
-              ...row,
-              'created_at': _now(),
-            });
-          }
-          await db.delete(
-            'package_level_prices',
-            where: 'package_id = ?',
-            whereArgs: [id],
-          );
-          for (final MapEntry(key: levelId, value: price)
-              in package.levelPrices.entries) {
-            if (levelId <= retailLevelId) continue;
-            await db.insert('package_level_prices', {
-              'package_id': id,
-              'level_id': levelId,
-              'price_minor': price,
-            });
-          }
-          saved.add(package.copyWith(id: () => id, sortOrder: i));
+    final saved = <ProductPackage>[];
+    for (var i = 0; i < normalized.length; i++) {
+      final package = normalized[i];
+      final barcode = package.barcode;
+      if (barcode != null) {
+        final owner = await repository.barcodeOwnerName(barcode);
+        if (owner != null) {
+          throw PackageBarcodeTakenException(barcode, owner);
         }
-        return saved;
-      });
+      }
+      final row = {
+        'product_id': productId,
+        'unit_id': package.unitId,
+        'factor_thousandths': package.factorThousandths,
+        'barcode': barcode,
+        'price_minor': package.priceMinor,
+        // Only a computed price has anything to round.
+        'round_price': package.priceMinor == null && package.roundPrice ? 1 : 0,
+        'sort_order': i,
+      };
+      var id = idByUnit[package.unitId];
+      if (id != null) {
+        await db.update(
+          'product_packages',
+          row,
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      } else {
+        id = await db.insert('product_packages', {
+          ...row,
+          'created_at': _now(),
+        });
+      }
+      await db.delete(
+        'package_level_prices',
+        where: 'package_id = ?',
+        whereArgs: [id],
+      );
+      for (final MapEntry(key: levelId, value: price)
+          in package.levelPrices.entries) {
+        if (levelId <= retailLevelId) continue;
+        await db.insert('package_level_prices', {
+          'package_id': id,
+          'level_id': levelId,
+          'price_minor': price,
+        });
+      }
+      saved.add(package.copyWith(id: () => id, sortOrder: i));
+    }
+    return saved;
+  });
 
   // ---- A customer's special prices ---------------------------------------
 
@@ -461,17 +457,13 @@ class PricingRepository {
       );
       return;
     }
-    await _db.insert(
-      'customer_prices',
-      {
-        'customer_id': customerId,
-        'product_id': productId,
-        'package_id': packageId,
-        'price_minor': priceMinor,
-        'updated_at': _now(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db.insert('customer_prices', {
+      'customer_id': customerId,
+      'product_id': productId,
+      'package_id': packageId,
+      'price_minor': priceMinor,
+      'updated_at': _now(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// A customer's special prices, by product name.
@@ -502,10 +494,12 @@ class PricingRepository {
   }
 
   Future<int> customerPriceCount(int customerId) async =>
-      Sqflite.firstIntValue(await _db.rawQuery(
-        'SELECT COUNT(*) FROM customer_prices WHERE customer_id = ?',
-        [customerId],
-      )) ??
+      Sqflite.firstIntValue(
+        await _db.rawQuery(
+          'SELECT COUNT(*) FROM customer_prices WHERE customer_id = ?',
+          [customerId],
+        ),
+      ) ??
       0;
 
   // ---- What the resolver needs --------------------------------------------
@@ -561,6 +555,53 @@ class PricingRepository {
     return result;
   }
 
+  /// What the sale screen's lists need to show prices at [levelId] for
+  /// [customerId] ([ListPriceBook]). Three small reads, whatever the size of
+  /// the catalog's lists: the level's own prices, the customer's special
+  /// prices for base units, the currencies' rounding steps.
+  Future<ListPriceBook> listPriceBook({
+    required int levelId,
+    required Map<int, PriceLevel> levels,
+    int? customerId,
+  }) async {
+    final own = <int, int>{};
+    if (levelId != retailLevelId) {
+      for (final row in await _db.query(
+        'product_level_prices',
+        columns: ['product_id', 'price_minor'],
+        where: 'level_id = ?',
+        whereArgs: [levelId],
+      )) {
+        own[row['product_id'] as int] = row['price_minor'] as int;
+      }
+    }
+    final special = <int, int>{};
+    if (customerId != null) {
+      for (final row in await _db.query(
+        'customer_prices',
+        columns: ['product_id', 'price_minor'],
+        where: 'customer_id = ? AND package_id = 0',
+        whereArgs: [customerId],
+      )) {
+        special[row['product_id'] as int] = row['price_minor'] as int;
+      }
+    }
+    final steps = <String, int>{
+      for (final row in await _db.query(
+        'currencies',
+        columns: ['code', 'price_round_minor'],
+      ))
+        row['code'] as String: (row['price_round_minor'] as int?) ?? 1,
+    };
+    return ListPriceBook(
+      levelId: levelId,
+      levels: levels,
+      levelPrices: own,
+      specialPrices: special,
+      roundSteps: steps,
+    );
+  }
+
   // ---- "Remember last price", by level and by package ---------------------
 
   /// A price the seller changed during a sale becomes the saved price of
@@ -606,15 +647,11 @@ class PricingRepository {
           whereArgs: [packageId],
         );
       } else {
-        await _db.insert(
-          'package_level_prices',
-          {
-            'package_id': packageId,
-            'level_id': level,
-            'price_minor': priceMinor,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        await _db.insert('package_level_prices', {
+          'package_id': packageId,
+          'level_id': level,
+          'price_minor': priceMinor,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       return true;
     }

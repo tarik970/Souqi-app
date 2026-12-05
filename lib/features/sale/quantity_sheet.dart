@@ -70,11 +70,11 @@ class SheetPricing {
   final Map<int, String> unitNames;
 
   ResolvedPrice priceOf(int? packageId) => resolvePrice(
-        pricing: pricing,
-        levels: levels,
-        levelId: levelId,
-        packageId: packageId,
-      );
+    pricing: pricing,
+    levels: levels,
+    levelId: levelId,
+    packageId: packageId,
+  );
 }
 
 /// Which of the two big fields the keypad is typing into.
@@ -227,8 +227,9 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
       packageId: () => _packageId,
       packageFactorThousandths: () => _packageFactor,
       baseUnitName: () => _packageId == null ? null : catalog?.baseUnitName,
-      alsoSetRetail:
-          _isTypedItem ? _alsoRetail && levelAboveRetail && !_dontSave : null,
+      alsoSetRetail: _isTypedItem
+          ? _alsoRetail && levelAboveRetail && !_dontSave
+          : null,
     );
     if (catalog == null) return line;
     final list = catalog.priceOf(_packageId);
@@ -236,7 +237,8 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
       list,
       currencyCode: catalog.pricing.currencyCode,
       unitId: _packageId == null ? widget.line.listUnitId : _unitId,
-      keepPrice: priceMinor != list.priceMinor ||
+      keepPrice:
+          priceMinor != list.priceMinor ||
           currencyCode != catalog.pricing.currencyCode,
     );
   }
@@ -273,14 +275,20 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
   static const _maxDigits = 12;
 
   int get _priceDecimals =>
-      ref.read(currencyContextProvider).value?.lookup(_priceCurrencyCode)
+      ref
+          .read(currencyContextProvider)
+          .value
+          ?.lookup(_priceCurrencyCode)
           ?.decimalPlaces ??
       0;
 
   void _initPrice(int decimals) {
     if (_priceInitialized) return;
     _priceInitialized = true;
-    _priceText = minorToPlainText(widget.line.unitPriceMinor, decimals: decimals);
+    _priceText = minorToPlainText(
+      widget.line.unitPriceMinor,
+      decimals: decimals,
+    );
   }
 
   String get _buffer => _active == _Field.qty ? _qtyText : _priceText;
@@ -346,8 +354,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
       );
     }
 
-    final priceCurrency =
-        ctx.lookup(_priceCurrencyCode) ?? ctx.base;
+    final priceCurrency = ctx.lookup(_priceCurrencyCode) ?? ctx.base;
     _priceCurrencyCode = priceCurrency.code;
     _initPrice(priceCurrency.decimalPlaces);
 
@@ -355,8 +362,10 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     final invoiceCurrency = ctx.require(invoiceCode);
 
     final qty = parseQuantityThousandths(_qtyText);
-    final priceMinor =
-        parseAmountMinor(_priceText, decimals: priceCurrency.decimalPlaces);
+    final priceMinor = parseAmountMinor(
+      _priceText,
+      decimals: priceCurrency.decimalPlaces,
+    );
     // A product sold from code stock: whole cards, and never more than the
     // stock holds. What the other lines of the cart already take counts —
     // the same card at two prices is two lines drawing on one stock.
@@ -378,7 +387,8 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     final wholeCards = cardId == null || (qty != null && qty % 1000 == 0);
     final overStock =
         cardsLeft != null && qty != null && qty > cardsLeft * 1000;
-    final valid = qty != null &&
+    final valid =
+        qty != null &&
         qty > 0 &&
         priceMinor != null &&
         wholeCards &&
@@ -443,14 +453,14 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
               key: const ValueKey('qty-sheet-scroll'),
               padding: scrollPadding,
               child: KeypadFit(
-                availableHeight:
-                    constraints.maxHeight - scrollPadding.vertical,
+                availableHeight: constraints.maxHeight - scrollPadding.vertical,
                 minKeypadHeight: _keypadGap + NumberPad.minHeight,
                 maxKeypadHeight: _keypadGap + NumberPad.height,
                 keypad: LayoutBuilder(
                   builder: (context, pad) {
-                    final (keyHeight, gap) =
-                        NumberPad.sizeFor(pad.maxHeight - _keypadGap);
+                    final (keyHeight, gap) = NumberPad.sizeFor(
+                      pad.maxHeight - _keypadGap,
+                    );
                     return Padding(
                       padding: const EdgeInsets.only(top: _keypadGap),
                       child: NumberPad(
@@ -525,17 +535,18 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                 flex: 2,
                 child: FilledButton(
                   onPressed: valid
-                      ? () => Navigator.of(context).pop(_result(
+                      ? () => Navigator.of(context).pop(
+                          _result(
                             qty: qty,
                             priceMinor: priceMinor,
                             currencyCode: priceCurrency.code,
                             kind: kind,
                             unitName: unitName,
                             levelAboveRetail: levelAboveRetail,
-                          ))
+                          ),
+                        )
                       : null,
-                  child: Text(
-                      widget.isEdit ? l10n.updateLine : l10n.addToCart),
+                  child: Text(widget.isEdit ? l10n.updateLine : l10n.addToCart),
                 ),
               ),
             ],
@@ -566,8 +577,9 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     required bool overStock,
     required String? alsoRetailLabel,
   }) {
-    final lineTotalStyle =
-        theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold);
+    final lineTotalStyle = theme.textTheme.headlineSmall?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -592,8 +604,9 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               '#${widget.line.code}',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.outline),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
               textAlign: TextAlign.center,
             ),
           ),
@@ -606,12 +619,12 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
               cardsLeft == 0
                   ? l10n.stockOut
                   : overStock
-                      ? l10n.codeStockOnly(
-                          formatMinor(cardsLeft, decimals: 0, locale: locale),
-                        )
-                      : l10n.stockCount(
-                          formatMinor(cardsLeft, decimals: 0, locale: locale),
-                        ),
+                  ? l10n.codeStockOnly(
+                      formatMinor(cardsLeft, decimals: 0, locale: locale),
+                    )
+                  : l10n.stockCount(
+                      formatMinor(cardsLeft, decimals: 0, locale: locale),
+                    ),
               key: const ValueKey('qty-stock'),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -654,8 +667,9 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                 ].join(' '),
                 key: const ValueKey('package-equals'),
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.outline),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.outline,
+                ),
               ),
             ),
         ] else if (kind == ProductKind.goods && units.isNotEmpty) ...[
@@ -726,33 +740,34 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                     child: Text(
                       l10n.newItemSavedWithBarcode,
                       key: const ValueKey('new-item-barcode-saved'),
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(color: theme.colorScheme.outline),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
                     ),
                   ),
                 )
               else
-              Expanded(
-                child: InkWell(
-                  key: const ValueKey('new-item-dont-save'),
-                  onTap: () => setState(() => _dontSave = !_dontSave),
-                  child: Row(
-                    children: [
-                      Checkbox(
-                        value: _dontSave,
-                        onChanged: (value) =>
-                            setState(() => _dontSave = value ?? false),
-                      ),
-                      Flexible(
-                        child: Text(
-                          l10n.newItemDontSave,
-                          style: theme.textTheme.bodyMedium,
+                Expanded(
+                  child: InkWell(
+                    key: const ValueKey('new-item-dont-save'),
+                    onTap: () => setState(() => _dontSave = !_dontSave),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: _dontSave,
+                          onChanged: (value) =>
+                              setState(() => _dontSave = value ?? false),
                         ),
-                      ),
-                    ],
+                        Flexible(
+                          child: Text(
+                            l10n.newItemDontSave,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               TextButton(
                 key: const ValueKey('new-item-more'),
                 onPressed: () => setState(() => _showMore = !_showMore),
@@ -788,10 +803,13 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
               showSelectedIcon: false,
               segments: [
                 ButtonSegment(
-                    value: ProductKind.goods, label: Text(l10n.kindGoods)),
+                  value: ProductKind.goods,
+                  label: Text(l10n.kindGoods),
+                ),
                 ButtonSegment(
-                    value: ProductKind.service,
-                    label: Text(l10n.kindService)),
+                  value: ProductKind.service,
+                  label: Text(l10n.kindService),
+                ),
               ],
               selected: {_kind},
               onSelectionChanged: (selection) =>
@@ -828,8 +846,9 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
               updatesProductPrice
                   ? l10n.unitPriceUpdatesProduct
                   : l10n.unitPriceThisSaleOnly,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.outline),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
             ),
           ),
         const SizedBox(height: 12),
@@ -867,8 +886,9 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                           textDirection: TextDirection.ltr,
                           maxLines: 1,
                           softWrap: false,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: theme.colorScheme.outline),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.outline,
+                          ),
                         ),
                       ),
                   ],
@@ -908,9 +928,10 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final preset in kind == ProductKind.goods
-                ? const [250, 500, 1000, 2000]
-                : const [1000, 2000, 3000, 5000])
+            for (final preset
+                in kind == ProductKind.goods
+                    ? const [250, 500, 1000, 2000]
+                    : const [1000, 2000, 3000, 5000])
               OutlinedButton(
                 key: ValueKey('qty-preset-$preset'),
                 onPressed: () => setState(() {
@@ -953,10 +974,10 @@ class KeypadFit extends MultiChildRenderObjectWidget {
 
   @override
   RenderKeypadFit createRenderObject(BuildContext context) => RenderKeypadFit(
-        availableHeight: availableHeight,
-        minKeypadHeight: minKeypadHeight,
-        maxKeypadHeight: maxKeypadHeight,
-      );
+    availableHeight: availableHeight,
+    minKeypadHeight: minKeypadHeight,
+    maxKeypadHeight: maxKeypadHeight,
+  );
 
   @override
   void updateRenderObject(BuildContext context, RenderKeypadFit renderObject) {
@@ -1029,31 +1050,32 @@ class RenderKeypadFit extends RenderBox
       parentUsesSize: true,
     );
     (_top.parentData! as _KeypadFitParentData).offset = Offset.zero;
-    (_keypad.parentData! as _KeypadFitParentData).offset =
-        Offset(0, topHeight);
+    (_keypad.parentData! as _KeypadFitParentData).offset = Offset(0, topHeight);
     size = constraints.constrain(Size(width, topHeight + keypadHeight));
   }
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     final width = constraints.maxWidth;
-    final topHeight =
-        _top.getDryLayout(BoxConstraints.tightFor(width: width)).height;
-    return constraints
-        .constrain(Size(width, topHeight + keypadHeightFor(topHeight)));
+    final topHeight = _top
+        .getDryLayout(BoxConstraints.tightFor(width: width))
+        .height;
+    return constraints.constrain(
+      Size(width, topHeight + keypadHeightFor(topHeight)),
+    );
   }
 
   @override
   double computeMinIntrinsicWidth(double height) => math.max(
-        _top.getMinIntrinsicWidth(double.infinity),
-        _keypad.getMinIntrinsicWidth(double.infinity),
-      );
+    _top.getMinIntrinsicWidth(double.infinity),
+    _keypad.getMinIntrinsicWidth(double.infinity),
+  );
 
   @override
   double computeMaxIntrinsicWidth(double height) => math.max(
-        _top.getMaxIntrinsicWidth(double.infinity),
-        _keypad.getMaxIntrinsicWidth(double.infinity),
-      );
+    _top.getMaxIntrinsicWidth(double.infinity),
+    _keypad.getMaxIntrinsicWidth(double.infinity),
+  );
 
   @override
   double computeMinIntrinsicHeight(double width) =>
@@ -1214,12 +1236,13 @@ class _ValueField extends StatelessWidget {
     final borderColor = invalid
         ? theme.colorScheme.error
         : selected
-            ? theme.colorScheme.primary
-            : theme.dividerColor;
+        ? theme.colorScheme.primary
+        : theme.dividerColor;
     // Only the field the keypad types into can show a selected value.
     final highlight = selected && valueSelected;
-    final valueStyle =
-        theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold);
+    final valueStyle = theme.textTheme.headlineSmall?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
     return InkWell(
       key: ValueKey('$fieldKey-field'),
       onTap: onTap,
@@ -1263,7 +1286,9 @@ class _ValueField extends StatelessWidget {
                     Container(
                       key: highlight ? ValueKey('$fieldKey-selected') : null,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 4, vertical: 1),
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
                       decoration: highlight
                           ? BoxDecoration(
                               color: theme.colorScheme.primaryContainer,
@@ -1279,8 +1304,8 @@ class _ValueField extends StatelessWidget {
                           color: highlight
                               ? theme.colorScheme.onPrimaryContainer
                               : muted
-                                  ? theme.colorScheme.outline
-                                  : null,
+                              ? theme.colorScheme.outline
+                              : null,
                         ),
                       ),
                     ),

@@ -1486,5 +1486,9 @@
   "bulkLevelHintOther": "يغيّر فقط الأسعار المحددة لمستوى {level}. المنتج الذي ليس له سعر {level} يتبع سعر {retail}.",
   "bulkLevelApply": "تطبيق على {count} سعر",
   "bulkLevelApplied": "حُفظت الأسعار الجديدة: {count}",
-  "bulkLevelLast": "مستوى السعر: {level}"
+  "bulkLevelLast": "مستوى السعر: {level}",
+  "packagesRemoveTitle": "حذف العبوات؟",
+  "packagesRemoveBody": "لهذا المنتج عبوات (العدد: {count}). البطاقة / الخدمة تُباع دون عبوات: حفظه كذلك يحذفها مع باركوداتها وأسعارها.",
+  "@packagesRemoveBody": {"placeholders":{"count":{"type":"String"}}},
+  "packagesRemoveConfirm": "احذف واحفظ"
 }

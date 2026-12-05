@@ -286,6 +286,58 @@ void main() {
   group('price levels', () {
     setUp(() => FeatureGate.switchOn([Feature.priceLevels, Feature.packages]));
 
+    testWidgets('the favorites and the search rows show the price a tap '
+        'sells at: the level\'s, then the customer\'s special price, and '
+        'Retail again without them', (tester) async {
+      await pumpSale(tester);
+      String favorite(int id) => tester
+          .widget<Text>(find.byKey(ValueKey('favorite-price-$id')))
+          .data!;
+      Future<String> searchRow(String typed, int id) async {
+        await tester.enterText(
+            find.byKey(const ValueKey('sale-search-field')), typed);
+        await settle(tester);
+        final text = tester
+            .widget<Text>(find.byKey(ValueKey('search-row-detail-$id')))
+            .data!;
+        await tester.enterText(
+            find.byKey(const ValueKey('sale-search-field')), '');
+        await settle(tester);
+        return text;
+      }
+
+      expect(favorite(sugar), '1,000 ل.س');
+      expect(favorite(tea), '500 ل.س');
+
+      await chooseLevel(tester, 2);
+      await settle(tester);
+      expect(favorite(sugar), '850 ل.س');
+      expect(favorite(tea), '400 ل.س');
+      expect(await searchRow('Tea', tea), '400 ل.س');
+      // What the tap then puts in the cart is that price.
+      await open(tester, 'Tea');
+      expect(sheetPrice('400'), findsOneWidget);
+      await add(tester);
+
+      // Ahmad: Wholesale, and his own price for sugar.
+      final container = containerOf(tester);
+      container.read(saleCustomerProvider.notifier).attach(
+            SaleCustomer(customerId: ahmad, name: 'Ahmad', priceLevelId: 2),
+          );
+      await settle(tester);
+      expect(favorite(sugar), '790 ل.س');
+      expect(favorite(tea), '400 ل.س');
+      expect(await searchRow('Sug', sugar), startsWith('790 ل.س'));
+
+      // Removed: Retail again.
+      container.read(saleCustomerProvider.notifier).clear();
+      await settle(tester);
+      expect(container.read(cartProvider).priceLevelId, isNull);
+      expect(favorite(sugar), '1,000 ل.س');
+      expect(favorite(tea), '500 ل.س');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the chip beside the customer: choosing Wholesale re-prices '
         'the cart, except the line the seller priced by hand — which is '
         'marked, and saved as that level\'s price', (tester) async {

@@ -5248,4 +5248,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String bulkLevelLast(String level) {
     return 'Price level: $level';
   }
+
+  @override
+  String get packagesRemoveTitle => 'Remove the packages?';
+
+  @override
+  String packagesRemoveBody(String count) {
+    return 'This product has packages ($count). A card / service is sold without packages: saving it as one removes them, with their barcodes and prices.';
+  }
+
+  @override
+  String get packagesRemoveConfirm => 'Remove and save';
 }

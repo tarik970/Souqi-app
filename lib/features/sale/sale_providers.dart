@@ -18,16 +18,13 @@ import '../vouchers/voucher_providers.dart';
 /// Up to two extra currencies shown under the invoice total. One source of
 /// truth: the invoice settings (edited there, or by the sale screen's
 /// "secondary total" shortcut).
-final extraTotalCurrenciesProvider = FutureProvider<List<String>>(
-  (ref) async {
-    // One currency only: no "≈" totals in others.
-    if (!featureOn(Feature.multiCurrency)) return const <String>[];
-    return ref.watch(
-      invoiceSettingsProvider
-          .selectAsync((settings) => settings.extraCurrencies),
-    );
-  },
-);
+final extraTotalCurrenciesProvider = FutureProvider<List<String>>((ref) async {
+  // One currency only: no "≈" totals in others.
+  if (!featureOn(Feature.multiCurrency)) return const <String>[];
+  return ref.watch(
+    invoiceSettingsProvider.selectAsync((settings) => settings.extraCurrencies),
+  );
+});
 
 /// Currency table + base code + extra display currencies, everything the cart
 /// math needs. Rebuilt whenever a rate changes.
@@ -80,8 +77,8 @@ class CashReceivedNotifier extends Notifier<CashReceived?> {
 
 final cashReceivedProvider =
     NotifierProvider<CashReceivedNotifier, CashReceived?>(
-  CashReceivedNotifier.new,
-);
+      CashReceivedNotifier.new,
+    );
 
 class CartNotifier extends Notifier<Cart> {
   @override
@@ -114,8 +111,11 @@ class CartNotifier extends Notifier<Cart> {
     required int? levelId,
     required Map<int, ProductPricing> pricing,
     required Map<int, PriceLevel> levels,
-  }) =>
-      state = state.repriced(levelId: levelId, pricing: pricing, levels: levels);
+  }) => state = state.repriced(
+    levelId: levelId,
+    pricing: pricing,
+    levels: levels,
+  );
 
   /// Starts a brand-new sale: no lines, no discount, invoice currency back to
   /// the base currency.
@@ -175,8 +175,10 @@ bool get wholesalePricingOn =>
 /// What a line of [productId] costs in the sale in progress — its pricing
 /// with the attached customer's special prices, and the level table — or
 /// null while wholesale pricing is off (or the product is gone).
-Future<({ProductPricing pricing, Map<int, PriceLevel> levels})?>
-    salePricingFor(ProviderContainer container, int? productId) async {
+Future<({ProductPricing pricing, Map<int, PriceLevel> levels})?> salePricingFor(
+  ProviderContainer container,
+  int? productId,
+) async {
   if (productId == null || !wholesalePricingOn) return null;
   final customer = featureOn(Feature.priceLevels)
       ? container.read(saleCustomerProvider)
@@ -207,13 +209,10 @@ Future<void> repriceSale(
   final level = featureOn(Feature.priceLevels)
       ? effectiveLevelId(levels, levelId)
       : retailLevelId;
-  final pricing = await repository.pricingForMany(
-    [
-      for (final line in container.read(cartProvider).lines)
-        if (line.productId != null) line.productId!,
-    ],
-    customerId: customer?.customerId,
-  );
+  final pricing = await repository.pricingForMany([
+    for (final line in container.read(cartProvider).lines)
+      if (line.productId != null) line.productId!,
+  ], customerId: customer?.customerId);
   // The customer changed again while the prices were read: that change has
   // its own pass, with its own prices.
   if (featureOn(Feature.priceLevels) &&
@@ -221,7 +220,9 @@ Future<void> repriceSale(
           customer?.customerId) {
     return;
   }
-  container.read(cartProvider.notifier).reprice(
+  container
+      .read(cartProvider.notifier)
+      .reprice(
         levelId: level == retailLevelId ? null : level,
         pricing: pricing,
         levels: levels,
@@ -269,8 +270,8 @@ CartLine pricedCartLine(
 
 final saleCustomerProvider =
     NotifierProvider<SaleCustomerNotifier, SaleCustomer?>(
-  SaleCustomerNotifier.new,
-);
+      SaleCustomerNotifier.new,
+    );
 
 /// The first product in the cart that cannot be sold yet because it is
 /// marked "requires customer account" and no account is attached. Null when
@@ -335,27 +336,27 @@ CartLine cartLineForProduct(
   Product product, {
   String? unitName,
   int qtyThousandths = 1000,
-}) =>
-    CartLine(
-      productId: product.id,
-      name: product.name,
-      code: product.code,
-      kind: product.kind,
-      unitId: product.unitId,
-      unitName: product.unitId == null ? null : unitName,
-      unitPriceMinor: product.priceMinor,
-      priceCurrencyCode: product.currencyCode,
-      qtyThousandths: qtyThousandths,
-      // What the product costs right now, so the cart can tell when the
-      // seller changes the price ("remember last price").
-      listPriceMinor: product.priceMinor,
-      listCurrencyCode: product.currencyCode,
-      listUnitId: product.unitId,
-      requiresAccount: featureOn(Feature.accounts) && product.requiresAccount,
-      codeStock: featureOn(Feature.vouchers) &&
-          product.kind == ProductKind.service &&
-          product.soldFromCodeStock,
-    );
+}) => CartLine(
+  productId: product.id,
+  name: product.name,
+  code: product.code,
+  kind: product.kind,
+  unitId: product.unitId,
+  unitName: product.unitId == null ? null : unitName,
+  unitPriceMinor: product.priceMinor,
+  priceCurrencyCode: product.currencyCode,
+  qtyThousandths: qtyThousandths,
+  // What the product costs right now, so the cart can tell when the
+  // seller changes the price ("remember last price").
+  listPriceMinor: product.priceMinor,
+  listCurrencyCode: product.currencyCode,
+  listUnitId: product.unitId,
+  requiresAccount: featureOn(Feature.accounts) && product.requiresAccount,
+  codeStock:
+      featureOn(Feature.vouchers) &&
+      product.kind == ProductKind.service &&
+      product.soldFromCodeStock,
+);
 
 /// The computed cart. Null while the currency table is still loading.
 final cartTotalsProvider = Provider<CartTotals?>((ref) {
@@ -391,13 +392,12 @@ class SaleSettings {
     bool? updatePrices,
     bool? autoFavorites,
     bool? cashReceivedField,
-  }) =>
-      SaleSettings(
-        saveNewItems: saveNewItems ?? this.saveNewItems,
-        updatePrices: updatePrices ?? this.updatePrices,
-        autoFavorites: autoFavorites ?? this.autoFavorites,
-        cashReceivedField: cashReceivedField ?? this.cashReceivedField,
-      );
+  }) => SaleSettings(
+    saveNewItems: saveNewItems ?? this.saveNewItems,
+    updatePrices: updatePrices ?? this.updatePrices,
+    autoFavorites: autoFavorites ?? this.autoFavorites,
+    cashReceivedField: cashReceivedField ?? this.cashReceivedField,
+  );
 }
 
 class SaleSettingsNotifier extends AsyncNotifier<SaleSettings> {
@@ -405,10 +405,10 @@ class SaleSettingsNotifier extends AsyncNotifier<SaleSettings> {
   Future<SaleSettings> build() async {
     final settings = ref.watch(settingsRepositoryProvider);
     return SaleSettings(
-      saveNewItems:
-          await settings.getBool(SettingsKeys.saveNewItemsAsProducts),
-      updatePrices:
-          await settings.getBool(SettingsKeys.updateProductPriceFromSales),
+      saveNewItems: await settings.getBool(SettingsKeys.saveNewItemsAsProducts),
+      updatePrices: await settings.getBool(
+        SettingsKeys.updateProductPriceFromSales,
+      ),
       autoFavorites: await settings.getBool(SettingsKeys.autoFavorites),
       cashReceivedField: await settings.getBool(SettingsKeys.showCashReceived),
     );
@@ -416,7 +416,9 @@ class SaleSettingsNotifier extends AsyncNotifier<SaleSettings> {
 
   /// Applies the change to the state first (the switch moves at once), then
   /// persists it.
-  Future<void> change(SaleSettings Function(SaleSettings current) update) async {
+  Future<void> change(
+    SaleSettings Function(SaleSettings current) update,
+  ) async {
     final next = update(await future);
     state = AsyncData(next);
     await ref.read(settingsRepositoryProvider).setMany({
@@ -430,8 +432,8 @@ class SaleSettingsNotifier extends AsyncNotifier<SaleSettings> {
 
 final saleSettingsProvider =
     AsyncNotifierProvider<SaleSettingsNotifier, SaleSettings>(
-  SaleSettingsNotifier.new,
-);
+      SaleSettingsNotifier.new,
+    );
 
 /// The favorites bar: starred products first, then (unless switched off) the
 /// most-sold products of the last 30 days, up to 12 buttons.
@@ -439,12 +441,39 @@ final saleSettingsProvider =
 /// Auto-dispose, like the search results below: both are reloaded every time
 /// the sale screen opens, so a product starred, renamed or just sold never
 /// shows stale here.
-final favoriteProductsProvider =
-    FutureProvider.autoDispose<List<Product>>((ref) async {
+final favoriteProductsProvider = FutureProvider.autoDispose<List<Product>>((
+  ref,
+) async {
   final auto = await ref.watch(
     saleSettingsProvider.selectAsync((settings) => settings.autoFavorites),
   );
   return ref.watch(productRepositoryProvider).favoritesBar(includeAuto: auto);
+});
+
+/// WHOLESALE: the prices the favorites bar and the search rows show — the
+/// price a tap puts in the cart: at the sale's level, with the attached
+/// customer's special prices. Null while those are the product's own
+/// (Retail) price, as they always were: price levels off, or a Retail sale
+/// without a customer.
+///
+/// It follows [favoriteProductsProvider], which every change of a price
+/// invalidates (a saved sale, the product form, a bulk change), so a price
+/// changed in the catalog shows here too.
+final saleListPricesProvider = FutureProvider.autoDispose<ListPriceBook?>((
+  ref,
+) async {
+  if (!featureOn(Feature.priceLevels)) return null;
+  final levelId = ref.watch(cartProvider.select((cart) => cart.priceLevelId));
+  final customerId = ref.watch(
+    saleCustomerProvider.select((customer) => customer?.customerId),
+  );
+  ref.watch(favoriteProductsProvider);
+  final levels = await ref.watch(priceLevelsProvider.future);
+  final level = effectiveLevelId(levels, levelId);
+  if (level == retailLevelId && customerId == null) return null;
+  return ref
+      .read(pricingRepositoryProvider)
+      .listPriceBook(levelId: level, levels: levels, customerId: customerId);
 });
 
 /// The unit a new typed item starts with: the one used for the previous new
@@ -475,8 +504,9 @@ class SaleSearchNotifier extends Notifier<String> {
   void clear() => state = '';
 }
 
-final saleSearchProvider =
-    NotifierProvider<SaleSearchNotifier, String>(SaleSearchNotifier.new);
+final saleSearchProvider = NotifierProvider<SaleSearchNotifier, String>(
+  SaleSearchNotifier.new,
+);
 
 /// What the sale screen shows for the typed text.
 class SaleSearchResults {
@@ -561,16 +591,17 @@ Future<SaleSearchResults> searchForSale(
 
 /// Products matching the sale screen's search box. Empty query → no results
 /// (the favorites bar and the cart stay visible instead).
-final saleSearchResultsProvider =
-    FutureProvider.autoDispose<SaleSearchResults>((ref) {
-  final query = ref.watch(saleSearchProvider);
-  final cart = ref.watch(cartProvider);
-  return searchForSale(
-    ref.watch(productRepositoryProvider),
-    query,
-    cart: cart.lines,
-  );
-});
+final saleSearchResultsProvider = FutureProvider.autoDispose<SaleSearchResults>(
+  (ref) {
+    final query = ref.watch(saleSearchProvider);
+    final cart = ref.watch(cartProvider);
+    return searchForSale(
+      ref.watch(productRepositoryProvider),
+      query,
+      cart: cart.lines,
+    );
+  },
+);
 
 /// Units by id, for the unit name snapshot on each cart line.
 final saleUnitsProvider = FutureProvider<Map<int, Unit>>((ref) async {

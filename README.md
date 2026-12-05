@@ -142,17 +142,25 @@ pwsh tool/build_release.ps1
 ```
 
 It refuses to run unless the keystore of `android/key.properties` matches
-`expectedSigningCertSha256`, builds an obfuscated APK for arm and arm64 (one
-universal APK — never `--split-per-abi`, whose APKs cannot update each
-other), checks the certificate of the result, and fills one folder:
+`expectedSigningCertSha256`, builds ONE obfuscated APK for arm and arm64,
+derives an arm64-only APK from it (its 32-bit libraries removed, signed
+again with the same key), checks both — certificate, ABIs, alignment, no
+DWARF in `libapp.so`, the same `libapp.so` in both — and fills one folder:
 
 ```
 releases/<version>/
-  souqi-<version>.apk   hand this out
-  symbols/              Dart debug symbols (--split-debug-info)
-  mapping.txt           R8's name map of the Android side
-  build-info.txt        date, git commit, Flutter version, certificate, sizes
+  souqi-<version>-universal.apk  every real phone (arm + arm64)
+  souqi-<version>-arm64.apk      64-bit phones only, ~25 MB smaller
+  symbols/                       Dart debug symbols, for BOTH APKs
+  mapping.txt                    R8's name map of the Android side
+  build-info.txt                 date, commit, Flutter, certificate, sizes, SHA-256s
 ```
+
+The two APKs are the same app with the same version code: either installs
+over the other, and one symbols folder reads the error logs of both. Never
+`--split-per-abi`: its APKs get different version codes and cannot update
+each other. When in doubt which one a phone needs, hand out the universal
+one (an arm64 APK does not install on a 32-bit phone).
 
 **Archive that folder with every version you hand out.** A customer's error
 log is obfuscated and can only be read with the symbols of the same build:
@@ -212,7 +220,11 @@ dart run bin/keygen.dart issue --request K7QM-29XD-HF4P-8WZN --shop "Al Noor" --
   whatever it was issued with: the shop needs a new code (same request
   code, same command with `all` or `wholesale` added) before the Wholesale
   section appears in its settings. Everything else in the old license keeps
-  working after the update.
+  working after the update: the code format did not change, and codes from
+  the 1.0.x generator — a real one from the field among them — are pinned
+  as fixed test vectors in both projects (`license_compat_test.dart` here,
+  `test/compat_test.dart` in the key generator). A new feature always gets
+  a NEW bit; an existing bit never changes meaning.
 - It prints the code (send it as text; spaces and line breaks do not matter)
   and writes a QR code to `out/` that the app can scan.
 - A PIN-reset code for a shop that lost its PIN **and** its recovery code is

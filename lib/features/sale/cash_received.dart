@@ -28,7 +28,11 @@ class CashReceivedChoice {
 /// and Save still saves the sale as paid in full. A customer who pays LESS
 /// than the total is what the "Credit / Partial" button is for.
 class CashReceivedLine extends ConsumerWidget {
-  const CashReceivedLine({super.key, required this.totals, required this.locale});
+  const CashReceivedLine({
+    super.key,
+    required this.totals,
+    required this.locale,
+  });
 
   final CartTotals totals;
   final String locale;
@@ -40,14 +44,15 @@ class CashReceivedLine extends ConsumerWidget {
     final currency = totals.currency;
     final stored = ref.watch(cashReceivedProvider);
     // Typed for another invoice currency: it means nothing for this one.
-    final received =
-        stored?.currencyCode == currency.code ? stored!.amountMinor : null;
+    final received = stored?.currencyCode == currency.code
+        ? stored!.amountMinor
+        : null;
     String money(int minor) => formatMinor(
-          minor,
-          decimals: currency.decimalPlaces,
-          locale: locale,
-          symbol: currency.symbol.isEmpty ? currency.code : currency.symbol,
-        );
+      minor,
+      decimals: currency.decimalPlaces,
+      locale: locale,
+      symbol: currency.symbol.isEmpty ? currency.code : currency.symbol,
+    );
     final change = received == null ? null : received - totals.totalMinor;
 
     return Row(
@@ -161,9 +166,9 @@ class _CashReceivedDialogState extends State<CashReceivedDialog> {
   }
 
   int? get _typed => parseAmountMinor(
-        _controller.text,
-        decimals: widget.totals.currency.decimalPlaces,
-      );
+    _controller.text,
+    decimals: widget.totals.currency.decimalPlaces,
+  );
 
   void _submit() {
     final amount = _typed;
@@ -181,11 +186,11 @@ class _CashReceivedDialogState extends State<CashReceivedDialog> {
     final currency = widget.totals.currency;
     final label = currency.symbol.isEmpty ? currency.code : currency.symbol;
     String money(int minor) => formatMinor(
-          minor,
-          decimals: currency.decimalPlaces,
-          locale: widget.locale,
-          symbol: label,
-        );
+      minor,
+      decimals: currency.decimalPlaces,
+      locale: widget.locale,
+      symbol: label,
+    );
     final typed = _typed;
     final change = typed == null ? null : typed - widget.totals.totalMinor;
 
@@ -207,8 +212,9 @@ class _CashReceivedDialogState extends State<CashReceivedDialog> {
               key: const ValueKey('cash-received-field'),
               controller: _controller,
               autofocus: true,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               textDirection: TextDirection.ltr,
               textInputAction: TextInputAction.done,
               onChanged: (_) => setState(() => _error = null),

@@ -262,19 +262,19 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   }
 
   void _packageAction(int index, _PackageAction action) => setState(() {
-        switch (action) {
-          case _PackageAction.up:
-            if (index > 0) {
-              _packages.insert(index - 1, _packages.removeAt(index));
-            }
-          case _PackageAction.down:
-            if (index < _packages.length - 1) {
-              _packages.insert(index + 1, _packages.removeAt(index));
-            }
-          case _PackageAction.remove:
-            _packages.removeAt(index);
+    switch (action) {
+      case _PackageAction.up:
+        if (index > 0) {
+          _packages.insert(index - 1, _packages.removeAt(index));
         }
-      });
+      case _PackageAction.down:
+        if (index < _packages.length - 1) {
+          _packages.insert(index + 1, _packages.removeAt(index));
+        }
+      case _PackageAction.remove:
+        _packages.removeAt(index);
+    }
+  });
 
   Future<void> _save(Currency currency, List<PriceLevel> levels) async {
     final l10n = AppLocalizations.of(context);
@@ -303,13 +303,13 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           parseAmountMinor(text, decimals: currency.decimalPlaces) == null) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text(
-              '${l10n.priceLevelPriceLabel(level.nameFor(
-                ref.read(appLocaleProvider).languageCode,
-              ))}: ${l10n.invalidPrice}',
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                '${l10n.priceLevelPriceLabel(level.nameFor(ref.read(appLocaleProvider).languageCode))}: ${l10n.invalidPrice}',
+              ),
             ),
-          ));
+          );
         return;
       }
     }
@@ -334,16 +334,17 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     final initial = _initial;
     if (initial == null ||
         normalizeName(initial.name) != normalizeName(_name.text)) {
-      final twin =
-          await repo.findActiveByName(_name.text, excludeId: initial?.id);
+      final twin = await repo.findActiveByName(
+        _name.text,
+        excludeId: initial?.id,
+      );
       if (!mounted) return;
       if (twin != null) {
         setState(() => _nameError = l10n.productNameTaken(twin.name));
         return;
       }
     }
-    if (code != null &&
-        await repo.isCodeTaken(code, excludeId: _initial?.id)) {
+    if (code != null && await repo.isCodeTaken(code, excludeId: _initial?.id)) {
       if (!mounted) return;
       setState(() => _codeError = l10n.productCodeTaken);
       return;
@@ -357,9 +358,13 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       final owner = await repo.barcodeOwner(barcode, excludeId: _initial?.id);
       if (!mounted) return;
       final own = owner != null && _initial != null && owner.id == _initial!.id;
-      final onFormPackage = _showsPackages &&
-          _packages.any((package) =>
-              package.barcode != null && sameBarcode(package.barcode!, barcode));
+      final onFormPackage =
+          _showsPackages &&
+          _packages.any(
+            (package) =>
+                package.barcode != null &&
+                sameBarcode(package.barcode!, barcode),
+          );
       if (onFormPackage || (own && !_showsPackages)) {
         setState(() => _barcodeError = l10n.packageBarcodeSameProduct);
         return;
@@ -370,6 +375,53 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       }
     }
     if (!mounted) return;
+
+    // A card / service has no packages: saving one that had some removes
+    // them, barcodes and prices included. Asked first — whether the form
+    // shows them (the packages feature on) or not (they are still stored).
+    if (_kind != ProductKind.goods) {
+      final initialId = _initial?.id;
+      final losing = _packagesOn
+          ? _packages.length
+          : initialId == null
+          ? 0
+          : (await ref.read(pricingRepositoryProvider).packagesOf(initialId))
+                .length;
+      if (!mounted) return;
+      if (losing > 0) {
+        final remove = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            key: const ValueKey('packages-remove-dialog'),
+            title: Text(l10n.packagesRemoveTitle),
+            content: Text(
+              l10n.packagesRemoveBody(
+                formatMinor(
+                  losing,
+                  decimals: 0,
+                  locale: ref.read(appLocaleProvider).languageCode,
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                key: const ValueKey('packages-remove-confirm'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                ),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l10n.packagesRemoveConfirm),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || remove != true) return;
+      }
+    }
 
     setState(() => _saving = true);
     final product = Product(
@@ -391,8 +443,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           : _initial?.soldFromCodeStock ?? false,
       lowStockThreshold: featureOn(Feature.vouchers)
           ? (_offersCodeStock && _codeStock
-              ? _parseThreshold(_threshold.text).$2
-              : null)
+                ? _parseThreshold(_threshold.text).$2
+                : null)
           : _initial?.lowStockThreshold,
     );
     // The product, its level prices and its packages: one transaction. What
@@ -400,47 +452,46 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     // is said in the app's language; anything else that goes wrong is the
     // save guard's to report.
     Object? refused;
-    final saved = await runSave<bool>(
-      context,
-      () async {
-        try {
-          await catalog.saveProduct(
-            product,
-            // Only what the form showed is written: with a feature off its
-            // tables are left exactly as they are.
-            levelPrices: _levelsOn
-                ? {
-                    for (final level in levels)
-                      if (!level.isRetail)
-                        level.id: _levelPriceMinor(level, currency),
-                  }
-                : null,
-            packages: _showsPackages ? _packages : null,
-          );
-          return true;
-        } on PackageBarcodeTakenException catch (e) {
-          refused = e;
-        } on PackageUnitTakenException catch (e) {
-          refused = e;
-        } on PackageLimitException catch (e) {
-          refused = e;
-        }
-        return false;
-      },
-      what: 'product',
-    );
+    final saved = await runSave<bool>(context, () async {
+      try {
+        await catalog.saveProduct(
+          product,
+          // Only what the form showed is written: with a feature off its
+          // tables are left exactly as they are.
+          levelPrices: _levelsOn
+              ? {
+                  for (final level in levels)
+                    if (!level.isRetail)
+                      level.id: _levelPriceMinor(level, currency),
+                }
+              : null,
+          packages: _showsPackages ? _packages : null,
+        );
+        return true;
+      } on PackageBarcodeTakenException catch (e) {
+        refused = e;
+      } on PackageUnitTakenException catch (e) {
+        refused = e;
+      } on PackageLimitException catch (e) {
+        refused = e;
+      }
+      return false;
+    }, what: 'product');
     if (saved != true) {
       if (!mounted) return;
       final why = refused;
       final message = switch (why) {
-        PackageBarcodeTakenException(:final ownerName) => ownerName.isEmpty
-            ? l10n.packageBarcodeSameProduct
-            : l10n.packageBarcodeTaken(ownerName),
-        PackageUnitTakenException(:final unitId) => unitId == product.unitId
-            ? l10n.packageUnitIsBase
-            : l10n.packageUnitTaken,
-        PackageLimitException() =>
-          l10n.packageLimitReached('$maxPackagesPerProduct'),
+        PackageBarcodeTakenException(:final ownerName) =>
+          ownerName.isEmpty
+              ? l10n.packageBarcodeSameProduct
+              : l10n.packageBarcodeTaken(ownerName),
+        PackageUnitTakenException(:final unitId) =>
+          unitId == product.unitId
+              ? l10n.packageUnitIsBase
+              : l10n.packageUnitTaken,
+        PackageLimitException() => l10n.packageLimitReached(
+          '$maxPackagesPerProduct',
+        ),
         _ => null,
       };
       setState(() {
@@ -525,6 +576,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       }
       return '';
     }
+
     if (_price.text.isEmpty && _initial != null) {
       // Prefill once, using the product currency's decimal places.
       _price.text = minorToPlainText(
@@ -591,8 +643,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ),
           ],
           const SizedBox(height: 16),
-          Text(l10n.productKind,
-              style: Theme.of(context).textTheme.titleSmall),
+          Text(l10n.productKind, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           SegmentedButton<ProductKind>(
             segments: [
@@ -651,15 +702,19 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   child: TextFormField(
                     controller: _price,
                     decoration: InputDecoration(labelText: l10n.productPrice),
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     // The level hints and the packages' examples are worked
                     // out from this price as it is typed.
                     onChanged: _levelsOn || _packagesOn
                         ? (_) => setState(() {})
                         : null,
-                    validator: (v) => parseAmountMinor(v ?? '',
-                                decimals: currency.decimalPlaces) ==
+                    validator: (v) =>
+                        parseAmountMinor(
+                              v ?? '',
+                              decimals: currency.decimalPlaces,
+                            ) ==
                             null
                         ? l10n.invalidPrice
                         : null,
@@ -672,8 +727,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   flex: 2,
                   child: DropdownButtonFormField<String>(
                     initialValue: currency.code,
-                    decoration:
-                        InputDecoration(labelText: l10n.productCurrency),
+                    decoration: InputDecoration(
+                      labelText: l10n.productCurrency,
+                    ),
                     items: [
                       for (final c in activeCurrencies)
                         DropdownMenuItem(value: c.code, child: Text(c.code)),
@@ -696,30 +752,27 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   child: TextFormField(
                     key: ValueKey('product-level-price-${level.id}'),
                     controller: _levelController(level, decimals),
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: InputDecoration(
-                      labelText:
-                          l10n.priceLevelPriceLabel(level.nameFor(locale)),
+                      labelText: l10n.priceLevelPriceLabel(
+                        level.nameFor(locale),
+                      ),
                       // What the product sells at when this is left empty:
                       // the level's rule off the Retail price, or Retail.
                       helperText: retailMinor == null
                           ? null
                           : '${l10n.priceLevelEmptyFallback(formatMinor(
-                              level.ruleBasisPoints == null
-                                  ? retailMinor
-                                  : ruledPrice(
-                                      retailMinor,
-                                      level.ruleBasisPoints!,
-                                      stepMinor: currency.priceRoundMinor,
-                                    ),
-                              decimals: decimals,
-                              locale: locale,
-                            ))} · '
-                              '${priceLevelRuleText(l10n, level, retailName)}',
+                                  level.ruleBasisPoints == null ? retailMinor : ruledPrice(retailMinor, level.ruleBasisPoints!, stepMinor: currency.priceRoundMinor),
+                                  decimals: decimals,
+                                  locale: locale,
+                                ))} · '
+                                '${priceLevelRuleText(l10n, level, retailName)}',
                       helperMaxLines: 3,
                     ),
-                    validator: (v) => (v ?? '').trim().isNotEmpty &&
+                    validator: (v) =>
+                        (v ?? '').trim().isNotEmpty &&
                             parseAmountMinor(v!, decimals: decimals) == null
                         ? l10n.invalidPrice
                         : null,
@@ -734,8 +787,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             const SizedBox(height: 4),
             Text(
               l10n.packagesHint,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             for (final (index, package) in _packages.indexed)
               ListTile(
@@ -762,8 +816,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                                     : 1,
                               ))) {
                       null => null,
-                      final price =>
-                        formatPackagePrice(price, currency, locale),
+                      final price => formatPackagePrice(
+                        price,
+                        currency,
+                        locale,
+                      ),
                     },
                   ),
                 ),
@@ -798,8 +855,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 key: const ValueKey('package-add'),
                 // A package is counted in the product's unit, so that comes
                 // first; and four is the most a product has.
-                onPressed: _unitId == null ||
-                        _packages.length >= maxPackagesPerProduct
+                onPressed:
+                    _unitId == null || _packages.length >= maxPackagesPerProduct
                     ? null
                     : () => _editPackage(null, currency, levels),
                 icon: const Icon(Icons.add),
@@ -812,8 +869,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     ? l10n.packageNeedsUnit
                     : l10n.packageLimitReached('$maxPackagesPerProduct'),
                 key: const ValueKey('package-add-why-not'),
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
           ],
           const SizedBox(height: 8),
@@ -853,9 +911,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       labelText: l10n.lowStockThresholdLabel,
                       helperText: l10n.lowStockThresholdHint,
                     ),
-                    validator: (v) => _parseThreshold(v ?? '').$1
-                        ? null
-                        : l10n.invalidNumber,
+                    validator: (v) =>
+                        _parseThreshold(v ?? '').$1 ? null : l10n.invalidNumber,
                   ),
                 ),
               ),

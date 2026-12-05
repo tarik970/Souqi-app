@@ -445,7 +445,8 @@ void main() {
     expect(find.text('Packages'), findsNothing);
     expect(key('package-add'), findsNothing);
 
-    // An existing product made a service loses its packages on Save.
+    // An existing product made a service loses its packages on Save — once
+    // the seller has said yes to that.
     final current = await onDb(
       tester,
       () async => (await products.getById(sugar.id!))!,
@@ -454,8 +455,66 @@ void main() {
     expect(key('package-row-2'), findsOneWidget);
     await reachAndTap(tester, find.text('Card / service'));
     await reachAndTap(tester, saveButton);
+    expect(key('packages-remove-dialog'), findsOneWidget);
+    expect(find.textContaining('This product has packages (3)'), findsOneWidget);
+    // "Cancel": nothing saved, the form still open, the packages kept.
+    await tester.tap(find.text('Cancel'));
+    await animated(tester);
+    expect(key('packages-remove-dialog'), findsNothing);
+    expect(find.byType(ProductFormScreen), findsOneWidget);
+    expect(await onDb(tester, () => pricing.packagesOf(sugar.id!)), hasLength(3));
+    expect(
+      (await onDb(tester, () async => (await products.getById(sugar.id!))!))
+          .kind,
+      ProductKind.goods,
+    );
+    // Back to goods: the packages are still on the form.
+    await reachAndTap(tester, find.text('Goods'));
+    expect(key('package-row-2'), findsOneWidget);
+    // A service after all, and yes.
+    await reachAndTap(tester, find.text('Card / service'));
+    await reachAndTap(tester, saveButton);
+    await tester.tap(key('packages-remove-confirm'));
+    await animated(tester);
     expect(find.byType(ProductFormScreen), findsNothing);
     expect(await onDb(tester, () => pricing.packagesOf(sugar.id!)), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a product whose packages the form does not show (the feature '
+      'switched off since) is not made a service without asking either',
+      (tester) async {
+    final u = await units(tester);
+    final sugar = await product(tester, unitId: u.piece);
+    await onDb(
+      tester,
+      () => pricing.savePackages(sugar.id!, [
+        package(sugar.id!, u.carton, 12000),
+      ]),
+    );
+    // Packages OFF: no section on the form.
+    await open(tester, () => ProductFormScreen(product: sugar));
+    expect(key('package-add'), findsNothing);
+    await reachAndTap(tester, find.text('Card / service'));
+    await reachAndTap(tester, saveButton);
+    expect(key('packages-remove-dialog'), findsOneWidget);
+    expect(find.textContaining('This product has packages (1)'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await animated(tester);
+    expect(find.byType(ProductFormScreen), findsOneWidget);
+    expect(await onDb(tester, () => pricing.packagesOf(sugar.id!)), hasLength(1));
+
+    // A product without packages becomes a service without a question.
+    final tea = await product(tester, name: 'Tea', unitId: u.piece);
+    await open(tester, () => ProductFormScreen(product: tea));
+    await reachAndTap(tester, find.text('Card / service'));
+    await reachAndTap(tester, saveButton);
+    expect(key('packages-remove-dialog'), findsNothing);
+    expect(
+      (await onDb(tester, () async => (await products.getById(tea.id!))!))
+          .kind,
+      ProductKind.service,
+    );
     expect(tester.takeException(), isNull);
   });
 

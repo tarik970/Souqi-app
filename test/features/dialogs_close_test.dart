@@ -2004,6 +2004,28 @@ void main() {
       button: find.byKey(const ValueKey('package-unit-cancel')),
       keyboard: true,
     ),
+    Closable(
+      '"remove the packages?" when a product with packages becomes a service',
+      home: const ProductFormScreen(product: _catalogSugar),
+      seed: _catalogProduct,
+      open: (tester) async {
+        final service = find.text('Card / service');
+        await tester.ensureVisible(service);
+        await settle(tester, 4);
+        await tester.tap(service);
+        await settle(tester, 4);
+        final save = find.widgetWithText(FilledButton, 'Save');
+        await tester.ensureVisible(save);
+        await settle(tester, 4);
+        await tester.tap(save);
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('packages-remove-dialog')),
+      button: find.descendant(
+        of: find.byKey(const ValueKey('packages-remove-dialog')),
+        matching: find.text('Cancel'),
+      ),
+    ),
     // ---- wholesale: A4 ----
     Closable(
       'more-actions sheet of an A4 invoice',

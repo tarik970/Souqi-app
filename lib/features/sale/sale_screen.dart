@@ -242,8 +242,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   Future<void> _editLine(CartLine line) async {
-    final sheet =
-        wholesalePricingOn ? await _sheetPricing(line.productId) : null;
+    final sheet = wholesalePricingOn
+        ? await _sheetPricing(line.productId)
+        : null;
     if (!mounted) return;
     final edited = await showQuantitySheet(
       context,
@@ -314,18 +315,20 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       final code = results.query;
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: Text(
-            l10n.codeNotFound(isolateForRtl(l10n.localeName, code)),
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.codeNotFound(isolateForRtl(l10n.localeName, code)),
+            ),
+            action: featureOn(Feature.barcode)
+                ? SnackBarAction(
+                    key: const ValueKey('code-not-found-new'),
+                    label: l10n.newProductWithBarcode,
+                    onPressed: () => _offerNewProduct(code),
+                  )
+                : null,
           ),
-          action: featureOn(Feature.barcode)
-              ? SnackBarAction(
-                  key: const ValueKey('code-not-found-new'),
-                  label: l10n.newProductWithBarcode,
-                  onPressed: () => _offerNewProduct(code),
-                )
-              : null,
-        ));
+        );
       // Ready for the next scan.
       _searchFocus.requestFocus();
       return;
@@ -351,15 +354,19 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       if (wanted > have) {
         messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text(have == 0
-                ? l10n.stockOutWarning(product.name)
-                : l10n.codeStockShort(
-                    product.name,
-                    formatMinor(wanted, decimals: 0, locale: locale),
-                    formatMinor(have, decimals: 0, locale: locale),
-                  )),
-          ));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                have == 0
+                    ? l10n.stockOutWarning(product.name)
+                    : l10n.codeStockShort(
+                        product.name,
+                        formatMinor(wanted, decimals: 0, locale: locale),
+                        formatMinor(have, decimals: 0, locale: locale),
+                      ),
+              ),
+            ),
+          );
         return;
       }
     }
@@ -511,8 +518,11 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         ),
       );
       if (replace != true || !mounted) return;
-      result =
-          await repository.assignBarcode(product.id!, barcode, replace: true);
+      result = await repository.assignBarcode(
+        product.id!,
+        barcode,
+        replace: true,
+      );
       if (!mounted) return;
     }
     switch (result) {
@@ -521,12 +531,16 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         if (!mounted) return;
         messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text(l10n.barcodeBelongsTo(
-              isolateForRtl(l10n.localeName, barcode),
-              owner?.name ?? '',
-            )),
-          ));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                l10n.barcodeBelongsTo(
+                  isolateForRtl(l10n.localeName, barcode),
+                  owner?.name ?? '',
+                ),
+              ),
+            ),
+          );
         return;
       case BarcodeAssignResult.invalid || BarcodeAssignResult.hasOther:
         return;
@@ -684,16 +698,17 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     final cart = ref.read(cartProvider);
     if (cart.isEmpty || _saving) return;
     final locale = _locale;
-    String number(int value) =>
-        formatMinor(value, decimals: 0, locale: locale);
-    var customer = featureOn(Feature.customers) ? ref.read(saleCustomerProvider) : null;
+    String number(int value) => formatMinor(value, decimals: 0, locale: locale);
+    var customer = featureOn(Feature.customers)
+        ? ref.read(saleCustomerProvider)
+        : null;
     // The button is already disabled for this; the check is repeated here
     // because Save is also what a hardware keyboard's Enter can reach.
     final blocker = ref.read(accountBlockerProvider);
     if (blocker != null) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(l10n.accountRequiredMessage(blocker.name)),
-      ));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.accountRequiredMessage(blocker.name))),
+      );
       return;
     }
     final (ctx, saleSettings) = await (
@@ -717,11 +732,15 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
 
     final totals = computeCartTotals(cart, ctx);
     if (totals.currenciesNeedingRate.isNotEmpty) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(l10n.rateNeeded(
-          totals.currenciesNeedingRate.map((c) => c.code).join(', '),
-        )),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.rateNeeded(
+              totals.currenciesNeedingRate.map((c) => c.code).join(', '),
+            ),
+          ),
+        ),
+      );
       return;
     }
 
@@ -759,8 +778,11 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       // the prices the seller changed — and, for a renewal, the account's
       // last-renewal and next-due dates. The customer and the account go
       // onto the invoice as snapshots beside the links to the live records.
-      final hasAccount = featureOn(Feature.accounts) && (customer?.hasAccount ?? false);
-      final saved = await container.read(invoiceRepositoryProvider).save(
+      final hasAccount =
+          featureOn(Feature.accounts) && (customer?.hasAccount ?? false);
+      final saved = await container
+          .read(invoiceRepositoryProvider)
+          .save(
             Invoice.fromCart(
               cart: cart,
               ctx: ctx,
@@ -800,45 +822,48 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       // Card codes left the stock with this sale.
       if (featureOn(Feature.vouchers)) refreshVoucherData(container);
       if (!mounted) return;
-      navigator.pushReplacement(MaterialPageRoute(
-        builder: (_) => SaleInvoiceScreen(
-          invoice: saved,
-          packageOffer:
-              hasAccount ? defaultPackageOfferFor(saved, customer) : null,
+      navigator.pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => SaleInvoiceScreen(
+            invoice: saved,
+            packageOffer: hasAccount
+                ? defaultPackageOfferFor(saved, customer)
+                : null,
+          ),
         ),
-      ));
+      );
     } on AccountRequiredException catch (e) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(l10n.accountRequiredMessage(e.productName)),
-      ));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.accountRequiredMessage(e.productName))),
+      );
     } on InsufficientCodeStockException catch (e) {
       // Nothing was saved and no card left the stock. The counts on screen
       // were stale, or another sale got there first: read them again.
       refreshVoucherData(container);
-      messenger.showSnackBar(SnackBar(
-        content: Text(e.available == 0
-            ? l10n.stockOutWarning(e.productName)
-            : l10n.codeStockShort(
-                e.productName,
-                number(e.requested),
-                number(e.available),
-              )),
-      ));
-    } on CodeQuantityException catch (e) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(l10n.codeStockWholeCards(e.productName)),
-      ));
-    } on CodeUnreadableException {
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.codeStockUnreadable)),
+        SnackBar(
+          content: Text(
+            e.available == 0
+                ? l10n.stockOutWarning(e.productName)
+                : l10n.codeStockShort(
+                    e.productName,
+                    number(e.requested),
+                    number(e.available),
+                  ),
+          ),
+        ),
       );
+    } on CodeQuantityException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.codeStockWholeCards(e.productName))),
+      );
+    } on CodeUnreadableException {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.codeStockUnreadable)));
     } on CreditLimitExceededException {
       // The sheet warns and asks before it gets this far; this is the rule
       // itself, for a balance that changed in between. Nothing was saved.
       refreshDebtData(container);
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.creditLimitBlocked)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.creditLimitBlocked)));
     } on DebtCustomerRequiredException {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.customerRequiredForDebt)),
@@ -873,7 +898,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     final query = ref.watch(saleSearchProvider).trim();
     final sellable = ref.watch(sellableCurrenciesProvider);
     final allCurrencies = ref.watch(currenciesProvider).value ?? const [];
-    final customer = featureOn(Feature.customers) ? ref.watch(saleCustomerProvider) : null;
+    final customer = featureOn(Feature.customers)
+        ? ref.watch(saleCustomerProvider)
+        : null;
     final accountBlocker = ref.watch(accountBlockerProvider);
     final codeShortage = ref.watch(codeStockShortageProvider);
 
@@ -891,6 +918,12 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     // keyboard is up, including while a sheet with a field is open over this
     // screen.
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // THE SMALLEST PHONES at a large system font: the favorites bar, the
+    // search box and the totals panel leave the cart list next to no room.
+    // There the bar folds away while the cart has something in it (the
+    // search box still finds every product) and comes back with an empty
+    // cart. Every other phone keeps the layout it always had.
+    final roomForFavorites = !(isCrampedSalePhone(context) && cart.isNotEmpty);
 
     // NOT LICENSED (the trial is over, the license expired): there is no
     // selling. Every way into a sale ends here — the home tile, a renewal,
@@ -953,7 +986,10 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       // under the navigation bar.
       body: Column(
         children: [
-          _FavoritesSlot(collapsed: typing, onTap: _tapProduct),
+          _FavoritesSlot(
+            collapsed: typing || !roomForFavorites,
+            onTap: _tapProduct,
+          ),
           Padding(
             key: const ValueKey('sale-search'),
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -983,52 +1019,53 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
           Expanded(
             child: _CartAndTotals(
               list: query.isEmpty
-                  ? _CartList(
-                      totals: totals,
-                      onEdit: _editLine,
-                    )
+                  ? _CartList(totals: totals, onEdit: _editLine)
                   : _SearchResults(
                       onTap: _tapProduct,
                       onPendingTap: _tapPending,
                       onAddNew: _startNewItem,
                     ),
               totals: _TotalsSlot(
-            compact: typing,
-            compactBuilder: (_) =>
-                _CompactTotalBar(totals: totals, locale: locale),
-            fullBuilder: (_) => _TotalsPanel(
-              totals: totals,
-              cart: cart,
-              locale: locale,
-              sellable: sellable,
-              saving: _saving,
-              onCurrencyChanged: (code) =>
-                  ref.read(cartProvider.notifier).setInvoiceCurrency(code),
-              onUpdateRate: () async {
-                final base = _ctx?.baseCode;
-                if (base == null) return;
-                await openRatesQuickAction(
-                  context,
-                  baseCode: base,
-                  currencies: allCurrencies,
-                );
-              },
-              onDiscount: _editDiscount,
-              onSave: _save,
-              onCredit: featureOn(Feature.debt)
-                  ? () => _save(askPayment: true)
-                  : null,
-              showCashReceived:
-                  ref.watch(saleSettingsProvider).value?.cashReceivedField ??
+                compact: typing,
+                compactBuilder: (_) =>
+                    _CompactTotalBar(totals: totals, locale: locale),
+                fullBuilder: (_) => _TotalsPanel(
+                  totals: totals,
+                  cart: cart,
+                  locale: locale,
+                  sellable: sellable,
+                  saving: _saving,
+                  onCurrencyChanged: (code) =>
+                      ref.read(cartProvider.notifier).setInvoiceCurrency(code),
+                  onUpdateRate: () async {
+                    final base = _ctx?.baseCode;
+                    if (base == null) return;
+                    await openRatesQuickAction(
+                      context,
+                      baseCode: base,
+                      currencies: allCurrencies,
+                    );
+                  },
+                  onDiscount: _editDiscount,
+                  onSave: _save,
+                  onCredit: featureOn(Feature.debt)
+                      ? () => _save(askPayment: true)
+                      : null,
+                  showCashReceived:
+                      ref
+                          .watch(saleSettingsProvider)
+                          .value
+                          ?.cashReceivedField ??
                       false,
-              customer: customer,
-              accountBlocker: accountBlocker,
-              codeShortage: codeShortage,
-              onPickCustomer: _pickCustomer,
-              onRemoveCustomer:
-                  ref.read(saleCustomerProvider.notifier).clear,
-            ),
-          ),
+                  customer: customer,
+                  accountBlocker: accountBlocker,
+                  codeShortage: codeShortage,
+                  onPickCustomer: _pickCustomer,
+                  onRemoveCustomer: ref
+                      .read(saleCustomerProvider.notifier)
+                      .clear,
+                ),
+              ),
             ),
           ),
         ],
@@ -1049,17 +1086,56 @@ class _CartAndTotals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) => Column(
-          children: [
-            Expanded(child: list),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight),
-              child: totals,
-            ),
-          ],
+    builder: (context, constraints) => Column(
+      children: [
+        Expanded(child: list),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+          child: totals,
         ),
-      );
+      ],
+    ),
+  );
 }
+
+/// A phone with less than [crampedSaleHeight] of height between the system
+/// bars, at a system font of [crampedSaleTextScale] or more — the sale
+/// screen's favorites bar then gives way to the cart (see the sale screen).
+/// The system bars are measured as the phone has them, with or without the
+/// keyboard, so the answer does not flip while typing.
+bool isCrampedSalePhone(BuildContext context) {
+  final padding = MediaQuery.viewPaddingOf(context);
+  final height =
+      MediaQuery.sizeOf(context).height - padding.top - padding.bottom;
+  return height < crampedSaleHeight &&
+      MediaQuery.textScalerOf(context).scale(1) >= crampedSaleTextScale;
+}
+
+/// Whether [text] in [style], at the phone's font size, is at most
+/// [maxWidth] wide on one line.
+bool _fitsWidth(
+  BuildContext context,
+  String text,
+  TextStyle? style,
+  double maxWidth,
+) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final fits = painter.width <= maxWidth;
+  painter.dispose();
+  return fits;
+}
+
+/// See [isCrampedSalePhone].
+const double crampedSaleHeight = 640;
+const double crampedSaleTextScale = 1.2;
 
 /// The favorites bar's slot: always the Column's first child, empty while the
 /// keyboard is up. Collapsing it here instead of leaving it out of the
@@ -1109,9 +1185,14 @@ class _FavoritesBar extends ConsumerWidget {
     final favorites = ref.watch(favoriteProductsProvider).value;
     final currencies = ref.watch(currencyContextProvider).value;
     final stock = ref.watch(voucherAvailabilityProvider).value;
+    // WHOLESALE: at a level above Retail (or with a customer's special
+    // prices) each button shows the price a tap will sell it at.
+    final book = ref.watch(saleListPricesProvider).value;
     // The bar is one fixed-height row, so a large system font has to grow it
     // — otherwise the name and the price inside a button overflow it.
-    final height = MediaQuery.textScalerOf(context).scale(96).clamp(96.0, 160.0);
+    final height = MediaQuery.textScalerOf(context)
+        .scale(96)
+        .clamp(96.0, 160.0);
 
     if (favorites == null) {
       return SizedBox(height: height);
@@ -1126,8 +1207,9 @@ class _FavoritesBar extends ConsumerWidget {
             Expanded(
               child: Text(
                 l10n.saleFavoritesHint,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.outline),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.outline,
+                ),
               ),
             ),
           ],
@@ -1145,7 +1227,8 @@ class _FavoritesBar extends ConsumerWidget {
         itemBuilder: (context, index) {
           final product = favorites[index];
           final currency = currencies?.lookup(product.currencyCode);
-          final isCard = featureOn(Feature.vouchers) &&
+          final isCard =
+              featureOn(Feature.vouchers) &&
               product.kind == ProductKind.service &&
               product.soldFromCodeStock;
           final have = stock?[product.id] ?? 0;
@@ -1170,8 +1253,9 @@ class _FavoritesBar extends ConsumerWidget {
                   if (currency != null) ...[
                     const SizedBox(height: 4),
                     Text(
+                      key: ValueKey('favorite-price-${product.id}'),
                       formatMinor(
-                        product.priceMinor,
+                        book?.priceOf(product) ?? product.priceMinor,
                         decimals: currency.decimalPlaces,
                         locale: locale,
                         symbol: currency.symbol.isEmpty
@@ -1214,8 +1298,9 @@ class _FavoritesBar extends ConsumerWidget {
                       ),
                       child: Text(
                         count,
-                        style: theme.textTheme.labelSmall
-                            ?.copyWith(color: Colors.white),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -1262,7 +1347,9 @@ class _SecondaryTotalsDialog extends ConsumerWidget {
     ];
 
     void toggle(String code, bool on) {
-      ref.read(invoiceSettingsProvider.notifier).change(
+      ref
+          .read(invoiceSettingsProvider.notifier)
+          .change(
             (settings) => settings.copyWith(
               extraCurrencies: on
                   ? [
@@ -1289,8 +1376,9 @@ class _SecondaryTotalsDialog extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text(
                 l10n.extraCurrenciesHint,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.outline),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.outline,
+                ),
               ),
             ),
             for (final code in codes)
@@ -1339,8 +1427,12 @@ class _SearchResults extends ConsumerWidget {
     final results = ref.watch(saleSearchResultsProvider);
     final ctx = ref.watch(currencyContextProvider).value;
     final stock = ref.watch(voucherAvailabilityProvider).value;
-    final typed =
-        ref.watch(saleSearchProvider).trim().replaceAll(RegExp(r'\s+'), ' ');
+    // WHOLESALE: the price a tap sells at (see the favorites bar).
+    final book = ref.watch(saleListPricesProvider).value;
+    final typed = ref
+        .watch(saleSearchProvider)
+        .trim()
+        .replaceAll(RegExp(r'\s+'), ' ');
 
     return results.when(
       // Keep the previous results on screen while the next keystroke is being
@@ -1366,21 +1458,25 @@ class _SearchResults extends ConsumerWidget {
               final currency = ctx?.lookup(pending.priceCurrencyCode);
               return ListTile(
                 key: const ValueKey('pending-item-match'),
-                leading: Icon(Icons.shopping_cart_outlined,
-                    color: theme.colorScheme.primary),
+                leading: Icon(
+                  Icons.shopping_cart_outlined,
+                  color: theme.colorScheme.primary,
+                ),
                 title: Text(pending.name),
-                subtitle: Text([
-                  l10n.pendingItemInSale,
-                  if (currency != null)
-                    formatMinor(
-                      pending.unitPriceMinor,
-                      decimals: currency.decimalPlaces,
-                      locale: locale,
-                      symbol: currency.symbol.isEmpty
-                          ? currency.code
-                          : currency.symbol,
-                    ),
-                ].join(' · ')),
+                subtitle: Text(
+                  [
+                    l10n.pendingItemInSale,
+                    if (currency != null)
+                      formatMinor(
+                        pending.unitPriceMinor,
+                        decimals: currency.decimalPlaces,
+                        locale: locale,
+                        symbol: currency.symbol.isEmpty
+                            ? currency.code
+                            : currency.symbol,
+                      ),
+                  ].join(' · '),
+                ),
                 trailing: const Icon(Icons.add_circle_outline),
                 onTap: () => onPendingTap(pending),
               );
@@ -1388,8 +1484,10 @@ class _SearchResults extends ConsumerWidget {
             if (index < offset) {
               return ListTile(
                 key: const ValueKey('add-new-item'),
-                leading: Icon(Icons.add_circle,
-                    color: theme.colorScheme.primary),
+                leading: Icon(
+                  Icons.add_circle,
+                  color: theme.colorScheme.primary,
+                ),
                 title: Text(
                   l10n.addNewItem(typed),
                   style: TextStyle(
@@ -1402,34 +1500,44 @@ class _SearchResults extends ConsumerWidget {
             }
             final product = products[index - offset];
             final currency = ctx?.lookup(product.currencyCode);
-            final isCard = featureOn(Feature.vouchers) &&
+            final isCard =
+                featureOn(Feature.vouchers) &&
                 product.kind == ProductKind.service &&
                 product.soldFromCodeStock;
             final have = stock?[product.id] ?? 0;
             return ListTile(
-              leading: Icon(product.kind == ProductKind.goods
-                  ? Icons.shopping_basket
-                  : Icons.sim_card),
+              leading: Icon(
+                product.kind == ProductKind.goods
+                    ? Icons.shopping_basket
+                    : Icons.sim_card,
+              ),
               title: Text(product.name),
               subtitle: currency == null
                   ? null
-                  : Text([
-                      formatMinor(
-                        product.priceMinor,
-                        decimals: currency.decimalPlaces,
-                        locale: locale,
-                        symbol: currency.symbol.isEmpty
-                            ? currency.code
-                            : currency.symbol,
-                      ),
-                      if (product.code != null) '#${product.code}',
-                      if (isCard && stock != null)
-                        have == 0
-                            ? l10n.stockOut
-                            : l10n.stockCount(
-                                formatMinor(have, decimals: 0, locale: locale),
-                              ),
-                    ].join(' · ')),
+                  : Text(
+                      key: ValueKey('search-row-detail-${product.id}'),
+                      [
+                        formatMinor(
+                          book?.priceOf(product) ?? product.priceMinor,
+                          decimals: currency.decimalPlaces,
+                          locale: locale,
+                          symbol: currency.symbol.isEmpty
+                              ? currency.code
+                              : currency.symbol,
+                        ),
+                        if (product.code != null) '#${product.code}',
+                        if (isCard && stock != null)
+                          have == 0
+                              ? l10n.stockOut
+                              : l10n.stockCount(
+                                  formatMinor(
+                                    have,
+                                    decimals: 0,
+                                    locale: locale,
+                                  ),
+                                ),
+                      ].join(' · '),
+                    ),
               trailing: const Icon(Icons.add_circle_outline),
               onTap: () => onTap(product),
             );
@@ -1465,16 +1573,20 @@ class _CartList extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.shopping_cart_outlined,
-                  size: 56, color: theme.colorScheme.outline),
+              Icon(
+                Icons.shopping_cart_outlined,
+                size: 56,
+                color: theme.colorScheme.outline,
+              ),
               const SizedBox(height: 12),
               Text(l10n.cartEmpty, style: theme.textTheme.titleMedium),
               const SizedBox(height: 4),
               Text(
                 l10n.cartEmptyHint,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.outline),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.outline,
+                ),
               ),
             ],
           ),
@@ -1509,10 +1621,10 @@ class _CartList extends ConsumerWidget {
       final mark = !featureOn(Feature.priceLevels)
           ? null
           : line.isManualPrice
-              ? l10n.cartManualPrice
-              : line.priceSource == PriceSource.special
-                  ? l10n.cartSpecialPrice
-                  : null;
+          ? l10n.cartManualPrice
+          : line.priceSource == PriceSource.special
+          ? l10n.cartSpecialPrice
+          : null;
       if (updatePrices && line.hasPriceOverride) {
         return mark == null
             ? l10n.cartPriceWillUpdate
@@ -1536,8 +1648,8 @@ class _CartList extends ConsumerWidget {
         symbol: !cross
             ? symbol
             : (origin == null || origin.symbol.isEmpty
-                ? line.priceCurrencyCode
-                : origin.symbol),
+                  ? line.priceCurrencyCode
+                  : origin.symbol),
       );
       final sold =
           '${formatQuantity(line.qtyThousandths, locale: locale)} × $price';
@@ -1559,6 +1671,31 @@ class _CartList extends ConsumerWidget {
         final entry = totals.lines[index];
         final line = entry.line;
         final hint = catalogHint(line);
+        final total = formatMinor(
+          entry.lineTotalMinor,
+          decimals: currency.decimalPlaces,
+          locale: locale,
+          symbol: symbol,
+        );
+        final totalStyle = theme.textTheme.titleMedium;
+        // The line total sits at the end of the row — while it takes at most
+        // a third of it. A total in the hundreds of millions at a large
+        // system font on a small phone is wider: it then goes on a line of
+        // its own under the name, instead of leaving the name and the
+        // "qty × price" line a column one letter wide.
+        final totalFits = _fitsWidth(
+          context,
+          total,
+          totalStyle,
+          MediaQuery.sizeOf(context).width / 3,
+        );
+        final totalText = Text(
+          total,
+          key: ValueKey('cart-line-total-${line.id}'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: totalStyle,
+        );
         return ListTile(
           onTap: () => onEdit(line),
           leading: Container(
@@ -1586,8 +1723,9 @@ class _CartList extends ConsumerWidget {
                     child: Text(
                       formatQuantity(line.qtyThousandths, locale: locale),
                       maxLines: 1,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -1611,31 +1749,29 @@ class _CartList extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                detail(entry),
-                key: ValueKey('cart-line-detail-${line.id}'),
-              ),
+              Text(detail(entry), key: ValueKey('cart-line-detail-${line.id}')),
               if (hint != null)
                 Text(
                   hint,
                   key: ValueKey('cart-line-hint-${line.id}'),
-                  style: theme.textTheme.labelSmall
-                      ?.copyWith(color: theme.colorScheme.primary),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              if (!totalFits)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(color: theme.colorScheme.onSurface),
+                    child: totalText,
+                  ),
                 ),
             ],
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                formatMinor(
-                  entry.lineTotalMinor,
-                  decimals: currency.decimalPlaces,
-                  locale: locale,
-                  symbol: symbol,
-                ),
-                style: theme.textTheme.titleMedium,
-              ),
+              if (totalFits) totalText,
               IconButton(
                 tooltip: l10n.removeLine,
                 icon: const Icon(Icons.delete_outline),
@@ -1787,11 +1923,11 @@ class _TotalsPanel extends ConsumerWidget {
     final currency = totals.currency;
     final symbol = currency.symbol.isEmpty ? currency.code : currency.symbol;
     String money(int minor) => formatMinor(
-          minor,
-          decimals: currency.decimalPlaces,
-          locale: locale,
-          symbol: symbol,
-        );
+      minor,
+      decimals: currency.decimalPlaces,
+      locale: locale,
+      symbol: symbol,
+    );
 
     final focus = _rateFocus(ctx, totals);
     final needRate = totals.currenciesNeedingRate;
@@ -1824,138 +1960,153 @@ class _TotalsPanel extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-              // A Wrap, not a Row: at a large system font the rate shortcut
-              // is wider than what is left beside the currency picker, and it
-              // then takes a line of its own instead of overflowing.
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  // Optional on every sale, goods included.
-                  if (featureOn(Feature.customers))
-                    _CustomerChip(
-                      customer: customer,
-                      onTap: onPickCustomer,
-                      onRemove: onRemoveCustomer,
-                    ),
-                  if (levels.length > 1)
-                    _PriceLevelChip(
-                      levels: levels,
-                      selectedId: cart.priceLevelId,
-                      locale: locale,
-                    ),
-                  if (sellable.length > 1)
-                    DropdownButton<String>(
-                      value: sellable.any((c) => c.code == currency.code)
-                          ? currency.code
-                          : null,
-                      underline: const SizedBox.shrink(),
-                      items: [
-                        for (final option in sellable)
-                          DropdownMenuItem(
-                            value: option.code,
-                            child: Text(option.code == ctx.baseCode
-                                ? '${option.code} · ${l10n.baseBadge}'
-                                : option.code),
-                          ),
-                      ],
-                      onChanged: onCurrencyChanged,
-                    )
-                  else
-                    Text('${l10n.invoiceCurrency}: ${currency.code}',
-                        style: theme.textTheme.bodySmall),
-                  if (focus != null)
-                    TextButton.icon(
-                      onPressed: onUpdateRate,
-                      icon: const Icon(Icons.currency_exchange, size: 18),
-                      label: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                      // A Wrap, not a Row: at a large system font the rate shortcut
+                      // is wider than what is left beside the currency picker, and it
+                      // then takes a line of its own instead of overflowing.
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
                         children: [
-                          Text(
-                            rateLine(
-                              l10n,
-                              focus.code,
-                              formatRateValue(focus.rate, locale: locale),
-                              ctx.baseCode,
+                          // Optional on every sale, goods included.
+                          if (featureOn(Feature.customers))
+                            _CustomerChip(
+                              customer: customer,
+                              onTap: onPickCustomer,
+                              onRemove: onRemoveCustomer,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium,
-                          ),
-                          Text(
-                            focus.rateUpdatedAt == null
-                                ? l10n.rateNeverUpdated
-                                : DateFormat.yMd(locale).add_jm().format(
-                                    focus.rateUpdatedAt!.toLocal()),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: focus.rateUpdatedAt == null
-                                  ? theme.colorScheme.error
-                                  : theme.colorScheme.outline,
+                          if (levels.length > 1)
+                            _PriceLevelChip(
+                              levels: levels,
+                              selectedId: cart.priceLevelId,
+                              locale: locale,
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-              if (totals.isNotEmpty) ...[
-                const Divider(height: 12),
-                Row(
-                  children: [
-                    Text(
-                      l10n.itemsCount(totals.lines.length),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(width: 8),
-                    // The one flexible child: a subtotal in the millions at
-                    // a large system font is wider than what is left of the
-                    // row, and then it is cut short instead of overflowing.
-                    Expanded(
-                      child: totals.discountMinor == 0
-                          ? const SizedBox.shrink()
-                          : Text(
-                              '${l10n.subtotalLabel}: '
-                              '${money(totals.subtotalMinor)}',
-                              textAlign: TextAlign.end,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          if (sellable.length > 1)
+                            DropdownButton<String>(
+                              value:
+                                  sellable.any((c) => c.code == currency.code)
+                                  ? currency.code
+                                  : null,
+                              underline: const SizedBox.shrink(),
+                              items: [
+                                for (final option in sellable)
+                                  DropdownMenuItem(
+                                    value: option.code,
+                                    child: Text(
+                                      option.code == ctx.baseCode
+                                          ? '${option.code} · ${l10n.baseBadge}'
+                                          : option.code,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: onCurrencyChanged,
+                            )
+                          else
+                            Text(
+                              '${l10n.invoiceCurrency}: ${currency.code}',
                               style: theme.textTheme.bodySmall,
                             ),
-                    ),
-                  ],
-                ),
-              ],
-              if (featureOn(Feature.discount) && totals.isNotEmpty)
-                Row(
-                  children: [
-                    // Flexible: at a large system font the discount button's
-                    // own label is wider than the row.
-                    Flexible(
-                      child: TextButton.icon(
-                        onPressed: onDiscount,
-                        icon: const Icon(Icons.percent, size: 18),
-                        label: Text(
-                          totals.discountMinor == 0
-                              ? l10n.discountTitle
-                              : '${l10n.discountLabel} − '
-                                  '${money(totals.discountMinor)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          if (focus != null)
+                            TextButton.icon(
+                              onPressed: onUpdateRate,
+                              icon: const Icon(
+                                Icons.currency_exchange,
+                                size: 18,
+                              ),
+                              label: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    rateLine(
+                                      l10n,
+                                      focus.code,
+                                      formatRateValue(
+                                        focus.rate,
+                                        locale: locale,
+                                      ),
+                                      ctx.baseCode,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelMedium,
+                                  ),
+                                  Text(
+                                    focus.rateUpdatedAt == null
+                                        ? l10n.rateNeverUpdated
+                                        : DateFormat.yMd(locale)
+                                              .add_jm()
+                                              .format(
+                                                focus.rateUpdatedAt!.toLocal(),
+                                              ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: focus.rateUpdatedAt == null
+                                          ? theme.colorScheme.error
+                                          : theme.colorScheme.outline,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (totals.isNotEmpty) ...[
+                        const Divider(height: 12),
+                        Row(
+                          children: [
+                            Text(
+                              l10n.itemsCount(totals.lines.length),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            const SizedBox(width: 8),
+                            // The one flexible child: a subtotal in the millions at
+                            // a large system font is wider than what is left of the
+                            // row, and then it is cut short instead of overflowing.
+                            Expanded(
+                              child: totals.discountMinor == 0
+                                  ? const SizedBox.shrink()
+                                  : Text(
+                                      '${l10n.subtotalLabel}: '
+                                      '${money(totals.subtotalMinor)}',
+                                      textAlign: TextAlign.end,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ),
-                    if (totals.discountMinor != 0)
-                      IconButton(
-                        tooltip: l10n.discountNone,
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () =>
-                            ref.read(cartProvider.notifier).setDiscount(null),
-                      ),
-                  ],
-                ),
+                      ],
+                      if (featureOn(Feature.discount) && totals.isNotEmpty)
+                        Row(
+                          children: [
+                            // Flexible: at a large system font the discount button's
+                            // own label is wider than the row.
+                            Flexible(
+                              child: TextButton.icon(
+                                onPressed: onDiscount,
+                                icon: const Icon(Icons.percent, size: 18),
+                                label: Text(
+                                  totals.discountMinor == 0
+                                      ? l10n.discountTitle
+                                      : '${l10n.discountLabel} − '
+                                            '${money(totals.discountMinor)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            if (totals.discountMinor != 0)
+                              IconButton(
+                                tooltip: l10n.discountNone,
+                                icon: const Icon(Icons.close, size: 18),
+                                onPressed: () => ref
+                                    .read(cartProvider.notifier)
+                                    .setDiscount(null),
+                              ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -1987,16 +2138,10 @@ class _TotalsPanel extends ConsumerWidget {
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: Text(
-                    '≈ ${formatMinor(
-                      extra.totalMinor,
-                      decimals: extra.currency.decimalPlaces,
-                      locale: locale,
-                      symbol: extra.currency.symbol.isEmpty
-                          ? extra.currency.code
-                          : extra.currency.symbol,
-                    )}',
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(color: theme.colorScheme.outline),
+                    '≈ ${formatMinor(extra.totalMinor, decimals: extra.currency.decimalPlaces, locale: locale, symbol: extra.currency.symbol.isEmpty ? extra.currency.code : extra.currency.symbol)}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
                   ),
                 ),
               // Optional: what the customer handed over, and the change.
@@ -2007,8 +2152,9 @@ class _TotalsPanel extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     l10n.rateNeeded(needRate.map((c) => c.code).join(', ')),
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.error),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
                   ),
                 ),
               // More cards than codes: the sale cannot be saved until the
@@ -2021,16 +2167,23 @@ class _TotalsPanel extends ConsumerWidget {
                         ? l10n.stockOutWarning(codeShortage!.name)
                         : l10n.codeStockShort(
                             codeShortage!.name,
-                            formatMinor(codeShortage!.wanted,
-                                decimals: 0, locale: locale),
-                            formatMinor(codeShortage!.available,
-                                decimals: 0, locale: locale),
+                            formatMinor(
+                              codeShortage!.wanted,
+                              decimals: 0,
+                              locale: locale,
+                            ),
+                            formatMinor(
+                              codeShortage!.available,
+                              decimals: 0,
+                              locale: locale,
+                            ),
                           ),
                     key: const ValueKey('code-stock-short'),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.error),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
                   ),
                 ),
               // A product marked "requires customer account" is in the cart
@@ -2049,16 +2202,20 @@ class _TotalsPanel extends ConsumerWidget {
                     key: const ValueKey('account-required'),
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.badge_outlined,
-                          size: 18, color: theme.colorScheme.error),
+                      Icon(
+                        Icons.badge_outlined,
+                        size: 18,
+                        color: theme.colorScheme.error,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           l10n.accountRequiredMessage(accountBlocker!.name),
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: theme.colorScheme.error),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
                         ),
                       ),
                     ],
@@ -2075,8 +2232,9 @@ class _TotalsPanel extends ConsumerWidget {
                     child: Text(
                       l10n.chooseAccount,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(color: Colors.white),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 )
@@ -2091,62 +2249,69 @@ class _TotalsPanel extends ConsumerWidget {
                 // IntrinsicHeight: both buttons as tall as the taller one.
                 IntrinsicHeight(
                   child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: FilledButton.icon(
-                        key: const ValueKey('sale-save'),
-                        onPressed: cart.isEmpty ||
-                              saving ||
-                              needRate.isNotEmpty ||
-                              codeShortage != null
-                            ? null
-                            : onSave,
-                        icon: saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.check),
-                        label: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(l10n.save,
-                                maxLines: 1,
-                                style: theme.textTheme.titleMedium
-                                    ?.copyWith(color: Colors.white)),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (onCredit != null) ...[
-                      const SizedBox(width: 8),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Expanded(
-                        flex: 2,
-                        child: OutlinedButton(
-                          key: const ValueKey('sale-credit'),
-                          style: OutlinedButton.styleFrom(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 8),
-                          ),
-                          onPressed: cart.isEmpty ||
-                              saving ||
-                              needRate.isNotEmpty ||
-                              codeShortage != null
+                        flex: 3,
+                        child: FilledButton.icon(
+                          key: const ValueKey('sale-save'),
+                          onPressed:
+                              cart.isEmpty ||
+                                  saving ||
+                                  needRate.isNotEmpty ||
+                                  codeShortage != null
                               ? null
-                              : onCredit,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(l10n.saleCreditButton, maxLines: 1),
+                              : onSave,
+                          icon: saving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.check),
+                          label: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                l10n.save,
+                                maxLines: 1,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
+                      if (onCredit != null) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: OutlinedButton(
+                            key: const ValueKey('sale-credit'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            onPressed:
+                                cart.isEmpty ||
+                                    saving ||
+                                    needRate.isNotEmpty ||
+                                    codeShortage != null
+                                ? null
+                                : onCredit,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(l10n.saleCreditButton, maxLines: 1),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
                   ),
                 ),
             ],

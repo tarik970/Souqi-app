@@ -3,3 +3,6 @@ cd D:\souqi_keygen
 dart run bin/keygen.dart issue --request XXXX-XXXX-XXXX-XXXX --shop "مخزن الخطيب" --features all --lifetime
 
 dart run bin/keygen.dart issue --request رمز-الزبون --shop "اسم المحل" --features all --lifetime
+
+
+dart run bin/keygen.dart issue --request FSYB-9784-YNE0-KVZH --shop "مخزن طارق" --features all --lifetime

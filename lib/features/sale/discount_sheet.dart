@@ -49,14 +49,18 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
   /// Percentages are entered with 2 decimals (12.5% → 1250 basis points).
   int? _parse(int currencyDecimals) {
     return switch (_type) {
-      DiscountType.amount =>
-        parseAmountMinor(_controller.text, decimals: currencyDecimals),
-      DiscountType.percent => switch (
-            parseAmountMinor(_controller.text, decimals: 2)) {
-          null => null,
-          final basisPoints when basisPoints > 10000 => null,
-          final basisPoints => basisPoints,
-        },
+      DiscountType.amount => parseAmountMinor(
+        _controller.text,
+        decimals: currencyDecimals,
+      ),
+      DiscountType.percent => switch (parseAmountMinor(
+        _controller.text,
+        decimals: 2,
+      )) {
+        null => null,
+        final basisPoints when basisPoints > 10000 => null,
+        final basisPoints => basisPoints,
+      },
     };
   }
 
@@ -73,8 +77,7 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
       );
     }
     final currency = totals.currency;
-    final symbol =
-        currency.symbol.isEmpty ? currency.code : currency.symbol;
+    final symbol = currency.symbol.isEmpty ? currency.code : currency.symbol;
 
     if (!_initialized) {
       _initialized = true;
@@ -83,9 +86,9 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
         _type = existing.type;
         _controller.text = switch (existing.type) {
           DiscountType.amount => minorToPlainText(
-              existing.value,
-              decimals: currency.decimalPlaces,
-            ),
+            existing.value,
+            decimals: currency.decimalPlaces,
+          ),
           DiscountType.percent => minorToPlainText(existing.value, decimals: 2),
         };
       }
@@ -97,19 +100,19 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
         : switch (_type) {
             DiscountType.amount => value,
             DiscountType.percent => percentDiscountMinor(
-                subtotalMinor: totals.subtotalMinor,
-                basisPoints: value,
-              ),
+              subtotalMinor: totals.subtotalMinor,
+              basisPoints: value,
+            ),
           };
     final capped = rawDiscount > totals.subtotalMinor;
     final discountMinor = capped ? totals.subtotalMinor : rawDiscount;
 
     String money(int minor) => formatMinor(
-          minor,
-          decimals: currency.decimalPlaces,
-          locale: locale,
-          symbol: symbol,
-        );
+      minor,
+      decimals: currency.decimalPlaces,
+      locale: locale,
+      symbol: symbol,
+    );
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -144,8 +147,9 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
             child: TextField(
               controller: _controller,
               autofocus: true,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(
                 labelText: l10n.discountLabel,
                 border: const OutlineInputBorder(),
@@ -171,8 +175,9 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 l10n.discountCappedNote,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.error),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
               ),
             ),
           const SizedBox(height: 16),
@@ -180,8 +185,8 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => Navigator.of(context)
-                      .pop(const DiscountResult(null)),
+                  onPressed: () =>
+                      Navigator.of(context).pop(const DiscountResult(null)),
                   child: Text(l10n.discountNone),
                 ),
               ),
@@ -190,11 +195,13 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
                 child: FilledButton(
                   onPressed: value == null
                       ? null
-                      : () => Navigator.of(context).pop(DiscountResult(
+                      : () => Navigator.of(context).pop(
+                          DiscountResult(
                             _type == DiscountType.amount
                                 ? Discount.amount(value)
                                 : Discount.percent(value),
-                          )),
+                          ),
+                        ),
                   child: Text(l10n.save),
                 ),
               ),

@@ -55,33 +55,32 @@ class PriceLevel {
 
   bool get isRetail => id == retailLevelId;
 
-  String nameFor(String languageCode) =>
-      languageCode == 'ar' ? nameAr : nameEn;
+  String nameFor(String languageCode) => languageCode == 'ar' ? nameAr : nameEn;
 
   PriceLevel copyWith({
     String? nameAr,
     String? nameEn,
     bool? isActive,
     int? Function()? ruleBasisPoints,
-  }) =>
-      PriceLevel(
-        id: id,
-        nameAr: nameAr ?? this.nameAr,
-        nameEn: nameEn ?? this.nameEn,
-        isActive: isActive ?? this.isActive,
-        sortOrder: sortOrder,
-        ruleBasisPoints:
-            ruleBasisPoints != null ? ruleBasisPoints() : this.ruleBasisPoints,
-      );
+  }) => PriceLevel(
+    id: id,
+    nameAr: nameAr ?? this.nameAr,
+    nameEn: nameEn ?? this.nameEn,
+    isActive: isActive ?? this.isActive,
+    sortOrder: sortOrder,
+    ruleBasisPoints: ruleBasisPoints != null
+        ? ruleBasisPoints()
+        : this.ruleBasisPoints,
+  );
 
   static PriceLevel fromMap(Map<String, Object?> map) => PriceLevel(
-        id: map['id'] as int,
-        nameAr: map['name_ar'] as String,
-        nameEn: map['name_en'] as String,
-        isActive: map['is_active'] == 1,
-        sortOrder: (map['sort_order'] as int?) ?? 0,
-        ruleBasisPoints: map['rule_bp'] as int?,
-      );
+    id: map['id'] as int,
+    nameAr: map['name_ar'] as String,
+    nameEn: map['name_en'] as String,
+    isActive: map['is_active'] == 1,
+    sortOrder: (map['sort_order'] as int?) ?? 0,
+    ruleBasisPoints: map['rule_bp'] as int?,
+  );
 }
 
 /// One package of a product: a carton of 12, a 0.5 kg bag.
@@ -129,34 +128,32 @@ class ProductPackage {
     bool? roundPrice,
     int? sortOrder,
     Map<int, int>? levelPrices,
-  }) =>
-      ProductPackage(
-        id: id != null ? id() : this.id,
-        productId: productId ?? this.productId,
-        unitId: unitId ?? this.unitId,
-        factorThousandths: factorThousandths ?? this.factorThousandths,
-        barcode: barcode != null ? barcode() : this.barcode,
-        priceMinor: priceMinor != null ? priceMinor() : this.priceMinor,
-        roundPrice: roundPrice ?? this.roundPrice,
-        sortOrder: sortOrder ?? this.sortOrder,
-        levelPrices: levelPrices ?? this.levelPrices,
-      );
+  }) => ProductPackage(
+    id: id != null ? id() : this.id,
+    productId: productId ?? this.productId,
+    unitId: unitId ?? this.unitId,
+    factorThousandths: factorThousandths ?? this.factorThousandths,
+    barcode: barcode != null ? barcode() : this.barcode,
+    priceMinor: priceMinor != null ? priceMinor() : this.priceMinor,
+    roundPrice: roundPrice ?? this.roundPrice,
+    sortOrder: sortOrder ?? this.sortOrder,
+    levelPrices: levelPrices ?? this.levelPrices,
+  );
 
   static ProductPackage fromMap(
     Map<String, Object?> map, {
     Map<int, int> levelPrices = const {},
-  }) =>
-      ProductPackage(
-        id: map['id'] as int?,
-        productId: map['product_id'] as int,
-        unitId: map['unit_id'] as int,
-        factorThousandths: map['factor_thousandths'] as int,
-        barcode: map['barcode'] as String?,
-        priceMinor: map['price_minor'] as int?,
-        roundPrice: map['round_price'] == 1,
-        sortOrder: (map['sort_order'] as int?) ?? 0,
-        levelPrices: levelPrices,
-      );
+  }) => ProductPackage(
+    id: map['id'] as int?,
+    productId: map['product_id'] as int,
+    unitId: map['unit_id'] as int,
+    factorThousandths: map['factor_thousandths'] as int,
+    barcode: map['barcode'] as String?,
+    priceMinor: map['price_minor'] as int?,
+    roundPrice: map['round_price'] == 1,
+    sortOrder: (map['sort_order'] as int?) ?? 0,
+    levelPrices: levelPrices,
+  );
 }
 
 /// Where a line's unit price came from.
@@ -198,14 +195,14 @@ class ProductPricing {
   /// A product with nothing but its Retail price (the wholesale features
   /// off, or simply never set up).
   ProductPricing.plain(Product product)
-      : productId = product.id ?? 0,
-        retailMinor = product.priceMinor,
-        currencyCode = product.currencyCode,
-        baseUnitId = product.unitId,
-        roundStepMinor = 1,
-        levelPrices = const {},
-        packages = const [],
-        specialPrices = const {};
+    : productId = product.id ?? 0,
+      retailMinor = product.priceMinor,
+      currencyCode = product.currencyCode,
+      baseUnitId = product.unitId,
+      roundStepMinor = 1,
+      levelPrices = const {},
+      packages = const [],
+      specialPrices = const {};
 
   final int productId;
 
@@ -246,15 +243,62 @@ class ProductPricing {
   }
 
   ProductPricing withSpecialPrices(Map<int, int> prices) => ProductPricing(
-        productId: productId,
-        retailMinor: retailMinor,
-        currencyCode: currencyCode,
-        baseUnitId: baseUnitId,
-        roundStepMinor: roundStepMinor,
-        levelPrices: levelPrices,
-        packages: packages,
-        specialPrices: prices,
-      );
+    productId: productId,
+    retailMinor: retailMinor,
+    currencyCode: currencyCode,
+    baseUnitId: baseUnitId,
+    roundStepMinor: roundStepMinor,
+    levelPrices: levelPrices,
+    packages: packages,
+    specialPrices: prices,
+  );
+}
+
+/// What a LIST of products costs at one level, for one customer — the
+/// favorites bar and the search rows of the sale screen, which show the
+/// price a tap will put in the cart. Only what a base unit needs: the
+/// level's own prices, the customer's special prices for the base unit and
+/// each currency's rounding step. The price itself is [resolvePrice]'s, so
+/// the row and the cart line can never disagree.
+class ListPriceBook {
+  const ListPriceBook({
+    required this.levelId,
+    required this.levels,
+    this.levelPrices = const {},
+    this.specialPrices = const {},
+    this.roundSteps = const {},
+  });
+
+  /// The sale's level (Retail when it is not active).
+  final int levelId;
+  final Map<int, PriceLevel> levels;
+
+  /// product id → the product's own price at [levelId].
+  final Map<int, int> levelPrices;
+
+  /// product id → the customer's special price for the base unit.
+  final Map<int, int> specialPrices;
+
+  /// currency code → its price rounding step (minor units).
+  final Map<String, int> roundSteps;
+
+  /// The price one base unit of [product] goes into the cart at.
+  int priceOf(Product product) {
+    final id = product.id;
+    if (id == null) return product.priceMinor;
+    return resolvePrice(
+      pricing: ProductPricing(
+        productId: id,
+        retailMinor: product.priceMinor,
+        currencyCode: product.currencyCode,
+        roundStepMinor: roundSteps[product.currencyCode] ?? 1,
+        levelPrices: {levelId: ?levelPrices[id]},
+        specialPrices: {0: ?specialPrices[id]},
+      ),
+      levels: levels,
+      levelId: levelId,
+    ).priceMinor;
+  }
 }
 
 /// A price and where it came from.
@@ -281,8 +325,7 @@ class ResolvedPrice {
 /// that was not zero never becomes zero: it stops at one step.
 int roundToPriceStep(int minor, int step) {
   if (step <= 1 || minor <= 0) return minor;
-  final rounded =
-      divRoundHalfUp(BigInt.from(minor), BigInt.from(step)) * step;
+  final rounded = divRoundHalfUp(BigInt.from(minor), BigInt.from(step)) * step;
   return rounded < step ? step : rounded;
 }
 
