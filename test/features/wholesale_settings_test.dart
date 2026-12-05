@@ -94,7 +94,8 @@ void main() {
   Future<void> pump(WidgetTester tester, Widget home) async {
     // Tall: the whole settings list and every home tile are on screen, so a
     // finder that finds nothing means "not there", not "not scrolled to".
-    tester.view.physicalSize = const Size(1200, 7000);
+    // (Tall enough for the whole settings page, which grew with 1.2.0.)
+    tester.view.physicalSize = const Size(1200, 12000);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

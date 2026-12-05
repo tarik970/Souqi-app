@@ -8,11 +8,13 @@ import '../../core/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_screen.dart';
 import '../currencies/currencies_screen.dart';
+import '../daily_summary/daily_summary_settings_section.dart';
 import '../debts/debt_settings.dart';
 import '../debts/report/debt_report_settings_screen.dart';
 import '../invoice/invoice_settings_screen.dart';
 import '../license/license_providers.dart';
 import '../license/license_screen.dart';
+import '../price_check/price_check_screen.dart';
 import '../returns/void_settings.dart';
 import '../sale/sale_providers.dart';
 import '../security/admin_lock.dart';
@@ -21,8 +23,10 @@ import '../security/security_settings.dart';
 import '../setup/setup_screen.dart';
 import '../units/units_screen.dart';
 import 'about_screen.dart';
+import 'profit_settings.dart';
 import 'renewal_settings.dart';
 import 'retention_tile.dart';
+import '../year_archive/year_archive_screen.dart';
 import 'wholesale_settings.dart';
 import '../../core/widgets/language_segments.dart';
 import '../region/region_settings_screen.dart';
@@ -72,6 +76,9 @@ class SettingsScreen extends ConsumerWidget {
     final locale = ref.watch(appLocaleProvider);
     final shopType = ref.watch(shopTypeProvider).value ?? shopTypeGrocery;
     final sale = ref.watch(saleSettingsProvider).value ?? const SaleSettings();
+    // DEMO MODE: no activation, no backup, no retention sweep and no daily
+    // report — their tiles are not there at all.
+    final demo = ref.watch(demoModeProvider);
 
     // Behind the PIN when "PIN to open settings, archive and statistics" is
     // on (see AdminLockGate); with it off the gate is not there at all.
@@ -83,8 +90,16 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
           // "No backup in the last 7 days": first thing on the page.
-          const BackupReminderBanner(),
-          const LicenseSettingsTile(),
+          if (!demo) ...const [
+            BackupReminderBanner(),
+            LicenseSettingsTile(),
+          ] else
+            ListTile(
+              key: const ValueKey('demo-settings-note'),
+              leading: const Icon(Icons.science_outlined),
+              title: Text(l10n.demoBanner),
+              subtitle: Text(l10n.demoSettingsNote),
+            ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.language),
@@ -205,6 +220,8 @@ class SettingsScreen extends ConsumerWidget {
                 .read(saleSettingsProvider.notifier)
                 .change((s) => s.copyWith(cashReceivedField: on)),
           ),
+          // Price check (app 1.2.0): off until the shop turns it on.
+          const PriceCheckSettingTile(),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.receipt_long),
@@ -241,8 +258,11 @@ class SettingsScreen extends ConsumerWidget {
                   ),
             ),
           ),
-          const RetentionTile(),
+          if (!demo) const RetentionTile(),
           const VoidAgeLimitTile(),
+          // Archive old years / open an archive file (hides itself without
+          // the backup feature, and in demo mode).
+          const YearArchiveSettingsTile(),
           const Divider(),
           if (featureOn(Feature.customers) && featureOn(Feature.accounts)) ...[
             Padding(
@@ -273,7 +293,7 @@ class SettingsScreen extends ConsumerWidget {
           const AuditLogTile(),
           const PinAutoLockTile(),
           const Divider(),
-          if (featureOn(Feature.backup)) ...[
+          if (!demo && featureOn(Feature.backup)) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
@@ -299,15 +319,21 @@ class SettingsScreen extends ConsumerWidget {
             const DebtDueDaysTile(),
             const DebtRequirePinTile(),
             const DebtReminderTile(),
-            const DebtReportTile(),
+            if (!demo) const DebtReportTile(),
             const OpeningBalancesTile(),
             const Divider(),
           ],
+          // The daily summary notification (1.2.0): nothing at all without
+          // its license feature, and in demo mode.
+          const DailySummarySettingsSection(),
           // Price levels, packages, A4: only what the license has (nothing
           // at all, header included, for a license with none of them).
           // Last before "About", so that every setting a shop already knows
           // is where it always was.
           const WholesaleSettingsSection(),
+          // Profit & expenses (1.2.0): the shop's own switch, offered only
+          // when the license has the feature.
+          const ProfitSettingsSection(),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.aboutTitle),

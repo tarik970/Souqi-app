@@ -11,6 +11,7 @@ import '../../../core/providers.dart';
 import '../../backup/auto_backup.dart';
 import '../../backup/backup_providers.dart';
 import '../../customers/customers_providers.dart';
+import '../../daily_summary/daily_summary_providers.dart';
 import 'daily_job.dart';
 import 'debt_report_pdf.dart';
 import 'report_schedule.dart';
@@ -104,6 +105,10 @@ final dailyReportJobProvider = Provider<DailyReportJob>((ref) {
     loadFonts: ref.watch(reportFontsProvider),
     featureOn: featureOn(Feature.dailyReport),
     clock: ref.watch(clockProvider),
+    // The daily summary notification (app 1.2.0), with the day's profit
+    // while the profit reports are on. Never of the demo shop's made-up day.
+    summaryOn: featureOn(Feature.dailySummary) && !ref.watch(demoModeProvider),
+    profitOn: featureOn(Feature.profit),
     // Read only when the daily backup is on: the rest of the job needs no
     // Keystore and no second database connection.
     backupOutput: (stored) async {
@@ -133,10 +138,17 @@ Future<({int minuteOfDay, DateTime? enabledAt})?> dailyJobPlan(
   final backupOn = featureOn(Feature.backup) &&
       backup.enabled &&
       await container.read(autoBackupHasKeyProvider.future);
-  if (!reportOn && !backupOn) return null;
+  // The daily summary notification (app 1.2.0): the third output, with its
+  // own on/off and the same one time.
+  final summary = await container.read(dailySummarySettingsProvider.future);
+  final summaryOn = featureOn(Feature.dailySummary) &&
+      summary.enabled &&
+      !container.read(demoModeProvider);
+  if (!reportOn && !backupOn && !summaryOn) return null;
   final since = [
     if (reportOn) report.enabledAt,
     if (backupOn) backup.enabledAt,
+    if (summaryOn) summary.enabledAt,
   ];
   // Owed from the EARLIEST of the outputs that are on; one that never said
   // when it was turned on owes from always.
@@ -150,6 +162,8 @@ Future<({int minuteOfDay, DateTime? enabledAt})?> dailyJobPlan(
 /// Plans the daily run again — or drops it when nothing is on any more —
 /// after the report or the backup was turned on or off, or the time moved.
 Future<void> replanDailyJob(ProviderContainer container) async {
+  // DEMO MODE: a switch of the demo shop never plans or cancels anything.
+  if (container.read(demoModeProvider)) return;
   final platform = container.read(reportPlatformProvider);
   final plan = await dailyJobPlan(container);
   try {
@@ -197,6 +211,9 @@ Future<DailyJobResult> runDebtReport(
 /// The daily backup (phase 5) is part of the same run: the job is planned
 /// while EITHER the report or the backup is on.
 Future<void> debtReportOnAppStart(ProviderContainer container) async {
+  // DEMO MODE: the demo shop has nothing planned — and "nothing planned"
+  // must never cancel the run of the shop's own data.
+  if (container.read(demoModeProvider)) return;
   final plan = await dailyJobPlan(container);
   final platform = container.read(reportPlatformProvider);
   if (plan == null) {

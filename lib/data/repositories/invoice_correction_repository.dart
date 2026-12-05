@@ -10,6 +10,7 @@ import '../../domain/models/invoice.dart';
 import '../../domain/models/invoice_return.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
+import '../../domain/models/profit.dart';
 import '../../domain/models/voucher.dart';
 import 'archive_repository.dart';
 import 'audit_repository.dart';
@@ -728,6 +729,18 @@ class InvoiceCorrectionRepository {
                   returning: line.qtyThousandths,
                 ),
           'base_unit_name': factor == null ? null : line.item.baseUnitName,
+          // COST & PROFIT: the share of the line's cost and of its net
+          // revenue this return takes back (cumulative, like the refund).
+          'cost_base_minor': _returnedShare(
+            line.item.cost?.baseMinor,
+            line,
+            before[line.item.id!] ?? 0,
+          ),
+          'net_base_minor': _returnedShare(
+            line.item.netBaseMinor,
+            line,
+            before[line.item.id!] ?? 0,
+          ),
         });
       }
 
@@ -801,6 +814,18 @@ class InvoiceCorrectionRepository {
     });
     return (await returnById(returnId))!;
   }
+
+  /// The part of a line's stored [total] (its cost, its net revenue) that
+  /// returning [line] takes back; null when the line has no such figure.
+  static int? _returnedShare(int? total, RefundLine line, int returnedBefore) =>
+      total == null
+          ? null
+          : returnedShareMinor(
+              totalMinor: total,
+              soldQty: line.item.qtyThousandths,
+              returnedBefore: returnedBefore,
+              returning: line.qtyThousandths,
+            );
 
   static Future<List<InvoiceReturnItem>> _itemsOf(
     DatabaseExecutor db,

@@ -76,7 +76,19 @@ class PackageEditScreen extends ConsumerStatefulWidget {
     this.retailMinor,
     this.baseLevelPrices = const {},
     this.levels = const [],
+    this.costCurrency,
+    this.baseCostMinor,
   });
+
+  /// COST (app 1.2.0): the product's COST currency — a package's own cost
+  /// is in it. Null = the cost is not shown here (the profit feature is off,
+  /// or the owner's PIN hides it): the package keeps the cost it has.
+  final Currency? costCurrency;
+
+  /// The cost of one base unit as typed in the product form; null when it
+  /// is unknown. A package without a cost of its own costs this × its
+  /// quantity.
+  final int? baseCostMinor;
 
   /// Null when adding a package.
   final ProductPackage? package;
@@ -117,6 +129,7 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
   late final TextEditingController _factor;
   late final TextEditingController _barcode;
   late final TextEditingController _price;
+  late final TextEditingController _cost;
   late final Map<int, TextEditingController> _levelPrices;
 
   int? _unitId;
@@ -151,6 +164,15 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
     _price = TextEditingController(
       text: own == null ? '' : minorToInputText(own, decimals: _decimals),
     );
+    final ownCost = widget.costCurrency == null ? null : package?.costMinor;
+    _cost = TextEditingController(
+      text: ownCost == null
+          ? ''
+          : minorToInputText(
+              ownCost,
+              decimals: widget.costCurrency!.decimalPlaces,
+            ),
+    );
     _levelPrices = {
       for (final level in widget.levels)
         if (!level.isRetail)
@@ -170,6 +192,7 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
     _factor.dispose();
     _barcode.dispose();
     _price.dispose();
+    _cost.dispose();
     for (final controller in _levelPrices.values) {
       controller.dispose();
     }
@@ -327,6 +350,16 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
         priceMinor: own,
         roundPrice: !_ownPrice && _round,
         sortOrder: widget.package?.sortOrder ?? 0,
+        // Shown: what the field holds (empty = the product's cost × the
+        // quantity). Not shown: the cost it had.
+        costMinor: widget.costCurrency == null
+            ? widget.package?.costMinor
+            : _cost.text.trim().isEmpty
+                ? null
+                : parseAmountMinor(
+                    _cost.text,
+                    decimals: widget.costCurrency!.decimalPlaces,
+                  ),
         levelPrices: {
           for (final MapEntry(key: levelId, value: controller)
               in _levelPrices.entries)
@@ -589,6 +622,45 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
                     ),
                   ),
                 ],
+              if (widget.costCurrency case final costCurrency?) ...[
+                const SizedBox(height: 16),
+                SelectAllOnFocus(
+                  controller: _cost,
+                  child: TextFormField(
+                    key: const ValueKey('package-cost'),
+                    controller: _cost,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: l10n.costPackageLabel,
+                      // What the package costs when this is left empty: the
+                      // product's cost × the quantity — when both are known.
+                      helperText: widget.baseCostMinor == null || factor == null
+                          ? l10n.costPackageHelper(costCurrency.code)
+                          : l10n.costPackageEmptyFallback(
+                              formatPackagePrice(
+                                packagePriceFromBase(
+                                  widget.baseCostMinor!,
+                                  factor,
+                                ),
+                                costCurrency,
+                                locale,
+                              ),
+                            ),
+                      helperMaxLines: 3,
+                      errorMaxLines: 3,
+                    ),
+                    validator: (v) => (v ?? '').trim().isNotEmpty &&
+                            parseAmountMinor(
+                                  v!,
+                                  decimals: costCurrency.decimalPlaces,
+                                ) ==
+                                null
+                        ? l10n.costInvalid
+                        : null,
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               FilledButton(
                 key: const ValueKey('package-done'),

@@ -7,6 +7,8 @@ import '../../core/utils/date_ranges.dart';
 import '../../core/utils/temp_files.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../data/repositories/maintenance_repository.dart';
+import '../../data/repositories/year_archive_repository.dart';
+import '../year_archive/year_archive_providers.dart';
 import '../archive/archive_providers.dart';
 import '../customers/customers_providers.dart';
 import '../invoice/invoice_output.dart';
@@ -282,6 +284,61 @@ class HousekeepingController extends Notifier<HousekeepingState> {
     return deleted;
   }
 
+  /// ARCHIVING A YEAR (app 1.2.0): removes the invoices of [run] — whose
+  /// archive file is written, checked and saved — chunk by chunk, locked
+  /// and reported like a delete. Each chunk adds what it came to to
+  /// `archived_days` in the transaction that deletes it
+  /// (`YearArchiveRepository.removeChunk`), so the statistics read the same
+  /// at every moment. A run cut short stays pending: [continueArchive].
+  Future<DeleteOutcome> removeArchived(ArchiveRun run) async {
+    if (state.busy) return const DeleteOutcome.refused();
+    state = const HousekeepingState(phase: HousekeepingPhase.deleting);
+    final result = await removeArchivedInvoices(
+      ref.read(yearArchiveRepositoryProvider),
+      run,
+      publish: (done, total) => _publish(done: done, total: total),
+      alive: () => ref.mounted,
+      clock: ref.read(clockProvider),
+    );
+    _idle();
+    _refresh();
+    if (!ref.mounted) {
+      return DeleteOutcome(
+        deleted: result.deleted,
+        remaining: result.remaining,
+        error: result.error,
+      );
+    }
+    ref
+      ..invalidate(archivableYearsProvider)
+      ..invalidate(archiveRunsProvider)
+      ..invalidate(pendingArchiveProvider);
+    if (result.error == null &&
+        result.remaining == 0 &&
+        run.invoiceCount > vacuumInvoiceThreshold) {
+      try {
+        await vacuum();
+      } on Object catch (error, stack) {
+        reportError(error, stack, context: 'vacuum after archive');
+      }
+    }
+    return DeleteOutcome(
+      deleted: result.deleted,
+      remaining: result.remaining,
+      error: result.error,
+    );
+  }
+
+  /// Carries on with an archive whose removal was cut short (the app was
+  /// closed half way). Its file exists: nothing is exported again. Null
+  /// when there is none, or another cleanup owns the database.
+  Future<DeleteOutcome?> continueArchive() async {
+    if (state.busy) return null;
+    final run = await ref.read(yearArchiveRepositoryProvider).pendingRun();
+    if (run == null || state.busy) return null;
+    return removeArchived(run);
+  }
+
   /// Rewrites the database file, with the indicator up while it runs. Stands
   /// down if another cleanup owns the database.
   Future<void> vacuum() async {
@@ -301,6 +358,19 @@ class HousekeepingController extends Notifier<HousekeepingState> {
   /// Neither one may ever take the app down with it, so each is tried on its
   /// own and a failure is simply left for the next launch.
   Future<void> runOnAppStart() async {
+    try {
+      // An archive cut short goes on first — before the retention sweep,
+      // which would delete its invoices without keeping their totals.
+      await continueArchive();
+    } on Object {
+      // It stays pending: the next launch, or the archive page, goes on.
+    }
+    try {
+      // The decrypted copy of an archive file never outlives its session.
+      await ref.read(yearArchiveServiceProvider).sweep();
+    } on Object {
+      // No temporary directory on this platform (or in a widget test).
+    }
     try {
       await applyRetentionDaily();
     } on Object {

@@ -172,6 +172,7 @@ pw.Document buildA4Invoice(
     meta: meta,
     party: party,
     copy: copy,
+    archived: invoice.fromArchive,
     voided: invoice.isVoided,
     // Never on a voided invoice, and with "only when something is left to
     // pay" only on a sale that left a remainder: the thermal rule.
@@ -437,6 +438,7 @@ pw.Document buildA4Return(
         A4Field(l10n.invoicePhoneLabel, phone),
     ],
     copy: copy,
+    archived: document.fromArchive,
     body: [kit.table(columns, rows)],
     notesTitle: l10n.reasonLabel,
     notes: [document.reason ?? ''],

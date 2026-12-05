@@ -12,6 +12,7 @@ import '../../data/repositories/settings_repository.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../domain/models/voucher.dart';
+import '../demo/demo_marks.dart';
 import '../license/license_providers.dart';
 import '../security/pin_session.dart';
 
@@ -34,6 +35,14 @@ final nativeBridgeProvider = Provider<NativeBridge>((ref) {
     ref.watch(platformBridgeProvider),
     onStarting: guard.externalActionStarting,
     onNotStarted: guard.externalActionFailed,
+    // DEMO MODE: every text sent out of a demo says so first, in the
+    // language of the papers.
+    textMark: ref.watch(demoModeProvider)
+        ? () => demoTextMark(
+              ref.read(invoiceSettingsProvider).value?.language ??
+                  ref.read(appLocaleProvider).languageCode,
+            )
+        : null,
   );
 });
 
@@ -179,6 +188,8 @@ final invoiceRenderContextProvider =
   settings = settings.copyWith(
     shopName: license.shopName,
     trialNotice: license.isTrial,
+    // DEMO MODE: every paper of a demo says so.
+    demoNotice: ref.watch(demoModeProvider),
   );
   final currencies = await ref.watch(currenciesProvider.future);
   final logo = await ref.watch(invoiceLogoProvider.future);

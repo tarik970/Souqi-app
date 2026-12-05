@@ -26,6 +26,8 @@ const bool backupEnabled = true;
 const bool priceLevelsEnabled = true;
 const bool packagesEnabled = true;
 const bool a4Enabled = true;
+const bool profitEnabled = true;
+const bool dailySummaryEnabled = true;
 
 /// Accounts and debt both require customers. Asserted at startup.
 const bool featureFlagsConsistent =
@@ -71,7 +73,18 @@ enum Feature {
   packages('packages', packagesEnabled, optIn: true),
 
   /// WHOLESALE: A4 documents (PDF, the system print dialog).
-  a4('a4', a4Enabled, optIn: true);
+  a4('a4', a4Enabled, optIn: true),
+
+  /// PROFIT & REPORTS (app 1.2.0): cost prices, the cost snapshot of every
+  /// sale, the profit reports and the expenses. OPT-IN like the wholesale
+  /// features: a shop that never switches it on (Settings → Profit &
+  /// expenses) sees nothing of it.
+  profit('profit', profitEnabled, optIn: true),
+
+  /// The daily summary notification and its screen (app 1.2.0). Not an
+  /// opt-in feature: it has its own on/off like the daily debt report, and
+  /// nothing but its settings tile shows until that is turned on.
+  dailySummary('dailySummary', dailySummaryEnabled);
 
   const Feature(this.wire, this.compiledIn, {this.optIn = false});
 

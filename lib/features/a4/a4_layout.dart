@@ -854,6 +854,7 @@ pw.Document buildA4Document(
   String? notesTitle,
   List<pw.Widget> after = const [],
   bool copy = false,
+  bool archived = false,
   bool voided = false,
   bool cancelled = false,
   bool paymentQr = false,
@@ -889,7 +890,11 @@ pw.Document buildA4Document(
   final marks = [
     if (voided) kit.mark(l10n.invoiceVoidMark, heavy: true),
     if (cancelled) kit.mark(l10n.receiptReversedMark, heavy: true),
+    // Out of an archive file (app 1.2.0): said before "COPY".
+    if (archived) kit.mark(l10n.archiveFilePaperMark),
     if (copy) kit.mark(l10n.invoiceCopyMark),
+    // DEMO MODE: a document of the demo shop says so.
+    if (s.demoNotice) kit.mark(l10n.demoPaperMark),
   ];
   pw.Widget marksRow() => pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 6),
@@ -1037,8 +1042,16 @@ pw.Document buildA4Document(
             padding: const pw.EdgeInsets.only(top: 2),
             child: pw.Row(
               children: [
+                // DEMO MODE: a document of the demo shop says so, on every
+                // page.
+                if (s.demoNotice)
+                  kit.text(
+                    l10n.demoPaperLine,
+                    size: A4Kit.smallSize,
+                    color: _muted,
+                  )
                 // A document made on the trial says so, on every page.
-                if (s.trialNotice)
+                else if (s.trialNotice)
                   kit.text(
                     l10n.invoiceTrialLine,
                     size: A4Kit.smallSize,

@@ -210,6 +210,17 @@ class MainActivity : FlutterActivity() {
                 beep()
                 result.success(null)
             }
+            "keepScreenOn" -> {
+                // The price checker of a counter device (1.2.0): the screen
+                // stays on while that page is open. A window flag: no
+                // permission, and it ends with the activity.
+                if (call.argument<Boolean>("on") == true) {
+                    window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+                result.success(null)
+            }
             "pickFolder" -> pickFolder(result)
             "openFolder" -> result.success(openFolder(call.argument<String>("uri")))
             "requestBatteryExemption" -> result.success(requestBatteryExemption())

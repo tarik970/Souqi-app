@@ -21,6 +21,8 @@ const Map<Feature, String> featureSwitchKeys = {
   Feature.priceLevels: SettingsKeys.wholesalePriceLevels,
   Feature.packages: SettingsKeys.wholesalePackages,
   Feature.a4: SettingsKeys.wholesaleA4,
+  // Profit & reports (app version 1.2.0): Settings → Profit & expenses.
+  Feature.profit: SettingsKeys.profitEnabled,
 };
 
 /// Reads the shop's switches and puts them in force ([FeatureGate]). Called

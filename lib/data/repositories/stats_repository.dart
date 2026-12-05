@@ -12,7 +12,15 @@ class PeriodStats {
     this.returnCount = 0,
     this.returnsBaseMinor = 0,
     this.taxBaseMinor = 0,
+    this.includesArchived = false,
   });
+
+  /// Part of the period was ARCHIVED (app 1.2.0): its invoices were exported
+  /// to an archive file and removed, and the figures here include what the
+  /// database kept of them per day (`archived_days`). The screens mark such
+  /// a period "archived"; its tables of products and customers only know
+  /// what is still in the database.
+  final bool includesArchived;
 
   /// The tax (KDV / VAT) inside [netBaseMinor]: what the period's sales
   /// carried less what its returns gave back, in base currency. 0 for a
@@ -196,6 +204,13 @@ class StatsRepository {
       '(($amount) * i.rate_num * $basePow10 * 2 + i.rate_den * ($_currencyPow10)) '
       '/ (i.rate_den * ($_currencyPow10) * 2)';
 
+  /// An invoice's discount in the base currency, as SQL — the very
+  /// expression [summary] sums (`i` is the invoice, `c` its currency joined
+  /// in). Archiving a year keeps this figure per day
+  /// (`archived_days.discount_base_minor`), so it must be the same formula.
+  static String discountBaseSql(int baseDecimals) =>
+      _toBaseSql('i.discount_minor', _pow10(baseDecimals));
+
   static int _pow10(int exp) {
     var v = 1;
     for (var i = 0; i < exp; i++) {
@@ -239,16 +254,35 @@ class StatsRepository {
       ],
     ))
         .first;
+    // The ARCHIVED days of the period: what their removed invoices and
+    // returns came to, kept per day when they were archived.
+    final archived = (await _db.rawQuery(
+      'SELECT COUNT(*) AS days, COALESCE(SUM(invoice_count), 0) AS n, '
+      'COALESCE(SUM(total_base_minor), 0) AS total, '
+      'COALESCE(SUM(discount_base_minor), 0) AS discount, '
+      'COALESCE(SUM(tax_base_minor - returns_tax_base_minor), 0) AS tax, '
+      'COALESCE(SUM(return_count), 0) AS return_n, '
+      'COALESCE(SUM(returns_base_minor), 0) AS returns '
+      'FROM archived_days WHERE day_start >= ? AND day_start < ?',
+      [
+        from.toUtc().millisecondsSinceEpoch,
+        to.toUtc().millisecondsSinceEpoch,
+      ],
+    ))
+        .first;
+    int kept(String key) => (archived[key] as int?) ?? 0;
     return PeriodStats(
       from: from,
       to: to,
-      invoiceCount: (row['n'] as int?) ?? 0,
-      totalBaseMinor: (row['total'] as int?) ?? 0,
-      discountBaseMinor: (row['discount'] as int?) ?? 0,
-      returnCount: (returns['n'] as int?) ?? 0,
-      returnsBaseMinor: (returns['total'] as int?) ?? 0,
-      taxBaseMinor:
-          ((row['tax'] as int?) ?? 0) - ((returns['tax'] as int?) ?? 0),
+      invoiceCount: ((row['n'] as int?) ?? 0) + kept('n'),
+      totalBaseMinor: ((row['total'] as int?) ?? 0) + kept('total'),
+      discountBaseMinor: ((row['discount'] as int?) ?? 0) + kept('discount'),
+      returnCount: ((returns['n'] as int?) ?? 0) + kept('return_n'),
+      returnsBaseMinor: ((returns['total'] as int?) ?? 0) + kept('returns'),
+      taxBaseMinor: ((row['tax'] as int?) ?? 0) -
+          ((returns['tax'] as int?) ?? 0) +
+          kept('tax'),
+      includesArchived: kept('days') > 0,
     );
   }
 

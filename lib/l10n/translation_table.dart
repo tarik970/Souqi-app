@@ -7668,4 +7668,1389 @@ const Map<String, List<String>> translationTable = {
     'Could not export the translations',
     'Çeviriler dışa aktarılamadı',
   ],
+  'licenseFeatureProfit': [
+    'الأرباح والمصاريف',
+    'Profit & expenses',
+    'Kâr ve giderler',
+  ],
+  'licenseFeatureDailySummary': [
+    'الملخص اليومي',
+    'Daily summary',
+    'Günlük özet',
+  ],
+  'auditCostBulkChange': [
+    'تغيير جماعي للتكاليف',
+    'Costs changed in bulk',
+    'Maliyetler toplu değiştirildi',
+  ],
+  'auditCostBulkUndo': [
+    'التراجع عن تغيير جماعي للتكاليف',
+    'Bulk cost change undone',
+    'Toplu maliyet değişikliği geri alındı',
+  ],
+  'auditExpenseEdit': [
+    'تعديل مصروف',
+    'Expense edited',
+    'Gider düzenlendi',
+  ],
+  'auditExpenseDelete': [
+    'حذف مصروف',
+    'Expense deleted',
+    'Gider silindi',
+  ],
+  'auditArchiveYear': [
+    'أرشفة فواتير قديمة',
+    'Old invoices archived',
+    'Eski fişler arşivlendi',
+  ],
+  'auditDailySummaryOn': [
+    'تشغيل الملخص اليومي',
+    'Daily summary turned on',
+    'Günlük özet açıldı',
+  ],
+  'auditDailySummaryOff': [
+    'إيقاف الملخص اليومي',
+    'Daily summary turned off',
+    'Günlük özet kapatıldı',
+  ],
+  'auditDetailWas': [
+    'كان {amount}',
+    'was {amount}',
+    'önceki: {amount}',
+  ],
+  'expenseCategoryRent': [
+    'الإيجار',
+    'Rent',
+    'Kira',
+  ],
+  'expenseCategoryElectricity': [
+    'الكهرباء',
+    'Electricity',
+    'Elektrik',
+  ],
+  'expenseCategorySalaries': [
+    'الرواتب',
+    'Salaries',
+    'Maaşlar',
+  ],
+  'expenseCategoryTransport': [
+    'النقل',
+    'Transport',
+    'Nakliye',
+  ],
+  'expenseCategoryOther': [
+    'أخرى',
+    'Other',
+    'Diğer',
+  ],
+  'profitTitle': [
+    'الأرباح',
+    'Profit',
+    'Kâr',
+  ],
+  'profitOpenReport': [
+    'تقرير الأرباح',
+    'Profit report',
+    'Kâr raporu',
+  ],
+  'profitSectionOverview': [
+    'نظرة عامة',
+    'Overview',
+    'Özet',
+  ],
+  'profitSectionProducts': [
+    'المنتجات',
+    'Products',
+    'Ürünler',
+  ],
+  'profitSectionCustomers': [
+    'الزبائن',
+    'Customers',
+    'Müşteriler',
+  ],
+  'profitSectionBelowCost': [
+    'بيع بأقل من التكلفة',
+    'Sold below cost',
+    'Maliyetin altında satılanlar',
+  ],
+  'profitNetSales': [
+    'صافي المبيعات',
+    'Net sales',
+    'Net satış',
+  ],
+  'profitNetSalesHint': [
+    'بعد الحسومات والمرتجعات، بدون الضريبة.',
+    'After discounts and returns, without tax.',
+    'İndirim ve iadelerden sonra, vergi hariç.',
+  ],
+  'profitCogs': [
+    'تكلفة البضاعة المباعة',
+    'Cost of goods sold',
+    'Satılan malın maliyeti',
+  ],
+  'profitGross': [
+    'الربح الإجمالي',
+    'Gross profit',
+    'Brüt kâr',
+  ],
+  'profitMargin': [
+    'هامش الربح',
+    'Margin',
+    'Kâr marjı',
+  ],
+  'profitMarginValue': [
+    'الهامش {percent}',
+    'Margin {percent}',
+    'Marj {percent}',
+  ],
+  'profitExpenses': [
+    'المصاريف',
+    'Expenses',
+    'Giderler',
+  ],
+  'profitNet': [
+    'صافي الربح',
+    'Net profit',
+    'Net kâr',
+  ],
+  'profitNetHint': [
+    'الربح الإجمالي ناقص مصاريف المدة.',
+    'Gross profit less the expenses of the period.',
+    'Brüt kârdan dönemin giderleri düşülür.',
+  ],
+  'profitCoverage': [
+    'الربح يغطي {percent} من المبيعات. المواد التي لا تكلفة لها غير محسوبة.',
+    'Profit covers {percent} of sales. Items without a cost are left out.',
+    'Kâr, satışların {percent} kadarını kapsıyor. Maliyeti olmayan ürünler hesaba katılmadı.',
+  ],
+  'profitNoCost': [
+    'لا تكلفة معروفة لما بيع في هذه المدة. أدخل تكلفة منتجاتك لترى الربح.',
+    'No cost is known for what was sold in this period. Enter the cost of your products to see the profit.',
+    'Bu dönemde satılanların maliyeti bilinmiyor. Kârı görmek için ürünlerinizin maliyetini girin.',
+  ],
+  'profitArchivedNote': [
+    'يشمل أياماً مؤرشفة.',
+    'Includes archived days.',
+    'Arşivlenen günler dahil.',
+  ],
+  'profitStatsArchivedNote': [
+    'يشمل أياماً مؤرشفة. جداول المنتجات والزبائن تحسب فقط الفواتير الموجودة على هذا الهاتف.',
+    'Includes archived days. The tables of products and customers only count the invoices still on this phone.',
+    'Arşivlenen günler dahil. Ürün ve müşteri tabloları yalnızca bu telefonda duran fişleri sayar.',
+  ],
+  'profitByDay': [
+    'حسب اليوم',
+    'By day',
+    'Günlere göre',
+  ],
+  'profitByMonth': [
+    'حسب الشهر',
+    'By month',
+    'Aylara göre',
+  ],
+  'profitByKind': [
+    'حسب النوع',
+    'By kind',
+    'Türe göre',
+  ],
+  'profitMostProfitable': [
+    'المنتجات الأكثر ربحاً',
+    'Most profitable products',
+    'En kârlı ürünler',
+  ],
+  'profitSortProfit': [
+    'الربح',
+    'Profit',
+    'Kâr',
+  ],
+  'profitSortMargin': [
+    'الهامش',
+    'Margin',
+    'Marj',
+  ],
+  'profitSortSales': [
+    'المبيعات',
+    'Sales',
+    'Satış',
+  ],
+  'profitCostUnknown': [
+    'التكلفة غير معروفة',
+    'Cost unknown',
+    'Maliyet bilinmiyor',
+  ],
+  'profitRowSales': [
+    'المبيعات {amount}',
+    'Sales {amount}',
+    'Satış {amount}',
+  ],
+  'profitRowCost': [
+    'التكلفة {amount}',
+    'Cost {amount}',
+    'Maliyet {amount}',
+  ],
+  'profitRowCovers': [
+    'الربح يغطي {percent} من مبيعاته',
+    'profit covers {percent} of its sales',
+    'kâr, satışının {percent} kadarını kapsıyor',
+  ],
+  'profitNoBelowCost': [
+    'لم يُبع شيء بأقل من تكلفته في هذه المدة.',
+    'Nothing was sold below its cost in this period.',
+    'Bu dönemde maliyetinin altında satış yok.',
+  ],
+  'profitBelowCostHint': [
+    'أسطر عادت بأقل من تكلفتها، بعد حصتها من حسم الفاتورة وبدون الضريبة.',
+    'Lines that earned less than they cost, after their share of the invoice discount and without tax.',
+    'Fiş indirimindeki payı düşüldükten sonra ve vergi hariç, maliyetinden az kazandıran satırlar.',
+  ],
+  'profitBelowEarned': [
+    'العائد {amount}',
+    'Earned {amount}',
+    'Gelir {amount}',
+  ],
+  'profitBelowLoss': [
+    'الخسارة {amount}',
+    'Loss {amount}',
+    'Zarar {amount}',
+  ],
+  'profitInvoiceShow': [
+    'عرض الربح',
+    'Show profit',
+    'Kârı göster',
+  ],
+  'profitInvoiceTitle': [
+    'ربح هذه الفاتورة',
+    'Profit of this invoice',
+    'Bu fişin kârı',
+  ],
+  'profitInvoiceNoData': [
+    'لا بيانات تكلفة: حُفظت هذه الفاتورة قبل بدء حساب الأرباح.',
+    'No cost data: this invoice was saved before profit was tracked.',
+    'Maliyet verisi yok: bu fiş, kâr takibi başlamadan önce kaydedildi.',
+  ],
+  'profitInvoiceVoided': [
+    'الفاتورة الملغاة لا ربح فيها.',
+    'A voided invoice makes no profit.',
+    'İptal edilen fişin kârı yoktur.',
+  ],
+  'profitInvoiceUnknownLines': [
+    '{n, plural, =1{سطر واحد بلا تكلفة غير محسوب} =2{سطران بلا تكلفة غير محسوبين} few{{count} أسطر بلا تكلفة غير محسوبة} many{{count} سطراً بلا تكلفة غير محسوبة} other{{count} سطر بلا تكلفة غير محسوبة}}',
+    '{n, plural, =1{1 line without a cost is left out} other{{count} lines without a cost are left out}}',
+    '{n, plural, =1{Maliyeti olmayan 1 satır hesaba katılmadı} other{Maliyeti olmayan {count} satır hesaba katılmadı}}',
+  ],
+  'profitInvoiceAfterReturns': [
+    'بعد ما أُرجع منها.',
+    'After what was returned from it.',
+    'İadelerden sonra.',
+  ],
+  'profitMonthNetTitle': [
+    'صافي ربح هذا الشهر',
+    'Net profit this month',
+    'Bu ayın net kârı',
+  ],
+  'profitChartTitle': [
+    'صافي الربح حسب الشهر',
+    'Net profit by month',
+    'Aylara göre net kâr',
+  ],
+  'profitChartHint': [
+    'آخر اثني عشر شهراً. اضغط على شهر.',
+    'The last twelve months. Tap a month.',
+    'Son on iki ay. Bir aya dokunun.',
+  ],
+  'expensesTitle': [
+    'المصاريف',
+    'Expenses',
+    'Giderler',
+  ],
+  'expenseAdd': [
+    'إضافة مصروف',
+    'Add expense',
+    'Gider ekle',
+  ],
+  'expenseRecordMenu': [
+    'تسجيل مصروف',
+    'Record expense',
+    'Gider kaydet',
+  ],
+  'expenseEditTitle': [
+    'تعديل مصروف',
+    'Edit expense',
+    'Gideri düzenle',
+  ],
+  'expenseCategoryLabel': [
+    'الفئة',
+    'Category',
+    'Kategori',
+  ],
+  'expenseFromDrawer': [
+    'دُفع من درج النقد',
+    'Paid from the cash drawer',
+    'Kasadan ödendi',
+  ],
+  'expenseFromDrawerHint': [
+    'يُخصم من النقد المتوقع في الدرج لذلك اليوم',
+    'Taken off the day\'s expected cash',
+    'Günün kasada beklenen nakdinden düşülür',
+  ],
+  'expenseDrawerMark': [
+    'من الدرج',
+    'From the drawer',
+    'Kasadan',
+  ],
+  'expenseSaved': [
+    'تم حفظ المصروف',
+    'Expense saved',
+    'Gider kaydedildi',
+  ],
+  'expenseDeleted': [
+    'تم حذف المصروف',
+    'Expense deleted',
+    'Gider silindi',
+  ],
+  'expenseDeleteTitle': [
+    'حذف هذا المصروف؟',
+    'Delete this expense?',
+    'Bu gider silinsin mi?',
+  ],
+  'expenseDeleteMessage': [
+    '{category} — {amount}. يُسجَّل الحذف في سجل العمليات الحساسة.',
+    '{category} — {amount}. The deletion is written to the audit log.',
+    '{category} — {amount}. Silme işlemi işlem kaydına yazılır.',
+  ],
+  'expensePinReasonEdit': [
+    'أدخل رمز PIN لتعديل مصروف.',
+    'Enter the PIN to edit an expense.',
+    'Bir gideri düzenlemek için PIN\'i girin.',
+  ],
+  'expensePinReasonDelete': [
+    'أدخل رمز PIN لحذف مصروف.',
+    'Enter the PIN to delete an expense.',
+    'Bir gideri silmek için PIN\'i girin.',
+  ],
+  'expenseRateNeeded': [
+    'حدّد سعر صرف {code} أولاً (الإعدادات ← العملات)',
+    'Set the exchange rate for {code} first (Settings → Currencies)',
+    'Önce {code} kurunu girin (Ayarlar → Para birimleri)',
+  ],
+  'expenseNoneInPeriod': [
+    'لا توجد مصاريف في هذه الفترة',
+    'No expenses in this period',
+    'Bu dönemde gider yok',
+  ],
+  'expenseTotalLabel': [
+    'إجمالي المصاريف',
+    'Total expenses',
+    'Toplam gider',
+  ],
+  'expenseDrawerTotal': [
+    'من الدرج: {amount}',
+    'From the drawer: {amount}',
+    'Kasadan: {amount}',
+  ],
+  'expenseByCategory': [
+    'حسب الفئة',
+    'By category',
+    'Kategoriye göre',
+  ],
+  'expensePrevMonth': [
+    'الشهر السابق',
+    'Previous month',
+    'Önceki ay',
+  ],
+  'expenseNextMonth': [
+    'الشهر التالي',
+    'Next month',
+    'Sonraki ay',
+  ],
+  'expenseChooseDates': [
+    'اختيار التواريخ',
+    'Choose dates',
+    'Tarih seç',
+  ],
+  'expenseThisMonth': [
+    'هذا الشهر',
+    'This month',
+    'Bu ay',
+  ],
+  'expenseCategoriesTitle': [
+    'فئات المصاريف',
+    'Expense categories',
+    'Gider kategorileri',
+  ],
+  'expenseCategoryAdd': [
+    'إضافة فئة',
+    'Add category',
+    'Kategori ekle',
+  ],
+  'expenseCategoryRename': [
+    'إعادة تسمية',
+    'Rename',
+    'Yeniden adlandır',
+  ],
+  'expenseCategoryNameLabel': [
+    'اسم الفئة',
+    'Category name',
+    'Kategori adı',
+  ],
+  'expenseCategoryNameRequired': [
+    'أدخل اسماً',
+    'Enter a name',
+    'Bir ad girin',
+  ],
+  'expenseCategoryNameExists': [
+    'توجد فئة بهذا الاسم',
+    'There is already a category with this name',
+    'Bu adda bir kategori zaten var',
+  ],
+  'expenseCategoryPresetHint': [
+    'اتركه فارغاً لاستخدام الاسم الأصلي ({name})',
+    'Leave empty to use the built-in name ({name})',
+    'Hazır adı ({name}) kullanmak için boş bırakın',
+  ],
+  'expenseCategoryHidden': [
+    'مخفية',
+    'Hidden',
+    'Gizli',
+  ],
+  'expenseCategoryDeleteTitle': [
+    'حذف «{name}»؟',
+    'Delete "{name}"?',
+    '"{name}" silinsin mi?',
+  ],
+  'expenseCategoryInUseTitle': [
+    'هذه الفئة مستخدمة',
+    'This category is in use',
+    'Bu kategori kullanılıyor',
+  ],
+  'expenseCategoryInUseMessage': [
+    'لها مصاريف مسجّلة فلا يمكن حذفها. يمكنك إخفاؤها: لن تُعرض عند تسجيل مصروف جديد.',
+    'It has expenses, so it cannot be deleted. You can hide it: it will no longer be offered for new expenses.',
+    'Bu kategoride gider olduğu için silinemez. Gizleyebilirsiniz: yeni giderlerde artık önerilmez.',
+  ],
+  'expenseCategoryHide': [
+    'إخفاء',
+    'Hide',
+    'Gizle',
+  ],
+  'expenseRecurringTitle': [
+    'المصاريف الشهرية',
+    'Monthly expenses',
+    'Aylık giderler',
+  ],
+  'expenseRecurringAdd': [
+    'إضافة مصروف شهري',
+    'Add monthly expense',
+    'Aylık gider ekle',
+  ],
+  'expenseRecurringEdit': [
+    'تعديل مصروف شهري',
+    'Edit monthly expense',
+    'Aylık gideri düzenle',
+  ],
+  'expenseRecurringEmpty': [
+    'لا توجد مصاريف شهرية. أضف الإيجار أو الرواتب وسيذكّرك سوقي كل شهر — ولا يسجّل شيئاً من تلقاء نفسه.',
+    'No monthly expenses. Add the rent or the salaries and Souqi reminds you every month — it records nothing by itself.',
+    'Aylık gider yok. Kirayı veya maaşları ekleyin, Souqi her ay hatırlatsın — kendiliğinden hiçbir şey kaydetmez.',
+  ],
+  'expenseRecurringDayLabel': [
+    'يوم الشهر',
+    'Day of the month',
+    'Ayın günü',
+  ],
+  'expenseRecurringDayHint': [
+    'في الشهر الأقصر يُعتمد آخر يوم فيه.',
+    'In a shorter month the last day stands in.',
+    'Daha kısa aylarda ayın son günü geçerli olur.',
+  ],
+  'expenseRecurringLine': [
+    'اليوم {day} من كل شهر · {amount}',
+    'Day {day} of every month · {amount}',
+    'Her ayın {day}. günü · {amount}',
+  ],
+  'expenseRecurringActive': [
+    'ذكّرني كل شهر',
+    'Remind me every month',
+    'Her ay hatırlat',
+  ],
+  'expenseRecurringPaused': [
+    'متوقف',
+    'Paused',
+    'Duraklatıldı',
+  ],
+  'expenseRecurringSaved': [
+    'تم حفظ المصروف الشهري',
+    'Monthly expense saved',
+    'Aylık gider kaydedildi',
+  ],
+  'expenseRecurringDeleteTitle': [
+    'حذف هذا المصروف الشهري؟',
+    'Delete this monthly expense?',
+    'Bu aylık gider silinsin mi?',
+  ],
+  'expenseRecurringDeleteMessage': [
+    'تبقى المصاريف التي سُجّلت منه.',
+    'The expenses already recorded from it stay.',
+    'Bundan kaydedilmiş giderler kalır.',
+  ],
+  'expenseDueTitle': [
+    'مصاريف شهرية مستحقة',
+    'Monthly expenses due',
+    'Zamanı gelen aylık giderler',
+  ],
+  'expenseDueLine': [
+    '{category} — {amount} مستحق هذا الشهر',
+    '{category} — {amount} is due this month',
+    '{category} — {amount} bu ay ödenecek',
+  ],
+  'expenseDueRecord': [
+    'تسجيل',
+    'Record',
+    'Kaydet',
+  ],
+  'expenseDueChange': [
+    'تعديل المبلغ',
+    'Change amount',
+    'Tutarı değiştir',
+  ],
+  'expenseDueRecorded': [
+    'تم تسجيل {category}',
+    '{category} recorded',
+    '{category} kaydedildi',
+  ],
+  'expenseDueCount': [
+    'مصاريف شهرية مستحقة: {count}',
+    'Monthly expenses due: {count}',
+    'Zamanı gelen aylık gider: {count}',
+  ],
+  'expenseDueOpen': [
+    'فتح',
+    'Open',
+    'Aç',
+  ],
+  'costLabel': [
+    'التكلفة',
+    'Cost',
+    'Maliyet',
+  ],
+  'costHelper': [
+    'اختياري — كم تكلّفك الوحدة الواحدة. تُحسب منها تقارير الأرباح؛ اترك الحقل فارغاً إن لم تعرفها.',
+    'Optional — what one unit costs you. Used for the profit reports; leave it empty if you don\'t know it.',
+    'İsteğe bağlı — bir birimin size maliyeti. Kâr raporlarında kullanılır; bilmiyorsanız boş bırakın.',
+  ],
+  'costCurrencyLabel': [
+    'عملة التكلفة',
+    'Cost currency',
+    'Maliyet para birimi',
+  ],
+  'costInvalid': [
+    'أدخل تكلفة أو اترك الحقل فارغاً',
+    'Enter a cost, or leave it empty',
+    'Bir maliyet girin veya boş bırakın',
+  ],
+  'costHidden': [
+    'التكلفة مخفية',
+    'The cost is hidden',
+    'Maliyet gizli',
+  ],
+  'costShow': [
+    'إظهار',
+    'Show',
+    'Göster',
+  ],
+  'costUnknown': [
+    'التكلفة غير معروفة',
+    'Cost unknown',
+    'Maliyet bilinmiyor',
+  ],
+  'costBelowPrice': [
+    'السعر أقل من هذه التكلفة',
+    'The price is below this cost',
+    'Fiyat bu maliyetin altında',
+  ],
+  'costProfitHint': [
+    'الربح في الوحدة: {amount} ({percent})',
+    'Profit per unit: {amount} ({percent})',
+    'Birim başına kâr: {amount} ({percent})',
+  ],
+  'costPackageLabel': [
+    'تكلفة العبوة الواحدة',
+    'Cost of one package',
+    'Bir paketin maliyeti',
+  ],
+  'costPackageHelper': [
+    'بعملة {currency}. اتركه فارغاً لتُحسب تكلفة الوحدة × الكمية.',
+    'In {currency}. Leave it empty to count the unit cost × the quantity.',
+    '{currency} olarak. Boş bırakırsanız birim maliyet × miktar sayılır.',
+  ],
+  'costPackageEmptyFallback': [
+    'فارغ = {amount} (تكلفة الوحدة × الكمية)',
+    'Empty = {amount} (unit cost × quantity)',
+    'Boş = {amount} (birim maliyet × miktar)',
+  ],
+  'costBelowWarning': [
+    'أقل من التكلفة',
+    'Below cost',
+    'Maliyetin altında',
+  ],
+  'costSettingsSwitchHint': [
+    'أسعار التكلفة وتقارير الأرباح ومصاريف المحل. ما دام متوقفاً لا يظهر شيء منها.',
+    'Cost prices, profit reports and the shop\'s expenses. While it is off, none of it is shown.',
+    'Maliyet fiyatları, kâr raporları ve dükkân giderleri. Kapalıyken hiçbiri gösterilmez.',
+  ],
+  'costSettingsWarn': [
+    'تنبيه عند البيع بأقل من التكلفة',
+    'Warn when selling below cost',
+    'Maliyetin altında satışta uyar',
+  ],
+  'costSettingsWarnHint': [
+    'ملاحظة هادئة على السطر في شاشة البيع، ولا توقف البيع أبداً.',
+    'A quiet note on the line in the sale screen. It never stops the sale.',
+    'Satış ekranında satırda sessiz bir not. Satışı asla durdurmaz.',
+  ],
+  'costBulkTitle': [
+    'تغيير التكاليف',
+    'Change costs',
+    'Maliyetleri değiştir',
+  ],
+  'costBulkHint': [
+    'يرفع أو يخفض التكاليف المحفوظة، عند تغيّر أسعار المورّد مثلاً. المبيعات السابقة تبقى على التكلفة التي حُفظت بها.',
+    'Raises or lowers the saved costs — when the supplier\'s prices change, for example. Sales already made keep the cost they were saved with.',
+    'Kayıtlı maliyetleri artırır veya azaltır; örneğin tedarikçi fiyatları değişince. Yapılmış satışlar kaydedildikleri maliyetle kalır.',
+  ],
+  'costBulkScopeCurrency': [
+    'المنتجات التي تكلفتها بعملة واحدة',
+    'Products whose cost is in one currency',
+    'Maliyeti tek bir para biriminde olan ürünler',
+  ],
+  'costBulkRounding': [
+    'تقريب التكاليف الجديدة',
+    'Round the new costs',
+    'Yeni maliyetleri yuvarla',
+  ],
+  'costBulkPreviewCount': [
+    'التكاليف التي تتغير: {changing} من {total}',
+    '{changing} of {total} costs change',
+    '{total} maliyetten {changing} tanesi değişiyor',
+  ],
+  'costBulkWithoutCost': [
+    'بلا تكلفة (تبقى كما هي): {count}',
+    'Without a cost (left as they are): {count}',
+    'Maliyeti olmayan (olduğu gibi kalır): {count}',
+  ],
+  'costBulkNone': [
+    'لا يوجد في هذا الاختيار منتج له تكلفة بعد. أدخل التكاليف من صفحة المنتج أولاً.',
+    'No product in this choice has a cost yet. Enter costs in the product page first.',
+    'Bu seçimde henüz maliyeti olan ürün yok. Önce ürün sayfasından maliyet girin.',
+  ],
+  'costBulkApply': [
+    'تطبيق على {n, plural, =1{تكلفة واحدة} =2{تكلفتين} few{{count} تكاليف} many{{count} تكلفة} other{{count} تكلفة}}',
+    'Apply to {n, plural, =1{1 cost} other{{count} costs}}',
+    '{n, plural, =1{1 maliyete} other{{count} maliyete}} uygula',
+  ],
+  'costBulkApplied': [
+    'حُفظت التكاليف الجديدة: {count}',
+    'New costs saved: {count}',
+    'Yeni maliyetler kaydedildi: {count}',
+  ],
+  'costBulkFailed': [
+    'تعذّر تغيير التكاليف. لم يتغير شيء.',
+    'The costs could not be changed. Nothing was changed.',
+    'Maliyetler değiştirilemedi. Hiçbir şey değişmedi.',
+  ],
+  'costBulkLast': [
+    'آخر تغيير: {percent} · التكاليف: {count}',
+    'Last change: {percent} · costs: {count}',
+    'Son değişiklik: {percent} · maliyet: {count}',
+  ],
+  'costBulkUndone': [
+    'عادت التكاليف القديمة: {count}',
+    'The old costs are back: {count}',
+    'Eski maliyetler geri geldi: {count}',
+  ],
+  'costBulkUndoneSkipped': [
+    'عادت التكاليف القديمة: {restored}. تغيّرت بعد ذلك فتُركت كما هي: {skipped}',
+    'The old costs are back: {restored}. Changed again since and left as they are: {skipped}',
+    'Eski maliyetler geri geldi: {restored}. Sonradan yeniden değiştiği için olduğu gibi bırakılan: {skipped}',
+  ],
+  'costPinReasonBulk': [
+    'أدخل رمز PIN لتغيير تكاليف كثيرة دفعة واحدة.',
+    'Enter the PIN to change many costs at once.',
+    'Çok sayıda maliyeti birden değiştirmek için PIN\'i girin.',
+  ],
+  'priceCheckTitle': [
+    'الاستعلام عن السعر',
+    'Price check',
+    'Fiyat sorgulama',
+  ],
+  'priceCheckSettingHint': [
+    'امسح منتجاً أو اكتب اسمه لمعرفة أسعاره دون بيعه: زر في الشاشة الرئيسية وخيار في قائمة البيع',
+    'Scan or type a product to see its prices without selling it: a tile on the home screen and an item in the sale menu',
+    'Ürünü satmadan fiyatlarını görmek için okutun veya adını yazın: ana ekranda bir kutu ve satış menüsünde bir seçenek',
+  ],
+  'priceCheckSearchHint': [
+    'امسح، أو اكتب الاسم أو الرمز',
+    'Scan, or type a name or code',
+    'Okutun ya da ad veya kod yazın',
+  ],
+  'priceCheckIdle': [
+    'امسح منتجاً لمعرفة سعره',
+    'Scan a product to see its price',
+    'Fiyatını görmek için ürünü okutun',
+  ],
+  'priceCheckIdleHint': [
+    'لا يُباع شيء من هذه الشاشة.',
+    'Nothing is sold from this screen.',
+    'Bu ekrandan satış yapılmaz.',
+  ],
+  'priceCheckNotFound': [
+    'لا يوجد منتج باسم أو رمز {query}',
+    'No product found for {query}',
+    '{query} için ürün bulunamadı',
+  ],
+  'priceCheckNoPrice': [
+    'لا يوجد سعر',
+    'No price set',
+    'Fiyat girilmemiş',
+  ],
+  'priceCheckAllPrices': [
+    'جميع الأسعار',
+    'All prices',
+    'Tüm fiyatlar',
+  ],
+  'priceCheckPackageContains': [
+    '{package} = {quantity} {unit}',
+    '{package} = {quantity} {unit}',
+    '{package} = {quantity} {unit}',
+  ],
+  'priceCheckCustomerPrice': [
+    'السعر للزبون {name}',
+    'Price for {name}',
+    '{name} için fiyat',
+  ],
+  'priceCheckCustomerLevel': [
+    'مستوى السعر: {level}',
+    'Price level: {level}',
+    'Fiyat seviyesi: {level}',
+  ],
+  'priceCheckCounterMode': [
+    'وضع قارئ الأسعار',
+    'Price checker mode',
+    'Fiyat gör modu',
+  ],
+  'priceCheckCounterStartMessage': [
+    'سيعرض هذا الهاتف الأسعار فقط على كامل الشاشة — للزبائن عند الطاولة. لا يمكن فتح أي شيء آخر من التطبيق حتى تضغط «خروج».',
+    'This phone will show prices only, on the whole screen — for customers at the counter. Nothing else of the app can be opened until you tap Exit.',
+    'Bu telefon tam ekranda yalnızca fiyat gösterir — tezgâhtaki müşteriler için. Çıkış\'a dokunana kadar uygulamanın başka hiçbir yeri açılamaz.',
+  ],
+  'priceCheckCounterStartPin': [
+    'الخروج يطلب رمز الحماية.',
+    'Leaving asks for the PIN.',
+    'Çıkarken PIN sorulur.',
+  ],
+  'priceCheckCounterStart': [
+    'بدء',
+    'Start',
+    'Başlat',
+  ],
+  'priceCheckCounterExit': [
+    'خروج',
+    'Exit',
+    'Çıkış',
+  ],
+  'priceCheckExitPinReason': [
+    'أدخل الرمز للخروج من قارئ الأسعار.',
+    'Enter the PIN to leave the price checker.',
+    'Fiyat gör modundan çıkmak için PIN\'i girin.',
+  ],
+  'priceCheckCounterPrompt': [
+    'امسح الباركود لمعرفة السعر',
+    'Scan the barcode to see the price',
+    'Fiyatı görmek için barkodu okutun',
+  ],
+  'priceCheckScanCamera': [
+    'المسح بالكاميرا',
+    'Scan with the camera',
+    'Kamerayla okut',
+  ],
+  'dailySummaryTitle': [
+    'الملخص اليومي',
+    'Daily summary',
+    'Günlük özet',
+  ],
+  'dailySummaryToday': [
+    'اليوم',
+    'Today',
+    'Bugün',
+  ],
+  'dailySummaryNoticeText': [
+    '{day}: المبيعات {sales}، الربح {profit}، الصندوق {cash}',
+    '{day}: sales {sales}, profit {profit}, cash {cash}',
+    '{day}: satış {sales}, kâr {profit}, kasa {cash}',
+  ],
+  'dailySummaryNoticeTextNoProfit': [
+    '{day}: المبيعات {sales}، الصندوق {cash}',
+    '{day}: sales {sales}, cash {cash}',
+    '{day}: satış {sales}, kasa {cash}',
+  ],
+  'dailySummarySales': [
+    'المبيعات',
+    'Sales',
+    'Satış',
+  ],
+  'dailySummaryReturns': [
+    'المرتجعات',
+    'Returns',
+    'İadeler',
+  ],
+  'dailySummaryNetSales': [
+    'صافي المبيعات',
+    'Net sales',
+    'Net satış',
+  ],
+  'dailySummaryInvoices': [
+    'عدد الفواتير',
+    'Invoices',
+    'Fiş sayısı',
+  ],
+  'dailySummaryGrossProfit': [
+    'إجمالي الربح',
+    'Gross profit',
+    'Brüt kâr',
+  ],
+  'dailySummaryMargin': [
+    'الهامش {percent}٪',
+    'Margin {percent}%',
+    'Marj %{percent}',
+  ],
+  'dailySummaryProfitCoverage': [
+    'الربح يغطي {percent}٪ من المبيعات',
+    'Profit covers {percent}% of sales',
+    'Kâr, satışların %{percent} kadarını kapsıyor',
+  ],
+  'dailySummaryProfitUnknown': [
+    'التكلفة غير معروفة',
+    'Cost unknown',
+    'Maliyet bilinmiyor',
+  ],
+  'dailySummaryExpenses': [
+    'المصاريف',
+    'Expenses',
+    'Giderler',
+  ],
+  'dailySummaryExpectedCash': [
+    'النقد المتوقع في الصندوق',
+    'Expected cash in drawer',
+    'Kasada beklenen nakit',
+  ],
+  'dailySummaryCashSales': [
+    'مبيعات نقدية',
+    'Cash sales',
+    'Nakit satış',
+  ],
+  'dailySummaryCashPayments': [
+    'تحصيل ديون نقداً',
+    'Debt payments in cash',
+    'Nakit veresiye tahsilatı',
+  ],
+  'dailySummaryCashRefunds': [
+    'مبالغ مردودة نقداً',
+    'Cash refunds',
+    'Nakit iadeler',
+  ],
+  'dailySummaryCashExpenses': [
+    'مصاريف من الصندوق',
+    'Expenses from the drawer',
+    'Kasadan ödenen giderler',
+  ],
+  'dailySummaryCashHint': [
+    'المبيعات النقدية − المبالغ المردودة نقداً − المصاريف المدفوعة من الصندوق + تحصيل الديون نقداً. عُدَّ الصندوق وقارن.',
+    'Cash sales − cash refunds − expenses paid from the drawer + debt payments in cash. Count the drawer and compare.',
+    'Nakit satış − nakit iadeler − kasadan ödenen giderler + nakit veresiye tahsilatı. Kasayı sayın ve karşılaştırın.',
+  ],
+  'dailySummaryDebts': [
+    'الديون',
+    'Debts',
+    'Veresiye',
+  ],
+  'dailySummaryNewDebt': [
+    'ديون جديدة',
+    'New debt',
+    'Yeni veresiye',
+  ],
+  'dailySummaryCollected': [
+    'المبالغ المحصّلة',
+    'Payments collected',
+    'Tahsilat',
+  ],
+  'dailySummaryTopProducts': [
+    'الأكثر مبيعاً',
+    'Top products',
+    'En çok satanlar',
+  ],
+  'dailySummaryNoSales': [
+    'لا مبيعات في هذا اليوم',
+    'No sales on this day',
+    'Bu gün satış yok',
+  ],
+  'dailySummaryLoadFailed': [
+    'تعذّر تحميل الملخص',
+    'The summary could not be loaded',
+    'Özet yüklenemedi',
+  ],
+  'dailySummaryShare': [
+    'مشاركة',
+    'Share',
+    'Paylaş',
+  ],
+  'dailySummaryShareText': [
+    'مشاركة كنص',
+    'Share as text',
+    'Metin olarak paylaş',
+  ],
+  'dailySummaryShareImage': [
+    'مشاركة كصورة',
+    'Share as image',
+    'Resim olarak paylaş',
+  ],
+  'dailySummaryPreviousDay': [
+    'اليوم السابق',
+    'Previous day',
+    'Önceki gün',
+  ],
+  'dailySummaryNextDay': [
+    'اليوم التالي',
+    'Next day',
+    'Sonraki gün',
+  ],
+  'dailySummarySettingTitle': [
+    'إشعار الملخص اليومي',
+    'Daily summary notification',
+    'Günlük özet bildirimi',
+  ],
+  'dailySummarySettingOn': [
+    'كل يوم الساعة {time}: المبيعات والربح والصندوق',
+    'Every day at {time}: sales, profit and cash',
+    'Her gün {time}: satış, kâr ve kasa',
+  ],
+  'dailySummarySettingOnNoProfit': [
+    'كل يوم الساعة {time}: المبيعات والصندوق',
+    'Every day at {time}: sales and cash',
+    'Her gün {time}: satış ve kasa',
+  ],
+  'dailySummarySettingOff': [
+    'متوقف',
+    'Off',
+    'Kapalı',
+  ],
+  'dailySummarySettingHint': [
+    'شاشة القفل تعرض العنوان فقط. لا يُرسَل شيء إلى أي مكان.',
+    'The lock screen shows only the title. Nothing is sent anywhere.',
+    'Kilit ekranında yalnızca başlık görünür. Hiçbir yere bir şey gönderilmez.',
+  ],
+  'dailySummarySettingTime': [
+    'وقت الإشعار',
+    'Time of day',
+    'Saat',
+  ],
+  'dailySummarySettingTimeHint': [
+    'وقت واحد للملخص وتقرير الديون اليومي والنسخ الاحتياطي التلقائي.',
+    'One time for the summary, the daily debt report and the automatic backup.',
+    'Özet, günlük veresiye raporu ve otomatik yedekleme için tek saat.',
+  ],
+  'dailySummaryOpenToday': [
+    'فتح ملخص اليوم',
+    'Open today\'s summary',
+    'Bugünün özetini aç',
+  ],
+  'dailySummaryPinReason': [
+    'الملخص يعرض مبيعات المحل وربحه وصندوقه. أدخل الرمز.',
+    'The summary shows the shop\'s sales, profit and cash. Enter the PIN.',
+    'Özet, dükkânın satışını, kârını ve kasasını gösterir. PIN girin.',
+  ],
+  'expenseCategoryRequired': [
+    'اختر فئة',
+    'Choose a category',
+    'Bir kategori seçin',
+  ],
+  'expenseCategoryShown': [
+    'تُعرض عند تسجيل مصروف جديد',
+    'Offered for new expenses',
+    'Yeni giderlerde önerilir',
+  ],
+  'demoBanner': [
+    'وضع العرض',
+    'DEMO',
+    'DEMO MODU',
+  ],
+  'demoBannerLeave': [
+    'العودة إلى بياناتي',
+    'Back to my data',
+    'Verilerime dön',
+  ],
+  'demoPaperMark': [
+    'DEMO',
+    'DEMO',
+    'DEMO',
+  ],
+  'demoPaperLine': [
+    'وضع العرض — ليس مستنداً حقيقياً',
+    'Demo mode — not a real document',
+    'Demo modu — gerçek belge değildir',
+  ],
+  'demoTileTitle': [
+    'وضع العرض',
+    'Demo mode',
+    'Demo modu',
+  ],
+  'demoTileHint': [
+    'جرّب التطبيق ببيانات تجريبية. بياناتك الحقيقية لا تُمسّ.',
+    'Try the app with sample data. Your own data is not touched.',
+    'Uygulamayı örnek verilerle deneyin. Kendi verilerinize dokunulmaz.',
+  ],
+  'demoTileLeave': [
+    'الخروج من وضع العرض',
+    'Leave demo mode',
+    'Demo modundan çık',
+  ],
+  'demoTileLeaveHint': [
+    'العودة إلى بياناتك الحقيقية.',
+    'Go back to your own data.',
+    'Kendi verilerinize dönün.',
+  ],
+  'demoSheetIntro': [
+    'يُفتح متجر عرض منفصل فيه سنة من المبيعات والزبائن والديون والمصاريف التجريبية. لا يُحفظ شيء مما تفعله فيه، وبياناتك الحقيقية تبقى كما هي تماماً.',
+    'A separate demo shop opens with a year of sample sales, customers, debts and expenses. Nothing you do there is kept, and your real data stays exactly as it is.',
+    'Bir yıllık örnek satış, müşteri, veresiye ve gider içeren ayrı bir demo dükkânı açılır. Orada yaptığınız hiçbir şey saklanmaz; gerçek verileriniz olduğu gibi kalır.',
+  ],
+  'demoSheetStart': [
+    'بدء العرض',
+    'Start the demo',
+    'Demoyu başlat',
+  ],
+  'demoSheetPreparing': [
+    'جارٍ تجهيز متجر العرض…',
+    'Preparing the demo shop…',
+    'Demo dükkânı hazırlanıyor…',
+  ],
+  'demoStartFailed': [
+    'تعذّر بدء وضع العرض.',
+    'The demo could not be started.',
+    'Demo başlatılamadı.',
+  ],
+  'demoLicenseButton': [
+    'تجربة وضع العرض',
+    'Try the demo',
+    'Demoyu dene',
+  ],
+  'demoSettingsNote': [
+    'النسخ الاحتياطي والتفعيل والأرشفة والتقارير اليومية متوقفة في وضع العرض.',
+    'Backup, activation, archiving and the daily reports are switched off in demo mode.',
+    'Demo modunda yedekleme, etkinleştirme, arşivleme ve günlük raporlar kapalıdır.',
+  ],
+  'archiveYearTitle': [
+    'أرشفة السنوات القديمة',
+    'Archive old years',
+    'Eski yılları arşivle',
+  ],
+  'archiveYearTileHint': [
+    'انقل فواتير سنة سابقة إلى ملف مشفّر، أو افتح ملف أرشيف',
+    'Move a past year\'s invoices into an encrypted file, or open an archive file',
+    'Geçmiş bir yılın fişlerini şifreli bir dosyaya taşıyın veya bir arşiv dosyası açın',
+  ],
+  'archiveYearIntro': [
+    'الأرشفة تكتب فواتير سنة سابقة مع مرتجعاتها في ملف مشفّر ثم تحذفها من هذا الهاتف ليبقى التطبيق خفيفاً. الديون والزبائن والمنتجات والبطاقات المباعة لا تُحذف أبداً، وتبقى مجاميع الأيام المؤرشفة في الإحصائيات والأرباح.',
+    'Archiving writes the invoices of a past year, with their returns, into an encrypted file and then removes them from this phone, so the app stays light. Debts, customers, products and sold cards are never removed, and the statistics and the profit keep the totals of the archived days.',
+    'Arşivleme, geçmiş bir yılın fişlerini iadeleriyle birlikte şifreli bir dosyaya yazar ve sonra bu telefondan kaldırır; uygulama hafif kalır. Borçlar, müşteriler, ürünler ve satılan kartlar asla silinmez; arşivlenen günlerin toplamları istatistiklerde ve kârda kalır.',
+  ],
+  'archiveYearChoose': [
+    'سنوات يمكن أرشفتها',
+    'Years that can be archived',
+    'Arşivlenebilecek yıllar',
+  ],
+  'archiveYearNoYears': [
+    'لا توجد سنة سابقة فيها فواتير. السنة الحالية لا تُؤرشف أبداً.',
+    'There is no past year with invoices. The current year is never archived.',
+    'Fişi olan geçmiş bir yıl yok. İçinde bulunulan yıl asla arşivlenmez.',
+  ],
+  'archiveYearRowFacts': [
+    '{invoices} فاتورة · {total}',
+    '{invoices} invoices · {total}',
+    '{invoices} fiş · {total}',
+  ],
+  'archiveYearCustom': [
+    'فترة أخرى…',
+    'Another period…',
+    'Başka bir dönem…',
+  ],
+  'archiveYearCustomHint': [
+    'اختر اليوم الأول واليوم الأخير بنفسك',
+    'Choose the first and the last day yourself',
+    'İlk ve son günü kendiniz seçin',
+  ],
+  'archiveYearRefusedCurrent': [
+    'لا يمكن أرشفة السنة الحالية. اختر فترة تنتهي قبل {date}.',
+    'The current year cannot be archived. Choose a period that ends before {date}.',
+    'İçinde bulunulan yıl arşivlenemez. {date} tarihinden önce biten bir dönem seçin.',
+  ],
+  'archiveYearRefusedEmpty': [
+    'لا توجد فواتير في هذه الفترة.',
+    'There are no invoices in this period.',
+    'Bu dönemde fiş yok.',
+  ],
+  'archiveYearRefusedPending': [
+    'هناك أرشفة سابقة لم ينتهِ حذف فواتيرها. أكملها أولاً.',
+    'An earlier archive has not finished removing its invoices. Finish it first.',
+    'Önceki bir arşivin fişleri henüz kaldırılmadı. Önce onu tamamlayın.',
+  ],
+  'archiveYearRefusedChanged': [
+    'تغيّرت فواتير هذه الفترة أثناء كتابة الملف. لم يُحذف شيء — حاول مرة أخرى.',
+    'The invoices of this period changed while the file was being written. Nothing was removed — try again.',
+    'Dosya yazılırken bu dönemin fişleri değişti. Hiçbir şey silinmedi — tekrar deneyin.',
+  ],
+  'archiveYearConfirmTitle': [
+    'أرشفة {label}؟',
+    'Archive {label}?',
+    '{label} arşivlensin mi?',
+  ],
+  'archiveYearConfirmFacts': [
+    'الفواتير: {invoices} · المرتجعات: {returns} · المبيعات: {total}',
+    'Invoices: {invoices} · Returns: {returns} · Sales: {total}',
+    'Fişler: {invoices} · İadeler: {returns} · Satışlar: {total}',
+  ],
+  'archiveYearConfirmWarning': [
+    'ستُكتب في ملف مشفّر ثم تُحذف من هذا الهاتف. بدون هذا الملف وكلمة سره لا يمكن رؤيتها مرة أخرى أبداً.',
+    'They are written to an encrypted file and then REMOVED from this phone. Without that file and its password they can never be seen again.',
+    'Şifreli bir dosyaya yazılır ve sonra bu telefondan SİLİNİR. O dosya ve parolası olmadan bir daha asla görülemezler.',
+  ],
+  'archiveYearConfirmKeeps': [
+    'الديون والزبائن والمنتجات والبطاقات المباعة تبقى. وتبقى هذه المجاميع في الإحصائيات والأرباح.',
+    'Debts, customers, products and sold cards stay. The statistics and the profit keep these totals.',
+    'Borçlar, müşteriler, ürünler ve satılan kartlar kalır. Bu toplamlar istatistiklerde ve kârda kalır.',
+  ],
+  'archiveYearConfirmCheck': [
+    'سأحتفظ بالملف وبكلمة سره في مكان آمن',
+    'I will keep the file and its password safe',
+    'Dosyayı ve parolasını güvenli bir yerde saklayacağım',
+  ],
+  'archiveYearConfirmButton': [
+    'أرشفة',
+    'Archive',
+    'Arşivle',
+  ],
+  'archiveYearPinReason': [
+    'أدخل رمز PIN لأرشفة الفواتير القديمة.',
+    'Enter the PIN to archive old invoices.',
+    'Eski fişleri arşivlemek için PIN\'i girin.',
+  ],
+  'archiveYearPasswordTitle': [
+    'كلمة سر الأرشيف',
+    'Archive password',
+    'Arşiv parolası',
+  ],
+  'archiveYearPasswordIntro': [
+    'اختر كلمة سر لملف الأرشيف. ستحتاجها لفتح الأرشيف لاحقاً، على هذا الهاتف أو على غيره.',
+    'Choose a password for the archive file. It is needed to open the archive later, on this phone or another one.',
+    'Arşiv dosyası için bir parola seçin. Arşivi daha sonra bu telefonda veya başka birinde açmak için gerekir.',
+  ],
+  'archiveYearPasswordWarning': [
+    'إذا نسيت كلمة السر هذه فلن تُفتح الفواتير المؤرشفة أبداً — لا أحد يستطيع استرجاعها. اكتبها واحفظها بعيداً عن الهاتف.',
+    'If you forget this password, the archived invoices can NEVER be opened again — nobody can recover it. Write it down and keep it away from the phone.',
+    'Bu parolayı unutursanız arşivlenen fişler bir daha ASLA açılamaz — kimse kurtaramaz. Bir yere yazın ve telefondan ayrı saklayın.',
+  ],
+  'archiveYearDestinationTitle': [
+    'أين يُحفظ ملف الأرشيف؟',
+    'Where should the archive file go?',
+    'Arşiv dosyası nereye kaydedilsin?',
+  ],
+  'archiveYearWriting': [
+    'جارٍ كتابة ملف الأرشيف وفحصه…',
+    'Writing and checking the archive file…',
+    'Arşiv dosyası yazılıyor ve kontrol ediliyor…',
+  ],
+  'archiveYearWriteFailed': [
+    'تعذّرت كتابة ملف الأرشيف. لم يُحذف شيء.',
+    'The archive file could not be written. Nothing was removed.',
+    'Arşiv dosyası yazılamadı. Hiçbir şey silinmedi.',
+  ],
+  'archiveYearVerifyFailed': [
+    'لم يُقرأ ملف الأرشيف كما كُتب. لم يُحذف شيء — حاول مرة أخرى.',
+    'The archive file did not read back correctly. Nothing was removed — try again.',
+    'Arşiv dosyası yazıldığı gibi okunamadı. Hiçbir şey silinmedi — tekrar deneyin.',
+  ],
+  'archiveYearSaveFailed': [
+    'تعذّر حفظ ملف الأرشيف هناك. لم يُحذف شيء.',
+    'The archive file could not be saved there. Nothing was removed.',
+    'Arşiv dosyası oraya kaydedilemedi. Hiçbir şey silinmedi.',
+  ],
+  'archiveYearRemovingTitle': [
+    'جارٍ أرشفة {label}',
+    'Archiving {label}',
+    '{label} arşivleniyor',
+  ],
+  'archiveYearRemovingHint': [
+    'حُفظ الملف. تُحذف فواتيره الآن من هذا الهاتف — اترك التطبيق مفتوحاً حتى ينتهي.',
+    'The file is saved. Its invoices are now being removed from this phone — keep the app open until this finishes.',
+    'Dosya kaydedildi. Fişleri şimdi bu telefondan kaldırılıyor — bitene kadar uygulamayı açık tutun.',
+  ],
+  'archiveYearRemoveFailed': [
+    'توقّف الحذف قبل نهايته. الملف محفوظ، ويُحذف الباقي عند فتح التطبيق في المرة القادمة.',
+    'The removal stopped before the end. The file is saved; the rest is removed the next time the app is opened.',
+    'Kaldırma işlemi bitmeden durdu. Dosya kaydedildi; kalanlar uygulama bir sonraki açılışında kaldırılır.',
+  ],
+  'archiveYearDoneTitle': [
+    'تمت أرشفة {label}',
+    '{label} is archived',
+    '{label} arşivlendi',
+  ],
+  'archiveYearDoneText': [
+    'الفواتير المنقولة إلى الملف: {invoices}',
+    'Invoices moved to the file: {invoices}',
+    'Dosyaya taşınan fişler: {invoices}',
+  ],
+  'archiveYearDoneSavedTo': [
+    'حُفظ في {where}',
+    'Saved to {where}',
+    'Kaydedildi: {where}',
+  ],
+  'archiveYearDoneKeep': [
+    'انسخ هذا الملف إلى مكان آمن آخر أيضاً (حاسوب، بطاقة ذاكرة). لا يُفتح إلا بكلمة سره.',
+    'Copy this file somewhere safe as well (a computer, a memory card). It opens only with its password.',
+    'Bu dosyayı güvenli bir yere de kopyalayın (bilgisayar, hafıza kartı). Yalnızca parolasıyla açılır.',
+  ],
+  'archiveYearShareFile': [
+    'مشاركة الملف',
+    'Share the file',
+    'Dosyayı paylaş',
+  ],
+  'archiveYearPendingTitle': [
+    'هناك أرشفة لم تكتمل',
+    'An archive is not finished',
+    'Tamamlanmamış bir arşiv var',
+  ],
+  'archiveYearPendingText': [
+    '{label}: الملف محفوظ، وما زال {left} من فواتيره على هذا الهاتف.',
+    '{label}: the file is saved, and {left} of its invoices are still on this phone.',
+    '{label}: dosya kaydedildi, fişlerinden {left} tanesi hâlâ bu telefonda.',
+  ],
+  'archiveYearPendingContinue': [
+    'أكمل الآن',
+    'Finish now',
+    'Şimdi tamamla',
+  ],
+  'archiveYearRunsTitle': [
+    'الفترات المؤرشفة',
+    'Archived periods',
+    'Arşivlenen dönemler',
+  ],
+  'archiveYearRunFacts': [
+    'الفواتير: {invoices} · {total} · {date}',
+    'Invoices: {invoices} · {total} · {date}',
+    'Fişler: {invoices} · {total} · {date}',
+  ],
+  'archiveFileOpen': [
+    'فتح ملف أرشيف',
+    'Open an archive file',
+    'Arşiv dosyası aç',
+  ],
+  'archiveFileOpenHint': [
+    'للقراءة فقط: ابحث في الفواتير المؤرشفة واطبعها أو شاركها',
+    'Read-only: look up, print or share archived invoices',
+    'Salt okunur: arşivlenen fişleri arayın, yazdırın veya paylaşın',
+  ],
+  'archiveFileUnlockTitle': [
+    'فتح الأرشيف',
+    'Open the archive',
+    'Arşivi aç',
+  ],
+  'archiveFilePasswordLabel': [
+    'كلمة سر الأرشيف',
+    'Archive password',
+    'Arşiv parolası',
+  ],
+  'archiveFileOpening': [
+    'جارٍ فتح الأرشيف…',
+    'Opening the archive…',
+    'Arşiv açılıyor…',
+  ],
+  'archiveFileCorruptTitle': [
+    'ليس أرشيفاً صالحاً',
+    'Not a usable archive',
+    'Kullanılabilir bir arşiv değil',
+  ],
+  'archiveFileCorruptText': [
+    'هذا الملف ليس أرشيفاً من سوقي، أو أنه تالف (انقطع أثناء النسخ مثلاً).',
+    'This file is not a Souqi archive, or it is damaged (cut short while copying, for example).',
+    'Bu dosya bir Souqi arşivi değil veya bozuk (örneğin kopyalanırken yarıda kesilmiş).',
+  ],
+  'archiveFileNewerTitle': [
+    'أرشيف من إصدار أحدث',
+    'Archive from a newer version',
+    'Daha yeni sürümden arşiv',
+  ],
+  'archiveFileNewerText': [
+    'صُنع هذا الأرشيف بإصدار أحدث من سوقي ({version}). حدّث التطبيق على هذا الهاتف أولاً ثم افتحه.',
+    'This archive was made by a newer version of Souqi ({version}). Update the app on this phone first, then open it.',
+    'Bu arşiv Souqi\'nin daha yeni bir sürümüyle ({version}) oluşturulmuş. Önce bu telefondaki uygulamayı güncelleyin, sonra açın.',
+  ],
+  'archiveFileWrongPassword': [
+    'كلمة السر خاطئة — حاول مرة أخرى.',
+    'Wrong password — try again.',
+    'Parola yanlış — tekrar deneyin.',
+  ],
+  'archiveFileViewerTitle': [
+    'أرشيف {label}',
+    'Archive {label}',
+    'Arşiv {label}',
+  ],
+  'archiveFileReadOnly': [
+    'ملف أرشيف للقراءة فقط. لا يمكن تعديل ما فيه ولا إلغاؤه ولا إرجاعه.',
+    'Read-only archive file. Nothing in it can be changed, voided or returned.',
+    'Salt okunur arşiv dosyası. İçindekiler değiştirilemez, iptal veya iade edilemez.',
+  ],
+  'archiveFileCopyNotice': [
+    'كل ما يُطبع أو يُشارك من هنا يحمل علامتي «أرشيف» و«نسخة».',
+    'Anything printed or shared from here is marked ARCHIVE and COPY.',
+    'Buradan yazdırılan veya paylaşılan her şey ARŞİV ve KOPYA olarak işaretlenir.',
+  ],
+  'archiveFilePaperMark': [
+    'أرشيف',
+    'ARCHIVE',
+    'ARŞİV',
+  ],
+  'archiveFileInfoPeriod': [
+    'الفترة: {from} – {to}',
+    'Period: {from} – {to}',
+    'Dönem: {from} – {to}',
+  ],
+  'archiveFileInfoCounts': [
+    'الفواتير: {invoices} · المرتجعات: {returns}',
+    'Invoices: {invoices} · Returns: {returns}',
+    'Fişler: {invoices} · İadeler: {returns}',
+  ],
+  'archiveFileInfoTotal': [
+    'المبيعات: {total}',
+    'Sales: {total}',
+    'Satışlar: {total}',
+  ],
+  'archiveFileInfoShop': [
+    'المحل: {name}',
+    'Shop: {name}',
+    'Dükkân: {name}',
+  ],
+  'archiveFileSearchHint': [
+    'رقم الفاتورة أو الزبون أو المنتج',
+    'Invoice no., customer or product',
+    'Fiş no, müşteri veya ürün',
+  ],
+  'archiveFileFilterDates': [
+    'تصفية حسب التاريخ',
+    'Filter by date',
+    'Tarihe göre filtrele',
+  ],
+  'archiveFileClearDates': [
+    'كل التواريخ',
+    'All dates',
+    'Tüm tarihler',
+  ],
 };

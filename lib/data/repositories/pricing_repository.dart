@@ -405,6 +405,7 @@ class PricingRepository {
         // Only a computed price has anything to round.
         'round_price': package.priceMinor == null && package.roundPrice ? 1 : 0,
         'sort_order': i,
+        'cost_minor': package.costMinor,
       };
       var id = idByUnit[package.unitId];
       if (id != null) {

@@ -69,7 +69,8 @@ class CurrencyRepository {
 
   /// Whether any amount is stored in [code]: a product's price, an invoice
   /// (as its currency, its base or an extra total), an invoice line, a
-  /// ledger entry, a card batch's cost or the last bulk price change — and,
+  /// ledger entry, a card batch's cost, the last bulk price change, a cost,
+  /// an expense — and,
   /// for the base currency, any ledger entry or credit limit at all (those
   /// are always in the base).
   ///
@@ -88,11 +89,17 @@ class CurrencyRepository {
       ' UNION ALL SELECT 1 FROM voucher_batches WHERE cost_currency_code = ?'
       ' UNION ALL SELECT 1 FROM price_change_items WHERE currency_code = ?'
       ' UNION ALL SELECT 1 FROM invoice_items WHERE orig_currency_code = ?'
+      // Costs and expenses (app 1.2.0).
+      ' UNION ALL SELECT 1 FROM products WHERE cost_currency_code = ?'
+      ' UNION ALL SELECT 1 FROM invoice_items WHERE cost_currency_code = ?'
+      ' UNION ALL SELECT 1 FROM cost_change_items WHERE currency_code = ?'
+      ' UNION ALL SELECT 1 FROM expenses WHERE currency_code = ?'
+      ' UNION ALL SELECT 1 FROM recurring_expenses WHERE currency_code = ?'
       '${isBase ? ' UNION ALL SELECT 1 FROM debt_transactions'
           ' UNION ALL SELECT 1 FROM customers'
           ' WHERE credit_limit_base_minor IS NOT NULL' : ''}'
       ')',
-      List<Object?>.filled(9, code),
+      List<Object?>.filled(14, code),
     ));
     return used == 1;
   }

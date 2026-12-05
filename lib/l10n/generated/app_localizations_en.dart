@@ -5783,4 +5783,1015 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get debugExportTranslationsFailed =>
       'Could not export the translations';
+
+  @override
+  String get licenseFeatureProfit => 'Profit & expenses';
+
+  @override
+  String get licenseFeatureDailySummary => 'Daily summary';
+
+  @override
+  String get auditCostBulkChange => 'Costs changed in bulk';
+
+  @override
+  String get auditCostBulkUndo => 'Bulk cost change undone';
+
+  @override
+  String get auditExpenseEdit => 'Expense edited';
+
+  @override
+  String get auditExpenseDelete => 'Expense deleted';
+
+  @override
+  String get auditArchiveYear => 'Old invoices archived';
+
+  @override
+  String get auditDailySummaryOn => 'Daily summary turned on';
+
+  @override
+  String get auditDailySummaryOff => 'Daily summary turned off';
+
+  @override
+  String auditDetailWas(String amount) {
+    return 'was $amount';
+  }
+
+  @override
+  String get expenseCategoryRent => 'Rent';
+
+  @override
+  String get expenseCategoryElectricity => 'Electricity';
+
+  @override
+  String get expenseCategorySalaries => 'Salaries';
+
+  @override
+  String get expenseCategoryTransport => 'Transport';
+
+  @override
+  String get expenseCategoryOther => 'Other';
+
+  @override
+  String get profitTitle => 'Profit';
+
+  @override
+  String get profitOpenReport => 'Profit report';
+
+  @override
+  String get profitSectionOverview => 'Overview';
+
+  @override
+  String get profitSectionProducts => 'Products';
+
+  @override
+  String get profitSectionCustomers => 'Customers';
+
+  @override
+  String get profitSectionBelowCost => 'Sold below cost';
+
+  @override
+  String get profitNetSales => 'Net sales';
+
+  @override
+  String get profitNetSalesHint => 'After discounts and returns, without tax.';
+
+  @override
+  String get profitCogs => 'Cost of goods sold';
+
+  @override
+  String get profitGross => 'Gross profit';
+
+  @override
+  String get profitMargin => 'Margin';
+
+  @override
+  String profitMarginValue(String percent) {
+    return 'Margin $percent';
+  }
+
+  @override
+  String get profitExpenses => 'Expenses';
+
+  @override
+  String get profitNet => 'Net profit';
+
+  @override
+  String get profitNetHint => 'Gross profit less the expenses of the period.';
+
+  @override
+  String profitCoverage(String percent) {
+    return 'Profit covers $percent of sales. Items without a cost are left out.';
+  }
+
+  @override
+  String get profitNoCost =>
+      'No cost is known for what was sold in this period. Enter the cost of your products to see the profit.';
+
+  @override
+  String get profitArchivedNote => 'Includes archived days.';
+
+  @override
+  String get profitStatsArchivedNote =>
+      'Includes archived days. The tables of products and customers only count the invoices still on this phone.';
+
+  @override
+  String get profitByDay => 'By day';
+
+  @override
+  String get profitByMonth => 'By month';
+
+  @override
+  String get profitByKind => 'By kind';
+
+  @override
+  String get profitMostProfitable => 'Most profitable products';
+
+  @override
+  String get profitSortProfit => 'Profit';
+
+  @override
+  String get profitSortMargin => 'Margin';
+
+  @override
+  String get profitSortSales => 'Sales';
+
+  @override
+  String get profitCostUnknown => 'Cost unknown';
+
+  @override
+  String profitRowSales(String amount) {
+    return 'Sales $amount';
+  }
+
+  @override
+  String profitRowCost(String amount) {
+    return 'Cost $amount';
+  }
+
+  @override
+  String profitRowCovers(String percent) {
+    return 'profit covers $percent of its sales';
+  }
+
+  @override
+  String get profitNoBelowCost =>
+      'Nothing was sold below its cost in this period.';
+
+  @override
+  String get profitBelowCostHint =>
+      'Lines that earned less than they cost, after their share of the invoice discount and without tax.';
+
+  @override
+  String profitBelowEarned(String amount) {
+    return 'Earned $amount';
+  }
+
+  @override
+  String profitBelowLoss(String amount) {
+    return 'Loss $amount';
+  }
+
+  @override
+  String get profitInvoiceShow => 'Show profit';
+
+  @override
+  String get profitInvoiceTitle => 'Profit of this invoice';
+
+  @override
+  String get profitInvoiceNoData =>
+      'No cost data: this invoice was saved before profit was tracked.';
+
+  @override
+  String get profitInvoiceVoided => 'A voided invoice makes no profit.';
+
+  @override
+  String profitInvoiceUnknownLines(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count lines without a cost are left out',
+      one: '1 line without a cost is left out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profitInvoiceAfterReturns => 'After what was returned from it.';
+
+  @override
+  String get profitMonthNetTitle => 'Net profit this month';
+
+  @override
+  String get profitChartTitle => 'Net profit by month';
+
+  @override
+  String get profitChartHint => 'The last twelve months. Tap a month.';
+
+  @override
+  String get expensesTitle => 'Expenses';
+
+  @override
+  String get expenseAdd => 'Add expense';
+
+  @override
+  String get expenseRecordMenu => 'Record expense';
+
+  @override
+  String get expenseEditTitle => 'Edit expense';
+
+  @override
+  String get expenseCategoryLabel => 'Category';
+
+  @override
+  String get expenseFromDrawer => 'Paid from the cash drawer';
+
+  @override
+  String get expenseFromDrawerHint => 'Taken off the day\'s expected cash';
+
+  @override
+  String get expenseDrawerMark => 'From the drawer';
+
+  @override
+  String get expenseSaved => 'Expense saved';
+
+  @override
+  String get expenseDeleted => 'Expense deleted';
+
+  @override
+  String get expenseDeleteTitle => 'Delete this expense?';
+
+  @override
+  String expenseDeleteMessage(String category, String amount) {
+    return '$category — $amount. The deletion is written to the audit log.';
+  }
+
+  @override
+  String get expensePinReasonEdit => 'Enter the PIN to edit an expense.';
+
+  @override
+  String get expensePinReasonDelete => 'Enter the PIN to delete an expense.';
+
+  @override
+  String expenseRateNeeded(String code) {
+    return 'Set the exchange rate for $code first (Settings → Currencies)';
+  }
+
+  @override
+  String get expenseNoneInPeriod => 'No expenses in this period';
+
+  @override
+  String get expenseTotalLabel => 'Total expenses';
+
+  @override
+  String expenseDrawerTotal(String amount) {
+    return 'From the drawer: $amount';
+  }
+
+  @override
+  String get expenseByCategory => 'By category';
+
+  @override
+  String get expensePrevMonth => 'Previous month';
+
+  @override
+  String get expenseNextMonth => 'Next month';
+
+  @override
+  String get expenseChooseDates => 'Choose dates';
+
+  @override
+  String get expenseThisMonth => 'This month';
+
+  @override
+  String get expenseCategoriesTitle => 'Expense categories';
+
+  @override
+  String get expenseCategoryAdd => 'Add category';
+
+  @override
+  String get expenseCategoryRename => 'Rename';
+
+  @override
+  String get expenseCategoryNameLabel => 'Category name';
+
+  @override
+  String get expenseCategoryNameRequired => 'Enter a name';
+
+  @override
+  String get expenseCategoryNameExists =>
+      'There is already a category with this name';
+
+  @override
+  String expenseCategoryPresetHint(String name) {
+    return 'Leave empty to use the built-in name ($name)';
+  }
+
+  @override
+  String get expenseCategoryHidden => 'Hidden';
+
+  @override
+  String expenseCategoryDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get expenseCategoryInUseTitle => 'This category is in use';
+
+  @override
+  String get expenseCategoryInUseMessage =>
+      'It has expenses, so it cannot be deleted. You can hide it: it will no longer be offered for new expenses.';
+
+  @override
+  String get expenseCategoryHide => 'Hide';
+
+  @override
+  String get expenseRecurringTitle => 'Monthly expenses';
+
+  @override
+  String get expenseRecurringAdd => 'Add monthly expense';
+
+  @override
+  String get expenseRecurringEdit => 'Edit monthly expense';
+
+  @override
+  String get expenseRecurringEmpty =>
+      'No monthly expenses. Add the rent or the salaries and Souqi reminds you every month — it records nothing by itself.';
+
+  @override
+  String get expenseRecurringDayLabel => 'Day of the month';
+
+  @override
+  String get expenseRecurringDayHint =>
+      'In a shorter month the last day stands in.';
+
+  @override
+  String expenseRecurringLine(String day, String amount) {
+    return 'Day $day of every month · $amount';
+  }
+
+  @override
+  String get expenseRecurringActive => 'Remind me every month';
+
+  @override
+  String get expenseRecurringPaused => 'Paused';
+
+  @override
+  String get expenseRecurringSaved => 'Monthly expense saved';
+
+  @override
+  String get expenseRecurringDeleteTitle => 'Delete this monthly expense?';
+
+  @override
+  String get expenseRecurringDeleteMessage =>
+      'The expenses already recorded from it stay.';
+
+  @override
+  String get expenseDueTitle => 'Monthly expenses due';
+
+  @override
+  String expenseDueLine(String category, String amount) {
+    return '$category — $amount is due this month';
+  }
+
+  @override
+  String get expenseDueRecord => 'Record';
+
+  @override
+  String get expenseDueChange => 'Change amount';
+
+  @override
+  String expenseDueRecorded(String category) {
+    return '$category recorded';
+  }
+
+  @override
+  String expenseDueCount(String count) {
+    return 'Monthly expenses due: $count';
+  }
+
+  @override
+  String get expenseDueOpen => 'Open';
+
+  @override
+  String get costLabel => 'Cost';
+
+  @override
+  String get costHelper =>
+      'Optional — what one unit costs you. Used for the profit reports; leave it empty if you don\'t know it.';
+
+  @override
+  String get costCurrencyLabel => 'Cost currency';
+
+  @override
+  String get costInvalid => 'Enter a cost, or leave it empty';
+
+  @override
+  String get costHidden => 'The cost is hidden';
+
+  @override
+  String get costShow => 'Show';
+
+  @override
+  String get costUnknown => 'Cost unknown';
+
+  @override
+  String get costBelowPrice => 'The price is below this cost';
+
+  @override
+  String costProfitHint(String amount, String percent) {
+    return 'Profit per unit: $amount ($percent)';
+  }
+
+  @override
+  String get costPackageLabel => 'Cost of one package';
+
+  @override
+  String costPackageHelper(String currency) {
+    return 'In $currency. Leave it empty to count the unit cost × the quantity.';
+  }
+
+  @override
+  String costPackageEmptyFallback(String amount) {
+    return 'Empty = $amount (unit cost × quantity)';
+  }
+
+  @override
+  String get costBelowWarning => 'Below cost';
+
+  @override
+  String get costSettingsSwitchHint =>
+      'Cost prices, profit reports and the shop\'s expenses. While it is off, none of it is shown.';
+
+  @override
+  String get costSettingsWarn => 'Warn when selling below cost';
+
+  @override
+  String get costSettingsWarnHint =>
+      'A quiet note on the line in the sale screen. It never stops the sale.';
+
+  @override
+  String get costBulkTitle => 'Change costs';
+
+  @override
+  String get costBulkHint =>
+      'Raises or lowers the saved costs — when the supplier\'s prices change, for example. Sales already made keep the cost they were saved with.';
+
+  @override
+  String get costBulkScopeCurrency => 'Products whose cost is in one currency';
+
+  @override
+  String get costBulkRounding => 'Round the new costs';
+
+  @override
+  String costBulkPreviewCount(String changing, String total) {
+    return '$changing of $total costs change';
+  }
+
+  @override
+  String costBulkWithoutCost(String count) {
+    return 'Without a cost (left as they are): $count';
+  }
+
+  @override
+  String get costBulkNone =>
+      'No product in this choice has a cost yet. Enter costs in the product page first.';
+
+  @override
+  String costBulkApply(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count costs',
+      one: '1 cost',
+    );
+    return 'Apply to $_temp0';
+  }
+
+  @override
+  String costBulkApplied(String count) {
+    return 'New costs saved: $count';
+  }
+
+  @override
+  String get costBulkFailed =>
+      'The costs could not be changed. Nothing was changed.';
+
+  @override
+  String costBulkLast(String percent, String count) {
+    return 'Last change: $percent · costs: $count';
+  }
+
+  @override
+  String costBulkUndone(String count) {
+    return 'The old costs are back: $count';
+  }
+
+  @override
+  String costBulkUndoneSkipped(String restored, String skipped) {
+    return 'The old costs are back: $restored. Changed again since and left as they are: $skipped';
+  }
+
+  @override
+  String get costPinReasonBulk => 'Enter the PIN to change many costs at once.';
+
+  @override
+  String get priceCheckTitle => 'Price check';
+
+  @override
+  String get priceCheckSettingHint =>
+      'Scan or type a product to see its prices without selling it: a tile on the home screen and an item in the sale menu';
+
+  @override
+  String get priceCheckSearchHint => 'Scan, or type a name or code';
+
+  @override
+  String get priceCheckIdle => 'Scan a product to see its price';
+
+  @override
+  String get priceCheckIdleHint => 'Nothing is sold from this screen.';
+
+  @override
+  String priceCheckNotFound(String query) {
+    return 'No product found for $query';
+  }
+
+  @override
+  String get priceCheckNoPrice => 'No price set';
+
+  @override
+  String get priceCheckAllPrices => 'All prices';
+
+  @override
+  String priceCheckPackageContains(
+    String package,
+    String quantity,
+    String unit,
+  ) {
+    return '$package = $quantity $unit';
+  }
+
+  @override
+  String priceCheckCustomerPrice(String name) {
+    return 'Price for $name';
+  }
+
+  @override
+  String priceCheckCustomerLevel(String level) {
+    return 'Price level: $level';
+  }
+
+  @override
+  String get priceCheckCounterMode => 'Price checker mode';
+
+  @override
+  String get priceCheckCounterStartMessage =>
+      'This phone will show prices only, on the whole screen — for customers at the counter. Nothing else of the app can be opened until you tap Exit.';
+
+  @override
+  String get priceCheckCounterStartPin => 'Leaving asks for the PIN.';
+
+  @override
+  String get priceCheckCounterStart => 'Start';
+
+  @override
+  String get priceCheckCounterExit => 'Exit';
+
+  @override
+  String get priceCheckExitPinReason =>
+      'Enter the PIN to leave the price checker.';
+
+  @override
+  String get priceCheckCounterPrompt => 'Scan the barcode to see the price';
+
+  @override
+  String get priceCheckScanCamera => 'Scan with the camera';
+
+  @override
+  String get dailySummaryTitle => 'Daily summary';
+
+  @override
+  String get dailySummaryToday => 'Today';
+
+  @override
+  String dailySummaryNoticeText(
+    String day,
+    String sales,
+    String profit,
+    String cash,
+  ) {
+    return '$day: sales $sales, profit $profit, cash $cash';
+  }
+
+  @override
+  String dailySummaryNoticeTextNoProfit(String day, String sales, String cash) {
+    return '$day: sales $sales, cash $cash';
+  }
+
+  @override
+  String get dailySummarySales => 'Sales';
+
+  @override
+  String get dailySummaryReturns => 'Returns';
+
+  @override
+  String get dailySummaryNetSales => 'Net sales';
+
+  @override
+  String get dailySummaryInvoices => 'Invoices';
+
+  @override
+  String get dailySummaryGrossProfit => 'Gross profit';
+
+  @override
+  String dailySummaryMargin(String percent) {
+    return 'Margin $percent%';
+  }
+
+  @override
+  String dailySummaryProfitCoverage(String percent) {
+    return 'Profit covers $percent% of sales';
+  }
+
+  @override
+  String get dailySummaryProfitUnknown => 'Cost unknown';
+
+  @override
+  String get dailySummaryExpenses => 'Expenses';
+
+  @override
+  String get dailySummaryExpectedCash => 'Expected cash in drawer';
+
+  @override
+  String get dailySummaryCashSales => 'Cash sales';
+
+  @override
+  String get dailySummaryCashPayments => 'Debt payments in cash';
+
+  @override
+  String get dailySummaryCashRefunds => 'Cash refunds';
+
+  @override
+  String get dailySummaryCashExpenses => 'Expenses from the drawer';
+
+  @override
+  String get dailySummaryCashHint =>
+      'Cash sales − cash refunds − expenses paid from the drawer + debt payments in cash. Count the drawer and compare.';
+
+  @override
+  String get dailySummaryDebts => 'Debts';
+
+  @override
+  String get dailySummaryNewDebt => 'New debt';
+
+  @override
+  String get dailySummaryCollected => 'Payments collected';
+
+  @override
+  String get dailySummaryTopProducts => 'Top products';
+
+  @override
+  String get dailySummaryNoSales => 'No sales on this day';
+
+  @override
+  String get dailySummaryLoadFailed => 'The summary could not be loaded';
+
+  @override
+  String get dailySummaryShare => 'Share';
+
+  @override
+  String get dailySummaryShareText => 'Share as text';
+
+  @override
+  String get dailySummaryShareImage => 'Share as image';
+
+  @override
+  String get dailySummaryPreviousDay => 'Previous day';
+
+  @override
+  String get dailySummaryNextDay => 'Next day';
+
+  @override
+  String get dailySummarySettingTitle => 'Daily summary notification';
+
+  @override
+  String dailySummarySettingOn(String time) {
+    return 'Every day at $time: sales, profit and cash';
+  }
+
+  @override
+  String dailySummarySettingOnNoProfit(String time) {
+    return 'Every day at $time: sales and cash';
+  }
+
+  @override
+  String get dailySummarySettingOff => 'Off';
+
+  @override
+  String get dailySummarySettingHint =>
+      'The lock screen shows only the title. Nothing is sent anywhere.';
+
+  @override
+  String get dailySummarySettingTime => 'Time of day';
+
+  @override
+  String get dailySummarySettingTimeHint =>
+      'One time for the summary, the daily debt report and the automatic backup.';
+
+  @override
+  String get dailySummaryOpenToday => 'Open today\'s summary';
+
+  @override
+  String get dailySummaryPinReason =>
+      'The summary shows the shop\'s sales, profit and cash. Enter the PIN.';
+
+  @override
+  String get expenseCategoryRequired => 'Choose a category';
+
+  @override
+  String get expenseCategoryShown => 'Offered for new expenses';
+
+  @override
+  String get demoBanner => 'DEMO';
+
+  @override
+  String get demoBannerLeave => 'Back to my data';
+
+  @override
+  String get demoPaperMark => 'DEMO';
+
+  @override
+  String get demoPaperLine => 'Demo mode — not a real document';
+
+  @override
+  String get demoTileTitle => 'Demo mode';
+
+  @override
+  String get demoTileHint =>
+      'Try the app with sample data. Your own data is not touched.';
+
+  @override
+  String get demoTileLeave => 'Leave demo mode';
+
+  @override
+  String get demoTileLeaveHint => 'Go back to your own data.';
+
+  @override
+  String get demoSheetIntro =>
+      'A separate demo shop opens with a year of sample sales, customers, debts and expenses. Nothing you do there is kept, and your real data stays exactly as it is.';
+
+  @override
+  String get demoSheetStart => 'Start the demo';
+
+  @override
+  String get demoSheetPreparing => 'Preparing the demo shop…';
+
+  @override
+  String get demoStartFailed => 'The demo could not be started.';
+
+  @override
+  String get demoLicenseButton => 'Try the demo';
+
+  @override
+  String get demoSettingsNote =>
+      'Backup, activation, archiving and the daily reports are switched off in demo mode.';
+
+  @override
+  String get archiveYearTitle => 'Archive old years';
+
+  @override
+  String get archiveYearTileHint =>
+      'Move a past year\'s invoices into an encrypted file, or open an archive file';
+
+  @override
+  String get archiveYearIntro =>
+      'Archiving writes the invoices of a past year, with their returns, into an encrypted file and then removes them from this phone, so the app stays light. Debts, customers, products and sold cards are never removed, and the statistics and the profit keep the totals of the archived days.';
+
+  @override
+  String get archiveYearChoose => 'Years that can be archived';
+
+  @override
+  String get archiveYearNoYears =>
+      'There is no past year with invoices. The current year is never archived.';
+
+  @override
+  String archiveYearRowFacts(String invoices, String total) {
+    return '$invoices invoices · $total';
+  }
+
+  @override
+  String get archiveYearCustom => 'Another period…';
+
+  @override
+  String get archiveYearCustomHint =>
+      'Choose the first and the last day yourself';
+
+  @override
+  String archiveYearRefusedCurrent(String date) {
+    return 'The current year cannot be archived. Choose a period that ends before $date.';
+  }
+
+  @override
+  String get archiveYearRefusedEmpty => 'There are no invoices in this period.';
+
+  @override
+  String get archiveYearRefusedPending =>
+      'An earlier archive has not finished removing its invoices. Finish it first.';
+
+  @override
+  String get archiveYearRefusedChanged =>
+      'The invoices of this period changed while the file was being written. Nothing was removed — try again.';
+
+  @override
+  String archiveYearConfirmTitle(String label) {
+    return 'Archive $label?';
+  }
+
+  @override
+  String archiveYearConfirmFacts(
+    String invoices,
+    String returns,
+    String total,
+  ) {
+    return 'Invoices: $invoices · Returns: $returns · Sales: $total';
+  }
+
+  @override
+  String get archiveYearConfirmWarning =>
+      'They are written to an encrypted file and then REMOVED from this phone. Without that file and its password they can never be seen again.';
+
+  @override
+  String get archiveYearConfirmKeeps =>
+      'Debts, customers, products and sold cards stay. The statistics and the profit keep these totals.';
+
+  @override
+  String get archiveYearConfirmCheck =>
+      'I will keep the file and its password safe';
+
+  @override
+  String get archiveYearConfirmButton => 'Archive';
+
+  @override
+  String get archiveYearPinReason => 'Enter the PIN to archive old invoices.';
+
+  @override
+  String get archiveYearPasswordTitle => 'Archive password';
+
+  @override
+  String get archiveYearPasswordIntro =>
+      'Choose a password for the archive file. It is needed to open the archive later, on this phone or another one.';
+
+  @override
+  String get archiveYearPasswordWarning =>
+      'If you forget this password, the archived invoices can NEVER be opened again — nobody can recover it. Write it down and keep it away from the phone.';
+
+  @override
+  String get archiveYearDestinationTitle => 'Where should the archive file go?';
+
+  @override
+  String get archiveYearWriting => 'Writing and checking the archive file…';
+
+  @override
+  String get archiveYearWriteFailed =>
+      'The archive file could not be written. Nothing was removed.';
+
+  @override
+  String get archiveYearVerifyFailed =>
+      'The archive file did not read back correctly. Nothing was removed — try again.';
+
+  @override
+  String get archiveYearSaveFailed =>
+      'The archive file could not be saved there. Nothing was removed.';
+
+  @override
+  String archiveYearRemovingTitle(String label) {
+    return 'Archiving $label';
+  }
+
+  @override
+  String get archiveYearRemovingHint =>
+      'The file is saved. Its invoices are now being removed from this phone — keep the app open until this finishes.';
+
+  @override
+  String get archiveYearRemoveFailed =>
+      'The removal stopped before the end. The file is saved; the rest is removed the next time the app is opened.';
+
+  @override
+  String archiveYearDoneTitle(String label) {
+    return '$label is archived';
+  }
+
+  @override
+  String archiveYearDoneText(String invoices) {
+    return 'Invoices moved to the file: $invoices';
+  }
+
+  @override
+  String archiveYearDoneSavedTo(String where) {
+    return 'Saved to $where';
+  }
+
+  @override
+  String get archiveYearDoneKeep =>
+      'Copy this file somewhere safe as well (a computer, a memory card). It opens only with its password.';
+
+  @override
+  String get archiveYearShareFile => 'Share the file';
+
+  @override
+  String get archiveYearPendingTitle => 'An archive is not finished';
+
+  @override
+  String archiveYearPendingText(String label, String left) {
+    return '$label: the file is saved, and $left of its invoices are still on this phone.';
+  }
+
+  @override
+  String get archiveYearPendingContinue => 'Finish now';
+
+  @override
+  String get archiveYearRunsTitle => 'Archived periods';
+
+  @override
+  String archiveYearRunFacts(String invoices, String total, String date) {
+    return 'Invoices: $invoices · $total · $date';
+  }
+
+  @override
+  String get archiveFileOpen => 'Open an archive file';
+
+  @override
+  String get archiveFileOpenHint =>
+      'Read-only: look up, print or share archived invoices';
+
+  @override
+  String get archiveFileUnlockTitle => 'Open the archive';
+
+  @override
+  String get archiveFilePasswordLabel => 'Archive password';
+
+  @override
+  String get archiveFileOpening => 'Opening the archive…';
+
+  @override
+  String get archiveFileCorruptTitle => 'Not a usable archive';
+
+  @override
+  String get archiveFileCorruptText =>
+      'This file is not a Souqi archive, or it is damaged (cut short while copying, for example).';
+
+  @override
+  String get archiveFileNewerTitle => 'Archive from a newer version';
+
+  @override
+  String archiveFileNewerText(String version) {
+    return 'This archive was made by a newer version of Souqi ($version). Update the app on this phone first, then open it.';
+  }
+
+  @override
+  String get archiveFileWrongPassword => 'Wrong password — try again.';
+
+  @override
+  String archiveFileViewerTitle(String label) {
+    return 'Archive $label';
+  }
+
+  @override
+  String get archiveFileReadOnly =>
+      'Read-only archive file. Nothing in it can be changed, voided or returned.';
+
+  @override
+  String get archiveFileCopyNotice =>
+      'Anything printed or shared from here is marked ARCHIVE and COPY.';
+
+  @override
+  String get archiveFilePaperMark => 'ARCHIVE';
+
+  @override
+  String archiveFileInfoPeriod(String from, String to) {
+    return 'Period: $from – $to';
+  }
+
+  @override
+  String archiveFileInfoCounts(String invoices, String returns) {
+    return 'Invoices: $invoices · Returns: $returns';
+  }
+
+  @override
+  String archiveFileInfoTotal(String total) {
+    return 'Sales: $total';
+  }
+
+  @override
+  String archiveFileInfoShop(String name) {
+    return 'Shop: $name';
+  }
+
+  @override
+  String get archiveFileSearchHint => 'Invoice no., customer or product';
+
+  @override
+  String get archiveFileFilterDates => 'Filter by date';
+
+  @override
+  String get archiveFileClearDates => 'All dates';
 }

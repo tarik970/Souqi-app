@@ -844,7 +844,8 @@ void main() {
         // Every tile is laid out on the way down: the list is lazy, so the
         // ones below the fold are only checked once they are scrolled to.
         final list = find.byType(Scrollable).first;
-        for (var i = 0; i < 40; i++) {
+        // (120 drags: the page grew with the sections of 1.2.0.)
+        for (var i = 0; i < 120; i++) {
           final position = tester.state<ScrollableState>(list).position;
           if (position.pixels >= position.maxScrollExtent) break;
           await tester.drag(list, const Offset(0, -200));

@@ -11,6 +11,8 @@ import '../../core/platform/native_bridge.dart';
 import '../../core/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/contact_actions.dart';
+import '../demo/demo_mode.dart';
+import '../demo/demo_sheet.dart';
 import '../invoice/invoice_providers.dart';
 import 'license_providers.dart';
 import 'license_text.dart';
@@ -360,6 +362,16 @@ class _LicenseScreenState extends ConsumerState<LicenseScreen> {
                 child: Text(l10n.licenseBrowse),
               ),
             ),
+            // DEMO MODE: free, with or without a license.
+            if (ref.watch(demoControllerProvider) != null) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                key: const ValueKey('license-demo'),
+                onPressed: () => showDemoSheet(context),
+                icon: const Icon(Icons.science_outlined),
+                label: Text(l10n.demoLicenseButton),
+              ),
+            ],
           ],
         ],
       ),

@@ -270,13 +270,13 @@ void main() {
     tearDown(FeatureGate.reset);
 
     test('everything is on until a license says otherwise — except what '
-        'the shop itself switches on (wholesale)', () {
+        'the shop itself switches on (wholesale, profit)', () {
       for (final feature in Feature.values) {
         expect(featureOn(feature), !feature.optIn, reason: feature.name);
         // Licensed all the same: the switch is offered.
         expect(FeatureGate.isAvailable(feature), isTrue, reason: feature.name);
       }
-      FeatureGate.switchOn(Feature.wholesale);
+      FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
       for (final feature in Feature.values) {
         expect(featureOn(feature), isTrue, reason: feature.name);
       }
@@ -318,7 +318,7 @@ void main() {
     test('the compile-time flags are the upper limit', () {
       // In this build every flag is on; the rule is that none of them can
       // be exceeded.
-      FeatureGate.switchOn(Feature.wholesale);
+      FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
       for (final feature in Feature.values) {
         expect(featureOn(feature), feature.compiledIn, reason: feature.name);
       }

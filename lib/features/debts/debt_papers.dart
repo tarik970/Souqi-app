@@ -79,7 +79,12 @@ class PaperFrame extends StatelessWidget {
     this.cancelled = false,
     this.showPaymentQr = false,
     this.showLegalFooter = false,
+    this.archived = false,
   });
+
+  /// The paper comes out of an ARCHIVE FILE (app 1.2.0): says so in a box,
+  /// above the copy mark.
+  final bool archived;
 
   /// Print the legal footer line of the Legal & tax settings (a return
   /// document does, like the invoice it returns from).
@@ -158,6 +163,15 @@ class PaperFrame extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (archived) ...[
+                    PaperCopyMark(
+                      key: const ValueKey('paper-archive-mark'),
+                      label: l10n.archiveFilePaperMark,
+                      style: style.bold,
+                      base: base,
+                    ),
+                    SizedBox(height: style.gap),
+                  ],
                   if (isCopy) ...[
                     PaperCopyMark(
                       label: l10n.invoiceCopyMark,
@@ -169,6 +183,16 @@ class PaperFrame extends StatelessWidget {
                   if (cancelled) ...[
                     PaperCopyMark(
                       label: l10n.receiptReversedMark,
+                      style: style.bold,
+                      base: base,
+                    ),
+                    SizedBox(height: style.gap),
+                  ],
+                  // DEMO MODE: a paper of the demo shop says so, at the top.
+                  if (s.demoNotice) ...[
+                    PaperCopyMark(
+                      key: const ValueKey('paper-demo-mark'),
+                      label: l10n.demoPaperMark,
                       style: style.bold,
                       base: base,
                     ),
@@ -249,6 +273,17 @@ class PaperFrame extends StatelessWidget {
                       padding: EdgeInsets.only(top: style.gap),
                       child: Text(
                         l10n.invoiceTrialLine,
+                        textAlign: TextAlign.center,
+                        style: style.small,
+                      ),
+                    ),
+                  // DEMO MODE: and so does one of the demo shop.
+                  if (s.demoNotice)
+                    Padding(
+                      padding: EdgeInsets.only(top: style.gap),
+                      child: Text(
+                        l10n.demoPaperLine,
+                        key: const ValueKey('paper-demo-line'),
                         textAlign: TextAlign.center,
                         style: style.small,
                       ),

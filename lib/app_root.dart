@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:sqflite/sqflite.dart' show DatabaseFactory;
 
 import 'app.dart';
 import 'config/features.dart';
@@ -12,6 +14,7 @@ import 'core/security/code_cipher.dart';
 import 'core/security/secure_key_store.dart';
 import 'data/db/app_database.dart';
 import 'data/repositories/settings_repository.dart';
+import 'features/demo/demo_mode.dart';
 import 'features/settings/storage_providers.dart';
 import 'core/format/region_format.dart';
 import 'core/l10n/languages.dart';
@@ -92,9 +95,25 @@ class AppStart {
 /// asked again with the new license), and the whole app below — navigator,
 /// screens, PIN sessions — is built from nothing, as at a cold start.
 class SouqiRoot extends StatefulWidget {
-  const SouqiRoot({super.key, required this.start});
+  const SouqiRoot({
+    super.key,
+    required this.start,
+    this.demoFactory,
+    this.testOverrides = const [],
+    this.demoTestOverrides = const [],
+  });
 
   final AppStart start;
+
+  /// DEMO MODE: what the demo database file is opened with. Null = the
+  /// phone's own sqflite; tests pass sqflite_common_ffi.
+  final DatabaseFactory? demoFactory;
+
+  /// For tests only: what stands in for the phone (the Android bridge) in
+  /// the scope of the shop's own data, and in the scope of a demo. Never
+  /// a provider the scope sets itself.
+  final List<Override> testOverrides;
+  final List<Override> demoTestOverrides;
 
   @override
   State<SouqiRoot> createState() => _SouqiRootState();
@@ -105,6 +124,112 @@ class _SouqiRootState extends State<SouqiRoot> {
   Key _scope = UniqueKey();
   AppRestartNotice? _notice;
 
+  // ---- Demo mode (lib/features/demo/demo_mode.dart) ----------------------
+
+  /// The running demo; null = the shop's own data. Only ever in memory: a
+  /// new start of the app has none.
+  DemoSession? _demo;
+  bool _demoBusy = false;
+
+  /// The scope on screen is the one a demo was LEFT to: not a new start of
+  /// the app, so its start-up sweep and the daily job's re-plan do not run
+  /// again (`backFromDemoProvider`).
+  bool _backFromDemo = false;
+
+  /// Seeds a demo database and starts the app over on it. [_start] — the
+  /// shop's own database and its license service — is kept aside, open and
+  /// untouched, for the way back.
+  Future<void> _enterDemo(DemoRequest request) async {
+    if (_demo != null || _demoBusy) return;
+    _demoBusy = true;
+    try {
+      final session = await openDemoSession(
+        real: _start.database,
+        request: request,
+        factory: widget.demoFactory,
+      );
+      if (!mounted) {
+        await closeDemoSession(session, factory: widget.demoFactory);
+        return;
+      }
+      await applyDemoGlobals(session);
+      setState(() {
+        _demo = session;
+        _notice = null;
+        _scope = UniqueKey();
+      });
+    } finally {
+      _demoBusy = false;
+    }
+  }
+
+  /// A start-over asked from inside the demo (its shop type, a switch of
+  /// its settings): the demo again, never the real data.
+  Future<void> _restartDemo(AppDatabase _, AppRestartNotice? notice) async {
+    final session = _demo;
+    if (session == null) return;
+    await applyDemoGlobals(session);
+    if (!mounted) return;
+    setState(() => _scope = UniqueKey());
+  }
+
+  /// Back to the shop's own data: what its license and its own switches
+  /// turn on is put back in force — READ from its database, nothing is
+  /// written to it — and the demo file is deleted.
+  Future<void> _leaveDemo() async {
+    final session = _demo;
+    if (session == null || _demoBusy) return;
+    _demoBusy = true;
+    try {
+      final real = _start.database;
+      FeatureGate.apply(_start.license.status.featureMask);
+      final settings = SettingsRepository(real.db);
+      await loadFeatureSwitches(settings);
+      final language =
+          normalizeLanguage(await settings.getString(SettingsKeys.appLanguage));
+      RegionFormats.apply(
+        RegionFormat.fromMap(await settings.getAll()),
+        appLanguage: language,
+      );
+      final next = AppStart(
+        database: real,
+        license: _start.license,
+        locale: Locale(language),
+        setupDone: await settings.getBool(SettingsKeys.setupDone),
+        keys: _start.keys,
+        platform: _start.platform,
+      );
+      final factory = widget.demoFactory;
+      if (mounted) {
+        setState(() {
+          _demo = null;
+          _backFromDemo = true;
+          _start = next;
+          _notice = null;
+          _scope = UniqueKey();
+        });
+        // Once the demo's screens are gone, so is its database.
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => closeDemoSession(session, factory: factory),
+        );
+      } else {
+        _demo = null;
+        await closeDemoSession(session, factory: factory);
+      }
+    } finally {
+      _demoBusy = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    final session = _demo;
+    if (session != null) {
+      closeDemoSession(session, factory: widget.demoFactory);
+    }
+    super.dispose();
+  }
+
   Future<void> _restart(AppDatabase database, AppRestartNotice? notice) async {
     final next = await AppStart.load(
       database,
@@ -113,6 +238,8 @@ class _SouqiRootState extends State<SouqiRoot> {
     );
     if (!mounted) return;
     setState(() {
+      // A restore or an activation: a start like the first one.
+      _backFromDemo = false;
       _start = next;
       _notice = notice;
       _scope = UniqueKey();
@@ -121,9 +248,33 @@ class _SouqiRootState extends State<SouqiRoot> {
 
   @override
   Widget build(BuildContext context) {
+    final demo = _demo;
+    if (demo != null) {
+      // DEMO MODE: the whole app on the demo database, without licensing.
+      return ProviderScope(
+        key: _scope,
+        overrides: [
+          ...demoScopeOverrides(
+            demo,
+            restart: _restartDemo,
+            controller: DemoController(
+              active: true,
+              enter: (_) async {},
+              leave: _leaveDemo,
+            ),
+          ),
+          ...widget.demoTestOverrides,
+        ],
+        child: const SouqiApp(),
+      );
+    }
     return ProviderScope(
       key: _scope,
       overrides: [
+        // How the screens enter the demo (Settings → About).
+        demoControllerProvider.overrideWithValue(
+          DemoController(active: false, enter: _enterDemo, leave: () async {}),
+        ),
         databaseProvider.overrideWithValue(_start.database),
         // Licensing is ON in the app: every repository and every output
         // asks this service before it sells, prints or writes a debt.
@@ -135,6 +286,8 @@ class _SouqiRootState extends State<SouqiRoot> {
         housekeepingOnStartProvider.overrideWithValue(true),
         appRestartProvider.overrideWithValue(_restart),
         appStartNoticeProvider.overrideWithValue(_notice),
+        backFromDemoProvider.overrideWithValue(_backFromDemo),
+        ...widget.testOverrides,
       ],
       child: const SouqiApp(),
     );

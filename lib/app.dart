@@ -8,6 +8,8 @@ import 'core/providers.dart';
 import 'features/backup/restart_notice.dart';
 import 'features/debts/report/report_launch.dart';
 import 'features/debts/report/report_providers.dart';
+import 'features/demo/demo_banner.dart';
+import 'features/demo/demo_mode.dart';
 import 'features/home/home_screen.dart';
 import 'features/invoice/printer_busy_banner.dart';
 import 'features/license/license_gate.dart';
@@ -113,7 +115,9 @@ class SouqiApp extends ConsumerWidget {
       // Above every screen: the one-off startup housekeeping and the
       // "optimizing…" indicator it (or a delete) may raise — and the watch
       // that locks everything the PIN opened when the app is left.
-      builder: (context, child) => PinSessionObserver(
+      // DEMO MODE: its banner is above all of it, on every screen.
+      builder: (context, child) => DemoBanner(
+          child: PinSessionObserver(
         child: ReportLaunchListener(
           navigatorKey: navigatorKey,
           // Like the housekeeping: only the real app has an Android side.
@@ -129,7 +133,7 @@ class SouqiApp extends ConsumerWidget {
             ),
           ),
         ),
-      ),
+      )),
       // An app that is not licensed opens on the activation screen instead
       // of the home screen (`LicenseGate`). The first-launch setup comes
       // before both: the trial starts with the first launch.
@@ -159,6 +163,8 @@ class _HousekeepingState extends ConsumerState<_Housekeeping> {
   void initState() {
     super.initState();
     if (!ref.read(housekeepingOnStartProvider)) return;
+    // Back from a demo is not a new start: nothing is swept or re-planned.
+    if (ref.read(backFromDemoProvider)) return;
     // After the first frame: the seller sees the app, not a white screen,
     // while old invoices and stale share files are cleared out.
     WidgetsBinding.instance.addPostFrameCallback((_) async {

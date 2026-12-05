@@ -8,6 +8,7 @@ import '../../core/utils/normalize.dart';
 import 'cart.dart';
 import 'pricing.dart';
 import 'product.dart';
+import 'profit.dart';
 import 'tax.dart';
 
 /// The cart holds a product marked "requires customer account" and the sale
@@ -63,7 +64,51 @@ class InvoiceItem {
     this.priceLevelId,
     this.alsoSetRetail = false,
     this.taxRateBp,
+    this.cost,
+    this.netBaseMinor,
   });
+
+  // --- Cost & profit (app 1.2.0; snapshots written by the repository) -----
+
+  /// What this line cost the shop, as it was when the sale was saved. Null
+  /// = cost unknown (and on every line from before version 12): the line is
+  /// left out of the profit.
+  final CostSnapshot? cost;
+
+  /// The line's net revenue in the BASE currency: its total less its share
+  /// of the invoice discount, without the tax. Null on a draft and on a
+  /// line from before version 12.
+  final int? netBaseMinor;
+
+  /// Net revenue − cost, in the base currency; null when either is unknown.
+  int? get profitBaseMinor => cost == null || netBaseMinor == null
+      ? null
+      : netBaseMinor! - cost!.baseMinor;
+
+  /// This stored line with its cost and net-revenue snapshots.
+  InvoiceItem withProfit({CostSnapshot? cost, int? netBaseMinor}) =>
+      InvoiceItem(
+        id: id,
+        productId: productId,
+        productName: productName,
+        productCode: productCode,
+        kind: kind,
+        unitName: unitName,
+        qtyThousandths: qtyThousandths,
+        origUnitPriceMinor: origUnitPriceMinor,
+        origCurrencyCode: origCurrencyCode,
+        origRate: origRate,
+        unitPriceMinor: unitPriceMinor,
+        lineTotalMinor: lineTotalMinor,
+        priceSource: priceSource,
+        packageId: packageId,
+        packageFactorThousandths: packageFactorThousandths,
+        baseQtyThousandths: baseQtyThousandths,
+        baseUnitName: baseUnitName,
+        taxRateBp: taxRateBp,
+        cost: cost,
+        netBaseMinor: netBaseMinor,
+      );
 
   final int? id;
 
@@ -201,6 +246,8 @@ class InvoiceItem {
         'base_qty_thousandths': baseQtyThousandths,
         'base_unit_name': baseUnitName,
         'tax_rate_bp': taxRateBp,
+        ...?cost?.toRow(),
+        'net_base_minor': netBaseMinor,
       };
 
   static InvoiceItem fromMap(Map<String, Object?> map) => InvoiceItem(
@@ -225,6 +272,8 @@ class InvoiceItem {
         baseQtyThousandths: map['base_qty_thousandths'] as int?,
         baseUnitName: map['base_unit_name'] as String?,
         taxRateBp: map['tax_rate_bp'] as int?,
+        cost: CostSnapshot.fromRow(map),
+        netBaseMinor: map['net_base_minor'] as int?,
       );
 }
 
@@ -262,9 +311,16 @@ class Invoice {
     this.customerAddress,
     this.tax,
     this.taxBaseMinor = 0,
+    this.fromArchive = false,
   });
 
   final int? id;
+
+  /// Read from an ARCHIVE FILE (app 1.2.0), not from the shop's database:
+  /// every paper made of it carries the "ARCHIVE" mark, and it has no [id] —
+  /// nothing of the shop's own rows (card codes, the ledger) is its. Never
+  /// stored. See [copyWith].
+  final bool fromArchive;
 
   // --- Tax (app 1.1.1) -----------------------------------------------------
 
@@ -510,9 +566,12 @@ class Invoice {
     int? newBalanceBaseMinor,
     DateTime? voidedAt,
     String? voidReason,
+    bool? fromArchive,
   }) =>
       Invoice(
-        id: id ?? this.id,
+        // An invoice out of an archive file drops its row id.
+        id: (fromArchive ?? this.fromArchive) ? null : id ?? this.id,
+        fromArchive: fromArchive ?? this.fromArchive,
         invoiceNo: invoiceNo ?? this.invoiceNo,
         createdAt: createdAt,
         currencyCode: currencyCode,

@@ -20,6 +20,8 @@ String featureLabel(AppLocalizations l10n, Feature feature) =>
       Feature.priceLevels => l10n.licenseFeaturePriceLevels,
       Feature.packages => l10n.licenseFeaturePackages,
       Feature.a4 => l10n.licenseFeatureA4,
+      Feature.profit => l10n.licenseFeatureProfit,
+      Feature.dailySummary => l10n.licenseFeatureDailySummary,
     };
 
 String licenseDate(DateTime moment, String locale) =>

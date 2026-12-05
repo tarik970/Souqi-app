@@ -17,7 +17,12 @@ import '../customers/quick_search.dart';
 import '../customers/renewal.dart';
 import '../debts/debt_providers.dart';
 import '../debts/debtors_screen.dart';
+import '../expenses/expense_providers.dart';
+import '../expenses/expense_reminder.dart';
+import '../expenses/expenses_screen.dart';
 import '../license/license_gate.dart';
+import '../price_check/price_check_screen.dart';
+import '../price_check/price_lookup.dart';
 import '../products/products_screen.dart';
 import '../sale/sale_screen.dart';
 import '../security/admin_lock.dart';
@@ -130,14 +135,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ..invalidate(voucherAvailabilityProvider)
       ..invalidate(lowStockCountProvider)
       // A debt may have become overdue overnight.
-      ..invalidate(debtorsProvider);
+      ..invalidate(debtorsProvider)
+      // The day of a monthly expense may have come.
+      ..invalidate(dueRecurringProvider);
   }
 
   void _push(WidgetBuilder builder) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
 
   /// The three tiles behind "PIN to open settings, archive and statistics".
-  static const Set<String> _adminTiles = {'archive', 'stats', 'settings'};
+  /// The expenses are the owner's figures too: a fourth tile behind it.
+  static const Set<String> _adminTiles = {
+    'archive',
+    'stats',
+    'settings',
+    'expenses',
+  };
 
   /// Opens a tile. With that setting on, the PIN comes first for the three
   /// — unless their session is still unlocked. With it off (as read when
@@ -222,6 +235,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         icon: Icons.inventory_2,
         builder: (_) => const ProductsScreen(),
       ),
+      // Price check (app 1.2.0): only once the shop turned it on in the
+      // settings. Placed right after Products (see `items` below).
+      if (ref.watch(priceCheckEnabledProvider).value ?? false)
+        'priceCheck': _NavItem(
+          id: 'priceCheck',
+          label: l10n.priceCheckTitle,
+          icon: Icons.price_check,
+          builder: (_) => const PriceCheckScreen(),
+        ),
       // Grocery: only once the shop has card products.
       if (featureOn(Feature.vouchers) && (!grocery || hasCardProducts))
         'cards': _NavItem(
@@ -244,6 +266,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         icon: Icons.bar_chart,
         builder: (_) => const StatsScreen(),
       ),
+      // Expenses (app 1.2.0): only for a shop that switched the profit
+      // reports on.
+      if (featureOn(Feature.profit))
+        'expenses': _NavItem(
+          id: 'expenses',
+          label: l10n.expensesTitle,
+          icon: Icons.payments_outlined,
+          builder: (_) => const ExpensesScreen(),
+        ),
       'settings': _NavItem(
         id: 'settings',
         label: l10n.navSettings,
@@ -257,7 +288,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ? HomeScreen._wholesaleOrder
             : HomeScreen._goodsOrder;
     final items = [
-      for (final id in order) ?byId[id],
+      for (final id in order) ...[
+        ?byId[id],
+        // Whatever the shop type: Price check follows Products.
+        if (id == 'products') ?byId['priceCheck'],
+        // …and Expenses follow Statistics.
+        if (id == 'stats') ?byId['expenses'],
+      ],
     ];
 
     final Widget idle = ListView(
@@ -267,6 +304,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         // The trial that is running, or "not activated": nothing once a
         // license is in place.
         const LicenseBanner(),
+        // The monthly expenses whose day has come (nothing is drawn while
+        // none is due). A shop that keeps its figures behind the PIN sees
+        // only how many, and records them on the Expenses screen.
+        if (featureOn(Feature.profit))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: ExpenseDueCard(
+              compact: ref.watch(adminRequirePinProvider).value != false,
+              onOpen: () {
+                final expenses = byId['expenses'];
+                if (expenses != null) _open(expenses);
+              },
+            ),
+          ),
         if (debtOn)
           const Padding(
             padding: EdgeInsets.fromLTRB(12, 8, 12, 0),

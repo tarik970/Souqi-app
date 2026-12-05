@@ -1,0 +1,95 @@
+import '../../data/repositories/stats_repository.dart';
+import 'debt_report.dart';
+import 'profit.dart';
+
+/// THE DAILY SUMMARY (app 1.2.0): what one LOCAL day came to, all in the
+/// BASE currency — the figures of the evening notification, of the summary
+/// screen and of what the owner shares from it.
+///
+/// Built by `DailySummaryRepository`, which documents every figure.
+class DailySummary {
+  const DailySummary({
+    required this.day,
+    required this.currency,
+    this.invoiceCount = 0,
+    this.salesBaseMinor = 0,
+    this.returnCount = 0,
+    this.returnsBaseMinor = 0,
+    this.profit,
+    this.expenseCount = 0,
+    this.expensesBaseMinor = 0,
+    this.cashSalesBaseMinor = 0,
+    this.cashRefundsBaseMinor = 0,
+    this.cashExpensesBaseMinor = 0,
+    this.cashPaymentsBaseMinor = 0,
+    this.newDebtBaseMinor = 0,
+    this.collectedBaseMinor = 0,
+    this.topProducts = const [],
+  });
+
+  /// The local midnight that starts the day.
+  final DateTime day;
+
+  /// The base currency every amount here is in.
+  final ReportCurrency currency;
+
+  /// Invoices of the day that were not voided.
+  final int invoiceCount;
+
+  /// What they came to (returns not taken off).
+  final int salesBaseMinor;
+
+  /// Return documents DATED on the day, and what they gave back.
+  final int returnCount;
+  final int returnsBaseMinor;
+
+  /// Sales less returns.
+  int get netSalesBaseMinor => salesBaseMinor - returnsBaseMinor;
+
+  /// The day's profit figures; null while the profit reports are off (the
+  /// license, or the shop's own switch).
+  final ProfitFigures? profit;
+
+  /// Expenses dated on the day, paid from anywhere.
+  final int expenseCount;
+  final int expensesBaseMinor;
+
+  /// The four parts of [expectedCashBaseMinor].
+  final int cashSalesBaseMinor;
+  final int cashRefundsBaseMinor;
+  final int cashExpensesBaseMinor;
+  final int cashPaymentsBaseMinor;
+
+  /// EXPECTED CASH IN THE DRAWER — what the day put into it:
+  /// cash sales − cash refunds − expenses paid from the drawer + debt
+  /// payments in cash. Negative on a day that paid out more than it took.
+  int get expectedCashBaseMinor =>
+      cashSalesBaseMinor -
+      cashRefundsBaseMinor -
+      cashExpensesBaseMinor +
+      cashPaymentsBaseMinor;
+
+  /// Debt made on the day and payments received on it (any method), the
+  /// cancelled ones left out — as the statistics count them.
+  final int newDebtBaseMinor;
+  final int collectedBaseMinor;
+
+  /// The three best sellers of the day, by amount.
+  final List<ProductStat> topProducts;
+
+  /// Nothing at all happened on the day.
+  bool get isEmpty =>
+      invoiceCount == 0 &&
+      returnCount == 0 &&
+      expenseCount == 0 &&
+      cashRefundsBaseMinor == 0 &&
+      cashPaymentsBaseMinor == 0 &&
+      newDebtBaseMinor == 0 &&
+      collectedBaseMinor == 0;
+}
+
+/// The local midnight that starts the day [moment] is on.
+DateTime localDayOf(DateTime moment) {
+  final local = moment.toLocal();
+  return DateTime(local.year, local.month, local.day);
+}

@@ -490,6 +490,10 @@ class ProductRepository {
       'sold_from_code_stock': isService && p.soldFromCodeStock ? 1 : 0,
       'low_stock_threshold': p.lowStockThreshold,
       'tax_rate_bp': p.taxRateBp,
+      'cost_minor': p.costMinor,
+      // Kept only while something is priced in it: the product's own cost,
+      // or (the caller's business) one of its packages'.
+      'cost_currency_code': p.costCurrencyCode,
     };
   }
 }

@@ -1,0 +1,219 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../../core/constants/settings_keys.dart';
+import '../../domain/models/daily_summary.dart';
+import '../../domain/models/debt_report.dart';
+import '../../domain/models/profit.dart';
+import 'debt_repository.dart';
+import 'profit_repository.dart';
+import 'settings_repository.dart';
+import 'stats_repository.dart';
+
+/// THE DAILY SUMMARY (app 1.2.0): the figures of ONE local day — from the
+/// midnight that starts it to the next — all in the BASE currency, each a
+/// SQL sum over the stored snapshots. It only READS: the background engine
+/// of the daily job runs it too.
+///
+/// WHAT EACH FIGURE IS
+///
+/// - SALES, RETURNS, NET SALES, INVOICES: exactly the statistics' figures
+///   for the day (`StatsRepository.summary`) — invoices by their own date,
+///   voided ones left out; returns by the date of the RETURN.
+/// - GROSS PROFIT (only while the profit reports are on): the day's
+///   `ProfitRepository.summary` — net sales without the tax less the cost of
+///   what was sold, with its coverage.
+/// - EXPENSES: every expense dated on the day, whatever it was paid from.
+/// - NEW DEBT, PAYMENTS COLLECTED: the statistics' ledger figures for the
+///   day (`DebtRepository.periodQuery`) — debits that are not opening
+///   balances, and payments by any method, the cancelled ones left out.
+/// - TOP PRODUCTS: the three best sellers by amount, net of returns.
+///
+/// EXPECTED CASH IN THE DRAWER — what the day put into the drawer:
+///
+///       cash sales − cash refunds − drawer expenses + cash debt payments
+///
+/// - CASH SALES: what each sale of the day took in money — its total less
+///   the part charged to the customer's account (`total − paid_minor`, at
+///   the invoice's own rate, the very amount of its DEBT ledger entry). A
+///   sale saved without the payment sheet (`paid_minor` NULL) was paid in
+///   full. Credit a customer used is not money: it is inside the charged
+///   part. A sale VOIDED THE SAME DAY took nothing; one voided on a LATER
+///   day still counts here — its money was in the drawer that night — and
+///   comes off the day it was voided:
+/// - CASH REFUNDS: the cash part of every return dated on the day
+///   (`cash_minor`, at the return's rate — never the part taken off a debt
+///   or kept as credit), plus the money of every sale of an EARLIER day
+///   that was voided on this day.
+/// - DRAWER EXPENSES: the day's expenses marked "paid from the cash drawer".
+/// - CASH DEBT PAYMENTS: PAYMENT entries of the ledger dated on the day whose
+///   method is cash (or was never recorded), the reversed ones left out — a
+///   reversed payment is a correction and counts nowhere, as in the
+///   statistics. Transfers and "other" never reach the drawer.
+///
+/// Not in it, because the app is never told: change floats, money taken
+/// out by the owner, a manual debt that was a cash loan.
+class DailySummaryRepository {
+  DailySummaryRepository(this._db);
+
+  final Database _db;
+
+  /// Products in the "top products" list.
+  static const int topProductsLimit = 3;
+
+  static int _ms(DateTime at) => at.toUtc().millisecondsSinceEpoch;
+
+  static int _pow10(int exp) {
+    var value = 1;
+    for (var i = 0; i < exp; i++) {
+      value *= 10;
+    }
+    return value;
+  }
+
+  /// 10^decimal_places of a document's own currency (joined in as `c`); a
+  /// currency deleted since counts 0 decimals, as an unknown one is stored.
+  static const String _currencyPow10 =
+      'CASE COALESCE(c.decimal_places, 0) '
+      'WHEN 0 THEN 1 WHEN 1 THEN 10 WHEN 2 THEN 100 WHEN 3 THEN 1000 '
+      'ELSE 10000 END';
+
+  /// [amount] of the document aliased [doc] in base minor units, at the
+  /// document's own stored rate — integers only, rounded half-up: the same
+  /// arithmetic as `toBaseMinor`, so it equals what the ledger stored.
+  static String _toBase(String amount, String doc, int basePow10) =>
+      '(($amount) * $doc.rate_num * $basePow10 * 2 '
+      '+ $doc.rate_den * ($_currencyPow10)) '
+      '/ ($doc.rate_den * ($_currencyPow10) * 2)';
+
+  /// The MONEY a sale took, in base: its total less what was charged to the
+  /// customer's account.
+  static String _cashOfSale(int basePow10) =>
+      'i.total_base_minor - CASE '
+      'WHEN i.paid_minor IS NULL OR i.paid_minor >= i.total_minor THEN 0 '
+      'ELSE ${_toBase('i.total_minor - i.paid_minor', 'i', basePow10)} END';
+
+  /// The CASH a return handed back, in base.
+  static String _cashOfReturn(int basePow10) =>
+      'CASE WHEN r.cash_minor >= r.refund_minor THEN r.refund_base_minor '
+      'ELSE ${_toBase('r.cash_minor', 'r', basePow10)} END';
+
+  Future<ReportCurrency> _baseCurrency() async {
+    final code = await SettingsRepository(_db)
+        .getString(SettingsKeys.baseCurrencyCode);
+    final rows = await _db.query(
+      'currencies',
+      columns: ['symbol', 'decimal_places'],
+      where: 'code = ?',
+      whereArgs: [code],
+      limit: 1,
+    );
+    if (rows.isEmpty) return ReportCurrency(code: code, symbol: '', decimals: 0);
+    return ReportCurrency(
+      code: code,
+      symbol: (rows.first['symbol'] as String?) ?? '',
+      decimals: (rows.first['decimal_places'] as int?) ?? 0,
+    );
+  }
+
+  /// The summary of the local day [day] is on. [withProfit]: the profit
+  /// reports are on (`featureOn(Feature.profit)`).
+  Future<DailySummary> forDay(
+    DateTime day, {
+    required bool withProfit,
+  }) async {
+    final from = localDayOf(day);
+    // The next local midnight — not "+24 hours": a day is 23 or 25 hours
+    // long when the clocks change.
+    final to = DateTime(from.year, from.month, from.day + 1);
+    final fromMs = _ms(from);
+    final toMs = _ms(to);
+    final currency = await _baseCurrency();
+    final pow = _pow10(currency.decimals);
+
+    final stats = StatsRepository(_db);
+    final period = await stats.summary(
+      from: from,
+      to: to,
+      baseDecimals: currency.decimals,
+    );
+    final top = await stats.topProducts(
+      from: from,
+      to: to,
+      baseDecimals: currency.decimals,
+      ranking: ProductRanking.amount,
+      limit: topProductsLimit,
+    );
+
+    int n(List<Map<String, Object?>> rows, String key) =>
+        (rows.first[key] as int?) ?? 0;
+
+    // Cash sales: the sales of the day that were not voided before it ended.
+    final cashSales = await _db.rawQuery(
+      'SELECT COALESCE(SUM(${_cashOfSale(pow)}), 0) AS cash '
+      'FROM invoices i LEFT JOIN currencies c ON c.code = i.currency_code '
+      'WHERE i.created_at >= ? AND i.created_at < ? '
+      'AND (i.voided_at IS NULL OR i.voided_at >= ?)',
+      [fromMs, toMs, toMs],
+    );
+    // Cash refunds: the returns of the day…
+    final returned = await _db.rawQuery(
+      'SELECT COALESCE(SUM(${_cashOfReturn(pow)}), 0) AS cash '
+      'FROM invoice_returns r '
+      'LEFT JOIN currencies c ON c.code = r.currency_code '
+      'WHERE r.created_at >= ? AND r.created_at < ?',
+      [fromMs, toMs],
+    );
+    // …and the sales of an earlier day voided on this one.
+    final voided = await _db.rawQuery(
+      'SELECT COALESCE(SUM(${_cashOfSale(pow)}), 0) AS cash '
+      'FROM invoices i LEFT JOIN currencies c ON c.code = i.currency_code '
+      'WHERE i.voided_at >= ? AND i.voided_at < ? AND i.created_at < ?',
+      [fromMs, toMs, fromMs],
+    );
+    final expenses = await _db.rawQuery(
+      'SELECT COUNT(*) AS n, COALESCE(SUM(amount_base_minor), 0) AS total, '
+      'COALESCE(SUM(CASE WHEN from_drawer = 1 THEN amount_base_minor '
+      'ELSE 0 END), 0) AS drawer '
+      'FROM expenses WHERE spent_at >= ? AND spent_at < ?',
+      [fromMs, toMs],
+    );
+    final cashPayments = await _db.rawQuery(
+      'SELECT COALESCE(SUM(t.amount_base_minor), 0) AS cash '
+      'FROM debt_transactions t '
+      'WHERE t.created_at >= ? AND t.created_at < ? '
+      "AND t.type = 'PAYMENT' "
+      "AND (t.payment_method IS NULL OR t.payment_method = 'CASH') "
+      'AND NOT EXISTS (SELECT 1 FROM debt_transactions rv '
+      '  WHERE rv.reverses_id = t.id)',
+      [fromMs, toMs],
+    );
+    final ledger =
+        await _db.rawQuery(DebtRepository.periodQuery, [fromMs, toMs]);
+
+    return DailySummary(
+      day: from,
+      currency: currency,
+      invoiceCount: period.invoiceCount,
+      salesBaseMinor: period.totalBaseMinor,
+      returnCount: period.returnCount,
+      returnsBaseMinor: period.returnsBaseMinor,
+      profit: withProfit
+          ? await ProfitRepository(_db).summary(from: from, to: to)
+          : null,
+      expenseCount: n(expenses, 'n'),
+      expensesBaseMinor: n(expenses, 'total'),
+      cashSalesBaseMinor: n(cashSales, 'cash'),
+      cashRefundsBaseMinor: n(returned, 'cash') + n(voided, 'cash'),
+      cashExpensesBaseMinor: n(expenses, 'drawer'),
+      cashPaymentsBaseMinor: n(cashPayments, 'cash'),
+      newDebtBaseMinor: n(ledger, 'new_debt'),
+      collectedBaseMinor: n(ledger, 'collected'),
+      topProducts: top,
+    );
+  }
+}
+
+/// Whether [figures] has a profit worth telling: something of the day's
+/// sales has a cost.
+bool hasProfitToShow(ProfitFigures? figures) =>
+    figures != null && figures.hasCost;

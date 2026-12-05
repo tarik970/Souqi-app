@@ -10,6 +10,7 @@ import '../data/repositories/audit_repository.dart';
 import '../data/repositories/currency_repository.dart';
 import '../data/repositories/customer_repository.dart';
 import '../data/repositories/debt_repository.dart';
+import '../data/repositories/expense_repository.dart';
 import '../data/repositories/invoice_correction_repository.dart';
 import '../data/repositories/invoice_repository.dart';
 import '../data/repositories/pin_repository.dart';
@@ -18,6 +19,7 @@ import '../data/repositories/pricing_repository.dart';
 import '../data/repositories/product_catalog_repository.dart';
 import '../data/repositories/product_merge_repository.dart';
 import '../data/repositories/product_repository.dart';
+import '../data/repositories/profit_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/stats_repository.dart';
 import '../data/repositories/unit_repository.dart';
@@ -208,6 +210,22 @@ final debtRepositoryProvider = Provider<DebtRepository>(
 final statsRepositoryProvider = Provider<StatsRepository>(
   (ref) => StatsRepository(ref.watch(databaseProvider).db),
 );
+
+/// Profit reports (app 1.2.0): read-only sums over the cost snapshots.
+final profitRepositoryProvider = Provider<ProfitRepository>(
+  (ref) => ProfitRepository(ref.watch(databaseProvider).db),
+);
+
+/// Expenses and the monthly recurring ones (app 1.2.0).
+final expenseRepositoryProvider = Provider<ExpenseRepository>(
+  (ref) => ExpenseRepository(ref.watch(databaseProvider).db),
+);
+
+/// DEMO MODE (app 1.2.0): true in the scope `SouqiRoot` builds over the
+/// separate demo database. Screens hide what must not run on made-up data
+/// (licensing, backup, the daily jobs, archiving) and every paper carries
+/// the DEMO mark. False everywhere else — and in tests.
+final demoModeProvider = Provider<bool>((ref) => false);
 
 final currencyRepositoryProvider = Provider<CurrencyRepository>(
   (ref) => CurrencyRepository(

@@ -353,6 +353,25 @@ abstract final class SettingsKeys {
   /// shown for a title containing that word.
   static const faturaWarningShown = 'fatura_warning_shown';
 
+  // Profit & reports (app version 1.2.0).
+  /// The shop's own switch of the opt-in feature `Feature.profit` (cost
+  /// prices, profit reports, expenses): off until it is turned on in
+  /// Settings → Profit & expenses. See `FeatureGate.applySwitches`.
+  static const profitEnabled = 'profit_enabled';
+
+  /// Warn on the sale screen when a line's price is below its cost.
+  static const warnBelowCost = 'warn_below_cost';
+
+  /// The daily summary notification (`Feature.dailySummary`): on/off, and
+  /// since when (nothing is owed from before it — the catch-up rule). It
+  /// runs at the daily job's time (`debt_report_minute`).
+  static const dailySummaryEnabled = 'daily_summary_enabled';
+  static const dailySummaryEnabledAt = 'daily_summary_enabled_at';
+
+  /// Price check (free): the home tile and the sale screen's menu entry.
+  /// Off by default — a shop that does not use it sees nothing of it.
+  static const priceCheckEnabled = 'price_check_enabled';
+
   /// Settings that belong to the DEVICE, not to the shop's data: a backup
   /// does not carry them and a restore does not replace them.
   static const List<String> deviceBoundKeys = [licenseCode];
@@ -482,5 +501,10 @@ abstract final class SettingsKeys {
     taxDefaultRateBp: '2000',
     taxPricesInclude: '1',
     faturaWarningShown: '0',
+    profitEnabled: '0',
+    warnBelowCost: '0',
+    dailySummaryEnabled: '0',
+    dailySummaryEnabledAt: '0',
+    priceCheckEnabled: '0',
   };
 }

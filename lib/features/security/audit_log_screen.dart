@@ -198,6 +198,13 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.priceLevelChange => l10n.priceLevelAuditChange,
       AuditAction.productMerge => l10n.auditProductMerge,
       AuditAction.legalFooterChange => l10n.auditLegalFooterChange,
+      AuditAction.costBulkChange => l10n.auditCostBulkChange,
+      AuditAction.costBulkUndo => l10n.auditCostBulkUndo,
+      AuditAction.expenseEdit => l10n.auditExpenseEdit,
+      AuditAction.expenseDelete => l10n.auditExpenseDelete,
+      AuditAction.archiveYear => l10n.auditArchiveYear,
+      AuditAction.dailySummaryOn => l10n.auditDailySummaryOn,
+      AuditAction.dailySummaryOff => l10n.auditDailySummaryOff,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -250,6 +257,14 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.priceLevelChange => Icons.layers_outlined,
       AuditAction.productMerge => Icons.merge_type,
       AuditAction.legalFooterChange => Icons.gavel_outlined,
+      AuditAction.costBulkChange => Icons.price_change_outlined,
+      AuditAction.costBulkUndo => Icons.undo,
+      AuditAction.expenseEdit => Icons.edit_outlined,
+      AuditAction.expenseDelete => Icons.delete_outline,
+      AuditAction.archiveYear => Icons.inventory_2_outlined,
+      AuditAction.dailySummaryOn ||
+      AuditAction.dailySummaryOff =>
+        Icons.summarize_outlined,
       null => Icons.info_outline,
     };
 
@@ -284,7 +299,13 @@ class _AuditTile extends ConsumerWidget {
       if (details['customer'] is String) details['customer'] as String,
       // An activation: the shop the license was issued to.
       if (details['shop'] is String) details['shop'] as String,
+      // An expense: its category as it was called, and — below — its amount.
+      if (details['category'] is String) details['category'] as String,
+      // An archived period ("2025").
+      if (details['label'] is String) details['label'] as String,
       if (details['amount'] is int) amount(details['amount']),
+      // An edited expense: what its amount was.
+      if (details['was'] is int) l10n.auditDetailWas(amount(details['was'])),
       if (details['receipt_no'] is int)
         l10n.receiptNoLabel(number(details['receipt_no'])),
       if (details['new_balance'] is int && details['limit'] is int)

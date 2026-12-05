@@ -104,6 +104,7 @@ class InvoiceSettings {
     this.contacts = const [],
     this.contactsPosition = ContactsPosition.header,
     this.trialNotice = false,
+    this.demoNotice = false,
     this.showPriceLevel = false,
     this.invoiceFormat = DocumentFormat.thermal,
     this.returnFormat = DocumentFormat.thermal,
@@ -420,6 +421,11 @@ class InvoiceSettings {
   /// for rendering while the app runs on its trial (`LicenseStatus.isTrial`)
   /// and is in neither [fromMap] nor [toMap].
   final bool trialNotice;
+
+  /// DEMO MODE: every paper carries the DEMO mark and the line "not a real
+  /// document". NOT a stored setting, like [trialNotice]: it is set for
+  /// rendering while a demo runs (`demoModeProvider`).
+  final bool demoNotice;
 
   static const double paper80 = 80;
   static const double paper58 = 58;
@@ -747,6 +753,7 @@ class InvoiceSettings {
     List<InvoiceContact>? contacts,
     ContactsPosition? contactsPosition,
     bool? trialNotice,
+    bool? demoNotice,
     bool? showPriceLevel,
     DocumentFormat? invoiceFormat,
     DocumentFormat? returnFormat,
@@ -816,6 +823,7 @@ class InvoiceSettings {
       contacts: contacts ?? this.contacts,
       contactsPosition: contactsPosition ?? this.contactsPosition,
       trialNotice: trialNotice ?? this.trialNotice,
+      demoNotice: demoNotice ?? this.demoNotice,
       showPriceLevel: showPriceLevel ?? this.showPriceLevel,
       invoiceFormat: invoiceFormat ?? this.invoiceFormat,
       returnFormat: returnFormat ?? this.returnFormat,

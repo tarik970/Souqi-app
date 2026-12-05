@@ -221,8 +221,28 @@ class InvoiceView extends StatelessWidget {
                     ),
                     SizedBox(height: gap),
                   ],
+                  // OUT OF AN ARCHIVE FILE (app 1.2.0): said above "COPY".
+                  if (invoice.fromArchive) ...[
+                    PaperCopyMark(
+                      key: const ValueKey('paper-archive-mark'),
+                      label: l10n.archiveFilePaperMark,
+                      style: bold,
+                      base: base,
+                    ),
+                    SizedBox(height: gap),
+                  ],
                   if (isCopy) ...[
                     PaperCopyMark(label: l10n.invoiceCopyMark, style: bold, base: base),
+                    SizedBox(height: gap),
+                  ],
+                  // DEMO MODE: a paper of the demo shop says so, at the top.
+                  if (s.demoNotice) ...[
+                    PaperCopyMark(
+                      key: const ValueKey('paper-demo-mark'),
+                      label: l10n.demoPaperMark,
+                      style: bold,
+                      base: base,
+                    ),
                     SizedBox(height: gap),
                   ],
                   if (logo != null)
@@ -415,6 +435,17 @@ class InvoiceView extends StatelessWidget {
                       child: Text(
                         l10n.invoiceTrialLine,
                         key: const ValueKey('invoice-trial-line'),
+                        textAlign: TextAlign.center,
+                        style: small,
+                      ),
+                    ),
+                  // DEMO MODE: and so does one of the demo shop.
+                  if (s.demoNotice)
+                    Padding(
+                      padding: EdgeInsets.only(top: gap),
+                      child: Text(
+                        l10n.demoPaperLine,
+                        key: const ValueKey('paper-demo-line'),
                         textAlign: TextAlign.center,
                         style: small,
                       ),
@@ -1073,6 +1104,16 @@ class CodeSlipView extends StatelessWidget {
                 children: [
                   if (isCopy) ...[
                     PaperCopyMark(label: l10n.invoiceCopyMark, style: bold, base: base),
+                    SizedBox(height: gap),
+                  ],
+                  // DEMO MODE: a card slip of the demo shop is no card.
+                  if (s.demoNotice) ...[
+                    PaperCopyMark(
+                      key: const ValueKey('paper-demo-mark'),
+                      label: l10n.demoPaperMark,
+                      style: bold,
+                      base: base,
+                    ),
                     SizedBox(height: gap),
                   ],
                   if (shopName.isNotEmpty) ...[

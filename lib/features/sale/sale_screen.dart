@@ -28,9 +28,13 @@ import '../archive/archive_providers.dart';
 import '../customers/customer_picker_screen.dart';
 import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart';
+import '../expenses/expense_form_screen.dart';
 import '../invoice/invoice_providers.dart';
 import '../license/license_gate.dart';
 import '../license/license_providers.dart';
+import '../price_check/price_check_screen.dart';
+import '../price_check/price_lookup.dart';
+import '../products/cost_providers.dart';
 import '../products/products_providers.dart';
 import '../settings/storage_providers.dart';
 import '../stats/stats_providers.dart';
@@ -935,6 +939,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       );
     }
 
+    // Read here so the menu knows it the first time it opens.
+    ref.watch(priceCheckEnabledProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.navSale),
@@ -952,10 +959,32 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                 onTap: _addQuickItem,
                 child: Text(l10n.quickItemTitle),
               ),
+              // Price check (app 1.2.0), once the shop turned it on: the
+              // prices of a product for this sale's customer and level.
+              // Nothing is sold and the cart is not touched.
+              if (ref.read(priceCheckEnabledProvider).value ?? false)
+                PopupMenuItem<void>(
+                  key: const ValueKey('sale-menu-price-check'),
+                  onTap: () => openPriceCheck(this.context, forSale: true),
+                  child: Text(l10n.priceCheckTitle),
+                ),
               if (featureOn(Feature.multiCurrency))
                 PopupMenuItem<void>(
                   onTap: _pickSecondaryTotals,
                   child: Text(l10n.secondaryTotalTitle),
+                ),
+              // Record an expense (app 1.2.0, with the profit reports on):
+              // the seller who just paid something from the drawer writes
+              // it down without leaving the sale. The cart is not touched.
+              if (featureOn(Feature.profit))
+                PopupMenuItem<void>(
+                  key: const ValueKey('sale-menu-expense'),
+                  onTap: () => Navigator.of(this.context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ExpenseFormScreen(),
+                    ),
+                  ),
+                  child: Text(l10n.expenseRecordMenu),
                 ),
               if (cart.isNotEmpty)
                 PopupMenuItem<void>(
@@ -1600,6 +1629,12 @@ class _CartList extends ConsumerWidget {
     final updatePrices =
         ref.watch(saleSettingsProvider).value?.updatePrices ?? true;
     final shortage = ref.watch(codeStockShortageProvider);
+    // PROFIT (1.2.0): the lines priced below their cost, when the owner
+    // asked to be told. A note on the line — never a question: Save stays
+    // one tap. Not even read while the feature is off.
+    final belowCost = featureOn(Feature.profit)
+        ? ref.watch(belowCostLinesProvider).value ?? const <int>{}
+        : const <int>{};
 
     /// What saving the invoice will do to the catalog for this line, if
     /// anything: create the product, or remember the changed price. A card
@@ -1756,6 +1791,14 @@ class _CartList extends ConsumerWidget {
                   key: ValueKey('cart-line-hint-${line.id}'),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.primary,
+                  ),
+                ),
+              if (belowCost.contains(line.id))
+                Text(
+                  l10n.costBelowWarning,
+                  key: ValueKey('cart-line-below-cost-${line.id}'),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.error,
                   ),
                 ),
               if (!totalFits)

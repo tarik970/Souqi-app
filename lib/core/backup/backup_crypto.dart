@@ -90,15 +90,27 @@ class BackupKey {
 
   static final _aes = AesGcm.with256bits();
 
-  /// `nonce (12) ‖ ciphertext ‖ tag (16)`.
-  Future<Uint8List> seal(List<int> plaintext) async {
-    final box = await _aes.encrypt(plaintext, secretKey: SecretKey(_enc));
+  /// `nonce (12) ‖ ciphertext ‖ tag (16)`. [aad] is authenticated with it
+  /// and not stored: [open] must be given the same bytes (the archive file
+  /// binds each sealed chunk to its place that way).
+  Future<Uint8List> seal(
+    List<int> plaintext, {
+    List<int> aad = const [],
+  }) async {
+    final box = await _aes.encrypt(
+      plaintext,
+      secretKey: SecretKey(_enc),
+      aad: aad,
+    );
     return Uint8List.fromList(box.concatenation());
   }
 
   /// Throws [WrongBackupPasswordException] when the tag does not match —
   /// the password is wrong (or the bytes were damaged, which looks the same).
-  Future<Uint8List> open(List<int> sealed) async {
+  Future<Uint8List> open(
+    List<int> sealed, {
+    List<int> aad = const [],
+  }) async {
     if (sealed.length < 12 + 16) throw const WrongBackupPasswordException();
     try {
       final box = SecretBox.fromConcatenation(
@@ -107,7 +119,7 @@ class BackupKey {
         macLength: 16,
       );
       return Uint8List.fromList(
-        await _aes.decrypt(box, secretKey: SecretKey(_enc)),
+        await _aes.decrypt(box, secretKey: SecretKey(_enc), aad: aad),
       );
     } on SecretBoxAuthenticationError {
       throw const WrongBackupPasswordException();

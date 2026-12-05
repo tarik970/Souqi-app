@@ -11,6 +11,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../vouchers/voucher_providers.dart';
+import 'bulk_cost_screen.dart';
 import 'bulk_price_screen.dart';
 import 'merge_duplicates_screen.dart';
 import 'product_form_screen.dart';
@@ -55,6 +56,14 @@ class ProductsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              // Profit (1.2.0): the costs, by one percentage. Not there at
+              // all while the feature is off.
+              if (featureOn(Feature.profit))
+                PopupMenuItem<void>(
+                  key: const ValueKey('products-bulk-cost'),
+                  child: Text(l10n.costBulkTitle),
+                  onTap: () => openBulkCost(Navigator.of(context)),
+                ),
               PopupMenuItem<void>(
                 key: const ValueKey('products-merge-duplicates'),
                 child: Text(l10n.mergeDuplicatesTitle),

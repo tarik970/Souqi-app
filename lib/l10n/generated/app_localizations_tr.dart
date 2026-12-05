@@ -5773,4 +5773,1016 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get debugExportTranslationsFailed => 'Çeviriler dışa aktarılamadı';
+
+  @override
+  String get licenseFeatureProfit => 'Kâr ve giderler';
+
+  @override
+  String get licenseFeatureDailySummary => 'Günlük özet';
+
+  @override
+  String get auditCostBulkChange => 'Maliyetler toplu değiştirildi';
+
+  @override
+  String get auditCostBulkUndo => 'Toplu maliyet değişikliği geri alındı';
+
+  @override
+  String get auditExpenseEdit => 'Gider düzenlendi';
+
+  @override
+  String get auditExpenseDelete => 'Gider silindi';
+
+  @override
+  String get auditArchiveYear => 'Eski fişler arşivlendi';
+
+  @override
+  String get auditDailySummaryOn => 'Günlük özet açıldı';
+
+  @override
+  String get auditDailySummaryOff => 'Günlük özet kapatıldı';
+
+  @override
+  String auditDetailWas(String amount) {
+    return 'önceki: $amount';
+  }
+
+  @override
+  String get expenseCategoryRent => 'Kira';
+
+  @override
+  String get expenseCategoryElectricity => 'Elektrik';
+
+  @override
+  String get expenseCategorySalaries => 'Maaşlar';
+
+  @override
+  String get expenseCategoryTransport => 'Nakliye';
+
+  @override
+  String get expenseCategoryOther => 'Diğer';
+
+  @override
+  String get profitTitle => 'Kâr';
+
+  @override
+  String get profitOpenReport => 'Kâr raporu';
+
+  @override
+  String get profitSectionOverview => 'Özet';
+
+  @override
+  String get profitSectionProducts => 'Ürünler';
+
+  @override
+  String get profitSectionCustomers => 'Müşteriler';
+
+  @override
+  String get profitSectionBelowCost => 'Maliyetin altında satılanlar';
+
+  @override
+  String get profitNetSales => 'Net satış';
+
+  @override
+  String get profitNetSalesHint => 'İndirim ve iadelerden sonra, vergi hariç.';
+
+  @override
+  String get profitCogs => 'Satılan malın maliyeti';
+
+  @override
+  String get profitGross => 'Brüt kâr';
+
+  @override
+  String get profitMargin => 'Kâr marjı';
+
+  @override
+  String profitMarginValue(String percent) {
+    return 'Marj $percent';
+  }
+
+  @override
+  String get profitExpenses => 'Giderler';
+
+  @override
+  String get profitNet => 'Net kâr';
+
+  @override
+  String get profitNetHint => 'Brüt kârdan dönemin giderleri düşülür.';
+
+  @override
+  String profitCoverage(String percent) {
+    return 'Kâr, satışların $percent kadarını kapsıyor. Maliyeti olmayan ürünler hesaba katılmadı.';
+  }
+
+  @override
+  String get profitNoCost =>
+      'Bu dönemde satılanların maliyeti bilinmiyor. Kârı görmek için ürünlerinizin maliyetini girin.';
+
+  @override
+  String get profitArchivedNote => 'Arşivlenen günler dahil.';
+
+  @override
+  String get profitStatsArchivedNote =>
+      'Arşivlenen günler dahil. Ürün ve müşteri tabloları yalnızca bu telefonda duran fişleri sayar.';
+
+  @override
+  String get profitByDay => 'Günlere göre';
+
+  @override
+  String get profitByMonth => 'Aylara göre';
+
+  @override
+  String get profitByKind => 'Türe göre';
+
+  @override
+  String get profitMostProfitable => 'En kârlı ürünler';
+
+  @override
+  String get profitSortProfit => 'Kâr';
+
+  @override
+  String get profitSortMargin => 'Marj';
+
+  @override
+  String get profitSortSales => 'Satış';
+
+  @override
+  String get profitCostUnknown => 'Maliyet bilinmiyor';
+
+  @override
+  String profitRowSales(String amount) {
+    return 'Satış $amount';
+  }
+
+  @override
+  String profitRowCost(String amount) {
+    return 'Maliyet $amount';
+  }
+
+  @override
+  String profitRowCovers(String percent) {
+    return 'kâr, satışının $percent kadarını kapsıyor';
+  }
+
+  @override
+  String get profitNoBelowCost => 'Bu dönemde maliyetinin altında satış yok.';
+
+  @override
+  String get profitBelowCostHint =>
+      'Fiş indirimindeki payı düşüldükten sonra ve vergi hariç, maliyetinden az kazandıran satırlar.';
+
+  @override
+  String profitBelowEarned(String amount) {
+    return 'Gelir $amount';
+  }
+
+  @override
+  String profitBelowLoss(String amount) {
+    return 'Zarar $amount';
+  }
+
+  @override
+  String get profitInvoiceShow => 'Kârı göster';
+
+  @override
+  String get profitInvoiceTitle => 'Bu fişin kârı';
+
+  @override
+  String get profitInvoiceNoData =>
+      'Maliyet verisi yok: bu fiş, kâr takibi başlamadan önce kaydedildi.';
+
+  @override
+  String get profitInvoiceVoided => 'İptal edilen fişin kârı yoktur.';
+
+  @override
+  String profitInvoiceUnknownLines(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Maliyeti olmayan $count satır hesaba katılmadı',
+      one: 'Maliyeti olmayan 1 satır hesaba katılmadı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profitInvoiceAfterReturns => 'İadelerden sonra.';
+
+  @override
+  String get profitMonthNetTitle => 'Bu ayın net kârı';
+
+  @override
+  String get profitChartTitle => 'Aylara göre net kâr';
+
+  @override
+  String get profitChartHint => 'Son on iki ay. Bir aya dokunun.';
+
+  @override
+  String get expensesTitle => 'Giderler';
+
+  @override
+  String get expenseAdd => 'Gider ekle';
+
+  @override
+  String get expenseRecordMenu => 'Gider kaydet';
+
+  @override
+  String get expenseEditTitle => 'Gideri düzenle';
+
+  @override
+  String get expenseCategoryLabel => 'Kategori';
+
+  @override
+  String get expenseFromDrawer => 'Kasadan ödendi';
+
+  @override
+  String get expenseFromDrawerHint => 'Günün kasada beklenen nakdinden düşülür';
+
+  @override
+  String get expenseDrawerMark => 'Kasadan';
+
+  @override
+  String get expenseSaved => 'Gider kaydedildi';
+
+  @override
+  String get expenseDeleted => 'Gider silindi';
+
+  @override
+  String get expenseDeleteTitle => 'Bu gider silinsin mi?';
+
+  @override
+  String expenseDeleteMessage(String category, String amount) {
+    return '$category — $amount. Silme işlemi işlem kaydına yazılır.';
+  }
+
+  @override
+  String get expensePinReasonEdit => 'Bir gideri düzenlemek için PIN\'i girin.';
+
+  @override
+  String get expensePinReasonDelete => 'Bir gideri silmek için PIN\'i girin.';
+
+  @override
+  String expenseRateNeeded(String code) {
+    return 'Önce $code kurunu girin (Ayarlar → Para birimleri)';
+  }
+
+  @override
+  String get expenseNoneInPeriod => 'Bu dönemde gider yok';
+
+  @override
+  String get expenseTotalLabel => 'Toplam gider';
+
+  @override
+  String expenseDrawerTotal(String amount) {
+    return 'Kasadan: $amount';
+  }
+
+  @override
+  String get expenseByCategory => 'Kategoriye göre';
+
+  @override
+  String get expensePrevMonth => 'Önceki ay';
+
+  @override
+  String get expenseNextMonth => 'Sonraki ay';
+
+  @override
+  String get expenseChooseDates => 'Tarih seç';
+
+  @override
+  String get expenseThisMonth => 'Bu ay';
+
+  @override
+  String get expenseCategoriesTitle => 'Gider kategorileri';
+
+  @override
+  String get expenseCategoryAdd => 'Kategori ekle';
+
+  @override
+  String get expenseCategoryRename => 'Yeniden adlandır';
+
+  @override
+  String get expenseCategoryNameLabel => 'Kategori adı';
+
+  @override
+  String get expenseCategoryNameRequired => 'Bir ad girin';
+
+  @override
+  String get expenseCategoryNameExists => 'Bu adda bir kategori zaten var';
+
+  @override
+  String expenseCategoryPresetHint(String name) {
+    return 'Hazır adı ($name) kullanmak için boş bırakın';
+  }
+
+  @override
+  String get expenseCategoryHidden => 'Gizli';
+
+  @override
+  String expenseCategoryDeleteTitle(String name) {
+    return '\"$name\" silinsin mi?';
+  }
+
+  @override
+  String get expenseCategoryInUseTitle => 'Bu kategori kullanılıyor';
+
+  @override
+  String get expenseCategoryInUseMessage =>
+      'Bu kategoride gider olduğu için silinemez. Gizleyebilirsiniz: yeni giderlerde artık önerilmez.';
+
+  @override
+  String get expenseCategoryHide => 'Gizle';
+
+  @override
+  String get expenseRecurringTitle => 'Aylık giderler';
+
+  @override
+  String get expenseRecurringAdd => 'Aylık gider ekle';
+
+  @override
+  String get expenseRecurringEdit => 'Aylık gideri düzenle';
+
+  @override
+  String get expenseRecurringEmpty =>
+      'Aylık gider yok. Kirayı veya maaşları ekleyin, Souqi her ay hatırlatsın — kendiliğinden hiçbir şey kaydetmez.';
+
+  @override
+  String get expenseRecurringDayLabel => 'Ayın günü';
+
+  @override
+  String get expenseRecurringDayHint =>
+      'Daha kısa aylarda ayın son günü geçerli olur.';
+
+  @override
+  String expenseRecurringLine(String day, String amount) {
+    return 'Her ayın $day. günü · $amount';
+  }
+
+  @override
+  String get expenseRecurringActive => 'Her ay hatırlat';
+
+  @override
+  String get expenseRecurringPaused => 'Duraklatıldı';
+
+  @override
+  String get expenseRecurringSaved => 'Aylık gider kaydedildi';
+
+  @override
+  String get expenseRecurringDeleteTitle => 'Bu aylık gider silinsin mi?';
+
+  @override
+  String get expenseRecurringDeleteMessage =>
+      'Bundan kaydedilmiş giderler kalır.';
+
+  @override
+  String get expenseDueTitle => 'Zamanı gelen aylık giderler';
+
+  @override
+  String expenseDueLine(String category, String amount) {
+    return '$category — $amount bu ay ödenecek';
+  }
+
+  @override
+  String get expenseDueRecord => 'Kaydet';
+
+  @override
+  String get expenseDueChange => 'Tutarı değiştir';
+
+  @override
+  String expenseDueRecorded(String category) {
+    return '$category kaydedildi';
+  }
+
+  @override
+  String expenseDueCount(String count) {
+    return 'Zamanı gelen aylık gider: $count';
+  }
+
+  @override
+  String get expenseDueOpen => 'Aç';
+
+  @override
+  String get costLabel => 'Maliyet';
+
+  @override
+  String get costHelper =>
+      'İsteğe bağlı — bir birimin size maliyeti. Kâr raporlarında kullanılır; bilmiyorsanız boş bırakın.';
+
+  @override
+  String get costCurrencyLabel => 'Maliyet para birimi';
+
+  @override
+  String get costInvalid => 'Bir maliyet girin veya boş bırakın';
+
+  @override
+  String get costHidden => 'Maliyet gizli';
+
+  @override
+  String get costShow => 'Göster';
+
+  @override
+  String get costUnknown => 'Maliyet bilinmiyor';
+
+  @override
+  String get costBelowPrice => 'Fiyat bu maliyetin altında';
+
+  @override
+  String costProfitHint(String amount, String percent) {
+    return 'Birim başına kâr: $amount ($percent)';
+  }
+
+  @override
+  String get costPackageLabel => 'Bir paketin maliyeti';
+
+  @override
+  String costPackageHelper(String currency) {
+    return '$currency olarak. Boş bırakırsanız birim maliyet × miktar sayılır.';
+  }
+
+  @override
+  String costPackageEmptyFallback(String amount) {
+    return 'Boş = $amount (birim maliyet × miktar)';
+  }
+
+  @override
+  String get costBelowWarning => 'Maliyetin altında';
+
+  @override
+  String get costSettingsSwitchHint =>
+      'Maliyet fiyatları, kâr raporları ve dükkân giderleri. Kapalıyken hiçbiri gösterilmez.';
+
+  @override
+  String get costSettingsWarn => 'Maliyetin altında satışta uyar';
+
+  @override
+  String get costSettingsWarnHint =>
+      'Satış ekranında satırda sessiz bir not. Satışı asla durdurmaz.';
+
+  @override
+  String get costBulkTitle => 'Maliyetleri değiştir';
+
+  @override
+  String get costBulkHint =>
+      'Kayıtlı maliyetleri artırır veya azaltır; örneğin tedarikçi fiyatları değişince. Yapılmış satışlar kaydedildikleri maliyetle kalır.';
+
+  @override
+  String get costBulkScopeCurrency =>
+      'Maliyeti tek bir para biriminde olan ürünler';
+
+  @override
+  String get costBulkRounding => 'Yeni maliyetleri yuvarla';
+
+  @override
+  String costBulkPreviewCount(String changing, String total) {
+    return '$total maliyetten $changing tanesi değişiyor';
+  }
+
+  @override
+  String costBulkWithoutCost(String count) {
+    return 'Maliyeti olmayan (olduğu gibi kalır): $count';
+  }
+
+  @override
+  String get costBulkNone =>
+      'Bu seçimde henüz maliyeti olan ürün yok. Önce ürün sayfasından maliyet girin.';
+
+  @override
+  String costBulkApply(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count maliyete',
+      one: '1 maliyete',
+    );
+    return '$_temp0 uygula';
+  }
+
+  @override
+  String costBulkApplied(String count) {
+    return 'Yeni maliyetler kaydedildi: $count';
+  }
+
+  @override
+  String get costBulkFailed =>
+      'Maliyetler değiştirilemedi. Hiçbir şey değişmedi.';
+
+  @override
+  String costBulkLast(String percent, String count) {
+    return 'Son değişiklik: $percent · maliyet: $count';
+  }
+
+  @override
+  String costBulkUndone(String count) {
+    return 'Eski maliyetler geri geldi: $count';
+  }
+
+  @override
+  String costBulkUndoneSkipped(String restored, String skipped) {
+    return 'Eski maliyetler geri geldi: $restored. Sonradan yeniden değiştiği için olduğu gibi bırakılan: $skipped';
+  }
+
+  @override
+  String get costPinReasonBulk =>
+      'Çok sayıda maliyeti birden değiştirmek için PIN\'i girin.';
+
+  @override
+  String get priceCheckTitle => 'Fiyat sorgulama';
+
+  @override
+  String get priceCheckSettingHint =>
+      'Ürünü satmadan fiyatlarını görmek için okutun veya adını yazın: ana ekranda bir kutu ve satış menüsünde bir seçenek';
+
+  @override
+  String get priceCheckSearchHint => 'Okutun ya da ad veya kod yazın';
+
+  @override
+  String get priceCheckIdle => 'Fiyatını görmek için ürünü okutun';
+
+  @override
+  String get priceCheckIdleHint => 'Bu ekrandan satış yapılmaz.';
+
+  @override
+  String priceCheckNotFound(String query) {
+    return '$query için ürün bulunamadı';
+  }
+
+  @override
+  String get priceCheckNoPrice => 'Fiyat girilmemiş';
+
+  @override
+  String get priceCheckAllPrices => 'Tüm fiyatlar';
+
+  @override
+  String priceCheckPackageContains(
+    String package,
+    String quantity,
+    String unit,
+  ) {
+    return '$package = $quantity $unit';
+  }
+
+  @override
+  String priceCheckCustomerPrice(String name) {
+    return '$name için fiyat';
+  }
+
+  @override
+  String priceCheckCustomerLevel(String level) {
+    return 'Fiyat seviyesi: $level';
+  }
+
+  @override
+  String get priceCheckCounterMode => 'Fiyat gör modu';
+
+  @override
+  String get priceCheckCounterStartMessage =>
+      'Bu telefon tam ekranda yalnızca fiyat gösterir — tezgâhtaki müşteriler için. Çıkış\'a dokunana kadar uygulamanın başka hiçbir yeri açılamaz.';
+
+  @override
+  String get priceCheckCounterStartPin => 'Çıkarken PIN sorulur.';
+
+  @override
+  String get priceCheckCounterStart => 'Başlat';
+
+  @override
+  String get priceCheckCounterExit => 'Çıkış';
+
+  @override
+  String get priceCheckExitPinReason =>
+      'Fiyat gör modundan çıkmak için PIN\'i girin.';
+
+  @override
+  String get priceCheckCounterPrompt => 'Fiyatı görmek için barkodu okutun';
+
+  @override
+  String get priceCheckScanCamera => 'Kamerayla okut';
+
+  @override
+  String get dailySummaryTitle => 'Günlük özet';
+
+  @override
+  String get dailySummaryToday => 'Bugün';
+
+  @override
+  String dailySummaryNoticeText(
+    String day,
+    String sales,
+    String profit,
+    String cash,
+  ) {
+    return '$day: satış $sales, kâr $profit, kasa $cash';
+  }
+
+  @override
+  String dailySummaryNoticeTextNoProfit(String day, String sales, String cash) {
+    return '$day: satış $sales, kasa $cash';
+  }
+
+  @override
+  String get dailySummarySales => 'Satış';
+
+  @override
+  String get dailySummaryReturns => 'İadeler';
+
+  @override
+  String get dailySummaryNetSales => 'Net satış';
+
+  @override
+  String get dailySummaryInvoices => 'Fiş sayısı';
+
+  @override
+  String get dailySummaryGrossProfit => 'Brüt kâr';
+
+  @override
+  String dailySummaryMargin(String percent) {
+    return 'Marj %$percent';
+  }
+
+  @override
+  String dailySummaryProfitCoverage(String percent) {
+    return 'Kâr, satışların %$percent kadarını kapsıyor';
+  }
+
+  @override
+  String get dailySummaryProfitUnknown => 'Maliyet bilinmiyor';
+
+  @override
+  String get dailySummaryExpenses => 'Giderler';
+
+  @override
+  String get dailySummaryExpectedCash => 'Kasada beklenen nakit';
+
+  @override
+  String get dailySummaryCashSales => 'Nakit satış';
+
+  @override
+  String get dailySummaryCashPayments => 'Nakit veresiye tahsilatı';
+
+  @override
+  String get dailySummaryCashRefunds => 'Nakit iadeler';
+
+  @override
+  String get dailySummaryCashExpenses => 'Kasadan ödenen giderler';
+
+  @override
+  String get dailySummaryCashHint =>
+      'Nakit satış − nakit iadeler − kasadan ödenen giderler + nakit veresiye tahsilatı. Kasayı sayın ve karşılaştırın.';
+
+  @override
+  String get dailySummaryDebts => 'Veresiye';
+
+  @override
+  String get dailySummaryNewDebt => 'Yeni veresiye';
+
+  @override
+  String get dailySummaryCollected => 'Tahsilat';
+
+  @override
+  String get dailySummaryTopProducts => 'En çok satanlar';
+
+  @override
+  String get dailySummaryNoSales => 'Bu gün satış yok';
+
+  @override
+  String get dailySummaryLoadFailed => 'Özet yüklenemedi';
+
+  @override
+  String get dailySummaryShare => 'Paylaş';
+
+  @override
+  String get dailySummaryShareText => 'Metin olarak paylaş';
+
+  @override
+  String get dailySummaryShareImage => 'Resim olarak paylaş';
+
+  @override
+  String get dailySummaryPreviousDay => 'Önceki gün';
+
+  @override
+  String get dailySummaryNextDay => 'Sonraki gün';
+
+  @override
+  String get dailySummarySettingTitle => 'Günlük özet bildirimi';
+
+  @override
+  String dailySummarySettingOn(String time) {
+    return 'Her gün $time: satış, kâr ve kasa';
+  }
+
+  @override
+  String dailySummarySettingOnNoProfit(String time) {
+    return 'Her gün $time: satış ve kasa';
+  }
+
+  @override
+  String get dailySummarySettingOff => 'Kapalı';
+
+  @override
+  String get dailySummarySettingHint =>
+      'Kilit ekranında yalnızca başlık görünür. Hiçbir yere bir şey gönderilmez.';
+
+  @override
+  String get dailySummarySettingTime => 'Saat';
+
+  @override
+  String get dailySummarySettingTimeHint =>
+      'Özet, günlük veresiye raporu ve otomatik yedekleme için tek saat.';
+
+  @override
+  String get dailySummaryOpenToday => 'Bugünün özetini aç';
+
+  @override
+  String get dailySummaryPinReason =>
+      'Özet, dükkânın satışını, kârını ve kasasını gösterir. PIN girin.';
+
+  @override
+  String get expenseCategoryRequired => 'Bir kategori seçin';
+
+  @override
+  String get expenseCategoryShown => 'Yeni giderlerde önerilir';
+
+  @override
+  String get demoBanner => 'DEMO MODU';
+
+  @override
+  String get demoBannerLeave => 'Verilerime dön';
+
+  @override
+  String get demoPaperMark => 'DEMO';
+
+  @override
+  String get demoPaperLine => 'Demo modu — gerçek belge değildir';
+
+  @override
+  String get demoTileTitle => 'Demo modu';
+
+  @override
+  String get demoTileHint =>
+      'Uygulamayı örnek verilerle deneyin. Kendi verilerinize dokunulmaz.';
+
+  @override
+  String get demoTileLeave => 'Demo modundan çık';
+
+  @override
+  String get demoTileLeaveHint => 'Kendi verilerinize dönün.';
+
+  @override
+  String get demoSheetIntro =>
+      'Bir yıllık örnek satış, müşteri, veresiye ve gider içeren ayrı bir demo dükkânı açılır. Orada yaptığınız hiçbir şey saklanmaz; gerçek verileriniz olduğu gibi kalır.';
+
+  @override
+  String get demoSheetStart => 'Demoyu başlat';
+
+  @override
+  String get demoSheetPreparing => 'Demo dükkânı hazırlanıyor…';
+
+  @override
+  String get demoStartFailed => 'Demo başlatılamadı.';
+
+  @override
+  String get demoLicenseButton => 'Demoyu dene';
+
+  @override
+  String get demoSettingsNote =>
+      'Demo modunda yedekleme, etkinleştirme, arşivleme ve günlük raporlar kapalıdır.';
+
+  @override
+  String get archiveYearTitle => 'Eski yılları arşivle';
+
+  @override
+  String get archiveYearTileHint =>
+      'Geçmiş bir yılın fişlerini şifreli bir dosyaya taşıyın veya bir arşiv dosyası açın';
+
+  @override
+  String get archiveYearIntro =>
+      'Arşivleme, geçmiş bir yılın fişlerini iadeleriyle birlikte şifreli bir dosyaya yazar ve sonra bu telefondan kaldırır; uygulama hafif kalır. Borçlar, müşteriler, ürünler ve satılan kartlar asla silinmez; arşivlenen günlerin toplamları istatistiklerde ve kârda kalır.';
+
+  @override
+  String get archiveYearChoose => 'Arşivlenebilecek yıllar';
+
+  @override
+  String get archiveYearNoYears =>
+      'Fişi olan geçmiş bir yıl yok. İçinde bulunulan yıl asla arşivlenmez.';
+
+  @override
+  String archiveYearRowFacts(String invoices, String total) {
+    return '$invoices fiş · $total';
+  }
+
+  @override
+  String get archiveYearCustom => 'Başka bir dönem…';
+
+  @override
+  String get archiveYearCustomHint => 'İlk ve son günü kendiniz seçin';
+
+  @override
+  String archiveYearRefusedCurrent(String date) {
+    return 'İçinde bulunulan yıl arşivlenemez. $date tarihinden önce biten bir dönem seçin.';
+  }
+
+  @override
+  String get archiveYearRefusedEmpty => 'Bu dönemde fiş yok.';
+
+  @override
+  String get archiveYearRefusedPending =>
+      'Önceki bir arşivin fişleri henüz kaldırılmadı. Önce onu tamamlayın.';
+
+  @override
+  String get archiveYearRefusedChanged =>
+      'Dosya yazılırken bu dönemin fişleri değişti. Hiçbir şey silinmedi — tekrar deneyin.';
+
+  @override
+  String archiveYearConfirmTitle(String label) {
+    return '$label arşivlensin mi?';
+  }
+
+  @override
+  String archiveYearConfirmFacts(
+    String invoices,
+    String returns,
+    String total,
+  ) {
+    return 'Fişler: $invoices · İadeler: $returns · Satışlar: $total';
+  }
+
+  @override
+  String get archiveYearConfirmWarning =>
+      'Şifreli bir dosyaya yazılır ve sonra bu telefondan SİLİNİR. O dosya ve parolası olmadan bir daha asla görülemezler.';
+
+  @override
+  String get archiveYearConfirmKeeps =>
+      'Borçlar, müşteriler, ürünler ve satılan kartlar kalır. Bu toplamlar istatistiklerde ve kârda kalır.';
+
+  @override
+  String get archiveYearConfirmCheck =>
+      'Dosyayı ve parolasını güvenli bir yerde saklayacağım';
+
+  @override
+  String get archiveYearConfirmButton => 'Arşivle';
+
+  @override
+  String get archiveYearPinReason =>
+      'Eski fişleri arşivlemek için PIN\'i girin.';
+
+  @override
+  String get archiveYearPasswordTitle => 'Arşiv parolası';
+
+  @override
+  String get archiveYearPasswordIntro =>
+      'Arşiv dosyası için bir parola seçin. Arşivi daha sonra bu telefonda veya başka birinde açmak için gerekir.';
+
+  @override
+  String get archiveYearPasswordWarning =>
+      'Bu parolayı unutursanız arşivlenen fişler bir daha ASLA açılamaz — kimse kurtaramaz. Bir yere yazın ve telefondan ayrı saklayın.';
+
+  @override
+  String get archiveYearDestinationTitle => 'Arşiv dosyası nereye kaydedilsin?';
+
+  @override
+  String get archiveYearWriting =>
+      'Arşiv dosyası yazılıyor ve kontrol ediliyor…';
+
+  @override
+  String get archiveYearWriteFailed =>
+      'Arşiv dosyası yazılamadı. Hiçbir şey silinmedi.';
+
+  @override
+  String get archiveYearVerifyFailed =>
+      'Arşiv dosyası yazıldığı gibi okunamadı. Hiçbir şey silinmedi — tekrar deneyin.';
+
+  @override
+  String get archiveYearSaveFailed =>
+      'Arşiv dosyası oraya kaydedilemedi. Hiçbir şey silinmedi.';
+
+  @override
+  String archiveYearRemovingTitle(String label) {
+    return '$label arşivleniyor';
+  }
+
+  @override
+  String get archiveYearRemovingHint =>
+      'Dosya kaydedildi. Fişleri şimdi bu telefondan kaldırılıyor — bitene kadar uygulamayı açık tutun.';
+
+  @override
+  String get archiveYearRemoveFailed =>
+      'Kaldırma işlemi bitmeden durdu. Dosya kaydedildi; kalanlar uygulama bir sonraki açılışında kaldırılır.';
+
+  @override
+  String archiveYearDoneTitle(String label) {
+    return '$label arşivlendi';
+  }
+
+  @override
+  String archiveYearDoneText(String invoices) {
+    return 'Dosyaya taşınan fişler: $invoices';
+  }
+
+  @override
+  String archiveYearDoneSavedTo(String where) {
+    return 'Kaydedildi: $where';
+  }
+
+  @override
+  String get archiveYearDoneKeep =>
+      'Bu dosyayı güvenli bir yere de kopyalayın (bilgisayar, hafıza kartı). Yalnızca parolasıyla açılır.';
+
+  @override
+  String get archiveYearShareFile => 'Dosyayı paylaş';
+
+  @override
+  String get archiveYearPendingTitle => 'Tamamlanmamış bir arşiv var';
+
+  @override
+  String archiveYearPendingText(String label, String left) {
+    return '$label: dosya kaydedildi, fişlerinden $left tanesi hâlâ bu telefonda.';
+  }
+
+  @override
+  String get archiveYearPendingContinue => 'Şimdi tamamla';
+
+  @override
+  String get archiveYearRunsTitle => 'Arşivlenen dönemler';
+
+  @override
+  String archiveYearRunFacts(String invoices, String total, String date) {
+    return 'Fişler: $invoices · $total · $date';
+  }
+
+  @override
+  String get archiveFileOpen => 'Arşiv dosyası aç';
+
+  @override
+  String get archiveFileOpenHint =>
+      'Salt okunur: arşivlenen fişleri arayın, yazdırın veya paylaşın';
+
+  @override
+  String get archiveFileUnlockTitle => 'Arşivi aç';
+
+  @override
+  String get archiveFilePasswordLabel => 'Arşiv parolası';
+
+  @override
+  String get archiveFileOpening => 'Arşiv açılıyor…';
+
+  @override
+  String get archiveFileCorruptTitle => 'Kullanılabilir bir arşiv değil';
+
+  @override
+  String get archiveFileCorruptText =>
+      'Bu dosya bir Souqi arşivi değil veya bozuk (örneğin kopyalanırken yarıda kesilmiş).';
+
+  @override
+  String get archiveFileNewerTitle => 'Daha yeni sürümden arşiv';
+
+  @override
+  String archiveFileNewerText(String version) {
+    return 'Bu arşiv Souqi\'nin daha yeni bir sürümüyle ($version) oluşturulmuş. Önce bu telefondaki uygulamayı güncelleyin, sonra açın.';
+  }
+
+  @override
+  String get archiveFileWrongPassword => 'Parola yanlış — tekrar deneyin.';
+
+  @override
+  String archiveFileViewerTitle(String label) {
+    return 'Arşiv $label';
+  }
+
+  @override
+  String get archiveFileReadOnly =>
+      'Salt okunur arşiv dosyası. İçindekiler değiştirilemez, iptal veya iade edilemez.';
+
+  @override
+  String get archiveFileCopyNotice =>
+      'Buradan yazdırılan veya paylaşılan her şey ARŞİV ve KOPYA olarak işaretlenir.';
+
+  @override
+  String get archiveFilePaperMark => 'ARŞİV';
+
+  @override
+  String archiveFileInfoPeriod(String from, String to) {
+    return 'Dönem: $from – $to';
+  }
+
+  @override
+  String archiveFileInfoCounts(String invoices, String returns) {
+    return 'Fişler: $invoices · İadeler: $returns';
+  }
+
+  @override
+  String archiveFileInfoTotal(String total) {
+    return 'Satışlar: $total';
+  }
+
+  @override
+  String archiveFileInfoShop(String name) {
+    return 'Dükkân: $name';
+  }
+
+  @override
+  String get archiveFileSearchHint => 'Fiş no, müşteri veya ürün';
+
+  @override
+  String get archiveFileFilterDates => 'Tarihe göre filtrele';
+
+  @override
+  String get archiveFileClearDates => 'Tüm tarihler';
 }

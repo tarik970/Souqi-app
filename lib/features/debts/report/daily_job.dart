@@ -11,6 +11,9 @@ import '../../../data/repositories/debt_report_repository.dart';
 import '../../../data/repositories/settings_repository.dart';
 import '../../../domain/models/debt_report.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../daily_summary/daily_summary_output.dart';
+import '../../daily_summary/daily_summary_settings.dart';
+import '../../daily_summary/daily_summary_text.dart';
 import 'debt_report_pdf.dart';
 import 'debt_report_xlsx.dart';
 import 'report_schedule.dart';
@@ -185,7 +188,19 @@ class DailyReportJob {
     this.clock = DateTime.now,
     this.outputsFor = dailyOutputs,
     this.backupOutput,
+    this.summaryOn = false,
+    this.profitOn = false,
   });
+
+  /// The daily summary (app 1.2.0) may be made:
+  /// `featureOn(Feature.dailySummary)`. Like the backup it has its own
+  /// on/off (`SettingsKeys.dailySummaryEnabled`), runs with the debt report
+  /// off too, and is never part of "Create report now".
+  final bool summaryOn;
+
+  /// The profit reports are on (`featureOn(Feature.profit)`): the summary
+  /// tells the day's profit.
+  final bool profitOn;
 
   final Database db;
   final ReportPlatform platform;
@@ -222,12 +237,23 @@ class DailyReportJob {
     final backup = trigger == ReportTrigger.manual || backupOutput == null
         ? null
         : await backupOutput!(stored);
-    if (!reportWanted && backup == null) return const DailyJobResult.skipped();
+    final summaryWanted = summaryOn &&
+        trigger != ReportTrigger.manual &&
+        DailySummarySettings.fromMap(stored).enabled;
+    if (!reportWanted && backup == null && !summaryWanted) {
+      return const DailyJobResult.skipped();
+    }
     if (!lockHeld && !await platform.tryBeginRun()) {
       return const DailyJobResult.busy();
     }
     try {
-      return await _run(settings, stored, report: reportWanted, backup: backup);
+      return await _run(
+        settings,
+        stored,
+        report: reportWanted,
+        backup: backup,
+        summary: summaryWanted,
+      );
     } finally {
       if (!lockHeld) await platform.endRun();
     }
@@ -238,10 +264,18 @@ class DailyReportJob {
     Map<String, String> stored, {
     required bool report,
     required DailyOutput? backup,
+    bool summary = false,
   }) async {
     final now = clock().toLocal();
     final previous = DebtReportStatus.fromJson(await platform.loadStatus());
     final outputs = [
+      // First: it writes no file and never fails, so its notification is
+      // there whatever happens to the outputs after it.
+      if (summary)
+        DailySummaryOutput(
+          day: summaryDayFor(now, settings.minuteOfDay),
+          withProfit: profitOn,
+        ),
       if (report) ...outputsFor(settings, loadFonts: loadFonts),
       ?backup,
     ];
@@ -277,7 +311,8 @@ class DailyReportJob {
     var outcome = ReportOutcome.ok;
     ReportProblem? problem;
     String? location;
-    if (chosen != null && !await _available(chosen)) {
+    // (A run that made no file — the summary alone — asks for no folder.)
+    if (staged.isNotEmpty && chosen != null && !await _available(chosen)) {
       destination = const ReportDestination.downloads();
       outcome = ReportOutcome.fallback;
       problem = ReportProblem.folderUnavailable;
@@ -483,6 +518,24 @@ class DailyReportJob {
     if (notice != null) {
       try {
         await platform.showNotice(notice);
+      } on Object {
+        // Notifications off, or none on this platform.
+      }
+    }
+    // The daily summary: a notification of its own, whatever became of the
+    // files of the other outputs.
+    final summary = outputs.whereType<DailySummaryOutput>().firstOrNull?.data;
+    if (summary != null) {
+      final language = normalizeLanguage(stored[SettingsKeys.appLanguage]);
+      final l10n = lookupAppLocalizations(Locale(language));
+      try {
+        await platform.showNotice(dailySummaryNotice(
+          l10n,
+          summary,
+          now: now,
+          language: language,
+          channelName: l10n.dailySummaryTitle,
+        ));
       } on Object {
         // Notifications off, or none on this platform.
       }

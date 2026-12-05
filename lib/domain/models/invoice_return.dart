@@ -554,7 +554,16 @@ class InvoiceReturnItem {
     this.packageFactorThousandths,
     this.baseQtyThousandths,
     this.baseUnitName,
+    this.costBaseMinor,
+    this.netBaseMinor,
   });
+
+  /// COST & PROFIT (app 1.2.0): the share of the invoice line's cost and of
+  /// its net revenue this return takes back, in the base currency. The
+  /// first is null when the line's cost is unknown, the second on a return
+  /// of a line saved before version 12.
+  final int? costBaseMinor;
+  final int? netBaseMinor;
 
   /// WHOLESALE — a line that was sold by the package is returned by the
   /// package: [unitName] and [qtyThousandths] are the package's, and these
@@ -595,6 +604,8 @@ class InvoiceReturnItem {
         packageFactorThousandths: map['package_factor_thousandths'] as int?,
         baseQtyThousandths: map['base_qty_thousandths'] as int?,
         baseUnitName: map['base_unit_name'] as String?,
+        costBaseMinor: map['cost_base_minor'] as int?,
+        netBaseMinor: map['net_base_minor'] as int?,
       );
 }
 
@@ -646,7 +657,38 @@ class InvoiceReturn {
     this.codesVoided = 0,
     this.codesRestocked = 0,
     this.items = const [],
+    this.fromArchive = false,
   });
+
+  /// Read from an ARCHIVE FILE (app 1.2.0), not from the shop's database:
+  /// its paper carries the "ARCHIVE" mark. Never stored.
+  final bool fromArchive;
+
+  /// This return as it is shown out of an archive file.
+  InvoiceReturn asArchived() => InvoiceReturn(
+        id: id,
+        returnNo: returnNo,
+        invoiceId: invoiceId,
+        invoiceNo: invoiceNo,
+        createdAt: createdAt,
+        currencyCode: currencyCode,
+        baseCurrencyCode: baseCurrencyCode,
+        rate: rate,
+        refundMinor: refundMinor,
+        refundBaseMinor: refundBaseMinor,
+        method: method,
+        cashMinor: cashMinor,
+        debtMinor: debtMinor,
+        creditMinor: creditMinor,
+        reason: reason,
+        customerId: customerId,
+        customerName: customerName,
+        customerPhone: customerPhone,
+        codesVoided: codesVoided,
+        codesRestocked: codesRestocked,
+        items: items,
+        fromArchive: true,
+      );
 
   final int id;
 

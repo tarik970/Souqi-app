@@ -79,14 +79,18 @@ const Map<String, int> licenseFeatureBits = {
   'priceLevels': 1 << 9,
   'packages': 1 << 10,
   'a4': 1 << 11,
+  // Profit & reports (app version 1.2.0).
+  'profit': 1 << 12,
+  'dailySummary': 1 << 13,
 };
 
 /// Every feature this version knows.
-const int allLicenseFeatures = (1 << 12) - 1;
+const int allLicenseFeatures = (1 << 14) - 1;
 
 /// Names that stand for several features at once in the key generator's
 /// `--features` (beside "all"): "wholesale" is the three wholesale
-/// features, "standard" everything a shop had before them.
+/// features, "standard" everything else — what a shop had before them, and
+/// since app version 1.2.0 the profit reports and the daily summary.
 const Map<String, List<String>> licenseFeatureBundles = {
   'wholesale': ['priceLevels', 'packages', 'a4'],
   'standard': [
@@ -99,6 +103,8 @@ const Map<String, List<String>> licenseFeatureBundles = {
     'multiCurrency',
     'dailyReport',
     'backup',
+    'profit',
+    'dailySummary',
   ],
 };
 

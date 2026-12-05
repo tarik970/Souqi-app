@@ -97,7 +97,13 @@ class ProductPackage {
     this.roundPrice = false,
     this.sortOrder = 0,
     this.levelPrices = const {},
+    this.costMinor,
   });
+
+  /// COST (app 1.2.0): what ONE package costs the shop, in the product's
+  /// cost currency (`Product.costCurrencyCode`). Null = the product's cost
+  /// × the factor.
+  final int? costMinor;
 
   final int? id;
   final int productId;
@@ -130,6 +136,7 @@ class ProductPackage {
     bool? roundPrice,
     int? sortOrder,
     Map<int, int>? levelPrices,
+    int? Function()? costMinor,
   }) => ProductPackage(
     id: id != null ? id() : this.id,
     productId: productId ?? this.productId,
@@ -140,6 +147,7 @@ class ProductPackage {
     roundPrice: roundPrice ?? this.roundPrice,
     sortOrder: sortOrder ?? this.sortOrder,
     levelPrices: levelPrices ?? this.levelPrices,
+    costMinor: costMinor != null ? costMinor() : this.costMinor,
   );
 
   static ProductPackage fromMap(
@@ -155,6 +163,7 @@ class ProductPackage {
     roundPrice: map['round_price'] == 1,
     sortOrder: (map['sort_order'] as int?) ?? 0,
     levelPrices: levelPrices,
+    costMinor: map['cost_minor'] as int?,
   );
 }
 

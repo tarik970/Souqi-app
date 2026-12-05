@@ -148,7 +148,8 @@ class ReportChannel(
 
 /**
  * What the report notification was tapped for, held until the app's Dart
- * side takes it (`takeLaunchAction`): "debtors", "share" or "folder".
+ * side takes it (`takeLaunchAction`): "debtors", "share", "folder" — or
+ * "summary", the tap on the daily summary's notification.
  */
 object ReportLaunch {
     const val EXTRA = "souqi_report_action"
@@ -208,25 +209,31 @@ object ReportNotifications {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
         val channelName = call.argument<String>("channelName") ?: "Reports"
+        // The daily summary (app 1.2.0) is a notification of its own: its
+        // own id (it does not replace the report's), its own channel and
+        // its own tap. Dart says which; without it, the report's.
+        val channelId = call.argument<String>("channelId") ?: CHANNEL_ID
+        val notificationId = call.argument<Int>("notificationId") ?: NOTIFICATION_ID
+        val tapAction = call.argument<String>("tapAction") ?: "debtors"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val system = context.getSystemService(NotificationManager::class.java)
             system?.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
         val title = call.argument<String>("title") ?: ""
         val text = call.argument<String>("text") ?: ""
         val publicTitle = call.argument<String>("publicTitle") ?: title
-        val public = NotificationCompat.Builder(context, CHANNEL_ID)
+        val public = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(publicTitle)
             .build()
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(tap(context, "debtors", 1))
+            .setContentIntent(tap(context, tapAction, 1))
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
@@ -237,7 +244,7 @@ object ReportNotifications {
             builder.addAction(0, it, tap(context, "folder", 3))
         }
         try {
-            manager.notify(NOTIFICATION_ID, builder.build())
+            manager.notify(notificationId, builder.build())
         } catch (_: SecurityException) {
             // The notification permission was taken back in the meantime.
         }

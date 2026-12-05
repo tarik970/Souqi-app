@@ -21,6 +21,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../archive/archive_providers.dart';
 import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart';
+import '../demo/demo_sheet.dart';
 import '../invoice/invoice_output.dart';
 import '../license/license_providers.dart';
 import '../license/license_screen.dart';
@@ -120,6 +121,9 @@ class AboutScreen extends ConsumerWidget {
             ),
           ),
           const _ShareErrorLogTile(),
+          // DEMO MODE: a made-up shop to try the app in (and, inside it, the
+          // way back). Free, with or without a license.
+          const DemoModeTile(),
           // DEVELOPER TOOLS — DEBUG BUILDS ONLY: the seeders that fill the
           // database for performance testing. kDebugMode is a compile-time
           // constant, false in release and profile builds, so none of this
@@ -263,6 +267,8 @@ class _LicenseRow extends ConsumerWidget {
     final status = ref.watch(licenseProvider);
     final now = ref.watch(clockProvider)();
     final shop = status.shopName;
+    // DEMO MODE has no licensing: nothing to say, nothing to activate.
+    if (ref.watch(demoModeProvider)) return const SizedBox.shrink();
     return ListTile(
       key: const ValueKey('about-license'),
       leading: Icon(

@@ -15,6 +15,7 @@ import '../invoice/invoice_actions.dart';
 import '../invoice/invoice_preview.dart';
 import '../invoice/invoice_providers.dart';
 import '../license/license_gate.dart';
+import '../profit/invoice_profit_tile.dart';
 import '../returns/return_items_screen.dart';
 import '../returns/return_paper.dart';
 import '../returns/return_screen.dart';
@@ -280,6 +281,9 @@ class _Body extends ConsumerWidget {
         ],
         const SizedBox(height: 16),
         if (returns.isNotEmpty) _ReturnsSection(returns: returns),
+        // What the shop earned on it (app 1.2.0) — collapsed, behind the
+        // admin PIN, and nothing at all while the profit reports are off.
+        InvoiceProfitTile(invoice: invoice),
         // The cards this invoice sold: masked, each with show / void /
         // return to stock behind the PIN.
         InvoiceCodesSection(invoiceId: invoice.id!),

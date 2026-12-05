@@ -12,14 +12,17 @@ import '../../core/widgets/save_guard.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
+import '../../domain/models/profit.dart';
 import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../data/repositories/pricing_repository.dart';
 import '../../data/repositories/product_repository.dart';
 import '../pricing/price_levels_screen.dart';
+import '../security/admin_lock.dart';
 import '../vouchers/code_scan_screen.dart';
 import '../vouchers/product_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
+import 'cost_providers.dart';
 import 'package_edit_screen.dart';
 import 'products_providers.dart';
 import '../../domain/models/tax.dart';
@@ -41,6 +44,14 @@ enum _PackageAction { up, down, remove }
 ///   remove — each a unit, a quantity of base units, its own barcode and
 ///   price.
 ///
+/// COST (app version 1.2.0) — only while the profit feature is on: under the
+/// price, what one unit costs the shop, in any currency, optional. Empty =
+/// "cost unknown" (NULL, never zero). With "PIN to open settings, archive
+/// and statistics" on, the cost is the owner's: it is hidden until that PIN
+/// session is unlocked, and a save by someone who never saw it leaves it
+/// exactly as it was. With the feature off the form does not show it and
+/// every save carries it through untouched.
+///
 /// Save writes the product, its level prices and its packages in ONE
 /// transaction (`ProductCatalogRepository.saveProduct`).
 class ProductFormScreen extends ConsumerStatefulWidget {
@@ -60,6 +71,19 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   late final TextEditingController _barcode;
   late final TextEditingController _price;
   late final TextEditingController _threshold;
+  final TextEditingController _cost = TextEditingController();
+
+  /// The cost currency chosen here; null = as stored, else the price's.
+  String? _costCurrencyCode;
+
+  /// The stored cost was put into its field (once, when first shown).
+  bool _costPrefilled = false;
+
+  /// The cost field was shown at least once: from then on what it holds is
+  /// what is saved. Until then the stored cost is carried through.
+  bool _costRevealed = false;
+
+  bool get _profitOn => featureOn(Feature.profit);
 
   late ProductKind _kind;
   int? _unitId;
@@ -149,6 +173,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _kind = p?.kind ?? ProductKind.goods;
     _unitId = p?.unitId;
     _currencyCode = p?.currencyCode;
+    _costCurrencyCode = p?.costCurrencyCode;
     _favorite = p?.isFavorite ?? false;
     _taxRateBp = p?.taxRateBp;
     _requiresAccount = p?.requiresAccount ?? false;
@@ -163,6 +188,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _barcode.dispose();
     _price.dispose();
     _threshold.dispose();
+    _cost.dispose();
     for (final controller in _levelPrices.values) {
       controller.dispose();
     }
@@ -224,10 +250,18 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           if (!level.isRetail) level.id: ?_levelPriceMinor(level, currency),
       };
 
+  /// The cost as typed, in minor units of [costCurrency]: null when the
+  /// field is empty ("cost unknown") or not an amount.
+  int? _typedCostMinor(Currency costCurrency) {
+    if (_cost.text.trim().isEmpty) return null;
+    return parseAmountMinor(_cost.text, decimals: costCurrency.decimalPlaces);
+  }
+
   Future<void> _editPackage(
     int? index,
     Currency currency,
     List<PriceLevel> levels,
+    Currency? costCurrency,
   ) async {
     final baseUnitId = _unitId;
     if (baseUnitId == null) return;
@@ -256,6 +290,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           ),
           baseLevelPrices: _typedLevelPrices(levels, currency),
           levels: levels,
+          // Null = the cost is not shown here: the package keeps its own.
+          costCurrency: costCurrency,
+          baseCostMinor: costCurrency == null
+              ? null
+              : _typedCostMinor(costCurrency),
         ),
       ),
     );
@@ -284,7 +323,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     }
   });
 
-  Future<void> _save(Currency currency, List<PriceLevel> levels) async {
+  Future<void> _save(
+    Currency currency,
+    List<PriceLevel> levels,
+    Currency costCurrency,
+  ) async {
     final l10n = AppLocalizations.of(context);
     setState(() {
       _nameError = null;
@@ -299,6 +342,35 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       decimals: currency.decimalPlaces,
     );
     if (priceMinor == null) return; // validator already showed the error
+
+    // THE COST. Shown (the feature is on and, with the admin PIN, the owner
+    // unlocked it): what the field holds — empty is "unknown", never zero.
+    // Not shown: exactly what the product had.
+    final costShown = _profitOn && _costRevealed;
+    var costMinor = _initial?.costMinor;
+    var costCurrencyCode = _initial?.costCurrencyCode;
+    if (costShown) {
+      costMinor = _typedCostMinor(costCurrency);
+      if (costMinor == null && _cost.text.trim().isNotEmpty) {
+        // Not an amount. The field says so when it is on screen; scrolled
+        // away it is not validated, and the cost would quietly be dropped.
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text('${l10n.costLabel}: ${l10n.costInvalid}')),
+          );
+        return;
+      }
+      // The cost currency is the product's AND its packages': it stays
+      // while anything is costed in it. (Packages the form does not show
+      // are stored as they are, so a currency they may use is kept.)
+      final packagesCosted = _showsPackages
+          ? _packages.any((package) => package.costMinor != null)
+          : _kind == ProductKind.goods && costCurrencyCode != null;
+      costCurrencyCode = costMinor != null || packagesCosted
+          ? costCurrency.code
+          : null;
+    }
 
     // A level price that is not a price. Its field says so when it is on
     // screen; scrolled away it is not validated at all (a list builds only
@@ -455,6 +527,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 : null)
           : _initial?.lowStockThreshold,
       taxRateBp: _taxRateBp,
+      costMinor: costMinor,
+      costCurrencyCode: costCurrencyCode,
     );
     // The product, its level prices and its packages: one transaction. What
     // the repository refuses (a barcode taken meanwhile, a unit used twice)
@@ -517,6 +591,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       return;
     }
     container.invalidate(productsListProvider);
+    // A sale that is open compares its lines with the new cost.
+    container.invalidate(productCostProvider);
     // The switch decides whether the product is on the stock screen at all.
     refreshVoucherData(container);
     if (mounted) Navigator.of(context).pop();
@@ -603,6 +679,92 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     // AFTER the prefill above: the level hints and the packages' examples
     // of a product just opened are worked out from its stored price.
     final retailMinor = parseAmountMinor(_price.text, decimals: decimals);
+
+    // ---- Cost (profit feature) -------------------------------------------
+    // In its own currency: the one chosen here, the one stored, or — for a
+    // product that never had a cost — the price's.
+    final costCurrency =
+        currencies[_costCurrencyCode ?? _initial?.costCurrencyCode] ??
+        currency;
+    // The owner's figure: with "PIN to open settings, archive and
+    // statistics" on, it is shown only once that session was unlocked.
+    // (Until the setting has been read, nothing of it is shown.)
+    final pinGuardsCost = _profitOn
+        ? ref.watch(adminRequirePinProvider).value
+        : false;
+    final costLocked =
+        _profitOn &&
+        !_costRevealed &&
+        pinGuardsCost == true &&
+        !ref.watch(adminUnlockedProvider);
+    final costShown =
+        _profitOn && !costLocked && (_costRevealed || pinGuardsCost != null);
+    if (costShown) {
+      // Once shown it stays: what the field holds is what Save writes.
+      _costRevealed = true;
+      if (!_costPrefilled) {
+        _costPrefilled = true;
+        final stored = _initial?.costMinor;
+        if (stored != null) {
+          _cost.text = minorToInputText(
+            stored,
+            decimals: costCurrency.decimalPlaces,
+          );
+        }
+      }
+    }
+    final costCurrencies = [
+      for (final c in currencies.values)
+        if (featureOn(Feature.multiCurrency)
+            ? c.isActive || c.code == costCurrency.code
+            : c.code == baseCode ||
+                  c.code == currency.code ||
+                  c.code == costCurrency.code)
+          c,
+    ];
+    final typedCost = costShown ? _typedCostMinor(costCurrency) : null;
+    bool usable(Currency c) => c.code == baseCode || c.rateUpdatedAt != null;
+    // What the field says under itself: that the price is below the cost,
+    // or what one unit earns (same currency only — across two it would be a
+    // figure in neither), or what the field is for.
+    final costBelow =
+        typedCost != null &&
+        retailMinor != null &&
+        usable(currency) &&
+        usable(costCurrency) &&
+        isBelowCost(
+          priceMinor: retailMinor,
+          priceDecimals: decimals,
+          priceRate: currency.rate,
+          costMinor: typedCost,
+          costDecimals: costCurrency.decimalPlaces,
+          costRate: costCurrency.rate,
+          includedTaxRateBp: tax.enabled && tax.pricesIncludeTax
+              ? tax.rateFor(_taxRateBp)
+              : 0,
+        );
+    String costHelper() {
+      if (costBelow) return l10n.costBelowPrice;
+      if (typedCost == null ||
+          retailMinor == null ||
+          retailMinor <= 0 ||
+          costCurrency.code != currency.code ||
+          (tax.enabled && tax.pricesIncludeTax)) {
+        return l10n.costHelper;
+      }
+      final profit = retailMinor - typedCost;
+      return l10n.costProfitHint(
+        formatMinor(
+          profit,
+          decimals: decimals,
+          locale: locale,
+          symbol: currency.symbol.isEmpty ? currency.code : currency.symbol,
+        ),
+        l10n.percentValue(
+          formatBasisPoints(ratioBp(profit, retailMinor) ?? 0, locale: locale),
+        ),
+      );
+    }
     // Without the multi-currency feature a product is priced in the base
     // currency. One that already has another currency keeps it until it
     // is moved to the base here (the only other choice then offered).
@@ -722,7 +884,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     ),
                     // The level hints and the packages' examples are worked
                     // out from this price as it is typed.
-                    onChanged: _levelsOn || _packagesOn
+                    onChanged: _levelsOn || _packagesOn || _profitOn
                         ? (_) => setState(() {})
                         : null,
                     validator: (v) =>
@@ -755,6 +917,86 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               ],
             ],
           ),
+          // ---- Cost: what one unit costs the shop (profit feature) -------
+          if (costLocked) ...[
+            const SizedBox(height: 12),
+            ListTile(
+              key: const ValueKey('product-cost-hidden'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.lock_outline),
+              title: Text(l10n.costHidden),
+              trailing: TextButton(
+                key: const ValueKey('product-cost-show'),
+                // The session unlocks; this form listens to it.
+                onPressed: () => requireAdminAccess(context),
+                child: Text(l10n.costShow),
+              ),
+            ),
+          ],
+          if (costShown) ...[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: SelectAllOnFocus(
+                    controller: _cost,
+                    child: TextFormField(
+                      key: const ValueKey('product-cost'),
+                      controller: _cost,
+                      decoration: InputDecoration(
+                        labelText: l10n.costLabel,
+                        helperText: costHelper(),
+                        helperMaxLines: 4,
+                        helperStyle: costBelow
+                            ? TextStyle(color: theme.colorScheme.error)
+                            : null,
+                        errorMaxLines: 3,
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                      validator: (v) =>
+                          (v ?? '').trim().isNotEmpty &&
+                              parseAmountMinor(
+                                    v!,
+                                    decimals: costCurrency.decimalPlaces,
+                                  ) ==
+                                  null
+                          ? l10n.costInvalid
+                          : null,
+                    ),
+                  ),
+                ),
+                if (costCurrencies.length > 1) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: KeyedSubtree(
+                      key: const ValueKey('product-cost-currency'),
+                      child: DropdownButtonFormField<String>(
+                      // The field reads its value when it is created: a new
+                      // one when the cost currency follows the price's.
+                      key: ValueKey(costCurrency.code),
+                      initialValue: costCurrency.code,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: l10n.costCurrencyLabel,
+                      ),
+                      items: [
+                        for (final c in costCurrencies)
+                          DropdownMenuItem(value: c.code, child: Text(c.code)),
+                      ],
+                      onChanged: (v) => setState(() => _costCurrencyCode = v),
+                    ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
           // ---- Wholesale: a price for each active level above Retail ----
           if (levels.length > 1) ...[
             const SizedBox(height: 16),
@@ -842,7 +1084,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 subtitle: package.barcode == null
                     ? null
                     : Text(ltrIsolate(package.barcode!)),
-                onTap: () => _editPackage(index, currency, levels),
+                onTap: () => _editPackage(
+                  index,
+                  currency,
+                  levels,
+                  costShown ? costCurrency : null,
+                ),
                 trailing: PopupMenuButton<_PackageAction>(
                   key: ValueKey('package-menu-$index'),
                   onSelected: (action) => _packageAction(index, action),
@@ -873,7 +1120,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 onPressed:
                     _unitId == null || _packages.length >= maxPackagesPerProduct
                     ? null
-                    : () => _editPackage(null, currency, levels),
+                    : () => _editPackage(
+                        null,
+                        currency,
+                        levels,
+                        costShown ? costCurrency : null,
+                      ),
                 icon: const Icon(Icons.add),
                 label: Text(l10n.packageAdd),
               ),
@@ -983,7 +1235,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ),
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: _saving ? null : () => _save(currency, levels),
+            onPressed: _saving
+                ? null
+                : () => _save(currency, levels, costCurrency),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(l10n.save),

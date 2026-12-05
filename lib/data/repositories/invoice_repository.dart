@@ -6,11 +6,13 @@ import '../../domain/models/debt.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
+import '../../domain/models/profit.dart';
 import 'counter_repository.dart';
 import 'customer_repository.dart';
 import 'debt_repository.dart';
 import 'pricing_repository.dart';
 import 'product_repository.dart';
+import 'sale_costing.dart';
 import 'voucher_repository.dart';
 
 /// Reads and writes invoices.
@@ -115,6 +117,21 @@ class InvoiceRepository {
         await CustomerRepository(txn)
             .recordRenewal(draft.accountId!, draft.createdAt);
       }
+      // COST & PROFIT (app 1.2.0): what each line earned, net of its share
+      // of the discount and without the tax — the lines add up to exactly
+      // total − tax in the base currency — and, below, what it cost.
+      final nets = allocateNetBase(
+        lines: [
+          for (final item in draft.items)
+            (item.lineTotalMinor, item.taxRateBp ?? 0),
+        ],
+        netBaseMinor: draft.totalBaseMinor - draft.taxBaseMinor,
+        taxMode: draft.tax?.mode,
+      );
+      final costing = await SaleCosting.load(
+        txn,
+        baseCurrencyCode: draft.baseCurrencyCode,
+      );
       final saved = <InvoiceItem>[];
       for (var i = 0; i < draft.items.length; i++) {
         final item = draft.items[i];
@@ -133,11 +150,17 @@ class InvoiceRepository {
         } else if (productId != null && item.updateProductPrice) {
           await _rememberPrice(txn, products, productId, item);
         }
+        // The cost snapshot, read here — inside the transaction — like the
+        // price: a cost changed tomorrow never changes this sale's profit.
+        var cost = productId == null
+            ? null
+            : await costing.forLine(txn, productId: productId, item: item);
         final itemId = await txn.insert('invoice_items', {
           ...item.toRow(invoiceId: id, sortOrder: i),
           'product_id': productId,
+          ...?cost?.toRow(),
+          'net_base_minor': nets[i],
         });
-        saved.add(item.saved(id: itemId, productId: productId));
         // A product sold from code stock: its codes are taken here, so the
         // invoice and the cards it hands out exist together or not at all.
         // Two sales can never be given the same card — transactions run one
@@ -145,7 +168,7 @@ class InvoiceRepository {
         // is rolled back whole.
         final cipher = codeCipher;
         if (cipher != null && productId != null) {
-          await VoucherRepository.sellForItem(
+          final cards = await VoucherRepository.sellForItem(
             txn,
             cipher: cipher,
             invoice: draft,
@@ -155,7 +178,26 @@ class InvoiceRepository {
             itemId: itemId,
             productId: productId,
           );
+          // Cards cost what their BATCHES cost, card by card.
+          if (cards > 0) {
+            cost = await costing.forCards(
+              txn,
+              itemId: itemId,
+              productId: productId,
+            );
+            await txn.update(
+              'invoice_items',
+              cost?.toRow() ?? SaleCosting.unknownRow,
+              where: 'id = ?',
+              whereArgs: [itemId],
+            );
+          }
         }
+        saved.add(
+          item
+              .saved(id: itemId, productId: productId)
+              .withProfit(cost: cost, netBaseMinor: nets[i]),
+        );
       }
       return draft.copyWith(id: id, invoiceNo: invoiceNo, items: saved);
     });

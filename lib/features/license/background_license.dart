@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:sqflite/sqflite.dart';
 
 import '../../config/features.dart';
+import '../../config/wholesale.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/format/region_format.dart';
 import '../../core/l10n/languages.dart';
@@ -14,7 +15,14 @@ import '../debts/report/debt_report_pdf.dart';
 
 /// What the daily job may make tonight, as the license has it.
 class DailyJobRights {
-  const DailyJobRights({required this.debtReport, required this.backup});
+  const DailyJobRights({
+    required this.debtReport,
+    required this.backup,
+    this.summary = false,
+  });
+
+  /// The daily summary notification (app 1.2.0).
+  final bool summary;
 
   /// The daily debt report (needs the debt ledger and customers too).
   final bool debtReport;
@@ -47,6 +55,7 @@ Future<DailyJobRights> dailyJobRights(LicenseService license) async {
   return DailyJobRights(
     debtReport: featureOn(Feature.dailyReport),
     backup: featureOn(Feature.backup),
+    summary: featureOn(Feature.dailySummary),
   );
 }
 
@@ -79,5 +88,19 @@ Future<DailyJobResult> runDailyJobInBackground({
     featureOn: rights.debtReport,
     clock: clock,
     backupOutput: rights.backup ? backupOutput : null,
+    summaryOn: rights.summary,
+    // The profit reports are the shop's own switch on top of the license:
+    // this engine reads it as the app does, so tonight's summary tells the
+    // profit exactly when the screens would.
+    profitOn: await _profitOn(db),
   ).run(ReportTrigger.scheduled, lockHeld: true);
+}
+
+Future<bool> _profitOn(Database db) async {
+  try {
+    await loadFeatureSwitches(SettingsRepository(db));
+  } on Object {
+    return false;
+  }
+  return featureOn(Feature.profit);
 }

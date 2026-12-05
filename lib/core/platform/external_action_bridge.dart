@@ -22,6 +22,7 @@ class ExternalActionBridge implements NativeBridge {
     this._inner, {
     required this.onStarting,
     required this.onNotStarted,
+    this.textMark,
   });
 
   final NativeBridge _inner;
@@ -31,6 +32,17 @@ class ExternalActionBridge implements NativeBridge {
 
   /// Called when the platform answers that nothing was opened.
   final void Function() onNotStarted;
+
+  /// DEMO MODE: a line put in front of every text that leaves the app (a
+  /// WhatsApp message, the text or caption of a share). Null — always,
+  /// outside a demo — leaves every text exactly as it is.
+  final String Function()? textMark;
+
+  String? _marked(String? text) {
+    final mark = textMark?.call();
+    if (mark == null || mark.isEmpty) return text;
+    return text == null || text.trim().isEmpty ? mark : '$mark\n$text';
+  }
 
   /// [opened] reads the answer of a call that reports whether the other
   /// app really came up.
@@ -71,7 +83,7 @@ class ExternalActionBridge implements NativeBridge {
           internationalPhone: internationalPhone,
           filePath: filePath,
           mimeType: mimeType,
-          text: text,
+          text: _marked(text),
         ),
         opened: (answer) => answer,
       );
@@ -86,7 +98,7 @@ class ExternalActionBridge implements NativeBridge {
         () => _inner.openWhatsAppChat(
           package: package,
           internationalPhone: internationalPhone,
-          text: text,
+          text: _marked(text),
         ),
         opened: (answer) => answer,
       );
@@ -94,7 +106,7 @@ class ExternalActionBridge implements NativeBridge {
   /// The activation request code on its way to the developer.
   @override
   Future<bool> shareText(String text, {String? package}) => _external(
-        () => _inner.shareText(text, package: package),
+        () => _inner.shareText(_marked(text) ?? text, package: package),
         opened: (answer) => answer,
       );
 
@@ -112,7 +124,7 @@ class ExternalActionBridge implements NativeBridge {
         () => _inner.shareFile(
           filePath: filePath,
           mimeType: mimeType,
-          text: text,
+          text: _marked(text),
         ),
       );
 
@@ -140,7 +152,7 @@ class ExternalActionBridge implements NativeBridge {
 
   @override
   Future<void> shareFiles(List<ShareableFile> files, {String? text}) =>
-      _external(() => _inner.shareFiles(files, text: text));
+      _external(() => _inner.shareFiles(files, text: _marked(text)));
 
   @override
   Future<bool> openFolder(String? treeUri) => _external(

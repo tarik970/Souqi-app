@@ -5915,4 +5915,1015 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get debugExportTranslationsFailed => 'تعذّر تصدير الترجمات';
+
+  @override
+  String get licenseFeatureProfit => 'الأرباح والمصاريف';
+
+  @override
+  String get licenseFeatureDailySummary => 'الملخص اليومي';
+
+  @override
+  String get auditCostBulkChange => 'تغيير جماعي للتكاليف';
+
+  @override
+  String get auditCostBulkUndo => 'التراجع عن تغيير جماعي للتكاليف';
+
+  @override
+  String get auditExpenseEdit => 'تعديل مصروف';
+
+  @override
+  String get auditExpenseDelete => 'حذف مصروف';
+
+  @override
+  String get auditArchiveYear => 'أرشفة فواتير قديمة';
+
+  @override
+  String get auditDailySummaryOn => 'تشغيل الملخص اليومي';
+
+  @override
+  String get auditDailySummaryOff => 'إيقاف الملخص اليومي';
+
+  @override
+  String auditDetailWas(String amount) {
+    return 'كان $amount';
+  }
+
+  @override
+  String get expenseCategoryRent => 'الإيجار';
+
+  @override
+  String get expenseCategoryElectricity => 'الكهرباء';
+
+  @override
+  String get expenseCategorySalaries => 'الرواتب';
+
+  @override
+  String get expenseCategoryTransport => 'النقل';
+
+  @override
+  String get expenseCategoryOther => 'أخرى';
+
+  @override
+  String get profitTitle => 'الأرباح';
+
+  @override
+  String get profitOpenReport => 'تقرير الأرباح';
+
+  @override
+  String get profitSectionOverview => 'نظرة عامة';
+
+  @override
+  String get profitSectionProducts => 'المنتجات';
+
+  @override
+  String get profitSectionCustomers => 'الزبائن';
+
+  @override
+  String get profitSectionBelowCost => 'بيع بأقل من التكلفة';
+
+  @override
+  String get profitNetSales => 'صافي المبيعات';
+
+  @override
+  String get profitNetSalesHint => 'بعد الحسومات والمرتجعات، بدون الضريبة.';
+
+  @override
+  String get profitCogs => 'تكلفة البضاعة المباعة';
+
+  @override
+  String get profitGross => 'الربح الإجمالي';
+
+  @override
+  String get profitMargin => 'هامش الربح';
+
+  @override
+  String profitMarginValue(String percent) {
+    return 'الهامش $percent';
+  }
+
+  @override
+  String get profitExpenses => 'المصاريف';
+
+  @override
+  String get profitNet => 'صافي الربح';
+
+  @override
+  String get profitNetHint => 'الربح الإجمالي ناقص مصاريف المدة.';
+
+  @override
+  String profitCoverage(String percent) {
+    return 'الربح يغطي $percent من المبيعات. المواد التي لا تكلفة لها غير محسوبة.';
+  }
+
+  @override
+  String get profitNoCost =>
+      'لا تكلفة معروفة لما بيع في هذه المدة. أدخل تكلفة منتجاتك لترى الربح.';
+
+  @override
+  String get profitArchivedNote => 'يشمل أياماً مؤرشفة.';
+
+  @override
+  String get profitStatsArchivedNote =>
+      'يشمل أياماً مؤرشفة. جداول المنتجات والزبائن تحسب فقط الفواتير الموجودة على هذا الهاتف.';
+
+  @override
+  String get profitByDay => 'حسب اليوم';
+
+  @override
+  String get profitByMonth => 'حسب الشهر';
+
+  @override
+  String get profitByKind => 'حسب النوع';
+
+  @override
+  String get profitMostProfitable => 'المنتجات الأكثر ربحاً';
+
+  @override
+  String get profitSortProfit => 'الربح';
+
+  @override
+  String get profitSortMargin => 'الهامش';
+
+  @override
+  String get profitSortSales => 'المبيعات';
+
+  @override
+  String get profitCostUnknown => 'التكلفة غير معروفة';
+
+  @override
+  String profitRowSales(String amount) {
+    return 'المبيعات $amount';
+  }
+
+  @override
+  String profitRowCost(String amount) {
+    return 'التكلفة $amount';
+  }
+
+  @override
+  String profitRowCovers(String percent) {
+    return 'الربح يغطي $percent من مبيعاته';
+  }
+
+  @override
+  String get profitNoBelowCost => 'لم يُبع شيء بأقل من تكلفته في هذه المدة.';
+
+  @override
+  String get profitBelowCostHint =>
+      'أسطر عادت بأقل من تكلفتها، بعد حصتها من حسم الفاتورة وبدون الضريبة.';
+
+  @override
+  String profitBelowEarned(String amount) {
+    return 'العائد $amount';
+  }
+
+  @override
+  String profitBelowLoss(String amount) {
+    return 'الخسارة $amount';
+  }
+
+  @override
+  String get profitInvoiceShow => 'عرض الربح';
+
+  @override
+  String get profitInvoiceTitle => 'ربح هذه الفاتورة';
+
+  @override
+  String get profitInvoiceNoData =>
+      'لا بيانات تكلفة: حُفظت هذه الفاتورة قبل بدء حساب الأرباح.';
+
+  @override
+  String get profitInvoiceVoided => 'الفاتورة الملغاة لا ربح فيها.';
+
+  @override
+  String profitInvoiceUnknownLines(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count سطر بلا تكلفة غير محسوبة',
+      many: '$count سطراً بلا تكلفة غير محسوبة',
+      few: '$count أسطر بلا تكلفة غير محسوبة',
+      two: 'سطران بلا تكلفة غير محسوبين',
+      one: 'سطر واحد بلا تكلفة غير محسوب',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profitInvoiceAfterReturns => 'بعد ما أُرجع منها.';
+
+  @override
+  String get profitMonthNetTitle => 'صافي ربح هذا الشهر';
+
+  @override
+  String get profitChartTitle => 'صافي الربح حسب الشهر';
+
+  @override
+  String get profitChartHint => 'آخر اثني عشر شهراً. اضغط على شهر.';
+
+  @override
+  String get expensesTitle => 'المصاريف';
+
+  @override
+  String get expenseAdd => 'إضافة مصروف';
+
+  @override
+  String get expenseRecordMenu => 'تسجيل مصروف';
+
+  @override
+  String get expenseEditTitle => 'تعديل مصروف';
+
+  @override
+  String get expenseCategoryLabel => 'الفئة';
+
+  @override
+  String get expenseFromDrawer => 'دُفع من درج النقد';
+
+  @override
+  String get expenseFromDrawerHint =>
+      'يُخصم من النقد المتوقع في الدرج لذلك اليوم';
+
+  @override
+  String get expenseDrawerMark => 'من الدرج';
+
+  @override
+  String get expenseSaved => 'تم حفظ المصروف';
+
+  @override
+  String get expenseDeleted => 'تم حذف المصروف';
+
+  @override
+  String get expenseDeleteTitle => 'حذف هذا المصروف؟';
+
+  @override
+  String expenseDeleteMessage(String category, String amount) {
+    return '$category — $amount. يُسجَّل الحذف في سجل العمليات الحساسة.';
+  }
+
+  @override
+  String get expensePinReasonEdit => 'أدخل رمز PIN لتعديل مصروف.';
+
+  @override
+  String get expensePinReasonDelete => 'أدخل رمز PIN لحذف مصروف.';
+
+  @override
+  String expenseRateNeeded(String code) {
+    return 'حدّد سعر صرف $code أولاً (الإعدادات ← العملات)';
+  }
+
+  @override
+  String get expenseNoneInPeriod => 'لا توجد مصاريف في هذه الفترة';
+
+  @override
+  String get expenseTotalLabel => 'إجمالي المصاريف';
+
+  @override
+  String expenseDrawerTotal(String amount) {
+    return 'من الدرج: $amount';
+  }
+
+  @override
+  String get expenseByCategory => 'حسب الفئة';
+
+  @override
+  String get expensePrevMonth => 'الشهر السابق';
+
+  @override
+  String get expenseNextMonth => 'الشهر التالي';
+
+  @override
+  String get expenseChooseDates => 'اختيار التواريخ';
+
+  @override
+  String get expenseThisMonth => 'هذا الشهر';
+
+  @override
+  String get expenseCategoriesTitle => 'فئات المصاريف';
+
+  @override
+  String get expenseCategoryAdd => 'إضافة فئة';
+
+  @override
+  String get expenseCategoryRename => 'إعادة تسمية';
+
+  @override
+  String get expenseCategoryNameLabel => 'اسم الفئة';
+
+  @override
+  String get expenseCategoryNameRequired => 'أدخل اسماً';
+
+  @override
+  String get expenseCategoryNameExists => 'توجد فئة بهذا الاسم';
+
+  @override
+  String expenseCategoryPresetHint(String name) {
+    return 'اتركه فارغاً لاستخدام الاسم الأصلي ($name)';
+  }
+
+  @override
+  String get expenseCategoryHidden => 'مخفية';
+
+  @override
+  String expenseCategoryDeleteTitle(String name) {
+    return 'حذف «$name»؟';
+  }
+
+  @override
+  String get expenseCategoryInUseTitle => 'هذه الفئة مستخدمة';
+
+  @override
+  String get expenseCategoryInUseMessage =>
+      'لها مصاريف مسجّلة فلا يمكن حذفها. يمكنك إخفاؤها: لن تُعرض عند تسجيل مصروف جديد.';
+
+  @override
+  String get expenseCategoryHide => 'إخفاء';
+
+  @override
+  String get expenseRecurringTitle => 'المصاريف الشهرية';
+
+  @override
+  String get expenseRecurringAdd => 'إضافة مصروف شهري';
+
+  @override
+  String get expenseRecurringEdit => 'تعديل مصروف شهري';
+
+  @override
+  String get expenseRecurringEmpty =>
+      'لا توجد مصاريف شهرية. أضف الإيجار أو الرواتب وسيذكّرك سوقي كل شهر — ولا يسجّل شيئاً من تلقاء نفسه.';
+
+  @override
+  String get expenseRecurringDayLabel => 'يوم الشهر';
+
+  @override
+  String get expenseRecurringDayHint => 'في الشهر الأقصر يُعتمد آخر يوم فيه.';
+
+  @override
+  String expenseRecurringLine(String day, String amount) {
+    return 'اليوم $day من كل شهر · $amount';
+  }
+
+  @override
+  String get expenseRecurringActive => 'ذكّرني كل شهر';
+
+  @override
+  String get expenseRecurringPaused => 'متوقف';
+
+  @override
+  String get expenseRecurringSaved => 'تم حفظ المصروف الشهري';
+
+  @override
+  String get expenseRecurringDeleteTitle => 'حذف هذا المصروف الشهري؟';
+
+  @override
+  String get expenseRecurringDeleteMessage => 'تبقى المصاريف التي سُجّلت منه.';
+
+  @override
+  String get expenseDueTitle => 'مصاريف شهرية مستحقة';
+
+  @override
+  String expenseDueLine(String category, String amount) {
+    return '$category — $amount مستحق هذا الشهر';
+  }
+
+  @override
+  String get expenseDueRecord => 'تسجيل';
+
+  @override
+  String get expenseDueChange => 'تعديل المبلغ';
+
+  @override
+  String expenseDueRecorded(String category) {
+    return 'تم تسجيل $category';
+  }
+
+  @override
+  String expenseDueCount(String count) {
+    return 'مصاريف شهرية مستحقة: $count';
+  }
+
+  @override
+  String get expenseDueOpen => 'فتح';
+
+  @override
+  String get costLabel => 'التكلفة';
+
+  @override
+  String get costHelper =>
+      'اختياري — كم تكلّفك الوحدة الواحدة. تُحسب منها تقارير الأرباح؛ اترك الحقل فارغاً إن لم تعرفها.';
+
+  @override
+  String get costCurrencyLabel => 'عملة التكلفة';
+
+  @override
+  String get costInvalid => 'أدخل تكلفة أو اترك الحقل فارغاً';
+
+  @override
+  String get costHidden => 'التكلفة مخفية';
+
+  @override
+  String get costShow => 'إظهار';
+
+  @override
+  String get costUnknown => 'التكلفة غير معروفة';
+
+  @override
+  String get costBelowPrice => 'السعر أقل من هذه التكلفة';
+
+  @override
+  String costProfitHint(String amount, String percent) {
+    return 'الربح في الوحدة: $amount ($percent)';
+  }
+
+  @override
+  String get costPackageLabel => 'تكلفة العبوة الواحدة';
+
+  @override
+  String costPackageHelper(String currency) {
+    return 'بعملة $currency. اتركه فارغاً لتُحسب تكلفة الوحدة × الكمية.';
+  }
+
+  @override
+  String costPackageEmptyFallback(String amount) {
+    return 'فارغ = $amount (تكلفة الوحدة × الكمية)';
+  }
+
+  @override
+  String get costBelowWarning => 'أقل من التكلفة';
+
+  @override
+  String get costSettingsSwitchHint =>
+      'أسعار التكلفة وتقارير الأرباح ومصاريف المحل. ما دام متوقفاً لا يظهر شيء منها.';
+
+  @override
+  String get costSettingsWarn => 'تنبيه عند البيع بأقل من التكلفة';
+
+  @override
+  String get costSettingsWarnHint =>
+      'ملاحظة هادئة على السطر في شاشة البيع، ولا توقف البيع أبداً.';
+
+  @override
+  String get costBulkTitle => 'تغيير التكاليف';
+
+  @override
+  String get costBulkHint =>
+      'يرفع أو يخفض التكاليف المحفوظة، عند تغيّر أسعار المورّد مثلاً. المبيعات السابقة تبقى على التكلفة التي حُفظت بها.';
+
+  @override
+  String get costBulkScopeCurrency => 'المنتجات التي تكلفتها بعملة واحدة';
+
+  @override
+  String get costBulkRounding => 'تقريب التكاليف الجديدة';
+
+  @override
+  String costBulkPreviewCount(String changing, String total) {
+    return 'التكاليف التي تتغير: $changing من $total';
+  }
+
+  @override
+  String costBulkWithoutCost(String count) {
+    return 'بلا تكلفة (تبقى كما هي): $count';
+  }
+
+  @override
+  String get costBulkNone =>
+      'لا يوجد في هذا الاختيار منتج له تكلفة بعد. أدخل التكاليف من صفحة المنتج أولاً.';
+
+  @override
+  String costBulkApply(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count تكلفة',
+      many: '$count تكلفة',
+      few: '$count تكاليف',
+      two: 'تكلفتين',
+      one: 'تكلفة واحدة',
+    );
+    return 'تطبيق على $_temp0';
+  }
+
+  @override
+  String costBulkApplied(String count) {
+    return 'حُفظت التكاليف الجديدة: $count';
+  }
+
+  @override
+  String get costBulkFailed => 'تعذّر تغيير التكاليف. لم يتغير شيء.';
+
+  @override
+  String costBulkLast(String percent, String count) {
+    return 'آخر تغيير: $percent · التكاليف: $count';
+  }
+
+  @override
+  String costBulkUndone(String count) {
+    return 'عادت التكاليف القديمة: $count';
+  }
+
+  @override
+  String costBulkUndoneSkipped(String restored, String skipped) {
+    return 'عادت التكاليف القديمة: $restored. تغيّرت بعد ذلك فتُركت كما هي: $skipped';
+  }
+
+  @override
+  String get costPinReasonBulk =>
+      'أدخل رمز PIN لتغيير تكاليف كثيرة دفعة واحدة.';
+
+  @override
+  String get priceCheckTitle => 'الاستعلام عن السعر';
+
+  @override
+  String get priceCheckSettingHint =>
+      'امسح منتجاً أو اكتب اسمه لمعرفة أسعاره دون بيعه: زر في الشاشة الرئيسية وخيار في قائمة البيع';
+
+  @override
+  String get priceCheckSearchHint => 'امسح، أو اكتب الاسم أو الرمز';
+
+  @override
+  String get priceCheckIdle => 'امسح منتجاً لمعرفة سعره';
+
+  @override
+  String get priceCheckIdleHint => 'لا يُباع شيء من هذه الشاشة.';
+
+  @override
+  String priceCheckNotFound(String query) {
+    return 'لا يوجد منتج باسم أو رمز $query';
+  }
+
+  @override
+  String get priceCheckNoPrice => 'لا يوجد سعر';
+
+  @override
+  String get priceCheckAllPrices => 'جميع الأسعار';
+
+  @override
+  String priceCheckPackageContains(
+    String package,
+    String quantity,
+    String unit,
+  ) {
+    return '$package = $quantity $unit';
+  }
+
+  @override
+  String priceCheckCustomerPrice(String name) {
+    return 'السعر للزبون $name';
+  }
+
+  @override
+  String priceCheckCustomerLevel(String level) {
+    return 'مستوى السعر: $level';
+  }
+
+  @override
+  String get priceCheckCounterMode => 'وضع قارئ الأسعار';
+
+  @override
+  String get priceCheckCounterStartMessage =>
+      'سيعرض هذا الهاتف الأسعار فقط على كامل الشاشة — للزبائن عند الطاولة. لا يمكن فتح أي شيء آخر من التطبيق حتى تضغط «خروج».';
+
+  @override
+  String get priceCheckCounterStartPin => 'الخروج يطلب رمز الحماية.';
+
+  @override
+  String get priceCheckCounterStart => 'بدء';
+
+  @override
+  String get priceCheckCounterExit => 'خروج';
+
+  @override
+  String get priceCheckExitPinReason => 'أدخل الرمز للخروج من قارئ الأسعار.';
+
+  @override
+  String get priceCheckCounterPrompt => 'امسح الباركود لمعرفة السعر';
+
+  @override
+  String get priceCheckScanCamera => 'المسح بالكاميرا';
+
+  @override
+  String get dailySummaryTitle => 'الملخص اليومي';
+
+  @override
+  String get dailySummaryToday => 'اليوم';
+
+  @override
+  String dailySummaryNoticeText(
+    String day,
+    String sales,
+    String profit,
+    String cash,
+  ) {
+    return '$day: المبيعات $sales، الربح $profit، الصندوق $cash';
+  }
+
+  @override
+  String dailySummaryNoticeTextNoProfit(String day, String sales, String cash) {
+    return '$day: المبيعات $sales، الصندوق $cash';
+  }
+
+  @override
+  String get dailySummarySales => 'المبيعات';
+
+  @override
+  String get dailySummaryReturns => 'المرتجعات';
+
+  @override
+  String get dailySummaryNetSales => 'صافي المبيعات';
+
+  @override
+  String get dailySummaryInvoices => 'عدد الفواتير';
+
+  @override
+  String get dailySummaryGrossProfit => 'إجمالي الربح';
+
+  @override
+  String dailySummaryMargin(String percent) {
+    return 'الهامش $percent٪';
+  }
+
+  @override
+  String dailySummaryProfitCoverage(String percent) {
+    return 'الربح يغطي $percent٪ من المبيعات';
+  }
+
+  @override
+  String get dailySummaryProfitUnknown => 'التكلفة غير معروفة';
+
+  @override
+  String get dailySummaryExpenses => 'المصاريف';
+
+  @override
+  String get dailySummaryExpectedCash => 'النقد المتوقع في الصندوق';
+
+  @override
+  String get dailySummaryCashSales => 'مبيعات نقدية';
+
+  @override
+  String get dailySummaryCashPayments => 'تحصيل ديون نقداً';
+
+  @override
+  String get dailySummaryCashRefunds => 'مبالغ مردودة نقداً';
+
+  @override
+  String get dailySummaryCashExpenses => 'مصاريف من الصندوق';
+
+  @override
+  String get dailySummaryCashHint =>
+      'المبيعات النقدية − المبالغ المردودة نقداً − المصاريف المدفوعة من الصندوق + تحصيل الديون نقداً. عُدَّ الصندوق وقارن.';
+
+  @override
+  String get dailySummaryDebts => 'الديون';
+
+  @override
+  String get dailySummaryNewDebt => 'ديون جديدة';
+
+  @override
+  String get dailySummaryCollected => 'المبالغ المحصّلة';
+
+  @override
+  String get dailySummaryTopProducts => 'الأكثر مبيعاً';
+
+  @override
+  String get dailySummaryNoSales => 'لا مبيعات في هذا اليوم';
+
+  @override
+  String get dailySummaryLoadFailed => 'تعذّر تحميل الملخص';
+
+  @override
+  String get dailySummaryShare => 'مشاركة';
+
+  @override
+  String get dailySummaryShareText => 'مشاركة كنص';
+
+  @override
+  String get dailySummaryShareImage => 'مشاركة كصورة';
+
+  @override
+  String get dailySummaryPreviousDay => 'اليوم السابق';
+
+  @override
+  String get dailySummaryNextDay => 'اليوم التالي';
+
+  @override
+  String get dailySummarySettingTitle => 'إشعار الملخص اليومي';
+
+  @override
+  String dailySummarySettingOn(String time) {
+    return 'كل يوم الساعة $time: المبيعات والربح والصندوق';
+  }
+
+  @override
+  String dailySummarySettingOnNoProfit(String time) {
+    return 'كل يوم الساعة $time: المبيعات والصندوق';
+  }
+
+  @override
+  String get dailySummarySettingOff => 'متوقف';
+
+  @override
+  String get dailySummarySettingHint =>
+      'شاشة القفل تعرض العنوان فقط. لا يُرسَل شيء إلى أي مكان.';
+
+  @override
+  String get dailySummarySettingTime => 'وقت الإشعار';
+
+  @override
+  String get dailySummarySettingTimeHint =>
+      'وقت واحد للملخص وتقرير الديون اليومي والنسخ الاحتياطي التلقائي.';
+
+  @override
+  String get dailySummaryOpenToday => 'فتح ملخص اليوم';
+
+  @override
+  String get dailySummaryPinReason =>
+      'الملخص يعرض مبيعات المحل وربحه وصندوقه. أدخل الرمز.';
+
+  @override
+  String get expenseCategoryRequired => 'اختر فئة';
+
+  @override
+  String get expenseCategoryShown => 'تُعرض عند تسجيل مصروف جديد';
+
+  @override
+  String get demoBanner => 'وضع العرض';
+
+  @override
+  String get demoBannerLeave => 'العودة إلى بياناتي';
+
+  @override
+  String get demoPaperMark => 'DEMO';
+
+  @override
+  String get demoPaperLine => 'وضع العرض — ليس مستنداً حقيقياً';
+
+  @override
+  String get demoTileTitle => 'وضع العرض';
+
+  @override
+  String get demoTileHint =>
+      'جرّب التطبيق ببيانات تجريبية. بياناتك الحقيقية لا تُمسّ.';
+
+  @override
+  String get demoTileLeave => 'الخروج من وضع العرض';
+
+  @override
+  String get demoTileLeaveHint => 'العودة إلى بياناتك الحقيقية.';
+
+  @override
+  String get demoSheetIntro =>
+      'يُفتح متجر عرض منفصل فيه سنة من المبيعات والزبائن والديون والمصاريف التجريبية. لا يُحفظ شيء مما تفعله فيه، وبياناتك الحقيقية تبقى كما هي تماماً.';
+
+  @override
+  String get demoSheetStart => 'بدء العرض';
+
+  @override
+  String get demoSheetPreparing => 'جارٍ تجهيز متجر العرض…';
+
+  @override
+  String get demoStartFailed => 'تعذّر بدء وضع العرض.';
+
+  @override
+  String get demoLicenseButton => 'تجربة وضع العرض';
+
+  @override
+  String get demoSettingsNote =>
+      'النسخ الاحتياطي والتفعيل والأرشفة والتقارير اليومية متوقفة في وضع العرض.';
+
+  @override
+  String get archiveYearTitle => 'أرشفة السنوات القديمة';
+
+  @override
+  String get archiveYearTileHint =>
+      'انقل فواتير سنة سابقة إلى ملف مشفّر، أو افتح ملف أرشيف';
+
+  @override
+  String get archiveYearIntro =>
+      'الأرشفة تكتب فواتير سنة سابقة مع مرتجعاتها في ملف مشفّر ثم تحذفها من هذا الهاتف ليبقى التطبيق خفيفاً. الديون والزبائن والمنتجات والبطاقات المباعة لا تُحذف أبداً، وتبقى مجاميع الأيام المؤرشفة في الإحصائيات والأرباح.';
+
+  @override
+  String get archiveYearChoose => 'سنوات يمكن أرشفتها';
+
+  @override
+  String get archiveYearNoYears =>
+      'لا توجد سنة سابقة فيها فواتير. السنة الحالية لا تُؤرشف أبداً.';
+
+  @override
+  String archiveYearRowFacts(String invoices, String total) {
+    return '$invoices فاتورة · $total';
+  }
+
+  @override
+  String get archiveYearCustom => 'فترة أخرى…';
+
+  @override
+  String get archiveYearCustomHint => 'اختر اليوم الأول واليوم الأخير بنفسك';
+
+  @override
+  String archiveYearRefusedCurrent(String date) {
+    return 'لا يمكن أرشفة السنة الحالية. اختر فترة تنتهي قبل $date.';
+  }
+
+  @override
+  String get archiveYearRefusedEmpty => 'لا توجد فواتير في هذه الفترة.';
+
+  @override
+  String get archiveYearRefusedPending =>
+      'هناك أرشفة سابقة لم ينتهِ حذف فواتيرها. أكملها أولاً.';
+
+  @override
+  String get archiveYearRefusedChanged =>
+      'تغيّرت فواتير هذه الفترة أثناء كتابة الملف. لم يُحذف شيء — حاول مرة أخرى.';
+
+  @override
+  String archiveYearConfirmTitle(String label) {
+    return 'أرشفة $label؟';
+  }
+
+  @override
+  String archiveYearConfirmFacts(
+    String invoices,
+    String returns,
+    String total,
+  ) {
+    return 'الفواتير: $invoices · المرتجعات: $returns · المبيعات: $total';
+  }
+
+  @override
+  String get archiveYearConfirmWarning =>
+      'ستُكتب في ملف مشفّر ثم تُحذف من هذا الهاتف. بدون هذا الملف وكلمة سره لا يمكن رؤيتها مرة أخرى أبداً.';
+
+  @override
+  String get archiveYearConfirmKeeps =>
+      'الديون والزبائن والمنتجات والبطاقات المباعة تبقى. وتبقى هذه المجاميع في الإحصائيات والأرباح.';
+
+  @override
+  String get archiveYearConfirmCheck => 'سأحتفظ بالملف وبكلمة سره في مكان آمن';
+
+  @override
+  String get archiveYearConfirmButton => 'أرشفة';
+
+  @override
+  String get archiveYearPinReason => 'أدخل رمز PIN لأرشفة الفواتير القديمة.';
+
+  @override
+  String get archiveYearPasswordTitle => 'كلمة سر الأرشيف';
+
+  @override
+  String get archiveYearPasswordIntro =>
+      'اختر كلمة سر لملف الأرشيف. ستحتاجها لفتح الأرشيف لاحقاً، على هذا الهاتف أو على غيره.';
+
+  @override
+  String get archiveYearPasswordWarning =>
+      'إذا نسيت كلمة السر هذه فلن تُفتح الفواتير المؤرشفة أبداً — لا أحد يستطيع استرجاعها. اكتبها واحفظها بعيداً عن الهاتف.';
+
+  @override
+  String get archiveYearDestinationTitle => 'أين يُحفظ ملف الأرشيف؟';
+
+  @override
+  String get archiveYearWriting => 'جارٍ كتابة ملف الأرشيف وفحصه…';
+
+  @override
+  String get archiveYearWriteFailed =>
+      'تعذّرت كتابة ملف الأرشيف. لم يُحذف شيء.';
+
+  @override
+  String get archiveYearVerifyFailed =>
+      'لم يُقرأ ملف الأرشيف كما كُتب. لم يُحذف شيء — حاول مرة أخرى.';
+
+  @override
+  String get archiveYearSaveFailed =>
+      'تعذّر حفظ ملف الأرشيف هناك. لم يُحذف شيء.';
+
+  @override
+  String archiveYearRemovingTitle(String label) {
+    return 'جارٍ أرشفة $label';
+  }
+
+  @override
+  String get archiveYearRemovingHint =>
+      'حُفظ الملف. تُحذف فواتيره الآن من هذا الهاتف — اترك التطبيق مفتوحاً حتى ينتهي.';
+
+  @override
+  String get archiveYearRemoveFailed =>
+      'توقّف الحذف قبل نهايته. الملف محفوظ، ويُحذف الباقي عند فتح التطبيق في المرة القادمة.';
+
+  @override
+  String archiveYearDoneTitle(String label) {
+    return 'تمت أرشفة $label';
+  }
+
+  @override
+  String archiveYearDoneText(String invoices) {
+    return 'الفواتير المنقولة إلى الملف: $invoices';
+  }
+
+  @override
+  String archiveYearDoneSavedTo(String where) {
+    return 'حُفظ في $where';
+  }
+
+  @override
+  String get archiveYearDoneKeep =>
+      'انسخ هذا الملف إلى مكان آمن آخر أيضاً (حاسوب، بطاقة ذاكرة). لا يُفتح إلا بكلمة سره.';
+
+  @override
+  String get archiveYearShareFile => 'مشاركة الملف';
+
+  @override
+  String get archiveYearPendingTitle => 'هناك أرشفة لم تكتمل';
+
+  @override
+  String archiveYearPendingText(String label, String left) {
+    return '$label: الملف محفوظ، وما زال $left من فواتيره على هذا الهاتف.';
+  }
+
+  @override
+  String get archiveYearPendingContinue => 'أكمل الآن';
+
+  @override
+  String get archiveYearRunsTitle => 'الفترات المؤرشفة';
+
+  @override
+  String archiveYearRunFacts(String invoices, String total, String date) {
+    return 'الفواتير: $invoices · $total · $date';
+  }
+
+  @override
+  String get archiveFileOpen => 'فتح ملف أرشيف';
+
+  @override
+  String get archiveFileOpenHint =>
+      'للقراءة فقط: ابحث في الفواتير المؤرشفة واطبعها أو شاركها';
+
+  @override
+  String get archiveFileUnlockTitle => 'فتح الأرشيف';
+
+  @override
+  String get archiveFilePasswordLabel => 'كلمة سر الأرشيف';
+
+  @override
+  String get archiveFileOpening => 'جارٍ فتح الأرشيف…';
+
+  @override
+  String get archiveFileCorruptTitle => 'ليس أرشيفاً صالحاً';
+
+  @override
+  String get archiveFileCorruptText =>
+      'هذا الملف ليس أرشيفاً من سوقي، أو أنه تالف (انقطع أثناء النسخ مثلاً).';
+
+  @override
+  String get archiveFileNewerTitle => 'أرشيف من إصدار أحدث';
+
+  @override
+  String archiveFileNewerText(String version) {
+    return 'صُنع هذا الأرشيف بإصدار أحدث من سوقي ($version). حدّث التطبيق على هذا الهاتف أولاً ثم افتحه.';
+  }
+
+  @override
+  String get archiveFileWrongPassword => 'كلمة السر خاطئة — حاول مرة أخرى.';
+
+  @override
+  String archiveFileViewerTitle(String label) {
+    return 'أرشيف $label';
+  }
+
+  @override
+  String get archiveFileReadOnly =>
+      'ملف أرشيف للقراءة فقط. لا يمكن تعديل ما فيه ولا إلغاؤه ولا إرجاعه.';
+
+  @override
+  String get archiveFileCopyNotice =>
+      'كل ما يُطبع أو يُشارك من هنا يحمل علامتي «أرشيف» و«نسخة».';
+
+  @override
+  String get archiveFilePaperMark => 'أرشيف';
+
+  @override
+  String archiveFileInfoPeriod(String from, String to) {
+    return 'الفترة: $from – $to';
+  }
+
+  @override
+  String archiveFileInfoCounts(String invoices, String returns) {
+    return 'الفواتير: $invoices · المرتجعات: $returns';
+  }
+
+  @override
+  String archiveFileInfoTotal(String total) {
+    return 'المبيعات: $total';
+  }
+
+  @override
+  String archiveFileInfoShop(String name) {
+    return 'المحل: $name';
+  }
+
+  @override
+  String get archiveFileSearchHint => 'رقم الفاتورة أو الزبون أو المنتج';
+
+  @override
+  String get archiveFileFilterDates => 'تصفية حسب التاريخ';
+
+  @override
+  String get archiveFileClearDates => 'كل التواريخ';
 }

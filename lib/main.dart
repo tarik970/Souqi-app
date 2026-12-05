@@ -17,6 +17,7 @@ import 'data/db/app_database.dart';
 import 'features/backup/auto_backup.dart';
 import 'features/backup/backup_providers.dart';
 import 'features/debts/report/report_providers.dart';
+import 'features/demo/demo_mode.dart';
 import 'features/license/background_license.dart';
 import 'features/startup/startup_failure_app.dart';
 
@@ -49,6 +50,10 @@ Future<void> _startApp() async {
       // tries again (the marker stays until it succeeds).
       reportError(error, stack, context: 'restore recovery');
     }
+
+    // DEMO MODE is never remembered: a start always opens the shop's own
+    // data, and a demo file a killed app left behind is deleted here.
+    await deleteLeftoverDemo();
 
     final appDb = await AppDatabase.open();
     // The license of this phone is checked here, on every start, before

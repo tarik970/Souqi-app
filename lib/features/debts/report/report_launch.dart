@@ -7,6 +7,7 @@ import '../../../config/features.dart';
 import '../../../core/platform/native_bridge.dart';
 import '../../../core/platform/report_platform.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../daily_summary/daily_summary_screen.dart';
 import '../../invoice/invoice_providers.dart';
 import '../debt_providers.dart';
 import '../debtors_screen.dart';
@@ -25,6 +26,12 @@ Future<void> handleReportLaunch(
   BuildContext context,
   ReportLaunchAction action,
 ) async {
+  // The daily summary's notification (app 1.2.0): its own screen, behind
+  // its own gate — it has nothing to do with the debt ledger.
+  if (action == ReportLaunchAction.openSummary) {
+    await openDailySummary(context, fromNotice: true);
+    return;
+  }
   final container = ProviderScope.containerOf(context, listen: false);
   // The debtors list and the report files belong to the debt ledger; the
   // folder is also where the daily BACKUP goes, with the ledger off.
@@ -41,6 +48,9 @@ Future<void> handleReportLaunch(
     ..showSnackBar(SnackBar(content: Text(text)));
 
   switch (action) {
+    case ReportLaunchAction.openSummary:
+      // Handled above, before the debt gate.
+      break;
     case ReportLaunchAction.openDebtors:
       await openDebtors(context);
     case ReportLaunchAction.share:

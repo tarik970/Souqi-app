@@ -11,10 +11,12 @@ import '../../data/repositories/stats_repository.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/pricing.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../daily_summary/daily_summary_screen.dart';
 import '../debts/debt_stats_card.dart';
 import '../security/admin_lock.dart';
+import 'stats_period_bar.dart';
+import 'stats_profit_cards.dart';
 import 'stats_providers.dart';
-import '../../core/format/region_format.dart';
 
 /// Sales statistics for a period, against the period before it.
 ///
@@ -26,17 +28,11 @@ class StatsScreen extends ConsumerWidget {
 
   /// The periods statistics offer. "All" is left out: a total with nothing
   /// to compare it against is not a statistic.
-  static const List<ArchivePeriod> periods = [
-    ArchivePeriod.today,
-    ArchivePeriod.thisWeek,
-    ArchivePeriod.thisMonth,
-    ArchivePeriod.custom,
-  ];
+  static const List<ArchivePeriod> periods = statsPeriods;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final period = ref.watch(statsPeriodProvider);
     final report = ref.watch(statsReportProvider);
 
     // Behind the PIN when "PIN to open settings, archive and statistics" is
@@ -51,26 +47,12 @@ class StatsScreen extends ConsumerWidget {
               ref.read(statsPeriodProvider.notifier).refreshRelativePeriod(),
           child: Text(l10n.navStats),
         ),
+        // Today's summary (1.2.0); nothing while its feature is off.
+        actions: const [DailySummaryAction()],
       ),
       body: Column(
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Row(
-              children: [
-                for (final value in periods) ...[
-                  if (value != periods.first) const SizedBox(width: 8),
-                  ChoiceChip(
-                    key: ValueKey('stats-period-${value.name}'),
-                    label: Text(_periodLabel(l10n, value)),
-                    selected: period.preset == value,
-                    onSelected: (_) => _select(context, ref, value),
-                  ),
-                ],
-              ],
-            ),
-          ),
+          const StatsPeriodBar(),
           Expanded(
             child: report.when(
               data: (data) => _Report(report: data),
@@ -82,37 +64,6 @@ class StatsScreen extends ConsumerWidget {
       ),
       ),
     );
-  }
-
-  static String _periodLabel(AppLocalizations l10n, ArchivePeriod period) =>
-      switch (period) {
-        ArchivePeriod.all => l10n.periodAll,
-        ArchivePeriod.today => l10n.periodToday,
-        ArchivePeriod.yesterday => l10n.periodYesterday,
-        ArchivePeriod.thisWeek => l10n.periodThisWeek,
-        ArchivePeriod.thisMonth => l10n.periodThisMonth,
-        ArchivePeriod.custom => l10n.periodCustom,
-      };
-
-  Future<void> _select(
-    BuildContext context,
-    WidgetRef ref,
-    ArchivePeriod value,
-  ) async {
-    if (value != ArchivePeriod.custom) {
-      ref.read(statsPeriodProvider.notifier).setPreset(value);
-      return;
-    }
-    final now = DateTime.now();
-    final picked = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(now.year - 10),
-      lastDate: DateTime(now.year + 1, now.month, now.day),
-    );
-    if (picked == null || !context.mounted) return;
-    ref
-        .read(statsPeriodProvider.notifier)
-        .setCustomRange(picked.start, picked.end);
   }
 }
 
@@ -138,9 +89,6 @@ class _Report extends ConsumerWidget {
     String count(int value) =>
         formatMinor(value, decimals: 0, locale: locale);
 
-    final range = report.period.range;
-    final dates = shortDateFormat(locale);
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
       children: [
@@ -149,21 +97,36 @@ class _Report extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.periodRangeLabel(
-                  dates.format(range.from),
-                  // The range's end is exclusive; the label names the last
-                  // day that is actually included.
-                  dates.format(range.to.subtract(const Duration(days: 1))),
+              StatsPeriodHeader(
+                range: report.period.range,
+                baseCurrencyCode: base.code,
+              ),
+              // ARCHIVED DAYS (app 1.2.0): invoices that were exported to an
+              // archive file and removed are still in the figures below —
+              // the database kept their sums per day — but no longer in the
+              // tables of products and customers.
+              if (report.current.includesArchived)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    key: const ValueKey('stats-archived-note'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.inventory_2_outlined,
+                        size: 16,
+                        color: theme.colorScheme.outline,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.profitStatsArchivedNote,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                l10n.statsBaseCurrencyNote(base.code),
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.outline),
-              ),
             ],
           ),
         ),
@@ -234,6 +197,11 @@ class _Report extends ConsumerWidget {
           comparison: report.discountComparison,
           format: money,
         ),
+        // PROFIT (app 1.2.0), while the profit reports are on: the gross
+        // profit of the period, this month's net profit and the months of
+        // the last year. Nothing at all for a shop that never switched
+        // them on.
+        StatsProfitCards(baseCurrency: base),
         // Cards sold: counted from the codes themselves, so the figures
         // are still here after the invoices of the period were deleted.
         if (featureOn(Feature.vouchers) && report.cardSales.isNotEmpty)

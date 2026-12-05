@@ -17,6 +17,7 @@ releasing and maintaining it.
 - [Feature flags](#feature-flags)
 - [Database versions](#database-versions)
 - [Languages, regions, legal and tax (1.1.1)](#languages-regions-legal-and-tax-111)
+- [Profit and reports (1.2.0)](#profit-and-reports-120)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -212,11 +213,21 @@ dart run bin/keygen.dart issue --request K7QM-29XD-HF4P-8WZN --shop "Al Noor" --
 - `--shop` is the name printed on every invoice of that shop
   (`--shop-file name.txt` when the console cannot type Arabic).
 - `--features`: `debt`, `customers`, `accounts`, `vouchers`, `barcode`,
-  `discount`, `multiCurrency`, `dailyReport`, `backup`, and the three
-  wholesale ones — `priceLevels`, `packages`, `a4`. Bundles: `standard`
-  (the first nine: everything a shop had before 1.1.0), `wholesale` (the
-  last three) and `all` (both). A wholesaler usually gets `--features all`;
+  `discount`, `multiCurrency`, `dailyReport`, `backup`, the three
+  wholesale ones — `priceLevels`, `packages`, `a4` — and the two of 1.2.0:
+  `profit` (cost prices, profit reports, expenses) and `dailySummary` (the
+  daily "sales, profit, cash" notification and its screen). Bundles:
+  `standard` (everything but wholesale: the first nine, `profit` and
+  `dailySummary`), `wholesale` (`priceLevels`, `packages`, `a4`) and `all`
+  (everything). A wholesaler usually gets `--features all`;
   `--features standard,wholesale` is the same thing.
+- **A license issued before 1.2.0 has neither `profit` nor `dailySummary`**,
+  also when it was issued with `all` or `standard`: a code never gains a
+  feature. The shop keeps working on its old code exactly as before and
+  needs a new one (same request code) for the two. Price check, demo mode
+  and archiving a year (part of `backup`) need no new code. The 1.1.x codes
+  — a real one from the field and the 1.1.x test vectors,
+  `license_vectors_1_1.json` — are pinned beside the 1.0.x ones.
 - **A license issued before 1.1.0 does not contain the wholesale features**,
   whatever it was issued with: the shop needs a new code (same request
   code, same command with `all` or `wholesale` added) before the Wholesale
@@ -253,7 +264,8 @@ A feature is on when all three are true:
 1. its **compile-time flag** in `features.dart` (`debtEnabled`,
    `customersEnabled`, `accountsEnabled`, `voucherStockEnabled`,
    `barcodeEnabled`, `discountEnabled`, `multiCurrencyEnabled`,
-   `dailyReportEnabled`, `backupEnabled`) — the upper limit of a build;
+   `dailyReportEnabled`, `backupEnabled`, and since 1.2.0 `profitEnabled`
+   and `dailySummaryEnabled`) — the upper limit of a build;
 2. the **license** has its bit (everything during the trial);
 3. what it **requires** is on (accounts and debt need customers; the daily
    report needs debt).
@@ -289,9 +301,21 @@ that happens to hold an "all" license must see exactly what it saw in 1.0.2.
 setting, not a flag: it only changes defaults and what is shown first — and,
 for Wholesale, switches the three features above on.
 
+### Profit (1.2.0): the fourth feature the shop switches on
+
+`Feature.profit` is opt-in the same way (`featureSwitchKeys` in
+`lib/config/wholesale.dart`, the settings row `profit_enabled`): Settings →
+Profit & expenses, offered only when the license has the bit. Off — the
+default of every shop, also after the update — nothing of costs, profit or
+expenses is shown anywhere. The cost SNAPSHOT of a sale is stored whatever the
+switch says, so a shop that turns it on later already has its history.
+`Feature.dailySummary` is licensed, not opt-in: it has its own on/off setting
+like the daily debt report. In tests `Feature.profit` is off until
+`FeatureGate.switchOn([Feature.profit])`.
+
 ## Database versions
 
-The schema is at **version 11**. Each version is one class in
+The schema is at **version 12**. Each version is one class in
 `lib/data/db/migrations/`, listed in `AppDatabase.migrations`.
 
 1. **A schema change is always a new version step**, added at the end.
@@ -342,6 +366,14 @@ What each version did:
 | 9 | No table change: every stored barcode in the one canonical form (UPC-A as EAN-13, UPC-E expanded, GTIN-14 with a leading 0 shortened); barcodes that became equal are cleared by the rule of version 7 |
 | 10 | Wholesale (1.1.0). New tables and new columns (NULL or their default on existing rows) — no existing value changes; `price_change_items` is rebuilt with every row kept: `price_levels` (five slots; `products.price_minor` IS level 1, Retail), `product_level_prices`, `product_packages` + `package_level_prices` (one barcode across products and packages: unique index + triggers), `customer_prices`, `customers.price_level_id` / `address`, `currencies.price_round_minor`, the invoice snapshots (`price_level_id` / `price_level_name` / `customer_address`; per line `price_source`, `package_id`, `package_factor_thousandths`, `base_qty_thousandths`, `base_unit_name`; the same three package columns on return lines), `price_changes.level_id` / `price_change_items.package_id` |
 | 11 | Turkish and tax (1.1.1). New columns only, every one 0 / NULL on existing rows: `products.tax_rate_bp` (NULL = the shop's default rate), `invoice_items.tax_rate_bp`, `invoices.tax_mode` / `tax_minor` / `tax_base_minor` / `tax_breakdown`, `invoice_returns.tax_base_minor`. The name search columns are recomputed ONLY for rows whose name has a letter the search folds since 1.1.1 — İ, ı, ş, ç, ğ, ö, ü, â, î, û in either case (they were stored lower-cased by the old rule and would no longer be found) |
+| 12 | Profit and reports (1.2.0). New columns (NULL on every existing row) and new tables — no existing value changes: `products.cost_minor` / `cost_currency_code`, `product_packages.cost_minor`; the cost snapshot of a sale on `invoice_items` (`cost_unit_minor`, `cost_currency_code`, `cost_rate_num` / `cost_rate_den`, `cost_basis`, `cost_base_minor`) and the line's net revenue (`net_base_minor`); `invoice_return_items.cost_base_minor` / `net_base_minor`; `cost_changes` + `cost_change_items` (undo of the last bulk cost change); `expense_categories` (five presets seeded), `expenses`, `recurring_expenses`; `archive_runs` + `archived_days` (what an archived year leaves behind, per day) |
+
+11. An ARCHIVED year is gone from `invoices` but not from the figures: a
+    query that sums sales, tax, returns or profit of a period must add the
+    `archived_days` of that period (`StatsRepository.summary`,
+    `ProfitRepository.summary`) — and a new column there must be filled by
+    `YearArchiveRepository.removeChunk` in the same transaction that deletes
+    the invoices.
 
 ## Languages, regions, legal and tax (1.1.1)
 
@@ -481,6 +513,103 @@ the built-in one of that language (`lib/domain/models/legal_settings.dart`,
   fails when it is stale). It is only referenced under `kDebugMode`, so a
   release build does not contain it.
 
+## Profit and reports (1.2.0)
+
+Nothing of this is on after the update: a shop sees what it saw in 1.1.1
+until its owner turns something on.
+
+| What | License | Turned on in |
+| --- | --- | --- |
+| Costs, profit reports, expenses | `profit` | Settings → Profit & expenses |
+| Daily summary notification | `dailySummary` | Settings → Daily summary |
+| Price check | none | Settings → Selling → Price check |
+| Demo mode | none (works unlicensed) | Settings → About → Demo mode |
+| Archive a year / open an archive | `backup` | Settings → Archive |
+
+### Cost and profit
+
+- **Cost** is optional: per product (any currency) and per package (empty =
+  the product's cost × the factor). No cost = "cost unknown" — never zero.
+- **The snapshot** (`lib/domain/models/profit.dart`,
+  `lib/data/repositories/sale_costing.dart`): when a sale is saved each line
+  stores its cost (unit cost, currency, that day's rate, the line's cost in
+  the base currency) and its NET REVENUE in the base currency — its total
+  less its pro-rata share of the invoice discount, without the tax. The
+  lines of an invoice add up to exactly `total_base_minor − tax_base_minor`.
+  A card line's cost is the sum of the batch costs of the cards it handed
+  out. A later change of the catalog cost never changes a past sale.
+- **Profit = net sales − cost of goods sold**, one rounding per stored
+  figure, sums are integer sums. A return takes back its share of both on
+  the day of the RETURN (cumulative: the returns of a line add up to exactly
+  the line); a voided invoice counts nowhere. Lines without a cost are left
+  out and the **coverage** says so ("Profit covers 87 % of sales"). Sales
+  from before 1.2.0 have no snapshot: they are in the sales and in no
+  profit.
+- **Reports** (`lib/features/profit/`, behind the admin PIN when "PIN to open
+  settings, archive and statistics" is on): per period and per day/month,
+  per product, per kind (goods / services and cards — the catalog has no
+  product categories), per customer, margin, most profitable, and the "sold
+  below cost" list; profit per invoice in the invoice detail; cards and a
+  12-month net-profit chart on the statistics.
+- **Bulk cost change** with one-step undo (Products menu → Change costs),
+  logged as `COST_BULK_CHANGE` / `COST_BULK_UNDO`.
+- **"Below cost" on the sale screen** is a quiet note under the line (its own
+  switch); it never blocks: Save stays one tap.
+
+### Expenses
+
+Categories (five presets, translated until renamed; the shop's own can be
+added), amount in any currency (stored with that day's rate and its amount in
+the base currency), date, note, "paid from the cash drawer". Editing or
+deleting asks for the PIN when one is set and writes `EXPENSE_EDIT` /
+`EXPENSE_DELETE` to the audit log. A monthly recurring expense only REMINDS
+(home screen and Expenses screen) once its day has come: one tap records it;
+the app records nothing by itself. **Net profit = gross profit − expenses** of
+the period.
+
+### Daily summary
+
+The third output of the daily job (`lib/features/debts/report/daily_job.dart`;
+one shared time for the debt report, the backup and the summary). The
+notification has its own channel and id; the lock screen shows only its
+title. A tap opens the summary screen (`lib/features/daily_summary/`), which
+can be shared as text or as a picture — through the system share sheet; the
+app sends nothing. `DailySummaryRepository` documents every figure;
+**expected cash in the drawer = cash sales − cash refunds − expenses paid from
+the drawer + debt payments received in cash**.
+
+### Price check
+
+Scan or type → the name and the price at every active level and for every
+package, by the sale's own price functions (`lib/features/price_check/`).
+Nothing is written. The full-screen price checker for a counter device keeps
+the screen on, ignores Back and leaves only through Exit (PIN when set).
+
+### Demo mode
+
+A SEPARATE database file (`souqi_demo.db`), created fresh on every entry and
+deleted on leaving and at the next start; the real database is never written
+while the demo runs. Licensing, backups, the daily job and archiving are off
+inside it, a banner (DEMO / وضع العرض / DEMO MODU) sits on every screen with
+one tap to leave, and every paper carries the DEMO mark
+(`lib/features/demo/`).
+
+### Archiving a year
+
+Settings → Archive → "Archive a year" (`lib/features/year_archive/`,
+`lib/data/repositories/year_archive_repository.dart`,
+`lib/core/backup/archive_file.dart`): the invoices, lines, returns and return
+lines of a past year go into an encrypted `.souqi-archive` file (password,
+the backup's crypto), the file is verified, and only then are they removed
+from the database in chunks — each chunk adds its sums to `archived_days` and
+deletes its invoices in ONE transaction, so the statistics and the profit of
+any period read the same before, during and after. An interrupted run is
+continued at the next start, never restarted. The current year is refused.
+Debt ledger entries, sold-card snapshots, customers and products are never
+removed. "Open archive" is a read-only viewer; what it prints carries ARCHIVE
+and COPY. **The file and its password are the only copy of those invoices:
+keep them with the backups.**
+
 ## Printers
 
 Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
@@ -567,6 +696,12 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
 - [ ] Settings → About has no "Export translations" row.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
+- [ ] Updated from the previous version: nothing new is visible until it is
+      turned on (no profit, no expenses, no price check, no summary).
+- [ ] Demo mode in and out: the real invoices, settings and license are as
+      they were; a paper printed in the demo says DEMO.
+- [ ] The daily summary notification arrives at its time; the lock screen
+      shows only its title; a tap opens the summary.
 
 After handing it out: write the customer, the request code and the license
 number down (the key generator's `issued.csv` does it), and keep the APK you

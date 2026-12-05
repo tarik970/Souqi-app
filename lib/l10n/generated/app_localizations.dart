@@ -9322,6 +9322,1677 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not export the translations'**
   String get debugExportTranslationsFailed;
+
+  /// No description provided for @licenseFeatureProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit & expenses'**
+  String get licenseFeatureProfit;
+
+  /// No description provided for @licenseFeatureDailySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily summary'**
+  String get licenseFeatureDailySummary;
+
+  /// No description provided for @auditCostBulkChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs changed in bulk'**
+  String get auditCostBulkChange;
+
+  /// No description provided for @auditCostBulkUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk cost change undone'**
+  String get auditCostBulkUndo;
+
+  /// No description provided for @auditExpenseEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense edited'**
+  String get auditExpenseEdit;
+
+  /// No description provided for @auditExpenseDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense deleted'**
+  String get auditExpenseDelete;
+
+  /// No description provided for @auditArchiveYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Old invoices archived'**
+  String get auditArchiveYear;
+
+  /// No description provided for @auditDailySummaryOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily summary turned on'**
+  String get auditDailySummaryOn;
+
+  /// No description provided for @auditDailySummaryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily summary turned off'**
+  String get auditDailySummaryOff;
+
+  /// No description provided for @auditDetailWas.
+  ///
+  /// In en, this message translates to:
+  /// **'was {amount}'**
+  String auditDetailWas(String amount);
+
+  /// No description provided for @expenseCategoryRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get expenseCategoryRent;
+
+  /// No description provided for @expenseCategoryElectricity.
+  ///
+  /// In en, this message translates to:
+  /// **'Electricity'**
+  String get expenseCategoryElectricity;
+
+  /// No description provided for @expenseCategorySalaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Salaries'**
+  String get expenseCategorySalaries;
+
+  /// No description provided for @expenseCategoryTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get expenseCategoryTransport;
+
+  /// No description provided for @expenseCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get expenseCategoryOther;
+
+  /// No description provided for @profitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get profitTitle;
+
+  /// No description provided for @profitOpenReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit report'**
+  String get profitOpenReport;
+
+  /// No description provided for @profitSectionOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get profitSectionOverview;
+
+  /// No description provided for @profitSectionProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get profitSectionProducts;
+
+  /// No description provided for @profitSectionCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get profitSectionCustomers;
+
+  /// No description provided for @profitSectionBelowCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold below cost'**
+  String get profitSectionBelowCost;
+
+  /// No description provided for @profitNetSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Net sales'**
+  String get profitNetSales;
+
+  /// No description provided for @profitNetSalesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After discounts and returns, without tax.'**
+  String get profitNetSalesHint;
+
+  /// No description provided for @profitCogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of goods sold'**
+  String get profitCogs;
+
+  /// No description provided for @profitGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit'**
+  String get profitGross;
+
+  /// No description provided for @profitMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get profitMargin;
+
+  /// No description provided for @profitMarginValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin {percent}'**
+  String profitMarginValue(String percent);
+
+  /// No description provided for @profitExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get profitExpenses;
+
+  /// No description provided for @profitNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net profit'**
+  String get profitNet;
+
+  /// No description provided for @profitNetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit less the expenses of the period.'**
+  String get profitNetHint;
+
+  /// No description provided for @profitCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit covers {percent} of sales. Items without a cost are left out.'**
+  String profitCoverage(String percent);
+
+  /// No description provided for @profitNoCost.
+  ///
+  /// In en, this message translates to:
+  /// **'No cost is known for what was sold in this period. Enter the cost of your products to see the profit.'**
+  String get profitNoCost;
+
+  /// No description provided for @profitArchivedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes archived days.'**
+  String get profitArchivedNote;
+
+  /// No description provided for @profitStatsArchivedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes archived days. The tables of products and customers only count the invoices still on this phone.'**
+  String get profitStatsArchivedNote;
+
+  /// No description provided for @profitByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'By day'**
+  String get profitByDay;
+
+  /// No description provided for @profitByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get profitByMonth;
+
+  /// No description provided for @profitByKind.
+  ///
+  /// In en, this message translates to:
+  /// **'By kind'**
+  String get profitByKind;
+
+  /// No description provided for @profitMostProfitable.
+  ///
+  /// In en, this message translates to:
+  /// **'Most profitable products'**
+  String get profitMostProfitable;
+
+  /// No description provided for @profitSortProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get profitSortProfit;
+
+  /// No description provided for @profitSortMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get profitSortMargin;
+
+  /// No description provided for @profitSortSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get profitSortSales;
+
+  /// No description provided for @profitCostUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost unknown'**
+  String get profitCostUnknown;
+
+  /// No description provided for @profitRowSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales {amount}'**
+  String profitRowSales(String amount);
+
+  /// No description provided for @profitRowCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost {amount}'**
+  String profitRowCost(String amount);
+
+  /// No description provided for @profitRowCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'profit covers {percent} of its sales'**
+  String profitRowCovers(String percent);
+
+  /// No description provided for @profitNoBelowCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was sold below its cost in this period.'**
+  String get profitNoBelowCost;
+
+  /// No description provided for @profitBelowCostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines that earned less than they cost, after their share of the invoice discount and without tax.'**
+  String get profitBelowCostHint;
+
+  /// No description provided for @profitBelowEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned {amount}'**
+  String profitBelowEarned(String amount);
+
+  /// No description provided for @profitBelowLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss {amount}'**
+  String profitBelowLoss(String amount);
+
+  /// No description provided for @profitInvoiceShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show profit'**
+  String get profitInvoiceShow;
+
+  /// No description provided for @profitInvoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit of this invoice'**
+  String get profitInvoiceTitle;
+
+  /// No description provided for @profitInvoiceNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No cost data: this invoice was saved before profit was tracked.'**
+  String get profitInvoiceNoData;
+
+  /// No description provided for @profitInvoiceVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'A voided invoice makes no profit.'**
+  String get profitInvoiceVoided;
+
+  /// No description provided for @profitInvoiceUnknownLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 line without a cost is left out} other{{count} lines without a cost are left out}}'**
+  String profitInvoiceUnknownLines(int n, String count);
+
+  /// No description provided for @profitInvoiceAfterReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'After what was returned from it.'**
+  String get profitInvoiceAfterReturns;
+
+  /// No description provided for @profitMonthNetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Net profit this month'**
+  String get profitMonthNetTitle;
+
+  /// No description provided for @profitChartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Net profit by month'**
+  String get profitChartTitle;
+
+  /// No description provided for @profitChartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The last twelve months. Tap a month.'**
+  String get profitChartHint;
+
+  /// No description provided for @expensesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get expensesTitle;
+
+  /// No description provided for @expenseAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get expenseAdd;
+
+  /// No description provided for @expenseRecordMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Record expense'**
+  String get expenseRecordMenu;
+
+  /// No description provided for @expenseEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit expense'**
+  String get expenseEditTitle;
+
+  /// No description provided for @expenseCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get expenseCategoryLabel;
+
+  /// No description provided for @expenseFromDrawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid from the cash drawer'**
+  String get expenseFromDrawer;
+
+  /// No description provided for @expenseFromDrawerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken off the day\'s expected cash'**
+  String get expenseFromDrawerHint;
+
+  /// No description provided for @expenseDrawerMark.
+  ///
+  /// In en, this message translates to:
+  /// **'From the drawer'**
+  String get expenseDrawerMark;
+
+  /// No description provided for @expenseSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense saved'**
+  String get expenseSaved;
+
+  /// No description provided for @expenseDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense deleted'**
+  String get expenseDeleted;
+
+  /// No description provided for @expenseDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this expense?'**
+  String get expenseDeleteTitle;
+
+  /// No description provided for @expenseDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} — {amount}. The deletion is written to the audit log.'**
+  String expenseDeleteMessage(String category, String amount);
+
+  /// No description provided for @expensePinReasonEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to edit an expense.'**
+  String get expensePinReasonEdit;
+
+  /// No description provided for @expensePinReasonDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to delete an expense.'**
+  String get expensePinReasonDelete;
+
+  /// No description provided for @expenseRateNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the exchange rate for {code} first (Settings → Currencies)'**
+  String expenseRateNeeded(String code);
+
+  /// No description provided for @expenseNoneInPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses in this period'**
+  String get expenseNoneInPeriod;
+
+  /// No description provided for @expenseTotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total expenses'**
+  String get expenseTotalLabel;
+
+  /// No description provided for @expenseDrawerTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'From the drawer: {amount}'**
+  String expenseDrawerTotal(String amount);
+
+  /// No description provided for @expenseByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get expenseByCategory;
+
+  /// No description provided for @expensePrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get expensePrevMonth;
+
+  /// No description provided for @expenseNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get expenseNextMonth;
+
+  /// No description provided for @expenseChooseDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get expenseChooseDates;
+
+  /// No description provided for @expenseThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get expenseThisMonth;
+
+  /// No description provided for @expenseCategoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense categories'**
+  String get expenseCategoriesTitle;
+
+  /// No description provided for @expenseCategoryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get expenseCategoryAdd;
+
+  /// No description provided for @expenseCategoryRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get expenseCategoryRename;
+
+  /// No description provided for @expenseCategoryNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name'**
+  String get expenseCategoryNameLabel;
+
+  /// No description provided for @expenseCategoryNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get expenseCategoryNameRequired;
+
+  /// No description provided for @expenseCategoryNameExists.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already a category with this name'**
+  String get expenseCategoryNameExists;
+
+  /// No description provided for @expenseCategoryPresetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to use the built-in name ({name})'**
+  String expenseCategoryPresetHint(String name);
+
+  /// No description provided for @expenseCategoryHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get expenseCategoryHidden;
+
+  /// No description provided for @expenseCategoryDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String expenseCategoryDeleteTitle(String name);
+
+  /// No description provided for @expenseCategoryInUseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This category is in use'**
+  String get expenseCategoryInUseTitle;
+
+  /// No description provided for @expenseCategoryInUseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It has expenses, so it cannot be deleted. You can hide it: it will no longer be offered for new expenses.'**
+  String get expenseCategoryInUseMessage;
+
+  /// No description provided for @expenseCategoryHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get expenseCategoryHide;
+
+  /// No description provided for @expenseRecurringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly expenses'**
+  String get expenseRecurringTitle;
+
+  /// No description provided for @expenseRecurringAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add monthly expense'**
+  String get expenseRecurringAdd;
+
+  /// No description provided for @expenseRecurringEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit monthly expense'**
+  String get expenseRecurringEdit;
+
+  /// No description provided for @expenseRecurringEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No monthly expenses. Add the rent or the salaries and Souqi reminds you every month — it records nothing by itself.'**
+  String get expenseRecurringEmpty;
+
+  /// No description provided for @expenseRecurringDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of the month'**
+  String get expenseRecurringDayLabel;
+
+  /// No description provided for @expenseRecurringDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In a shorter month the last day stands in.'**
+  String get expenseRecurringDayHint;
+
+  /// No description provided for @expenseRecurringLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of every month · {amount}'**
+  String expenseRecurringLine(String day, String amount);
+
+  /// No description provided for @expenseRecurringActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me every month'**
+  String get expenseRecurringActive;
+
+  /// No description provided for @expenseRecurringPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get expenseRecurringPaused;
+
+  /// No description provided for @expenseRecurringSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly expense saved'**
+  String get expenseRecurringSaved;
+
+  /// No description provided for @expenseRecurringDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this monthly expense?'**
+  String get expenseRecurringDeleteTitle;
+
+  /// No description provided for @expenseRecurringDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The expenses already recorded from it stay.'**
+  String get expenseRecurringDeleteMessage;
+
+  /// No description provided for @expenseDueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly expenses due'**
+  String get expenseDueTitle;
+
+  /// No description provided for @expenseDueLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} — {amount} is due this month'**
+  String expenseDueLine(String category, String amount);
+
+  /// No description provided for @expenseDueRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get expenseDueRecord;
+
+  /// No description provided for @expenseDueChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change amount'**
+  String get expenseDueChange;
+
+  /// No description provided for @expenseDueRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} recorded'**
+  String expenseDueRecorded(String category);
+
+  /// No description provided for @expenseDueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly expenses due: {count}'**
+  String expenseDueCount(String count);
+
+  /// No description provided for @expenseDueOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get expenseDueOpen;
+
+  /// No description provided for @costLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get costLabel;
+
+  /// No description provided for @costHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional — what one unit costs you. Used for the profit reports; leave it empty if you don\'t know it.'**
+  String get costHelper;
+
+  /// No description provided for @costCurrencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost currency'**
+  String get costCurrencyLabel;
+
+  /// No description provided for @costInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a cost, or leave it empty'**
+  String get costInvalid;
+
+  /// No description provided for @costHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The cost is hidden'**
+  String get costHidden;
+
+  /// No description provided for @costShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get costShow;
+
+  /// No description provided for @costUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost unknown'**
+  String get costUnknown;
+
+  /// No description provided for @costBelowPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'The price is below this cost'**
+  String get costBelowPrice;
+
+  /// No description provided for @costProfitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit per unit: {amount} ({percent})'**
+  String costProfitHint(String amount, String percent);
+
+  /// No description provided for @costPackageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of one package'**
+  String get costPackageLabel;
+
+  /// No description provided for @costPackageHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'In {currency}. Leave it empty to count the unit cost × the quantity.'**
+  String costPackageHelper(String currency);
+
+  /// No description provided for @costPackageEmptyFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = {amount} (unit cost × quantity)'**
+  String costPackageEmptyFallback(String amount);
+
+  /// No description provided for @costBelowWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Below cost'**
+  String get costBelowWarning;
+
+  /// No description provided for @costSettingsSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost prices, profit reports and the shop\'s expenses. While it is off, none of it is shown.'**
+  String get costSettingsSwitchHint;
+
+  /// No description provided for @costSettingsWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn when selling below cost'**
+  String get costSettingsWarn;
+
+  /// No description provided for @costSettingsWarnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A quiet note on the line in the sale screen. It never stops the sale.'**
+  String get costSettingsWarnHint;
+
+  /// No description provided for @costBulkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change costs'**
+  String get costBulkTitle;
+
+  /// No description provided for @costBulkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Raises or lowers the saved costs — when the supplier\'s prices change, for example. Sales already made keep the cost they were saved with.'**
+  String get costBulkHint;
+
+  /// No description provided for @costBulkScopeCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Products whose cost is in one currency'**
+  String get costBulkScopeCurrency;
+
+  /// No description provided for @costBulkRounding.
+  ///
+  /// In en, this message translates to:
+  /// **'Round the new costs'**
+  String get costBulkRounding;
+
+  /// No description provided for @costBulkPreviewCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{changing} of {total} costs change'**
+  String costBulkPreviewCount(String changing, String total);
+
+  /// No description provided for @costBulkWithoutCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a cost (left as they are): {count}'**
+  String costBulkWithoutCost(String count);
+
+  /// No description provided for @costBulkNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No product in this choice has a cost yet. Enter costs in the product page first.'**
+  String get costBulkNone;
+
+  /// No description provided for @costBulkApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to {n, plural, =1{1 cost} other{{count} costs}}'**
+  String costBulkApply(int n, String count);
+
+  /// No description provided for @costBulkApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'New costs saved: {count}'**
+  String costBulkApplied(String count);
+
+  /// No description provided for @costBulkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The costs could not be changed. Nothing was changed.'**
+  String get costBulkFailed;
+
+  /// No description provided for @costBulkLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last change: {percent} · costs: {count}'**
+  String costBulkLast(String percent, String count);
+
+  /// No description provided for @costBulkUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'The old costs are back: {count}'**
+  String costBulkUndone(String count);
+
+  /// No description provided for @costBulkUndoneSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'The old costs are back: {restored}. Changed again since and left as they are: {skipped}'**
+  String costBulkUndoneSkipped(String restored, String skipped);
+
+  /// No description provided for @costPinReasonBulk.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to change many costs at once.'**
+  String get costPinReasonBulk;
+
+  /// No description provided for @priceCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price check'**
+  String get priceCheckTitle;
+
+  /// No description provided for @priceCheckSettingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or type a product to see its prices without selling it: a tile on the home screen and an item in the sale menu'**
+  String get priceCheckSettingHint;
+
+  /// No description provided for @priceCheckSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan, or type a name or code'**
+  String get priceCheckSearchHint;
+
+  /// No description provided for @priceCheckIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a product to see its price'**
+  String get priceCheckIdle;
+
+  /// No description provided for @priceCheckIdleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is sold from this screen.'**
+  String get priceCheckIdleHint;
+
+  /// No description provided for @priceCheckNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No product found for {query}'**
+  String priceCheckNotFound(String query);
+
+  /// No description provided for @priceCheckNoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'No price set'**
+  String get priceCheckNoPrice;
+
+  /// No description provided for @priceCheckAllPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'All prices'**
+  String get priceCheckAllPrices;
+
+  /// No description provided for @priceCheckPackageContains.
+  ///
+  /// In en, this message translates to:
+  /// **'{package} = {quantity} {unit}'**
+  String priceCheckPackageContains(
+    String package,
+    String quantity,
+    String unit,
+  );
+
+  /// No description provided for @priceCheckCustomerPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price for {name}'**
+  String priceCheckCustomerPrice(String name);
+
+  /// No description provided for @priceCheckCustomerLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Price level: {level}'**
+  String priceCheckCustomerLevel(String level);
+
+  /// No description provided for @priceCheckCounterMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Price checker mode'**
+  String get priceCheckCounterMode;
+
+  /// No description provided for @priceCheckCounterStartMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone will show prices only, on the whole screen — for customers at the counter. Nothing else of the app can be opened until you tap Exit.'**
+  String get priceCheckCounterStartMessage;
+
+  /// No description provided for @priceCheckCounterStartPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving asks for the PIN.'**
+  String get priceCheckCounterStartPin;
+
+  /// No description provided for @priceCheckCounterStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get priceCheckCounterStart;
+
+  /// No description provided for @priceCheckCounterExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get priceCheckCounterExit;
+
+  /// No description provided for @priceCheckExitPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to leave the price checker.'**
+  String get priceCheckExitPinReason;
+
+  /// No description provided for @priceCheckCounterPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the barcode to see the price'**
+  String get priceCheckCounterPrompt;
+
+  /// No description provided for @priceCheckScanCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with the camera'**
+  String get priceCheckScanCamera;
+
+  /// No description provided for @dailySummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily summary'**
+  String get dailySummaryTitle;
+
+  /// No description provided for @dailySummaryToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dailySummaryToday;
+
+  /// No description provided for @dailySummaryNoticeText.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: sales {sales}, profit {profit}, cash {cash}'**
+  String dailySummaryNoticeText(
+    String day,
+    String sales,
+    String profit,
+    String cash,
+  );
+
+  /// No description provided for @dailySummaryNoticeTextNoProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: sales {sales}, cash {cash}'**
+  String dailySummaryNoticeTextNoProfit(String day, String sales, String cash);
+
+  /// No description provided for @dailySummarySales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get dailySummarySales;
+
+  /// No description provided for @dailySummaryReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get dailySummaryReturns;
+
+  /// No description provided for @dailySummaryNetSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Net sales'**
+  String get dailySummaryNetSales;
+
+  /// No description provided for @dailySummaryInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get dailySummaryInvoices;
+
+  /// No description provided for @dailySummaryGrossProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit'**
+  String get dailySummaryGrossProfit;
+
+  /// No description provided for @dailySummaryMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin {percent}%'**
+  String dailySummaryMargin(String percent);
+
+  /// No description provided for @dailySummaryProfitCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit covers {percent}% of sales'**
+  String dailySummaryProfitCoverage(String percent);
+
+  /// No description provided for @dailySummaryProfitUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost unknown'**
+  String get dailySummaryProfitUnknown;
+
+  /// No description provided for @dailySummaryExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get dailySummaryExpenses;
+
+  /// No description provided for @dailySummaryExpectedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected cash in drawer'**
+  String get dailySummaryExpectedCash;
+
+  /// No description provided for @dailySummaryCashSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash sales'**
+  String get dailySummaryCashSales;
+
+  /// No description provided for @dailySummaryCashPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt payments in cash'**
+  String get dailySummaryCashPayments;
+
+  /// No description provided for @dailySummaryCashRefunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash refunds'**
+  String get dailySummaryCashRefunds;
+
+  /// No description provided for @dailySummaryCashExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses from the drawer'**
+  String get dailySummaryCashExpenses;
+
+  /// No description provided for @dailySummaryCashHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash sales − cash refunds − expenses paid from the drawer + debt payments in cash. Count the drawer and compare.'**
+  String get dailySummaryCashHint;
+
+  /// No description provided for @dailySummaryDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts'**
+  String get dailySummaryDebts;
+
+  /// No description provided for @dailySummaryNewDebt.
+  ///
+  /// In en, this message translates to:
+  /// **'New debt'**
+  String get dailySummaryNewDebt;
+
+  /// No description provided for @dailySummaryCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments collected'**
+  String get dailySummaryCollected;
+
+  /// No description provided for @dailySummaryTopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Top products'**
+  String get dailySummaryTopProducts;
+
+  /// No description provided for @dailySummaryNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales on this day'**
+  String get dailySummaryNoSales;
+
+  /// No description provided for @dailySummaryLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The summary could not be loaded'**
+  String get dailySummaryLoadFailed;
+
+  /// No description provided for @dailySummaryShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get dailySummaryShare;
+
+  /// No description provided for @dailySummaryShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as text'**
+  String get dailySummaryShareText;
+
+  /// No description provided for @dailySummaryShareImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as image'**
+  String get dailySummaryShareImage;
+
+  /// No description provided for @dailySummaryPreviousDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get dailySummaryPreviousDay;
+
+  /// No description provided for @dailySummaryNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get dailySummaryNextDay;
+
+  /// No description provided for @dailySummarySettingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily summary notification'**
+  String get dailySummarySettingTitle;
+
+  /// No description provided for @dailySummarySettingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day at {time}: sales, profit and cash'**
+  String dailySummarySettingOn(String time);
+
+  /// No description provided for @dailySummarySettingOnNoProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day at {time}: sales and cash'**
+  String dailySummarySettingOnNoProfit(String time);
+
+  /// No description provided for @dailySummarySettingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get dailySummarySettingOff;
+
+  /// No description provided for @dailySummarySettingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The lock screen shows only the title. Nothing is sent anywhere.'**
+  String get dailySummarySettingHint;
+
+  /// No description provided for @dailySummarySettingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get dailySummarySettingTime;
+
+  /// No description provided for @dailySummarySettingTimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One time for the summary, the daily debt report and the automatic backup.'**
+  String get dailySummarySettingTimeHint;
+
+  /// No description provided for @dailySummaryOpenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Open today\'s summary'**
+  String get dailySummaryOpenToday;
+
+  /// No description provided for @dailySummaryPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'The summary shows the shop\'s sales, profit and cash. Enter the PIN.'**
+  String get dailySummaryPinReason;
+
+  /// No description provided for @expenseCategoryRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get expenseCategoryRequired;
+
+  /// No description provided for @expenseCategoryShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Offered for new expenses'**
+  String get expenseCategoryShown;
+
+  /// No description provided for @demoBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'DEMO'**
+  String get demoBanner;
+
+  /// No description provided for @demoBannerLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to my data'**
+  String get demoBannerLeave;
+
+  /// No description provided for @demoPaperMark.
+  ///
+  /// In en, this message translates to:
+  /// **'DEMO'**
+  String get demoPaperMark;
+
+  /// No description provided for @demoPaperLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo mode — not a real document'**
+  String get demoPaperLine;
+
+  /// No description provided for @demoTileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo mode'**
+  String get demoTileTitle;
+
+  /// No description provided for @demoTileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the app with sample data. Your own data is not touched.'**
+  String get demoTileHint;
+
+  /// No description provided for @demoTileLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave demo mode'**
+  String get demoTileLeave;
+
+  /// No description provided for @demoTileLeaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to your own data.'**
+  String get demoTileLeaveHint;
+
+  /// No description provided for @demoSheetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A separate demo shop opens with a year of sample sales, customers, debts and expenses. Nothing you do there is kept, and your real data stays exactly as it is.'**
+  String get demoSheetIntro;
+
+  /// No description provided for @demoSheetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the demo'**
+  String get demoSheetStart;
+
+  /// No description provided for @demoSheetPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the demo shop…'**
+  String get demoSheetPreparing;
+
+  /// No description provided for @demoStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The demo could not be started.'**
+  String get demoStartFailed;
+
+  /// No description provided for @demoLicenseButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the demo'**
+  String get demoLicenseButton;
+
+  /// No description provided for @demoSettingsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup, activation, archiving and the daily reports are switched off in demo mode.'**
+  String get demoSettingsNote;
+
+  /// No description provided for @archiveYearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive old years'**
+  String get archiveYearTitle;
+
+  /// No description provided for @archiveYearTileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a past year\'s invoices into an encrypted file, or open an archive file'**
+  String get archiveYearTileHint;
+
+  /// No description provided for @archiveYearIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Archiving writes the invoices of a past year, with their returns, into an encrypted file and then removes them from this phone, so the app stays light. Debts, customers, products and sold cards are never removed, and the statistics and the profit keep the totals of the archived days.'**
+  String get archiveYearIntro;
+
+  /// No description provided for @archiveYearChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Years that can be archived'**
+  String get archiveYearChoose;
+
+  /// No description provided for @archiveYearNoYears.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no past year with invoices. The current year is never archived.'**
+  String get archiveYearNoYears;
+
+  /// No description provided for @archiveYearRowFacts.
+  ///
+  /// In en, this message translates to:
+  /// **'{invoices} invoices · {total}'**
+  String archiveYearRowFacts(String invoices, String total);
+
+  /// No description provided for @archiveYearCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Another period…'**
+  String get archiveYearCustom;
+
+  /// No description provided for @archiveYearCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the first and the last day yourself'**
+  String get archiveYearCustomHint;
+
+  /// No description provided for @archiveYearRefusedCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'The current year cannot be archived. Choose a period that ends before {date}.'**
+  String archiveYearRefusedCurrent(String date);
+
+  /// No description provided for @archiveYearRefusedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no invoices in this period.'**
+  String get archiveYearRefusedEmpty;
+
+  /// No description provided for @archiveYearRefusedPending.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier archive has not finished removing its invoices. Finish it first.'**
+  String get archiveYearRefusedPending;
+
+  /// No description provided for @archiveYearRefusedChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The invoices of this period changed while the file was being written. Nothing was removed — try again.'**
+  String get archiveYearRefusedChanged;
+
+  /// No description provided for @archiveYearConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive {label}?'**
+  String archiveYearConfirmTitle(String label);
+
+  /// No description provided for @archiveYearConfirmFacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices: {invoices} · Returns: {returns} · Sales: {total}'**
+  String archiveYearConfirmFacts(String invoices, String returns, String total);
+
+  /// No description provided for @archiveYearConfirmWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'They are written to an encrypted file and then REMOVED from this phone. Without that file and its password they can never be seen again.'**
+  String get archiveYearConfirmWarning;
+
+  /// No description provided for @archiveYearConfirmKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts, customers, products and sold cards stay. The statistics and the profit keep these totals.'**
+  String get archiveYearConfirmKeeps;
+
+  /// No description provided for @archiveYearConfirmCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I will keep the file and its password safe'**
+  String get archiveYearConfirmCheck;
+
+  /// No description provided for @archiveYearConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get archiveYearConfirmButton;
+
+  /// No description provided for @archiveYearPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to archive old invoices.'**
+  String get archiveYearPinReason;
+
+  /// No description provided for @archiveYearPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive password'**
+  String get archiveYearPasswordTitle;
+
+  /// No description provided for @archiveYearPasswordIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password for the archive file. It is needed to open the archive later, on this phone or another one.'**
+  String get archiveYearPasswordIntro;
+
+  /// No description provided for @archiveYearPasswordWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'If you forget this password, the archived invoices can NEVER be opened again — nobody can recover it. Write it down and keep it away from the phone.'**
+  String get archiveYearPasswordWarning;
+
+  /// No description provided for @archiveYearDestinationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should the archive file go?'**
+  String get archiveYearDestinationTitle;
+
+  /// No description provided for @archiveYearWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing and checking the archive file…'**
+  String get archiveYearWriting;
+
+  /// No description provided for @archiveYearWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive file could not be written. Nothing was removed.'**
+  String get archiveYearWriteFailed;
+
+  /// No description provided for @archiveYearVerifyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive file did not read back correctly. Nothing was removed — try again.'**
+  String get archiveYearVerifyFailed;
+
+  /// No description provided for @archiveYearSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive file could not be saved there. Nothing was removed.'**
+  String get archiveYearSaveFailed;
+
+  /// No description provided for @archiveYearRemovingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archiving {label}'**
+  String archiveYearRemovingTitle(String label);
+
+  /// No description provided for @archiveYearRemovingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is saved. Its invoices are now being removed from this phone — keep the app open until this finishes.'**
+  String get archiveYearRemovingHint;
+
+  /// No description provided for @archiveYearRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The removal stopped before the end. The file is saved; the rest is removed the next time the app is opened.'**
+  String get archiveYearRemoveFailed;
+
+  /// No description provided for @archiveYearDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} is archived'**
+  String archiveYearDoneTitle(String label);
+
+  /// No description provided for @archiveYearDoneText.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices moved to the file: {invoices}'**
+  String archiveYearDoneText(String invoices);
+
+  /// No description provided for @archiveYearDoneSavedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {where}'**
+  String archiveYearDoneSavedTo(String where);
+
+  /// No description provided for @archiveYearDoneKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this file somewhere safe as well (a computer, a memory card). It opens only with its password.'**
+  String get archiveYearDoneKeep;
+
+  /// No description provided for @archiveYearShareFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the file'**
+  String get archiveYearShareFile;
+
+  /// No description provided for @archiveYearPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An archive is not finished'**
+  String get archiveYearPendingTitle;
+
+  /// No description provided for @archiveYearPendingText.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: the file is saved, and {left} of its invoices are still on this phone.'**
+  String archiveYearPendingText(String label, String left);
+
+  /// No description provided for @archiveYearPendingContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish now'**
+  String get archiveYearPendingContinue;
+
+  /// No description provided for @archiveYearRunsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived periods'**
+  String get archiveYearRunsTitle;
+
+  /// No description provided for @archiveYearRunFacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices: {invoices} · {total} · {date}'**
+  String archiveYearRunFacts(String invoices, String total, String date);
+
+  /// No description provided for @archiveFileOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open an archive file'**
+  String get archiveFileOpen;
+
+  /// No description provided for @archiveFileOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only: look up, print or share archived invoices'**
+  String get archiveFileOpenHint;
+
+  /// No description provided for @archiveFileUnlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the archive'**
+  String get archiveFileUnlockTitle;
+
+  /// No description provided for @archiveFilePasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive password'**
+  String get archiveFilePasswordLabel;
+
+  /// No description provided for @archiveFileOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the archive…'**
+  String get archiveFileOpening;
+
+  /// No description provided for @archiveFileCorruptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a usable archive'**
+  String get archiveFileCorruptTitle;
+
+  /// No description provided for @archiveFileCorruptText.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a Souqi archive, or it is damaged (cut short while copying, for example).'**
+  String get archiveFileCorruptText;
+
+  /// No description provided for @archiveFileNewerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive from a newer version'**
+  String get archiveFileNewerTitle;
+
+  /// No description provided for @archiveFileNewerText.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive was made by a newer version of Souqi ({version}). Update the app on this phone first, then open it.'**
+  String archiveFileNewerText(String version);
+
+  /// No description provided for @archiveFileWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password — try again.'**
+  String get archiveFileWrongPassword;
+
+  /// No description provided for @archiveFileViewerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive {label}'**
+  String archiveFileViewerTitle(String label);
+
+  /// No description provided for @archiveFileReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only archive file. Nothing in it can be changed, voided or returned.'**
+  String get archiveFileReadOnly;
+
+  /// No description provided for @archiveFileCopyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything printed or shared from here is marked ARCHIVE and COPY.'**
+  String get archiveFileCopyNotice;
+
+  /// No description provided for @archiveFilePaperMark.
+  ///
+  /// In en, this message translates to:
+  /// **'ARCHIVE'**
+  String get archiveFilePaperMark;
+
+  /// No description provided for @archiveFileInfoPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period: {from} – {to}'**
+  String archiveFileInfoPeriod(String from, String to);
+
+  /// No description provided for @archiveFileInfoCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices: {invoices} · Returns: {returns}'**
+  String archiveFileInfoCounts(String invoices, String returns);
+
+  /// No description provided for @archiveFileInfoTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales: {total}'**
+  String archiveFileInfoTotal(String total);
+
+  /// No description provided for @archiveFileInfoShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop: {name}'**
+  String archiveFileInfoShop(String name);
+
+  /// No description provided for @archiveFileSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice no., customer or product'**
+  String get archiveFileSearchHint;
+
+  /// No description provided for @archiveFileFilterDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by date'**
+  String get archiveFileFilterDates;
+
+  /// No description provided for @archiveFileClearDates.
+  ///
+  /// In en, this message translates to:
+  /// **'All dates'**
+  String get archiveFileClearDates;
 }
 
 class _AppLocalizationsDelegate

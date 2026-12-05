@@ -73,6 +73,7 @@ import 'package:souqi/core/licensing/license_status.dart';
 import 'package:souqi/features/backup/backup_screen.dart';
 import 'package:souqi/features/license/license_gate.dart';
 import 'package:souqi/features/license/license_screen.dart';
+import 'package:souqi/features/products/bulk_cost_screen.dart';
 import 'package:souqi/features/products/bulk_price_screen.dart';
 import 'package:souqi/features/products/merge_duplicates_screen.dart';
 import 'package:souqi/data/repositories/invoice_correction_repository.dart';
@@ -97,8 +98,24 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:souqi/core/format/region_format.dart';
 import 'package:souqi/features/invoice/legal_settings_screen.dart';
 import 'package:souqi/features/region/region_settings_screen.dart';
+import 'package:souqi/features/price_check/price_check_screen.dart';
+import 'package:souqi/features/profit/profit_screen.dart';
+import 'package:souqi/features/daily_summary/daily_summary_screen.dart';
+import 'package:souqi/features/daily_summary/daily_summary_settings_section.dart';
+import 'package:souqi/features/demo/demo_sheet.dart';
+import 'package:souqi/features/expenses/expense_categories_screen.dart';
+import 'package:souqi/features/expenses/expense_dialogs.dart';
+import 'package:souqi/features/expenses/expense_form_screen.dart';
+import 'package:souqi/features/expenses/expenses_screen.dart';
+import 'package:souqi/features/expenses/recurring_expenses_screen.dart';
+import 'package:souqi/core/backup/archive_file.dart';
+import 'package:souqi/data/repositories/year_archive_repository.dart';
+import 'package:souqi/features/year_archive/year_archive_dialogs.dart';
+import 'package:souqi/features/year_archive/year_archive_screen.dart';
 
 import '../data/db_test_utils.dart';
+import 'expense_test_kit.dart'
+    show presetCategory, seedExpense, seedRecurring;
 import 'invoice_test_utils.dart';
 import 'translated_text.dart';
 
@@ -1055,6 +1072,11 @@ void main() {
       'retention custom-days dialog',
       home: const SettingsScreen(),
       open: (tester) async {
+        // Below the fold since the settings page grew with 1.2.0.
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('setting-auto-delete-dropdown')),
+        );
+        await animated(tester);
         await tester.tap(
           find.byKey(const ValueKey('setting-auto-delete-dropdown')),
         );
@@ -1491,6 +1513,16 @@ void main() {
           )),
       open: openHost,
       shown: find.byType(BulkPriceScreen),
+      isPage: true,
+    ),
+    // ---- 1.2.0, cost prices: the bulk cost change ----
+    Closable(
+      'change-costs page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const BulkCostScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(BulkCostScreen),
       isPage: true,
     ),
     Closable(
@@ -2240,6 +2272,304 @@ void main() {
       button: find.byKey(const ValueKey('tax-rate-cancel')),
       keyboard: true,
     ),
+    // Price check (app 1.2.0). The full-screen "price checker mode" page is
+    // NOT here on purpose: the back button must not close it — see
+    // price_check_test.dart.
+    Closable(
+      'price check page',
+      home: host((context) => openPriceCheck(context)),
+      open: openHost,
+      shown: find.byType(PriceCheckScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      '"price checker mode" dialog',
+      home: const PriceCheckScreen(),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('price-check-counter')));
+        await animated(tester);
+      },
+      shown: find.byType(PriceCheckerStartDialog),
+      button: tx('Cancel'),
+    ),
+    // ---- 1.2.0, daily summary: found by type and key ----
+    Closable(
+      'daily summary page',
+      home: host((context) => openDailySummary(context)),
+      open: openHost,
+      shown: find.byType(DailySummaryScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'daily summary share menu',
+      home: const DailySummaryScreen(),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('daily-summary-share')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('daily-summary-share-text')),
+    ),
+    Closable(
+      'time picker of the daily summary setting',
+      home: const Scaffold(
+        body: SingleChildScrollView(child: DailySummarySettingsSection()),
+      ),
+      seed: (database) => SettingsRepository(database.db)
+          .setBool(SettingsKeys.dailySummaryEnabled, true),
+      open: (tester) async {
+        await tester
+            .tap(find.byKey(const ValueKey('setting-daily-summary-time')));
+        await animated(tester);
+      },
+      shown: find.byType(TimePickerDialog),
+      // Its Cancel: the first of the picker's two text buttons.
+      button: find
+          .descendant(
+            of: find.byType(TimePickerDialog),
+            matching: find.byType(TextButton),
+          )
+          .first,
+    ),
+    // ---- 1.2.0, expenses: found by key, the texts are in no table yet ----
+    Closable(
+      'expenses page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ExpensesScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(ExpensesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'expense form page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ExpenseFormScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(ExpenseFormScreen),
+      button: find.byType(BackButton),
+      keyboard: true,
+      isPage: true,
+    ),
+    Closable(
+      'expense delete question',
+      home: const ExpensesScreen(),
+      seed: (database) => seedExpense(database, at: DateTime.now()),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('expense-menu-1')));
+        await animated(tester);
+        await tester.tap(find.byKey(const ValueKey('expense-menu-delete')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('expense-delete-dialog')),
+      button: find.byKey(const ValueKey('expense-confirm-cancel')),
+    ),
+    Closable(
+      'expense categories page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ExpenseCategoriesScreen(),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(ExpenseCategoriesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'expense category name dialog',
+      home: const ExpenseCategoriesScreen(),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('expense-category-add')));
+        await animated(tester);
+      },
+      shown: find.byType(ExpenseCategoryNameDialog),
+      button: find.byKey(const ValueKey('expense-category-name-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      'expense category delete question',
+      home: const ExpenseCategoriesScreen(),
+      open: (tester) async {
+        final id = await tester
+            .runAsync(() => presetCategory(database, 'TRANSPORT'));
+        await tester.tap(find.byKey(ValueKey('expense-category-menu-$id')));
+        await animated(tester);
+        await tester.tap(find.byKey(const ValueKey('expense-category-delete')));
+        await animated(tester);
+      },
+      shown: find.byType(ExpenseConfirmDialog),
+      button: find.byKey(const ValueKey('expense-confirm-cancel')),
+    ),
+    Closable(
+      'expense category in-use question',
+      home: const ExpenseCategoriesScreen(),
+      seed: (database) => seedExpense(database, at: DateTime.now()),
+      open: (tester) async {
+        final id =
+            await tester.runAsync(() => presetCategory(database, 'RENT'));
+        await tester.tap(find.byKey(ValueKey('expense-category-menu-$id')));
+        await animated(tester);
+        await tester.tap(find.byKey(const ValueKey('expense-category-delete')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('expense-category-in-use')),
+      button: find.byKey(const ValueKey('expense-confirm-cancel')),
+    ),
+    Closable(
+      'expense monthly list page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const RecurringExpensesScreen(),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(RecurringExpensesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'expense monthly form page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const RecurringExpenseFormScreen(),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(RecurringExpenseFormScreen),
+      button: find.byType(BackButton),
+      keyboard: true,
+      isPage: true,
+    ),
+    Closable(
+      'expense monthly delete question',
+      home: const RecurringExpensesScreen(),
+      seed: (database) => seedRecurring(database),
+      open: (tester) async {
+        await tester
+            .tap(find.byKey(const ValueKey('expense-recurring-menu-1')));
+        await animated(tester);
+        await tester
+            .tap(find.byKey(const ValueKey('expense-recurring-delete')));
+        await animated(tester);
+      },
+      shown: find.byType(ExpenseConfirmDialog),
+      button: find.byKey(const ValueKey('expense-confirm-cancel')),
+    ),
+    // The profit reports add no dialog and no sheet: one page, opened from
+    // the profit card of the statistics.
+    Closable(
+      'profit report page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ProfitScreen()),
+          )),
+      seed: (database) async {
+        FeatureGate.switchOn([Feature.profit]);
+        addTearDown(FeatureGate.reset);
+        final invoice = await insertInvoice(database.db, invoiceNo: 1);
+        await insertInvoiceItem(database.db, invoiceId: invoice);
+      },
+      open: openHost,
+      shown: find.byType(ProfitScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    // ---- Demo mode (app 1.2.0) --------------------------------------------
+    Closable(
+      'demo mode sheet',
+      home: host(showDemoSheet),
+      open: openHost,
+      shown: find.byType(DemoSheet),
+      button: find.byKey(const ValueKey('demo-cancel')),
+    ),
+    // ---- Archiving old years (app 1.2.0) -----------------------------------
+    // (The "removing…" dialog of an archive cannot be dismissed at all: it
+    // is in year_archive_flow_test.dart.)
+    Closable(
+      'archive a year page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const YearArchiveScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(YearArchiveScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'archive a year question',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const ArchiveYearConfirmDialog(
+              label: '2025',
+              facts: ArchiveRangeFacts(
+                invoices: 1204,
+                returns: 31,
+                totalBaseMinor: 98400000,
+              ),
+              baseCode: 'SYP',
+              baseDecimals: 0,
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(ArchiveYearConfirmDialog),
+      button: cancel,
+    ),
+    Closable(
+      'archive password dialog',
+      home: host((context) => showDialog<String>(
+            context: context,
+            builder: (_) => const ArchivePasswordDialog(),
+          )),
+      open: openHost,
+      shown: find.byType(ArchivePasswordDialog),
+      button: cancel,
+      keyboard: true,
+    ),
+    Closable(
+      'archive destination sheet',
+      home: host((context) => showModalBottomSheet<ArchiveDestination>(
+            context: context,
+            showDragHandle: true,
+            isScrollControlled: true,
+            builder: (_) =>
+                const ArchiveDestinationSheet(folderName: 'Backup card'),
+          )),
+      open: openHost,
+      shown: find.byType(ArchiveDestinationSheet),
+    ),
+    Closable(
+      'archive done dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => ArchiveYearDoneDialog(
+              label: '2025',
+              invoices: 1204,
+              fileName: 'souqi-archive-2025.souqi-archive',
+              savedTo: 'Download/Souqi/Archives',
+              onShare: () {},
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(ArchiveYearDoneDialog),
+      button: find.byKey(const ValueKey('archive-year-done-ok')),
+    ),
+    Closable(
+      'archive unlock dialog',
+      home: host((context) => showDialog<Object>(
+            context: context,
+            builder: (_) => ArchiveUnlockDialog(
+              manifest: _sampleArchiveManifest,
+              unlock: (_) => throw const WrongBackupPasswordException(),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(ArchiveUnlockDialog),
+      button: cancel,
+      keyboard: true,
+    ),
   ];
 
   setUp(() async {
@@ -2439,6 +2769,35 @@ void main() {
     });
   });
 }
+
+/// An archive file as its password dialog shows it.
+final _sampleArchiveManifest = ArchiveManifest(
+  appVersion: '1.2.0+6',
+  schemaVersion: 12,
+  createdAt: DateTime.utc(2026, 11, 25, 21, 30),
+  rangeFrom: DateTime(2025),
+  rangeTo: DateTime(2026),
+  label: '2025',
+  counts: const ArchiveFileCounts(
+    invoices: 1204,
+    items: 5210,
+    returns: 31,
+    returnItems: 40,
+  ),
+  totalBaseMinor: 98400000,
+  returnsBaseMinor: 410000,
+  baseCurrencyCode: 'SYP',
+  baseDecimals: 0,
+  shopName: 'Al-Baraka',
+  payload: const ArchivePayloadInfo(
+    plainSize: 4096,
+    plainSha256: '',
+    sealedSize: 4124,
+    sealedSha256: '',
+    chunks: 1,
+  ),
+  kdf: const BackupKdf(iterations: 1000, salt: [1, 2, 3, 4, 5, 6, 7, 8]),
+);
 
 /// A backup as the restore dialogs show it.
 final _sampleManifest = BackupManifest(

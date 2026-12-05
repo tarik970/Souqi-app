@@ -57,7 +57,31 @@ class ReportWriteFailed implements Exception {
   String toString() => 'ReportWriteFailed($detail)';
 }
 
-/// The one notification the job posts (a new one replaces the last).
+/// WHICH of the job's notifications a [ReportNotice] is. Each has its own
+/// place in the notification shade — a new one replaces the last of ITS
+/// kind only — and its own tap.
+enum ReportNoticeSlot {
+  /// The daily debt report / the daily backup: tap → the debtors list.
+  report(4810, 'debt_reports', ReportLaunchAction.openDebtors),
+
+  /// The daily summary (app 1.2.0): tap → the summary screen.
+  summary(4811, 'daily_summary', ReportLaunchAction.openSummary);
+
+  const ReportNoticeSlot(this.notificationId, this.channelId, this.tap);
+
+  /// Android's notification id.
+  final int notificationId;
+
+  /// Android's notification channel: the phone's settings can silence the
+  /// summary without silencing the reports, and the other way round.
+  final String channelId;
+
+  /// What tapping the notification itself asks the app to do.
+  final ReportLaunchAction tap;
+}
+
+/// A notification the job posts (a new one replaces the last of its
+/// [slot]).
 class ReportNotice {
   const ReportNotice({
     required this.channelName,
@@ -66,7 +90,10 @@ class ReportNotice {
     required this.publicTitle,
     this.shareLabel,
     this.openFolderLabel,
+    this.slot = ReportNoticeSlot.report,
   });
+
+  final ReportNoticeSlot slot;
 
   /// The name of the notification channel in the phone's settings.
   final String channelName;
@@ -87,6 +114,9 @@ class ReportNotice {
         'publicTitle': publicTitle,
         'shareLabel': shareLabel,
         'openFolderLabel': openFolderLabel,
+        'notificationId': slot.notificationId,
+        'channelId': slot.channelId,
+        'tapAction': slot.tap.wire,
       };
 }
 
@@ -95,7 +125,10 @@ enum ReportLaunchAction {
   /// The notification itself: the debtors list.
   openDebtors('debtors'),
   share('share'),
-  openFolder('folder');
+  openFolder('folder'),
+
+  /// The daily summary's notification: the summary screen.
+  openSummary('summary');
 
   const ReportLaunchAction(this.wire);
 

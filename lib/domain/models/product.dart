@@ -26,7 +26,19 @@ class Product {
     this.soldFromCodeStock = false,
     this.lowStockThreshold,
     this.taxRateBp,
+    this.costMinor,
+    this.costCurrencyCode,
   });
+
+  /// COST (app 1.2.0, lib/domain/models/profit.dart): what one base unit
+  /// costs the shop, in minor units of [costCurrencyCode]. Null = cost
+  /// unknown — the product is then left out of every profit figure.
+  final int? costMinor;
+
+  /// The product's cost currency: of [costMinor] and of the costs of its
+  /// packages. May be set while [costMinor] is null (only a package has a
+  /// cost).
+  final String? costCurrencyCode;
 
   /// The product's own tax rate in basis points (2000 = 20 %), or null for
   /// the shop's default rate. Only read while the tax display is on
@@ -62,6 +74,8 @@ class Product {
     bool? soldFromCodeStock,
     int? Function()? lowStockThreshold,
     int? Function()? taxRateBp,
+    int? Function()? costMinor,
+    String? Function()? costCurrencyCode,
   }) {
     return Product(
       id: id ?? this.id,
@@ -80,6 +94,10 @@ class Product {
           ? lowStockThreshold()
           : this.lowStockThreshold,
       taxRateBp: taxRateBp != null ? taxRateBp() : this.taxRateBp,
+      costMinor: costMinor != null ? costMinor() : this.costMinor,
+      costCurrencyCode: costCurrencyCode != null
+          ? costCurrencyCode()
+          : this.costCurrencyCode,
     );
   }
 
@@ -99,6 +117,8 @@ class Product {
       soldFromCodeStock: map['sold_from_code_stock'] == 1,
       lowStockThreshold: map['low_stock_threshold'] as int?,
       taxRateBp: map['tax_rate_bp'] as int?,
+      costMinor: map['cost_minor'] as int?,
+      costCurrencyCode: map['cost_currency_code'] as String?,
     );
   }
 }

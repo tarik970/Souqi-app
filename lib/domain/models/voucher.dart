@@ -393,7 +393,24 @@ enum AuditAction {
 
   /// The legal footer line of the papers ("not a fiscal document") turned
   /// on or off, or rewritten (app 1.1.1, Settings → Invoice → Legal & tax).
-  legalFooterChange('LEGAL_FOOTER_CHANGE');
+  legalFooterChange('LEGAL_FOOTER_CHANGE'),
+
+  /// Many saved COSTS changed by one percentage (app 1.2.0), and its undo.
+  costBulkChange('COST_BULK_CHANGE'),
+  costBulkUndo('COST_BULK_UNDO'),
+
+  /// An expense edited or deleted (app 1.2.0): its category, its amount in
+  /// the base currency — and, for an edit, what the amount was.
+  expenseEdit('EXPENSE_EDIT'),
+  expenseDelete('EXPENSE_DELETE'),
+
+  /// A year (or a date range) of invoices exported to an archive file and
+  /// removed from the database: the period, how many invoices, the file.
+  archiveYear('ARCHIVE_YEAR'),
+
+  /// The daily summary notification (sales, profit, cash) turned on or off.
+  dailySummaryOn('DAILY_SUMMARY_ON'),
+  dailySummaryOff('DAILY_SUMMARY_OFF');
 
   const AuditAction(this.db);
 
