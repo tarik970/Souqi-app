@@ -48,33 +48,44 @@ class AuditRepository {
   }
 
   /// Newest first. [from] inclusive, [to] exclusive; [beforeId] continues a
-  /// list below the last row already shown.
+  /// list below the last row already shown. [userId]: only what that user
+  /// did (app 1.3.0).
+  ///
+  /// Each line comes with the name of the user who wrote it — the database
+  /// stamped who was signed in (`created_by_user_id`, see `SyncSchema`);
+  /// nobody in a shop without users.
   Future<List<AuditEntry>> list({
     DateTime? from,
     DateTime? to,
     int? beforeId,
+    int? userId,
     int limit = pageSize,
   }) async {
     final where = <String>[];
     final args = <Object?>[];
     if (from != null) {
-      where.add('created_at >= ?');
+      where.add('a.created_at >= ?');
       args.add(from.toUtc().millisecondsSinceEpoch);
     }
     if (to != null) {
-      where.add('created_at < ?');
+      where.add('a.created_at < ?');
       args.add(to.toUtc().millisecondsSinceEpoch);
     }
     if (beforeId != null) {
-      where.add('id < ?');
+      where.add('a.id < ?');
       args.add(beforeId);
     }
-    final rows = await _db.query(
-      'audit_log',
-      where: where.isEmpty ? null : where.join(' AND '),
-      whereArgs: args,
-      orderBy: 'id DESC',
-      limit: limit,
+    if (userId != null) {
+      where.add('a.created_by_user_id = ?');
+      args.add(userId);
+    }
+    final rows = await _db.rawQuery(
+      'SELECT a.id, a.created_at, a.action, a.details, a.product_id, '
+      'a.product_name, a.created_by_user_id AS user_id, u.name AS user_name '
+      'FROM audit_log a LEFT JOIN users u ON u.id = a.created_by_user_id '
+      '${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')} '}'
+      'ORDER BY a.id DESC LIMIT ?',
+      [...args, limit],
     );
     return rows.map(_entry).toList();
   }
@@ -105,6 +116,8 @@ class AuditRepository {
       productId: row['product_id'] as int?,
       productName: row['product_name'] as String?,
       details: details,
+      userId: row['user_id'] as int?,
+      userName: row['user_name'] as String?,
     );
   }
 }

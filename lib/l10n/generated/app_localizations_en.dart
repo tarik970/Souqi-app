@@ -6794,4 +6794,822 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get archiveFileClearDates => 'All dates';
+
+  @override
+  String get usersTitle => 'Users';
+
+  @override
+  String get roleOwner => 'Owner';
+
+  @override
+  String get roleManager => 'Manager';
+
+  @override
+  String get roleCashier => 'Cashier';
+
+  @override
+  String get permSell => 'Sell';
+
+  @override
+  String get permDiscount => 'Give a discount';
+
+  @override
+  String get permChangePrice => 'Change a price while selling';
+
+  @override
+  String get permSellBelowCost => 'Sell below cost';
+
+  @override
+  String get permSellOnCredit => 'Sell on credit or with a partial payment';
+
+  @override
+  String get permDebtPayments => 'Open the debts and take payments';
+
+  @override
+  String get permDebtAdjust =>
+      'Write debts by hand (manual debt, opening balance, reversal)';
+
+  @override
+  String get permReturns => 'Returns';
+
+  @override
+  String get permVoidInvoices => 'Void invoices';
+
+  @override
+  String get permDeleteInvoices => 'Delete invoices and archive a year';
+
+  @override
+  String get permViewCostProfit => 'See cost and profit';
+
+  @override
+  String get permViewStatistics => 'See the statistics';
+
+  @override
+  String get permViewArchive => 'See the invoice archive';
+
+  @override
+  String get permManageProducts => 'Manage products and prices';
+
+  @override
+  String get permBulkPriceCost => 'Bulk price and cost changes';
+
+  @override
+  String get permManageCustomers => 'Manage customers and special prices';
+
+  @override
+  String get permCardCodes => 'Card codes (reveal, void, load)';
+
+  @override
+  String get permExpenses => 'Expenses';
+
+  @override
+  String get permShifts => 'Open and close their own shift';
+
+  @override
+  String get permCashInOut => 'Cash in and cash out';
+
+  @override
+  String get permManageShifts => 'See and correct every shift';
+
+  @override
+  String get permSettings => 'Settings';
+
+  @override
+  String get permBackupRestore => 'Backup, restore and archive files';
+
+  @override
+  String get permManageUsers => 'Manage users and permissions';
+
+  @override
+  String get userLoginTitle => 'Who is using the app?';
+
+  @override
+  String userLoginPin(String name) {
+    return 'PIN of $name';
+  }
+
+  @override
+  String get userLoginBack => 'Another user';
+
+  @override
+  String get userSwitch => 'Switch user';
+
+  @override
+  String get overrideTitle => 'Not allowed';
+
+  @override
+  String overrideMessage(String user, String action) {
+    return '$user does not have this permission: $action';
+  }
+
+  @override
+  String get overrideOwnerOnly => 'Only the owner can do this.';
+
+  @override
+  String get overrideHint =>
+      'A manager or the owner can allow it this once with their PIN.';
+
+  @override
+  String get overrideAskManager => 'Ask a manager';
+
+  @override
+  String get overrideApprover => 'Who allows it';
+
+  @override
+  String get overrideAllow => 'Allow';
+
+  @override
+  String get auditUserCreate => 'User added';
+
+  @override
+  String get auditUserUpdate => 'User changed';
+
+  @override
+  String get auditUserPinSet => 'User PIN changed';
+
+  @override
+  String get auditUserDeactivate => 'User deactivated';
+
+  @override
+  String get auditUserActivate => 'User activated';
+
+  @override
+  String get auditUserRemove => 'User removed';
+
+  @override
+  String get auditRoleChange => 'Permissions changed';
+
+  @override
+  String get auditManagerOverride => 'Allowed by a manager';
+
+  @override
+  String get auditShiftOpen => 'Shift opened';
+
+  @override
+  String get auditShiftClose => 'Shift closed';
+
+  @override
+  String get auditCashIn => 'Cash in';
+
+  @override
+  String get auditCashOut => 'Cash out';
+
+  @override
+  String get auditShiftAdjustment => 'Closed shift corrected';
+
+  @override
+  String get auditShiftSettings => 'Shift settings changed';
+
+  @override
+  String get auditDeviceIdentity => 'Device name or number prefix changed';
+
+  @override
+  String get licenseFeatureUsers => 'Users & permissions';
+
+  @override
+  String get licenseFeatureShifts => 'Shifts & cash drawer';
+
+  @override
+  String get usersSettingsHint =>
+      'Who uses the app, their PINs and what each one may do';
+
+  @override
+  String usersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count users',
+      one: '1 user',
+      zero: 'No users',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usersPinReason => 'Enter the PIN to manage the users.';
+
+  @override
+  String get usersOwnerIntro =>
+      'The first user is the owner. The owner signs in with the shop\'s PIN — the PIN you use today keeps working.';
+
+  @override
+  String get usersOwnerName => 'Owner\'s name';
+
+  @override
+  String get usersSingleNote =>
+      'The app asks who is using it only when two or more users can sign in. Until then nothing changes.';
+
+  @override
+  String get usersAdd => 'Add user';
+
+  @override
+  String get usersRoles => 'Roles and permissions';
+
+  @override
+  String get usersStopped => 'Stopped';
+
+  @override
+  String get usersShopPin => 'Shop PIN';
+
+  @override
+  String get usersSignedIn => 'Signed in';
+
+  @override
+  String get usersOwnerOnly => 'Only an owner can change an owner.';
+
+  @override
+  String get usersPinRemoveRefused =>
+      'The owner signs in with this PIN, so it cannot be removed while the shop has other users.';
+
+  @override
+  String get usersPinOwners => 'The owner signs in with it';
+
+  @override
+  String get userFormNew => 'New user';
+
+  @override
+  String get userFormEdit => 'Edit user';
+
+  @override
+  String get userFormName => 'Name';
+
+  @override
+  String get userFormNameTaken => 'Another user already has this name';
+
+  @override
+  String get userFormRole => 'Role';
+
+  @override
+  String get userFormActive => 'Can sign in';
+
+  @override
+  String get userFormActiveHint =>
+      'Switch off to stop this user without removing them';
+
+  @override
+  String get userFormColor => 'Tile colour';
+
+  @override
+  String get userFormInitials => 'Letters on the tile (optional)';
+
+  @override
+  String get userFormNewPin => 'New PIN';
+
+  @override
+  String userFormPinTitle(String name) {
+    return 'New PIN for $name';
+  }
+
+  @override
+  String get userFormOwnerPin =>
+      'The owner signs in with the shop PIN. Change it in Settings → Security → PIN lock.';
+
+  @override
+  String get userFormOwnerLocked =>
+      'The owner cannot be stopped, removed or given another role.';
+
+  @override
+  String get userFormRemove => 'Remove user';
+
+  @override
+  String userFormRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get userFormRemoveMessage =>
+      'They will no longer be able to sign in. Everything they did keeps their name.';
+
+  @override
+  String get userFormSelf =>
+      'You are signed in as this user: ask another user to do this.';
+
+  @override
+  String get userFormRemoved => 'User removed';
+
+  @override
+  String get roleEditNew => 'New role';
+
+  @override
+  String get roleEditAdd => 'Add role';
+
+  @override
+  String get roleEditName => 'Role name';
+
+  @override
+  String get roleEditOwnerNote =>
+      'The owner may do everything. This role cannot be changed.';
+
+  @override
+  String get roleEditPermissions => 'Permissions';
+
+  @override
+  String get roleEditDiscountMax => 'Largest discount (%)';
+
+  @override
+  String get roleEditDiscountHint => '100 = no limit';
+
+  @override
+  String get roleEditDiscountInvalid => 'Enter a number from 0 to 100';
+
+  @override
+  String get roleEditReset => 'Reset to defaults';
+
+  @override
+  String get roleEditDelete => 'Delete role';
+
+  @override
+  String roleEditDeleteTitle(String name) {
+    return 'Delete the role \"$name\"?';
+  }
+
+  @override
+  String get roleEditInUse =>
+      'Users still have this role. Give them another role first.';
+
+  @override
+  String roleEditSummary(int allowed, int total) {
+    return '$allowed of $total permissions';
+  }
+
+  @override
+  String get roleEditAll => 'Everything';
+
+  @override
+  String get shiftTitle => 'Shift';
+
+  @override
+  String get shiftsTitle => 'Shifts';
+
+  @override
+  String get shiftNone => 'No shift open';
+
+  @override
+  String shiftOpenSince(String time) {
+    return 'Open since $time';
+  }
+
+  @override
+  String shiftNumber(String number) {
+    return 'Shift $number';
+  }
+
+  @override
+  String get shiftOpenAction => 'Open shift';
+
+  @override
+  String get shiftOpenTitle => 'Open a shift';
+
+  @override
+  String get shiftOpeningCash => 'Opening cash';
+
+  @override
+  String shiftOpeningCashIn(String currency) {
+    return 'Opening cash ($currency)';
+  }
+
+  @override
+  String get shiftOpeningHint =>
+      'The cash that is in the drawer now. Leave it empty for none.';
+
+  @override
+  String get shiftAlreadyOpen => 'A shift is already open.';
+
+  @override
+  String get shiftOpened => 'Shift opened';
+
+  @override
+  String get shiftCloseAction => 'Close shift';
+
+  @override
+  String get shiftCloseTitle => 'Close the shift';
+
+  @override
+  String get shiftCashIn => 'Cash in';
+
+  @override
+  String get shiftCashOut => 'Cash out';
+
+  @override
+  String get shiftReasonRequired => 'Write the reason';
+
+  @override
+  String get shiftCashInSaved => 'Cash in recorded';
+
+  @override
+  String get shiftCashOutSaved => 'Cash out recorded';
+
+  @override
+  String get shiftHistory => 'All shifts';
+
+  @override
+  String get shiftStatusOpen => 'Open';
+
+  @override
+  String get shiftStatusClosed => 'Closed';
+
+  @override
+  String get shiftExpected => 'Expected';
+
+  @override
+  String get shiftCounted => 'Counted';
+
+  @override
+  String get shiftDifference => 'Over / short';
+
+  @override
+  String shiftOver(String amount) {
+    return 'Over $amount';
+  }
+
+  @override
+  String shiftShort(String amount) {
+    return 'Short $amount';
+  }
+
+  @override
+  String get shiftExact => 'Exact';
+
+  @override
+  String shiftCountedIn(String currency) {
+    return 'Counted cash ($currency)';
+  }
+
+  @override
+  String get shiftCountByNotes => 'Count by notes';
+
+  @override
+  String get shiftCountAsAmount => 'Type the total';
+
+  @override
+  String shiftCountTotal(String amount) {
+    return 'Total $amount';
+  }
+
+  @override
+  String shiftCountRequired(String currency) {
+    return 'Count the cash in $currency';
+  }
+
+  @override
+  String get shiftCountInvalid => 'Enter what was counted (0 for none)';
+
+  @override
+  String get shiftCloseConfirmTitle => 'Close the shift?';
+
+  @override
+  String get shiftCloseConfirmBody =>
+      'A closed shift cannot be changed. A mistake found later is recorded as an adjustment.';
+
+  @override
+  String get shiftClosedMessage => 'Shift closed';
+
+  @override
+  String get shiftBlindNote =>
+      'Blind close: the expected cash is shown once the count is confirmed.';
+
+  @override
+  String get shiftNoteLabel => 'Note';
+
+  @override
+  String get shiftTotalDifference => 'Total over / short';
+
+  @override
+  String get shiftReportTitle => 'Shift report';
+
+  @override
+  String get shiftReportUser => 'Cashier';
+
+  @override
+  String get shiftReportOpened => 'Opened';
+
+  @override
+  String get shiftReportClosed => 'Closed';
+
+  @override
+  String get shiftReportClosedBy => 'Closed by';
+
+  @override
+  String get shiftReportCreditSales => 'Of which on credit';
+
+  @override
+  String get shiftReportDiscounts => 'Discounts';
+
+  @override
+  String get shiftReportVoids => 'Voided invoices';
+
+  @override
+  String get shiftReportPayments => 'Debt payments';
+
+  @override
+  String get shiftReportMovements => 'Cash in and out';
+
+  @override
+  String get shiftReportAdjustments => 'Adjustments';
+
+  @override
+  String get shiftReportBlind => 'Blind close';
+
+  @override
+  String shiftReportWithCount(String label, String count) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get shiftReportA4 => 'On A4 paper';
+
+  @override
+  String get shiftAdjustAction => 'Adjustment';
+
+  @override
+  String get shiftAdjustTitle => 'Correct this shift';
+
+  @override
+  String get shiftAdjustMore => 'More cash than counted';
+
+  @override
+  String get shiftAdjustLess => 'Less cash than counted';
+
+  @override
+  String get shiftAdjustSaved => 'Adjustment recorded';
+
+  @override
+  String get shiftAdjustedDifference => 'Over / short after adjustments';
+
+  @override
+  String shiftApprovedBy(String name) {
+    return 'Allowed by $name';
+  }
+
+  @override
+  String get shiftFilterEveryone => 'Everyone';
+
+  @override
+  String get shiftListEmpty => 'No shifts here';
+
+  @override
+  String get shiftNoUser => 'Shop';
+
+  @override
+  String get shiftSaleBanner => 'No shift is open';
+
+  @override
+  String get shiftSalePromptBody =>
+      'Open a shift now, or save this sale without one.';
+
+  @override
+  String get shiftSaleForbidBody =>
+      'A sale cannot be saved without an open shift.';
+
+  @override
+  String get shiftSaleWithout => 'Sell without a shift';
+
+  @override
+  String get shiftSettingsUse => 'Use shifts';
+
+  @override
+  String get shiftSettingsUseHint =>
+      'Open a shift with the cash in the drawer, count it when closing, and see what is over or short.';
+
+  @override
+  String get shiftSettingsBlind => 'Blind close';
+
+  @override
+  String get shiftSettingsBlindHint =>
+      'The expected cash is not shown until the count is confirmed.';
+
+  @override
+  String get shiftSettingsNoShift => 'Selling with no shift open';
+
+  @override
+  String get shiftNoShiftPrompt => 'Ask to open one';
+
+  @override
+  String get shiftNoShiftForbid => 'Do not allow the sale';
+
+  @override
+  String get shiftSettingsDenominations => 'Notes and coins for counting';
+
+  @override
+  String get shiftSettingsDenominationsHint =>
+      'What is offered when the drawer is counted by notes.';
+
+  @override
+  String get shiftDenominationsAdd => 'Add a note or coin';
+
+  @override
+  String shiftDenominationsValue(String currency) {
+    return 'Value ($currency)';
+  }
+
+  @override
+  String get shiftDenominationsReset => 'Back to the defaults';
+
+  @override
+  String get shiftDenominationsEmpty =>
+      'No notes: this currency is counted as one amount.';
+
+  @override
+  String get shiftDenominationInvalid => 'Enter a value greater than zero';
+
+  @override
+  String get shiftDenominationExists => 'Already in the list';
+
+  @override
+  String get shiftDailyOpenNow => 'still open';
+
+  @override
+  String gateDiscountLimit(String percent) {
+    return 'Your limit: $percent%';
+  }
+
+  @override
+  String gateDiscountOver(String percent) {
+    return 'Above your limit ($percent%). A manager must allow it.';
+  }
+
+  @override
+  String get gateDiscountNeedsManager => 'A manager must allow a discount.';
+
+  @override
+  String gateDiscountDetail(String percent) {
+    return 'Discount $percent%';
+  }
+
+  @override
+  String get userReportTitle => 'By user';
+
+  @override
+  String get userReportNoUser => 'No user';
+
+  @override
+  String get userReportEmpty => 'Nothing recorded in this period';
+
+  @override
+  String userReportReturns(String count, String amount) {
+    return 'Returns: $count · $amount';
+  }
+
+  @override
+  String userReportDiscounts(String count, String amount) {
+    return 'Discounts: $count · $amount';
+  }
+
+  @override
+  String userReportVoids(String count, String amount) {
+    return 'Voided: $count · $amount';
+  }
+
+  @override
+  String userReportShifts(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count shifts',
+      one: '1 shift',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String userReportOver(String amount) {
+    return 'Over: $amount';
+  }
+
+  @override
+  String userReportShort(String amount) {
+    return 'Short: $amount';
+  }
+
+  @override
+  String get userReportBalanced => 'Cash matched';
+
+  @override
+  String get userReportArchivedNote =>
+      'Archived invoices are not in this table';
+
+  @override
+  String auditUserBy(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String get auditUserFilterAll => 'All users';
+
+  @override
+  String auditUserRole(String role) {
+    return 'Role: $role';
+  }
+
+  @override
+  String auditUserApprovedBy(String name) {
+    return 'Allowed by $name';
+  }
+
+  @override
+  String auditUserFor(String name) {
+    return 'User: $name';
+  }
+
+  @override
+  String auditUserShiftNo(String no) {
+    return 'Shift $no';
+  }
+
+  @override
+  String auditUserClosedBy(String name) {
+    return 'Closed by $name';
+  }
+
+  @override
+  String auditUserOpening(String amounts) {
+    return 'Opening cash: $amounts';
+  }
+
+  @override
+  String auditUserDifference(String amounts) {
+    return 'Over/short: $amounts';
+  }
+
+  @override
+  String get auditUserBlind => 'Blind close';
+
+  @override
+  String get auditUserRoleAdded => 'New role';
+
+  @override
+  String get auditUserRoleDeleted => 'Role deleted';
+
+  @override
+  String auditUserPermsOn(String list) {
+    return 'Allowed: $list';
+  }
+
+  @override
+  String auditUserPermsOff(String list) {
+    return 'No longer allowed: $list';
+  }
+
+  @override
+  String auditUserDiscountMax(String percent) {
+    return 'Max discount: $percent%';
+  }
+
+  @override
+  String get auditUserOwnerOnly => 'Owner-only action';
+
+  @override
+  String get shiftSettingsCloseFirst => 'Close the open shift first';
+
+  @override
+  String get deviceTitle => 'This device';
+
+  @override
+  String get deviceTileHint => 'Its name and the prefix of its numbers';
+
+  @override
+  String get deviceName => 'Device name';
+
+  @override
+  String get deviceNameHint => 'For example: Counter 1';
+
+  @override
+  String get deviceNameNone => 'No name';
+
+  @override
+  String get deviceNameHelp =>
+      'A name of your choice, to tell this phone from the shop\'s other ones.';
+
+  @override
+  String get devicePrefix => 'Number prefix';
+
+  @override
+  String get devicePrefixNone => 'None';
+
+  @override
+  String get devicePrefixHelp =>
+      'Up to 4 Latin letters or digits, for example B. It goes before the numbers of the new invoices, returns and receipts of this phone: B-123. Numbers already given do not change. Leave it empty for numbers without a prefix.';
+
+  @override
+  String get devicePrefixInvalid => 'Latin letters and digits only, 4 at most';
+
+  @override
+  String devicePrefixExample(String example) {
+    return 'New numbers: $example';
+  }
+
+  @override
+  String get deviceId => 'Device ID';
+
+  @override
+  String get deviceIdCopy => 'Copy';
+
+  @override
+  String get deviceIdCopied => 'Device ID copied';
+
+  @override
+  String get deviceCashierLabel => 'Cashier';
+
+  @override
+  String get deviceShowCashierName => 'Cashier name';
 }

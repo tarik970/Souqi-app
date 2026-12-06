@@ -20,11 +20,15 @@ import 'features/debts/report/report_providers.dart';
 import 'features/demo/demo_mode.dart';
 import 'features/license/background_license.dart';
 import 'features/startup/startup_failure_app.dart';
+import 'features/users/user_lock.dart';
 
 Future<void> main() async {
   assert(featureFlagsConsistent,
       'accounts and debt feature flags require customersEnabled');
   WidgetsFlutterBinding.ensureInitialized();
+  // Before the app's own navigator listens: "back" on the sign-in screen
+  // of a multi-user shop never reaches the screens under it.
+  UserBackBlock.install();
   // From here on, an error nobody catches is written to the local error
   // log (Settings → About → "Share error log").
   await startErrorLog();

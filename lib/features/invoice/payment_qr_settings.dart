@@ -53,6 +53,7 @@ class _PaymentQrSettingsSectionState
   Future<bool> _pin() => requirePinIfSet(
         context,
         reason: AppLocalizations.of(context).pinReasonPaymentQr,
+        permission: Permission.settings,
       );
 
   /// Writes an audited change. Everything it needs is taken before the

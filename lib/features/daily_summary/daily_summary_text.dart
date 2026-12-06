@@ -196,6 +196,49 @@ class SummaryLines {
     ];
   }
 
+  /// "Over 500", "Short 500" or "Exact" — a shift's difference, in base.
+  String _difference(int minor) => minor == 0
+      ? l10n.shiftExact
+      : minor > 0
+          ? l10n.shiftOver(_money(minor))
+          : l10n.shiftShort(_money(-minor));
+
+  static String _clock(DateTime moment) {
+    final local = moment.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(local.hour)}:${two(local.minute)}';
+  }
+
+  /// THE SHIFTS OF THE DAY (nothing while shifts are off): "Shift 12 ·
+  /// Ahmad · 09:05–17:30" → its over/short, or "Open now".
+  List<SummaryLine> get shifts => [
+        for (final shift in summary.shifts)
+          (
+            label: [
+              l10n.shiftNumber(localizeDigitShapes(shift.displayNo, language)),
+              if ((shift.userName ?? '').trim().isNotEmpty)
+                shift.userName!.trim(),
+              localizeDigitShapes(
+                shift.closedAt == null
+                    ? _clock(shift.openedAt)
+                    : '${_clock(shift.openedAt)}–${_clock(shift.closedAt!)}',
+                language,
+              ),
+            ].join(' · '),
+            value: shift.adjustedDifferenceBaseMinor == null
+                ? l10n.shiftDailyOpenNow
+                : _difference(shift.adjustedDifferenceBaseMinor!),
+          ),
+      ];
+
+  /// The day's over/short, all closed shifts together; null while none of
+  /// the day's shifts is closed.
+  SummaryLine? get shiftsTotal {
+    final total = summary.shiftsDifferenceBaseMinor;
+    if (total == null) return null;
+    return (label: l10n.shiftTotalDifference, value: _difference(total));
+  }
+
   /// "Sugar" → its amount, the best seller first.
   List<SummaryLine> get topProducts => [
         for (final product in summary.topProducts)
@@ -233,6 +276,14 @@ String dailySummaryText(
     out
       ..add('')
       ..addAll(debts.map(line));
+  }
+  final shifts = lines.shifts;
+  if (shifts.isNotEmpty) {
+    out
+      ..add('')
+      ..add('${l10n.shiftsTitle}:')
+      ..addAll(shifts.map(line));
+    if (lines.shiftsTotal case final total?) out.add(line(total));
   }
   final top = lines.topProducts;
   if (top.isNotEmpty) {

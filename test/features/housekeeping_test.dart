@@ -4,6 +4,7 @@ import 'package:souqi/core/constants/settings_keys.dart';
 import 'package:souqi/core/providers.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/repositories/archive_repository.dart';
+import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/features/settings/storage_providers.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -402,5 +403,73 @@ void main() {
     await deleteAll();
 
     expect((await container.read(storageStatsProvider.future)).invoiceCount, 0);
+  });
+
+  group('the change log is kept small (app 1.3.0)', () {
+    SyncRepository sync() => SyncRepository(database.db);
+
+    /// One product changed [times] times: [times] + 1 lines about one row.
+    Future<void> churn(int times) async {
+      final id = await insertProduct(database.db, name: 'Churn');
+      final batch = database.db.batch();
+      for (var i = 0; i < times; i++) {
+        batch.update('products', {'price_minor': i},
+            where: 'id = ?', whereArgs: [id]);
+      }
+      await batch.commit(noResult: true);
+    }
+
+    test('a launch with nothing to gain cuts nothing', () async {
+      await churn(20);
+      final lines = await sync().changeCount();
+      expect(await controller().compactChangeLog(), 0);
+      expect(await sync().changeCount(), lines);
+      expect(await sync().floor(), 0);
+    });
+
+    test('enough new lines: one line per row is left, once', () async {
+      await churn(SyncRepository.compactEvery + 50);
+      final lines = await sync().changeCount();
+      expect(lines, greaterThan(SyncRepository.compactEvery));
+
+      final removed = await controller().compactChangeLog();
+      expect(removed, SyncRepository.compactEvery + 50);
+      expect(await sync().changeCount(), lines - removed);
+      // The product is still what its last change made it.
+      final product = (await database.db
+              .query('products', where: "name = 'Churn'"))
+          .single;
+      expect(product['price_minor'], SyncRepository.compactEvery + 49);
+      expect(product['row_version'], SyncRepository.compactEvery + 51);
+      // Nothing a reader needs was lost.
+      expect(await sync().floor(), 0);
+      // Not again until as many lines came on top.
+      await churn(20);
+      expect(await controller().compactChangeLog(), 0);
+    });
+
+    test('old lines and old tombstones go with the first launch after they '
+        'are past the limit', () async {
+      final id = await insertProduct(database.db, name: 'Gone');
+      await database.db.delete('products', where: 'id = ?', whereArgs: [id]);
+      final now = DateTime.now();
+      expect(await controller().compactChangeLog(now: now), 0);
+
+      final later = now.add(SyncRepository.keepFor + const Duration(days: 1));
+      final lines = await sync().changeCount();
+      expect(await controller().compactChangeLog(now: later), lines);
+      expect(await sync().changeCount(), 0);
+      expect(await database.db.query('deleted_rows'), isEmpty);
+      expect(await sync().floor(), greaterThan(0));
+    });
+
+    test('it is part of the housekeeping of a launch, and no failure of it '
+        'reaches the app', () async {
+      await churn(SyncRepository.compactEvery + 50);
+      final lines = await sync().changeCount();
+      await controller().runOnAppStart();
+      expect(await sync().changeCount(), lessThan(lines - 2000));
+      expect(phases.last, HousekeepingPhase.idle);
+    });
   });
 }

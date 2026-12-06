@@ -12,6 +12,7 @@ import '../security/audit_providers.dart';
 import '../security/pin_dialogs.dart';
 import '../security/pin_session.dart';
 import '../stats/stats_providers.dart';
+import '../users/user_session.dart';
 
 /// Formats BASE-currency amounts — the currency every balance is in — for
 /// the app language.
@@ -118,10 +119,15 @@ final debtDefaultDueDaysProvider = FutureProvider<int>((ref) async {
 });
 
 /// Whether the debtors list and customer accounts ask for the PIN.
-final debtRequirePinProvider = FutureProvider<bool>(
-  (ref) =>
-      ref.watch(settingsRepositoryProvider).getBool(SettingsKeys.debtRequirePin),
-);
+///
+/// In a shop with users (app 1.3.0) the setting is not asked: the debts are
+/// behind the permission "open the debts and take payments", always.
+final debtRequirePinProvider = FutureProvider<bool>((ref) async {
+  if (ref.watch(multiUserProvider)) return true;
+  return ref
+      .watch(settingsRepositoryProvider)
+      .getBool(SettingsKeys.debtRequirePin);
+});
 
 /// The stored debt reminder text; '' means "the built-in default in the
 /// invoice language".
@@ -165,7 +171,13 @@ void refreshDebtData(ProviderContainer container) {
 /// statistics screens. It locks again after the "lock again after" time
 /// without a touch on a debt screen, and at once when the app goes to the
 /// background (see [PinSessionNotifier]).
-class DebtUnlockNotifier extends PinSessionNotifier {}
+///
+/// In a shop with users it is open for whoever has the permission, and
+/// opened for a while by a manager for whoever has not.
+class DebtUnlockNotifier extends PinSessionNotifier {
+  @override
+  Permission? get permission => Permission.debtPayments;
+}
 
 final debtUnlockedProvider =
     NotifierProvider<DebtUnlockNotifier, bool>(DebtUnlockNotifier.new);
@@ -186,7 +198,11 @@ Future<bool> requireDebtAccess(BuildContext context) async {
   await container.read(pinAutoLockMinutesProvider.future);
   if (!context.mounted) return false;
   final l10n = AppLocalizations.of(context);
-  if (!await requirePin(context, reason: l10n.pinReasonDebtAccess)) {
+  if (!await requirePin(
+    context,
+    reason: l10n.pinReasonDebtAccess,
+    permission: Permission.debtPayments,
+  )) {
     return false;
   }
   container.read(debtUnlockedProvider.notifier).unlock();

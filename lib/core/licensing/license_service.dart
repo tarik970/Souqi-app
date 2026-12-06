@@ -27,6 +27,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../data/repositories/audit_repository.dart';
 import '../../data/repositories/counter_repository.dart';
 import '../../data/repositories/pin_repository.dart';
+import '../../data/repositories/settings_repository.dart';
 import '../../domain/models/voucher.dart';
 import '../constants/settings_keys.dart';
 import '../platform/license_platform.dart';
@@ -530,15 +531,7 @@ class LicenseService implements LicenseGuard {
       limit: 1,
     );
     if (rows.isNotEmpty && rows.first['value'] == name) return;
-    await db.insert(
-      'settings',
-      {
-        'key': SettingsKeys.shopName,
-        'value': name,
-        'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await SettingsRepository(db).setString(SettingsKeys.shopName, name);
   }
 
   // ---- PIN reset by the developer ----------------------------------------

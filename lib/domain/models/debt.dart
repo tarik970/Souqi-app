@@ -89,6 +89,8 @@ class DebtEntry {
     this.reversedType,
     this.reversedReceiptNo,
     this.reversedInvoiceNo,
+    this.seriesPrefix,
+    this.cashierName,
   });
 
   final int id;
@@ -148,6 +150,18 @@ class DebtEntry {
   final int? reversedReceiptNo;
   final int? reversedInvoiceNo;
 
+  // --- This device and who did it (app 1.3.0) ------------------------------
+  // Written by the database when the entry is saved, never by the app.
+
+  /// The "Device prefix" of the document number this entry shows — its
+  /// receipt, the invoice of a sale on credit, the return, and for a
+  /// REVERSAL the number of the entry it cancels; null = none.
+  final String? seriesPrefix;
+
+  /// Who was signed in when the entry was written, by name — a snapshot.
+  /// Null in a shop without users.
+  final String? cashierName;
+
   int get signedBaseMinor => direction * amountBaseMinor;
 
   bool get isDebit => direction > 0;
@@ -206,6 +220,8 @@ class DebtEntry {
           reversedType == null ? null : DebtEntryType.fromDb(reversedType),
       reversedReceiptNo: map['rv_receipt_no'] as int?,
       reversedInvoiceNo: map['rv_invoice_no'] as int?,
+      seriesPrefix: map['series_prefix'] as String?,
+      cashierName: map['cashier_name'] as String?,
     );
   }
 }

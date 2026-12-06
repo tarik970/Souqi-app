@@ -199,7 +199,22 @@ class InvoiceRepository {
               .withProfit(cost: cost, netBaseMinor: nets[i]),
         );
       }
-      return draft.copyWith(id: id, invoiceNo: invoiceNo, items: saved);
+      // What the database stamped on the row (app 1.3.0): the device's
+      // number prefix and who sold. The paper printed next shows them.
+      final stamped = await txn.query(
+        'invoices',
+        columns: ['series_prefix', 'cashier_name'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      return draft.copyWith(
+        id: id,
+        invoiceNo: invoiceNo,
+        items: saved,
+        seriesPrefix: stamped.first['series_prefix'] as String?,
+        cashierName: stamped.first['cashier_name'] as String?,
+      );
     });
     // One invoice fewer in a trial.
     await guard?.saleSaved();

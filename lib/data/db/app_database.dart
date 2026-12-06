@@ -6,6 +6,7 @@ import 'migrations/migration_v1.dart';
 import 'migrations/migration_v10.dart';
 import 'migrations/migration_v11.dart';
 import 'migrations/migration_v12.dart';
+import 'migrations/migration_v13.dart';
 import 'migrations/migration_v2.dart';
 import 'migrations/migration_v3.dart';
 import 'migrations/migration_v4.dart';
@@ -42,6 +43,7 @@ class AppDatabase {
     MigrationV10(),
     MigrationV11(),
     MigrationV12(),
+    MigrationV13(),
   ];
 
   static int get schemaVersion => migrations.last.version;

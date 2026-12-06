@@ -23,6 +23,8 @@ const Map<Feature, String> featureSwitchKeys = {
   Feature.a4: SettingsKeys.wholesaleA4,
   // Profit & reports (app version 1.2.0): Settings → Profit & expenses.
   Feature.profit: SettingsKeys.profitEnabled,
+  // Shifts & the cash drawer (app version 1.3.0): Settings → Shifts.
+  Feature.shifts: SettingsKeys.shiftsEnabled,
 };
 
 /// Reads the shop's switches and puts them in force ([FeatureGate]). Called

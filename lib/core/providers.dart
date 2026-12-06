@@ -21,8 +21,11 @@ import '../data/repositories/product_merge_repository.dart';
 import '../data/repositories/product_repository.dart';
 import '../data/repositories/profit_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/repositories/shift_repository.dart';
 import '../data/repositories/stats_repository.dart';
+import '../data/repositories/sync_repository.dart';
 import '../data/repositories/unit_repository.dart';
+import '../data/repositories/user_repository.dart';
 import '../data/repositories/voucher_repository.dart';
 import '../domain/models/currency.dart';
 import '../domain/models/pricing.dart';
@@ -219,6 +222,21 @@ final profitRepositoryProvider = Provider<ProfitRepository>(
 /// Expenses and the monthly recurring ones (app 1.2.0).
 final expenseRepositoryProvider = Provider<ExpenseRepository>(
   (ref) => ExpenseRepository(ref.watch(databaseProvider).db),
+);
+
+/// Users and roles (app 1.3.0).
+final userRepositoryProvider = Provider<UserRepository>(
+  (ref) => UserRepository(ref.watch(databaseProvider).db),
+);
+
+/// This device's identity and the change log (app 1.3.0).
+final syncRepositoryProvider = Provider<SyncRepository>(
+  (ref) => SyncRepository(ref.watch(databaseProvider).db),
+);
+
+/// Shifts and the cash drawer (app 1.3.0).
+final shiftRepositoryProvider = Provider<ShiftRepository>(
+  (ref) => ShiftRepository(ref.watch(databaseProvider).db),
 );
 
 /// DEMO MODE (app 1.2.0): true in the scope `SouqiRoot` builds over the

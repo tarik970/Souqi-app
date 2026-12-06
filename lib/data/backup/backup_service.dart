@@ -10,7 +10,10 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/security/code_cipher.dart';
 import '../../domain/models/voucher.dart';
 import '../db/app_database.dart';
+import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
+import '../repositories/settings_repository.dart';
+import '../repositories/sync_repository.dart';
 import 'database_snapshot.dart';
 import 'restore_journal.dart';
 
@@ -175,15 +178,9 @@ class BackupService {
           'products': backup.manifest.counts.products,
         },
       );
-      await txn.insert(
-        'settings',
-        {
-          'key': SettingsKeys.backupLastAt,
-          'value':
-              '${backup.manifest.createdAt.toUtc().millisecondsSinceEpoch}',
-          'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
+      await SettingsRepository(txn).setString(
+        SettingsKeys.backupLastAt,
+        '${backup.manifest.createdAt.toUtc().millisecondsSinceEpoch}',
       );
     });
   }
@@ -302,7 +299,15 @@ class BackupService {
       whereArgs: SettingsKeys.deviceBoundKeys,
     );
     try {
-      await _prepare(staged, backup, deviceRows: ownRows);
+      await _prepare(
+        staged,
+        backup,
+        deviceRows: ownRows,
+        // THIS PHONE STAYS THIS PHONE: the restored data takes the identity
+        // of the device it is restored on, never the one of the phone that
+        // made the backup.
+        ownIdentity: await SyncRepository(live.db).identity(),
+      );
       fault?.call('prepared');
     } on Object {
       await RestoreJournal.deleteDatabaseFiles(staged);
@@ -325,6 +330,7 @@ class BackupService {
     String path,
     UnlockedBackup backup, {
     List<Map<String, Object?>> deviceRows = const [],
+    DeviceIdentity? ownIdentity,
   }) async {
     final manifest = backup.manifest;
     final int version;
@@ -360,6 +366,11 @@ class BackupService {
       }
       final autoKey = BackupKey.fromStored(await keys.read(autoBackupKeyName));
       await db.db.transaction((txn) async {
+        // What follows is the restore's own fix-up, not a change made by
+        // the shop: the sync triggers stand still for it (a backup from
+        // before schema version 13 was just migrated and has live ones; a
+        // newer one has no device row at all until [adoptIdentity]).
+        await txn.update('local_state', {'paused': 1});
         // A LICENSE BELONGS TO THE DEVICE: whatever activation code a backup
         // might hold is dropped here. This phone's own license is written
         // back when the app starts over on the restored data
@@ -384,15 +395,8 @@ class BackupService {
         // On another phone there is none yet: the daily backup stays off
         // until it is set here, instead of failing every night.
         if (autoKey == null) {
-          await txn.insert(
-            'settings',
-            {
-              'key': SettingsKeys.backupAutoEnabled,
-              'value': '0',
-              'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
-            },
-            conflictAlgorithm: ConflictAlgorithm.replace,
-          );
+          await SettingsRepository(txn)
+              .setString(SettingsKeys.backupAutoEnabled, '0');
         }
         await AuditRepository(txn).log(
           AuditAction.backupRestore,
@@ -402,6 +406,12 @@ class BackupService {
             'invoices': manifest.counts.invoices,
             'products': manifest.counts.products,
           },
+        );
+        // Every row keeps its uuid; the file becomes this device's.
+        await SyncRepository.adoptIdentity(
+          txn,
+          ownIdentity ?? DeviceIdentity(deviceId: SyncSchema.newUuid()),
+          migratedFromOlder: version < 13,
         );
       });
     } finally {

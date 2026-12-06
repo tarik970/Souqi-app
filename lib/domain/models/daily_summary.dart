@@ -1,6 +1,7 @@
 import '../../data/repositories/stats_repository.dart';
 import 'debt_report.dart';
 import 'profit.dart';
+import 'shift.dart';
 
 /// THE DAILY SUMMARY (app 1.2.0): what one LOCAL day came to, all in the
 /// BASE currency — the figures of the evening notification, of the summary
@@ -25,6 +26,7 @@ class DailySummary {
     this.newDebtBaseMinor = 0,
     this.collectedBaseMinor = 0,
     this.topProducts = const [],
+    this.shifts = const [],
   });
 
   /// The local midnight that starts the day.
@@ -77,8 +79,26 @@ class DailySummary {
   /// The three best sellers of the day, by amount.
   final List<ProductStat> topProducts;
 
+  /// THE SHIFTS OF THE DAY (app 1.3.0), oldest first — always empty while
+  /// shifts are off. A CLOSED shift belongs to the day it was closed on (the
+  /// day its drawer was counted and its over/short became known), one that
+  /// is still open to the day it was opened on.
+  final List<Shift> shifts;
+
+  /// The day's over (+) / short (−): the closed shifts' differences added
+  /// up, their adjustments included. Null while none of them is closed.
+  int? get shiftsDifferenceBaseMinor {
+    int? total;
+    for (final shift in shifts) {
+      final difference = shift.adjustedDifferenceBaseMinor;
+      if (difference != null) total = (total ?? 0) + difference;
+    }
+    return total;
+  }
+
   /// Nothing at all happened on the day.
   bool get isEmpty =>
+      shifts.isEmpty &&
       invoiceCount == 0 &&
       returnCount == 0 &&
       expenseCount == 0 &&

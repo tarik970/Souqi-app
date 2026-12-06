@@ -14,8 +14,10 @@ import 'core/security/code_cipher.dart';
 import 'core/security/secure_key_store.dart';
 import 'data/db/app_database.dart';
 import 'data/repositories/settings_repository.dart';
+import 'data/repositories/sync_repository.dart';
 import 'features/demo/demo_mode.dart';
 import 'features/settings/storage_providers.dart';
+import 'features/users/user_session.dart';
 import 'core/format/region_format.dart';
 import 'core/l10n/languages.dart';
 
@@ -27,6 +29,7 @@ class AppStart {
     required this.license,
     required this.locale,
     required this.setupDone,
+    this.session = UserSession.none,
     this.keys = const SecureStorageKeyStore(),
     this.platform = const MethodChannelLicensePlatform(),
   });
@@ -40,16 +43,26 @@ class AppStart {
   final Locale locale;
   final bool setupDone;
 
+  /// The shop's users and who is signed in. A shop without a second user
+  /// has nobody to ask: [UserSession.multiUser] is false and the app is as
+  /// it always was.
+  final UserSession session;
+
   /// What [license] reads the phone through — kept, so a start-over uses
   /// the same.
   final SecretKeyStore keys;
   final LicensePlatform platform;
 
   /// [keys] and [platform] are the phone's own; tests pass fakes.
+  ///
+  /// [keepSignedIn]: a start-over on the SAME database (an activation, a
+  /// switch of the settings) keeps whoever is signed in; a new start of the
+  /// app — and a restored database — asks who is there.
   static Future<AppStart> load(
     AppDatabase database, {
     SecretKeyStore keys = const SecureStorageKeyStore(),
     LicensePlatform platform = const MethodChannelLicensePlatform(),
+    bool keepSignedIn = false,
   }) async {
     // THE LICENSE CHECK OF EVERY APP START — and of every start-over after
     // a restore: a restored database never brings a license with it, so
@@ -74,11 +87,22 @@ class AppStart {
       RegionFormat.fromMap(await settings.getAll()),
       appLanguage: language,
     );
+    // THIS DEVICE: a live database always knows which device it is (schema
+    // version 13 gave it an identity; a file that somehow has none gets one
+    // here, once).
+    final sync = SyncRepository(database.db);
+    await sync.ensureIdentity();
+    // WHO IS THERE — after the license: users are a licensed feature.
+    final session = await UserSession.load(
+      database.db,
+      keepUserId: keepSignedIn ? await sync.currentUserId() : null,
+    );
     return AppStart(
       database: database,
       license: license,
       locale: Locale(language),
       setupDone: await settings.getBool(SettingsKeys.setupDone),
+      session: session,
       keys: keys,
       platform: platform,
     );
@@ -196,6 +220,11 @@ class _SouqiRootState extends State<SouqiRoot> {
         license: _start.license,
         locale: Locale(language),
         setupDone: await settings.getBool(SettingsKeys.setupDone),
+        // Whoever opened the demo comes back to their own session.
+        session: await UserSession.load(
+          real.db,
+          keepUserId: _start.session.currentId,
+        ),
         keys: _start.keys,
         platform: _start.platform,
       );
@@ -235,6 +264,9 @@ class _SouqiRootState extends State<SouqiRoot> {
       database,
       keys: _start.keys,
       platform: _start.platform,
+      // The same data: the same user. A restored database: the sign-in
+      // screen (its device row names nobody).
+      keepSignedIn: true,
     );
     if (!mounted) return;
     setState(() {
@@ -282,6 +314,8 @@ class _SouqiRootState extends State<SouqiRoot> {
         appLocaleProvider.overrideWith(() => AppLocaleNotifier(_start.locale)),
         setupDoneProvider
             .overrideWith(() => SetupDoneNotifier(_start.setupDone)),
+        userSessionProvider
+            .overrideWith(() => UserSessionNotifier(_start.session)),
         // Only the real app sweeps old invoices and stale share files.
         housekeepingOnStartProvider.overrideWithValue(true),
         appRestartProvider.overrideWithValue(_restart),

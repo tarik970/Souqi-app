@@ -10,6 +10,8 @@ library;
 
 import 'package:pdf/widgets.dart' as pw;
 
+import '../invoice/cashier_line.dart';
+import '../../core/format/document_number.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/money/money_format.dart';
@@ -57,6 +59,7 @@ pw.Document buildA4Invoice(
   final accountNumber = invoice.accountNumber?.trim() ?? '';
   final accountProvider = invoice.accountProvider?.trim() ?? '';
   final level = invoice.priceLevelName?.trim() ?? '';
+  final cashier = printedCashierName(s, invoice.cashierName);
   final customers = featureOn(Feature.customers);
 
   final party = [
@@ -83,6 +86,8 @@ pw.Document buildA4Invoice(
     A4Field(l10n.dateLabel, kit.dateTime(invoice.createdAt)),
     if (invoice.isVoided)
       A4Field(l10n.invoiceVoidedOnLabel, kit.dateTime(invoice.voidedAt!)),
+    // Who sold (users, 1.3.0) — only when the shop prints it.
+    if (cashier.isNotEmpty) A4Field(l10n.deviceCashierLabel, cashier),
     if (featureOn(Feature.priceLevels) && s.showPriceLevel && level.isNotEmpty)
       A4Field(l10n.a4PriceLevelLabel, level),
   ];
@@ -106,7 +111,9 @@ pw.Document buildA4Invoice(
   // The document's own title (Legal & tax): when there is one it is the
   // heading and the number moves under it.
   final title = legalText(s, LegalText.titleA4, l10n);
-  final numberLine = l10n.invoiceNoLabel(kit.digits(invoice.invoiceNo));
+  final numberLine = l10n.invoiceNoLabel(
+    documentNumber(kit.digits(invoice.invoiceNo), invoice.seriesPrefix),
+  );
   final totals = <pw.Widget>[
     if (featureOn(Feature.discount) && invoice.discountMinor != 0) ...[
       kit.pair(
@@ -427,10 +434,24 @@ pw.Document buildA4Return(
 
   return buildA4Document(
     kit,
-    heading: l10n.returnNoLabel(kit.digits(document.returnNo)),
-    subheading: l10n.returnFromInvoice(kit.digits(document.invoiceNo)),
+    heading: l10n.returnNoLabel(
+      documentNumber(kit.digits(document.returnNo), document.seriesPrefix),
+    ),
+    subheading: l10n.returnFromInvoice(
+      documentNumber(
+        kit.digits(document.invoiceNo),
+        document.invoiceSeriesPrefix,
+      ),
+    ),
     legalFooter: true,
-    meta: [A4Field(l10n.dateLabel, kit.dateTime(document.createdAt))],
+    meta: [
+      A4Field(l10n.dateLabel, kit.dateTime(document.createdAt)),
+      if (printedCashierName(s, document.cashierName).isNotEmpty)
+        A4Field(
+          l10n.deviceCashierLabel,
+          printedCashierName(s, document.cashierName),
+        ),
+    ],
     party: [
       if (s.showCustomerName && name.isNotEmpty)
         A4Field(l10n.invoiceCustomerLabel, name, bold: true),
@@ -493,8 +514,17 @@ pw.Document buildA4Receipt(
     kit,
     heading: receiptNo == null
         ? l10n.receiptTitle
-        : l10n.receiptNoLabel(kit.digits(receiptNo)),
-    meta: [A4Field(l10n.dateLabel, kit.dateTime(payment.createdAt))],
+        : l10n.receiptNoLabel(
+            documentNumber(kit.digits(receiptNo), payment.seriesPrefix),
+          ),
+    meta: [
+      A4Field(l10n.dateLabel, kit.dateTime(payment.createdAt)),
+      if (printedCashierName(s, payment.cashierName).isNotEmpty)
+        A4Field(
+          l10n.deviceCashierLabel,
+          printedCashierName(s, payment.cashierName),
+        ),
+    ],
     party: [
       A4Field(
         l10n.receiptReceivedFrom,
@@ -706,8 +736,11 @@ A4Paper invoiceA4Paper(
 }) =>
     A4Paper(
       kind: DocumentKind.invoice,
-      fileName: 'invoice-${invoice.invoiceNo}',
-      caption: (l10n) => l10n.invoiceNoLabel('${invoice.invoiceNo}'),
+      fileName: 'invoice-'
+          '${documentFileNumber(invoice.invoiceNo, invoice.seriesPrefix)}',
+      caption: (l10n) => l10n.invoiceNoLabel(
+        documentNumber('${invoice.invoiceNo}', invoice.seriesPrefix),
+      ),
       customerPhone: invoice.customerPhone,
       build: (context, {required copy}) async => buildA4Invoice(
         invoice,

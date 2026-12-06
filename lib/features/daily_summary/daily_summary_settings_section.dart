@@ -61,7 +61,7 @@ class _DailySummarySettingsSectionState
         await _log(container, AuditAction.dailySummaryOff);
         return;
       }
-      if (!await requirePinIfSet(context, reason: l10n.dailySummaryPinReason)) {
+      if (!await requirePinIfSet(context, reason: l10n.dailySummaryPinReason, permission: Permission.settings)) {
         return;
       }
       // Asked here, while the owner is looking: the background job cannot.

@@ -15,6 +15,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/profit.dart';
 import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/authorize.dart';
 import '../../data/repositories/pricing_repository.dart';
 import '../../data/repositories/product_repository.dart';
 import '../pricing/price_levels_screen.dart';
@@ -342,6 +343,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       decimals: currency.decimalPlaces,
     );
     if (priceMinor == null) return; // validator already showed the error
+
+    // PERMISSIONS (app 1.3.0): "manage products & prices". Nothing is asked
+    // of a user who may, nor in a shop without users.
+    if (!await authorize(context, Permission.manageProducts)) return;
+    if (!mounted) return;
 
     // THE COST. Shown (the feature is on and, with the admin PIN, the owner
     // unlocked it): what the field holds — empty is "unknown", never zero.
@@ -696,7 +702,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         _profitOn &&
         !_costRevealed &&
         pinGuardsCost == true &&
-        !ref.watch(adminUnlockedProvider);
+        !ref.watch(
+          adminSessionOf(
+            Permission.viewCostProfit,
+            multiUser: ref.watch(multiUserProvider),
+          ),
+        );
     final costShown =
         _profitOn && !costLocked && (_costRevealed || pinGuardsCost != null);
     if (costShown) {
@@ -928,7 +939,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               trailing: TextButton(
                 key: const ValueKey('product-cost-show'),
                 // The session unlocks; this form listens to it.
-                onPressed: () => requireAdminAccess(context),
+                onPressed: () => requireAdminAccess(
+                  context,
+                  permission: Permission.viewCostProfit,
+                ),
                 child: Text(l10n.costShow),
               ),
             ),

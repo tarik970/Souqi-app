@@ -5,6 +5,16 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/backup/backup_file.dart';
 import '../../core/constants/settings_keys.dart';
 
+/// THE TABLES A SNAPSHOT LEAVES EMPTY (schema version 13): they belong to
+/// the DEVICE, not to the shop's data.
+/// - `local_state`: the device's identity. A backup restored on another
+///   phone must not make that phone a clone of the first — and a file
+///   without this row is not a live database: its sync triggers stand still
+///   (see `SyncSchema`), which is also what lets the rows be copied as they
+///   are.
+/// - `change_log`: this device's own sequence of changes.
+const List<String> snapshotLocalTables = ['local_state', 'change_log'];
+
 /// What the snapshot read, inside the same transaction as the copy.
 class SnapshotInfo {
   const SnapshotInfo({
@@ -34,9 +44,11 @@ class SnapshotInfo {
 /// Works on sqlite 3.9 (Android 7): no `VACUUM INTO` (3.27), no backup API.
 /// The live database is only read.
 ///
-/// ONE THING IS LEFT OUT: the settings that belong to the device and not to
-/// the shop ([SettingsKeys.deviceBoundKeys] — the activation code). A
-/// license is issued for one phone; a backup never carries it.
+/// WHAT IS LEFT OUT: the settings that belong to the device and not to the
+/// shop ([SettingsKeys.deviceBoundKeys] — the activation code; a license is
+/// issued for one phone, a backup never carries it), and the rows of
+/// [snapshotLocalTables]. Every other row is copied with all its columns —
+/// its uuid, device and version included.
 Future<SnapshotInfo> snapshotDatabase(
   Database source,
   String targetPath, {
@@ -97,6 +109,7 @@ Future<SnapshotInfo> snapshotDatabase(
       // the end, when every table is in.
       await txn.execute('PRAGMA defer_foreign_keys = ON');
       for (final table in tables) {
+        if (snapshotLocalTables.contains(table)) continue;
         final columns = [
           for (final c in await txn.rawQuery('PRAGMA main.table_info("$table")'))
             '"${c['name']}"',

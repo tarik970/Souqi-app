@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../config/features.dart';
@@ -9,6 +10,8 @@ import '../../core/providers.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/invoice_return.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../domain/models/permission.dart';
+import '../users/authorize.dart';
 import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart';
 import '../invoice/invoice_actions.dart';
@@ -88,12 +91,18 @@ class InvoiceDetailScreen extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context);
     final locale = ref.read(appLocaleProvider).languageCode;
-    final number = formatMinor(invoice.invoiceNo, decimals: 0, locale: locale);
+    final number = documentNumber(
+      formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+      invoice.seriesPrefix,
+    );
     // Taken before the dialog: the pop below tears this screen down, and a
     // confirmed delete must still land.
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
+    // PERMISSIONS (app 1.3.0): "delete invoices".
+    if (!await authorize(context, Permission.deleteInvoices)) return;
+    if (!context.mounted) return;
     // A debt is never deleted with its invoice: the dialog says so when
     // this invoice carries one.
     final carriesDebt = featureOn(Feature.debt) &&
@@ -202,7 +211,10 @@ class _Body extends ConsumerWidget {
         ],
         Text(
           l10n.invoiceNoLabel(
-            formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+            documentNumber(
+              formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+              invoice.seriesPrefix,
+            ),
           ),
           style: theme.textTheme.titleLarge,
           textAlign: TextAlign.center,
@@ -412,10 +424,16 @@ class ReturnTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final locale = ref.watch(appLocaleProvider).languageCode;
     final money = invoiceMoney(ref, document.currencyCode);
-    String number(int value) => formatMinor(value, decimals: 0, locale: locale);
+    String number(int value, String? prefix) => documentNumber(
+          formatMinor(value, decimals: 0, locale: locale),
+          prefix,
+        );
     final customer = document.customerName?.trim() ?? '';
     final facts = [
-      if (showInvoice) l10n.returnFromInvoice(number(document.invoiceNo)),
+      if (showInvoice)
+        l10n.returnFromInvoice(
+          number(document.invoiceNo, document.invoiceSeriesPrefix),
+        ),
       shortDateFormat(locale).add_jm().format(document.createdAt.toLocal()),
       refundMethodLabel(l10n, document.method),
       if (showInvoice && customer.isNotEmpty) customer,
@@ -437,7 +455,9 @@ class ReturnTile extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    l10n.returnNoLabel(number(document.returnNo)),
+                    l10n.returnNoLabel(
+                      number(document.returnNo, document.seriesPrefix),
+                    ),
                     style: theme.textTheme.titleSmall,
                   ),
                   Text(

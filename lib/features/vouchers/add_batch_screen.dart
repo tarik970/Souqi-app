@@ -210,7 +210,7 @@ class _AddBatchScreenState extends ConsumerState<AddBatchScreen> {
     setState(() => _costError = null);
 
     // Codes never sit in stock without a PIN to guard them.
-    if (!await ensurePinIsSet(context, reason: l10n.pinReasonCodes)) return;
+    if (!await ensurePinIsSet(context, reason: l10n.pinReasonCodes, permission: Permission.cardCodes)) return;
     if (!mounted) return;
 
     final parsed = _parsed;

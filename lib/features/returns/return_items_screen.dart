@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../config/features.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/logging/error_log.dart';
@@ -225,7 +226,7 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
         ),
       );
       if (choice == null || !mounted) return;
-      if (!await requirePinIfSet(context, reason: l10n.pinReasonReturn)) {
+      if (!await requirePinIfSet(context, reason: l10n.pinReasonReturn, permission: Permission.returns)) {
         return;
       }
       final saved = await repository.saveReturn(ReturnDraft(
@@ -337,10 +338,13 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
                   nothingLeft
                       ? l10n.returnNothingLeft
                       : l10n.returnItemsHint(
-                          formatMinor(
-                            invoice.invoiceNo,
-                            decimals: 0,
-                            locale: locale,
+                          documentNumber(
+                            formatMinor(
+                              invoice.invoiceNo,
+                              decimals: 0,
+                              locale: locale,
+                            ),
+                            invoice.seriesPrefix,
                           ),
                         ),
                   style: theme.textTheme.bodyMedium

@@ -16,6 +16,7 @@ import '../debts/debt_stats_card.dart';
 import '../security/admin_lock.dart';
 import 'stats_period_bar.dart';
 import 'stats_profit_cards.dart';
+import 'stats_user_card.dart';
 import 'stats_providers.dart';
 
 /// Sales statistics for a period, against the period before it.
@@ -39,6 +40,7 @@ class StatsScreen extends ConsumerWidget {
     // on (see AdminLockGate); with it off the gate is not there at all.
     return AdminLockGate(
       title: l10n.navStats,
+      permission: Permission.viewStatistics,
       child: Scaffold(
       appBar: AppBar(
         // "Today" follows the day: see refreshRelativePeriod.
@@ -303,6 +305,14 @@ class _Report extends ConsumerWidget {
           ),
           if (showByCurrency) _CurrencyBreakdown(rows: report.byCurrency),
         ],
+        // PER USER (app 1.3.0): sales, returns, discounts, voids and — with
+        // shifts — over/short for each user. Nothing in a shop without
+        // users. There whether or not anything was sold: a void or a return
+        // of an older sale is somebody's too.
+        StatsUserCard(
+          baseCurrency: base,
+          includesArchived: report.current.includesArchived,
+        ),
         // The debt ledger's figures: there whether or not anything was sold
         // in the period — a payment is not a sale.
         const DebtStatsCard(),

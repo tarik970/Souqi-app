@@ -5,9 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/security/pin_hash.dart';
 import '../../data/repositories/pin_repository.dart';
+import '../../domain/models/permission.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/authorize.dart';
+import '../users/user_session.dart';
 import 'pin_recovery.dart';
+
+// What a gate names (`requirePin(…, permission: Permission.x)`).
+export '../../domain/models/permission.dart' show Permission;
 
 /// Whether a PIN is set — for the settings tile.
 final pinIsSetProvider = FutureProvider<bool>(
@@ -35,9 +41,22 @@ void refreshPinState(ProviderContainer container) {
 /// choosing it counts as entering it.
 ///
 /// [reason] is one line saying why the PIN is being asked for.
-Future<bool> requirePin(BuildContext context, {String? reason}) async {
-  final pins =
-      ProviderScope.containerOf(context, listen: false).read(pinRepositoryProvider);
+///
+/// IN A SHOP WITH USERS (app 1.3.0) NO PIN IS ASKED HERE: whoever is signed
+/// in already entered theirs. The gate is a PERMISSION CHECK instead —
+/// [permission] is what the action needs; an action that names none is the
+/// Owner's. A user who may not do it is told so and can "Ask a manager"
+/// (`authorize`). Without users everything below is as it always was.
+Future<bool> requirePin(
+  BuildContext context, {
+  String? reason,
+  Permission? permission,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (container.read(multiUserProvider)) {
+    return authorize(context, permission);
+  }
+  final pins = container.read(pinRepositoryProvider);
   final isSet = await pins.isSet();
   if (!context.mounted) return false;
   final ok = await showDialog<bool>(
@@ -52,9 +71,18 @@ Future<bool> requirePin(BuildContext context, {String? reason}) async {
 /// The PIN when one is set; with none, nothing is asked (and none is forced
 /// on the shop) — for actions that must not be done by just anyone holding
 /// an unlocked phone, but are not card codes: bulk price changes, backups.
-Future<bool> requirePinIfSet(BuildContext context, {String? reason}) async {
-  final pins =
-      ProviderScope.containerOf(context, listen: false).read(pinRepositoryProvider);
+///
+/// In a shop with users: the permission check of [requirePin].
+Future<bool> requirePinIfSet(
+  BuildContext context, {
+  String? reason,
+  Permission? permission,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (container.read(multiUserProvider)) {
+    return authorize(context, permission);
+  }
+  final pins = container.read(pinRepositoryProvider);
   if (!await pins.isSet()) return true;
   if (!context.mounted) return false;
   return requirePin(context, reason: reason);
@@ -62,9 +90,19 @@ Future<bool> requirePinIfSet(BuildContext context, {String? reason}) async {
 
 /// Makes sure a PIN exists before the first card code is loaded, so that
 /// codes never sit in stock unprotected. Does not ask for an existing PIN.
-Future<bool> ensurePinIsSet(BuildContext context, {String? reason}) async {
-  final pins =
-      ProviderScope.containerOf(context, listen: false).read(pinRepositoryProvider);
+///
+/// In a shop with users a PIN always exists (the Owner's): with a
+/// [permission] this is its check, without one it asks nothing.
+Future<bool> ensurePinIsSet(
+  BuildContext context, {
+  String? reason,
+  Permission? permission,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (container.read(multiUserProvider)) {
+    return permission == null || await authorize(context, permission);
+  }
+  final pins = container.read(pinRepositoryProvider);
   if (await pins.isSet()) return true;
   if (!context.mounted) return false;
   final ok = await showDialog<bool>(

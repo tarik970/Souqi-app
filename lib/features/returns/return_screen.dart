@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/load_error_view.dart';
@@ -52,20 +53,26 @@ class ReturnScreen extends ConsumerWidget {
           final currency = currencies
               ?.where((c) => c.code == document.currencyCode)
               .firstOrNull;
-          String number(int value) =>
-              formatMinor(value, decimals: 0, locale: locale);
+          String number(int value, String? prefix) => documentNumber(
+                formatMinor(value, decimals: 0, locale: locale),
+                prefix,
+              );
           return ListView(
             key: const ValueKey('return-screen'),
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                l10n.returnNoLabel(number(document.returnNo)),
+                l10n.returnNoLabel(
+                  number(document.returnNo, document.seriesPrefix),
+                ),
                 key: const ValueKey('return-number'),
                 style: theme.textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
               Text(
-                l10n.returnFromInvoice(number(document.invoiceNo)),
+                l10n.returnFromInvoice(
+                  number(document.invoiceNo, document.invoiceSeriesPrefix),
+                ),
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.outline),
                 textAlign: TextAlign.center,

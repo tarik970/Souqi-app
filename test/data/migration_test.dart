@@ -29,6 +29,7 @@ import 'package:souqi/domain/models/voucher.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'db_test_utils.dart';
+import 'v13_test_kit.dart';
 
 /// A package row as versions 10 and 11 of the app wrote it: today's
 /// `PricingRepository.savePackages` also writes the cost column that came
@@ -65,8 +66,8 @@ void main() {
   group('schema', () {
     test('user_version is the latest migration', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
-      expect(rows.first.values.first, 12);
-      expect(AppDatabase.schemaVersion, 12);
+      expect(rows.first.values.first, 13);
+      expect(AppDatabase.schemaVersion, 13);
     });
 
     test('foreign keys are enforced', () async {
@@ -1108,7 +1109,9 @@ void main() {
         // (…and the cost with version 12: unknown on every old product.)
         expect(after.remove('cost_minor'), isNull);
         expect(after.remove('cost_currency_code'), isNull);
-        expect(after, before, reason: '${before['name']}');
+        // (…and with version 13 a uuid, this device, version 1.)
+        expect(expectV13Stamp('products', after), before,
+            reason: '${before['name']}');
       }
       expect(await db.query('invoice_items'), hasLength(1));
       expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
@@ -1518,7 +1521,14 @@ void main() {
         expect(invoicesAfter[i]['prev_next_due_at'], isNull);
         expect(invoicesAfter[i]['renewal_undone'], 0);
       }
-      expect(await db.query('voucher_codes', orderBy: 'id'), codesBefore);
+      // (Without what version 13 added: a uuid, this device, version 1.)
+      expect(
+        [
+          for (final row in await db.query('voucher_codes', orderBy: 'id'))
+            expectV13Stamp('voucher_codes', row),
+        ],
+        codesBefore,
+      );
 
       // What is new is there, and empty.
       expect(await db.query('invoice_returns'), isEmpty);
@@ -1864,7 +1874,9 @@ void main() {
         // (…and the cost with version 12: unknown on every old product.)
         expect(after.remove('cost_minor'), isNull);
         expect(after.remove('cost_currency_code'), isNull);
-        expect(after, before, reason: '${before['name']}');
+        // (…and with version 13 a uuid, this device, version 1.)
+        expect(expectV13Stamp('products', after), before,
+            reason: '${before['name']}');
       }
 
       final log = await AuditRepository(db).list();
@@ -2271,9 +2283,18 @@ void main() {
       expect('${fresh['price_change_items']}', contains('package_id'));
       expect(fresh.keys, contains('idx_price_change_product'));
       // And the same seeded levels either way.
+      // (Each with a uuid of its own since version 13 — the rest is the
+      // same.)
       expect(
-        await upgraded.db.query('price_levels', orderBy: 'id'),
-        await db.query('price_levels', orderBy: 'id'),
+        [
+          for (final row
+              in await upgraded.db.query('price_levels', orderBy: 'id'))
+            expectV13Stamp('price_levels', row),
+        ],
+        [
+          for (final row in await db.query('price_levels', orderBy: 'id'))
+            expectV13Stamp('price_levels', row),
+        ],
       );
 
       await upgraded.close();
@@ -2719,7 +2740,9 @@ void main() {
       final was = await schema(v10);
       for (final name in was.keys) {
         if ('$name'.contains('debt')) {
-          expect(fresh[name], was[name], reason: '$name');
+          // (Version 13 appended columns to the ledger table and changed
+          // nothing else of it: see the v12 → v13 group.)
+          expect(sqlBefore13(name, fresh[name]), was[name], reason: '$name');
         }
       }
       await v10.close();
@@ -2936,7 +2959,7 @@ void main() {
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final db = upgraded.db;
       expect((await db.rawQuery('PRAGMA user_version')).first.values.first,
-          12);
+          13);
       expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
       expect(await db.rawQuery('PRAGMA integrity_check'),
           [{'integrity_check': 'ok'}]);
@@ -2944,7 +2967,10 @@ void main() {
       // NOTHING WAS LOST AND NOTHING CHANGED: every table has every row it
       // had and every column holds what it held.
       final after = await dump(db);
-      expect(after.keys.toSet(), {...before.keys, ...newTables});
+      expect(
+        after.keys.toSet(),
+        {...before.keys, ...newTables, ...v13NewTables},
+      );
       for (final MapEntry(key: table, value: rows) in before.entries) {
         expect(after[table], hasLength(rows.length), reason: table);
         for (var i = 0; i < rows.length; i++) {
@@ -2955,7 +2981,13 @@ void main() {
         }
       }
       // The ledger above all: byte for byte.
-      expect(after['debt_transactions'], before['debt_transactions']);
+      expect(
+        [
+          for (final row in after['debt_transactions']!)
+            expectV13Stamp('debt_transactions', row),
+        ],
+        before['debt_transactions'],
+      );
 
       // EVERY NEW COLUMN IS NULL on every old row: "cost unknown".
       for (final MapEntry(key: table, value: columns) in added.entries) {
@@ -3115,14 +3147,16 @@ void main() {
       final was = await schema(v11);
       for (final name in was.keys) {
         if ('$name'.contains('debt')) {
-          expect(fresh[name], was[name], reason: '$name');
+          // (Version 13 appended columns to the ledger table and changed
+          // nothing else of it: see the v12 → v13 group.)
+          expect(sqlBefore13(name, fresh[name]), was[name], reason: '$name');
         }
       }
       // …and so is every table and trigger version 12 did not add a column
       // to.
       for (final name in was.keys) {
         if (added.containsKey(name)) continue;
-        expect(fresh[name], was[name], reason: '$name');
+        expect(sqlBefore13(name, fresh[name]), was[name], reason: '$name');
       }
       await v11.close();
       await databaseFactoryFfi.deleteDatabase(v11Path);
@@ -3144,7 +3178,7 @@ void main() {
               .first
               .values
               .first,
-          12);
+          13);
       expect(await upgraded.db.query('products'), isEmpty);
       expect(await upgraded.db.query('expense_categories'), hasLength(5));
       final sql = [

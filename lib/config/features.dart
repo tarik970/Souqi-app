@@ -28,6 +28,8 @@ const bool packagesEnabled = true;
 const bool a4Enabled = true;
 const bool profitEnabled = true;
 const bool dailySummaryEnabled = true;
+const bool usersEnabled = true;
+const bool shiftsEnabled = true;
 
 /// Accounts and debt both require customers. Asserted at startup.
 const bool featureFlagsConsistent =
@@ -84,7 +86,17 @@ enum Feature {
   /// The daily summary notification and its screen (app 1.2.0). Not an
   /// opt-in feature: it has its own on/off like the daily debt report, and
   /// nothing but its settings tile shows until that is turned on.
-  dailySummary('dailySummary', dailySummaryEnabled);
+  dailySummary('dailySummary', dailySummaryEnabled),
+
+  /// USERS & PERMISSIONS (app 1.3.0): users with a PIN of their own, roles
+  /// and what each may do. Not an opt-in switch: it is on when the shop HAS
+  /// users — a shop that never adds a second one sees no login and nothing
+  /// else of it but the "Users" tile in the settings.
+  users('users', usersEnabled),
+
+  /// SHIFTS & THE CASH DRAWER (app 1.3.0). OPT-IN: Settings → Shifts →
+  /// "Use shifts".
+  shifts('shifts', shiftsEnabled, optIn: true);
 
   const Feature(this.wire, this.compiledIn, {this.optIn = false});
 

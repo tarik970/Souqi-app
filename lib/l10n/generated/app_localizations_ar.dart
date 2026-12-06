@@ -6926,4 +6926,822 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get archiveFileClearDates => 'كل التواريخ';
+
+  @override
+  String get usersTitle => 'المستخدمون';
+
+  @override
+  String get roleOwner => 'المالك';
+
+  @override
+  String get roleManager => 'مدير';
+
+  @override
+  String get roleCashier => 'كاشير';
+
+  @override
+  String get permSell => 'البيع';
+
+  @override
+  String get permDiscount => 'منح خصم';
+
+  @override
+  String get permChangePrice => 'تغيير السعر أثناء البيع';
+
+  @override
+  String get permSellBelowCost => 'البيع بأقل من التكلفة';
+
+  @override
+  String get permSellOnCredit => 'البيع بالدين أو بدفعة جزئية';
+
+  @override
+  String get permDebtPayments => 'فتح الديون واستلام الدفعات';
+
+  @override
+  String get permDebtAdjust =>
+      'تسجيل الديون يدوياً (دين يدوي، رصيد افتتاحي، عكس قيد)';
+
+  @override
+  String get permReturns => 'المرتجعات';
+
+  @override
+  String get permVoidInvoices => 'إلغاء الفواتير';
+
+  @override
+  String get permDeleteInvoices => 'حذف الفواتير وأرشفة سنة';
+
+  @override
+  String get permViewCostProfit => 'رؤية التكلفة والربح';
+
+  @override
+  String get permViewStatistics => 'رؤية الإحصائيات';
+
+  @override
+  String get permViewArchive => 'رؤية أرشيف الفواتير';
+
+  @override
+  String get permManageProducts => 'إدارة المنتجات والأسعار';
+
+  @override
+  String get permBulkPriceCost => 'تغيير الأسعار والتكاليف بالجملة';
+
+  @override
+  String get permManageCustomers => 'إدارة الزبائن والأسعار الخاصة';
+
+  @override
+  String get permCardCodes => 'أكواد البطاقات (إظهار، إلغاء، تحميل)';
+
+  @override
+  String get permExpenses => 'المصاريف';
+
+  @override
+  String get permShifts => 'فتح ورديته وإغلاقها';
+
+  @override
+  String get permCashInOut => 'إيداع وسحب نقدي من الدرج';
+
+  @override
+  String get permManageShifts => 'رؤية كل الورديات وتصحيحها';
+
+  @override
+  String get permSettings => 'الإعدادات';
+
+  @override
+  String get permBackupRestore => 'النسخ الاحتياطي والاستعادة وملفات الأرشيف';
+
+  @override
+  String get permManageUsers => 'إدارة المستخدمين والصلاحيات';
+
+  @override
+  String get userLoginTitle => 'من يستخدم التطبيق؟';
+
+  @override
+  String userLoginPin(String name) {
+    return 'رمز القفل الخاص بـ $name';
+  }
+
+  @override
+  String get userLoginBack => 'مستخدم آخر';
+
+  @override
+  String get userSwitch => 'تبديل المستخدم';
+
+  @override
+  String get overrideTitle => 'غير مسموح';
+
+  @override
+  String overrideMessage(String user, String action) {
+    return '$user لا يملك هذه الصلاحية: $action';
+  }
+
+  @override
+  String get overrideOwnerOnly => 'هذا الإجراء للمالك فقط.';
+
+  @override
+  String get overrideHint => 'يمكن لمدير أو للمالك أن يسمح به هذه المرة برمزه.';
+
+  @override
+  String get overrideAskManager => 'اطلب من مدير';
+
+  @override
+  String get overrideApprover => 'من يسمح';
+
+  @override
+  String get overrideAllow => 'سماح';
+
+  @override
+  String get auditUserCreate => 'إضافة مستخدم';
+
+  @override
+  String get auditUserUpdate => 'تعديل مستخدم';
+
+  @override
+  String get auditUserPinSet => 'تغيير رمز مستخدم';
+
+  @override
+  String get auditUserDeactivate => 'إيقاف مستخدم';
+
+  @override
+  String get auditUserActivate => 'تفعيل مستخدم';
+
+  @override
+  String get auditUserRemove => 'حذف مستخدم';
+
+  @override
+  String get auditRoleChange => 'تغيير الصلاحيات';
+
+  @override
+  String get auditManagerOverride => 'سماح من مدير';
+
+  @override
+  String get auditShiftOpen => 'فتح وردية';
+
+  @override
+  String get auditShiftClose => 'إغلاق وردية';
+
+  @override
+  String get auditCashIn => 'إيداع نقدي';
+
+  @override
+  String get auditCashOut => 'سحب نقدي';
+
+  @override
+  String get auditShiftAdjustment => 'تصحيح وردية مغلقة';
+
+  @override
+  String get auditShiftSettings => 'تغيير إعدادات الورديات';
+
+  @override
+  String get auditDeviceIdentity => 'تغيير اسم الجهاز أو بادئة الأرقام';
+
+  @override
+  String get licenseFeatureUsers => 'المستخدمون والصلاحيات';
+
+  @override
+  String get licenseFeatureShifts => 'الورديات ودرج النقد';
+
+  @override
+  String get usersSettingsHint =>
+      'من يستخدم التطبيق، رموزهم وما يُسمح لكل واحد';
+
+  @override
+  String usersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مستخدم',
+      many: '$count مستخدماً',
+      few: '$count مستخدمين',
+      two: 'مستخدمان',
+      one: 'مستخدم واحد',
+      zero: 'لا مستخدمين',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usersPinReason => 'أدخل رمز القفل لإدارة المستخدمين.';
+
+  @override
+  String get usersOwnerIntro =>
+      'أول مستخدم هو المالك. يدخل المالك برمز قفل المحل — الرمز الذي تستخدمه اليوم يبقى كما هو.';
+
+  @override
+  String get usersOwnerName => 'اسم المالك';
+
+  @override
+  String get usersSingleNote =>
+      'لا يسأل التطبيق «من يستخدمه؟» إلا عند وجود مستخدمَين أو أكثر يمكنهم الدخول. قبل ذلك لا يتغير شيء.';
+
+  @override
+  String get usersAdd => 'إضافة مستخدم';
+
+  @override
+  String get usersRoles => 'الأدوار والصلاحيات';
+
+  @override
+  String get usersStopped => 'موقوف';
+
+  @override
+  String get usersShopPin => 'رمز المحل';
+
+  @override
+  String get usersSignedIn => 'داخل الآن';
+
+  @override
+  String get usersOwnerOnly => 'لا يغيّر بيانات مالكٍ إلا مالك.';
+
+  @override
+  String get usersPinRemoveRefused =>
+      'يدخل المالك بهذا الرمز، فلا يمكن إزالته ما دام في المحل مستخدمون آخرون.';
+
+  @override
+  String get usersPinOwners => 'يدخل به المالك';
+
+  @override
+  String get userFormNew => 'مستخدم جديد';
+
+  @override
+  String get userFormEdit => 'تعديل المستخدم';
+
+  @override
+  String get userFormName => 'الاسم';
+
+  @override
+  String get userFormNameTaken => 'يوجد مستخدم آخر بهذا الاسم';
+
+  @override
+  String get userFormRole => 'الدور';
+
+  @override
+  String get userFormActive => 'يمكنه الدخول';
+
+  @override
+  String get userFormActiveHint => 'أوقفه لمنع هذا المستخدم من الدخول دون حذفه';
+
+  @override
+  String get userFormColor => 'لون البطاقة';
+
+  @override
+  String get userFormInitials => 'حروف البطاقة (اختياري)';
+
+  @override
+  String get userFormNewPin => 'رمز جديد';
+
+  @override
+  String userFormPinTitle(String name) {
+    return 'رمز جديد لـ $name';
+  }
+
+  @override
+  String get userFormOwnerPin =>
+      'يدخل المالك برمز قفل المحل. يُغيَّر من الإعدادات ← الأمان ← رمز القفل.';
+
+  @override
+  String get userFormOwnerLocked =>
+      'لا يمكن إيقاف المالك أو حذفه أو تغيير دوره.';
+
+  @override
+  String get userFormRemove => 'حذف المستخدم';
+
+  @override
+  String userFormRemoveTitle(String name) {
+    return 'حذف $name؟';
+  }
+
+  @override
+  String get userFormRemoveMessage =>
+      'لن يستطيع الدخول بعد الآن. كل ما قام به يبقى باسمه.';
+
+  @override
+  String get userFormSelf => 'أنت داخل بهذا المستخدم: اطلب ذلك من مستخدم آخر.';
+
+  @override
+  String get userFormRemoved => 'تم حذف المستخدم';
+
+  @override
+  String get roleEditNew => 'دور جديد';
+
+  @override
+  String get roleEditAdd => 'إضافة دور';
+
+  @override
+  String get roleEditName => 'اسم الدور';
+
+  @override
+  String get roleEditOwnerNote =>
+      'المالك مسموح له بكل شيء. هذا الدور لا يُعدَّل.';
+
+  @override
+  String get roleEditPermissions => 'الصلاحيات';
+
+  @override
+  String get roleEditDiscountMax => 'أكبر خصم (%)';
+
+  @override
+  String get roleEditDiscountHint => '100 = بلا حد';
+
+  @override
+  String get roleEditDiscountInvalid => 'أدخل رقماً من 0 إلى 100';
+
+  @override
+  String get roleEditReset => 'إعادة الافتراضي';
+
+  @override
+  String get roleEditDelete => 'حذف الدور';
+
+  @override
+  String roleEditDeleteTitle(String name) {
+    return 'حذف الدور «$name»؟';
+  }
+
+  @override
+  String get roleEditInUse =>
+      'ما زال لمستخدمين هذا الدور. أعطهم دوراً آخر أولاً.';
+
+  @override
+  String roleEditSummary(int allowed, int total) {
+    return '$allowed من $total صلاحية';
+  }
+
+  @override
+  String get roleEditAll => 'كل شيء';
+
+  @override
+  String get shiftTitle => 'الوردية';
+
+  @override
+  String get shiftsTitle => 'الورديات';
+
+  @override
+  String get shiftNone => 'لا توجد وردية مفتوحة';
+
+  @override
+  String shiftOpenSince(String time) {
+    return 'مفتوحة منذ $time';
+  }
+
+  @override
+  String shiftNumber(String number) {
+    return 'وردية $number';
+  }
+
+  @override
+  String get shiftOpenAction => 'فتح وردية';
+
+  @override
+  String get shiftOpenTitle => 'فتح وردية';
+
+  @override
+  String get shiftOpeningCash => 'النقد الافتتاحي';
+
+  @override
+  String shiftOpeningCashIn(String currency) {
+    return 'النقد الافتتاحي ($currency)';
+  }
+
+  @override
+  String get shiftOpeningHint =>
+      'النقد الموجود في الدرج الآن. اتركه فارغاً إن لم يوجد.';
+
+  @override
+  String get shiftAlreadyOpen => 'توجد وردية مفتوحة.';
+
+  @override
+  String get shiftOpened => 'فُتحت الوردية';
+
+  @override
+  String get shiftCloseAction => 'إغلاق الوردية';
+
+  @override
+  String get shiftCloseTitle => 'إغلاق الوردية';
+
+  @override
+  String get shiftCashIn => 'إيداع نقدي';
+
+  @override
+  String get shiftCashOut => 'سحب نقدي';
+
+  @override
+  String get shiftReasonRequired => 'اكتب السبب';
+
+  @override
+  String get shiftCashInSaved => 'سُجّل الإيداع';
+
+  @override
+  String get shiftCashOutSaved => 'سُجّل السحب';
+
+  @override
+  String get shiftHistory => 'كل الورديات';
+
+  @override
+  String get shiftStatusOpen => 'مفتوحة';
+
+  @override
+  String get shiftStatusClosed => 'مغلقة';
+
+  @override
+  String get shiftExpected => 'المتوقع';
+
+  @override
+  String get shiftCounted => 'المعدود';
+
+  @override
+  String get shiftDifference => 'زيادة / عجز';
+
+  @override
+  String shiftOver(String amount) {
+    return 'زيادة $amount';
+  }
+
+  @override
+  String shiftShort(String amount) {
+    return 'عجز $amount';
+  }
+
+  @override
+  String get shiftExact => 'مطابق';
+
+  @override
+  String shiftCountedIn(String currency) {
+    return 'النقد المعدود ($currency)';
+  }
+
+  @override
+  String get shiftCountByNotes => 'عدّ بالفئات';
+
+  @override
+  String get shiftCountAsAmount => 'اكتب المجموع';
+
+  @override
+  String shiftCountTotal(String amount) {
+    return 'المجموع $amount';
+  }
+
+  @override
+  String shiftCountRequired(String currency) {
+    return 'عُدّ النقد بعملة $currency';
+  }
+
+  @override
+  String get shiftCountInvalid => 'أدخل ما تم عدّه (0 إن لم يوجد)';
+
+  @override
+  String get shiftCloseConfirmTitle => 'إغلاق الوردية؟';
+
+  @override
+  String get shiftCloseConfirmBody =>
+      'الوردية المغلقة لا تُعدَّل. أي خطأ يُكتشف لاحقاً يُسجَّل كتصحيح.';
+
+  @override
+  String get shiftClosedMessage => 'أُغلقت الوردية';
+
+  @override
+  String get shiftBlindNote =>
+      'إغلاق أعمى: يظهر النقد المتوقع بعد تأكيد العدّ.';
+
+  @override
+  String get shiftNoteLabel => 'ملاحظة';
+
+  @override
+  String get shiftTotalDifference => 'إجمالي الزيادة / العجز';
+
+  @override
+  String get shiftReportTitle => 'تقرير الوردية';
+
+  @override
+  String get shiftReportUser => 'الكاشير';
+
+  @override
+  String get shiftReportOpened => 'فُتحت';
+
+  @override
+  String get shiftReportClosed => 'أُغلقت';
+
+  @override
+  String get shiftReportClosedBy => 'أغلقها';
+
+  @override
+  String get shiftReportCreditSales => 'منها بالدين';
+
+  @override
+  String get shiftReportDiscounts => 'الخصومات';
+
+  @override
+  String get shiftReportVoids => 'فواتير ملغاة';
+
+  @override
+  String get shiftReportPayments => 'دفعات الديون';
+
+  @override
+  String get shiftReportMovements => 'الإيداع والسحب';
+
+  @override
+  String get shiftReportAdjustments => 'التصحيحات';
+
+  @override
+  String get shiftReportBlind => 'إغلاق أعمى';
+
+  @override
+  String shiftReportWithCount(String label, String count) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get shiftReportA4 => 'على ورق A4';
+
+  @override
+  String get shiftAdjustAction => 'تصحيح';
+
+  @override
+  String get shiftAdjustTitle => 'تصحيح هذه الوردية';
+
+  @override
+  String get shiftAdjustMore => 'النقد أكثر مما عُدّ';
+
+  @override
+  String get shiftAdjustLess => 'النقد أقل مما عُدّ';
+
+  @override
+  String get shiftAdjustSaved => 'سُجّل التصحيح';
+
+  @override
+  String get shiftAdjustedDifference => 'الزيادة / العجز بعد التصحيحات';
+
+  @override
+  String shiftApprovedBy(String name) {
+    return 'بموافقة $name';
+  }
+
+  @override
+  String get shiftFilterEveryone => 'الجميع';
+
+  @override
+  String get shiftListEmpty => 'لا توجد ورديات هنا';
+
+  @override
+  String get shiftNoUser => 'المحل';
+
+  @override
+  String get shiftSaleBanner => 'لا توجد وردية مفتوحة';
+
+  @override
+  String get shiftSalePromptBody =>
+      'افتح وردية الآن، أو احفظ هذه الفاتورة بدون وردية.';
+
+  @override
+  String get shiftSaleForbidBody => 'لا يمكن حفظ فاتورة بدون وردية مفتوحة.';
+
+  @override
+  String get shiftSaleWithout => 'بيع بدون وردية';
+
+  @override
+  String get shiftSettingsUse => 'استخدام الورديات';
+
+  @override
+  String get shiftSettingsUseHint =>
+      'افتح وردية بالنقد الموجود في الدرج، وعُدّه عند الإغلاق، واعرف الزيادة أو العجز.';
+
+  @override
+  String get shiftSettingsBlind => 'إغلاق أعمى';
+
+  @override
+  String get shiftSettingsBlindHint => 'لا يظهر النقد المتوقع قبل تأكيد العدّ.';
+
+  @override
+  String get shiftSettingsNoShift => 'البيع بدون وردية مفتوحة';
+
+  @override
+  String get shiftNoShiftPrompt => 'اسأل عن فتح وردية';
+
+  @override
+  String get shiftNoShiftForbid => 'لا تسمح بالبيع';
+
+  @override
+  String get shiftSettingsDenominations => 'فئات النقد للعدّ';
+
+  @override
+  String get shiftSettingsDenominationsHint =>
+      'ما يُعرض عند عدّ الدرج بالفئات.';
+
+  @override
+  String get shiftDenominationsAdd => 'إضافة فئة';
+
+  @override
+  String shiftDenominationsValue(String currency) {
+    return 'القيمة ($currency)';
+  }
+
+  @override
+  String get shiftDenominationsReset => 'العودة إلى الافتراضي';
+
+  @override
+  String get shiftDenominationsEmpty =>
+      'لا توجد فئات: تُعدّ هذه العملة كمبلغ واحد.';
+
+  @override
+  String get shiftDenominationInvalid => 'أدخل قيمة أكبر من صفر';
+
+  @override
+  String get shiftDenominationExists => 'موجودة في القائمة';
+
+  @override
+  String get shiftDailyOpenNow => 'ما زالت مفتوحة';
+
+  @override
+  String gateDiscountLimit(String percent) {
+    return 'حدّك: $percent%';
+  }
+
+  @override
+  String gateDiscountOver(String percent) {
+    return 'أعلى من حدّك ($percent%). يلزم إذن المدير.';
+  }
+
+  @override
+  String get gateDiscountNeedsManager => 'الخصم يحتاج إذن المدير.';
+
+  @override
+  String gateDiscountDetail(String percent) {
+    return 'خصم $percent%';
+  }
+
+  @override
+  String get userReportTitle => 'حسب المستخدم';
+
+  @override
+  String get userReportNoUser => 'بدون مستخدم';
+
+  @override
+  String get userReportEmpty => 'لا شيء مسجّل في هذه الفترة';
+
+  @override
+  String userReportReturns(String count, String amount) {
+    return 'المرتجعات: $count · $amount';
+  }
+
+  @override
+  String userReportDiscounts(String count, String amount) {
+    return 'الحسومات: $count · $amount';
+  }
+
+  @override
+  String userReportVoids(String count, String amount) {
+    return 'الملغاة: $count · $amount';
+  }
+
+  @override
+  String userReportShifts(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count وردية',
+      many: '$count وردية',
+      few: '$count ورديات',
+      two: 'ورديتان',
+      one: 'وردية واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String userReportOver(String amount) {
+    return 'زيادة: $amount';
+  }
+
+  @override
+  String userReportShort(String amount) {
+    return 'نقص: $amount';
+  }
+
+  @override
+  String get userReportBalanced => 'الصندوق مطابق';
+
+  @override
+  String get userReportArchivedNote => 'الفواتير المؤرشفة ليست ضمن هذا الجدول';
+
+  @override
+  String auditUserBy(String name) {
+    return 'بواسطة $name';
+  }
+
+  @override
+  String get auditUserFilterAll => 'كل المستخدمين';
+
+  @override
+  String auditUserRole(String role) {
+    return 'الدور: $role';
+  }
+
+  @override
+  String auditUserApprovedBy(String name) {
+    return 'بموافقة $name';
+  }
+
+  @override
+  String auditUserFor(String name) {
+    return 'المستخدم: $name';
+  }
+
+  @override
+  String auditUserShiftNo(String no) {
+    return 'وردية $no';
+  }
+
+  @override
+  String auditUserClosedBy(String name) {
+    return 'أغلقها $name';
+  }
+
+  @override
+  String auditUserOpening(String amounts) {
+    return 'رصيد الافتتاح: $amounts';
+  }
+
+  @override
+  String auditUserDifference(String amounts) {
+    return 'زيادة/نقص: $amounts';
+  }
+
+  @override
+  String get auditUserBlind => 'إغلاق أعمى';
+
+  @override
+  String get auditUserRoleAdded => 'دور جديد';
+
+  @override
+  String get auditUserRoleDeleted => 'حُذف الدور';
+
+  @override
+  String auditUserPermsOn(String list) {
+    return 'سُمح: $list';
+  }
+
+  @override
+  String auditUserPermsOff(String list) {
+    return 'مُنع: $list';
+  }
+
+  @override
+  String auditUserDiscountMax(String percent) {
+    return 'أقصى حسم: $percent%';
+  }
+
+  @override
+  String get auditUserOwnerOnly => 'إجراء للمالك فقط';
+
+  @override
+  String get shiftSettingsCloseFirst => 'أغلق الوردية المفتوحة أولاً';
+
+  @override
+  String get deviceTitle => 'هذا الجهاز';
+
+  @override
+  String get deviceTileHint => 'اسمه وبادئة أرقامه';
+
+  @override
+  String get deviceName => 'اسم الجهاز';
+
+  @override
+  String get deviceNameHint => 'مثال: الكاشير 1';
+
+  @override
+  String get deviceNameNone => 'بدون اسم';
+
+  @override
+  String get deviceNameHelp =>
+      'اسم تختاره لتميّز هذا الهاتف عن بقية هواتف المحل.';
+
+  @override
+  String get devicePrefix => 'بادئة الأرقام';
+
+  @override
+  String get devicePrefixNone => 'بدون';
+
+  @override
+  String get devicePrefixHelp =>
+      'حتى 4 أحرف لاتينية أو أرقام، مثل B. توضع قبل أرقام الفواتير والمرتجعات وسندات القبض الجديدة على هذا الهاتف: B-123. الأرقام السابقة لا تتغيّر. اتركها فارغة لتبقى الأرقام بدون بادئة.';
+
+  @override
+  String get devicePrefixInvalid => 'أحرف لاتينية وأرقام فقط، 4 على الأكثر';
+
+  @override
+  String devicePrefixExample(String example) {
+    return 'الأرقام الجديدة: $example';
+  }
+
+  @override
+  String get deviceId => 'معرّف الجهاز';
+
+  @override
+  String get deviceIdCopy => 'نسخ';
+
+  @override
+  String get deviceIdCopied => 'تم نسخ معرّف الجهاز';
+
+  @override
+  String get deviceCashierLabel => 'الكاشير';
+
+  @override
+  String get deviceShowCashierName => 'اسم الكاشير';
 }

@@ -1,0 +1,319 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/providers.dart';
+import '../../core/security/pin_hash.dart';
+import '../../data/repositories/pin_repository.dart';
+import '../../domain/models/permission.dart';
+import '../../domain/models/voucher.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../security/audit_providers.dart';
+import '../security/pin_dialogs.dart' show formatLockTime;
+import 'permission_labels.dart';
+import 'user_session.dart';
+
+/// How an action was allowed.
+class Approval {
+  const Approval({this.approvedByUserId, this.approvedByName});
+
+  /// The signed-in user may do it themselves (or the shop has no users).
+  static const Approval own = Approval();
+
+  /// The manager who allowed it with their PIN; null = nobody had to.
+  final int? approvedByUserId;
+  final String? approvedByName;
+
+  bool get byManager => approvedByUserId != null;
+}
+
+/// Whether whoever is signed in may do [permission] — without asking
+/// anybody. Always true in a shop without users. For what a screen shows
+/// or hides; an ACTION goes through [authorize].
+bool userMay(BuildContext context, Permission permission) =>
+    ProviderScope.containerOf(context, listen: false)
+        .read(userSessionProvider)
+        .allows(permission);
+
+/// THE PERMISSION CHECK IN FRONT OF AN ACTION (app 1.3.0).
+///
+/// - A shop without users: true, nothing is asked — every gate that existed
+///   before users did (the shop PIN) is still where it was, in front of
+///   this.
+/// - The signed-in user's role has [permission]: true, nothing is asked.
+/// - It has not: the user is told, and can ASK A MANAGER — someone whose
+///   role has the permission enters their own PIN, once, for this one
+///   action. That is written to the audit log with both names
+///   (`MANAGER_OVERRIDE`); whatever the action records stays the work of
+///   the user who is signed in.
+///
+/// [permission] null = an action only an Owner does.
+///
+/// [detail]: one more line for whoever is asked ("Discount 15 %").
+/// [discountBp]: the action is a discount of that size — the signed-in
+/// user's own maximum decides, and only a manager whose maximum covers it
+/// can allow it (`Permission.discount` is implied).
+Future<bool> authorize(
+  BuildContext context,
+  Permission? permission, {
+  String? detail,
+  int? discountBp,
+}) async =>
+    await authorizeBy(
+      context,
+      permission,
+      detail: detail,
+      discountBp: discountBp,
+    ) !=
+    null;
+
+/// [authorize], saying WHO allowed it: null = refused; otherwise an
+/// [Approval] — with the manager's id when one had to step in (a cash
+/// movement keeps it).
+Future<Approval?> authorizeBy(
+  BuildContext context,
+  Permission? permission, {
+  String? detail,
+  int? discountBp,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final session = container.read(userSessionProvider);
+  if (!session.multiUser) return Approval.own;
+  final allowed = discountBp != null
+      ? session.maxDiscountBp >= discountBp
+      : permission == null
+          ? session.isOwner
+          : session.allows(permission);
+  if (allowed) return Approval.own;
+  if (!context.mounted) return null;
+  return showDialog<Approval>(
+    context: context,
+    builder: (_) => ManagerOverrideDialog(
+      permission: permission,
+      detail: detail,
+      discountBp: discountBp,
+    ),
+  );
+}
+
+/// Digits only — Western, Arabic-Indic or Persian.
+final _pinDigits = FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹]'));
+
+/// "You may not do this" — and the way on: a manager's PIN, once.
+///
+/// Pops an [Approval] naming the manager when their PIN was right, null
+/// when the dialog is closed. The manager's wrong attempts count against
+/// THEIR lock-out, like on the sign-in screen.
+class ManagerOverrideDialog extends ConsumerStatefulWidget {
+  const ManagerOverrideDialog({
+    super.key,
+    required this.permission,
+    this.detail,
+    this.discountBp,
+  });
+
+  /// What was asked for; null = an Owner's action.
+  final Permission? permission;
+
+  /// One more line under the message: what exactly is being allowed.
+  final String? detail;
+
+  /// A discount of this size (basis points of the subtotal): only the
+  /// users whose own maximum covers it are offered.
+  final int? discountBp;
+
+  @override
+  ConsumerState<ManagerOverrideDialog> createState() =>
+      _ManagerOverrideDialogState();
+}
+
+class _ManagerOverrideDialogState extends ConsumerState<ManagerOverrideDialog> {
+  final _pin = TextEditingController();
+  int? _approverId;
+  String? _error;
+  bool _checking = false;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _allow(List<AppUser> approvers) async {
+    if (_checking || approvers.isEmpty) return;
+    final l10n = AppLocalizations.of(context);
+    final approver = approvers.firstWhere(
+      (u) => u.id == _approverId,
+      orElse: () => approvers.first,
+    );
+    final pin = _pin.text;
+    if (!isValidPin(pin)) {
+      setState(() => _error = l10n.pinInvalid);
+      return;
+    }
+    final container = ProviderScope.containerOf(context, listen: false);
+    final asker = container.read(userSessionProvider).current;
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    final result =
+        await container.read(userRepositoryProvider).verifyPin(approver.id!, pin);
+    switch (result) {
+      case PinCorrect():
+        await container.read(auditRepositoryProvider).log(
+          AuditAction.managerOverride,
+          entityType: 'user',
+          entityId: asker?.id,
+          details: {
+            'permission': widget.permission?.wire ?? 'owner',
+            'user': asker?.name,
+            'approved_by': approver.name,
+            // (the log drops what is null)
+            'discount_bp': widget.discountBp,
+          },
+        );
+        container.invalidate(auditLogProvider);
+        if (mounted) {
+          Navigator.of(context).pop(
+            Approval(
+              approvedByUserId: approver.id,
+              approvedByName: approver.name,
+            ),
+          );
+        }
+      case PinWrong(:final attemptsLeft):
+        if (!mounted) return;
+        _pin.clear();
+        setState(() {
+          _checking = false;
+          _error = l10n.pinWrong(attemptsLeft);
+        });
+      case PinLocked(:final until):
+        if (!mounted) return;
+        _pin.clear();
+        setState(() {
+          _checking = false;
+          _error = l10n.pinLocked(
+            formatLockTime(until.difference(DateTime.now())),
+          );
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final session = ref.watch(userSessionProvider);
+    final permission = widget.permission;
+    final approvers = session.approversFor(
+      permission,
+      discountBp: widget.discountBp,
+    );
+    final chosen = approvers.any((u) => u.id == _approverId)
+        ? _approverId
+        : (approvers.isEmpty ? null : approvers.first.id);
+    final chosenName = approvers
+        .where((u) => u.id == chosen)
+        .map((u) => u.name)
+        .firstWhere((_) => true, orElse: () => '');
+
+    return AlertDialog(
+      key: const ValueKey('manager-override-dialog'),
+      scrollable: true,
+      title: Text(l10n.overrideTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            permission == null
+                ? l10n.overrideOwnerOnly
+                : l10n.overrideMessage(
+                    session.current?.name ?? '',
+                    permissionLabel(l10n, permission),
+                  ),
+            key: const ValueKey('manager-override-message'),
+          ),
+          if (widget.detail != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              widget.detail!,
+              key: const ValueKey('manager-override-detail'),
+              style: theme.textTheme.titleSmall,
+            ),
+          ],
+          if (approvers.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(l10n.overrideHint, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
+            InputDecorator(
+              decoration: InputDecoration(labelText: l10n.overrideApprover),
+              child: DropdownButton<int>(
+                key: const ValueKey('manager-override-approver'),
+                value: chosen,
+                isExpanded: true,
+                isDense: true,
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final user in approvers)
+                    DropdownMenuItem(
+                      value: user.id,
+                      child: Text(
+                        '${user.name} · '
+                        '${roleLabel(l10n, session.roleOf(user))}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _checking
+                    ? null
+                    : (value) => setState(() {
+                          _approverId = value;
+                          _error = null;
+                          _pin.clear();
+                        }),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey('manager-override-pin'),
+              controller: _pin,
+              enabled: !_checking,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              textDirection: TextDirection.ltr,
+              maxLength: pinMaxLength,
+              inputFormatters: [_pinDigits],
+              onSubmitted: (_) => _allow(approvers),
+              decoration: InputDecoration(
+                labelText: l10n.userLoginPin(chosenName),
+                errorText: _error,
+                errorMaxLines: 3,
+                counterText: '',
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('manager-override-cancel'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        if (approvers.isNotEmpty)
+          FilledButton(
+            key: const ValueKey('manager-override-allow'),
+            onPressed: _checking ? null : () => _allow(approvers),
+            child: Text(l10n.overrideAllow),
+          ),
+      ],
+    );
+  }
+}

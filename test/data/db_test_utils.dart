@@ -5,6 +5,15 @@ import 'package:souqi/data/db/app_database.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Opens a fresh in-memory database with the full v1 schema and seeds.
+/// What the sync triggers keep about a row and move with EVERY change of
+/// it (app 1.3.0): a test that says "nothing else of this row changed"
+/// leaves these out — a cleared link is a change, and is counted as one.
+const syncBookkeepingColumns = {
+  'row_version',
+  'updated_at',
+  'updated_by_user_id',
+};
+
 Future<AppDatabase> openTestDb() {
   return AppDatabase.open(
     factory: databaseFactoryFfi,

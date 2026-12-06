@@ -9,6 +9,8 @@ import '../../core/widgets/numeric_input.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/pricing.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../domain/models/permission.dart';
+import '../users/authorize.dart';
 import '../debts/debt_providers.dart';
 import 'account_form_screen.dart';
 import 'customers_providers.dart';
@@ -124,6 +126,9 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
 
   Future<void> _saveOnce() async {
     if (_saving || !_formKey.currentState!.validate()) return;
+    // PERMISSIONS (app 1.3.0): "manage customers".
+    if (!await authorize(context, Permission.manageCustomers)) return;
+    if (!mounted) return;
     final navigator = Navigator.of(context);
     // The lists are refreshed through the container: the save must show up
     // even if this page was closed while it ran.

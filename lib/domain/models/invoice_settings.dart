@@ -106,6 +106,7 @@ class InvoiceSettings {
     this.trialNotice = false,
     this.demoNotice = false,
     this.showPriceLevel = false,
+    this.showCashierName = false,
     this.invoiceFormat = DocumentFormat.thermal,
     this.returnFormat = DocumentFormat.thermal,
     this.receiptFormat = DocumentFormat.thermal,
@@ -124,6 +125,12 @@ class InvoiceSettings {
   /// Print the name of the sale's price level on the invoice (only an
   /// invoice that has one). Shown and honoured only with price levels on.
   final bool showPriceLevel;
+
+  // Users (app version 1.3.0).
+  /// Print who sold — the cashier's name as it is stored on the invoice,
+  /// return or receipt. Off by default; shown and honoured only in a shop
+  /// with users (`printedCashierName`).
+  final bool showCashierName;
 
   /// The STORED output format of each kind of document. What a document
   /// really goes out in also depends on the A4 feature being on: ask
@@ -609,6 +616,7 @@ class InvoiceSettings {
       contactsPosition:
           ContactsPosition.fromDb(get(SettingsKeys.contactsPosition)),
       showPriceLevel: _bool(get(SettingsKeys.showPriceLevel)),
+      showCashierName: _bool(get(SettingsKeys.showCashierName)),
       invoiceFormat: DocumentFormat.fromDb(get(SettingsKeys.docFormatInvoice)),
       returnFormat: DocumentFormat.fromDb(get(SettingsKeys.docFormatReturn)),
       receiptFormat: DocumentFormat.fromDb(get(SettingsKeys.docFormatReceipt)),
@@ -689,6 +697,7 @@ class InvoiceSettings {
         SettingsKeys.contacts: InvoiceContact.listToJson(contacts),
         SettingsKeys.contactsPosition: contactsPosition.db,
         SettingsKeys.showPriceLevel: showPriceLevel ? '1' : '0',
+        SettingsKeys.showCashierName: showCashierName ? '1' : '0',
         SettingsKeys.docFormatInvoice: invoiceFormat.db,
         SettingsKeys.docFormatReturn: returnFormat.db,
         SettingsKeys.docFormatReceipt: receiptFormat.db,
@@ -755,6 +764,7 @@ class InvoiceSettings {
     bool? trialNotice,
     bool? demoNotice,
     bool? showPriceLevel,
+    bool? showCashierName,
     DocumentFormat? invoiceFormat,
     DocumentFormat? returnFormat,
     DocumentFormat? receiptFormat,
@@ -825,6 +835,7 @@ class InvoiceSettings {
       trialNotice: trialNotice ?? this.trialNotice,
       demoNotice: demoNotice ?? this.demoNotice,
       showPriceLevel: showPriceLevel ?? this.showPriceLevel,
+      showCashierName: showCashierName ?? this.showCashierName,
       invoiceFormat: invoiceFormat ?? this.invoiceFormat,
       returnFormat: returnFormat ?? this.returnFormat,
       receiptFormat: receiptFormat ?? this.receiptFormat,

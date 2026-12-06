@@ -10993,6 +10993,1410 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All dates'**
   String get archiveFileClearDates;
+
+  /// No description provided for @usersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get usersTitle;
+
+  /// No description provided for @roleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get roleOwner;
+
+  /// No description provided for @roleManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get roleManager;
+
+  /// No description provided for @roleCashier.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier'**
+  String get roleCashier;
+
+  /// No description provided for @permSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell'**
+  String get permSell;
+
+  /// No description provided for @permDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a discount'**
+  String get permDiscount;
+
+  /// No description provided for @permChangePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Change a price while selling'**
+  String get permChangePrice;
+
+  /// No description provided for @permSellBelowCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell below cost'**
+  String get permSellBelowCost;
+
+  /// No description provided for @permSellOnCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell on credit or with a partial payment'**
+  String get permSellOnCredit;
+
+  /// No description provided for @permDebtPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the debts and take payments'**
+  String get permDebtPayments;
+
+  /// No description provided for @permDebtAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Write debts by hand (manual debt, opening balance, reversal)'**
+  String get permDebtAdjust;
+
+  /// No description provided for @permReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get permReturns;
+
+  /// No description provided for @permVoidInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Void invoices'**
+  String get permVoidInvoices;
+
+  /// No description provided for @permDeleteInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete invoices and archive a year'**
+  String get permDeleteInvoices;
+
+  /// No description provided for @permViewCostProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'See cost and profit'**
+  String get permViewCostProfit;
+
+  /// No description provided for @permViewStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'See the statistics'**
+  String get permViewStatistics;
+
+  /// No description provided for @permViewArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'See the invoice archive'**
+  String get permViewArchive;
+
+  /// No description provided for @permManageProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage products and prices'**
+  String get permManageProducts;
+
+  /// No description provided for @permBulkPriceCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk price and cost changes'**
+  String get permBulkPriceCost;
+
+  /// No description provided for @permManageCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage customers and special prices'**
+  String get permManageCustomers;
+
+  /// No description provided for @permCardCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Card codes (reveal, void, load)'**
+  String get permCardCodes;
+
+  /// No description provided for @permExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get permExpenses;
+
+  /// No description provided for @permShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Open and close their own shift'**
+  String get permShifts;
+
+  /// No description provided for @permCashInOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in and cash out'**
+  String get permCashInOut;
+
+  /// No description provided for @permManageShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'See and correct every shift'**
+  String get permManageShifts;
+
+  /// No description provided for @permSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get permSettings;
+
+  /// No description provided for @permBackupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup, restore and archive files'**
+  String get permBackupRestore;
+
+  /// No description provided for @permManageUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage users and permissions'**
+  String get permManageUsers;
+
+  /// No description provided for @userLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is using the app?'**
+  String get userLoginTitle;
+
+  /// No description provided for @userLoginPin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN of {name}'**
+  String userLoginPin(String name);
+
+  /// No description provided for @userLoginBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Another user'**
+  String get userLoginBack;
+
+  /// No description provided for @userSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch user'**
+  String get userSwitch;
+
+  /// No description provided for @overrideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed'**
+  String get overrideTitle;
+
+  /// No description provided for @overrideMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{user} does not have this permission: {action}'**
+  String overrideMessage(String user, String action);
+
+  /// No description provided for @overrideOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner can do this.'**
+  String get overrideOwnerOnly;
+
+  /// No description provided for @overrideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A manager or the owner can allow it this once with their PIN.'**
+  String get overrideHint;
+
+  /// No description provided for @overrideAskManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a manager'**
+  String get overrideAskManager;
+
+  /// No description provided for @overrideApprover.
+  ///
+  /// In en, this message translates to:
+  /// **'Who allows it'**
+  String get overrideApprover;
+
+  /// No description provided for @overrideAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get overrideAllow;
+
+  /// No description provided for @auditUserCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'User added'**
+  String get auditUserCreate;
+
+  /// No description provided for @auditUserUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'User changed'**
+  String get auditUserUpdate;
+
+  /// No description provided for @auditUserPinSet.
+  ///
+  /// In en, this message translates to:
+  /// **'User PIN changed'**
+  String get auditUserPinSet;
+
+  /// No description provided for @auditUserDeactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'User deactivated'**
+  String get auditUserDeactivate;
+
+  /// No description provided for @auditUserActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'User activated'**
+  String get auditUserActivate;
+
+  /// No description provided for @auditUserRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'User removed'**
+  String get auditUserRemove;
+
+  /// No description provided for @auditRoleChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions changed'**
+  String get auditRoleChange;
+
+  /// No description provided for @auditManagerOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed by a manager'**
+  String get auditManagerOverride;
+
+  /// No description provided for @auditShiftOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift opened'**
+  String get auditShiftOpen;
+
+  /// No description provided for @auditShiftClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift closed'**
+  String get auditShiftClose;
+
+  /// No description provided for @auditCashIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in'**
+  String get auditCashIn;
+
+  /// No description provided for @auditCashOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash out'**
+  String get auditCashOut;
+
+  /// No description provided for @auditShiftAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed shift corrected'**
+  String get auditShiftAdjustment;
+
+  /// No description provided for @auditShiftSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift settings changed'**
+  String get auditShiftSettings;
+
+  /// No description provided for @auditDeviceIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Device name or number prefix changed'**
+  String get auditDeviceIdentity;
+
+  /// No description provided for @licenseFeatureUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users & permissions'**
+  String get licenseFeatureUsers;
+
+  /// No description provided for @licenseFeatureShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts & cash drawer'**
+  String get licenseFeatureShifts;
+
+  /// No description provided for @usersSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who uses the app, their PINs and what each one may do'**
+  String get usersSettingsHint;
+
+  /// No description provided for @usersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No users} =1{1 user} other{{count} users}}'**
+  String usersCount(int count);
+
+  /// No description provided for @usersPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to manage the users.'**
+  String get usersPinReason;
+
+  /// No description provided for @usersOwnerIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The first user is the owner. The owner signs in with the shop\'s PIN — the PIN you use today keeps working.'**
+  String get usersOwnerIntro;
+
+  /// No description provided for @usersOwnerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner\'s name'**
+  String get usersOwnerName;
+
+  /// No description provided for @usersSingleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app asks who is using it only when two or more users can sign in. Until then nothing changes.'**
+  String get usersSingleNote;
+
+  /// No description provided for @usersAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add user'**
+  String get usersAdd;
+
+  /// No description provided for @usersRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Roles and permissions'**
+  String get usersRoles;
+
+  /// No description provided for @usersStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get usersStopped;
+
+  /// No description provided for @usersShopPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop PIN'**
+  String get usersShopPin;
+
+  /// No description provided for @usersSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get usersSignedIn;
+
+  /// No description provided for @usersOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an owner can change an owner.'**
+  String get usersOwnerOnly;
+
+  /// No description provided for @usersPinRemoveRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner signs in with this PIN, so it cannot be removed while the shop has other users.'**
+  String get usersPinRemoveRefused;
+
+  /// No description provided for @usersPinOwners.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner signs in with it'**
+  String get usersPinOwners;
+
+  /// No description provided for @userFormNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New user'**
+  String get userFormNew;
+
+  /// No description provided for @userFormEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit user'**
+  String get userFormEdit;
+
+  /// No description provided for @userFormName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get userFormName;
+
+  /// No description provided for @userFormNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another user already has this name'**
+  String get userFormNameTaken;
+
+  /// No description provided for @userFormRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get userFormRole;
+
+  /// No description provided for @userFormActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Can sign in'**
+  String get userFormActive;
+
+  /// No description provided for @userFormActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off to stop this user without removing them'**
+  String get userFormActiveHint;
+
+  /// No description provided for @userFormColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tile colour'**
+  String get userFormColor;
+
+  /// No description provided for @userFormInitials.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters on the tile (optional)'**
+  String get userFormInitials;
+
+  /// No description provided for @userFormNewPin.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN'**
+  String get userFormNewPin;
+
+  /// No description provided for @userFormPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN for {name}'**
+  String userFormPinTitle(String name);
+
+  /// No description provided for @userFormOwnerPin.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner signs in with the shop PIN. Change it in Settings → Security → PIN lock.'**
+  String get userFormOwnerPin;
+
+  /// No description provided for @userFormOwnerLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner cannot be stopped, removed or given another role.'**
+  String get userFormOwnerLocked;
+
+  /// No description provided for @userFormRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove user'**
+  String get userFormRemove;
+
+  /// No description provided for @userFormRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String userFormRemoveTitle(String name);
+
+  /// No description provided for @userFormRemoveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'They will no longer be able to sign in. Everything they did keeps their name.'**
+  String get userFormRemoveMessage;
+
+  /// No description provided for @userFormSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed in as this user: ask another user to do this.'**
+  String get userFormSelf;
+
+  /// No description provided for @userFormRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'User removed'**
+  String get userFormRemoved;
+
+  /// No description provided for @roleEditNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New role'**
+  String get roleEditNew;
+
+  /// No description provided for @roleEditAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add role'**
+  String get roleEditAdd;
+
+  /// No description provided for @roleEditName.
+  ///
+  /// In en, this message translates to:
+  /// **'Role name'**
+  String get roleEditName;
+
+  /// No description provided for @roleEditOwnerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner may do everything. This role cannot be changed.'**
+  String get roleEditOwnerNote;
+
+  /// No description provided for @roleEditPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get roleEditPermissions;
+
+  /// No description provided for @roleEditDiscountMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest discount (%)'**
+  String get roleEditDiscountMax;
+
+  /// No description provided for @roleEditDiscountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'100 = no limit'**
+  String get roleEditDiscountHint;
+
+  /// No description provided for @roleEditDiscountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 0 to 100'**
+  String get roleEditDiscountInvalid;
+
+  /// No description provided for @roleEditReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to defaults'**
+  String get roleEditReset;
+
+  /// No description provided for @roleEditDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete role'**
+  String get roleEditDelete;
+
+  /// No description provided for @roleEditDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the role \"{name}\"?'**
+  String roleEditDeleteTitle(String name);
+
+  /// No description provided for @roleEditInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Users still have this role. Give them another role first.'**
+  String get roleEditInUse;
+
+  /// No description provided for @roleEditSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{allowed} of {total} permissions'**
+  String roleEditSummary(int allowed, int total);
+
+  /// No description provided for @roleEditAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get roleEditAll;
+
+  /// No description provided for @shiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get shiftTitle;
+
+  /// No description provided for @shiftsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts'**
+  String get shiftsTitle;
+
+  /// No description provided for @shiftNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift open'**
+  String get shiftNone;
+
+  /// No description provided for @shiftOpenSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Open since {time}'**
+  String shiftOpenSince(String time);
+
+  /// No description provided for @shiftNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift {number}'**
+  String shiftNumber(String number);
+
+  /// No description provided for @shiftOpenAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open shift'**
+  String get shiftOpenAction;
+
+  /// No description provided for @shiftOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a shift'**
+  String get shiftOpenTitle;
+
+  /// No description provided for @shiftOpeningCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening cash'**
+  String get shiftOpeningCash;
+
+  /// No description provided for @shiftOpeningCashIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening cash ({currency})'**
+  String shiftOpeningCashIn(String currency);
+
+  /// No description provided for @shiftOpeningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The cash that is in the drawer now. Leave it empty for none.'**
+  String get shiftOpeningHint;
+
+  /// No description provided for @shiftAlreadyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'A shift is already open.'**
+  String get shiftAlreadyOpen;
+
+  /// No description provided for @shiftOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift opened'**
+  String get shiftOpened;
+
+  /// No description provided for @shiftCloseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Close shift'**
+  String get shiftCloseAction;
+
+  /// No description provided for @shiftCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the shift'**
+  String get shiftCloseTitle;
+
+  /// No description provided for @shiftCashIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in'**
+  String get shiftCashIn;
+
+  /// No description provided for @shiftCashOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash out'**
+  String get shiftCashOut;
+
+  /// No description provided for @shiftReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the reason'**
+  String get shiftReasonRequired;
+
+  /// No description provided for @shiftCashInSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in recorded'**
+  String get shiftCashInSaved;
+
+  /// No description provided for @shiftCashOutSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash out recorded'**
+  String get shiftCashOutSaved;
+
+  /// No description provided for @shiftHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'All shifts'**
+  String get shiftHistory;
+
+  /// No description provided for @shiftStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get shiftStatusOpen;
+
+  /// No description provided for @shiftStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get shiftStatusClosed;
+
+  /// No description provided for @shiftExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get shiftExpected;
+
+  /// No description provided for @shiftCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get shiftCounted;
+
+  /// No description provided for @shiftDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Over / short'**
+  String get shiftDifference;
+
+  /// No description provided for @shiftOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over {amount}'**
+  String shiftOver(String amount);
+
+  /// No description provided for @shiftShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short {amount}'**
+  String shiftShort(String amount);
+
+  /// No description provided for @shiftExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact'**
+  String get shiftExact;
+
+  /// No description provided for @shiftCountedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted cash ({currency})'**
+  String shiftCountedIn(String currency);
+
+  /// No description provided for @shiftCountByNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Count by notes'**
+  String get shiftCountByNotes;
+
+  /// No description provided for @shiftCountAsAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the total'**
+  String get shiftCountAsAmount;
+
+  /// No description provided for @shiftCountTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {amount}'**
+  String shiftCountTotal(String amount);
+
+  /// No description provided for @shiftCountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the cash in {currency}'**
+  String shiftCountRequired(String currency);
+
+  /// No description provided for @shiftCountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter what was counted (0 for none)'**
+  String get shiftCountInvalid;
+
+  /// No description provided for @shiftCloseConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the shift?'**
+  String get shiftCloseConfirmTitle;
+
+  /// No description provided for @shiftCloseConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A closed shift cannot be changed. A mistake found later is recorded as an adjustment.'**
+  String get shiftCloseConfirmBody;
+
+  /// No description provided for @shiftClosedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift closed'**
+  String get shiftClosedMessage;
+
+  /// No description provided for @shiftBlindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Blind close: the expected cash is shown once the count is confirmed.'**
+  String get shiftBlindNote;
+
+  /// No description provided for @shiftNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get shiftNoteLabel;
+
+  /// No description provided for @shiftTotalDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Total over / short'**
+  String get shiftTotalDifference;
+
+  /// No description provided for @shiftReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift report'**
+  String get shiftReportTitle;
+
+  /// No description provided for @shiftReportUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier'**
+  String get shiftReportUser;
+
+  /// No description provided for @shiftReportOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get shiftReportOpened;
+
+  /// No description provided for @shiftReportClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get shiftReportClosed;
+
+  /// No description provided for @shiftReportClosedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed by'**
+  String get shiftReportClosedBy;
+
+  /// No description provided for @shiftReportCreditSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Of which on credit'**
+  String get shiftReportCreditSales;
+
+  /// No description provided for @shiftReportDiscounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Discounts'**
+  String get shiftReportDiscounts;
+
+  /// No description provided for @shiftReportVoids.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided invoices'**
+  String get shiftReportVoids;
+
+  /// No description provided for @shiftReportPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt payments'**
+  String get shiftReportPayments;
+
+  /// No description provided for @shiftReportMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in and out'**
+  String get shiftReportMovements;
+
+  /// No description provided for @shiftReportAdjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustments'**
+  String get shiftReportAdjustments;
+
+  /// No description provided for @shiftReportBlind.
+  ///
+  /// In en, this message translates to:
+  /// **'Blind close'**
+  String get shiftReportBlind;
+
+  /// No description provided for @shiftReportWithCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} ({count})'**
+  String shiftReportWithCount(String label, String count);
+
+  /// No description provided for @shiftReportA4.
+  ///
+  /// In en, this message translates to:
+  /// **'On A4 paper'**
+  String get shiftReportA4;
+
+  /// No description provided for @shiftAdjustAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustment'**
+  String get shiftAdjustAction;
+
+  /// No description provided for @shiftAdjustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct this shift'**
+  String get shiftAdjustTitle;
+
+  /// No description provided for @shiftAdjustMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More cash than counted'**
+  String get shiftAdjustMore;
+
+  /// No description provided for @shiftAdjustLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less cash than counted'**
+  String get shiftAdjustLess;
+
+  /// No description provided for @shiftAdjustSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustment recorded'**
+  String get shiftAdjustSaved;
+
+  /// No description provided for @shiftAdjustedDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Over / short after adjustments'**
+  String get shiftAdjustedDifference;
+
+  /// No description provided for @shiftApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed by {name}'**
+  String shiftApprovedBy(String name);
+
+  /// No description provided for @shiftFilterEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get shiftFilterEveryone;
+
+  /// No description provided for @shiftListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No shifts here'**
+  String get shiftListEmpty;
+
+  /// No description provided for @shiftNoUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop'**
+  String get shiftNoUser;
+
+  /// No description provided for @shiftSaleBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift is open'**
+  String get shiftSaleBanner;
+
+  /// No description provided for @shiftSalePromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a shift now, or save this sale without one.'**
+  String get shiftSalePromptBody;
+
+  /// No description provided for @shiftSaleForbidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A sale cannot be saved without an open shift.'**
+  String get shiftSaleForbidBody;
+
+  /// No description provided for @shiftSaleWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell without a shift'**
+  String get shiftSaleWithout;
+
+  /// No description provided for @shiftSettingsUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use shifts'**
+  String get shiftSettingsUse;
+
+  /// No description provided for @shiftSettingsUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a shift with the cash in the drawer, count it when closing, and see what is over or short.'**
+  String get shiftSettingsUseHint;
+
+  /// No description provided for @shiftSettingsBlind.
+  ///
+  /// In en, this message translates to:
+  /// **'Blind close'**
+  String get shiftSettingsBlind;
+
+  /// No description provided for @shiftSettingsBlindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The expected cash is not shown until the count is confirmed.'**
+  String get shiftSettingsBlindHint;
+
+  /// No description provided for @shiftSettingsNoShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling with no shift open'**
+  String get shiftSettingsNoShift;
+
+  /// No description provided for @shiftNoShiftPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask to open one'**
+  String get shiftNoShiftPrompt;
+
+  /// No description provided for @shiftNoShiftForbid.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not allow the sale'**
+  String get shiftNoShiftForbid;
+
+  /// No description provided for @shiftSettingsDenominations.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes and coins for counting'**
+  String get shiftSettingsDenominations;
+
+  /// No description provided for @shiftSettingsDenominationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is offered when the drawer is counted by notes.'**
+  String get shiftSettingsDenominationsHint;
+
+  /// No description provided for @shiftDenominationsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note or coin'**
+  String get shiftDenominationsAdd;
+
+  /// No description provided for @shiftDenominationsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value ({currency})'**
+  String shiftDenominationsValue(String currency);
+
+  /// No description provided for @shiftDenominationsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the defaults'**
+  String get shiftDenominationsReset;
+
+  /// No description provided for @shiftDenominationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes: this currency is counted as one amount.'**
+  String get shiftDenominationsEmpty;
+
+  /// No description provided for @shiftDenominationInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value greater than zero'**
+  String get shiftDenominationInvalid;
+
+  /// No description provided for @shiftDenominationExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in the list'**
+  String get shiftDenominationExists;
+
+  /// No description provided for @shiftDailyOpenNow.
+  ///
+  /// In en, this message translates to:
+  /// **'still open'**
+  String get shiftDailyOpenNow;
+
+  /// No description provided for @gateDiscountLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your limit: {percent}%'**
+  String gateDiscountLimit(String percent);
+
+  /// No description provided for @gateDiscountOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Above your limit ({percent}%). A manager must allow it.'**
+  String gateDiscountOver(String percent);
+
+  /// No description provided for @gateDiscountNeedsManager.
+  ///
+  /// In en, this message translates to:
+  /// **'A manager must allow a discount.'**
+  String get gateDiscountNeedsManager;
+
+  /// No description provided for @gateDiscountDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount {percent}%'**
+  String gateDiscountDetail(String percent);
+
+  /// No description provided for @userReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By user'**
+  String get userReportTitle;
+
+  /// No description provided for @userReportNoUser.
+  ///
+  /// In en, this message translates to:
+  /// **'No user'**
+  String get userReportNoUser;
+
+  /// No description provided for @userReportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded in this period'**
+  String get userReportEmpty;
+
+  /// No description provided for @userReportReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns: {count} · {amount}'**
+  String userReportReturns(String count, String amount);
+
+  /// No description provided for @userReportDiscounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Discounts: {count} · {amount}'**
+  String userReportDiscounts(String count, String amount);
+
+  /// No description provided for @userReportVoids.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided: {count} · {amount}'**
+  String userReportVoids(String count, String amount);
+
+  /// No description provided for @userReportShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 shift} other{{count} shifts}}'**
+  String userReportShifts(int n, String count);
+
+  /// No description provided for @userReportOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over: {amount}'**
+  String userReportOver(String amount);
+
+  /// No description provided for @userReportShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short: {amount}'**
+  String userReportShort(String amount);
+
+  /// No description provided for @userReportBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash matched'**
+  String get userReportBalanced;
+
+  /// No description provided for @userReportArchivedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived invoices are not in this table'**
+  String get userReportArchivedNote;
+
+  /// No description provided for @auditUserBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String auditUserBy(String name);
+
+  /// No description provided for @auditUserFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All users'**
+  String get auditUserFilterAll;
+
+  /// No description provided for @auditUserRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role: {role}'**
+  String auditUserRole(String role);
+
+  /// No description provided for @auditUserApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed by {name}'**
+  String auditUserApprovedBy(String name);
+
+  /// No description provided for @auditUserFor.
+  ///
+  /// In en, this message translates to:
+  /// **'User: {name}'**
+  String auditUserFor(String name);
+
+  /// No description provided for @auditUserShiftNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift {no}'**
+  String auditUserShiftNo(String no);
+
+  /// No description provided for @auditUserClosedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed by {name}'**
+  String auditUserClosedBy(String name);
+
+  /// No description provided for @auditUserOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening cash: {amounts}'**
+  String auditUserOpening(String amounts);
+
+  /// No description provided for @auditUserDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Over/short: {amounts}'**
+  String auditUserDifference(String amounts);
+
+  /// No description provided for @auditUserBlind.
+  ///
+  /// In en, this message translates to:
+  /// **'Blind close'**
+  String get auditUserBlind;
+
+  /// No description provided for @auditUserRoleAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'New role'**
+  String get auditUserRoleAdded;
+
+  /// No description provided for @auditUserRoleDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Role deleted'**
+  String get auditUserRoleDeleted;
+
+  /// No description provided for @auditUserPermsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed: {list}'**
+  String auditUserPermsOn(String list);
+
+  /// No description provided for @auditUserPermsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer allowed: {list}'**
+  String auditUserPermsOff(String list);
+
+  /// No description provided for @auditUserDiscountMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max discount: {percent}%'**
+  String auditUserDiscountMax(String percent);
+
+  /// No description provided for @auditUserOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner-only action'**
+  String get auditUserOwnerOnly;
+
+  /// No description provided for @shiftSettingsCloseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the open shift first'**
+  String get shiftSettingsCloseFirst;
+
+  /// No description provided for @deviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get deviceTitle;
+
+  /// No description provided for @deviceTileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Its name and the prefix of its numbers'**
+  String get deviceTileHint;
+
+  /// No description provided for @deviceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Device name'**
+  String get deviceName;
+
+  /// No description provided for @deviceNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Counter 1'**
+  String get deviceNameHint;
+
+  /// No description provided for @deviceNameNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get deviceNameNone;
+
+  /// No description provided for @deviceNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A name of your choice, to tell this phone from the shop\'s other ones.'**
+  String get deviceNameHelp;
+
+  /// No description provided for @devicePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Number prefix'**
+  String get devicePrefix;
+
+  /// No description provided for @devicePrefixNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get devicePrefixNone;
+
+  /// No description provided for @devicePrefixHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 4 Latin letters or digits, for example B. It goes before the numbers of the new invoices, returns and receipts of this phone: B-123. Numbers already given do not change. Leave it empty for numbers without a prefix.'**
+  String get devicePrefixHelp;
+
+  /// No description provided for @devicePrefixInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Latin letters and digits only, 4 at most'**
+  String get devicePrefixInvalid;
+
+  /// No description provided for @devicePrefixExample.
+  ///
+  /// In en, this message translates to:
+  /// **'New numbers: {example}'**
+  String devicePrefixExample(String example);
+
+  /// No description provided for @deviceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID'**
+  String get deviceId;
+
+  /// No description provided for @deviceIdCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get deviceIdCopy;
+
+  /// No description provided for @deviceIdCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID copied'**
+  String get deviceIdCopied;
+
+  /// No description provided for @deviceCashierLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier'**
+  String get deviceCashierLabel;
+
+  /// No description provided for @deviceShowCashierName.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier name'**
+  String get deviceShowCashierName;
 }
 
 class _AppLocalizationsDelegate

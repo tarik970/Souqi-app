@@ -29,6 +29,7 @@ import '../security/audit_providers.dart';
 import '../security/pin_dialogs.dart';
 import '../settings/storage_providers.dart';
 import '../stats/stats_providers.dart';
+import '../users/authorize.dart';
 import 'archive_viewer_screen.dart';
 import 'year_archive_dialogs.dart';
 import 'year_archive_providers.dart';
@@ -204,7 +205,7 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
       ),
     );
     if (sure != true || !mounted) return;
-    if (!await requirePinIfSet(context, reason: l10n.archiveYearPinReason)) {
+    if (!await requirePinIfSet(context, reason: l10n.archiveYearPinReason, permission: Permission.deleteInvoices)) {
       return;
     }
     if (!mounted) return;
@@ -453,6 +454,10 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
     final container = _container;
     final bridge = container.read(nativeBridgeProvider);
     final service = container.read(yearArchiveServiceProvider);
+    // PERMISSIONS (app 1.3.0): an archive file is "backup, restore, archive
+    // files".
+    if (!await authorize(context, Permission.backupRestore)) return;
+    if (!mounted) return;
     final PickedFile? picked;
     try {
       picked = await bridge.pickFile();

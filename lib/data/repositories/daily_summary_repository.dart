@@ -4,9 +4,11 @@ import '../../core/constants/settings_keys.dart';
 import '../../domain/models/daily_summary.dart';
 import '../../domain/models/debt_report.dart';
 import '../../domain/models/profit.dart';
+import '../../domain/models/shift.dart';
 import 'debt_repository.dart';
 import 'profit_repository.dart';
 import 'settings_repository.dart';
+import 'shift_repository.dart';
 import 'stats_repository.dart';
 
 /// THE DAILY SUMMARY (app 1.2.0): the figures of ONE local day — from the
@@ -52,6 +54,10 @@ import 'stats_repository.dart';
 ///
 /// Not in it, because the app is never told: change floats, money taken
 /// out by the owner, a manual debt that was a cash loan.
+///
+/// THE SHIFTS OF THE DAY (app 1.3.0, only while shifts are on): who, when,
+/// and each one's over/short — see `DailySummary.shifts`. The figures above
+/// stay the DAY's; a shift's own are on its report.
 class DailySummaryRepository {
   DailySummaryRepository(this._db);
 
@@ -116,10 +122,12 @@ class DailySummaryRepository {
   }
 
   /// The summary of the local day [day] is on. [withProfit]: the profit
-  /// reports are on (`featureOn(Feature.profit)`).
+  /// reports are on (`featureOn(Feature.profit)`). [withShifts]: shifts are
+  /// on (`featureOn(Feature.shifts)`) — the day's shifts are read too.
   Future<DailySummary> forDay(
     DateTime day, {
     required bool withProfit,
+    bool withShifts = false,
   }) async {
     final from = localDayOf(day);
     // The next local midnight — not "+24 hours": a day is 23 or 25 hours
@@ -209,7 +217,24 @@ class DailySummaryRepository {
       newDebtBaseMinor: n(ledger, 'new_debt'),
       collectedBaseMinor: n(ledger, 'collected'),
       topProducts: top,
+      shifts: withShifts ? await _shiftsOf(from, to) : const [],
     );
+  }
+
+  /// The shifts of the day: the ones CLOSED on it and the ones opened on it
+  /// that are still open, oldest first.
+  Future<List<Shift>> _shiftsOf(DateTime from, DateTime to) async {
+    final repo = ShiftRepository(_db);
+    final closed = await repo.list(
+      from: from,
+      to: to,
+      open: false,
+      byClosing: true,
+      limit: 100000,
+    );
+    final open = await repo.list(from: from, to: to, open: true);
+    return [...closed, ...open]
+      ..sort((a, b) => a.openedAt.compareTo(b.openedAt));
   }
 }
 

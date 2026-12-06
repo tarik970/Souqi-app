@@ -50,7 +50,7 @@ class _PriceLevelsScreenState extends ConsumerState<PriceLevelsScreen> {
     final repository = container.read(productCatalogRepositoryProvider);
     setState(() => _busy = true);
     try {
-      if (!await requirePinIfSet(context, reason: l10n.priceLevelPinReason)) {
+      if (!await requirePinIfSet(context, reason: l10n.priceLevelPinReason, permission: Permission.manageProducts)) {
         return;
       }
       if (!mounted) return;

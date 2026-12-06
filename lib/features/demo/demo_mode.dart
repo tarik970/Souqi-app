@@ -38,6 +38,7 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/format/region_format.dart';
 import '../../core/l10n/languages.dart';
 import '../../core/licensing/license_codec.dart';
+import '../users/user_session.dart';
 import '../../core/platform/report_platform.dart';
 import '../../core/providers.dart';
 import '../../core/security/code_cipher.dart';
@@ -80,6 +81,10 @@ class DemoSession {
 
   /// The app language of the demo, read again when it starts over.
   Locale locale;
+
+  /// The demo shop's own users (none, until someone adds them there) and
+  /// who is signed in to it — read again when it starts over.
+  UserSession users = UserSession.none;
 }
 
 /// How the screens enter and leave the demo. Put in scope by `SouqiRoot`;
@@ -280,6 +285,10 @@ Future<void> applyDemoGlobals(DemoSession session) async {
     appLanguage: language,
   );
   session.locale = Locale(language);
+  session.users = await UserSession.load(
+    session.database.db,
+    keepUserId: session.users.currentId,
+  );
 }
 
 /// What the provider scope of a demo is made of.
@@ -298,6 +307,8 @@ List<Override> demoScopeOverrides(
       secretKeyStoreProvider.overrideWithValue(session.keys),
       appLocaleProvider.overrideWith(() => AppLocaleNotifier(session.locale)),
       setupDoneProvider.overrideWith(() => SetupDoneNotifier(true)),
+      userSessionProvider
+          .overrideWith(() => UserSessionNotifier(session.users)),
       // No housekeeping and no daily job from a demo.
       housekeepingOnStartProvider.overrideWithValue(false),
       reportPlatformProvider.overrideWithValue(const DemoReportPlatform()),

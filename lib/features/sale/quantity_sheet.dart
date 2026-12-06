@@ -14,7 +14,9 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/unit.dart';
+import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/authorize.dart';
 import '../vouchers/voucher_providers.dart';
 import 'sale_providers.dart';
 
@@ -28,6 +30,7 @@ Future<CartLine?> showQuantitySheet(
   required CartLine line,
   bool isEdit = false,
   bool startAtPrice = false,
+  bool priceUnlocked = false,
   SheetPricing? pricing,
 }) {
   return showModalBottomSheet<CartLine>(
@@ -38,6 +41,7 @@ Future<CartLine?> showQuantitySheet(
       line: line,
       isEdit: isEdit,
       startAtPrice: startAtPrice,
+      priceUnlocked: priceUnlocked,
       pricing: pricing,
     ),
   );
@@ -127,12 +131,20 @@ class QuantitySheet extends ConsumerStatefulWidget {
     required this.line,
     required this.isEdit,
     this.startAtPrice = false,
+    this.priceUnlocked = false,
     this.pricing,
   });
 
   final CartLine line;
   final bool isEdit;
   final bool startAtPrice;
+
+  /// PERMISSIONS (app 1.3.0): whoever opened the sheet already has the go
+  /// for "change price at sale" (a new item's price is typed, and that was
+  /// checked before the sheet opened). Otherwise the price is the catalog's
+  /// until the seller taps it — and a seller whose role may not change
+  /// prices then asks a manager, once for this sheet ([_unlockPrice]).
+  final bool priceUnlocked;
 
   /// See [SheetPricing]; null = no wholesale pricing for this line.
   final SheetPricing? pricing;
@@ -261,6 +273,45 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
   /// the seller restating that number — and its value is then drawn
   /// highlighted, so it is visible that the next key replaces it.
   final _pristine = {_Field.qty: true, _Field.price: true};
+
+  /// Whether the price may be changed in this sheet: said by the caller, or
+  /// found out the first time the seller reaches for it.
+  late bool _priceOpen = widget.priceUnlocked;
+  bool _asking = false;
+
+  /// "Change price at sale": true at once for a user who may (and in a shop
+  /// without users — nothing is asked, nothing is shown); otherwise the
+  /// manager's PIN, once, and the price is open until the sheet closes.
+  ///
+  /// [change] runs AT ONCE, in the tap itself, for whoever may — exactly as
+  /// before permissions existed; only someone who has to ask waits for the
+  /// answer.
+  void _withPrice(VoidCallback change) {
+    if (_priceOpen ||
+        _active == _Field.price ||
+        userMay(context, Permission.changePrice)) {
+      _priceOpen = true;
+      change();
+      return;
+    }
+    _unlockPrice().then((ok) {
+      if (ok && mounted) change();
+    });
+  }
+
+  Future<bool> _unlockPrice() async {
+    if (_priceOpen) return true;
+    if (_asking) return false;
+    _asking = true;
+    try {
+      final ok = await authorize(context, Permission.changePrice);
+      if (!mounted) return false;
+      if (ok) _priceOpen = true;
+      return ok;
+    } finally {
+      _asking = false;
+    }
+  }
 
   /// The keypad types into [field] from now on, with its value selected: the
   /// next key replaces it.
@@ -395,8 +446,12 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
         !overStock;
     final kind = _effectiveKind;
     final unitName = _shownUnit;
+    // A price changed by someone who may not manage products is this
+    // sale's price only: the catalog keeps its own.
+    final mayManageProducts = userMay(context, Permission.manageProducts);
     final updatesProductPrice =
-        ref.watch(saleSettingsProvider).value?.updatePrices ?? true;
+        (ref.watch(saleSettingsProvider).value?.updatePrices ?? true) &&
+        mayManageProducts;
 
     final draft = widget.line.copyWith(
       qtyThousandths: qty != null && qty > 0 ? qty : 1,
@@ -580,6 +635,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     final lineTotalStyle = theme.textTheme.headlineSmall?.copyWith(
       fontWeight: FontWeight.bold,
     );
+    final mayManageProducts = userMay(context, Permission.manageProducts);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -723,7 +779,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                 // border, but "Add" stays disabled.
                 muted: _priceText.isEmpty,
                 invalid: priceMinor == null && _priceText.isNotEmpty,
-                onTap: () => _focusField(_Field.price),
+                onTap: () => _withPrice(() => _focusField(_Field.price)),
               ),
             ),
           ],
@@ -750,13 +806,18 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                 Expanded(
                   child: InkWell(
                     key: const ValueKey('new-item-dont-save'),
-                    onTap: () => setState(() => _dontSave = !_dontSave),
+                    // Making a product of it is "manage products".
+                    onTap: mayManageProducts
+                        ? () => setState(() => _dontSave = !_dontSave)
+                        : null,
                     child: Row(
                       children: [
                         Checkbox(
                           value: _dontSave,
-                          onChanged: (value) =>
-                              setState(() => _dontSave = value ?? false),
+                          onChanged: mayManageProducts
+                              ? (value) =>
+                                  setState(() => _dontSave = value ?? false)
+                              : null,
                         ),
                         Flexible(
                           child: Text(
@@ -826,7 +887,8 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
               locale: locale,
               // The typed number is kept and re-read in the new currency:
               // the user is restating the price, not converting it.
-              onChanged: (code) => setState(() {
+              // Restating the price in another currency is changing it.
+              onChanged: (code) => _withPrice(() => setState(() {
                 final decimals = ctx.require(code).decimalPlaces;
                 final dot = _priceText.indexOf('.');
                 if (dot >= 0 && _priceText.length - dot - 1 > decimals) {
@@ -835,7 +897,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                       : _priceText.substring(0, dot + 1 + decimals);
                 }
                 _priceCurrencyCode = code;
-              }),
+              })),
             ),
           ),
         ],

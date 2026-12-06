@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/format/document_number.dart';
 import '../../config/features.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../core/printing/calibration_pattern.dart';
@@ -487,14 +488,19 @@ class InvoiceOutput {
   /// the original that is still sitting in the cache.
   String _fileName(Invoice invoice, String extension, {bool copy = false}) =>
       copy
-          ? 'invoice-${invoice.invoiceNo}-copy.$extension'
-          : 'invoice-${invoice.invoiceNo}.$extension';
+          ? 'invoice-${_fileNumber(invoice)}-copy.$extension'
+          : 'invoice-${_fileNumber(invoice)}.$extension';
+
+  static String _fileNumber(Invoice invoice) =>
+      documentFileNumber(invoice.invoiceNo, invoice.seriesPrefix);
 
   /// A short line that travels with the file: shop name and invoice number,
   /// in the invoice language.
   String _caption(Invoice invoice, InvoiceSettings settings) {
     final l10n = lookupAppLocalizations(Locale(settings.language));
-    final number = l10n.invoiceNoLabel('${invoice.invoiceNo}');
+    final number = l10n.invoiceNoLabel(
+      documentNumber('${invoice.invoiceNo}', invoice.seriesPrefix),
+    );
     final shop = settings.shopName.trim();
     return shop.isEmpty ? number : '$shop — $number';
   }

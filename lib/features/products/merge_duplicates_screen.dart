@@ -69,7 +69,7 @@ class _MergeDuplicatesScreenState extends ConsumerState<MergeDuplicatesScreen> {
       builder: (_) => MergeConfirmDialog(keptName: kept.product.name),
     );
     if (confirmed != true || !mounted) return;
-    if (!await requirePinIfSet(context, reason: l10n.pinReasonMergeProducts)) {
+    if (!await requirePinIfSet(context, reason: l10n.pinReasonMergeProducts, permission: Permission.manageProducts)) {
       return;
     }
     if (mounted) setState(() => _busy = true);

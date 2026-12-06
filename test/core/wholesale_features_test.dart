@@ -19,9 +19,13 @@ void main() {
   const wholesale = [Feature.priceLevels, Feature.packages, Feature.a4];
   final others = [
     for (final feature in Feature.values)
-      // Profit (1.2.0) is a switch of the shop's own too — tested in
-      // profit_features_test.dart.
-      if (!wholesale.contains(feature) && feature != Feature.profit) feature,
+      // Profit (1.2.0) and shifts (1.3.0) are switches of the shop's own
+      // too — tested in profit_features_test.dart and
+      // users_shifts_features_test.dart.
+      if (!wholesale.contains(feature) &&
+          feature != Feature.profit &&
+          feature != Feature.shifts)
+        feature,
   ];
 
   group('the license', () {
@@ -30,8 +34,9 @@ void main() {
       expect(licenseFeatureBits['priceLevels'], 1 << 9);
       expect(licenseFeatureBits['packages'], 1 << 10);
       expect(licenseFeatureBits['a4'], 1 << 11);
-      // Version 1.2.0 added two more bits (profit, dailySummary).
-      expect(allLicenseFeatures, 0x3FFF);
+      // Version 1.2.0 added two more bits (profit, dailySummary), version
+      // 1.3.0 two more (users, shifts).
+      expect(allLicenseFeatures, 0xFFFF);
 
       final bundle = featureMaskOf(['wholesale']);
       expect(bundle, (1 << 9) | (1 << 10) | (1 << 11));

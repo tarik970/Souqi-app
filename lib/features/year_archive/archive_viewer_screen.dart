@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../core/format/region_format.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -519,7 +520,14 @@ class _ArchivedInvoiceTile extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     l10n.invoiceNoLabel(
-                      formatMinor(entry.invoiceNo, decimals: 0, locale: locale),
+                      documentNumber(
+                        formatMinor(
+                          entry.invoiceNo,
+                          decimals: 0,
+                          locale: locale,
+                        ),
+                        entry.seriesPrefix,
+                      ),
                     ),
                     style: theme.textTheme.titleMedium,
                   ),
@@ -599,10 +607,16 @@ class ArchivedReturnTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = ref.watch(appLocaleProvider).languageCode;
-    String number(int value) => formatMinor(value, decimals: 0, locale: locale);
+    String number(int value, String? prefix) => documentNumber(
+          formatMinor(value, decimals: 0, locale: locale),
+          prefix,
+        );
     final customer = document.customerName?.trim() ?? '';
     final facts = [
-      if (showInvoice) l10n.returnFromInvoice(number(document.invoiceNo)),
+      if (showInvoice)
+        l10n.returnFromInvoice(
+          number(document.invoiceNo, document.invoiceSeriesPrefix),
+        ),
       shortDateFormat(locale).add_jm().format(document.createdAt.toLocal()),
       refundMethodLabel(l10n, document.method),
       if (showInvoice && customer.isNotEmpty) customer,
@@ -626,7 +640,9 @@ class ArchivedReturnTile extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    l10n.returnNoLabel(number(document.returnNo)),
+                    l10n.returnNoLabel(
+                      number(document.returnNo, document.seriesPrefix),
+                    ),
                     style: theme.textTheme.titleSmall,
                   ),
                   Text(
@@ -825,7 +841,10 @@ class _ArchivedInvoiceBody extends ConsumerWidget {
         ],
         Text(
           l10n.invoiceNoLabel(
-            formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+            documentNumber(
+              formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+              invoice.seriesPrefix,
+            ),
           ),
           key: const ValueKey('archived-invoice-number'),
           style: theme.textTheme.titleLarge,
@@ -959,13 +978,23 @@ class _ArchivedReturnScreenState extends ConsumerState<ArchivedReturnScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                l10n.returnNoLabel(number(document.returnNo)),
+                l10n.returnNoLabel(
+                  documentNumber(
+                    number(document.returnNo),
+                    document.seriesPrefix,
+                  ),
+                ),
                 key: const ValueKey('archived-return-number'),
                 style: theme.textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
               Text(
-                l10n.returnFromInvoice(number(document.invoiceNo)),
+                l10n.returnFromInvoice(
+                  documentNumber(
+                    number(document.invoiceNo),
+                    document.invoiceSeriesPrefix,
+                  ),
+                ),
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.outline),
                 textAlign: TextAlign.center,

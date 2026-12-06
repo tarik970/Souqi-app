@@ -11,6 +11,7 @@ import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
 import '../../domain/models/product.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/user_session.dart';
 import '../sale/sale_providers.dart';
 import '../security/pin_dialogs.dart';
 import '../vouchers/code_scan_screen.dart';
@@ -136,10 +137,29 @@ class _PriceCheckerScreenState extends ConsumerState<PriceCheckerScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     // A counter device shows prices all day: its screen does not dim.
     keepScreenAwake(true);
+    // IN A SHOP WITH USERS (app 1.3.0) the phone on the counter is nobody's
+    // session: it locks now, and the sign-in screen waits behind this one.
+    final container = ProviderScope.containerOf(context, listen: false);
+    _customerScreen = container.read(customerScreenProvider.notifier);
+    _session = container.read(userSessionProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _customerScreen?.set(true);
+      _session?.lock();
+    });
   }
+
+  CustomerScreenNotifier? _customerScreen;
+  UserSessionNotifier? _session;
 
   @override
   void dispose() {
+    // After this frame: a provider is not changed while the tree is torn
+    // down.
+    final customerScreen = _customerScreen;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => customerScreen?.set(false),
+    );
     keepScreenAwake(false);
     // The status and navigation bars are back for the rest of the app.
     SystemChrome.setEnabledSystemUIMode(
@@ -152,6 +172,18 @@ class _PriceCheckerScreenState extends ConsumerState<PriceCheckerScreen> {
   Future<void> _exit() async {
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
+    // IN A SHOP WITH USERS (app 1.3.0) leaving the customer's screen is
+    // signing in again: the app locks to the "who is there?" screen, and
+    // whoever comes back enters their own PIN.
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (container.read(multiUserProvider)) {
+      // (Locked since the price checker started; said again for a session
+      // that was signed in to meanwhile.)
+      await container.read(userSessionProvider.notifier).lock();
+      container.read(customerScreenProvider.notifier).set(false);
+      if (navigator.mounted) navigator.pop();
+      return;
+    }
     final allowed = await requirePinIfSet(
       context,
       reason: l10n.priceCheckExitPinReason,

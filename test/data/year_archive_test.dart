@@ -590,7 +590,12 @@ void main() {
         await sameShopAgain();
         await bench.archive(shop.db, chunk: chunk);
         expect(await figuresOf(shop.db), before);
-        return rowsOf(shop.db, 'archived_days', orderBy: 'day_start');
+        return rowsOf(
+          shop.db,
+          'archived_days',
+          orderBy: 'day_start',
+          except: syncColumns,
+        );
       }
 
       final oneByOne = await days(1);
@@ -663,11 +668,21 @@ void main() {
 
       // The same days as a run that was never interrupted.
       final interrupted =
-          await rowsOf(shop.db, 'archived_days', orderBy: 'day_start');
+          await rowsOf(
+          shop.db,
+          'archived_days',
+          orderBy: 'day_start',
+          except: syncColumns,
+        );
       await sameShopAgain();
       await bench.archive(shop.db);
       expect(
-        await rowsOf(shop.db, 'archived_days', orderBy: 'day_start'),
+        await rowsOf(
+          shop.db,
+          'archived_days',
+          orderBy: 'day_start',
+          except: syncColumns,
+        ),
         interrupted,
       );
     });

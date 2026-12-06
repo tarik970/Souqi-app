@@ -627,7 +627,7 @@ class CustomerRepository {
   }) async {
     final rows = await _db.rawQuery(
       'SELECT i.id, i.invoice_no, i.created_at, i.currency_code, '
-      'i.total_minor, i.account_number, i.voided_at, '
+      'i.total_minor, i.account_number, i.voided_at, i.series_prefix, '
       '(SELECT COUNT(*) FROM invoice_items it WHERE it.invoice_id = i.id) '
       'AS item_count, '
       '(SELECT it.product_name FROM invoice_items it '

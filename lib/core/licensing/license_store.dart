@@ -14,6 +14,7 @@ import 'dart:math';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../data/repositories/settings_repository.dart';
 import '../constants/settings_keys.dart';
 import '../security/code_cipher.dart';
 import 'clock_guard.dart';
@@ -234,12 +235,8 @@ class LicenseStore {
     LicenseMemory memory, {
     String? code,
   }) async {
-    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    Future<void> put(String key, String value) => executor.insert(
-          'settings',
-          {'key': key, 'value': value, 'updated_at': now},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+    Future<void> put(String key, String value) =>
+        SettingsRepository(executor).setString(key, value);
     await put(SettingsKeys.licenseState, jsonEncode(memory.toJson()));
     if (code != null) await put(SettingsKeys.licenseCode, code);
   }

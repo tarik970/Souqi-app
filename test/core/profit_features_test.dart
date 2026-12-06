@@ -24,7 +24,9 @@ void main() {
       expect(licenseFeatureBits['dailySummary'], 1 << 13);
       expect(Feature.profit.bit, 1 << 12);
       expect(Feature.profit.wire, 'profit');
-      expect(allLicenseFeatures, 0x3FFF);
+      // Version 1.3.0 added two more bits (users, shifts) above them.
+      expect(allLicenseFeatures & 0x3FFF, 0x3FFF);
+      expect(allLicenseFeatures, 0xFFFF);
       expect(featureMaskOf(['profit']), 1 << 12);
       expect(featureMaskOf(['PROFIT']), 1 << 12);
       expect(featureMaskOf(['standard']) & (1 << 12), 1 << 12);
@@ -120,7 +122,12 @@ void main() {
         },
       );
       // No two features share a key.
-      expect(featureSwitchKeys.values.toSet(), hasLength(4));
+      expect(
+        featureSwitchKeys.values.toSet(),
+        hasLength(featureSwitchKeys.length),
+      );
+      // Three wholesale ones, profit, and since 1.3.0 the shifts.
+      expect(featureSwitchKeys, hasLength(5));
     });
 
     test('a fresh shop: off, the setting unset', () async {

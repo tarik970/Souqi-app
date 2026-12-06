@@ -7,6 +7,8 @@ import '../../core/providers.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/widgets/numeric_input.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../domain/models/permission.dart';
+import '../users/authorize.dart';
 import '../../data/repositories/archive_repository.dart';
 import 'storage_providers.dart';
 
@@ -108,6 +110,10 @@ class RetentionTile extends ConsumerWidget {
     // The Settings screen can be popped while the delete runs; the container
     // outlives it, and the cleanup must finish either way.
     final container = ProviderScope.containerOf(context, listen: false);
+
+    // PERMISSIONS (app 1.3.0): the retention period deletes invoices.
+    if (!await authorize(context, Permission.deleteInvoices)) return;
+    if (!context.mounted) return;
 
     // WHAT THE CHOICE DELETES RIGHT NOW is counted first and confirmed: one
     // slip of the finger in this list ("30 days" for "365 days") would

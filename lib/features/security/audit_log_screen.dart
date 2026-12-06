@@ -10,6 +10,7 @@ import '../../data/repositories/archive_repository.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'audit_providers.dart';
+import 'audit_user_facts.dart';
 import 'pin_session.dart';
 import '../../core/format/region_format.dart';
 import '../../core/l10n/languages.dart';
@@ -90,6 +91,8 @@ class AuditLogScreen extends ConsumerWidget {
               ],
             ),
           ),
+          // Whose lines (app 1.3.0) — only in a shop that has users.
+          const _AuditUserFilter(),
           if (range != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -150,6 +153,46 @@ class AuditLogScreen extends ConsumerWidget {
   }
 }
 
+/// "All users" and one chip per user the shop has or had. Not there at all
+/// in a shop without users.
+class _AuditUserFilter extends ConsumerWidget {
+  const _AuditUserFilter();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final users = ref.watch(auditUsersProvider).value ?? const [];
+    if (users.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final selected = ref.watch(auditUserFilterProvider);
+    void select(int? userId) =>
+        ref.read(auditUserFilterProvider.notifier).select(userId);
+    return SingleChildScrollView(
+      key: const ValueKey('audit-user-filter'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Row(
+        children: [
+          ChoiceChip(
+            key: const ValueKey('audit-user-all'),
+            label: Text(l10n.auditUserFilterAll),
+            selected: selected == null,
+            onSelected: (_) => select(null),
+          ),
+          for (final user in users) ...[
+            const SizedBox(width: 8),
+            ChoiceChip(
+              key: ValueKey('audit-user-${user.id}'),
+              label: Text(user.name),
+              selected: selected == user.id,
+              onSelected: (_) => select(user.id),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// The words for one logged action.
 String auditActionLabel(AppLocalizations l10n, String action) =>
     switch (AuditAction.fromDb(action)) {
@@ -205,6 +248,21 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.archiveYear => l10n.auditArchiveYear,
       AuditAction.dailySummaryOn => l10n.auditDailySummaryOn,
       AuditAction.dailySummaryOff => l10n.auditDailySummaryOff,
+      AuditAction.userCreate => l10n.auditUserCreate,
+      AuditAction.userUpdate => l10n.auditUserUpdate,
+      AuditAction.userPinSet => l10n.auditUserPinSet,
+      AuditAction.userDeactivate => l10n.auditUserDeactivate,
+      AuditAction.userActivate => l10n.auditUserActivate,
+      AuditAction.userRemove => l10n.auditUserRemove,
+      AuditAction.roleChange => l10n.auditRoleChange,
+      AuditAction.managerOverride => l10n.auditManagerOverride,
+      AuditAction.shiftOpen => l10n.auditShiftOpen,
+      AuditAction.shiftClose => l10n.auditShiftClose,
+      AuditAction.cashIn => l10n.auditCashIn,
+      AuditAction.cashOut => l10n.auditCashOut,
+      AuditAction.shiftAdjustment => l10n.auditShiftAdjustment,
+      AuditAction.shiftSettings => l10n.auditShiftSettings,
+      AuditAction.deviceIdentity => l10n.auditDeviceIdentity,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -265,6 +323,23 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.dailySummaryOn ||
       AuditAction.dailySummaryOff =>
         Icons.summarize_outlined,
+      AuditAction.userCreate ||
+      AuditAction.userUpdate ||
+      AuditAction.userActivate =>
+        Icons.person_outline,
+      AuditAction.userPinSet => Icons.password,
+      AuditAction.userDeactivate ||
+      AuditAction.userRemove =>
+        Icons.person_off_outlined,
+      AuditAction.roleChange => Icons.admin_panel_settings_outlined,
+      AuditAction.managerOverride => Icons.verified_user_outlined,
+      AuditAction.shiftOpen => Icons.login,
+      AuditAction.shiftClose => Icons.logout,
+      AuditAction.cashIn => Icons.south_west,
+      AuditAction.cashOut => Icons.north_east,
+      AuditAction.shiftAdjustment => Icons.tune,
+      AuditAction.shiftSettings => Icons.point_of_sale,
+      AuditAction.deviceIdentity => Icons.phone_android,
       null => Icons.info_outline,
     };
 
@@ -377,6 +452,13 @@ class _AuditTile extends ConsumerWidget {
         (details['text'] as String).isEmpty
             ? l10n.paymentQrTextNone
             : details['text'] as String,
+      // Users, roles, "allowed by a manager", shifts and cash (app 1.3.0).
+      ...auditUserFacts(
+        l10n,
+        entry,
+        locale: locale,
+        currencies: ref.watch(currenciesProvider).value ?? const [],
+      ),
       if (details['reason'] is String &&
           (details['reason'] as String).isNotEmpty)
         l10n.auditDetailReason(details['reason'] as String),
@@ -391,8 +473,16 @@ class _AuditTile extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (facts.isNotEmpty) Text(facts.join(' · ')),
+          // WHO (app 1.3.0): the user who was signed in, in a shop that has
+          // users; a line from before it had them says only when.
           Text(
-            shortDateFormat(locale).add_jm().format(entry.createdAt.toLocal()),
+            [
+              shortDateFormat(locale)
+                  .add_jm()
+                  .format(entry.createdAt.toLocal()),
+              if (entry.userName case final name?) l10n.auditUserBy(name),
+            ].join(' · '),
+            key: ValueKey('audit-${entry.id}-when'),
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.outline),
           ),

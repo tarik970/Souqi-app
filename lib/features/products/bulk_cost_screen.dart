@@ -25,7 +25,12 @@ enum _Direction { raise, lower }
 /// Takes the navigator, not a context: the menu item that calls this is
 /// gone by the time the PIN has been entered.
 Future<void> openBulkCost(NavigatorState navigator) async {
-  if (!await requireAdminAccess(navigator.context)) return;
+  if (!await requireAdminAccess(
+    navigator.context,
+    permission: Permission.bulkPriceCost,
+  )) {
+    return;
+  }
   if (!navigator.mounted) return;
   await navigator.push(
     MaterialPageRoute<void>(builder: (_) => const BulkCostScreen()),
@@ -139,7 +144,7 @@ class _BulkCostScreenState extends ConsumerState<BulkCostScreen> {
     final locale = ref.read(appLocaleProvider).languageCode;
     setState(() => _busy = true);
     try {
-      if (!await requirePinIfSet(context, reason: l10n.costPinReasonBulk)) {
+      if (!await requirePinIfSet(context, reason: l10n.costPinReasonBulk, permission: Permission.bulkPriceCost)) {
         return;
       }
       if (!mounted) return;
@@ -164,7 +169,7 @@ class _BulkCostScreenState extends ConsumerState<BulkCostScreen> {
     final container = _container;
     final repository = container.read(costChangeRepositoryProvider);
     final locale = ref.read(appLocaleProvider).languageCode;
-    if (!await requirePinIfSet(context, reason: l10n.costPinReasonBulk)) {
+    if (!await requirePinIfSet(context, reason: l10n.costPinReasonBulk, permission: Permission.bulkPriceCost)) {
       return;
     }
     final result = await repository.undoLast();

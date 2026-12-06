@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:qr/qr.dart';
 
+import 'cashier_line.dart';
+import '../../core/format/document_number.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/utils/normalize.dart';
@@ -113,6 +115,9 @@ class InvoiceView extends StatelessWidget {
     final priceLevel = featureOn(Feature.priceLevels) && s.showPriceLevel
         ? invoice.priceLevelName?.trim() ?? ''
         : '';
+    // USERS (app 1.3.0): who sold — the name stored on the invoice, and
+    // only when the shop asked for it to be printed.
+    final cashier = printedCashierName(s, invoice.cashierName);
 
     final meta = <Widget>[
       if (s.showInvoiceNumber || s.showDateTime)
@@ -123,7 +128,10 @@ class InvoiceView extends StatelessWidget {
             if (s.showInvoiceNumber)
               Text(
                 l10n.invoiceNoLabel(
-                  localizeDigits('${invoice.invoiceNo}', s.language),
+                  documentNumber(
+                    localizeDigits('${invoice.invoiceNo}', s.language),
+                    invoice.seriesPrefix,
+                  ),
                 ),
                 style: bold,
               ),
@@ -135,6 +143,12 @@ class InvoiceView extends StatelessWidget {
                 textDirection: TextDirection.ltr,
               ),
           ],
+        ),
+      if (cashier.isNotEmpty)
+        PaperPair(
+          label: l10n.deviceCashierLabel,
+          gap: gap,
+          value: Text(cashier),
         ),
       if (priceLevel.isNotEmpty)
         PaperPair(
@@ -1137,7 +1151,10 @@ class CodeSlipView extends StatelessWidget {
                     children: [
                       Text(
                         l10n.invoiceNoLabel(
-                          localizeDigits('${invoice.invoiceNo}', s.language),
+                          documentNumber(
+                            localizeDigits('${invoice.invoiceNo}', s.language),
+                            invoice.seriesPrefix,
+                          ),
                         ),
                         style: TextStyle(fontSize: base * 0.8),
                       ),

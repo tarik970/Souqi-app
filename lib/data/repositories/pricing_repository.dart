@@ -180,12 +180,21 @@ class PricingRepository {
       );
       return;
     }
-    // INSERT OR REPLACE, not an UPSERT: sqlite 3.9.
-    await _db.insert('product_level_prices', {
-      'product_id': productId,
-      'level_id': levelId,
-      'price_minor': priceMinor,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    // Update, else insert — not an UPSERT (sqlite 3.9), and never INSERT OR
+    // REPLACE: that would make a new row (a new uuid) of a changed price.
+    final updated = await _db.update(
+      'product_level_prices',
+      {'price_minor': priceMinor},
+      where: 'product_id = ? AND level_id = ?',
+      whereArgs: [productId, levelId],
+    );
+    if (updated == 0) {
+      await _db.insert('product_level_prices', {
+        'product_id': productId,
+        'level_id': levelId,
+        'price_minor': priceMinor,
+      });
+    }
   }
 
   /// Replaces every level price of a product (the product form's Save):
@@ -458,13 +467,21 @@ class PricingRepository {
       );
       return;
     }
-    await _db.insert('customer_prices', {
-      'customer_id': customerId,
-      'product_id': productId,
-      'package_id': packageId,
-      'price_minor': priceMinor,
-      'updated_at': _now(),
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    final updated = await _db.update(
+      'customer_prices',
+      {'price_minor': priceMinor, 'updated_at': _now()},
+      where: 'customer_id = ? AND product_id = ? AND package_id = ?',
+      whereArgs: [customerId, productId, packageId],
+    );
+    if (updated == 0) {
+      await _db.insert('customer_prices', {
+        'customer_id': customerId,
+        'product_id': productId,
+        'package_id': packageId,
+        'price_minor': priceMinor,
+        'updated_at': _now(),
+      });
+    }
   }
 
   /// A customer's special prices, by product name.
@@ -648,11 +665,19 @@ class PricingRepository {
           whereArgs: [packageId],
         );
       } else {
-        await _db.insert('package_level_prices', {
-          'package_id': packageId,
-          'level_id': level,
-          'price_minor': priceMinor,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        final updated = await _db.update(
+          'package_level_prices',
+          {'price_minor': priceMinor},
+          where: 'package_id = ? AND level_id = ?',
+          whereArgs: [packageId, level],
+        );
+        if (updated == 0) {
+          await _db.insert('package_level_prices', {
+            'package_id': packageId,
+            'level_id': level,
+            'price_minor': priceMinor,
+          });
+        }
       }
       return true;
     }

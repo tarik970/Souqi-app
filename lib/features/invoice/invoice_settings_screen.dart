@@ -18,6 +18,7 @@ import '../a4/a4_documents.dart';
 import '../a4/a4_output.dart';
 import '../license/license_providers.dart';
 import '../security/pin_session.dart';
+import '../users/user_session.dart';
 import 'invoice_output.dart';
 import 'invoice_preview.dart';
 import 'invoice_providers.dart';
@@ -312,6 +313,10 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           baseCode: baseCode,
           now: _sampleTime,
           withDebtLines: featureOn(Feature.debt),
+        ).copyWith(
+          // "Cashier name" has something to show: whoever is signed in
+          // (nobody in a shop without users — and then no line).
+          cashierName: ref.read(userSessionProvider).current?.name,
         ),
         settings: s,
         currencies: {for (final c in currencies) c.code: c},
@@ -902,6 +907,13 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         toggle(l10n.showPriceLevelLabel, s.showPriceLevel,
             (s, v) => s.copyWith(showPriceLevel: v),
             key: const ValueKey('toggle-price-level')),
+      // Who sold, on the paper (users, 1.3.0): offered only in a shop that
+      // has users — every other shop sees no new switch here.
+      if (featureOn(Feature.users) &&
+          ref.watch(userSessionProvider.select((u) => u.users.isNotEmpty)))
+        toggle(l10n.deviceShowCashierName, s.showCashierName,
+            (s, v) => s.copyWith(showCashierName: v),
+            key: const ValueKey('toggle-cashier-name')),
       if (featureOn(Feature.customers)) ...[
         toggle(l10n.showCustomerNameLabel, s.showCustomerName,
             (s, v) => s.copyWith(showCustomerName: v)),

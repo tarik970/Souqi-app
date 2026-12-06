@@ -16,6 +16,7 @@ import 'features/license/license_gate.dart';
 import 'features/security/pin_session.dart';
 import 'features/settings/storage_providers.dart';
 import 'features/setup/setup_screen.dart';
+import 'features/users/user_lock.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'core/l10n/languages.dart';
 import 'core/text/app_fonts.dart';
@@ -116,8 +117,12 @@ class SouqiApp extends ConsumerWidget {
       // "optimizing…" indicator it (or a delete) may raise — and the watch
       // that locks everything the PIN opened when the app is left.
       // DEMO MODE: its banner is above all of it, on every screen.
+      // USERS (app 1.3.0): the sign-in screen of a multi-user shop covers
+      // everything under the banner; without a second user the gate is
+      // nothing at all.
       builder: (context, child) => DemoBanner(
-          child: PinSessionObserver(
+          child: UserLockGate(
+              child: PinSessionObserver(
         child: ReportLaunchListener(
           navigatorKey: navigatorKey,
           // Like the housekeeping: only the real app has an Android side.
@@ -133,7 +138,7 @@ class SouqiApp extends ConsumerWidget {
             ),
           ),
         ),
-      )),
+      ))),
       // An app that is not licensed opens on the activation screen instead
       // of the home screen (`LicenseGate`). The first-launch setup comes
       // before both: the trial starts with the first launch.

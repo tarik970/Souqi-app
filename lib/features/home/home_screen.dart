@@ -27,8 +27,10 @@ import '../products/products_screen.dart';
 import '../sale/sale_screen.dart';
 import '../security/admin_lock.dart';
 import '../settings/settings_screen.dart';
+import '../shifts/home_shift_card.dart';
 import '../setup/setup_screen.dart';
 import '../stats/stats_screen.dart';
+import '../users/user_switch_button.dart';
 import '../vouchers/card_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
 
@@ -145,11 +147,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   /// The three tiles behind "PIN to open settings, archive and statistics".
   /// The expenses are the owner's figures too: a fourth tile behind it.
-  static const Set<String> _adminTiles = {
-    'archive',
-    'stats',
-    'settings',
-    'expenses',
+  /// Each with the permission it is behind in a shop with users.
+  static const Map<String, Permission> _adminTiles = {
+    'archive': Permission.viewArchive,
+    'stats': Permission.viewStatistics,
+    'settings': Permission.settings,
+    'expenses': Permission.expenses,
   };
 
   /// Opens a tile. With that setting on, the PIN comes first for the three
@@ -158,9 +161,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Future<void> _open(_NavItem item) async {
     // The debtors list has its own way in: the debt PIN, when it is set.
     if (item.id == 'debts') return openDebtors(context);
-    if (_adminTiles.contains(item.id) &&
+    final permission = _adminTiles[item.id];
+    if (permission != null &&
         ref.read(adminRequirePinProvider).value != false) {
-      if (!await requireAdminAccess(context) || !mounted) return;
+      if (!await requireAdminAccess(context, permission: permission) ||
+          !mounted) {
+        return;
+      }
     }
     _push(item.builder);
   }
@@ -304,6 +311,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         // The trial that is running, or "not activated": nothing once a
         // license is in place.
         const LicenseBanner(),
+        // The shift of whoever is signed in (1.3.0): no height at all while
+        // shifts are off.
+        const HomeShiftCard(),
         // The monthly expenses whose day has come (nothing is drawn while
         // none is due). A shop that keeps its figures behind the PIN sees
         // only how many, and records them on the Expenses screen.
@@ -350,7 +360,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.appTitle)),
+      appBar: AppBar(
+        title: Text(l10n.appTitle),
+        // Who is signed in, and "Switch user" — nothing at all in a shop
+        // without a second user.
+        actions: const [UserSwitchButton()],
+      ),
       // TWO FIXED SLOTS in this order whatever is shown: the search box and
       // the area under it. The box never moves to another index while the
       // keyboard comes and goes (see the note in the sale screen: a Column

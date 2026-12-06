@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -89,7 +90,12 @@ class SaleInvoiceScreen extends ConsumerWidget {
                   Text(
                     // As it is printed: an invoice number has no thousands
                     // separator ("1234", not "1,234").
-                    l10n.invoiceNoLabel('${invoice.invoiceNo}'),
+                    l10n.invoiceNoLabel(
+                      documentNumber(
+                        '${invoice.invoiceNo}',
+                        invoice.seriesPrefix,
+                      ),
+                    ),
                     style: theme.textTheme.titleLarge,
                   ),
                   const SizedBox(height: 4),

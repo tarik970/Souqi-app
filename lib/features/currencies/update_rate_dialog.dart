@@ -6,7 +6,10 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/numeric_input.dart';
 import '../../domain/models/currency.dart';
+import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/authorize.dart';
+import '../users/user_session.dart';
 
 /// Asks for "1 [currency] = ? [baseCode]", stores the exact fraction and
 /// refreshes the currency providers. Returns true when a rate was saved.
@@ -21,6 +24,15 @@ Future<bool> showUpdateRateDialog(
   // if the widget that opened the dialog is gone by the time it closes, and a
   // WidgetRef must not be touched after its widget was disposed.
   final container = ProviderScope.containerOf(context, listen: false);
+  // PERMISSIONS (app 1.3.0): a rate reprices everything sold in that
+  // currency — it is "manage products & prices". Whoever is in the settings
+  // (where the currencies are) by right may as well.
+  final session = container.read(userSessionProvider);
+  if (!session.allows(Permission.settings) &&
+      !await authorize(context, Permission.manageProducts)) {
+    return false;
+  }
+  if (!context.mounted) return false;
   final rate = await showDialog<RateFraction>(
     context: context,
     builder: (_) => UpdateRateDialog(currency: currency, baseCode: baseCode),

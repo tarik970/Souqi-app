@@ -372,6 +372,28 @@ abstract final class SettingsKeys {
   /// Off by default — a shop that does not use it sees nothing of it.
   static const priceCheckEnabled = 'price_check_enabled';
 
+  // Users & shifts (app version 1.3.0).
+  /// Print the cashier's name on invoices, returns and receipts. Off by
+  /// default.
+  static const showCashierName = 'show_cashier_name';
+
+  /// The shop's own switch of the opt-in feature `Feature.shifts` ("Use
+  /// shifts"). See `FeatureGate.applySwitches`.
+  static const shiftsEnabled = 'shifts_enabled';
+
+  /// "Blind close": the expected amounts are not shown while the cash is
+  /// counted.
+  static const shiftBlindClose = 'shift_blind_close';
+
+  /// A sale with no shift open: PROMPT (offer to open one when the sale
+  /// screen opens) / FORBID (no sale without a shift).
+  static const shiftNoShiftRule = 'shift_no_shift_rule';
+
+  /// The banknotes offered when cash is counted by denomination, as JSON
+  /// `{"SYP": [5000, 2000, …]}` in minor units; '' = the built-in lists
+  /// (`defaultDenominations`).
+  static const cashDenominations = 'cash_denominations';
+
   /// Settings that belong to the DEVICE, not to the shop's data: a backup
   /// does not carry them and a restore does not replace them.
   static const List<String> deviceBoundKeys = [licenseCode];
@@ -506,5 +528,10 @@ abstract final class SettingsKeys {
     dailySummaryEnabled: '0',
     dailySummaryEnabledAt: '0',
     priceCheckEnabled: '0',
+    showCashierName: '0',
+    shiftsEnabled: '0',
+    shiftBlindClose: '0',
+    shiftNoShiftRule: 'PROMPT',
+    cashDenominations: '',
   };
 }

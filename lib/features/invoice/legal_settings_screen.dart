@@ -62,7 +62,7 @@ class _LegalSettingsScreenState extends ConsumerState<LegalSettingsScreen> {
     // Taken before the first await: saved even if the page was left.
     final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.maybeOf(context);
-    if (!await requirePinIfSet(context, reason: l10n.legalFooterPinReason)) {
+    if (!await requirePinIfSet(context, reason: l10n.legalFooterPinReason, permission: Permission.settings)) {
       return;
     }
     try {

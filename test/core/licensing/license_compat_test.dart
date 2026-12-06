@@ -32,6 +32,9 @@ import 'license_test_kit.dart';
 /// - Version 1.2.0 added two more bits (profit, dailySummary) the same way:
 ///   a real 1.1.x code from the field and the 1.1.x test vectors
 ///   (license_vectors_1_1.json) are pinned at the end of this file.
+/// - Version 1.3.0 added two more (users, shifts): the 1.2.x test vectors
+///   (license_vectors_1_2.json) are pinned the same way, and no code issued
+///   before 1.3.0 has either feature.
 /// - The test vectors as they were in 1.0.x (license_vectors_1_0.json, the
 ///   same file is in the key generator's tests).
 void main() {
@@ -182,12 +185,17 @@ void main() {
       // What the app shows, as app_root puts the license in force.
       FeatureGate.apply(status.featureMask);
       for (final feature in Feature.values) {
-        // What it was issued with is on; the wholesale switches and the
-        // features of 1.2.0 (profit, the daily summary) are not even
-        // offered: a new code is needed.
+        // What it was issued with is on; the wholesale switches, the
+        // features of 1.2.0 (profit, the daily summary) and those of 1.3.0
+        // (users, shifts) are not even offered: a new code is needed.
         final had = v1Features.contains(feature.wire);
-        expect(had, !feature.optIn && feature != Feature.dailySummary,
-            reason: feature.name);
+        expect(
+          had,
+          !feature.optIn &&
+              feature != Feature.dailySummary &&
+              feature != Feature.users,
+          reason: feature.name,
+        );
         expect(featureOn(feature), had, reason: feature.name);
         expect(FeatureGate.isAvailable(feature), had, reason: feature.name);
       }
@@ -371,22 +379,27 @@ void main() {
     });
   });
 
+  /// The fourteen features a 1.2.x license could carry.
+  const v12Features = [...v11Features, 'profit', 'dailySummary'];
+  const v12All = 0x3FFF;
+
   group('1.2.0: two new bits, nothing moved', () {
     test('profit and dailySummary are bits 12 and 13; "all" and "standard" '
-        'carry them from now on, "wholesale" is what it was', () {
+        'carry them from then on, "wholesale" is what it was', () {
       expect(licenseFeatureBits['profit'], 1 << 12);
       expect(licenseFeatureBits['dailySummary'], 1 << 13);
       expect(Feature.profit.bit, 1 << 12);
       expect(Feature.dailySummary.bit, 1 << 13);
-      expect(allLicenseFeatures, 0x3FFF);
-      expect(featureMaskOf(['all']), 0x3FFF);
-      expect(featureMaskOf(['standard']), v1All | (1 << 12) | (1 << 13));
+      // What "all" and "standard" were in 1.2.x is still inside what they
+      // are today (1.3.0 added bits 14 and 15 above them).
+      expect(featureMaskOf(['all']) & v12All, v12All);
+      expect(
+        featureMaskOf(['standard']) & v12All,
+        v1All | (1 << 12) | (1 << 13),
+      );
       expect(featureMaskOf(['wholesale']), v11All & ~v1All);
       expect(featureMaskOf(['standard', 'wholesale']), allLicenseFeatures);
-      expect(
-        featureNamesOf(allLicenseFeatures),
-        [...v11Features, 'profit', 'dailySummary'],
-      );
+      expect(featureNamesOf(v12All), v12Features);
     });
 
     test('a code with the two new bits: profit is offered and waits for the '
@@ -406,6 +419,150 @@ void main() {
       expect(featureOn(Feature.profit), isFalse);
       expect(featureOn(Feature.dailySummary), isFalse);
       expect(featureOn(Feature.debt), isTrue);
+    });
+  });
+
+  // ---- 1.3.0: users & shifts ---------------------------------------------
+
+  group('1.3.0: two new bits, nothing moved', () {
+    test('users and shifts are bits 14 and 15; "all" and "standard" carry '
+        'them from now on, "wholesale" is what it was', () {
+      expect(licenseFeatureBits['users'], 1 << 14);
+      expect(licenseFeatureBits['shifts'], 1 << 15);
+      expect(Feature.users.bit, 1 << 14);
+      expect(Feature.shifts.bit, 1 << 15);
+      expect(Feature.users.wire, 'users');
+      expect(Feature.shifts.wire, 'shifts');
+      expect(allLicenseFeatures, 0xFFFF);
+      expect(featureMaskOf(['all']), 0xFFFF);
+      expect(
+        featureMaskOf(['standard']),
+        v1All | (1 << 12) | (1 << 13) | (1 << 14) | (1 << 15),
+      );
+      expect(featureMaskOf(['wholesale']), v11All & ~v1All);
+      expect(featureMaskOf(['standard', 'wholesale']), allLicenseFeatures);
+      expect(
+        featureNamesOf(allLicenseFeatures),
+        [...v12Features, 'users', 'shifts'],
+      );
+      // Each on its own, however it is typed; neither needs another.
+      expect(featureMaskOf(['users']), 1 << 14);
+      expect(featureMaskOf(['USERS']), 1 << 14);
+      expect(featureMaskOf(['Shifts']), 1 << 15);
+      expect(Feature.users.requires, isEmpty);
+      expect(Feature.shifts.requires, isEmpty);
+      expect(FeatureGate.maskOf(Feature.values), allLicenseFeatures);
+    });
+
+    test('every code issued before 1.3.0 — nine, twelve or fourteen '
+        'features, also "all" and "standard" — has neither users nor '
+        'shifts: a code never gains a feature', () {
+      for (final mask in [v1All, v11All, v12All, 0x31FF]) {
+        FeatureGate.apply(mask);
+        FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
+        expect(featureOn(Feature.users), isFalse, reason: 'mask $mask');
+        expect(FeatureGate.isAvailable(Feature.users), isFalse);
+        expect(featureOn(Feature.shifts), isFalse, reason: 'mask $mask');
+        expect(FeatureGate.isAvailable(Feature.shifts), isFalse,
+            reason: 'the switch is not even offered');
+        // What it had is what it has.
+        for (final feature in Feature.values) {
+          if (feature == Feature.users || feature == Feature.shifts) continue;
+          expect(featureOn(feature), mask & feature.bit != 0,
+              reason: '${feature.name} of mask $mask');
+        }
+      }
+    });
+  });
+
+  group('the 1.2.x test vectors, as they were', () {
+    late Map<String, Object?> v12;
+    setUpAll(() {
+      v12 = (jsonDecode(
+        File('test/core/licensing/license_vectors_1_2.json').readAsStringSync(),
+      ) as Map).cast<String, Object?>();
+    });
+    List<Map<String, Object?>> list(String name) => [
+      for (final entry in v12[name]! as List)
+        (entry as Map).cast<String, Object?>(),
+    ];
+
+    test('every 1.2.x feature bit means today what it meant then', () {
+      final bits = (v12['featureBits']! as Map).cast<String, int>();
+      expect(bits.keys, v12Features);
+      for (final MapEntry(key: name, value: bit) in bits.entries) {
+        expect(licenseFeatureBits[name], bit, reason: name);
+      }
+    });
+
+    test('every 1.2.x license verifies and decodes to its fields — "all" of '
+        '1.2.x stays fourteen features: no users, no shifts', () async {
+      final key = v12['testPublicKeyHex']! as String;
+      final licenses = list('licenses');
+      expect(licenses, isNotEmpty);
+      for (final v in licenses) {
+        final name = '${v['name']}';
+        final code = SignedCode.parse(v['code']! as String)!;
+        expect(await signedWith(code, key), isTrue, reason: name);
+        expect(SignedCode.parse(v['display']! as String)!.text, v['code']);
+        final license = LicensePayload.decode(code.payload);
+        expect(formatRequestCode(license.deviceHash), v['requestCode']);
+        expect(license.licenseId, v['licenseId'], reason: name);
+        expect(license.features, v['featureMask'], reason: name);
+        expect(featureNamesOf(license.features), v['features'], reason: name);
+        expect(license.features & ~v12All, 0, reason: name);
+        expect(license.shopName, v['shopName'], reason: name);
+        expect(
+          license.issuedAt.millisecondsSinceEpoch ~/ 1000,
+          v['issuedAt'],
+          reason: name,
+        );
+        expect(
+          license.expiresAt == null
+              ? null
+              : license.expiresAt!.millisecondsSinceEpoch ~/ 1000,
+          v['expiresAt'],
+          reason: name,
+        );
+        // The same fields make the same bytes, today.
+        expect(license.encode(), code.payload, reason: name);
+        // In force: neither of the two features of 1.3.0.
+        FeatureGate.apply(license.features);
+        FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
+        expect(featureOn(Feature.users), isFalse, reason: name);
+        expect(featureOn(Feature.shifts), isFalse, reason: name);
+      }
+      // "all" of 1.2.x really is in the file.
+      expect(licenses.map((v) => v['featureMask']), contains(v12All));
+      for (final v in list('pinResets')) {
+        final code = SignedCode.parse(v['code']! as String)!;
+        expect(await signedWith(code, key), isTrue, reason: '${v['name']}');
+        expect(PinResetPayload.decode(code.payload).resetId, v['resetId']);
+      }
+    });
+
+    test('the 1.2.x codes that were refused are still refused', () async {
+      final key = v12['testPublicKeyHex']! as String;
+      for (final v in list('rejected')) {
+        final code = SignedCode.parse(v['code']! as String);
+        if (code == null) continue;
+        expect(await signedWith(code, key), isFalse, reason: '${v['name']}');
+      }
+    });
+
+    test('the same file is pinned in the key generator', () {
+      final theirs = File(
+        '../souqi_keygen/test/vectors/license_vectors_1_2.json',
+      );
+      if (!theirs.existsSync()) {
+        markTestSkipped('the key generator is not next to this project');
+        return;
+      }
+      String text(File f) => f.readAsStringSync().replaceAll('\r\n', '\n');
+      expect(
+        text(theirs),
+        text(File('test/core/licensing/license_vectors_1_2.json')),
+      );
     });
   });
 

@@ -51,6 +51,7 @@ class BelowCostLine {
   const BelowCostLine({
     required this.invoiceId,
     required this.invoiceNo,
+    this.seriesPrefix,
     required this.soldAt,
     this.productId,
     required this.productName,
@@ -62,6 +63,9 @@ class BelowCostLine {
 
   final int invoiceId;
   final int invoiceNo;
+
+  /// The "Device prefix" the number was given with (app 1.3.0); null = none.
+  final String? seriesPrefix;
   final DateTime soldAt;
   final int? productId;
   final String productName;
@@ -393,6 +397,7 @@ class ProfitRepository {
   }) async {
     final rows = await _db.rawQuery(
       'SELECT i.id AS invoice_id, i.invoice_no AS invoice_no, '
+      'i.series_prefix AS series_prefix, '
       'i.created_at AS created_at, it.product_id AS product_id, '
       'it.product_name AS product_name, it.qty_thousandths AS qty, '
       'it.unit_name AS unit_name, it.net_base_minor AS net, '
@@ -417,6 +422,7 @@ class ProfitRepository {
         BelowCostLine(
           invoiceId: row['invoice_id'] as int,
           invoiceNo: row['invoice_no'] as int,
+          seriesPrefix: row['series_prefix'] as String?,
           soldAt: DateTime.fromMillisecondsSinceEpoch(
             row['created_at'] as int,
             isUtc: true,

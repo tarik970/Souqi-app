@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../invoice/cashier_line.dart';
+import '../../core/format/document_number.dart';
 import '../../core/money/money_format.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/debt.dart';
@@ -396,6 +398,8 @@ class ReceiptView extends StatelessWidget {
     final origAmount = payment.origAmountMinor;
     final origRate = payment.origRate;
     final method = payment.paymentMethod;
+    // Who took the payment (users, 1.3.0) — only when the shop prints it.
+    final cashier = printedCashierName(s, payment.cashierName);
 
     return PaperFrame(
       settings: s,
@@ -420,7 +424,10 @@ class ReceiptView extends StatelessWidget {
               if (payment.receiptNo != null)
                 Text(
                   l10n.receiptNoLabel(
-                    localizeDigits('${payment.receiptNo}', s.language),
+                    documentNumber(
+                      localizeDigits('${payment.receiptNo}', s.language),
+                      payment.seriesPrefix,
+                    ),
                   ),
                   style: style.bold,
                 ),
@@ -431,6 +438,12 @@ class ReceiptView extends StatelessWidget {
               ),
             ],
           ),
+          if (cashier.isNotEmpty)
+            PaperPair(
+              label: l10n.deviceCashierLabel,
+              gap: gap,
+              value: Text(cashier),
+            ),
           style.rule,
           PaperPair(
             label: l10n.receiptReceivedFrom,

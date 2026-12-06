@@ -840,10 +840,18 @@ class InvoiceCorrectionRepository {
     return rows.map(InvoiceReturnItem.fromMap).toList();
   }
 
+  /// A return document's columns and, with them, the "Device prefix" of
+  /// the invoice it returns from (app 1.3.0) — a lookup by the invoice's
+  /// row id.
+  static String _returnColumns(String table) => '$table.*, '
+      '(SELECT inv.series_prefix FROM invoices inv '
+      'WHERE inv.id = $table.invoice_id) AS invoice_series_prefix';
+
   /// One return document with its lines, or null.
   Future<InvoiceReturn?> returnById(int id) async {
     final rows = await _db.query(
       'invoice_returns',
+      columns: [_returnColumns('invoice_returns')],
       where: 'id = ?',
       whereArgs: [id],
       limit: 1,
@@ -857,6 +865,7 @@ class InvoiceCorrectionRepository {
   Future<List<InvoiceReturn>> returnsOf(int invoiceId) async {
     final rows = await _db.query(
       'invoice_returns',
+      columns: [_returnColumns('invoice_returns')],
       where: 'invoice_id = ?',
       whereArgs: [invoiceId],
       orderBy: 'id ASC',
@@ -917,7 +926,7 @@ class InvoiceCorrectionRepository {
   }) async {
     final (where, args) = _returnsWhere(filter);
     final rows = await _db.rawQuery(
-      'SELECT r.* FROM invoice_returns r '
+      'SELECT ${_returnColumns('r')} FROM invoice_returns r '
       '${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')} '}'
       'ORDER BY r.created_at DESC, r.id DESC LIMIT ?',
       [...args, limit],

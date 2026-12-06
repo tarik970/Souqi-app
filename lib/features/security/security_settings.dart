@@ -5,6 +5,7 @@ import '../../core/logging/error_log.dart';
 import '../../core/providers.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/user_session.dart';
 import 'audit_log_screen.dart';
 import 'pin_dialogs.dart';
 
@@ -21,10 +22,17 @@ class PinSettingsTile extends ConsumerWidget {
     // PIN" on a phone that HAS one, without asking for it, and whoever held
     // the phone would replace the owner's PIN and recovery code.
     final bool isSet;
+    // USERS (app 1.3.0): the primary Owner signs in with THIS PIN.
+    // - While the shop has users beside the Owner it cannot be removed.
+    // - In a shop with users, changing it asks for the PIN ITSELF — being
+    //   signed in (or a manager's override) is no substitute for knowing
+    //   the Owner's PIN.
+    final bool otherUsers;
+    final scope = ProviderScope.containerOf(context, listen: false);
+    final multiUser = scope.read(multiUserProvider);
     try {
-      isSet = await ProviderScope.containerOf(context, listen: false)
-          .read(pinRepositoryProvider)
-          .isSet();
+      isSet = await scope.read(pinRepositoryProvider).isSet();
+      otherUsers = (await scope.read(userRepositoryProvider).users()).length > 1;
     } on Object catch (error, stack) {
       reportError(error, stack, context: 'pin state');
       return;
@@ -72,8 +80,20 @@ class PinSettingsTile extends ConsumerWidget {
     );
     if (choice == null || !context.mounted) return;
 
+    if (choice == _PinChoice.remove && otherUsers) {
+      say(l10n.usersPinRemoveRefused);
+      return;
+    }
+
     // Either way the CURRENT PIN comes first.
-    if (!await requirePin(context) || !context.mounted) return;
+    final entered = multiUser
+        ? await showDialog<bool>(
+              context: context,
+              builder: (_) => const PinEntryDialog(),
+            ) ==
+            true
+        : await requirePin(context);
+    if (!entered || !context.mounted) return;
 
     switch (choice) {
       case _PinChoice.change:
@@ -119,11 +139,18 @@ class PinSettingsTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(pinIsSetProvider);
     final isSet = state.value ?? false;
+    final multiUser = ref.watch(multiUserProvider);
     return ListTile(
       key: const ValueKey('setting-pin'),
       leading: Icon(isSet ? Icons.lock_outline : Icons.lock_open),
       title: Text(l10n.pinLockTitle),
-      subtitle: Text(isSet ? l10n.pinIsSet : l10n.pinNotSet),
+      subtitle: Text(
+        !isSet
+            ? l10n.pinNotSet
+            : multiUser
+                ? l10n.usersPinOwners
+                : l10n.pinIsSet,
+      ),
       trailing: const Icon(Icons.chevron_right),
       enabled: state.hasValue,
       onTap: () => _open(context),

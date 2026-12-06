@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -173,7 +174,7 @@ Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
     ),
   );
   if (reason == null || !context.mounted) return false;
-  if (!await requirePin(context, reason: l10n.pinReasonReverse)) return false;
+  if (!await requirePin(context, reason: l10n.pinReasonReverse, permission: Permission.debtAdjust)) return false;
   try {
     await container.read(debtRepositoryProvider).reverse(entry.id, reason: reason);
   } on NotReversibleException {
@@ -313,7 +314,12 @@ class _EntrySheet extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                l10n.invoiceDeletedNote(localizeDigits('$invoiceNo', locale)),
+                l10n.invoiceDeletedNote(
+                  documentNumber(
+                    localizeDigits('$invoiceNo', locale),
+                    entry.seriesPrefix,
+                  ),
+                ),
                 key: const ValueKey('entry-invoice-deleted'),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.outline),

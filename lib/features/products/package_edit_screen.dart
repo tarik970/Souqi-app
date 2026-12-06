@@ -10,10 +10,12 @@ import '../../core/widgets/numeric_input.dart';
 import '../../core/widgets/save_guard.dart';
 import '../../data/repositories/product_repository.dart';
 import '../../domain/models/currency.dart';
+import '../../domain/models/permission.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/authorize.dart';
 import '../vouchers/code_scan_screen.dart';
 
 /// Whether two barcodes are one code: any stored form of the one is a
@@ -256,6 +258,9 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
     final l10n = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final repository = container.read(unitRepositoryProvider);
+    // A new unit is written at once (app 1.3.0: "manage products").
+    if (!await authorize(context, Permission.manageProducts)) return;
+    if (!mounted) return;
     final name = await showDialog<String>(
       context: context,
       builder: (_) => const PackageUnitNameDialog(),

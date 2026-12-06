@@ -190,7 +190,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   Future<void> _create() async {
     final l10n = AppLocalizations.of(context);
     final container = _container;
-    if (!await requirePinIfSet(context, reason: l10n.pinReasonBackup)) return;
+    if (!await requirePinIfSet(context, reason: l10n.pinReasonBackup, permission: Permission.backupRestore)) return;
     if (!mounted) return;
     final password = await showDialog<String>(
       context: context,
@@ -346,7 +346,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         builder: (_) => RestoreConfirmDialog(manifest: opened.manifest),
       );
       if (sure != true || !mounted) return;
-      if (!await requirePinIfSet(context, reason: l10n.pinReasonRestore)) {
+      if (!await requirePinIfSet(context, reason: l10n.pinReasonRestore, permission: Permission.backupRestore)) {
         return;
       }
       if (!mounted) return;
@@ -425,7 +425,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   Future<void> _setAuto(AutoBackupSettings s, bool on, bool hasKey) async {
     final l10n = AppLocalizations.of(context);
     final container = _container;
-    if (!await requirePinIfSet(context, reason: l10n.pinReasonBackup)) return;
+    if (!await requirePinIfSet(context, reason: l10n.pinReasonBackup, permission: Permission.backupRestore)) return;
     if (!mounted) return;
     if (!on) {
       await container
@@ -476,7 +476,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final l10n = AppLocalizations.of(context);
     // Changing it asks for THE PIN (one is chosen first if there is none):
     // whoever sets it can open every backup made from then on.
-    if (!await requirePin(context, reason: l10n.pinReasonBackupPassword)) {
+    if (!await requirePin(context, reason: l10n.pinReasonBackupPassword, permission: Permission.backupRestore)) {
       return;
     }
     if (!mounted) return;
@@ -504,7 +504,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   Future<void> _chooseFolder(DebtReportSettings report) async {
     final l10n = AppLocalizations.of(context);
     final container = _container;
-    if (!await requirePinIfSet(context, reason: l10n.pinReasonBackup)) return;
+    if (!await requirePinIfSet(context, reason: l10n.pinReasonBackup, permission: Permission.backupRestore)) return;
     final PickedFolder? picked;
     try {
       picked = await container.read(nativeBridgeProvider).pickFolder();

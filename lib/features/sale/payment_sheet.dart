@@ -255,7 +255,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       if (!mounted) return;
       final bool ok;
       if (pinSet) {
-        ok = await requirePin(context, reason: l10n.pinReasonCreditLimit);
+        ok = await requirePin(context, reason: l10n.pinReasonCreditLimit, permission: Permission.manageCustomers);
       } else {
         ok =
             await showDialog<bool>(

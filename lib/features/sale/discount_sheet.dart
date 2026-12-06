@@ -6,7 +6,11 @@ import '../../core/money/quantity.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/numeric_input.dart';
 import '../../domain/models/cart.dart';
+import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../invoice/invoice_text.dart' show formatBasisPoints;
+import '../users/user_session.dart';
+import 'sale_permissions.dart';
 import 'sale_providers.dart';
 
 /// The sheet's outcome: null result means "cancelled", a result holding a null
@@ -107,6 +111,23 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
     final capped = rawDiscount > totals.subtotalMinor;
     final discountMinor = capped ? totals.subtotalMinor : rawDiscount;
 
+    // PERMISSIONS (app 1.3.0): in a shop with users, a role's largest
+    // discount is said here, and so is a discount above it — which can
+    // still be saved: a manager is then asked to allow it.
+    final session = ref.watch(userSessionProvider);
+    final maxBp = session.maxDiscountBp;
+    final limited = session.multiUser && maxBp < fullDiscountBp;
+    final typedBp = value == null || value == 0
+        ? 0
+        : _type == DiscountType.percent
+            ? value
+            : amountDiscountBp(
+                discountMinor: discountMinor,
+                subtotalMinor: totals.subtotalMinor,
+              );
+    final overLimit = limited && typedBp > maxBp;
+    final maxText = formatBasisPoints(maxBp, locale: locale);
+
     String money(int minor) => formatMinor(
       minor,
       decimals: currency.decimalPlaces,
@@ -177,6 +198,23 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
                 l10n.discountCappedNote,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+          if (limited)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                maxBp == 0
+                    ? l10n.gateDiscountNeedsManager
+                    : overLimit
+                        ? l10n.gateDiscountOver(maxText)
+                        : l10n.gateDiscountLimit(maxText),
+                key: const ValueKey('discount-limit'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: overLimit
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.outline,
                 ),
               ),
             ),

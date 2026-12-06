@@ -658,6 +658,9 @@ class InvoiceReturn {
     this.codesRestocked = 0,
     this.items = const [],
     this.fromArchive = false,
+    this.seriesPrefix,
+    this.invoiceSeriesPrefix,
+    this.cashierName,
   });
 
   /// Read from an ARCHIVE FILE (app 1.2.0), not from the shop's database:
@@ -688,6 +691,9 @@ class InvoiceReturn {
         codesRestocked: codesRestocked,
         items: items,
         fromArchive: true,
+        seriesPrefix: seriesPrefix,
+        invoiceSeriesPrefix: invoiceSeriesPrefix,
+        cashierName: cashierName,
       );
 
   final int id;
@@ -725,6 +731,20 @@ class InvoiceReturn {
 
   final List<InvoiceReturnItem> items;
 
+  // --- This device and who did it (app 1.3.0) ------------------------------
+  // Written by the database when the return is saved, never by the app.
+
+  /// The "Device prefix" its number was given with; null = none.
+  final String? seriesPrefix;
+
+  /// The prefix of the invoice it returns from (read with the document, not
+  /// stored on it); null = none.
+  final String? invoiceSeriesPrefix;
+
+  /// Who was signed in when the return was made, by name — a snapshot.
+  /// Null in a shop without users.
+  final String? cashierName;
+
   /// What went onto the customer's account (a RETURN ledger entry).
   int get onAccountMinor => debtMinor + creditMinor;
 
@@ -754,5 +774,8 @@ class InvoiceReturn {
         codesVoided: (map['codes_voided'] as int?) ?? 0,
         codesRestocked: (map['codes_restocked'] as int?) ?? 0,
         items: items,
+        seriesPrefix: map['series_prefix'] as String?,
+        invoiceSeriesPrefix: map['invoice_series_prefix'] as String?,
+        cashierName: map['cashier_name'] as String?,
       );
 }

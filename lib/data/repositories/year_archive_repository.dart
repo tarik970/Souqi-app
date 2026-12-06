@@ -510,11 +510,19 @@ class YearArchiveRepository {
         }
         await batch.commit(noResult: true);
 
+        // ONE RECORD FOR THE WHOLE PERIOD, NOT ONE PER INVOICE (app 1.3.0):
+        // the sync triggers stand still for this delete. What tells another
+        // device that the period is gone is the archive run itself (a row
+        // with a uuid, its `from` and `to`) and the days kept above — a
+        // tombstone and a change-log line for every invoice would hand back
+        // the space the archive is made to free.
+        await txn.update('local_state', {'paused': 1}, where: 'id = 1');
         final removed = await txn.rawDelete(
           'DELETE FROM invoices WHERE id IN ('
           'SELECT i.id FROM invoices i WHERE $inChunk)',
           args,
         );
+        await txn.update('local_state', {'paused': 0}, where: 'id = 1');
         if (removed != chunk.length) {
           // Rolls the whole chunk back: its days and its delete.
           throw StateError(

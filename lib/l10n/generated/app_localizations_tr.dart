@@ -6785,4 +6785,822 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get archiveFileClearDates => 'Tüm tarihler';
+
+  @override
+  String get usersTitle => 'Kullanıcılar';
+
+  @override
+  String get roleOwner => 'Sahip';
+
+  @override
+  String get roleManager => 'Yönetici';
+
+  @override
+  String get roleCashier => 'Kasiyer';
+
+  @override
+  String get permSell => 'Satış yapma';
+
+  @override
+  String get permDiscount => 'İndirim yapma';
+
+  @override
+  String get permChangePrice => 'Satışta fiyat değiştirme';
+
+  @override
+  String get permSellBelowCost => 'Maliyetin altında satma';
+
+  @override
+  String get permSellOnCredit => 'Veresiye veya kısmi ödemeli satış';
+
+  @override
+  String get permDebtPayments => 'Veresiyeyi açma ve ödeme alma';
+
+  @override
+  String get permDebtAdjust =>
+      'Veresiyeyi elle yazma (elle borç, açılış bakiyesi, ters kayıt)';
+
+  @override
+  String get permReturns => 'İadeler';
+
+  @override
+  String get permVoidInvoices => 'Fiş iptali';
+
+  @override
+  String get permDeleteInvoices => 'Fiş silme ve yıl arşivleme';
+
+  @override
+  String get permViewCostProfit => 'Maliyeti ve kârı görme';
+
+  @override
+  String get permViewStatistics => 'İstatistikleri görme';
+
+  @override
+  String get permViewArchive => 'Fiş arşivini görme';
+
+  @override
+  String get permManageProducts => 'Ürünleri ve fiyatları yönetme';
+
+  @override
+  String get permBulkPriceCost => 'Toplu fiyat ve maliyet değişikliği';
+
+  @override
+  String get permManageCustomers => 'Müşterileri ve özel fiyatları yönetme';
+
+  @override
+  String get permCardCodes => 'Kart kodları (gösterme, iptal, yükleme)';
+
+  @override
+  String get permExpenses => 'Giderler';
+
+  @override
+  String get permShifts => 'Kendi vardiyasını açma ve kapatma';
+
+  @override
+  String get permCashInOut => 'Kasaya nakit girişi ve çıkışı';
+
+  @override
+  String get permManageShifts => 'Tüm vardiyaları görme ve düzeltme';
+
+  @override
+  String get permSettings => 'Ayarlar';
+
+  @override
+  String get permBackupRestore => 'Yedekleme, geri yükleme ve arşiv dosyaları';
+
+  @override
+  String get permManageUsers => 'Kullanıcıları ve yetkileri yönetme';
+
+  @override
+  String get userLoginTitle => 'Uygulamayı kim kullanıyor?';
+
+  @override
+  String userLoginPin(String name) {
+    return '$name için PIN';
+  }
+
+  @override
+  String get userLoginBack => 'Başka kullanıcı';
+
+  @override
+  String get userSwitch => 'Kullanıcı değiştir';
+
+  @override
+  String get overrideTitle => 'İzin yok';
+
+  @override
+  String overrideMessage(String user, String action) {
+    return '$user için bu yetki yok: $action';
+  }
+
+  @override
+  String get overrideOwnerOnly => 'Bunu yalnızca sahip yapabilir.';
+
+  @override
+  String get overrideHint =>
+      'Bir yönetici veya sahip, kendi PIN\'i ile bu seferlik izin verebilir.';
+
+  @override
+  String get overrideAskManager => 'Yöneticiye sor';
+
+  @override
+  String get overrideApprover => 'İzin veren';
+
+  @override
+  String get overrideAllow => 'İzin ver';
+
+  @override
+  String get auditUserCreate => 'Kullanıcı eklendi';
+
+  @override
+  String get auditUserUpdate => 'Kullanıcı değiştirildi';
+
+  @override
+  String get auditUserPinSet => 'Kullanıcı PIN\'i değiştirildi';
+
+  @override
+  String get auditUserDeactivate => 'Kullanıcı devre dışı bırakıldı';
+
+  @override
+  String get auditUserActivate => 'Kullanıcı etkinleştirildi';
+
+  @override
+  String get auditUserRemove => 'Kullanıcı kaldırıldı';
+
+  @override
+  String get auditRoleChange => 'Yetkiler değiştirildi';
+
+  @override
+  String get auditManagerOverride => 'Yönetici izin verdi';
+
+  @override
+  String get auditShiftOpen => 'Vardiya açıldı';
+
+  @override
+  String get auditShiftClose => 'Vardiya kapatıldı';
+
+  @override
+  String get auditCashIn => 'Nakit girişi';
+
+  @override
+  String get auditCashOut => 'Nakit çıkışı';
+
+  @override
+  String get auditShiftAdjustment => 'Kapalı vardiya düzeltildi';
+
+  @override
+  String get auditShiftSettings => 'Vardiya ayarları değiştirildi';
+
+  @override
+  String get auditDeviceIdentity => 'Cihaz adı veya numara öneki değiştirildi';
+
+  @override
+  String get licenseFeatureUsers => 'Kullanıcılar ve yetkiler';
+
+  @override
+  String get licenseFeatureShifts => 'Vardiyalar ve kasa';
+
+  @override
+  String get usersSettingsHint =>
+      'Uygulamayı kim kullanıyor, PIN\'leri ve her birinin yetkileri';
+
+  @override
+  String usersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kullanıcı',
+      one: '1 kullanıcı',
+      zero: 'Kullanıcı yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usersPinReason => 'Kullanıcıları yönetmek için PIN\'i girin.';
+
+  @override
+  String get usersOwnerIntro =>
+      'İlk kullanıcı sahiptir. Sahip, dükkânın PIN\'i ile girer — bugün kullandığınız PIN aynen geçerli kalır.';
+
+  @override
+  String get usersOwnerName => 'Sahibin adı';
+
+  @override
+  String get usersSingleNote =>
+      'Uygulama, ancak iki veya daha fazla kullanıcı giriş yapabildiğinde kimin kullandığını sorar. O zamana kadar hiçbir şey değişmez.';
+
+  @override
+  String get usersAdd => 'Kullanıcı ekle';
+
+  @override
+  String get usersRoles => 'Roller ve yetkiler';
+
+  @override
+  String get usersStopped => 'Durduruldu';
+
+  @override
+  String get usersShopPin => 'Dükkân PIN\'i';
+
+  @override
+  String get usersSignedIn => 'Giriş yapan';
+
+  @override
+  String get usersOwnerOnly => 'Bir sahibi yalnızca bir sahip değiştirebilir.';
+
+  @override
+  String get usersPinRemoveRefused =>
+      'Sahip bu PIN ile giriyor; dükkânda başka kullanıcılar varken kaldırılamaz.';
+
+  @override
+  String get usersPinOwners => 'Sahip bununla girer';
+
+  @override
+  String get userFormNew => 'Yeni kullanıcı';
+
+  @override
+  String get userFormEdit => 'Kullanıcıyı düzenle';
+
+  @override
+  String get userFormName => 'Ad';
+
+  @override
+  String get userFormNameTaken => 'Bu adla başka bir kullanıcı var';
+
+  @override
+  String get userFormRole => 'Rol';
+
+  @override
+  String get userFormActive => 'Giriş yapabilir';
+
+  @override
+  String get userFormActiveHint =>
+      'Kullanıcıyı silmeden durdurmak için kapatın';
+
+  @override
+  String get userFormColor => 'Kutu rengi';
+
+  @override
+  String get userFormInitials => 'Kutudaki harfler (isteğe bağlı)';
+
+  @override
+  String get userFormNewPin => 'Yeni PIN';
+
+  @override
+  String userFormPinTitle(String name) {
+    return '$name için yeni PIN';
+  }
+
+  @override
+  String get userFormOwnerPin =>
+      'Sahip, dükkân PIN\'i ile girer. Ayarlar → Güvenlik → PIN kilidi bölümünden değiştirilir.';
+
+  @override
+  String get userFormOwnerLocked =>
+      'Sahip durdurulamaz, silinemez ve rolü değiştirilemez.';
+
+  @override
+  String get userFormRemove => 'Kullanıcıyı sil';
+
+  @override
+  String userFormRemoveTitle(String name) {
+    return '$name silinsin mi?';
+  }
+
+  @override
+  String get userFormRemoveMessage =>
+      'Artık giriş yapamaz. Yaptığı her şey onun adıyla kalır.';
+
+  @override
+  String get userFormSelf =>
+      'Bu kullanıcıyla giriş yaptınız: bunu başka bir kullanıcıdan isteyin.';
+
+  @override
+  String get userFormRemoved => 'Kullanıcı silindi';
+
+  @override
+  String get roleEditNew => 'Yeni rol';
+
+  @override
+  String get roleEditAdd => 'Rol ekle';
+
+  @override
+  String get roleEditName => 'Rol adı';
+
+  @override
+  String get roleEditOwnerNote =>
+      'Sahip her şeyi yapabilir. Bu rol değiştirilemez.';
+
+  @override
+  String get roleEditPermissions => 'Yetkiler';
+
+  @override
+  String get roleEditDiscountMax => 'En yüksek indirim (%)';
+
+  @override
+  String get roleEditDiscountHint => '100 = sınırsız';
+
+  @override
+  String get roleEditDiscountInvalid => '0 ile 100 arasında bir sayı girin';
+
+  @override
+  String get roleEditReset => 'Varsayılana döndür';
+
+  @override
+  String get roleEditDelete => 'Rolü sil';
+
+  @override
+  String roleEditDeleteTitle(String name) {
+    return '\"$name\" rolü silinsin mi?';
+  }
+
+  @override
+  String get roleEditInUse =>
+      'Bu role sahip kullanıcılar var. Önce onlara başka bir rol verin.';
+
+  @override
+  String roleEditSummary(int allowed, int total) {
+    return '$total yetkiden $allowed';
+  }
+
+  @override
+  String get roleEditAll => 'Her şey';
+
+  @override
+  String get shiftTitle => 'Vardiya';
+
+  @override
+  String get shiftsTitle => 'Vardiyalar';
+
+  @override
+  String get shiftNone => 'Açık vardiya yok';
+
+  @override
+  String shiftOpenSince(String time) {
+    return '$time saatinden beri açık';
+  }
+
+  @override
+  String shiftNumber(String number) {
+    return 'Vardiya $number';
+  }
+
+  @override
+  String get shiftOpenAction => 'Vardiya aç';
+
+  @override
+  String get shiftOpenTitle => 'Vardiya aç';
+
+  @override
+  String get shiftOpeningCash => 'Açılış nakdi';
+
+  @override
+  String shiftOpeningCashIn(String currency) {
+    return 'Açılış nakdi ($currency)';
+  }
+
+  @override
+  String get shiftOpeningHint =>
+      'Şu anda kasada bulunan nakit. Yoksa boş bırakın.';
+
+  @override
+  String get shiftAlreadyOpen => 'Zaten açık bir vardiya var.';
+
+  @override
+  String get shiftOpened => 'Vardiya açıldı';
+
+  @override
+  String get shiftCloseAction => 'Vardiyayı kapat';
+
+  @override
+  String get shiftCloseTitle => 'Vardiyayı kapat';
+
+  @override
+  String get shiftCashIn => 'Nakit girişi';
+
+  @override
+  String get shiftCashOut => 'Nakit çıkışı';
+
+  @override
+  String get shiftReasonRequired => 'Nedenini yazın';
+
+  @override
+  String get shiftCashInSaved => 'Nakit girişi kaydedildi';
+
+  @override
+  String get shiftCashOutSaved => 'Nakit çıkışı kaydedildi';
+
+  @override
+  String get shiftHistory => 'Tüm vardiyalar';
+
+  @override
+  String get shiftStatusOpen => 'Açık';
+
+  @override
+  String get shiftStatusClosed => 'Kapalı';
+
+  @override
+  String get shiftExpected => 'Beklenen';
+
+  @override
+  String get shiftCounted => 'Sayılan';
+
+  @override
+  String get shiftDifference => 'Fazla / eksik';
+
+  @override
+  String shiftOver(String amount) {
+    return 'Fazla $amount';
+  }
+
+  @override
+  String shiftShort(String amount) {
+    return 'Eksik $amount';
+  }
+
+  @override
+  String get shiftExact => 'Tam';
+
+  @override
+  String shiftCountedIn(String currency) {
+    return 'Sayılan nakit ($currency)';
+  }
+
+  @override
+  String get shiftCountByNotes => 'Banknotlara göre say';
+
+  @override
+  String get shiftCountAsAmount => 'Toplamı yaz';
+
+  @override
+  String shiftCountTotal(String amount) {
+    return 'Toplam $amount';
+  }
+
+  @override
+  String shiftCountRequired(String currency) {
+    return '$currency nakdini sayın';
+  }
+
+  @override
+  String get shiftCountInvalid => 'Sayılan tutarı girin (yoksa 0)';
+
+  @override
+  String get shiftCloseConfirmTitle => 'Vardiya kapatılsın mı?';
+
+  @override
+  String get shiftCloseConfirmBody =>
+      'Kapatılan vardiya değiştirilemez. Sonradan bulunan hata düzeltme olarak kaydedilir.';
+
+  @override
+  String get shiftClosedMessage => 'Vardiya kapatıldı';
+
+  @override
+  String get shiftBlindNote =>
+      'Kör kapanış: beklenen nakit, sayım onaylanınca gösterilir.';
+
+  @override
+  String get shiftNoteLabel => 'Not';
+
+  @override
+  String get shiftTotalDifference => 'Toplam fazla / eksik';
+
+  @override
+  String get shiftReportTitle => 'Vardiya raporu';
+
+  @override
+  String get shiftReportUser => 'Kasiyer';
+
+  @override
+  String get shiftReportOpened => 'Açılış';
+
+  @override
+  String get shiftReportClosed => 'Kapanış';
+
+  @override
+  String get shiftReportClosedBy => 'Kapatan';
+
+  @override
+  String get shiftReportCreditSales => 'Bunun veresiyesi';
+
+  @override
+  String get shiftReportDiscounts => 'İndirimler';
+
+  @override
+  String get shiftReportVoids => 'İptal edilen fişler';
+
+  @override
+  String get shiftReportPayments => 'Borç ödemeleri';
+
+  @override
+  String get shiftReportMovements => 'Nakit giriş ve çıkışları';
+
+  @override
+  String get shiftReportAdjustments => 'Düzeltmeler';
+
+  @override
+  String get shiftReportBlind => 'Kör kapanış';
+
+  @override
+  String shiftReportWithCount(String label, String count) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get shiftReportA4 => 'A4 kâğıda';
+
+  @override
+  String get shiftAdjustAction => 'Düzeltme';
+
+  @override
+  String get shiftAdjustTitle => 'Bu vardiyayı düzelt';
+
+  @override
+  String get shiftAdjustMore => 'Nakit sayılandan fazla';
+
+  @override
+  String get shiftAdjustLess => 'Nakit sayılandan az';
+
+  @override
+  String get shiftAdjustSaved => 'Düzeltme kaydedildi';
+
+  @override
+  String get shiftAdjustedDifference => 'Düzeltmelerden sonra fazla / eksik';
+
+  @override
+  String shiftApprovedBy(String name) {
+    return '$name izin verdi';
+  }
+
+  @override
+  String get shiftFilterEveryone => 'Herkes';
+
+  @override
+  String get shiftListEmpty => 'Burada vardiya yok';
+
+  @override
+  String get shiftNoUser => 'Dükkân';
+
+  @override
+  String get shiftSaleBanner => 'Açık vardiya yok';
+
+  @override
+  String get shiftSalePromptBody =>
+      'Şimdi bir vardiya açın veya bu satışı vardiyasız kaydedin.';
+
+  @override
+  String get shiftSaleForbidBody => 'Açık vardiya olmadan satış kaydedilemez.';
+
+  @override
+  String get shiftSaleWithout => 'Vardiyasız sat';
+
+  @override
+  String get shiftSettingsUse => 'Vardiya kullan';
+
+  @override
+  String get shiftSettingsUseHint =>
+      'Kasadaki nakitle vardiya açın, kapatırken sayın, fazlayı veya eksiği görün.';
+
+  @override
+  String get shiftSettingsBlind => 'Kör kapanış';
+
+  @override
+  String get shiftSettingsBlindHint =>
+      'Beklenen nakit, sayım onaylanana kadar gösterilmez.';
+
+  @override
+  String get shiftSettingsNoShift => 'Açık vardiya yokken satış';
+
+  @override
+  String get shiftNoShiftPrompt => 'Vardiya açmayı sor';
+
+  @override
+  String get shiftNoShiftForbid => 'Satışa izin verme';
+
+  @override
+  String get shiftSettingsDenominations =>
+      'Sayım için banknot ve madeni paralar';
+
+  @override
+  String get shiftSettingsDenominationsHint =>
+      'Kasa banknotlara göre sayılırken sunulanlar.';
+
+  @override
+  String get shiftDenominationsAdd => 'Banknot veya madeni para ekle';
+
+  @override
+  String shiftDenominationsValue(String currency) {
+    return 'Değer ($currency)';
+  }
+
+  @override
+  String get shiftDenominationsReset => 'Varsayılanlara dön';
+
+  @override
+  String get shiftDenominationsEmpty =>
+      'Banknot yok: bu para birimi tek tutar olarak sayılır.';
+
+  @override
+  String get shiftDenominationInvalid => 'Sıfırdan büyük bir değer girin';
+
+  @override
+  String get shiftDenominationExists => 'Listede zaten var';
+
+  @override
+  String get shiftDailyOpenNow => 'hâlâ açık';
+
+  @override
+  String gateDiscountLimit(String percent) {
+    return 'Sınırınız: %$percent';
+  }
+
+  @override
+  String gateDiscountOver(String percent) {
+    return 'Sınırınızın (%$percent) üstünde. Yönetici onayı gerekir.';
+  }
+
+  @override
+  String get gateDiscountNeedsManager => 'İndirim için yönetici onayı gerekir.';
+
+  @override
+  String gateDiscountDetail(String percent) {
+    return 'İndirim %$percent';
+  }
+
+  @override
+  String get userReportTitle => 'Kullanıcıya göre';
+
+  @override
+  String get userReportNoUser => 'Kullanıcısız';
+
+  @override
+  String get userReportEmpty => 'Bu dönemde kayıt yok';
+
+  @override
+  String userReportReturns(String count, String amount) {
+    return 'İadeler: $count · $amount';
+  }
+
+  @override
+  String userReportDiscounts(String count, String amount) {
+    return 'İndirimler: $count · $amount';
+  }
+
+  @override
+  String userReportVoids(String count, String amount) {
+    return 'İptaller: $count · $amount';
+  }
+
+  @override
+  String userReportShifts(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count vardiya',
+      one: '1 vardiya',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String userReportOver(String amount) {
+    return 'Fazla: $amount';
+  }
+
+  @override
+  String userReportShort(String amount) {
+    return 'Eksik: $amount';
+  }
+
+  @override
+  String get userReportBalanced => 'Kasa tuttu';
+
+  @override
+  String get userReportArchivedNote => 'Arşivlenen fişler bu tabloda yok';
+
+  @override
+  String auditUserBy(String name) {
+    return 'Yapan: $name';
+  }
+
+  @override
+  String get auditUserFilterAll => 'Tüm kullanıcılar';
+
+  @override
+  String auditUserRole(String role) {
+    return 'Rol: $role';
+  }
+
+  @override
+  String auditUserApprovedBy(String name) {
+    return 'İzin veren: $name';
+  }
+
+  @override
+  String auditUserFor(String name) {
+    return 'Kullanıcı: $name';
+  }
+
+  @override
+  String auditUserShiftNo(String no) {
+    return 'Vardiya $no';
+  }
+
+  @override
+  String auditUserClosedBy(String name) {
+    return 'Kapatan: $name';
+  }
+
+  @override
+  String auditUserOpening(String amounts) {
+    return 'Açılış nakdi: $amounts';
+  }
+
+  @override
+  String auditUserDifference(String amounts) {
+    return 'Fazla/eksik: $amounts';
+  }
+
+  @override
+  String get auditUserBlind => 'Kör kapanış';
+
+  @override
+  String get auditUserRoleAdded => 'Yeni rol';
+
+  @override
+  String get auditUserRoleDeleted => 'Rol silindi';
+
+  @override
+  String auditUserPermsOn(String list) {
+    return 'İzin verildi: $list';
+  }
+
+  @override
+  String auditUserPermsOff(String list) {
+    return 'Kaldırıldı: $list';
+  }
+
+  @override
+  String auditUserDiscountMax(String percent) {
+    return 'En fazla indirim: %$percent';
+  }
+
+  @override
+  String get auditUserOwnerOnly => 'Yalnızca sahibin işlemi';
+
+  @override
+  String get shiftSettingsCloseFirst => 'Önce açık vardiyayı kapatın';
+
+  @override
+  String get deviceTitle => 'Bu cihaz';
+
+  @override
+  String get deviceTileHint => 'Adı ve numaralarının ön eki';
+
+  @override
+  String get deviceName => 'Cihaz adı';
+
+  @override
+  String get deviceNameHint => 'Örnek: Kasa 1';
+
+  @override
+  String get deviceNameNone => 'Adsız';
+
+  @override
+  String get deviceNameHelp =>
+      'Bu telefonu dükkânın diğer telefonlarından ayırmak için seçtiğiniz bir ad.';
+
+  @override
+  String get devicePrefix => 'Numara ön eki';
+
+  @override
+  String get devicePrefixNone => 'Yok';
+
+  @override
+  String get devicePrefixHelp =>
+      'En çok 4 Latin harfi veya rakam, örneğin B. Bu telefonun yeni fiş, iade ve makbuz numaralarının önüne gelir: B-123. Verilmiş numaralar değişmez. Ön eksiz numaralar için boş bırakın.';
+
+  @override
+  String get devicePrefixInvalid =>
+      'Yalnızca Latin harfleri ve rakamlar, en çok 4';
+
+  @override
+  String devicePrefixExample(String example) {
+    return 'Yeni numaralar: $example';
+  }
+
+  @override
+  String get deviceId => 'Cihaz kimliği';
+
+  @override
+  String get deviceIdCopy => 'Kopyala';
+
+  @override
+  String get deviceIdCopied => 'Cihaz kimliği kopyalandı';
+
+  @override
+  String get deviceCashierLabel => 'Kasiyer';
+
+  @override
+  String get deviceShowCashierName => 'Kasiyer adı';
 }

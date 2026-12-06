@@ -17,9 +17,13 @@ class ArchiveEntry {
     required this.itemCount,
     this.isVoided = false,
     this.returnCount = 0,
+    this.seriesPrefix,
   });
 
   final int id;
+
+  /// The "Device prefix" the number was given with (app 1.3.0); null = none.
+  final String? seriesPrefix;
   final int invoiceNo;
   final DateTime createdAt;
   final String currencyCode;
@@ -48,6 +52,7 @@ class ArchiveEntry {
         totalBaseMinor: row['total_base_minor'] as int,
         customerName: row['customer_name'] as String?,
         itemCount: (row['item_count'] as int?) ?? 0,
+        seriesPrefix: row['series_prefix'] as String?,
       );
 
   /// Where the next page starts. Paging by this pair instead of an OFFSET
@@ -233,6 +238,7 @@ class ArchiveRepository {
     final rows = await _db.rawQuery(
       'SELECT i.id, i.invoice_no, i.created_at, i.currency_code, '
       'i.total_minor, i.total_base_minor, i.customer_name, i.voided_at, '
+      'i.series_prefix, '
       '(SELECT COUNT(*) FROM invoice_items it WHERE it.invoice_id = i.id) '
       'AS item_count, '
       '(SELECT COUNT(*) FROM invoice_returns rt WHERE rt.invoice_id = i.id) '

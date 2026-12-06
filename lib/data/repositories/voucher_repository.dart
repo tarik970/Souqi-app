@@ -43,6 +43,15 @@ class VoucherRepository {
   static const String _sellable =
       "status = 'AVAILABLE' AND (expiry_at IS NULL OR expiry_at > ?)";
 
+  /// READY FOR PER-DEVICE BLOCKS (schema version 13): a code reserved for
+  /// ANOTHER device is never taken by a sale here. Nothing reserves a code
+  /// before the multi-device sync does — until then the column is NULL on
+  /// every row and this changes nothing. (The stock COUNTS do not look at
+  /// it yet: they are answered from an index this column is not in.)
+  static const String notReservedElsewhere =
+      '(c.reserved_device_id IS NULL OR c.reserved_device_id = '
+      '(SELECT device_id FROM local_state WHERE id = 1))';
+
   static const String _countsSql = '''
     SUM(CASE WHEN c.status = 'AVAILABLE'
               AND (c.expiry_at IS NULL OR c.expiry_at > ?) THEN 1 ELSE 0 END)
@@ -354,6 +363,7 @@ class VoucherRepository {
        WHERE c.product_id = ?
          AND c.status = 'AVAILABLE'
          AND (c.expiry_at IS NULL OR c.expiry_at > ?)
+         AND $notReservedElsewhere
        ORDER BY c.expiry_at IS NULL, c.expiry_at, c.batch_id, c.id
        LIMIT ?''',
       [productId, at, wanted],

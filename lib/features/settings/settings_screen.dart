@@ -22,8 +22,11 @@ import '../security/pin_session.dart';
 import '../security/security_settings.dart';
 import '../setup/setup_screen.dart';
 import '../units/units_screen.dart';
+import '../users/users_screen.dart';
 import 'about_screen.dart';
+import 'device_settings.dart';
 import 'profit_settings.dart';
+import '../shifts/shift_settings.dart';
 import 'renewal_settings.dart';
 import 'retention_tile.dart';
 import '../year_archive/year_archive_screen.dart';
@@ -79,11 +82,14 @@ class SettingsScreen extends ConsumerWidget {
     // DEMO MODE: no activation, no backup, no retention sweep and no daily
     // report — their tiles are not there at all.
     final demo = ref.watch(demoModeProvider);
+    // A shop with users (1.3.0): "PIN to open…" are permission checks.
+    final multiUser = ref.watch(multiUserProvider);
 
     // Behind the PIN when "PIN to open settings, archive and statistics" is
     // on (see AdminLockGate); with it off the gate is not there at all.
     return AdminLockGate(
       title: l10n.navSettings,
+      permission: Permission.settings,
       child: Scaffold(
       appBar: AppBar(title: Text(l10n.navSettings)),
       body: ListView(
@@ -289,7 +295,11 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const RecoveryMissingBanner(),
           const PinSettingsTile(),
-          const AdminRequirePinTile(),
+          // Users (1.3.0): hides itself without its license feature.
+          const UsersSettingsTile(),
+          // In a shop with users this lock is a permission check, not a
+          // switch.
+          if (!multiUser) const AdminRequirePinTile(),
           const AuditLogTile(),
           const PinAutoLockTile(),
           const Divider(),
@@ -317,7 +327,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             const DebtDueDaysTile(),
-            const DebtRequirePinTile(),
+            if (!multiUser) const DebtRequirePinTile(),
             const DebtReminderTile(),
             if (!demo) const DebtReportTile(),
             const OpeningBalancesTile(),
@@ -334,6 +344,12 @@ class SettingsScreen extends ConsumerWidget {
           // Profit & expenses (1.2.0): the shop's own switch, offered only
           // when the license has the feature.
           const ProfitSettingsSection(),
+          // Shifts & the cash drawer (1.3.0): the same — the shop's own
+          // switch, and nothing at all without the feature.
+          const ShiftSettingsSection(),
+          // This device (1.3.0): its name and the prefix of its numbers —
+          // only for a license with users or shifts, and not in the demo.
+          const DeviceSettingsTile(),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.aboutTitle),

@@ -8,6 +8,7 @@ import '../../core/backup/backup_crypto.dart';
 import '../../core/backup/backup_file.dart';
 import '../../core/constants/settings_keys.dart';
 import '../db/app_database.dart';
+import '../repositories/sync_repository.dart';
 import '../repositories/year_archive_repository.dart';
 import 'backup_service.dart';
 
@@ -164,6 +165,10 @@ class YearArchiveService {
         path: dbFile.path,
         ownConnection: true,
       );
+      // An archive file is nobody's live database: without a device row its
+      // sync triggers stand still, and the rows are copied in as they are —
+      // uuid, device and version included.
+      await SyncRepository.detach(empty.db);
       await empty.close();
 
       // 2. The rows, in one transaction on the live connection.

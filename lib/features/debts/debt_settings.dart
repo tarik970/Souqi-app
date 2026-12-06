@@ -89,8 +89,8 @@ class DebtRequirePinTile extends ConsumerWidget {
       onChanged: (value) async {
         final container = ProviderScope.containerOf(context, listen: false);
         final allowed = value
-            ? await ensurePinIsSet(context, reason: l10n.debtRequirePinTitle)
-            : await requirePin(context, reason: l10n.pinReasonDebtAccess);
+            ? await ensurePinIsSet(context, reason: l10n.debtRequirePinTitle, permission: Permission.settings)
+            : await requirePin(context, reason: l10n.pinReasonDebtAccess, permission: Permission.settings);
         if (!allowed) return;
         await container
             .read(settingsRepositoryProvider)

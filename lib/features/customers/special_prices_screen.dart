@@ -146,7 +146,8 @@ class _SpecialPricesScreenState extends ConsumerState<SpecialPricesScreen> {
       );
       if (choice == null || !mounted) return;
       if (!await requirePinIfSet(context,
-          reason: l10n.specialPricePinReason)) {
+          reason: l10n.specialPricePinReason,
+          permission: Permission.manageCustomers)) {
         return;
       }
       if (!mounted) return;
@@ -187,7 +188,7 @@ class _SpecialPricesScreenState extends ConsumerState<SpecialPricesScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    if (!await requirePinIfSet(context, reason: l10n.specialPricePinReason)) {
+    if (!await requirePinIfSet(context, reason: l10n.specialPricePinReason, permission: Permission.manageCustomers)) {
       return;
     }
     if (!mounted) return;

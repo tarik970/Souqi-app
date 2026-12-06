@@ -9,6 +9,8 @@ import '../../core/utils/bidi.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../domain/models/permission.dart';
+import '../users/authorize.dart';
 import '../customers/customers_providers.dart';
 import 'debt_providers.dart';
 import '../license/license_gate.dart';
@@ -99,6 +101,9 @@ class _OpeningBalancesScreenState extends ConsumerState<OpeningBalancesScreen> {
       _amountError = amount == null ? l10n.amountInvalid : null;
     });
     if ((picked == null && name.isEmpty) || amount == null) return;
+    // PERMISSIONS (app 1.3.0): the ledger written by hand.
+    if (!await authorize(context, Permission.debtAdjust)) return;
+    if (!mounted) return;
 
     // Taken before the first await: a confirmed row is saved and shown
     // everywhere even if this page is closed meanwhile.

@@ -5,6 +5,7 @@ import '../../core/widgets/save_guard.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/authorize.dart';
 import '../customers/customers_providers.dart';
 import '../security/pin_dialogs.dart';
 import 'debt_providers.dart';
@@ -115,7 +116,13 @@ class _LedgerEntryFormScreenState
     final container = ProviderScope.containerOf(context, listen: false);
     final debts = container.read(debtRepositoryProvider);
     if (needsReason) {
-      if (!await requirePin(context, reason: l10n.pinReasonAdjustment)) return;
+      if (!await requirePin(context, reason: l10n.pinReasonAdjustment, permission: Permission.debtAdjust)) return;
+      if (!mounted) return;
+    } else {
+      // PERMISSIONS (app 1.3.0): a debt or an opening balance written by
+      // hand is the ledger written by hand. Nothing is asked of a user who
+      // may, nor in a shop without users.
+      if (!await authorize(context, Permission.debtAdjust)) return;
       if (!mounted) return;
     }
     setState(() => _saving = true);

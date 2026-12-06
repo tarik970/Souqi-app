@@ -5,6 +5,7 @@ library;
 
 import 'dart:ui' show Locale;
 
+import '../../core/format/document_number.dart';
 import '../../core/money/money_format.dart';
 import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -31,29 +32,33 @@ String describeEntry(
   DebtEntry entry, {
   required String locale,
 }) {
-  String number(int value) => localizeDigits('$value', locale);
   String of(
     DebtEntryType type, {
     int? invoiceNo,
     int? receiptNo,
     int? returnNo,
-  }) =>
-      switch (type) {
-        // "مرتجع رقم 12": a refund kept on the account.
-        DebtEntryType.saleReturn => returnNo == null
-            ? l10n.returnTitle
-            : l10n.returnNoLabel(number(returnNo)),
-        DebtEntryType.debt => invoiceNo == null
-            ? l10n.entryManualDebt
-            : l10n.entryInvoice(number(invoiceNo)),
-        DebtEntryType.manualDebt => l10n.entryManualDebt,
-        DebtEntryType.payment => receiptNo == null
-            ? l10n.entryPayment
-            : l10n.entryReceipt(number(receiptNo)),
-        DebtEntryType.openingBalance => l10n.openingBalance,
-        DebtEntryType.adjustment => l10n.adjustment,
-        DebtEntryType.reversal => l10n.reverseEntry,
-      };
+    // The "Device prefix" of whichever number the entry shows (1.3.0).
+    String? prefix,
+  }) {
+    String number(int value) =>
+        documentNumber(localizeDigits('$value', locale), prefix);
+    return switch (type) {
+      // "مرتجع رقم 12": a refund kept on the account.
+      DebtEntryType.saleReturn => returnNo == null
+          ? l10n.returnTitle
+          : l10n.returnNoLabel(number(returnNo)),
+      DebtEntryType.debt => invoiceNo == null
+          ? l10n.entryManualDebt
+          : l10n.entryInvoice(number(invoiceNo)),
+      DebtEntryType.manualDebt => l10n.entryManualDebt,
+      DebtEntryType.payment => receiptNo == null
+          ? l10n.entryPayment
+          : l10n.entryReceipt(number(receiptNo)),
+      DebtEntryType.openingBalance => l10n.openingBalance,
+      DebtEntryType.adjustment => l10n.adjustment,
+      DebtEntryType.reversal => l10n.reverseEntry,
+    };
+  }
 
   if (entry.isReversal) {
     final reversed = entry.reversedType;
@@ -62,6 +67,7 @@ String describeEntry(
       reversed,
       invoiceNo: entry.reversedInvoiceNo,
       receiptNo: entry.reversedReceiptNo,
+      prefix: entry.seriesPrefix,
     ));
   }
   return of(
@@ -69,6 +75,7 @@ String describeEntry(
     invoiceNo: entry.invoiceNo,
     receiptNo: entry.receiptNo,
     returnNo: entry.returnNo,
+    prefix: entry.seriesPrefix,
   );
 }
 
@@ -91,6 +98,7 @@ String describeReversedOriginal(
       amountBaseMinor: reversal.amountBaseMinor,
       invoiceNo: reversal.reversedInvoiceNo,
       receiptNo: reversal.reversedReceiptNo,
+      seriesPrefix: reversal.seriesPrefix,
       createdAt: reversal.createdAt,
       recordedAt: reversal.recordedAt,
     ),

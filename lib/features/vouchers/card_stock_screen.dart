@@ -22,7 +22,7 @@ class CardStockScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
     // Finding out whether a card was sold, and to whom, is itself guarded.
-    if (!await requirePin(context, reason: l10n.pinReasonCodes)) return;
+    if (!await requirePin(context, reason: l10n.pinReasonCodes, permission: Permission.cardCodes)) return;
     if (!navigator.mounted) return;
     navigator.push(
       MaterialPageRoute<void>(builder: (_) => const CodeLookupScreen()),

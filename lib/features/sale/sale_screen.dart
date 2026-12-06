@@ -19,6 +19,7 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
 import '../../domain/models/invoice.dart';
+import '../../domain/models/permission.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
@@ -30,6 +31,7 @@ import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart';
 import '../expenses/expense_form_screen.dart';
 import '../invoice/invoice_providers.dart';
+import '../invoice/invoice_text.dart' show formatBasisPoints;
 import '../license/license_gate.dart';
 import '../license/license_providers.dart';
 import '../price_check/price_check_screen.dart';
@@ -37,7 +39,10 @@ import '../price_check/price_lookup.dart';
 import '../products/cost_providers.dart';
 import '../products/products_providers.dart';
 import '../settings/storage_providers.dart';
+import '../shifts/sale_shift_gate.dart';
 import '../stats/stats_providers.dart';
+import '../users/authorize.dart';
+import '../users/user_session.dart';
 import '../vouchers/code_scan_screen.dart';
 import '../vouchers/voucher_providers.dart';
 import 'cash_received.dart';
@@ -48,6 +53,7 @@ import 'quantity_sheet.dart';
 import 'quick_item_sheet.dart';
 import 'rates_sheet.dart';
 import 'sale_invoice_screen.dart';
+import 'sale_permissions.dart';
 import 'sale_providers.dart';
 import '../../core/format/region_format.dart';
 
@@ -63,6 +69,12 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   bool _saving = false;
+
+  // PERMISSIONS (app 1.3.0). A manager's PIN is being asked for (Save is
+  // also what a keyboard's Enter reaches: never two dialogs), and the
+  // discount a manager allowed for this sale.
+  bool _authorizing = false;
+  ApprovedDiscount? _approvedDiscount;
 
   @override
   void dispose() {
@@ -190,6 +202,17 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       ref.read(newItemUnitProvider.future),
     ).wait;
     if (!mounted) return;
+    // PERMISSIONS (1.3.0): a price typed at the sale is "change price at
+    // sale"; a product made with a barcode is "manage products". A user
+    // who may is asked nothing — and one who may not add products sells
+    // the item without it becoming a product.
+    if (!await authorize(context, Permission.changePrice)) return;
+    if (!mounted) return;
+    if (barcode != null &&
+        !await authorize(context, Permission.manageProducts)) {
+      return;
+    }
+    if (!mounted) return;
     final line = await showQuantitySheet(
       context,
       line: CartLine(
@@ -200,10 +223,13 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         unitPriceMinor: 0,
         priceCurrencyCode: ctx.baseCode,
         qtyThousandths: 1000,
-        saveAsProduct: barcode != null || saleSettings.saveNewItems,
+        saveAsProduct: barcode != null ||
+            (saleSettings.saveNewItems &&
+                userMay(context, Permission.manageProducts)),
         barcode: barcode,
       ),
       startAtPrice: true,
+      priceUnlocked: true,
     );
     if (line == null || !mounted) return;
     ref.read(cartProvider.notifier).add(line);
@@ -510,6 +536,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final repository = ref.read(productRepositoryProvider);
     final container = ProviderScope.containerOf(context, listen: false);
+    // A barcode onto a product is the product edited (1.3.0).
+    if (!await authorize(context, Permission.manageProducts)) return;
+    if (!mounted) return;
     var result = await repository.assignBarcode(product.id!, barcode);
     if (!mounted) return;
     if (result == BarcodeAssignResult.hasOther) {
@@ -639,6 +668,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   Future<void> _addQuickItem() async {
+    // An amount typed at the sale: "change price at sale" (1.3.0).
+    if (!await authorize(context, Permission.changePrice)) return;
+    if (!mounted) return;
     final line = await showQuickItemSheet(context);
     if (line == null || !mounted) return;
     ref.read(cartProvider.notifier).add(line);
@@ -647,7 +679,112 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   Future<void> _editDiscount() async {
     final result = await showDiscountSheet(context);
     if (result == null || !mounted) return;
-    ref.read(cartProvider.notifier).setDiscount(result.discount);
+    final discount = result.discount;
+    // PERMISSIONS (1.3.0): within the role's maximum nothing is asked;
+    // above it a manager whose own maximum covers it allows THIS discount.
+    final ctx = _ctx;
+    if (discount != null && !discount.isZero && ctx != null) {
+      final cart = ref.read(cartProvider).withDiscount(discount);
+      if (!await _mayDiscount(
+        discount,
+        computeCartTotals(cart, ctx),
+        newlySet: true,
+      )) {
+        return;
+      }
+      if (!mounted) return;
+    }
+    ref.read(cartProvider.notifier).setDiscount(discount);
+  }
+
+  /// Whether the signed-in user may give [discount] on a sale that comes to
+  /// [totals] — asking a manager when it is above their maximum (and
+  /// remembering the answer for this sale, so Save does not ask again).
+  /// [newlySet]: the discount was just typed — an answer given earlier (for
+  /// a cart since emptied, perhaps) does not count for it.
+  Future<bool> _mayDiscount(
+    Discount discount,
+    CartTotals totals, {
+    bool newlySet = false,
+  }) async {
+    final session = ref.read(userSessionProvider);
+    if (!session.multiUser) return true;
+    final bp = discountBpOf(totals, discount);
+    if (bp <= session.maxDiscountBp) return true;
+    if (!newlySet && (_approvedDiscount?.covers(discount, bp) ?? false)) {
+      return true;
+    }
+    final l10n = AppLocalizations.of(context);
+    final ok = await authorize(
+      context,
+      Permission.discount,
+      discountBp: bp,
+      detail: l10n.gateDiscountDetail(formatBasisPoints(bp, locale: _locale)),
+    );
+    if (ok) _approvedDiscount = ApprovedDiscount(discount, bp);
+    return ok;
+  }
+
+  /// THE PERMISSIONS OF A SALE (app 1.3.0), checked from what is in memory
+  /// when Save is tapped. A user who may sell sees nothing of it — a cash
+  /// sale is one tap — and neither does a shop without users. Whatever the
+  /// role lacks is asked of a manager, one thing at a time.
+  Future<bool> _maySave(
+    Cart cart,
+    CartTotals totals,
+    CurrencyContext ctx, {
+    required bool credit,
+  }) async {
+    final session = ref.read(userSessionProvider);
+    if (!session.multiUser) return true;
+    if (_authorizing) return false;
+    _authorizing = true;
+    try {
+      if (!await authorize(context, Permission.sell)) return false;
+      if (!mounted) return false;
+      if (credit && !await authorize(context, Permission.sellOnCredit)) {
+        return false;
+      }
+      if (!mounted) return false;
+      final discount = cart.discount;
+      if (discount != null &&
+          !discount.isZero &&
+          !await _mayDiscount(discount, totals)) {
+        return false;
+      }
+      if (!mounted) return false;
+      // Below cost: only where a cost is known, and only looked up for a
+      // user who may not — everyone else goes straight on.
+      if (featureOn(Feature.profit) &&
+          !session.allows(Permission.sellBelowCost)) {
+        final below = <String>[];
+        for (final line in cart.lines) {
+          final productId = line.productId;
+          if (productId == null) continue;
+          final cost = await ref.read(
+            productCostProvider((
+              productId: productId,
+              packageId: line.packageId,
+            )).future,
+          );
+          if (!mounted) return false;
+          if (isLineBelowCost(line: line, cost: cost, ctx: ctx)) {
+            below.add(line.name);
+          }
+        }
+        if (below.isNotEmpty &&
+            !await authorize(
+              context,
+              Permission.sellBelowCost,
+              detail: below.take(3).join(' · '),
+            )) {
+          return false;
+        }
+      }
+      return mounted;
+    } finally {
+      _authorizing = false;
+    }
   }
 
   Future<void> _confirmClear() async {
@@ -748,6 +885,17 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       return;
     }
 
+    if (!await _maySave(cart, totals, ctx, credit: askPayment)) return;
+    if (!mounted) return;
+
+    // SHIFTS (1.3.0): nothing while they are off, and nothing — no question,
+    // no wait — while a shift is open. Only with none open does the shop's
+    // rule speak (see sale_shift_gate.dart).
+    if (featureOn(Feature.shifts)) {
+      if (!await ensureShiftForSale(context)) return;
+      if (!mounted) return;
+    }
+
     // THE DEBT LEDGER. Save: everything was paid, and the invoice says so.
     // "Credit / Partial": the sheet asks how much was paid, and the rest
     // goes onto the customer's account — a customer who can be picked in
@@ -791,7 +939,12 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
               cart: cart,
               ctx: ctx,
               createdAt: DateTime.now().toUtc(),
-              updateProductPrices: saleSettings.updatePrices,
+              // A catalog price moves only for someone who may manage
+              // products (1.3.0); otherwise the price is this sale's.
+              updateProductPrices: saleSettings.updatePrices &&
+                  container
+                      .read(userSessionProvider)
+                      .allows(Permission.manageProducts),
               customerId: customer?.customerId,
               customerName: customer?.name,
               customerPhone: customer?.phone,
@@ -807,6 +960,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
             payment: payment,
           );
       container.read(cartProvider.notifier).reset();
+      _approvedDiscount = null;
       container.read(saleCustomerProvider.notifier).clear(reprice: false);
       // New products, new prices and new "most sold" numbers.
       container.invalidate(productsListProvider);
@@ -979,11 +1133,21 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
               if (featureOn(Feature.profit))
                 PopupMenuItem<void>(
                   key: const ValueKey('sale-menu-expense'),
-                  onTap: () => Navigator.of(this.context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ExpenseFormScreen(),
-                    ),
-                  ),
+                  onTap: () async {
+                    final navigator = Navigator.of(this.context);
+                    if (!await authorize(
+                      this.context,
+                      Permission.expenses,
+                    )) {
+                      return;
+                    }
+                    if (!navigator.mounted) return;
+                    await navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ExpenseFormScreen(),
+                      ),
+                    );
+                  },
                   child: Text(l10n.expenseRecordMenu),
                 ),
               if (cart.isNotEmpty)
@@ -1015,6 +1179,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       // under the navigation bar.
       body: Column(
         children: [
+          // A fixed slot too, before the four: "no shift is open" while
+          // shifts are on and none is — no height in every other case.
+          SaleShiftBanner(collapsed: typing),
           _FavoritesSlot(
             collapsed: typing || !roomForFavorites,
             onTap: _tapProduct,
@@ -2405,10 +2572,15 @@ class _PriceLevelChip extends StatelessWidget {
       key: const ValueKey('sale-level-chip'),
       tooltip: l10n.salePriceLevel,
       initialValue: current.id,
-      onSelected: (id) => repriceSale(
-        ProviderScope.containerOf(context, listen: false),
-        levelId: id == retailLevelId ? null : id,
-      ),
+      onSelected: (id) async {
+        final container = ProviderScope.containerOf(context, listen: false);
+        // Another level is every price of the sale changed (1.3.0).
+        if (id != current.id &&
+            !await authorize(context, Permission.changePrice)) {
+          return;
+        }
+        repriceSale(container, levelId: id == retailLevelId ? null : id);
+      },
       itemBuilder: (context) => [
         for (final level in levels)
           PopupMenuItem<int>(

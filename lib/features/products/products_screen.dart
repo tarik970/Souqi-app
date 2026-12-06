@@ -10,6 +10,8 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../domain/models/permission.dart';
+import '../users/authorize.dart';
 import '../vouchers/voucher_providers.dart';
 import 'bulk_cost_screen.dart';
 import 'bulk_price_screen.dart';
@@ -260,8 +262,9 @@ class _ProductTile extends ConsumerWidget {
               // through the container, not through this tile's `ref`.
               final container =
                   ProviderScope.containerOf(context, listen: false);
-              await ref
-                  .read(productRepositoryProvider)
+              final repository = ref.read(productRepositoryProvider);
+              if (!await authorize(context, Permission.manageProducts)) return;
+              await repository
                   .setFavorite(product.id!, !product.isFavorite);
               container.invalidate(productsListProvider);
             },
@@ -290,6 +293,8 @@ class _ProductTile extends ConsumerWidget {
     // this tile was rebuilt away meanwhile.
     final container = ProviderScope.containerOf(context, listen: false);
     final repository = ref.read(productRepositoryProvider);
+    if (!await authorize(context, Permission.manageProducts)) return;
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

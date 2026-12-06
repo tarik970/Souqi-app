@@ -32,7 +32,12 @@ Future<void> openDailySummary(
   if (!featureOn(Feature.dailySummary)) return;
   final navigator = Navigator.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
-  if (!await requireAdminAccess(context)) return;
+  if (!await requireAdminAccess(
+    context,
+    permission: Permission.viewStatistics,
+  )) {
+    return;
+  }
   DateTime? day;
   if (fromNotice) {
     try {
@@ -150,6 +155,7 @@ class _DailySummaryScreenState extends ConsumerState<DailySummaryScreen> {
 
     return AdminLockGate(
       title: l10n.dailySummaryTitle,
+      permission: Permission.viewStatistics,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.dailySummaryTitle),
@@ -248,6 +254,7 @@ class DailySummaryBody extends ConsumerWidget {
     final notes = [lines.margin, lines.coverage].whereType<String>().toList();
     final debts = lines.debts;
     final top = lines.topProducts;
+    final shifts = lines.shifts;
     final cash = lines.expectedCash;
 
     return ListView(
@@ -299,6 +306,16 @@ class DailySummaryBody extends ConsumerWidget {
             keyName: 'daily-summary-debts',
             title: l10n.dailySummaryDebts,
             children: [for (final line in debts) _Line(line)],
+          ),
+        // The shifts of the day (1.3.0): nothing while shifts are off.
+        if (shifts.isNotEmpty)
+          _Block(
+            keyName: 'daily-summary-shifts',
+            title: l10n.shiftsTitle,
+            children: [
+              for (final line in shifts) _Line(line, small: true),
+              if (lines.shiftsTotal case final total?) _Line(total),
+            ],
           ),
         if (top.isNotEmpty)
           _Block(

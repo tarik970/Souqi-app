@@ -63,6 +63,7 @@ class DailySummaryView extends StatelessWidget {
             );
         final debts = lines.debts;
         final top = lines.topProducts;
+        final shifts = lines.shifts;
         return [
           Text(
             paperDate(summary.day, language: language),
@@ -88,6 +89,13 @@ class DailySummaryView extends StatelessWidget {
           if (debts.isNotEmpty) ...[
             style.rule,
             for (final line in debts) pair(line, value: style.bold),
+          ],
+          if (shifts.isNotEmpty) ...[
+            style.rule,
+            Text(l10n.shiftsTitle, style: style.bold),
+            for (final line in shifts) pair(line, label: style.small),
+            if (lines.shiftsTotal case final total?)
+              pair(total, label: style.bold, value: style.bold),
           ],
           if (top.isNotEmpty) ...[
             style.rule,

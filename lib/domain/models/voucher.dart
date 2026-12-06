@@ -275,10 +275,19 @@ class AuditEntry {
     this.productId,
     this.productName,
     this.details = const {},
+    this.userId,
+    this.userName,
   });
 
   final int id;
   final DateTime createdAt;
+
+  /// WHO DID IT (app 1.3.0): the user who was signed in when the line was
+  /// written (`audit_log.created_by_user_id`) and their name as it is
+  /// today. Both null in a shop without users, and on every line from
+  /// before it had them.
+  final int? userId;
+  final String? userName;
 
   /// One of [AuditAction]'s `db` values; kept as text so a row written by a
   /// newer version of the app still lists.
@@ -410,7 +419,45 @@ enum AuditAction {
 
   /// The daily summary notification (sales, profit, cash) turned on or off.
   dailySummaryOn('DAILY_SUMMARY_ON'),
-  dailySummaryOff('DAILY_SUMMARY_OFF');
+  dailySummaryOff('DAILY_SUMMARY_OFF'),
+
+  // ---- Users & permissions (app 1.3.0) ----------------------------------
+  /// A user added (the first one is the Owner), edited (name, role, colour),
+  /// given a new PIN by someone who manages users, switched off or on, and
+  /// removed from the lists.
+  userCreate('USER_CREATE'),
+  userUpdate('USER_UPDATE'),
+  userPinSet('USER_PIN_SET'),
+  userDeactivate('USER_DEACTIVATE'),
+  userActivate('USER_ACTIVATE'),
+  userRemove('USER_REMOVE'),
+
+  /// A role added, renamed, removed, or given other permissions: what was
+  /// switched on and off, and the discount limit.
+  roleChange('ROLE_CHANGE'),
+
+  /// "Ask a manager": someone without a permission did the action once on
+  /// the PIN of someone who has it — both names and the permission.
+  managerOverride('MANAGER_OVERRIDE'),
+
+  // ---- Shifts & the cash drawer (app 1.3.0) -----------------------------
+  /// A shift opened (the float per currency) and closed (expected, counted
+  /// and over/short per currency).
+  shiftOpen('SHIFT_OPEN'),
+  shiftClose('SHIFT_CLOSE'),
+
+  /// Cash put into or taken out of the drawer during a shift, with its
+  /// reason; and a correction of a CLOSED shift.
+  cashIn('CASH_IN'),
+  cashOut('CASH_OUT'),
+  shiftAdjustment('SHIFT_ADJUSTMENT'),
+
+  /// "Use shifts" and the shift settings (blind close, selling without a
+  /// shift) changed.
+  shiftSettings('SHIFT_SETTINGS'),
+
+  /// This device's name or number prefix changed.
+  deviceIdentity('DEVICE_IDENTITY');
 
   const AuditAction(this.db);
 

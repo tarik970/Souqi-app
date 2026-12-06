@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../core/format/region_format.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -49,6 +50,7 @@ class ProfitScreen extends ConsumerWidget {
 
     return AdminLockGate(
       title: l10n.profitTitle,
+      permission: Permission.viewCostProfit,
       child: Scaffold(
         appBar: AppBar(
           // "Today" follows the day, as on the statistics.
@@ -463,7 +465,10 @@ class _BelowCost extends ConsumerWidget {
             title: line.productName,
             facts: [
               l10n.invoiceNoLabel(
-                formatMinor(line.invoiceNo, decimals: 0, locale: locale),
+                documentNumber(
+                  formatMinor(line.invoiceNo, decimals: 0, locale: locale),
+                  line.seriesPrefix,
+                ),
               ),
               dates.format(line.soldAt),
               quantity,

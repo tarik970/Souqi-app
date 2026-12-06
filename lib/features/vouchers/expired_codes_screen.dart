@@ -85,7 +85,7 @@ class _ExpiredGroup extends ConsumerWidget {
       ),
     );
     if (reason == null || !context.mounted) return;
-    if (!await requirePin(context, reason: l10n.pinReasonCodes)) return;
+    if (!await requirePin(context, reason: l10n.pinReasonCodes, permission: Permission.cardCodes)) return;
 
     final voided = await container
         .read(voucherRepositoryProvider)

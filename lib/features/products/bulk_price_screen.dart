@@ -149,7 +149,7 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
     final locale = ref.read(appLocaleProvider).languageCode;
     setState(() => _busy = true);
     try {
-      if (!await requirePinIfSet(context, reason: l10n.pinReasonBulkPrice)) {
+      if (!await requirePinIfSet(context, reason: l10n.pinReasonBulkPrice, permission: Permission.bulkPriceCost)) {
         return;
       }
       if (!mounted) return;
@@ -180,7 +180,7 @@ class _BulkPriceScreenState extends ConsumerState<BulkPriceScreen> {
     final container = _container;
     final repository = container.read(priceChangeRepositoryProvider);
     final locale = ref.read(appLocaleProvider).languageCode;
-    if (!await requirePinIfSet(context, reason: l10n.pinReasonBulkPrice)) {
+    if (!await requirePinIfSet(context, reason: l10n.pinReasonBulkPrice, permission: Permission.bulkPriceCost)) {
       return;
     }
     final result = await repository.undoLast();

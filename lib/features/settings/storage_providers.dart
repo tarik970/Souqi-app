@@ -7,6 +7,7 @@ import '../../core/utils/date_ranges.dart';
 import '../../core/utils/temp_files.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../data/repositories/maintenance_repository.dart';
+import '../../data/repositories/sync_repository.dart';
 import '../../data/repositories/year_archive_repository.dart';
 import '../year_archive/year_archive_providers.dart';
 import '../archive/archive_providers.dart';
@@ -384,7 +385,22 @@ class HousekeepingController extends Notifier<HousekeepingState> {
     } on Object {
       // No cache directory on this platform (or in a widget test).
     }
+    try {
+      await compactChangeLog();
+    } on Object {
+      // A locked database: the log is cut at the next launch.
+    }
   }
+
+  /// KEEPS THE CHANGE LOG SMALL (app 1.3.0; the groundwork of the sync):
+  /// one line per row, nothing older than `SyncRepository.keepFor`, never
+  /// more than `SyncRepository.maxLines`. No screen shows it and nothing
+  /// waits for it — most launches there is nothing due and it reads three
+  /// rows. Returns how many lines went.
+  Future<int> compactChangeLog({DateTime? now}) => ref
+      .read(databaseProvider)
+      .db
+      .transaction((txn) => SyncRepository(txn).compactIfDue(now: now));
 
   void _publish({required int done, required int total}) {
     // The container can be torn down mid-job (the app closing).

@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../invoice/cashier_line.dart';
+import '../../core/format/document_number.dart';
 import '../../config/wholesale.dart';
 import '../../core/money/money_format.dart';
 import '../../domain/models/currency.dart';
@@ -62,6 +64,8 @@ class ReturnView extends StatelessWidget {
     final name = doc.customerName?.trim() ?? '';
     final phone = doc.customerPhone?.trim() ?? '';
     final reason = doc.reason?.trim() ?? '';
+    // Who made the return (users, 1.3.0) — only when the shop prints it.
+    final cashier = printedCashierName(s, doc.cashierName);
     // A refund given back two ways (off the debt, the rest in cash) says
     // each amount; given back one way, it only names the way.
     final parts = [
@@ -88,7 +92,10 @@ class ReturnView extends StatelessWidget {
             children: [
               Text(
                 l10n.returnNoLabel(
-                  localizeDigits('${doc.returnNo}', s.language),
+                  documentNumber(
+                    localizeDigits('${doc.returnNo}', s.language),
+                    doc.seriesPrefix,
+                  ),
                 ),
                 style: style.bold,
               ),
@@ -101,9 +108,18 @@ class ReturnView extends StatelessWidget {
           ),
           Text(
             l10n.returnFromInvoice(
-              localizeDigits('${doc.invoiceNo}', s.language),
+              documentNumber(
+                localizeDigits('${doc.invoiceNo}', s.language),
+                doc.invoiceSeriesPrefix,
+              ),
             ),
           ),
+          if (cashier.isNotEmpty)
+            PaperPair(
+              label: l10n.deviceCashierLabel,
+              gap: gap,
+              value: Text(cashier),
+            ),
           if (name.isNotEmpty || phone.isNotEmpty) style.rule,
           if (s.showCustomerName && name.isNotEmpty)
             PaperPair(
@@ -247,9 +263,19 @@ LedgerPaper returnPaper(InvoiceReturn document) => LedgerPaper(
       kind: DocumentKind.saleReturn,
       a4: (context, {required copy}) =>
           buildA4Return(document, context: context, copy: copy),
-      fileName: 'return-${document.returnNo}',
-      caption: (l10n) => '${l10n.returnNoLabel('${document.returnNo}')} — '
-          '${l10n.returnFromInvoice('${document.invoiceNo}')}',
+      fileName: 'return-'
+          '${documentFileNumber(document.returnNo, document.seriesPrefix)}',
+      caption: (l10n) => [
+        l10n.returnNoLabel(
+          documentNumber('${document.returnNo}', document.seriesPrefix),
+        ),
+        l10n.returnFromInvoice(
+          documentNumber(
+            '${document.invoiceNo}',
+            document.invoiceSeriesPrefix,
+          ),
+        ),
+      ].join(' — '),
       customerPhone: document.customerPhone,
       build: (c, {padding, required copy}) => ReturnView(
         document: document,

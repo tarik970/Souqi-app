@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../core/widgets/on_open_and_resume.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/widgets/load_error_view.dart';
@@ -10,6 +11,7 @@ import '../../data/repositories/archive_repository.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/invoice_return.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/authorize.dart';
 import '../debts/debt_providers.dart';
 import '../debts/debt_widgets.dart';
 import '../returns/returns_providers.dart';
@@ -106,6 +108,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
     // on (see AdminLockGate); with it off the gate is not there at all.
     return AdminLockGate(
       title: l10n.navArchive,
+      permission: Permission.viewArchive,
       child: Scaffold(
       appBar: AppBar(
         // "Today" follows the day: see refreshRelativePeriod.
@@ -271,6 +274,9 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
     // list happens to hold. The same object is counted and then deleted.
     final criteria = ref.read(archiveFilterProvider).datesOnly;
 
+    // PERMISSIONS (app 1.3.0): "delete invoices".
+    if (!await authorize(context, Permission.deleteInvoices)) return;
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => _DeleteConfirmDialog(filter: criteria),
@@ -757,7 +763,10 @@ class _InvoiceTile extends ConsumerWidget {
           Expanded(
             child: Text(
               l10n.invoiceNoLabel(
-                formatMinor(entry.invoiceNo, decimals: 0, locale: locale),
+                documentNumber(
+                  formatMinor(entry.invoiceNo, decimals: 0, locale: locale),
+                  entry.seriesPrefix,
+                ),
               ),
               style: theme.textTheme.titleMedium,
             ),

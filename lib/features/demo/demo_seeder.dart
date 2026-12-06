@@ -29,7 +29,9 @@ import '../../core/security/code_cipher.dart';
 import '../../core/utils/due_dates.dart';
 import '../../core/utils/normalize.dart';
 import '../../data/repositories/counter_repository.dart';
+import '../../data/db/sync_schema.dart';
 import '../../data/repositories/invoice_correction_repository.dart';
+import '../../data/repositories/sync_repository.dart';
 import '../../domain/models/cart.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/expense.dart';
@@ -483,6 +485,27 @@ class DemoSeeder {
     }
 
     await db.transaction((txn) async {
+      // A YEAR OF MADE-UP SALES IS NOT TWENTY THOUSAND CHANGES: the sync
+      // triggers stand still while it is poured in. Every row is written
+      // WITH its uuid, device and version (below) — once, at its final
+      // size; whatever is left without one gets it at the end.
+      final sync = SyncRepository(txn);
+      final deviceId = (await sync.identity())?.deviceId;
+      final stampedAt = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final uuidSource = Random();
+      const syncTables = {...SyncSchema.tables};
+      await txn.update('local_state', {'paused': 1}, where: 'id = 1');
+      // Standing still is not enough for the big tables: every INSERT is
+      // prepared with its table's insert trigger compiled in, used or not —
+      // that alone doubled the time of the whole seed. They are taken away
+      // for the load and put back as they were, inside this transaction.
+      final setAside = await SyncSchema.setInsertTriggersAside(txn, const [
+        'invoices',
+        'invoice_items',
+        'debt_transactions',
+        'voucher_codes',
+        'expenses',
+      ]);
       var batch = txn.batch();
       var pending = 0;
       Future<void> flush() async {
@@ -498,6 +521,16 @@ class DemoSeeder {
         Map<String, Object?> row, {
         bool replace = false,
       }) async {
+        if (syncTables.contains(table)) {
+          row = {
+            ...row,
+            'uuid': SyncSchema.newUuid(uuidSource),
+            'device_id': deviceId,
+            'row_version': 1,
+            'created_at': row['created_at'] ?? stampedAt,
+            'updated_at': row['updated_at'] ?? stampedAt,
+          };
+        }
         batch.insert(
           table,
           row,
@@ -687,6 +720,9 @@ class DemoSeeder {
         'value': _receiptNo,
       }, replace: true);
       await flush();
+      await SyncSchema.putInsertTriggersBack(txn, setAside);
+      await sync.fillMissing();
+      await txn.update('local_state', {'paused': 0}, where: 'id = 1');
     });
 
     // The returns, made the way the app makes them.

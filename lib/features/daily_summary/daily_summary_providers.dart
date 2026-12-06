@@ -36,5 +36,9 @@ final dailySummaryProvider =
     FutureProvider.autoDispose.family<DailySummary, DateTime>(
   (ref, day) => ref
       .watch(dailySummaryRepositoryProvider)
-      .forDay(day, withProfit: featureOn(Feature.profit)),
+      .forDay(
+        day,
+        withProfit: featureOn(Feature.profit),
+        withShifts: featureOn(Feature.shifts),
+      ),
 );

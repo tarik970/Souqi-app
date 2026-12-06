@@ -295,9 +295,13 @@ class CustomerInvoice {
     this.firstItemName,
     this.accountNumber,
     this.isVoided = false,
+    this.seriesPrefix,
   });
 
   final int id;
+
+  /// The "Device prefix" the number was given with (app 1.3.0); null = none.
+  final String? seriesPrefix;
   final int invoiceNo;
   final DateTime createdAt;
   final String currencyCode;
@@ -322,6 +326,7 @@ class CustomerInvoice {
         ),
         currencyCode: row['currency_code'] as String,
         totalMinor: row['total_minor'] as int,
+        seriesPrefix: row['series_prefix'] as String?,
         itemCount: (row['item_count'] as int?) ?? 0,
         firstItemName: row['first_item'] as String?,
         accountNumber: _blankToNull(row['account_number'] as String?),

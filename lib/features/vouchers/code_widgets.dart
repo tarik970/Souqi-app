@@ -156,7 +156,7 @@ Future<void> revealCode(BuildContext context, VoucherCodeView code) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
-  if (!await requirePin(context, reason: l10n.pinReasonCodes)) return;
+  if (!await requirePin(context, reason: l10n.pinReasonCodes, permission: Permission.cardCodes)) return;
   final String plain;
   try {
     plain = await container.read(voucherRepositoryProvider).reveal(code.id);
@@ -196,7 +196,7 @@ Future<void> changeCodeStatus(
     ),
   );
   if (reason == null || !context.mounted) return;
-  if (!await requirePin(context, reason: l10n.pinReasonCodes)) return;
+  if (!await requirePin(context, reason: l10n.pinReasonCodes, permission: Permission.cardCodes)) return;
 
   final repository = container.read(voucherRepositoryProvider);
   final changed = toVoid

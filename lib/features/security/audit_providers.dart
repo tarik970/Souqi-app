@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/features.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../data/repositories/audit_repository.dart';
+import '../../domain/models/permission.dart';
 import '../../domain/models/voucher.dart';
 
 /// The period the audit log screen is showing.
@@ -43,6 +45,28 @@ final auditPeriodProvider =
   AuditPeriodNotifier.new,
 );
 
+/// WHOSE lines the audit log shows (app 1.3.0): null = everybody's.
+class AuditUserFilterNotifier extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void select(int? userId) => state = userId;
+}
+
+final auditUserFilterProvider =
+    NotifierProvider.autoDispose<AuditUserFilterNotifier, int?>(
+  AuditUserFilterNotifier.new,
+);
+
+/// The users the log can be narrowed to: everyone the shop has or had —
+/// what a removed user did is still theirs. Empty in a shop without users
+/// (no licence for them, or nobody was ever added): the filter is then not
+/// there at all.
+final auditUsersProvider = FutureProvider.autoDispose<List<AppUser>>((ref) {
+  if (!featureOn(Feature.users)) return const <AppUser>[];
+  return ref.watch(userRepositoryProvider).users(includeRemoved: true);
+});
+
 /// The rows loaded so far and whether there may be more below them.
 class AuditList {
   const AuditList({required this.entries, required this.hasMore});
@@ -55,9 +79,11 @@ class AuditLogNotifier extends AsyncNotifier<AuditList> {
   @override
   Future<AuditList> build() async {
     final period = ref.watch(auditPeriodProvider);
+    final userId = ref.watch(auditUserFilterProvider);
     final entries = await ref.watch(auditRepositoryProvider).list(
           from: period.range?.from,
           to: period.range?.to,
+          userId: userId,
         );
     return AuditList(
       entries: entries,
@@ -74,6 +100,7 @@ class AuditLogNotifier extends AsyncNotifier<AuditList> {
           from: period.range?.from,
           to: period.range?.to,
           beforeId: current.entries.last.id,
+          userId: ref.read(auditUserFilterProvider),
         );
     if (!ref.mounted) return;
     state = AsyncData(AuditList(

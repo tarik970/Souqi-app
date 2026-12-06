@@ -6,9 +6,14 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/user_session.dart';
 import 'audit_providers.dart';
 import 'pin_dialogs.dart';
 import 'pin_session.dart';
+
+// What every caller of this file's gates names.
+export '../../domain/models/permission.dart' show Permission;
+export '../users/user_session.dart' show multiUserProvider;
 
 /// "PIN TO OPEN SETTINGS, ARCHIVE AND STATISTICS" (off by default) — the
 /// three places where a shop's set-up, its history and its figures are.
@@ -25,11 +30,17 @@ import 'pin_session.dart';
 /// - [AdminLockGate]: around each of the three screens. It is what keeps
 ///   the session honest once a screen is open — see there.
 /// - [AdminRequirePinTile]: the switch, in Settings → Security.
-final adminRequirePinProvider = FutureProvider<bool>(
-  (ref) => ref
+///
+/// IN A SHOP WITH USERS (app 1.3.0) the setting is not asked: each of these
+/// screens is behind its PERMISSION, always ([adminSessionOf]). A user whose
+/// role has it walks in; one whose role has not sees the lock, and "Unlock"
+/// is "Ask a manager".
+final adminRequirePinProvider = FutureProvider<bool>((ref) async {
+  if (ref.watch(multiUserProvider)) return true;
+  return ref
       .watch(settingsRepositoryProvider)
-      .getBool(SettingsKeys.adminRequirePin),
-);
+      .getBool(SettingsKeys.adminRequirePin);
+});
 
 /// Settings, the archive and the statistics, unlocked with the PIN.
 class AdminUnlockNotifier extends PinSessionNotifier {}
@@ -37,26 +48,50 @@ class AdminUnlockNotifier extends PinSessionNotifier {}
 final adminUnlockedProvider =
     NotifierProvider<AdminUnlockNotifier, bool>(AdminUnlockNotifier.new);
 
+/// The session a screen behind [permission] reads: without users the one
+/// PIN session of the three screens, as always; in a shop with users the
+/// session of that permission.
+NotifierProvider<PinSessionNotifier, bool> adminSessionOf(
+  Permission permission, {
+  required bool multiUser,
+}) =>
+    multiUser ? permissionSessionProvider(permission) : adminUnlockedProvider;
+
 /// The gate in front of Settings, the Archive and the Statistics: with the
 /// setting on, asks for the PIN unless the session is still unlocked.
 /// Returns whether the caller may go on. With the setting off it asks
 /// nothing.
-Future<bool> requireAdminAccess(BuildContext context) async {
+///
+/// [permission] is what the screen is behind in a shop with users: there
+/// this is the permission check (and "Ask a manager" for a user without
+/// it), whatever the setting says.
+Future<bool> requireAdminAccess(
+  BuildContext context, {
+  required Permission permission,
+}) async {
   final container = ProviderScope.containerOf(context, listen: false);
   if (!await container.read(adminRequirePinProvider.future)) return true;
-  if (container.read(adminUnlockedProvider)) {
+  final session = adminSessionOf(
+    permission,
+    multiUser: container.read(multiUserProvider),
+  );
+  if (container.read(session)) {
     // Opening one of the three is using the session.
-    container.read(adminUnlockedProvider.notifier).touch();
+    container.read(session.notifier).touch();
     return true;
   }
   // The idle time is read before the timer needs it.
   await container.read(pinAutoLockMinutesProvider.future);
   if (!context.mounted) return false;
   final l10n = AppLocalizations.of(context);
-  if (!await requirePin(context, reason: l10n.pinReasonAdminAccess)) {
+  if (!await requirePin(
+    context,
+    reason: l10n.pinReasonAdminAccess,
+    permission: permission,
+  )) {
     return false;
   }
-  container.read(adminUnlockedProvider.notifier).unlock();
+  container.read(session.notifier).unlock();
   return true;
 }
 
@@ -80,10 +115,18 @@ Future<bool> requireAdminAccess(BuildContext context) async {
 ///   screen itself is hidden, not thrown away — its search, its scroll
 ///   position are there again after the PIN.
 class AdminLockGate extends ConsumerStatefulWidget {
-  const AdminLockGate({super.key, required this.title, required this.child});
+  const AdminLockGate({
+    super.key,
+    required this.title,
+    required this.permission,
+    required this.child,
+  });
 
   /// The title of the screen, shown over the lock.
   final String title;
+
+  /// What the screen is behind in a shop with users.
+  final Permission permission;
   final Widget child;
 
   @override
@@ -107,10 +150,15 @@ class _AdminLockGateState extends ConsumerState<AdminLockGate> {
     super.dispose();
   }
 
+  NotifierProvider<PinSessionNotifier, bool> get _session => adminSessionOf(
+        widget.permission,
+        multiUser: ref.read(multiUserProvider),
+      );
+
   void _onPointer(PointerEvent event) {
     if (event is! PointerDownEvent || !mounted) return;
     // Does nothing while the session is locked (or the setting is off).
-    ref.read(adminUnlockedProvider.notifier).touch();
+    ref.read(_session.notifier).touch();
   }
 
   /// The session just locked: close what was opened from this screen.
@@ -125,8 +173,12 @@ class _AdminLockGateState extends ConsumerState<AdminLockGate> {
   @override
   Widget build(BuildContext context) {
     final required = ref.watch(adminRequirePinProvider).value;
-    final unlocked = ref.watch(adminUnlockedProvider);
-    ref.listen(adminUnlockedProvider, (previous, next) {
+    final session = adminSessionOf(
+      widget.permission,
+      multiUser: ref.watch(multiUserProvider),
+    );
+    final unlocked = ref.watch(session);
+    ref.listen(session, (previous, next) {
       if (previous == true && !next && mounted) _closeWhatIsOnTop();
     });
     // Until the setting is read, nothing of the screen is shown.
@@ -148,16 +200,18 @@ class _AdminLockGateState extends ConsumerState<AdminLockGate> {
           )
         else
           const SizedBox.shrink(),
-        if (!open) _LockedScreen(title: widget.title),
+        if (!open)
+          _LockedScreen(title: widget.title, permission: widget.permission),
       ],
     );
   }
 }
 
 class _LockedScreen extends StatelessWidget {
-  const _LockedScreen({required this.title});
+  const _LockedScreen({required this.title, required this.permission});
 
   final String title;
+  final Permission permission;
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +239,8 @@ class _LockedScreen extends StatelessWidget {
               const SizedBox(height: 12),
               FilledButton.tonal(
                 key: const ValueKey('admin-unlock'),
-                onPressed: () => requireAdminAccess(context),
+                onPressed: () =>
+                    requireAdminAccess(context, permission: permission),
                 child: Text(l10n.unlock),
               ),
             ],
@@ -218,8 +273,8 @@ class AdminRequirePinTile extends ConsumerWidget {
       onChanged: (value) async {
         final container = ProviderScope.containerOf(context, listen: false);
         final allowed = value
-            ? await ensurePinIsSet(context, reason: l10n.adminRequirePinTitle)
-            : await requirePin(context, reason: l10n.pinReasonAdminAccess);
+            ? await ensurePinIsSet(context, reason: l10n.adminRequirePinTitle, permission: Permission.settings)
+            : await requirePin(context, reason: l10n.pinReasonAdminAccess, permission: Permission.settings);
         if (!allowed) return;
         await container
             .read(settingsRepositoryProvider)

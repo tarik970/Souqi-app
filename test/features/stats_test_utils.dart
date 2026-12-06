@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:souqi/features/debts/debt_providers.dart';
 import 'package:souqi/features/stats/stats_providers.dart';
 import 'package:souqi/features/stats/stats_screen.dart';
+import 'package:souqi/features/stats/stats_user_card.dart';
 
 /// THE STATISTICS HAVE FINISHED LOADING: the sales report is on screen, and
 /// the debt card under it — where it is built — has read what it shows.
@@ -37,7 +38,9 @@ Future<void> statsLoaded(WidgetTester tester) async {
       headline.evaluate().isNotEmpty &&
       idle(statsReportProvider) &&
       idle(debtRequirePinProvider) &&
-      idle(debtStatsProvider);
+      idle(debtStatsProvider) &&
+      // The users' figures (app 1.3.0): asked for after the sales report.
+      idle(userReportProvider);
 
   // A few rounds in a row: the debt card asks whether it is locked first,
   // and only reads its figures on the frame after that answer.

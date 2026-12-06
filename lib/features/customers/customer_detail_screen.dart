@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
@@ -10,6 +11,8 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/pricing.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../domain/models/permission.dart';
+import '../users/authorize.dart';
 import '../archive/invoice_detail_screen.dart';
 import '../debts/account_tab.dart';
 import '../debts/debt_providers.dart';
@@ -74,6 +77,8 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
     // this page was closed meanwhile.
     final container = ProviderScope.containerOf(context, listen: false);
     final repository = ref.read(customerRepositoryProvider);
+    if (!await authorize(context, Permission.manageCustomers)) return;
+    if (!mounted) return;
     if (!active) {
       // A customer with an open balance is not deactivated without the
       // balance being shown first: hiding someone who owes money (or is
@@ -436,10 +441,13 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                 Expanded(
                   child: Text(
                     invoice.firstItemName == null
-                        ? l10n.invoiceNoLabel(formatMinor(
-                            invoice.invoiceNo,
-                            decimals: 0,
-                            locale: locale,
+                        ? l10n.invoiceNoLabel(documentNumber(
+                            formatMinor(
+                              invoice.invoiceNo,
+                              decimals: 0,
+                              locale: locale,
+                            ),
+                            invoice.seriesPrefix,
                           ))
                         : [
                             invoice.firstItemName!,
@@ -482,10 +490,13 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                 shortDateFormat(locale)
                     .add_jm()
                     .format(invoice.createdAt.toLocal()),
-                l10n.invoiceNoLabel(formatMinor(
-                  invoice.invoiceNo,
-                  decimals: 0,
-                  locale: locale,
+                l10n.invoiceNoLabel(documentNumber(
+                  formatMinor(
+                    invoice.invoiceNo,
+                    decimals: 0,
+                    locale: locale,
+                  ),
+                  invoice.seriesPrefix,
                 )),
                 if (featureOn(Feature.accounts) && invoice.accountNumber != null)
                   ltrIsolate(invoice.accountNumber!),

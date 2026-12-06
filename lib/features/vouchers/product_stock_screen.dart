@@ -170,7 +170,7 @@ class ProductStockScreen extends ConsumerWidget {
       ),
     );
     if (target == null || !context.mounted) return;
-    if (!await requirePin(context, reason: l10n.pinReasonCodes)) return;
+    if (!await requirePin(context, reason: l10n.pinReasonCodes, permission: Permission.cardCodes)) return;
 
     final export = await container
         .read(voucherRepositoryProvider)
@@ -339,7 +339,7 @@ class _BatchTile extends ConsumerWidget {
       helpText: l10n.batchChangeExpiry,
     );
     if (picked == null || !context.mounted) return;
-    if (!await requirePin(context, reason: l10n.pinReasonCodes)) return;
+    if (!await requirePin(context, reason: l10n.pinReasonCodes, permission: Permission.cardCodes)) return;
     await container
         .read(voucherRepositoryProvider)
         .setBatchExpiry(batch.id, expiryFromDate(picked));
@@ -388,7 +388,7 @@ class _BatchTile extends ConsumerWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    if (!await requirePin(context, reason: l10n.pinReasonCodes)) return;
+    if (!await requirePin(context, reason: l10n.pinReasonCodes, permission: Permission.cardCodes)) return;
 
     final deleted = await container
         .read(voucherRepositoryProvider)

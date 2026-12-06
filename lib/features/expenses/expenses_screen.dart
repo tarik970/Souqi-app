@@ -77,7 +77,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   Future<void> _edit(Expense expense) async {
     final l10n = AppLocalizations.of(context);
-    if (!await requirePinIfSet(context, reason: l10n.expensePinReasonEdit)) {
+    if (!await requirePinIfSet(context, reason: l10n.expensePinReasonEdit, permission: Permission.expenses)) {
       return;
     }
     if (!mounted) return;
@@ -89,7 +89,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final repository = container.read(expenseRepositoryProvider);
-    if (!await requirePinIfSet(context, reason: l10n.expensePinReasonDelete)) {
+    if (!await requirePinIfSet(context, reason: l10n.expensePinReasonDelete, permission: Permission.expenses)) {
       return;
     }
     if (!mounted) return;
@@ -132,6 +132,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
     return AdminLockGate(
       title: l10n.expensesTitle,
+      permission: Permission.expenses,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.expensesTitle),

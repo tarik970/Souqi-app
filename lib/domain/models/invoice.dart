@@ -312,9 +312,23 @@ class Invoice {
     this.tax,
     this.taxBaseMinor = 0,
     this.fromArchive = false,
+    this.seriesPrefix,
+    this.cashierName,
   });
 
   final int? id;
+
+  // --- This device and who sold (app 1.3.0) --------------------------------
+  // Both are written by the database when the invoice is saved (the insert
+  // trigger of `SyncSchema`), never by [toRow]; a draft has neither.
+
+  /// The "Device prefix" the number was given with ("B" of "B-123"); null =
+  /// none: the number is shown as it always was.
+  final String? seriesPrefix;
+
+  /// Who was signed in when the sale was saved, by name — a snapshot, like
+  /// the customer's name. Null in a shop without users.
+  final String? cashierName;
 
   /// Read from an ARCHIVE FILE (app 1.2.0), not from the shop's database:
   /// every paper made of it carries the "ARCHIVE" mark, and it has no [id] —
@@ -567,6 +581,8 @@ class Invoice {
     DateTime? voidedAt,
     String? voidReason,
     bool? fromArchive,
+    String? seriesPrefix,
+    String? cashierName,
   }) =>
       Invoice(
         // An invoice out of an archive file drops its row id.
@@ -603,6 +619,8 @@ class Invoice {
         customerAddress: customerAddress,
         tax: tax,
         taxBaseMinor: taxBaseMinor,
+        seriesPrefix: seriesPrefix ?? this.seriesPrefix,
+        cashierName: cashierName ?? this.cashierName,
       );
 
   /// Row for the `invoices` table. [invoiceNo] is passed separately because
@@ -722,6 +740,8 @@ class Invoice {
         map['tax_breakdown'] as String?,
       ),
       taxBaseMinor: (map['tax_base_minor'] as int?) ?? 0,
+      seriesPrefix: map['series_prefix'] as String?,
+      cashierName: map['cashier_name'] as String?,
     );
   }
 }

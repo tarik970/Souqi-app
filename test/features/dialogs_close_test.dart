@@ -59,6 +59,7 @@ import 'package:souqi/features/sale/sale_providers.dart';
 import 'package:souqi/features/sale/sale_screen.dart';
 import 'package:souqi/features/security/pin_dialogs.dart';
 import 'package:souqi/features/security/pin_recovery.dart';
+import 'package:souqi/features/settings/device_settings.dart';
 import 'package:souqi/features/settings/renewal_settings.dart';
 import 'package:souqi/features/settings/settings_screen.dart';
 import 'package:souqi/features/units/units_screen.dart';
@@ -112,6 +113,23 @@ import 'package:souqi/core/backup/archive_file.dart';
 import 'package:souqi/data/repositories/year_archive_repository.dart';
 import 'package:souqi/features/year_archive/year_archive_dialogs.dart';
 import 'package:souqi/features/year_archive/year_archive_screen.dart';
+// ---- users (app 1.3.0) ----
+import 'package:souqi/data/repositories/user_repository.dart';
+import 'package:souqi/domain/models/permission.dart';
+import 'package:souqi/features/users/authorize.dart';
+import 'package:souqi/features/users/roles_screen.dart';
+import 'package:souqi/features/users/user_form_screen.dart';
+import 'package:souqi/features/users/users_screen.dart';
+// ---- shifts (app 1.3.0) ----
+import 'package:souqi/data/repositories/shift_repository.dart';
+import 'package:souqi/domain/models/shift.dart';
+import 'package:souqi/features/shifts/close_shift_screen.dart';
+import 'package:souqi/features/shifts/sale_shift_gate.dart';
+import 'package:souqi/features/shifts/shift_detail_screen.dart';
+import 'package:souqi/features/shifts/shift_list_screen.dart';
+import 'package:souqi/features/shifts/shift_screen.dart';
+import 'package:souqi/features/shifts/shift_settings.dart';
+import 'package:souqi/features/shifts/shift_sheets.dart';
 
 import '../data/db_test_utils.dart';
 import 'expense_test_kit.dart'
@@ -2570,6 +2588,286 @@ void main() {
       button: cancel,
       keyboard: true,
     ),
+    // ---- Users (app 1.3.0) --------------------------------------------------
+    // (The sign-in screen cannot be dismissed at all: user_login_test.dart.)
+    Closable(
+      'users page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const UsersScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(UsersScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'user form page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const UserFormScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(UserFormScreen),
+      button: find.byType(BackButton),
+      keyboard: true,
+      isPage: true,
+    ),
+    Closable(
+      'user new PIN dialog',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const UserPinDialog(
+              user: AppUser(id: 2, name: 'Sami', roleId: 3, hasOwnPin: true),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(UserPinDialog),
+      button: find.byKey(const ValueKey('user-pin-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      'user remove question',
+      home: const UserFormScreen(
+        user: AppUser(id: 2, name: 'Sami', roleId: 3, hasOwnPin: true),
+      ),
+      seed: (database) async {
+        await PinRepository(SettingsRepository(database.db)).set('1234');
+        final users = UserRepository(database.db);
+        await users.createPrimaryOwner(name: 'Tarek');
+        final cashier = (await users.roles())
+            .firstWhere((role) => role.presetKey == RolePreset.cashier);
+        await users.createUser(name: 'Sami', roleId: cashier.id!, pin: '5678');
+      },
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('user-form-remove')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('user-remove-dialog')),
+      button: find.byKey(const ValueKey('user-remove-cancel')),
+    ),
+    Closable(
+      'roles page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const RolesScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(RolesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'role form page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const RoleEditScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(RoleEditScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'role delete question',
+      home: const RoleEditScreen(role: Role(id: 4, name: 'Night shift')),
+      seed: (database) => UserRepository(database.db)
+          .saveRole(const Role(name: 'Night shift')),
+      open: (tester) async {
+        final delete = find.byKey(const ValueKey('role-delete'));
+        await tester.scrollUntilVisible(
+          delete,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(delete);
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('role-delete-dialog')),
+      button: find.byKey(const ValueKey('role-delete-cancel')),
+    ),
+    Closable(
+      'ask a manager dialog',
+      home: host((context) => showDialog<Approval>(
+            context: context,
+            builder: (_) =>
+                const ManagerOverrideDialog(permission: Permission.returns),
+          )),
+      open: openHost,
+      shown: find.byType(ManagerOverrideDialog),
+      button: find.byKey(const ValueKey('manager-override-cancel')),
+    ),
+    // ---- Shifts & the cash drawer (app 1.3.0) ------------------------------
+    Closable(
+      'open shift sheet',
+      home: host((context) => showModalBottomSheet<Shift>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => OpenShiftSheet(currencies: [syp, usd]),
+          )),
+      open: openHost,
+      shown: find.byType(OpenShiftSheet),
+      keyboard: true,
+    ),
+    Closable(
+      'cash in sheet',
+      home: host((context) => showModalBottomSheet<bool>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => CashMovementSheet(
+              shiftId: 1,
+              kind: CashMovementKind.cashIn,
+              currencies: [syp, usd],
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(CashMovementSheet),
+      keyboard: true,
+    ),
+    Closable(
+      'shift adjustment sheet',
+      home: host((context) => showModalBottomSheet<bool>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => CashMovementSheet(
+              shiftId: 1,
+              kind: CashMovementKind.adjustment,
+              currencies: [syp],
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(CashMovementSheet),
+      keyboard: true,
+    ),
+    Closable(
+      'close shift question',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const CloseShiftConfirmDialog(),
+          )),
+      open: openHost,
+      shown: find.byType(CloseShiftConfirmDialog),
+      button: find.byKey(const ValueKey('close-shift-confirm-cancel')),
+    ),
+    for (final rule in NoShiftRule.values)
+      Closable(
+        'no shift at Save (${rule.name})',
+        home: host((context) => showDialog<NoShiftChoice>(
+              context: context,
+              builder: (_) => NoShiftDialog(rule: rule),
+            )),
+        open: openHost,
+        shown: find.byType(NoShiftDialog),
+        button: find.byKey(const ValueKey('no-shift-cancel')),
+      ),
+    Closable(
+      'add a note or coin dialog',
+      home: host((context) => showDialog<int>(
+            context: context,
+            builder: (_) =>
+                AddDenominationDialog(currency: syp, existing: const [5000]),
+          )),
+      open: openHost,
+      shown: find.byType(AddDenominationDialog),
+      button: find.byKey(const ValueKey('add-denomination-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      'shift page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ShiftScreen()),
+          )),
+      seed: _openShift,
+      open: openHost,
+      shown: find.byType(ShiftScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'close shift page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const CloseShiftScreen(shiftId: 1),
+            ),
+          )),
+      seed: _openShift,
+      open: openHost,
+      shown: find.byType(CloseShiftScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'shift detail page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ShiftDetailScreen(shiftId: 1),
+            ),
+          )),
+      seed: (database) async {
+        await _openShift(database);
+        await ShiftRepository(database.db).close(
+          1,
+          counts: const [ShiftCount(currencyCode: 'SYP', countedMinor: 900)],
+        );
+      },
+      open: openHost,
+      shown: find.byType(ShiftDetailScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'shifts list page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ShiftListScreen()),
+          )),
+      seed: _openShift,
+      open: openHost,
+      shown: find.byType(ShiftListScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'notes and coins page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ShiftDenominationsScreen(),
+            ),
+          )),
+      seed: _openShift,
+      open: openHost,
+      shown: find.byType(ShiftDenominationsScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    // ---- This device (app 1.3.0) -------------------------------------------
+    Closable(
+      'this device page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const DeviceScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(DeviceScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'device name dialog',
+      home: const DeviceScreen(),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('device-name')));
+        await animated(tester);
+      },
+      shown: find.byType(DeviceNameDialog),
+      button: find.byKey(const ValueKey('device-name-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      'device number prefix dialog',
+      home: const DeviceScreen(),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('device-prefix')));
+        await animated(tester);
+      },
+      shown: find.byType(DevicePrefixDialog),
+      button: find.byKey(const ValueKey('device-prefix-cancel')),
+      keyboard: true,
+    ),
   ];
 
   setUp(() async {
@@ -2882,4 +3180,13 @@ Future<void> _a4Documents(AppDatabase database) async {
     for (final kind in DocumentKind.values)
       kind.settingsKey: DocumentFormat.a4.db,
   });
+}
+
+// ---- shifts ----
+
+/// Shifts on (until the test ends) and shift 1 open with 1,000 pounds.
+Future<void> _openShift(AppDatabase database) async {
+  FeatureGate.switchOn([Feature.shifts]);
+  addTearDown(FeatureGate.reset);
+  await ShiftRepository(database.db).open(openingMinor: {'SYP': 1000});
 }

@@ -182,7 +182,7 @@ class _DebtReportSettingsScreenState
     final pins = _container.read(pinRepositoryProvider);
     if (!await pins.isSet()) return true;
     if (!mounted) return false;
-    return requirePin(context, reason: l10n.pinReasonDebtReport);
+    return requirePin(context, reason: l10n.pinReasonDebtReport, permission: Permission.settings);
   }
 
   Future<void> _save(DebtReportSettings next) =>

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/money/money_format.dart';
@@ -283,7 +284,11 @@ class VoidConfirmDialog extends ConsumerWidget {
     return AlertDialog(
       key: const ValueKey('void-confirm-dialog'),
       scrollable: true,
-      title: Text(l10n.voidInvoiceTitle(number(invoice.invoiceNo))),
+      title: Text(
+        l10n.voidInvoiceTitle(
+          documentNumber(number(invoice.invoiceNo), invoice.seriesPrefix),
+        ),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -376,12 +381,15 @@ Future<bool> voidInvoiceFlow(BuildContext context, Invoice invoice) async {
     final choice = await showDialog<VoidChoice>(
       context: context,
       builder: (_) => VoidReasonDialog(
-        invoiceNo: formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+        invoiceNo: documentNumber(
+          formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+          invoice.seriesPrefix,
+        ),
         soldCodes: plan.soldCodes,
       ),
     );
     if (choice == null || !context.mounted) return false;
-    if (!await requirePinIfSet(context, reason: l10n.pinReasonVoid)) {
+    if (!await requirePinIfSet(context, reason: l10n.pinReasonVoid, permission: Permission.voidInvoices)) {
       return false;
     }
     if (!context.mounted) return false;

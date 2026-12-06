@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/document_number.dart';
 import '../../config/wholesale.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/providers.dart';
@@ -19,8 +20,14 @@ LedgerPaper receiptPaper(ReceiptData data) => LedgerPaper(
       kind: DocumentKind.receipt,
       a4: (context, {required copy}) =>
           buildA4Receipt(data, context: context, copy: copy),
-      fileName: 'receipt-${data.payment.receiptNo ?? data.payment.id}',
-      caption: (l10n) => l10n.receiptNoLabel('${data.payment.receiptNo ?? ''}'),
+      fileName: 'receipt-'
+          '${documentFileNumber(data.payment.receiptNo ?? data.payment.id, data.payment.seriesPrefix)}',
+      caption: (l10n) => l10n.receiptNoLabel(
+        documentNumber(
+          '${data.payment.receiptNo ?? ''}',
+          data.payment.seriesPrefix,
+        ),
+      ),
       customerPhone: data.customerPhone,
       build: (c, {padding, required copy}) => ReceiptView(
         receipt: data,

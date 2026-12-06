@@ -9053,4 +9053,1174 @@ const Map<String, List<String>> translationTable = {
     'All dates',
     'Tüm tarihler',
   ],
+  'usersTitle': [
+    'المستخدمون',
+    'Users',
+    'Kullanıcılar',
+  ],
+  'roleOwner': [
+    'المالك',
+    'Owner',
+    'Sahip',
+  ],
+  'roleManager': [
+    'مدير',
+    'Manager',
+    'Yönetici',
+  ],
+  'roleCashier': [
+    'كاشير',
+    'Cashier',
+    'Kasiyer',
+  ],
+  'permSell': [
+    'البيع',
+    'Sell',
+    'Satış yapma',
+  ],
+  'permDiscount': [
+    'منح خصم',
+    'Give a discount',
+    'İndirim yapma',
+  ],
+  'permChangePrice': [
+    'تغيير السعر أثناء البيع',
+    'Change a price while selling',
+    'Satışta fiyat değiştirme',
+  ],
+  'permSellBelowCost': [
+    'البيع بأقل من التكلفة',
+    'Sell below cost',
+    'Maliyetin altında satma',
+  ],
+  'permSellOnCredit': [
+    'البيع بالدين أو بدفعة جزئية',
+    'Sell on credit or with a partial payment',
+    'Veresiye veya kısmi ödemeli satış',
+  ],
+  'permDebtPayments': [
+    'فتح الديون واستلام الدفعات',
+    'Open the debts and take payments',
+    'Veresiyeyi açma ve ödeme alma',
+  ],
+  'permDebtAdjust': [
+    'تسجيل الديون يدوياً (دين يدوي، رصيد افتتاحي، عكس قيد)',
+    'Write debts by hand (manual debt, opening balance, reversal)',
+    'Veresiyeyi elle yazma (elle borç, açılış bakiyesi, ters kayıt)',
+  ],
+  'permReturns': [
+    'المرتجعات',
+    'Returns',
+    'İadeler',
+  ],
+  'permVoidInvoices': [
+    'إلغاء الفواتير',
+    'Void invoices',
+    'Fiş iptali',
+  ],
+  'permDeleteInvoices': [
+    'حذف الفواتير وأرشفة سنة',
+    'Delete invoices and archive a year',
+    'Fiş silme ve yıl arşivleme',
+  ],
+  'permViewCostProfit': [
+    'رؤية التكلفة والربح',
+    'See cost and profit',
+    'Maliyeti ve kârı görme',
+  ],
+  'permViewStatistics': [
+    'رؤية الإحصائيات',
+    'See the statistics',
+    'İstatistikleri görme',
+  ],
+  'permViewArchive': [
+    'رؤية أرشيف الفواتير',
+    'See the invoice archive',
+    'Fiş arşivini görme',
+  ],
+  'permManageProducts': [
+    'إدارة المنتجات والأسعار',
+    'Manage products and prices',
+    'Ürünleri ve fiyatları yönetme',
+  ],
+  'permBulkPriceCost': [
+    'تغيير الأسعار والتكاليف بالجملة',
+    'Bulk price and cost changes',
+    'Toplu fiyat ve maliyet değişikliği',
+  ],
+  'permManageCustomers': [
+    'إدارة الزبائن والأسعار الخاصة',
+    'Manage customers and special prices',
+    'Müşterileri ve özel fiyatları yönetme',
+  ],
+  'permCardCodes': [
+    'أكواد البطاقات (إظهار، إلغاء، تحميل)',
+    'Card codes (reveal, void, load)',
+    'Kart kodları (gösterme, iptal, yükleme)',
+  ],
+  'permExpenses': [
+    'المصاريف',
+    'Expenses',
+    'Giderler',
+  ],
+  'permShifts': [
+    'فتح ورديته وإغلاقها',
+    'Open and close their own shift',
+    'Kendi vardiyasını açma ve kapatma',
+  ],
+  'permCashInOut': [
+    'إيداع وسحب نقدي من الدرج',
+    'Cash in and cash out',
+    'Kasaya nakit girişi ve çıkışı',
+  ],
+  'permManageShifts': [
+    'رؤية كل الورديات وتصحيحها',
+    'See and correct every shift',
+    'Tüm vardiyaları görme ve düzeltme',
+  ],
+  'permSettings': [
+    'الإعدادات',
+    'Settings',
+    'Ayarlar',
+  ],
+  'permBackupRestore': [
+    'النسخ الاحتياطي والاستعادة وملفات الأرشيف',
+    'Backup, restore and archive files',
+    'Yedekleme, geri yükleme ve arşiv dosyaları',
+  ],
+  'permManageUsers': [
+    'إدارة المستخدمين والصلاحيات',
+    'Manage users and permissions',
+    'Kullanıcıları ve yetkileri yönetme',
+  ],
+  'userLoginTitle': [
+    'من يستخدم التطبيق؟',
+    'Who is using the app?',
+    'Uygulamayı kim kullanıyor?',
+  ],
+  'userLoginPin': [
+    'رمز القفل الخاص بـ {name}',
+    'PIN of {name}',
+    '{name} için PIN',
+  ],
+  'userLoginBack': [
+    'مستخدم آخر',
+    'Another user',
+    'Başka kullanıcı',
+  ],
+  'userSwitch': [
+    'تبديل المستخدم',
+    'Switch user',
+    'Kullanıcı değiştir',
+  ],
+  'overrideTitle': [
+    'غير مسموح',
+    'Not allowed',
+    'İzin yok',
+  ],
+  'overrideMessage': [
+    '{user} لا يملك هذه الصلاحية: {action}',
+    '{user} does not have this permission: {action}',
+    '{user} için bu yetki yok: {action}',
+  ],
+  'overrideOwnerOnly': [
+    'هذا الإجراء للمالك فقط.',
+    'Only the owner can do this.',
+    'Bunu yalnızca sahip yapabilir.',
+  ],
+  'overrideHint': [
+    'يمكن لمدير أو للمالك أن يسمح به هذه المرة برمزه.',
+    'A manager or the owner can allow it this once with their PIN.',
+    'Bir yönetici veya sahip, kendi PIN\'i ile bu seferlik izin verebilir.',
+  ],
+  'overrideAskManager': [
+    'اطلب من مدير',
+    'Ask a manager',
+    'Yöneticiye sor',
+  ],
+  'overrideApprover': [
+    'من يسمح',
+    'Who allows it',
+    'İzin veren',
+  ],
+  'overrideAllow': [
+    'سماح',
+    'Allow',
+    'İzin ver',
+  ],
+  'auditUserCreate': [
+    'إضافة مستخدم',
+    'User added',
+    'Kullanıcı eklendi',
+  ],
+  'auditUserUpdate': [
+    'تعديل مستخدم',
+    'User changed',
+    'Kullanıcı değiştirildi',
+  ],
+  'auditUserPinSet': [
+    'تغيير رمز مستخدم',
+    'User PIN changed',
+    'Kullanıcı PIN\'i değiştirildi',
+  ],
+  'auditUserDeactivate': [
+    'إيقاف مستخدم',
+    'User deactivated',
+    'Kullanıcı devre dışı bırakıldı',
+  ],
+  'auditUserActivate': [
+    'تفعيل مستخدم',
+    'User activated',
+    'Kullanıcı etkinleştirildi',
+  ],
+  'auditUserRemove': [
+    'حذف مستخدم',
+    'User removed',
+    'Kullanıcı kaldırıldı',
+  ],
+  'auditRoleChange': [
+    'تغيير الصلاحيات',
+    'Permissions changed',
+    'Yetkiler değiştirildi',
+  ],
+  'auditManagerOverride': [
+    'سماح من مدير',
+    'Allowed by a manager',
+    'Yönetici izin verdi',
+  ],
+  'auditShiftOpen': [
+    'فتح وردية',
+    'Shift opened',
+    'Vardiya açıldı',
+  ],
+  'auditShiftClose': [
+    'إغلاق وردية',
+    'Shift closed',
+    'Vardiya kapatıldı',
+  ],
+  'auditCashIn': [
+    'إيداع نقدي',
+    'Cash in',
+    'Nakit girişi',
+  ],
+  'auditCashOut': [
+    'سحب نقدي',
+    'Cash out',
+    'Nakit çıkışı',
+  ],
+  'auditShiftAdjustment': [
+    'تصحيح وردية مغلقة',
+    'Closed shift corrected',
+    'Kapalı vardiya düzeltildi',
+  ],
+  'auditShiftSettings': [
+    'تغيير إعدادات الورديات',
+    'Shift settings changed',
+    'Vardiya ayarları değiştirildi',
+  ],
+  'auditDeviceIdentity': [
+    'تغيير اسم الجهاز أو بادئة الأرقام',
+    'Device name or number prefix changed',
+    'Cihaz adı veya numara öneki değiştirildi',
+  ],
+  'licenseFeatureUsers': [
+    'المستخدمون والصلاحيات',
+    'Users & permissions',
+    'Kullanıcılar ve yetkiler',
+  ],
+  'licenseFeatureShifts': [
+    'الورديات ودرج النقد',
+    'Shifts & cash drawer',
+    'Vardiyalar ve kasa',
+  ],
+  'usersSettingsHint': [
+    'من يستخدم التطبيق، رموزهم وما يُسمح لكل واحد',
+    'Who uses the app, their PINs and what each one may do',
+    'Uygulamayı kim kullanıyor, PIN\'leri ve her birinin yetkileri',
+  ],
+  'usersCount': [
+    '{count, plural, =0{لا مستخدمين} =1{مستخدم واحد} =2{مستخدمان} few{{count} مستخدمين} many{{count} مستخدماً} other{{count} مستخدم}}',
+    '{count, plural, =0{No users} =1{1 user} other{{count} users}}',
+    '{count, plural, =0{Kullanıcı yok} =1{1 kullanıcı} other{{count} kullanıcı}}',
+  ],
+  'usersPinReason': [
+    'أدخل رمز القفل لإدارة المستخدمين.',
+    'Enter the PIN to manage the users.',
+    'Kullanıcıları yönetmek için PIN\'i girin.',
+  ],
+  'usersOwnerIntro': [
+    'أول مستخدم هو المالك. يدخل المالك برمز قفل المحل — الرمز الذي تستخدمه اليوم يبقى كما هو.',
+    'The first user is the owner. The owner signs in with the shop\'s PIN — the PIN you use today keeps working.',
+    'İlk kullanıcı sahiptir. Sahip, dükkânın PIN\'i ile girer — bugün kullandığınız PIN aynen geçerli kalır.',
+  ],
+  'usersOwnerName': [
+    'اسم المالك',
+    'Owner\'s name',
+    'Sahibin adı',
+  ],
+  'usersSingleNote': [
+    'لا يسأل التطبيق «من يستخدمه؟» إلا عند وجود مستخدمَين أو أكثر يمكنهم الدخول. قبل ذلك لا يتغير شيء.',
+    'The app asks who is using it only when two or more users can sign in. Until then nothing changes.',
+    'Uygulama, ancak iki veya daha fazla kullanıcı giriş yapabildiğinde kimin kullandığını sorar. O zamana kadar hiçbir şey değişmez.',
+  ],
+  'usersAdd': [
+    'إضافة مستخدم',
+    'Add user',
+    'Kullanıcı ekle',
+  ],
+  'usersRoles': [
+    'الأدوار والصلاحيات',
+    'Roles and permissions',
+    'Roller ve yetkiler',
+  ],
+  'usersStopped': [
+    'موقوف',
+    'Stopped',
+    'Durduruldu',
+  ],
+  'usersShopPin': [
+    'رمز المحل',
+    'Shop PIN',
+    'Dükkân PIN\'i',
+  ],
+  'usersSignedIn': [
+    'داخل الآن',
+    'Signed in',
+    'Giriş yapan',
+  ],
+  'usersOwnerOnly': [
+    'لا يغيّر بيانات مالكٍ إلا مالك.',
+    'Only an owner can change an owner.',
+    'Bir sahibi yalnızca bir sahip değiştirebilir.',
+  ],
+  'usersPinRemoveRefused': [
+    'يدخل المالك بهذا الرمز، فلا يمكن إزالته ما دام في المحل مستخدمون آخرون.',
+    'The owner signs in with this PIN, so it cannot be removed while the shop has other users.',
+    'Sahip bu PIN ile giriyor; dükkânda başka kullanıcılar varken kaldırılamaz.',
+  ],
+  'usersPinOwners': [
+    'يدخل به المالك',
+    'The owner signs in with it',
+    'Sahip bununla girer',
+  ],
+  'userFormNew': [
+    'مستخدم جديد',
+    'New user',
+    'Yeni kullanıcı',
+  ],
+  'userFormEdit': [
+    'تعديل المستخدم',
+    'Edit user',
+    'Kullanıcıyı düzenle',
+  ],
+  'userFormName': [
+    'الاسم',
+    'Name',
+    'Ad',
+  ],
+  'userFormNameTaken': [
+    'يوجد مستخدم آخر بهذا الاسم',
+    'Another user already has this name',
+    'Bu adla başka bir kullanıcı var',
+  ],
+  'userFormRole': [
+    'الدور',
+    'Role',
+    'Rol',
+  ],
+  'userFormActive': [
+    'يمكنه الدخول',
+    'Can sign in',
+    'Giriş yapabilir',
+  ],
+  'userFormActiveHint': [
+    'أوقفه لمنع هذا المستخدم من الدخول دون حذفه',
+    'Switch off to stop this user without removing them',
+    'Kullanıcıyı silmeden durdurmak için kapatın',
+  ],
+  'userFormColor': [
+    'لون البطاقة',
+    'Tile colour',
+    'Kutu rengi',
+  ],
+  'userFormInitials': [
+    'حروف البطاقة (اختياري)',
+    'Letters on the tile (optional)',
+    'Kutudaki harfler (isteğe bağlı)',
+  ],
+  'userFormNewPin': [
+    'رمز جديد',
+    'New PIN',
+    'Yeni PIN',
+  ],
+  'userFormPinTitle': [
+    'رمز جديد لـ {name}',
+    'New PIN for {name}',
+    '{name} için yeni PIN',
+  ],
+  'userFormOwnerPin': [
+    'يدخل المالك برمز قفل المحل. يُغيَّر من الإعدادات ← الأمان ← رمز القفل.',
+    'The owner signs in with the shop PIN. Change it in Settings → Security → PIN lock.',
+    'Sahip, dükkân PIN\'i ile girer. Ayarlar → Güvenlik → PIN kilidi bölümünden değiştirilir.',
+  ],
+  'userFormOwnerLocked': [
+    'لا يمكن إيقاف المالك أو حذفه أو تغيير دوره.',
+    'The owner cannot be stopped, removed or given another role.',
+    'Sahip durdurulamaz, silinemez ve rolü değiştirilemez.',
+  ],
+  'userFormRemove': [
+    'حذف المستخدم',
+    'Remove user',
+    'Kullanıcıyı sil',
+  ],
+  'userFormRemoveTitle': [
+    'حذف {name}؟',
+    'Remove {name}?',
+    '{name} silinsin mi?',
+  ],
+  'userFormRemoveMessage': [
+    'لن يستطيع الدخول بعد الآن. كل ما قام به يبقى باسمه.',
+    'They will no longer be able to sign in. Everything they did keeps their name.',
+    'Artık giriş yapamaz. Yaptığı her şey onun adıyla kalır.',
+  ],
+  'userFormSelf': [
+    'أنت داخل بهذا المستخدم: اطلب ذلك من مستخدم آخر.',
+    'You are signed in as this user: ask another user to do this.',
+    'Bu kullanıcıyla giriş yaptınız: bunu başka bir kullanıcıdan isteyin.',
+  ],
+  'userFormRemoved': [
+    'تم حذف المستخدم',
+    'User removed',
+    'Kullanıcı silindi',
+  ],
+  'roleEditNew': [
+    'دور جديد',
+    'New role',
+    'Yeni rol',
+  ],
+  'roleEditAdd': [
+    'إضافة دور',
+    'Add role',
+    'Rol ekle',
+  ],
+  'roleEditName': [
+    'اسم الدور',
+    'Role name',
+    'Rol adı',
+  ],
+  'roleEditOwnerNote': [
+    'المالك مسموح له بكل شيء. هذا الدور لا يُعدَّل.',
+    'The owner may do everything. This role cannot be changed.',
+    'Sahip her şeyi yapabilir. Bu rol değiştirilemez.',
+  ],
+  'roleEditPermissions': [
+    'الصلاحيات',
+    'Permissions',
+    'Yetkiler',
+  ],
+  'roleEditDiscountMax': [
+    'أكبر خصم (%)',
+    'Largest discount (%)',
+    'En yüksek indirim (%)',
+  ],
+  'roleEditDiscountHint': [
+    '100 = بلا حد',
+    '100 = no limit',
+    '100 = sınırsız',
+  ],
+  'roleEditDiscountInvalid': [
+    'أدخل رقماً من 0 إلى 100',
+    'Enter a number from 0 to 100',
+    '0 ile 100 arasında bir sayı girin',
+  ],
+  'roleEditReset': [
+    'إعادة الافتراضي',
+    'Reset to defaults',
+    'Varsayılana döndür',
+  ],
+  'roleEditDelete': [
+    'حذف الدور',
+    'Delete role',
+    'Rolü sil',
+  ],
+  'roleEditDeleteTitle': [
+    'حذف الدور «{name}»؟',
+    'Delete the role "{name}"?',
+    '"{name}" rolü silinsin mi?',
+  ],
+  'roleEditInUse': [
+    'ما زال لمستخدمين هذا الدور. أعطهم دوراً آخر أولاً.',
+    'Users still have this role. Give them another role first.',
+    'Bu role sahip kullanıcılar var. Önce onlara başka bir rol verin.',
+  ],
+  'roleEditSummary': [
+    '{allowed} من {total} صلاحية',
+    '{allowed} of {total} permissions',
+    '{total} yetkiden {allowed}',
+  ],
+  'roleEditAll': [
+    'كل شيء',
+    'Everything',
+    'Her şey',
+  ],
+  'shiftTitle': [
+    'الوردية',
+    'Shift',
+    'Vardiya',
+  ],
+  'shiftsTitle': [
+    'الورديات',
+    'Shifts',
+    'Vardiyalar',
+  ],
+  'shiftNone': [
+    'لا توجد وردية مفتوحة',
+    'No shift open',
+    'Açık vardiya yok',
+  ],
+  'shiftOpenSince': [
+    'مفتوحة منذ {time}',
+    'Open since {time}',
+    '{time} saatinden beri açık',
+  ],
+  'shiftNumber': [
+    'وردية {number}',
+    'Shift {number}',
+    'Vardiya {number}',
+  ],
+  'shiftOpenAction': [
+    'فتح وردية',
+    'Open shift',
+    'Vardiya aç',
+  ],
+  'shiftOpenTitle': [
+    'فتح وردية',
+    'Open a shift',
+    'Vardiya aç',
+  ],
+  'shiftOpeningCash': [
+    'النقد الافتتاحي',
+    'Opening cash',
+    'Açılış nakdi',
+  ],
+  'shiftOpeningCashIn': [
+    'النقد الافتتاحي ({currency})',
+    'Opening cash ({currency})',
+    'Açılış nakdi ({currency})',
+  ],
+  'shiftOpeningHint': [
+    'النقد الموجود في الدرج الآن. اتركه فارغاً إن لم يوجد.',
+    'The cash that is in the drawer now. Leave it empty for none.',
+    'Şu anda kasada bulunan nakit. Yoksa boş bırakın.',
+  ],
+  'shiftAlreadyOpen': [
+    'توجد وردية مفتوحة.',
+    'A shift is already open.',
+    'Zaten açık bir vardiya var.',
+  ],
+  'shiftOpened': [
+    'فُتحت الوردية',
+    'Shift opened',
+    'Vardiya açıldı',
+  ],
+  'shiftCloseAction': [
+    'إغلاق الوردية',
+    'Close shift',
+    'Vardiyayı kapat',
+  ],
+  'shiftCloseTitle': [
+    'إغلاق الوردية',
+    'Close the shift',
+    'Vardiyayı kapat',
+  ],
+  'shiftCashIn': [
+    'إيداع نقدي',
+    'Cash in',
+    'Nakit girişi',
+  ],
+  'shiftCashOut': [
+    'سحب نقدي',
+    'Cash out',
+    'Nakit çıkışı',
+  ],
+  'shiftReasonRequired': [
+    'اكتب السبب',
+    'Write the reason',
+    'Nedenini yazın',
+  ],
+  'shiftCashInSaved': [
+    'سُجّل الإيداع',
+    'Cash in recorded',
+    'Nakit girişi kaydedildi',
+  ],
+  'shiftCashOutSaved': [
+    'سُجّل السحب',
+    'Cash out recorded',
+    'Nakit çıkışı kaydedildi',
+  ],
+  'shiftHistory': [
+    'كل الورديات',
+    'All shifts',
+    'Tüm vardiyalar',
+  ],
+  'shiftStatusOpen': [
+    'مفتوحة',
+    'Open',
+    'Açık',
+  ],
+  'shiftStatusClosed': [
+    'مغلقة',
+    'Closed',
+    'Kapalı',
+  ],
+  'shiftExpected': [
+    'المتوقع',
+    'Expected',
+    'Beklenen',
+  ],
+  'shiftCounted': [
+    'المعدود',
+    'Counted',
+    'Sayılan',
+  ],
+  'shiftDifference': [
+    'زيادة / عجز',
+    'Over / short',
+    'Fazla / eksik',
+  ],
+  'shiftOver': [
+    'زيادة {amount}',
+    'Over {amount}',
+    'Fazla {amount}',
+  ],
+  'shiftShort': [
+    'عجز {amount}',
+    'Short {amount}',
+    'Eksik {amount}',
+  ],
+  'shiftExact': [
+    'مطابق',
+    'Exact',
+    'Tam',
+  ],
+  'shiftCountedIn': [
+    'النقد المعدود ({currency})',
+    'Counted cash ({currency})',
+    'Sayılan nakit ({currency})',
+  ],
+  'shiftCountByNotes': [
+    'عدّ بالفئات',
+    'Count by notes',
+    'Banknotlara göre say',
+  ],
+  'shiftCountAsAmount': [
+    'اكتب المجموع',
+    'Type the total',
+    'Toplamı yaz',
+  ],
+  'shiftCountTotal': [
+    'المجموع {amount}',
+    'Total {amount}',
+    'Toplam {amount}',
+  ],
+  'shiftCountRequired': [
+    'عُدّ النقد بعملة {currency}',
+    'Count the cash in {currency}',
+    '{currency} nakdini sayın',
+  ],
+  'shiftCountInvalid': [
+    'أدخل ما تم عدّه (0 إن لم يوجد)',
+    'Enter what was counted (0 for none)',
+    'Sayılan tutarı girin (yoksa 0)',
+  ],
+  'shiftCloseConfirmTitle': [
+    'إغلاق الوردية؟',
+    'Close the shift?',
+    'Vardiya kapatılsın mı?',
+  ],
+  'shiftCloseConfirmBody': [
+    'الوردية المغلقة لا تُعدَّل. أي خطأ يُكتشف لاحقاً يُسجَّل كتصحيح.',
+    'A closed shift cannot be changed. A mistake found later is recorded as an adjustment.',
+    'Kapatılan vardiya değiştirilemez. Sonradan bulunan hata düzeltme olarak kaydedilir.',
+  ],
+  'shiftClosedMessage': [
+    'أُغلقت الوردية',
+    'Shift closed',
+    'Vardiya kapatıldı',
+  ],
+  'shiftBlindNote': [
+    'إغلاق أعمى: يظهر النقد المتوقع بعد تأكيد العدّ.',
+    'Blind close: the expected cash is shown once the count is confirmed.',
+    'Kör kapanış: beklenen nakit, sayım onaylanınca gösterilir.',
+  ],
+  'shiftNoteLabel': [
+    'ملاحظة',
+    'Note',
+    'Not',
+  ],
+  'shiftTotalDifference': [
+    'إجمالي الزيادة / العجز',
+    'Total over / short',
+    'Toplam fazla / eksik',
+  ],
+  'shiftReportTitle': [
+    'تقرير الوردية',
+    'Shift report',
+    'Vardiya raporu',
+  ],
+  'shiftReportUser': [
+    'الكاشير',
+    'Cashier',
+    'Kasiyer',
+  ],
+  'shiftReportOpened': [
+    'فُتحت',
+    'Opened',
+    'Açılış',
+  ],
+  'shiftReportClosed': [
+    'أُغلقت',
+    'Closed',
+    'Kapanış',
+  ],
+  'shiftReportClosedBy': [
+    'أغلقها',
+    'Closed by',
+    'Kapatan',
+  ],
+  'shiftReportCreditSales': [
+    'منها بالدين',
+    'Of which on credit',
+    'Bunun veresiyesi',
+  ],
+  'shiftReportDiscounts': [
+    'الخصومات',
+    'Discounts',
+    'İndirimler',
+  ],
+  'shiftReportVoids': [
+    'فواتير ملغاة',
+    'Voided invoices',
+    'İptal edilen fişler',
+  ],
+  'shiftReportPayments': [
+    'دفعات الديون',
+    'Debt payments',
+    'Borç ödemeleri',
+  ],
+  'shiftReportMovements': [
+    'الإيداع والسحب',
+    'Cash in and out',
+    'Nakit giriş ve çıkışları',
+  ],
+  'shiftReportAdjustments': [
+    'التصحيحات',
+    'Adjustments',
+    'Düzeltmeler',
+  ],
+  'shiftReportBlind': [
+    'إغلاق أعمى',
+    'Blind close',
+    'Kör kapanış',
+  ],
+  'shiftReportWithCount': [
+    '{label} ({count})',
+    '{label} ({count})',
+    '{label} ({count})',
+  ],
+  'shiftReportA4': [
+    'على ورق A4',
+    'On A4 paper',
+    'A4 kâğıda',
+  ],
+  'shiftAdjustAction': [
+    'تصحيح',
+    'Adjustment',
+    'Düzeltme',
+  ],
+  'shiftAdjustTitle': [
+    'تصحيح هذه الوردية',
+    'Correct this shift',
+    'Bu vardiyayı düzelt',
+  ],
+  'shiftAdjustMore': [
+    'النقد أكثر مما عُدّ',
+    'More cash than counted',
+    'Nakit sayılandan fazla',
+  ],
+  'shiftAdjustLess': [
+    'النقد أقل مما عُدّ',
+    'Less cash than counted',
+    'Nakit sayılandan az',
+  ],
+  'shiftAdjustSaved': [
+    'سُجّل التصحيح',
+    'Adjustment recorded',
+    'Düzeltme kaydedildi',
+  ],
+  'shiftAdjustedDifference': [
+    'الزيادة / العجز بعد التصحيحات',
+    'Over / short after adjustments',
+    'Düzeltmelerden sonra fazla / eksik',
+  ],
+  'shiftApprovedBy': [
+    'بموافقة {name}',
+    'Allowed by {name}',
+    '{name} izin verdi',
+  ],
+  'shiftFilterEveryone': [
+    'الجميع',
+    'Everyone',
+    'Herkes',
+  ],
+  'shiftListEmpty': [
+    'لا توجد ورديات هنا',
+    'No shifts here',
+    'Burada vardiya yok',
+  ],
+  'shiftNoUser': [
+    'المحل',
+    'Shop',
+    'Dükkân',
+  ],
+  'shiftSaleBanner': [
+    'لا توجد وردية مفتوحة',
+    'No shift is open',
+    'Açık vardiya yok',
+  ],
+  'shiftSalePromptBody': [
+    'افتح وردية الآن، أو احفظ هذه الفاتورة بدون وردية.',
+    'Open a shift now, or save this sale without one.',
+    'Şimdi bir vardiya açın veya bu satışı vardiyasız kaydedin.',
+  ],
+  'shiftSaleForbidBody': [
+    'لا يمكن حفظ فاتورة بدون وردية مفتوحة.',
+    'A sale cannot be saved without an open shift.',
+    'Açık vardiya olmadan satış kaydedilemez.',
+  ],
+  'shiftSaleWithout': [
+    'بيع بدون وردية',
+    'Sell without a shift',
+    'Vardiyasız sat',
+  ],
+  'shiftSettingsUse': [
+    'استخدام الورديات',
+    'Use shifts',
+    'Vardiya kullan',
+  ],
+  'shiftSettingsUseHint': [
+    'افتح وردية بالنقد الموجود في الدرج، وعُدّه عند الإغلاق، واعرف الزيادة أو العجز.',
+    'Open a shift with the cash in the drawer, count it when closing, and see what is over or short.',
+    'Kasadaki nakitle vardiya açın, kapatırken sayın, fazlayı veya eksiği görün.',
+  ],
+  'shiftSettingsBlind': [
+    'إغلاق أعمى',
+    'Blind close',
+    'Kör kapanış',
+  ],
+  'shiftSettingsBlindHint': [
+    'لا يظهر النقد المتوقع قبل تأكيد العدّ.',
+    'The expected cash is not shown until the count is confirmed.',
+    'Beklenen nakit, sayım onaylanana kadar gösterilmez.',
+  ],
+  'shiftSettingsNoShift': [
+    'البيع بدون وردية مفتوحة',
+    'Selling with no shift open',
+    'Açık vardiya yokken satış',
+  ],
+  'shiftNoShiftPrompt': [
+    'اسأل عن فتح وردية',
+    'Ask to open one',
+    'Vardiya açmayı sor',
+  ],
+  'shiftNoShiftForbid': [
+    'لا تسمح بالبيع',
+    'Do not allow the sale',
+    'Satışa izin verme',
+  ],
+  'shiftSettingsDenominations': [
+    'فئات النقد للعدّ',
+    'Notes and coins for counting',
+    'Sayım için banknot ve madeni paralar',
+  ],
+  'shiftSettingsDenominationsHint': [
+    'ما يُعرض عند عدّ الدرج بالفئات.',
+    'What is offered when the drawer is counted by notes.',
+    'Kasa banknotlara göre sayılırken sunulanlar.',
+  ],
+  'shiftDenominationsAdd': [
+    'إضافة فئة',
+    'Add a note or coin',
+    'Banknot veya madeni para ekle',
+  ],
+  'shiftDenominationsValue': [
+    'القيمة ({currency})',
+    'Value ({currency})',
+    'Değer ({currency})',
+  ],
+  'shiftDenominationsReset': [
+    'العودة إلى الافتراضي',
+    'Back to the defaults',
+    'Varsayılanlara dön',
+  ],
+  'shiftDenominationsEmpty': [
+    'لا توجد فئات: تُعدّ هذه العملة كمبلغ واحد.',
+    'No notes: this currency is counted as one amount.',
+    'Banknot yok: bu para birimi tek tutar olarak sayılır.',
+  ],
+  'shiftDenominationInvalid': [
+    'أدخل قيمة أكبر من صفر',
+    'Enter a value greater than zero',
+    'Sıfırdan büyük bir değer girin',
+  ],
+  'shiftDenominationExists': [
+    'موجودة في القائمة',
+    'Already in the list',
+    'Listede zaten var',
+  ],
+  'shiftDailyOpenNow': [
+    'ما زالت مفتوحة',
+    'still open',
+    'hâlâ açık',
+  ],
+  'gateDiscountLimit': [
+    'حدّك: {percent}%',
+    'Your limit: {percent}%',
+    'Sınırınız: %{percent}',
+  ],
+  'gateDiscountOver': [
+    'أعلى من حدّك ({percent}%). يلزم إذن المدير.',
+    'Above your limit ({percent}%). A manager must allow it.',
+    'Sınırınızın (%{percent}) üstünde. Yönetici onayı gerekir.',
+  ],
+  'gateDiscountNeedsManager': [
+    'الخصم يحتاج إذن المدير.',
+    'A manager must allow a discount.',
+    'İndirim için yönetici onayı gerekir.',
+  ],
+  'gateDiscountDetail': [
+    'خصم {percent}%',
+    'Discount {percent}%',
+    'İndirim %{percent}',
+  ],
+  'userReportTitle': [
+    'حسب المستخدم',
+    'By user',
+    'Kullanıcıya göre',
+  ],
+  'userReportNoUser': [
+    'بدون مستخدم',
+    'No user',
+    'Kullanıcısız',
+  ],
+  'userReportEmpty': [
+    'لا شيء مسجّل في هذه الفترة',
+    'Nothing recorded in this period',
+    'Bu dönemde kayıt yok',
+  ],
+  'userReportReturns': [
+    'المرتجعات: {count} · {amount}',
+    'Returns: {count} · {amount}',
+    'İadeler: {count} · {amount}',
+  ],
+  'userReportDiscounts': [
+    'الحسومات: {count} · {amount}',
+    'Discounts: {count} · {amount}',
+    'İndirimler: {count} · {amount}',
+  ],
+  'userReportVoids': [
+    'الملغاة: {count} · {amount}',
+    'Voided: {count} · {amount}',
+    'İptaller: {count} · {amount}',
+  ],
+  'userReportShifts': [
+    '{n, plural, =1{وردية واحدة} =2{ورديتان} few{{count} ورديات} many{{count} وردية} other{{count} وردية}}',
+    '{n, plural, =1{1 shift} other{{count} shifts}}',
+    '{n, plural, =1{1 vardiya} other{{count} vardiya}}',
+  ],
+  'userReportOver': [
+    'زيادة: {amount}',
+    'Over: {amount}',
+    'Fazla: {amount}',
+  ],
+  'userReportShort': [
+    'نقص: {amount}',
+    'Short: {amount}',
+    'Eksik: {amount}',
+  ],
+  'userReportBalanced': [
+    'الصندوق مطابق',
+    'Cash matched',
+    'Kasa tuttu',
+  ],
+  'userReportArchivedNote': [
+    'الفواتير المؤرشفة ليست ضمن هذا الجدول',
+    'Archived invoices are not in this table',
+    'Arşivlenen fişler bu tabloda yok',
+  ],
+  'auditUserBy': [
+    'بواسطة {name}',
+    'By {name}',
+    'Yapan: {name}',
+  ],
+  'auditUserFilterAll': [
+    'كل المستخدمين',
+    'All users',
+    'Tüm kullanıcılar',
+  ],
+  'auditUserRole': [
+    'الدور: {role}',
+    'Role: {role}',
+    'Rol: {role}',
+  ],
+  'auditUserApprovedBy': [
+    'بموافقة {name}',
+    'Allowed by {name}',
+    'İzin veren: {name}',
+  ],
+  'auditUserFor': [
+    'المستخدم: {name}',
+    'User: {name}',
+    'Kullanıcı: {name}',
+  ],
+  'auditUserShiftNo': [
+    'وردية {no}',
+    'Shift {no}',
+    'Vardiya {no}',
+  ],
+  'auditUserClosedBy': [
+    'أغلقها {name}',
+    'Closed by {name}',
+    'Kapatan: {name}',
+  ],
+  'auditUserOpening': [
+    'رصيد الافتتاح: {amounts}',
+    'Opening cash: {amounts}',
+    'Açılış nakdi: {amounts}',
+  ],
+  'auditUserDifference': [
+    'زيادة/نقص: {amounts}',
+    'Over/short: {amounts}',
+    'Fazla/eksik: {amounts}',
+  ],
+  'auditUserBlind': [
+    'إغلاق أعمى',
+    'Blind close',
+    'Kör kapanış',
+  ],
+  'auditUserRoleAdded': [
+    'دور جديد',
+    'New role',
+    'Yeni rol',
+  ],
+  'auditUserRoleDeleted': [
+    'حُذف الدور',
+    'Role deleted',
+    'Rol silindi',
+  ],
+  'auditUserPermsOn': [
+    'سُمح: {list}',
+    'Allowed: {list}',
+    'İzin verildi: {list}',
+  ],
+  'auditUserPermsOff': [
+    'مُنع: {list}',
+    'No longer allowed: {list}',
+    'Kaldırıldı: {list}',
+  ],
+  'auditUserDiscountMax': [
+    'أقصى حسم: {percent}%',
+    'Max discount: {percent}%',
+    'En fazla indirim: %{percent}',
+  ],
+  'auditUserOwnerOnly': [
+    'إجراء للمالك فقط',
+    'Owner-only action',
+    'Yalnızca sahibin işlemi',
+  ],
+  'shiftSettingsCloseFirst': [
+    'أغلق الوردية المفتوحة أولاً',
+    'Close the open shift first',
+    'Önce açık vardiyayı kapatın',
+  ],
+  'deviceTitle': [
+    'هذا الجهاز',
+    'This device',
+    'Bu cihaz',
+  ],
+  'deviceTileHint': [
+    'اسمه وبادئة أرقامه',
+    'Its name and the prefix of its numbers',
+    'Adı ve numaralarının ön eki',
+  ],
+  'deviceName': [
+    'اسم الجهاز',
+    'Device name',
+    'Cihaz adı',
+  ],
+  'deviceNameHint': [
+    'مثال: الكاشير 1',
+    'For example: Counter 1',
+    'Örnek: Kasa 1',
+  ],
+  'deviceNameNone': [
+    'بدون اسم',
+    'No name',
+    'Adsız',
+  ],
+  'deviceNameHelp': [
+    'اسم تختاره لتميّز هذا الهاتف عن بقية هواتف المحل.',
+    'A name of your choice, to tell this phone from the shop\'s other ones.',
+    'Bu telefonu dükkânın diğer telefonlarından ayırmak için seçtiğiniz bir ad.',
+  ],
+  'devicePrefix': [
+    'بادئة الأرقام',
+    'Number prefix',
+    'Numara ön eki',
+  ],
+  'devicePrefixNone': [
+    'بدون',
+    'None',
+    'Yok',
+  ],
+  'devicePrefixHelp': [
+    'حتى 4 أحرف لاتينية أو أرقام، مثل B. توضع قبل أرقام الفواتير والمرتجعات وسندات القبض الجديدة على هذا الهاتف: B-123. الأرقام السابقة لا تتغيّر. اتركها فارغة لتبقى الأرقام بدون بادئة.',
+    'Up to 4 Latin letters or digits, for example B. It goes before the numbers of the new invoices, returns and receipts of this phone: B-123. Numbers already given do not change. Leave it empty for numbers without a prefix.',
+    'En çok 4 Latin harfi veya rakam, örneğin B. Bu telefonun yeni fiş, iade ve makbuz numaralarının önüne gelir: B-123. Verilmiş numaralar değişmez. Ön eksiz numaralar için boş bırakın.',
+  ],
+  'devicePrefixInvalid': [
+    'أحرف لاتينية وأرقام فقط، 4 على الأكثر',
+    'Latin letters and digits only, 4 at most',
+    'Yalnızca Latin harfleri ve rakamlar, en çok 4',
+  ],
+  'devicePrefixExample': [
+    'الأرقام الجديدة: {example}',
+    'New numbers: {example}',
+    'Yeni numaralar: {example}',
+  ],
+  'deviceId': [
+    'معرّف الجهاز',
+    'Device ID',
+    'Cihaz kimliği',
+  ],
+  'deviceIdCopy': [
+    'نسخ',
+    'Copy',
+    'Kopyala',
+  ],
+  'deviceIdCopied': [
+    'تم نسخ معرّف الجهاز',
+    'Device ID copied',
+    'Cihaz kimliği kopyalandı',
+  ],
+  'deviceCashierLabel': [
+    'الكاشير',
+    'Cashier',
+    'Kasiyer',
+  ],
+  'deviceShowCashierName': [
+    'اسم الكاشير',
+    'Cashier name',
+    'Kasiyer adı',
+  ],
 };

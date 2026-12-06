@@ -638,7 +638,7 @@ class _SeedCardsTile extends ConsumerWidget {
     final container = ProviderScope.containerOf(context, listen: false);
     final locale = container.read(appLocaleProvider).languageCode;
     // Like a real batch: codes never sit in stock without a PIN.
-    if (!await ensurePinIsSet(context, reason: l10n.pinReasonCodes)) return;
+    if (!await ensurePinIsSet(context, reason: l10n.pinReasonCodes, permission: Permission.cardCodes)) return;
 
     final added = await seedTestCards(
       products: container.read(productRepositoryProvider),

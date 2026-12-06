@@ -512,6 +512,7 @@ void main() {
       expect(after, hasLength(before.length));
       for (var i = 0; i < before.length; i++) {
         for (final column in before[i].keys) {
+          if (syncBookkeepingColumns.contains(column)) continue;
           expect(
             after[i][column],
             column == 'invoice_id' ? isNull : before[i][column],

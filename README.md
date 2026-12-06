@@ -18,6 +18,7 @@ releasing and maintaining it.
 - [Database versions](#database-versions)
 - [Languages, regions, legal and tax (1.1.1)](#languages-regions-legal-and-tax-111)
 - [Profit and reports (1.2.0)](#profit-and-reports-120)
+- [Users, shifts and sync groundwork (1.3.0)](#users-shifts-and-sync-groundwork-130)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -214,13 +215,25 @@ dart run bin/keygen.dart issue --request K7QM-29XD-HF4P-8WZN --shop "Al Noor" --
   (`--shop-file name.txt` when the console cannot type Arabic).
 - `--features`: `debt`, `customers`, `accounts`, `vouchers`, `barcode`,
   `discount`, `multiCurrency`, `dailyReport`, `backup`, the three
-  wholesale ones — `priceLevels`, `packages`, `a4` — and the two of 1.2.0:
+  wholesale ones — `priceLevels`, `packages`, `a4` — the two of 1.2.0:
   `profit` (cost prices, profit reports, expenses) and `dailySummary` (the
-  daily "sales, profit, cash" notification and its screen). Bundles:
-  `standard` (everything but wholesale: the first nine, `profit` and
-  `dailySummary`), `wholesale` (`priceLevels`, `packages`, `a4`) and `all`
-  (everything). A wholesaler usually gets `--features all`;
-  `--features standard,wholesale` is the same thing.
+  daily "sales, profit, cash" notification and its screen) — and the two of
+  1.3.0: `users` (users with their own PIN, roles and permissions, the
+  manager override, the figures per user) and `shifts` (shifts and the cash
+  drawer). Bundles: `standard` (everything but wholesale: the first nine,
+  `profit`, `dailySummary`, `users` and `shifts`), `wholesale`
+  (`priceLevels`, `packages`, `a4`) and `all` (everything). A wholesaler
+  usually gets `--features all`; `--features standard,wholesale` is the
+  same thing.
+- **A license issued before 1.3.0 has neither `users` nor `shifts`**, also
+  when it was issued with `all` or `standard`: a code never gains a feature.
+  The shop keeps working on its old code exactly as before — no Users tile,
+  no Shifts section — and needs a new one (same request code) for the two.
+  The sync groundwork of 1.3.0 needs no code. The 1.2.x test vectors,
+  `license_vectors_1_2.json`, are pinned beside the older ones (no field code
+  of 1.2.x is pinned with them: `issued.csv` held none with the 1.2.0 bits
+  when 1.3.0 was made — pin one in `license_compat_test.dart` and the key
+  generator's `compat_test.dart` if one was handed out since).
 - **A license issued before 1.2.0 has neither `profit` nor `dailySummary`**,
   also when it was issued with `all` or `standard`: a code never gains a
   feature. The shop keeps working on its old code exactly as before and
@@ -264,8 +277,9 @@ A feature is on when all three are true:
 1. its **compile-time flag** in `features.dart` (`debtEnabled`,
    `customersEnabled`, `accountsEnabled`, `voucherStockEnabled`,
    `barcodeEnabled`, `discountEnabled`, `multiCurrencyEnabled`,
-   `dailyReportEnabled`, `backupEnabled`, and since 1.2.0 `profitEnabled`
-   and `dailySummaryEnabled`) — the upper limit of a build;
+   `dailyReportEnabled`, `backupEnabled`, since 1.2.0 `profitEnabled` and
+   `dailySummaryEnabled`, since 1.3.0 `usersEnabled` and `shiftsEnabled`) —
+   the upper limit of a build;
 2. the **license** has its bit (everything during the trial);
 3. what it **requires** is on (accounts and debt need customers; the daily
    report needs debt).
@@ -313,9 +327,24 @@ switch says, so a shop that turns it on later already has its history.
 like the daily debt report. In tests `Feature.profit` is off until
 `FeatureGate.switchOn([Feature.profit])`.
 
+### Users and shifts (1.3.0): the fifth switch, and a feature the second user turns on
+
+`Feature.shifts` is opt-in like profit: the settings row `shifts_enabled`
+(the fifth of `featureSwitchKeys`), Settings → Shifts & cash drawer → "Use
+shifts", offered only when the license has the bit. Off — the default, also
+after the update — nothing of shifts is shown or queried anywhere. In tests
+it is off until `FeatureGate.switchOn([Feature.shifts])`.
+
+`Feature.users` is licensed and has **no switch**: with the bit the settings
+show a "Users" tile and nothing else changes. What turns the app into a
+multi-user app is the shop itself — **the license bit and two or more users
+who can sign in** (`UserSession.multiUser`). With the Owner alone, or
+without the bit, there is no sign-in screen and every PIN gate behaves as it
+did in 1.2.0.
+
 ## Database versions
 
-The schema is at **version 12**. Each version is one class in
+The schema is at **version 13**. Each version is one class in
 `lib/data/db/migrations/`, listed in `AppDatabase.migrations`.
 
 1. **A schema change is always a new version step**, added at the end.
@@ -367,6 +396,7 @@ What each version did:
 | 10 | Wholesale (1.1.0). New tables and new columns (NULL or their default on existing rows) — no existing value changes; `price_change_items` is rebuilt with every row kept: `price_levels` (five slots; `products.price_minor` IS level 1, Retail), `product_level_prices`, `product_packages` + `package_level_prices` (one barcode across products and packages: unique index + triggers), `customer_prices`, `customers.price_level_id` / `address`, `currencies.price_round_minor`, the invoice snapshots (`price_level_id` / `price_level_name` / `customer_address`; per line `price_source`, `package_id`, `package_factor_thousandths`, `base_qty_thousandths`, `base_unit_name`; the same three package columns on return lines), `price_changes.level_id` / `price_change_items.package_id` |
 | 11 | Turkish and tax (1.1.1). New columns only, every one 0 / NULL on existing rows: `products.tax_rate_bp` (NULL = the shop's default rate), `invoice_items.tax_rate_bp`, `invoices.tax_mode` / `tax_minor` / `tax_base_minor` / `tax_breakdown`, `invoice_returns.tax_base_minor`. The name search columns are recomputed ONLY for rows whose name has a letter the search folds since 1.1.1 — İ, ı, ş, ç, ğ, ö, ü, â, î, û in either case (they were stored lower-cased by the old rule and would no longer be found) |
 | 12 | Profit and reports (1.2.0). New columns (NULL on every existing row) and new tables — no existing value changes: `products.cost_minor` / `cost_currency_code`, `product_packages.cost_minor`; the cost snapshot of a sale on `invoice_items` (`cost_unit_minor`, `cost_currency_code`, `cost_rate_num` / `cost_rate_den`, `cost_basis`, `cost_base_minor`) and the line's net revenue (`net_base_minor`); `invoice_return_items.cost_base_minor` / `net_base_minor`; `cost_changes` + `cost_change_items` (undo of the last bulk cost change); `expense_categories` (five presets seeded), `expenses`, `recurring_expenses`; `archive_runs` + `archived_days` (what an archived year leaves behind, per day) |
+| 13 | Users, shifts and the sync groundwork (1.3.0). No existing value changes; every existing row gains a `uuid`, this device's id and version 1. On every table of shop data (`SyncSchema.tables`): `uuid`, `device_id`, `row_version`, `created_at`, `updated_at`, `created_by_user_id`, `updated_by_user_id`, a unique index on the uuid and three triggers. New tables: `local_state` (this device: id, name, number prefix, signed-in user, `paused`), `change_log`, `deleted_rows` (tombstones); `roles` (the three presets seeded), `users`, `user_pin_guards`; `shifts`, `shift_cash`, `cash_movements` (with the triggers that freeze a closed shift). New columns: `cashier_name` on invoices, returns and ledger entries; `invoices.voided_by_user_id` / `void_shift_id`; `shift_id` on invoices, returns, ledger entries and expenses; `series_prefix` / `series_no` on invoices, returns and ledger entries; `counters.block_end`; `voucher_codes.reserved_device_id`; `created_by_user_id` on `price_changes` / `cost_changes` |
 
 11. An ARCHIVED year is gone from `invoices` but not from the figures: a
     query that sums sales, tax, returns or profit of a period must add the
@@ -374,6 +404,32 @@ What each version did:
     `ProfitRepository.summary`) — and a new column there must be filled by
     `YearArchiveRepository.removeChunk` in the same transaction that deletes
     the invoices.
+12. **The sync columns are written by triggers, never by hand** (version 13,
+    `lib/data/db/sync_schema.dart`): insert → uuid, device, version 1,
+    author; update → version + 1; delete → a tombstone in `deleted_rows`;
+    each also a line in `change_log`. A new table of shop data joins
+    `SyncSchema.tables` and is installed in its migration
+    (`SyncSchema.install`); a table that belongs to the device joins
+    `SyncSchema.localTables`.
+13. **No `INSERT OR REPLACE` on a sync table** (and no
+    `ConflictAlgorithm.replace`): it deletes the row and makes a new one — a
+    new uuid for what was only a change. Update, else insert.
+14. **`local_state` is the device and never travels in a backup**: a
+    snapshot leaves it and `change_log` empty, and a file without that row is
+    not a live database (its triggers do nothing). A restored file takes the
+    identity of the phone it is restored on; every row keeps its uuid.
+15. **Rows that go with their parent leave no tombstone**
+    (`SyncSchema.cascadeParents`): the parent's says it all. And **archiving
+    a year deletes with the triggers paused** — the archive run and its
+    `archived_days` are the record, not one tombstone per invoice. Everything
+    else that deletes (one invoice, a range, the retention sweep) is logged.
+16. **A closed shift is frozen**: triggers refuse any change to its rows,
+    any delete, and any cash movement on it but an ADJUSTMENT. Like the
+    ledger's, these triggers are never dropped.
+17. **No user row is ever deleted** (`removed_at` hides one), and the primary
+    owner is never deactivated, removed or given another role — the database
+    refuses too. A permission's stored name (`Permission.wire`) is never
+    renamed or reused.
 
 ## Languages, regions, legal and tax (1.1.1)
 
@@ -610,6 +666,154 @@ removed. "Open archive" is a read-only viewer; what it prints carries ARCHIVE
 and COPY. **The file and its password are the only copy of those invoices:
 keep them with the backups.**
 
+## Users, shifts and sync groundwork (1.3.0)
+
+Nothing of this is on after the update. **A shop that never adds a second
+user sees no login and no change at all**; a shop that never switches shifts
+on sees nothing of shifts.
+
+| What | License | Turned on by |
+| --- | --- | --- |
+| Users, roles, permissions, manager override | `users` | Settings → Security → Users: the Owner, then a second user |
+| Figures per user; who did each audit line | `users` | by itself, once the shop has users |
+| Shifts and the cash drawer | `shifts` | Settings → Shifts & cash drawer → "Use shifts" |
+| Sync groundwork (ids, versions, change log) | none | always there, invisible |
+
+### Users and permissions
+
+- **Settings → Security → Users** (`lib/features/users/`,
+  `lib/data/repositories/user_repository.dart`,
+  `lib/domain/models/permission.dart`). The first visit asks only for the
+  Owner's name — behind the shop's PIN, which is chosen then if the shop has
+  none. **The Owner signs in with the shop's PIN**: the PIN the shop always
+  had keeps working, with its recovery code and the developer's PIN reset.
+  The Owner can never be deactivated, removed or given another role.
+- With the Owner alone nothing changes. **The second user who can sign in is
+  what makes the app ask "Who is using the app?"** — a tile per user, then
+  that user's own PIN (4 to 6 digits, stored as a salted hash; five free
+  attempts, then a lock that doubles, counted per user). A forgotten PIN is
+  replaced by someone who manages users; it is never shown.
+- **Roles**: Owner, Manager and Cashier are built in; the shop can rename
+  them, change what Manager and Cashier may do ("Reset to defaults" puts them
+  back) and add its own. A role is a list of permissions and the largest
+  discount it may give. The Owner role always allows everything. As shipped,
+  a Manager may do everything but delete invoices, see cost and profit, open
+  the settings, back up / restore and manage users; a Cashier sells, takes
+  debt payments and opens and closes their own shift.
+- **What a permission gates**: selling, discounts (up to the role's
+  maximum), changing a price at the sale, selling below cost, selling on
+  credit, debt payments, writing the ledger by hand, returns, voids, deleting
+  invoices, cost and profit, statistics, the archive, products, the bulk
+  price and cost changes, customers, card codes, expenses, one's own shift,
+  cash in / out, managing shifts, settings, backup and restore, managing
+  users. In a shop with users the shop PIN is no longer asked at those
+  gates — whoever is signed in already entered theirs; the gate is the
+  permission. A sale by a user who may sell is still one tap on Save.
+- **Ask a manager**: a user who may not do something is told so and can hand
+  the phone to someone whose role allows it; that person enters their own
+  PIN and the one action goes through. It is written to the audit log with
+  both names (`MANAGER_OVERRIDE`), and what the action records stays the work
+  of the user who is signed in. Every check is the one function `authorize()`
+  (`lib/features/users/authorize.dart`).
+- **The session** locks back to the sign-in screen after the "lock again
+  after" time without a touch (the setting of everything the PIN opens), and
+  when a phone wakes after longer than that — not on every trip to the
+  background. "Switch user" is the badge in the home screen's app bar; the
+  next user starts on the home screen, never on what the last one left open.
+- **Who did it**: every row carries the user who wrote it and the one who
+  changed it last; invoices, returns and ledger entries also keep the
+  seller's NAME as it was (`cashier_name`), and a voided invoice who voided
+  it. A user who is removed stays in the database, so their work keeps its
+  name. Adding, changing, deactivating or removing a user, a new PIN and
+  every change of a role are in the audit log.
+- **Per user** (`lib/data/repositories/user_report_repository.dart`): the
+  statistics screen has a "By user" card for the period it shows — sales and
+  their count, discounts, returns, voids, and over/short of the shifts
+  closed in the period when shifts are on. A return counts for whoever made
+  it on the day of the return, a void for whoever voided on the day of the
+  void; what has no user is one "No user" line. Invoices of an archived year
+  are not in it (the card says so). The statistics screen has no printed or
+  shared report, so neither has this card.
+- **The audit log** shows "By {name}" on each line a signed-in user wrote
+  and filters by user — only in a shop with users.
+
+### Shifts and the cash drawer
+
+- **Settings → Shifts & cash drawer → "Use shifts"** (`lib/features/shifts/`,
+  `lib/data/repositories/shift_repository.dart`,
+  `lib/domain/models/shift.dart`). Works with or without users: without, the
+  shop has one shift at a time; with users, **one open shift per user per
+  phone**.
+- The home screen gets a "Shift" card (open since when, or none); a tap
+  opens the shift, and every past shift is one tap further.
+- **Opening** takes the cash in the drawer, per currency. From then on
+  every sale, return, debt payment and drawer expense written by that user
+  on that phone belongs to the shift — the database attaches it (a trigger),
+  no screen has to.
+- **Expected cash**, per currency and never mixed: opening + cash sales −
+  cash refunds + cash debt payments − drawer expenses + cash in − cash out.
+  A sale voided in its own shift took nothing; the money of a sale from
+  another shift voided in this one is a refund of this one.
+- **Cash in / cash out** need a reason and are logged (`CASH_IN`,
+  `CASH_OUT`); in a shop with users they need the permission or a manager,
+  without users the shop's PIN when one is set.
+- **Closing**: the cash is counted per currency — one amount, or note by
+  note (the notes and coins offered are a setting) — beside what the drawer
+  should hold and the difference. With **Blind close** only the count is on
+  the screen; expected and over/short appear once it is confirmed. Closing
+  cannot be undone.
+- **A closed shift is never edited** — the database refuses. A mistake found
+  later is an **Adjustment**: a signed entry beside the shift ("more / less
+  cash than counted", with a reason), added to its over/short and logged
+  (`SHIFT_ADJUSTMENT`).
+- **The shift report** (Z-report) is printed and shared from the closed
+  shift's page: the receipt strip always, an A4 page too while the A4
+  feature is on. It is worded in the app language, like the daily summary.
+- **Selling with no shift open** is the shop's choice: ask once ("Open
+  shift" or "Sell without a shift" — that sale belongs to no shift), or
+  refuse the sale until one is open. With a shift open the sale screen shows
+  and asks nothing: Save stays one tap.
+- "Use shifts" cannot be switched off while a shift is open on the phone.
+  Off hides everything and deletes nothing.
+
+### Sync groundwork — no networking yet
+
+1.3.0 only prepares the database for several devices. **Nothing is sent or
+received; the app is as offline as it was.** What exists
+(`lib/data/db/sync_schema.dart`, `lib/data/repositories/sync_repository.dart`):
+
+- Every row of shop data has a `uuid` (its identity across devices), the
+  device that wrote it last, a version that goes up with every change, and
+  who wrote and changed it. Triggers fill these; no screen or repository
+  does.
+- `change_log` (one line per insert, update, delete) and `deleted_rows` (the
+  tombstone a deleted row leaves) are what a later version will read. The
+  log is kept small at start-up: one line per row, nothing older than 30
+  days, at most 20,000 lines (about 2 MB) — small on purpose while no device
+  is paired with another; a device further behind takes a full copy.
+- **This device** is the one row of `local_state`: an id made once, a name,
+  the number prefix, who is signed in. It is never part of a backup: a
+  backup restored on another phone becomes that phone's database, not a
+  clone of the first.
+- **Settings → This device** (`lib/features/settings/device_settings.dart`;
+  only with a license that has `users` or `shifts`, never in demo mode): the
+  device's name, its number prefix and its id (shown short, copied whole).
+- **Device prefix** ("Number prefix" on that page): invoices, returns and
+  receipts carry a per-device
+  series (`series_prefix`, `series_no`) beside the number they always had.
+  The prefix is 1 to 4 Latin letters or digits ("B" → "B-123"); empty — the
+  default — numbers look exactly as before, character for character. A
+  number already given keeps the prefix it was given with. Every paper and
+  file name writes a number through `documentNumber` /
+  `documentFileNumber` (`lib/core/format/document_number.dart`).
+- **Cashier name on papers**: Settings → Invoice → "Cashier name" (off by
+  default, only with the `users` license) prints the name stored with the
+  invoice, return or receipt (`printedCashierName`,
+  `lib/features/invoice/cashier_line.dart`). A paper from before the shop
+  had users has none.
+- Counters can be limited to a block of numbers and a card code can be
+  reserved for one device; both are unused in 1.3.0.
+
 ## Printers
 
 Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
@@ -702,6 +906,18 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       they were; a paper printed in the demo says DEMO.
 - [ ] The daily summary notification arrives at its time; the lock screen
       shows only its title; a tap opens the summary.
+- [ ] Updated from 1.2.0 with its old activation code: no sign-in screen, no
+      Users tile, no Shifts section, the PIN asks where it always asked; a
+      sale is one tap on Save.
+- [ ] With a code that has `users`: the Owner alone changes nothing; after a
+      second user is added the app asks who is there, the Owner's PIN is the
+      shop's PIN, a cashier is refused a void and "Ask a manager" lets it
+      through once; the audit log names both.
+- [ ] With `shifts` switched on: open a shift, sell, cash out with a reason,
+      close with a count that is short; the closed shift shows the shortage,
+      its report prints, and the statistics' "By user" card shows it.
+- [ ] A backup made on this phone and restored on it: the users can still
+      sign in with their PINs, and invoice numbers go on where they were.
 
 After handing it out: write the customer, the request code and the license
 number down (the key generator's `issued.csv` does it), and keep the APK you

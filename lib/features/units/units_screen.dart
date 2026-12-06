@@ -6,6 +6,8 @@ import '../../core/providers.dart';
 import '../../data/repositories/unit_repository.dart';
 import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../domain/models/permission.dart';
+import '../users/authorize.dart';
 
 class UnitsScreen extends ConsumerWidget {
   const UnitsScreen({super.key});
@@ -65,6 +67,8 @@ class UnitsScreen extends ConsumerWidget {
       BuildContext context, WidgetRef ref, Unit? unit) async {
     final container = ProviderScope.containerOf(context, listen: false);
     final repo = ref.read(unitRepositoryProvider);
+    if (!await authorize(context, Permission.manageProducts)) return;
+    if (!context.mounted) return;
     final name = await showDialog<String>(
       context: context,
       builder: (_) => _UnitNameDialog(unit: unit),
@@ -84,6 +88,8 @@ class UnitsScreen extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final repo = ref.read(unitRepositoryProvider);
+    if (!await authorize(context, Permission.manageProducts)) return;
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

@@ -12,6 +12,7 @@ import 'package:souqi/domain/models/invoice_return.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'correction_test_kit.dart';
+import 'db_test_utils.dart' show syncBookkeepingColumns;
 
 /// RETURNS: a document of its own, with its own number, whose amounts come
 /// from the original invoice — and everything it does lands in one
@@ -783,6 +784,7 @@ void main() {
       for (var i = 0; i < before.length; i++) {
         for (final column in before[i].keys) {
           if (column == 'invoice_id' || column == 'return_id') continue;
+          if (syncBookkeepingColumns.contains(column)) continue;
           expect(after[i][column], before[i][column], reason: column);
         }
       }

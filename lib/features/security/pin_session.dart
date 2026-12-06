@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
+import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/user_session.dart';
 
 /// THE RULE FOR EVERYTHING THE PIN OPENS AND THEN LEAVES OPEN — the debts
 /// (when "PIN to open debts" is on), the audit log, the "was this card
@@ -263,12 +265,39 @@ final pinBackgroundGuardProvider = Provider<PinBackgroundGuard>((ref) {
 ///
 /// The timer lives here, not in a widget, so that the session locks on time
 /// whichever of its screens happens to be on top — or none of them.
+///
+/// IN A SHOP WITH USERS (`UserSession.multiUser`, app 1.3.0) a session that
+/// names its [permission] is a PERMISSION CHECK instead: it is open — and
+/// stays open, with no timer of its own — for a signed-in user whose role
+/// has the permission. For one whose role has not it starts locked, and
+/// [unlock] (a manager allowed it: "Ask a manager") opens it under the old
+/// rules: until the idle time is up, the app is left, or somebody else
+/// signs in.
 class PinSessionNotifier extends Notifier<bool> {
   Timer? _timer;
   PinStamp? _touchedAt;
 
+  /// The permission that opens this session by itself in a shop with
+  /// users; null = none (it is always opened with a PIN).
+  Permission? get permission => null;
+
+  /// Open by permission: nothing locks it but the user leaving.
+  bool _always = false;
+
   @override
   bool build() {
+    _timer?.cancel();
+    _timer = null;
+    _touchedAt = null;
+    _always = false;
+    final needed = permission;
+    if (needed != null) {
+      // Somebody else signed in: whatever was opened starts over.
+      ref.watch(userSessionProvider.select((s) => s.currentId));
+      _always = ref.watch(
+        userSessionProvider.select((s) => s.multiUser && s.allows(needed)),
+      );
+    }
     ref
       ..onDispose(() => _timer?.cancel())
       ..listen(pinLockSignalProvider, (_, _) => lock())
@@ -282,7 +311,7 @@ class PinSessionNotifier extends Notifier<bool> {
           lock();
         }
       });
-    return false;
+    return _always;
   }
 
   Duration get _timeout => Duration(
@@ -297,19 +326,38 @@ class PinSessionNotifier extends Notifier<bool> {
 
   /// The user did something on one of the session's screens.
   void touch() {
-    if (!state) return;
+    if (!state || _always) return;
     _timer?.cancel();
     _timer = Timer(_timeout, lock);
     _touchedAt = ref.read(pinClockProvider).stamp();
   }
 
   void lock() {
+    if (_always) return;
     _timer?.cancel();
     _timer = null;
     _touchedAt = null;
     if (state) state = false;
   }
 }
+
+/// IN A SHOP WITH USERS: the session of ONE permission — open for a user
+/// whose role has it, opened for a while by a manager for one whose role
+/// has not (see [PinSessionNotifier]). What a screen behind a permission
+/// watches.
+class PermissionSessionNotifier extends PinSessionNotifier {
+  PermissionSessionNotifier(this._permission);
+
+  final Permission _permission;
+
+  @override
+  Permission? get permission => _permission;
+}
+
+final permissionSessionProvider =
+    NotifierProvider.family<PermissionSessionNotifier, bool, Permission>(
+  PermissionSessionNotifier.new,
+);
 
 /// Mounted once, above every screen (see `SouqiApp`): hands the app's
 /// lifecycle to [PinBackgroundGuard], which locks everything the PIN opened

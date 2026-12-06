@@ -154,7 +154,7 @@ class _InvoiceActionsState extends ConsumerState<InvoiceActions> {
         isCopy = isCopy || _outputs > 0;
         if (isCopy) {
           if (!mounted) return;
-          if (!await requirePin(context, reason: l10n.pinReasonReprint)) {
+          if (!await requirePin(context, reason: l10n.pinReasonReprint, permission: Permission.cardCodes)) {
             return;
           }
           final oneProduct =

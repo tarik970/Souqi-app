@@ -65,6 +65,7 @@ class VoidAgeLimitTile extends ConsumerWidget {
               if (!await requirePinIfSet(
                 context,
                 reason: l10n.pinReasonVoidAge,
+                permission: Permission.settings,
               )) {
                 return;
               }

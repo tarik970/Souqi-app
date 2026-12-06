@@ -215,6 +215,19 @@ Future<String> figuresOf(
   return out.toString();
 }
 
+/// What the sync triggers write about a row (app 1.3.0) — which device,
+/// which version, when: never the same in two databases, and no part of
+/// what a row SAYS. Two runs are compared without them.
+const syncColumns = {
+  'uuid',
+  'device_id',
+  'row_version',
+  'created_at',
+  'updated_at',
+  'created_by_user_id',
+  'updated_by_user_id',
+};
+
 /// Every row of [table], in the order of its ids — without [except].
 Future<List<Map<String, Object?>>> rowsOf(
   Database db,

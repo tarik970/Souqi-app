@@ -39,7 +39,13 @@ class _InvoiceProfitTileState extends ConsumerState<InvoiceProfitTile> {
   bool _asked = false;
 
   Future<void> _show() async {
-    if (!await requireAdminAccess(context) || !mounted) return;
+    if (!await requireAdminAccess(
+          context,
+          permission: Permission.viewCostProfit,
+        ) ||
+        !mounted) {
+      return;
+    }
     setState(() => _asked = true);
   }
 
@@ -51,7 +57,12 @@ class _InvoiceProfitTileState extends ConsumerState<InvoiceProfitTile> {
     // Open only while the door is: with the lock on, a session that ran out
     // folds the figures away again.
     final locked = (ref.watch(adminRequirePinProvider).value ?? true) &&
-        !ref.watch(adminUnlockedProvider);
+        !ref.watch(
+          adminSessionOf(
+            Permission.viewCostProfit,
+            multiUser: ref.watch(multiUserProvider),
+          ),
+        );
     final open = _asked && !locked;
 
     return Card(
