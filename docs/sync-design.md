@@ -1,0 +1,1555 @@
+# Souqi 1.4 — multi-device sync in one shop (design)
+
+Status: **DESIGN ONLY — for the owner's review. No app code has been written.**
+Base: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` / `device_id` /
+`row_version` on every row, trigger-written `change_log`, `deleted_rows`
+tombstones, per-device number prefix).
+Goal of 1.4.0: any number of devices in ONE shop, **no internet**, over the
+shop's Wi-Fi or a phone hotspot.
+
+Words used below: **Hub** = the one device that orders and stores the shop's
+truth. **Client** = every other device. **Standalone** = a device that was
+never paired (every shop today). **Outbox** = a client's own unsent
+`change_log` lines. **Shop time** = the Hub's clock.
+
+---
+
+## 0. The design on one page
+
+```
+                 shop Wi-Fi / hotspot (no internet)
+   ┌─────────────┐      encrypted TCP       ┌──────────────────────┐
+   │  Client B   │◄────────────────────────►│                      │
+   │ (Counter 2) │   push own changes       │        HUB           │
+   └─────────────┘   pull everybody's       │  orders every change │
+   ┌─────────────┐                          │  (hub sequence)      │
+   │  Client C   │◄────────────────────────►│  runs backup, report,│
+   │  (tablet)   │                          │  archive, card stock │
+   └─────────────┘                          └──────────────────────┘
+        each device: its own full SQLite database, sells offline
+```
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | **Star topology, one Hub.** Clients never talk to each other. | One place orders changes; no vector clocks; simple to explain to a shop. |
+| D2 | **Every device keeps a full copy and sells offline.** Saving a sale never touches the network. | "Save is one tap" stays true; a dead Hub does not stop the shop. |
+| D3 | **State-based sync with a dirty list.** `change_log` says *which rows changed*; the sender always sends the row as it is *now*. | Duplicates, retries and reordering cannot corrupt anything: applying a row twice is a no-op. |
+| D4 | **Order = Hub sequence, never a phone's date.** Dates are only for display and for "which edit is newer", and those use shop time. | A phone set to 2030 cannot win or break anything. |
+| D5 | **Documents are append-only and never conflict** (invoices, lines, returns, ledger, payments, cash movements, audit). **Catalog rows merge column by column**, newest shop time wins, money-sensitive losers go to an Owner review list. | A price edit on one device and a barcode edit on another must both survive. |
+| D6 | **A document belongs to its device until it is synced; after that, corrections need a short lease from the Hub** (void, return, ledger reversal). | Two devices can never void/return/reverse the same thing. Existing repository code is reused unchanged. |
+| D7 | **Card codes: leased blocks per device; a code has exactly one owner at any moment; never reclaimed by a timer.** Clients never hold the shop's code key. | "Never sold twice" becomes a structural property, also offline. |
+| D8 | **Per-device number series** `B-123` (prefix unique in the shop). Internally `invoice_no = device_no × 10⁹ + series_no`, so no table is rebuilt. | `invoice_no` / `return_no` are inline `UNIQUE` and cannot be relaxed without rebuilding 50,000-row tables. |
+| D9 | **Transport: raw TCP, Noise handshake (X25519 + ChaCha20-Poly1305), length-prefixed frames, zlib.** Pairing by QR with a one-time secret. | Uses only `package:cryptography`, already shipped; pure Dart, so it runs in tests and later on Windows. |
+| D10 | **Schema 14 changes the row identity before anything ships**: `uuid` becomes a 16-byte time-ordered BLOB, `device_id` a small device number, `change_log` compact. Measured: −61 % sync overhead per sale. | After the first pairing these can never be changed again. |
+| D11 | **License: every device keeps its own activation; the code also carries `max devices` and a `shop id`.** The Hub admits at most that many. | Matches today's per-device request code; any licensed device can become the Hub. |
+| D12 | **Hub-only jobs**: daily backup / debt report / daily summary, year archive, retention, deleting invoices, loading card codes, restore. | They need the whole shop's data or are destructive. |
+| D13 | **A shop that never pairs sees nothing new.** No socket is opened, no screen changes. | The rule of every release since 1.1.0. |
+
+Non-goals of 1.4: internet/cloud sync, two shops or branches, client-to-client
+sync while the Hub is away, merging two shops that both already have data,
+iOS.
+
+### What was read before writing
+
+`.cursor/rules/souqi.mdc` (all of it); `lib/data/db/migrations/migration_v1…v13.dart`;
+`lib/data/db/sync_schema.dart`; `lib/data/repositories/sync_repository.dart`,
+`counter_repository.dart`, `voucher_repository.dart` (allocation),
+`product_merge_repository.dart`, `year_archive_repository.dart` (chunk removal);
+`lib/data/backup/database_snapshot.dart`; `lib/core/security/code_cipher.dart`;
+`lib/core/licensing/license_codec.dart`; `lib/core/constants/settings_keys.dart`;
+`lib/core/format/document_number.dart`; `README.md` ("Database versions");
+`test/data/sync_tables_test.dart`; the Android manifests.
+
+### What the groundwork does not yet cover (found while reading)
+
+These are not bugs in 1.3.0 — nothing syncs yet — but each must be settled in
+schema 14, before the first pairing.
+
+| # | Finding | Consequence | Where it is solved |
+|---|---|---|---|
+| G1 | `invoices.invoice_no` and `invoice_returns.return_no` are inline `UNIQUE`; `idx_debt_receipt` is unique on `receipt_no`. Two devices both have invoice 5. | Per-device series collide on the internal number. | §7 (composed number) |
+| G2 | Every table refers to others by local `INTEGER id`. Ids differ per device after pairing. Many references are "soft" (no `REFERENCES`): `shift_id`, `void_shift_id`, `voided_by_user_id`, `price_level_id`, `package_id`, `sold_customer_id`, `created_by_user_id`, `audit_log.entity_id`, `shifts.owner_key`… | The wire must carry parent **uuids**; every id column must be declared. | §4.2 (sync spec + a schema test) |
+| G3 | `ON DELETE SET NULL` fires the update trigger: deleting one product with 5,000 past lines writes 5,000 `change_log` lines and bumps 5,000 versions. | Derived changes would be pushed as if they were edits. | §4.2 (FK clears are not changes) |
+| G4 | `change_log` records *that* a row changed, not *which columns*. | Column-level merge is impossible. | §6.2 (`cols` mask) |
+| G5 | `SyncRepository.compact` drops lines by age/size. On a client those lines are unsent sales. | Data loss if kept as is after pairing. | §4.7 (retention by role) |
+| G6 | `VoucherRepository.notReservedElsewhere` lets a code with `reserved_device_id IS NULL` be sold on any device. | Two devices could sell the same unreserved code. | §8 |
+| G7 | The code keys (`souqi.voucher_keys.v1`) are random **per device**. | A client cannot read the Hub's `code_cipher`. Used on purpose in §8. | §8 |
+| G8 | `settings` mixes shop settings, device settings (printer MAC, paper width, report folder URI, PIN lock-out counters) and device-bound ones (`license_code`). | Syncing the table as a whole would break every client's printer. | §6.4 |
+| G9 | Composite-key tables (`product_level_prices`, `package_level_prices`, `customer_prices`, `shift_cash`, `archived_days`) get a random `uuid` per device for what is the same logical row; `deleted_rows` keeps only the uuid. | Two devices setting the same level price create two identities. | §6.1 (natural identity) |
+| G10 | `SyncRepository.paused()` sets `paused = 1` outside a transaction. | A sale saved in the gap would not be logged. The applier must set and clear it inside its own transaction (as `removeChunk` already does). | §4.5 |
+| G11 | The release manifest has no `INTERNET` permission (debug and profile do). | Sockets on the LAN need it. A visible change for a "100 % offline" app. | §3.6 |
+| G12 | `uuid` and `device_id` are 36-character TEXT on every row, plus a unique index per table, plus ~100 bytes per log line. | 78 MB instead of 32 MB at 50,000 sales (measured, §14). | §14 |
+| G13 | Papers and screens show `invoice_no` itself (the `Invoice` model has no `seriesNo`); the archive searches `i.invoice_no = ?`. | With G1 solved by a composed number, the shown number must come from `series_no`. | §7 |
+
+### Rules of the project this design keeps
+
+SQL runs on SQLite 3.9 (no window functions, UPSERT, `RETURNING`, JSON
+functions). Nobody writes the sync columns by hand — the triggers do. The
+ledger and closed shifts stay frozen by their triggers, also for the sync. No
+plugin for platform work: NSD, the foreground service and the Wi-Fi lock go
+through our own channel, like the printer. Save stays one tap. Nothing is sent
+or received without the owner's decision: pairing *is* that decision.
+
+---
+
+## 1. Topology
+
+### 1.1 Roles
+
+```
+ STANDALONE ──"Make this device the Hub"──► HUB ──"Add a device" (QR)──┐
+     │                                                                 │
+     └──"Join a shop" (scan the Hub's QR; local data replaced)──► CLIENT◄┘
+```
+
+- **Hub**: any Android phone or tablet. Recommended: the device that stays in
+  the shop on a charger (the counter tablet). It listens on a TCP port while
+  the app is alive (a foreground service keeps it alive with the screen off,
+  §3.6).
+- **Client**: connects when the app is in the foreground and the Hub is
+  reachable. Stays connected, so a price changed on the Hub appears on
+  clients in about a second.
+- A device stores its role in `local_state` (`role`, `shop_id`, `epoch`,
+  `device_no`).
+
+### 1.2 Picking the Hub
+
+Settings → Devices & sync → **"Use this device as the Hub"** (Owner only; PIN).
+It creates the shop identity (`shop_id`, random 128 bits), epoch 1, the Hub's
+key pair, and device number 0. The Hub's existing data becomes the shop's
+data; nothing is rewritten.
+
+A client joins with **"Join a shop"**: its own database is REPLACED by a copy
+of the Hub's (an automatic `.souqi` backup of the old data is made first when
+it holds any invoice, customer or product beyond the seed rows). Merging a
+device that already has its own sales into a shop is not in 1.4 (Q1).
+
+### 1.3 The Hub is off, out of range, or busy
+
+| Area | Client behaviour without the Hub |
+|---|---|
+| Cash sales, printing, sharing | Unchanged. Unlimited. |
+| New products, price changes, customers | Unchanged; merged later (§6). |
+| Credit sales | By the offline credit policy (§9.2). |
+| Debt payments, expenses, cash in/out, shifts | Unchanged (append-only / device-owned). |
+| Card codes | Sold from this device's lease until it is empty (§8). |
+| Void / return / reversal of something **not yet synced** | Unchanged (it is still private to this device). |
+| Void / return / reversal of something **already synced** | Refused with "needs the Hub" (§6.3). |
+| Deleting invoices, archive, restore, loading codes | Hub only (§12). |
+| Indicator | "Offline · 12 not sent" (§15). |
+
+Nothing a client records offline can be lost by staying offline: the outbox
+is never trimmed (§4.7).
+
+### 1.4 Changing the Hub while it works ("Move the Hub")
+
+Both devices online. The old Hub (1) stops accepting writes for a moment and
+drains every client that is connected, (2) sends the new Hub: every row it
+lacks, the peer list, the card-code key, the code pool, (3) raises the
+**epoch**, records `hub = new device` in the synced `devices` table and
+becomes a client, (4) hands each connected client a fresh key for the new Hub
+over its existing channel — no QR is scanned again. A client that was away
+learns of the move from the old Hub (which now answers "the Hub is device X
+at address Y") or re-pairs by QR.
+
+### 1.5 The Hub is lost, stolen or broken ("Promote this device")
+
+Every client holds a full copy of the shop as of its last pull, plus its own
+outbox. So:
+
+```
+ Hub dies ──► Owner, on the client that synced last:
+              Settings → Devices & sync → "Make this device the Hub"
+              (Owner PIN; shows "this copy is from 6 Dec 14:02")
+                  │
+                  ├─ epoch += 1, this device becomes the Hub
+                  ├─ other clients re-pair by QR and RECONCILE (§4.6):
+                  │  whatever they hold that the new Hub lacks is pushed
+                  └─ card codes: this device can sell only its own lease
+                     until the code key is imported from any Hub backup
+```
+
+What is lost: only what the old Hub recorded itself after the last time *any*
+client pulled, and that no client has. With clients connected, that window is
+seconds. This is **better than restoring a backup** (yesterday's), so when a
+restore is started on a paired Hub the app first offers "a paired device has
+newer data" (§12.2).
+
+Card codes after a promotion (the only delicate part):
+- The new Hub has every code row and status as of its last pull, but the
+  codes not leased to it are encrypted with the OLD Hub's key (G7, §8.5).
+  Importing that key needs a Hub backup file of any age + its password (the
+  key never changes). Without one, the unleased stock must be loaded again
+  from the supplier's list.
+- **Split-brain guard**: until the owner declares the old Hub "lost for
+  good" (irreversible, audited) or the old Hub has come back and reconciled,
+  the promoted Hub leases out and sells no code from the old pool. The owner
+  is told why.
+
+If the old Hub comes back later it sees a higher epoch at its first contact,
+stops being a Hub ("Device X became the Hub on 6 Dec"), reconciles as a
+client and loses nothing.
+
+New device numbers after a promotion start at the next multiple of 1,000
+above every number the new Hub knows, so two Hubs that both paired devices
+during a split never hand out the same number.
+
+### 1.6 A Windows PC as the Hub — later, and possible
+
+Nothing in the protocol is Android-specific. To keep that door open, 1.4 is
+built so that:
+- the sync engine is pure Dart (`dart:io` sockets, `package:cryptography`,
+  `sqflite_common_ffi` already runs the whole schema on Windows in tests);
+- everything Android-only sits behind four small interfaces: `Discovery`
+  (NSD → DNS-SD or manual IP on Windows), `SecretKeyStore` (Keystore → DPAPI),
+  `KeepAlive` (foreground service → a normal process), `LicensePlatform`
+  (ANDROID_ID → a machine id; needs a new request-code source and so the
+  owner's decision).
+
+A Windows Hub would be a Flutter desktop build of the same app, or a
+headless "Souqi Hub" with only the device list and backup screens. Not in
+1.4; estimated as its own release once 1.4d is stable in the field.
+
+---
+
+## 2. Discovery and pairing
+
+### 2.1 Finding the Hub (in this order, first hit wins)
+
+1. **Last known address** (kept per shop).
+2. **NSD / mDNS**: the Hub registers `_souqi._tcp` named
+   `souqi-<first 8 chars of shop id>` with TXT `v=1`, `e=<epoch>`. Through
+   `NsdManager` on our own channel (`SyncChannel.kt`); no plugin.
+3. **The gateway address**: when the Hub phone itself runs the hotspot, the
+   Hub *is* the client's default gateway. Read from `LinkProperties`. This
+   is the reliable path on a hotspot, where mDNS often is not advertised on
+   the tethering interface.
+4. **Subnet probe**: a parallel TCP connect to the sync port on the /24 the
+   device is in (254 addresses, 300 ms each, about 2 s). Last automatic
+   resort, e.g. when a *client* runs the hotspot.
+5. **Manual**: type the address shown on the Hub's "This device" screen, or
+   scan the Hub's QR again.
+
+Whatever answers must still prove it is this shop's Hub in the handshake
+(§3.2); discovery is never trusted.
+
+Port: 48621 by default; if taken, a free one, and NSD/QR carry it.
+
+### 2.2 Hotspot cases
+
+| Who runs the hotspot | Works by | Notes |
+|---|---|---|
+| A Wi-Fi router (no internet needed) | NSD, else probe | The normal shop. "AP / client isolation" on the router blocks it — the diagnostics screen says so (§16.1). |
+| The Hub phone | Gateway address | Recommended hotspot setup. Address is stable. |
+| A client phone | NSD, else probe | Works, but slower to find. |
+| A third phone | NSD, else probe | Same as a router. |
+
+Android prefers mobile data when Wi-Fi "has no internet". Sockets are bound
+to the Wi-Fi interface's own address (`Socket.connect(sourceAddress:)`), so
+sync never leaves through mobile data, and the Hub listens only on
+private-range interfaces (10/8, 172.16/12, 192.168/16, 169.254/16). A client
+refuses to connect to any other address. That is what keeps "no internet"
+checkable.
+
+### 2.3 Pairing
+
+```
+   HUB (Owner signed in)                         NEW DEVICE
+   Devices & sync → "Add a device"               "Join a shop" → camera
+   ┌──────────────────────────┐
+   │  ▓▓▓▓▓▓▓  QR, 2 minutes  │   scan ───────►  reads: addresses, port,
+   │  ▓▓▓▓▓▓▓  single use     │                  one-time secret (128 bit),
+   └──────────────────────────┘                  Hub key fingerprint, shop id
+            ◄────── Noise NNpsk0 handshake, psk = one-time secret ──────►
+            ◄── client: device id, name, app + schema version, license ──
+   checks: license (§11), version (§13),
+   seat free, clock (§5)
+            ── Hub: shop id, epoch, device_no, suggested prefix,  ──────►
+               Hub static public key
+            ◄── client static public key ────────────────────────────────
+   "Counter 2 wants to join" → Owner taps Allow        shows "Waiting for
+            ── OK + snapshot offer (size, rows) ────────────────────────►
+                                                 "Replace this phone's data
+                                                  with <shop>?" → Join
+            ══ snapshot (§4.4) ═════════════════════════════════════════►
+```
+
+- The QR is `souqi://pair?v=1&a=<ip,ip>&p=<port>&s=<secret>&k=<fingerprint>&h=<shop>`,
+  drawn with the `qr` package and read with the existing `CodeScanScreen`.
+- **Mutual authentication**: the one-time secret is seen only by a camera
+  pointed at the Hub's screen. A device that does not know it cannot finish
+  the handshake; a fake Hub does not know it either. No comparison of
+  numbers by the user is needed.
+- No camera: the same content can be typed as an address plus a 26-character
+  code in groups of four (the shop already types activation codes).
+- After pairing each side stores the other's **static public key**. All
+  later sessions use those (§3.2); the one-time secret is forgotten.
+
+### 2.4 Keys
+
+| Key | Where | Notes |
+|---|---|---|
+| Device static key pair (X25519) | `flutter_secure_storage` → Android Keystore, entry `souqi.sync.device.v1` | Same mechanism as the code keys and the license. A key generated inside the Keystore itself (X25519) exists only on recent Android versions, so on every phone the key is wrapped by a Keystore key instead. |
+| Hub: each client's public key | `sync_peers` (local table) | A public key; no secret. |
+| Client: the Hub's public key | `sync_state` (local table) | Pins the Hub. |
+| One-time pairing secret | Hub memory only | 2 minutes, single use. |
+
+A backup never carries the device key (`local_state` and the new local
+tables stay out of a snapshot, like today).
+
+### 2.5 Revoking, replacing, renaming
+
+- **Revoke** (Hub, Owner, PIN, audited `DEVICE_REVOKE`): the Hub deletes the
+  client's public key and marks the `devices` row revoked. From that moment
+  the device cannot connect, and — because its seat grant is no longer
+  renewed (§11.3) — it stops selling within 30 days at most. A revoked device
+  that connects is told "this device was removed from the shop"; it keeps
+  its data readable and can make a backup, exactly like an unlicensed phone.
+  What it could not push is listed for the owner on that device.
+  Its card-code lease is frozen (§8.4). Its correction leases are released.
+- **Replace** ("Counter 2 has a new phone"): the new phone takes the old
+  device's name and prefix; its series continues at the last number the Hub
+  knows + 1,000 (a gap, in case the old phone printed numbers it never
+  synced). The old device is revoked in the same step.
+- **Rename / change prefix**: on the device itself (Settings → This device,
+  as today) or from the Hub's device list; a synced change of the `devices`
+  row, audited. A prefix ever used by one device is never given to another
+  (§7).
+
+---
+
+## 3. Transport and security
+
+### 3.1 Protocol choice
+
+| Option | For | Against | Verdict |
+|---|---|---|---|
+| HTTP(S) / WebSocket | Familiar. | Needs TLS certificates anyway; request/response fits badly with "Hub tells clients at once"; nothing here is a browser. | No |
+| TLS 1.3 over TCP, pinned self-signed certificates | BoringSSL does the cryptography. | Dart cannot make an X.509 certificate without a new dependency; mutual pinning needs per-client trust stores rebuilt on every pairing/revocation; the private key is a PEM in memory either way. | Fallback |
+| **Raw TCP + Noise (X25519, ChaCha20-Poly1305, SHA-256)** | Only primitives already shipped (`package:cryptography`); about 300 lines; public test vectors; pure Dart, so the simulator and a Windows Hub use the very same code; mutual authentication and forward secrecy built in. | It is our framing code — mitigated by the published vectors, by AEAD on every byte, and by a fuzz test of the frame parser. | **Chosen** |
+
+Measured on this machine (pure Dart, Dart VM, 8 MB in 256 KB chunks):
+ChaCha20-Poly1305 **36 MB/s**, AES-256-GCM **12 MB/s**, one X25519 handshake
+**2.5 ms**. A phone is several times slower, which is why ChaCha20 is chosen
+over AES-GCM: a 15 MB snapshot must stay a matter of seconds. (To be
+re-measured on the slowest supported phone in 1.4a.)
+
+### 3.2 Handshakes
+
+- **Pairing**: `Noise_NNpsk0_25519_ChaChaPoly_SHA256`, psk = the QR's
+  one-time secret.
+- **Every later session**: `Noise_KK_25519_ChaChaPoly_SHA256`. Both static
+  keys are known from pairing; each side proves it holds its private key;
+  fresh ephemeral keys give forward secrecy (a phone stolen tomorrow cannot
+  decrypt traffic recorded today). The prologue binds `shop_id` and the
+  protocol version.
+- A session that fails authentication is closed without a reason on the
+  wire; three failures from one address → that address waits 30 s.
+
+### 3.3 Framing
+
+```
+ ┌────────────┬──────────────────────────────────────────────┐
+ │ length u32 │ AEAD( type u8 ‖ flags u8 ‖ payload ) ‖ tag16 │   ≤ 1 MiB per frame
+ └────────────┴──────────────────────────────────────────────┘
+   flags bit0 = payload is zlib-deflated      nonce = per-direction counter
+```
+
+- Payload = UTF-8 JSON for control and row batches (BLOBs as base64),
+  deflated when larger than 512 bytes. JSON is chosen for 1.4 because it is
+  debuggable and needs no dependency; `dart:io` zlib is native and fast. A
+  binary encoding can replace it behind the same frame later (the payload
+  format is versioned in `HELLO`).
+- The snapshot is not JSON: raw 256 KB file chunks, deflated.
+- Keep-alive: `PING` every 20 s; a peer silent for 60 s is dropped.
+
+### 3.4 Batching
+
+- Push: up to 300 rows or 256 KB per batch, **never cutting a document**
+  (an invoice travels with its lines; a return with its lines) and always
+  **parents first** (§4.3).
+- Pull: up to 500 rows per batch.
+- The Hub applies one batch in one database transaction of at most ~50 ms
+  target on a phone, so the Hub cashier's own Save never waits behind a
+  long sync write.
+
+### 3.5 Idempotency
+
+- A push batch is identified by `(device, from_seq, to_seq)`. The Hub stores
+  "highest client sequence applied" **in the same transaction** as the rows.
+  A batch at or below it is acknowledged again without being applied.
+- A row is applied by identity: insert if absent, else merge by version
+  (§6). Applying it twice changes nothing.
+- A pull is "rows after hub sequence N"; the client stores N in the same
+  transaction as the rows. Asking twice returns the same rows.
+
+So a lost acknowledgement, a duplicate, a retry after a crash on either side
+all converge. TCP + the Noise counters remove reordering inside a session;
+the cursors remove it across sessions.
+
+### 3.6 Android facts this depends on
+
+| Need | How | Risk |
+|---|---|---|
+| Sockets on the LAN | `INTERNET` permission in the **release** manifest (today only debug/profile have it), `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`. | The app's permission list changes for a "100 % offline" app. Mitigation: sockets only on private addresses (§2.2), said in About. Q16. |
+| Android 17 (API 37) | Apps targeting 37 must hold the runtime permission `ACCESS_LOCAL_NETWORK` to reach LAN addresses; below 37 it is implied by `INTERNET`. | Depends on the `targetSdk` Flutter sets; ask for the permission at pairing when the platform has it. Verified against developer.android.com on 2026-12-06. |
+| Hub reachable with the screen off | A foreground service (type `connectedDevice`, which has no daily time limit — `dataSync` is capped at 6 h/day since Android 15) with a permanent notification "Souqi Hub · 3 devices", a Wi-Fi lock, and the battery-optimisation exemption the daily job already asks for. | Vendor battery killers. The diagnostics screen tests it. The exact eligibility of `connectedDevice` for a LAN server is to be confirmed in the 1.4a spike. |
+| One database connection | The sync engine runs in the main isolate on the app's own connection (sqflite serialises transactions); encryption, compression and JSON run in a helper isolate. | Keeps the "one connection per process" rule of the project. |
+
+---
+
+## 4. Sync protocol
+
+### 4.1 The model
+
+`change_log` is a **dirty list**: one line = "row R of table T changed (I/U/D)".
+The sender reads the row as it is *now* and sends that. Nothing is replayed,
+so there is no "operation that fails on the other side".
+
+```
+   CLIENT                                             HUB
+   change_log (own)                                   change_log (everybody's)
+   seq: 1 2 3 4 5 6 7                                 seq: … 880 881 882 883
+            ▲       ▲                                           ▲
+     push cursor    head                          per device: pull cursor
+     (acked by Hub)                               per device: applied-in seq
+```
+
+Two cursors per client, both stored on both sides:
+- **push cursor**: the highest *client* `seq` the Hub has applied;
+- **pull cursor**: the highest *Hub* `seq` the client has applied.
+
+### 4.2 The sync spec (one table in code, enforced by a test)
+
+Every table of `SyncSchema.tables` gets one entry:
+
+| Field | Meaning |
+|---|---|
+| class | APPEND / MUTABLE / NATURAL / OWNED / HUB_ONLY (§6.1) |
+| identity | `uuid`, or the natural key (e.g. `settings.key`) |
+| references | every column that holds another row's id → its table, including the soft ones (G2) |
+| merge columns | the ordered list the `cols` bit mask counts over (≤ 62) |
+| derived columns | set by a foreign-key action, never sent as a change (`product_id` cleared by a product delete, `invoice_id` cleared on a ledger entry…) |
+| sensitive columns | a lost conflict on them makes a review item (price, cost, credit limit, rate, permissions) |
+| unique rules | what to do when a UNIQUE index refuses the row (§6.5) |
+
+A schema test (the sibling of `sync_tables_test.dart`) fails when any column
+of a sync table is not classified, or an `INTEGER` column ending in `_id` /
+`_key` is neither a declared reference nor declared "not a reference". That
+is the guard against G2 for every future migration.
+
+On the wire a reference is the parent's uuid; the receiver turns it back into
+its own local id. Local ids never cross the wire and are never compared
+between devices.
+
+**FK clears are not changes** (G3): the update trigger does not log and does
+not bump the version when the only columns that changed are derived columns
+going to NULL. Each device derives them itself when it applies the parent's
+tombstone.
+
+### 4.3 A session
+
+```
+ CLIENT                                                  HUB
+   │── HELLO {device, shop, epoch, app, schema, proto,     │
+   │          push_cursor, pull_cursor, clock} ───────────►│  checks: revoked?
+   │◄── HELLO_OK {hub time, your push cursor as I have it, │  version? epoch?
+   │              head seq, log floor, seat grant}  ───────│  (§11, §13)
+   │                                                       │
+   │   (1) PUSH — own changes first                        │
+   │── PUSH {from, to, rows[] parents first} ─────────────►│  one transaction:
+   │◄── PUSH_ACK {to, per-row: applied | merged |          │  apply, log, cursor
+   │              rejected(reason) | replaced_by(uuid)} ───│
+   │      … until the outbox is empty                      │
+   │                                                       │
+   │   (2) PULL — everybody's changes                      │
+   │── PULL {after: pull_cursor} ─────────────────────────►│
+   │◄── ROWS {rows[], next, more} ─────────────────────────│  skips the client's
+   │      … until more = false                             │  own unmodified rows
+   │                                                       │
+   │   (3) LIVE                                            │
+   │◄── NOTIFY {head}  (whenever the Hub's log grows) ─────│
+   │── PUSH … (whenever the local log grows, debounced 300 ms)
+```
+
+- **Push before pull**, so the Hub merges with the client's intent before
+  the client sees the result.
+- **Parents first**: before a row is sent, each row it references is either
+  already acknowledged or earlier in the same batch. (Log order alone is not
+  enough: compaction keeps only the newest line of a row.)
+- **Acknowledgement per row**: `merged` means "the Hub's version differs from
+  what you sent — you will receive it in the pull"; `replaced_by` is the
+  alias notice of §6.5; `rejected` goes to the review list (§6.6). A sale is
+  never rejected.
+- Retries: exponential back-off 1 s → 60 s; any failure simply ends the
+  session, and the next one starts from the stored cursors.
+
+### 4.4 First sync of a large shop: fuzzy snapshot + log replay
+
+A 50,000-invoice shop is about 43 MB of database (after the schema-14
+compaction, without the change log; §14) and about 14 MB deflated.
+
+```
+ HUB                                                    NEW CLIENT
+  S0 = head seq now
+  for each table, in chunks of 10,000 rows by rowid:
+     short read (≤ ~50 ms) → rows into snapshot file     (Hub keeps selling)
+  ── SNAPSHOT_BEGIN {schema 14, S0, size, sha256} ─────────►
+  ══ chunks (256 KB, deflated, encrypted, resumable by offset) ═►
+                                                         verify sha256
+                                                         open beside the live file
+                                                         PRAGMA integrity_check,
+                                                         foreign_key_check
+                                                         keep own local_state,
+                                                         device settings, license
+                                                         SWAP (RestoreJournal)
+                                                         pull_cursor = S0
+  ◄── PULL {after: S0} ───────────────────────────────────
+```
+
+- "Fuzzy" because the tables are copied at slightly different moments, so the
+  Hub is never locked for the whole copy (today's `snapshotDatabase` holds
+  one transaction — "a sale saved meanwhile waits for it" — which is fine
+  for a nightly backup and not fine for the Hub's counter at noon). The
+  replay of everything after `S0` makes the copy exact, because applying a
+  row is idempotent.
+- The file is built like `snapshotDatabase` builds one: the live schema's own
+  `CREATE` text, device tables left empty, device-bound settings left out.
+- The swap reuses `RestoreJournal` (marker file, rename, roll back on any
+  failure, `recover()` at the next start). A transfer that breaks resumes at
+  the byte it stopped at; a snapshot older than the Hub's log floor is
+  thrown away and started again.
+- **Target** (to be measured on phones in 1.4a): under 1 minute for 50,000
+  invoices on shop Wi-Fi, and never more than 100 ms of Hub write-lock at a
+  time. Estimate from the desktop numbers: build 3–6 s, transfer 3–7 s at
+  2–5 MB/s, decrypt + inflate 3–5 s, checks 5–10 s.
+
+### 4.5 Applying rows
+
+**On the Hub** (one transaction per batch; `paused = 1` set and cleared
+*inside* it, G10):
+
+1. Resolve identity → existing row or none. Resolve references → local ids.
+   A missing nullable parent → NULL (the snapshot columns of a document
+   already say what it was). A missing required parent cannot happen for a
+   document (parents first); for anything else → reject (§6.6).
+2. By class (§6): insert-if-absent, or merge.
+3. Write the Hub's own log line by hand (origin device, `cols`, a
+   `merged` flag) — the triggers are standing still.
+4. Store the client's push cursor.
+
+**On a client** the Hub's row is the truth: it replaces the local row —
+except the columns of a row that has an unsent local change (its line is
+still in the outbox); those are kept and pushed, and the Hub decides.
+
+The frozen-ledger, closed-shift, users-never-deleted and barcode triggers are
+not conditional on `paused` and therefore also bind the sync: it can insert
+a ledger entry, never edit one.
+
+### 4.6 Full reconcile (one generic tool, three uses)
+
+For each sync table both sides exchange a digest of `(identity, row_version)`
+in 256 buckets by the first byte of the id; only differing buckets are
+listed in full (about 18 bytes a row; a few hundred KB for a typical day's
+difference, ~5 MB worst case for a 50,000-invoice shop). Then: rows one side
+lacks or has older are sent and merged by the ordinary rules.
+
+Used when: (a) a client is behind the Hub's log floor **and** has an outbox;
+(b) the Hub was restored from a backup (§12.2); (c) a client was promoted or
+the Hub moved (§1.4–1.5). After a reconcile the client's pull cursor is the
+Hub's head.
+
+### 4.7 Retention of `change_log` and tombstones — proposed values
+
+Today: 30 days / 20,000 lines everywhere, small on purpose. A line costs
+~100 bytes today and **~36 bytes after schema 14** (measured, §14).
+
+| Device | Rule | Reason |
+|---|---|---|
+| Standalone (never paired) | **Keep today's 30 days / 20,000 lines.** | Nobody reads it. |
+| Client | Acknowledged lines and their tombstones are deleted **at once**. Unacknowledged lines are **never** dropped, by age or by size. One line per row still applies (masks are OR-ed, §6.2). A warning after 30 days or 50,000 unsent lines: "sync soon". | The outbox is the shop's unsent sales (G5). |
+| Hub | Lines and tombstones are kept until **every active device** has pulled past them, bounded by **90 days and 250,000 lines** (≈ 9 MB). | A busy shop (300 sales a day, ~6 lines a sale) writes ~160,000 lines in 90 days. |
+
+A device further behind than the Hub's floor:
+
+```
+ device offline > 90 days ──► connect ──► push the whole outbox (always possible:
+                                          a push does not need the Hub's log)
+                                      ──► has it local changes the Hub merged?
+                                              yes → full reconcile (§4.6)
+                                              no  → fresh snapshot (§4.4)
+```
+
+Either way nothing the device recorded is lost. A device not seen for 30
+days is flagged in the device list; after 90 days it no longer holds the log
+back.
+
+---
+
+## 5. Clocks
+
+**Rule: order comes from the Hub's sequence. A date is never used to decide
+what happened first between two devices' documents.** Dates are used for
+three things only, and all three use *shop time*:
+
+1. the date printed on a paper and the day a sale counts on in the
+   statistics;
+2. "which of two edits of the same column is newer" (§6.2);
+3. licensing (already guarded by `clock_guard.dart`).
+
+### 5.1 Shop time on a client
+
+At every `HELLO` the client learns the Hub's time and stores
+`offset = hub time − own wall clock` together with the device's running
+clock (time since boot). Then:
+
+```
+ shopNow() = last known shop time + running time elapsed since then
+             (never goes backwards; the wall clock is used only when the
+              running clock was reset by a reboot, and then only if it
+              agrees with the stored estimate within the tolerance —
+              the same idea as PinClock and the license ClockGuard)
+```
+
+- Every stamp the triggers write (`created_at`, `updated_at`, `change_log.at`,
+  `deleted_at`) uses `nowSql + local_state.clock_offset_ms`.
+- Dart code that stamps stored data (the sale's `created_at`, the ledger's
+  `recorded_at`, shifts) calls one `ShopClock.now()` instead of
+  `DateTime.now()` (50 call sites in `lib/data/repositories` today; a test
+  greps that none is left).
+- An offset under 2 minutes is treated as 0 (no jitter).
+- A device whose clock is more than 10 minutes off shows a quiet banner:
+  "This phone's clock is 3 h off. Souqi uses the shop's time." Selling is
+  **never** blocked for a clock reason.
+- A device that cannot estimate shop time (rebooted, wall clock implausible,
+  never synced since) marks its stamps `uncertain`; an uncertain edit loses
+  every tie and is shown in the review list when it lost a sensitive column.
+
+### 5.2 The Hub's own clock
+
+The Hub is the reference, so its clock is the one that must be right:
+- the license `ClockGuard` already notices a clock set back more than 48 h;
+- at every `HELLO` the Hub compares: when most clients disagree with it by
+  the same amount (> 10 min), the Hub shows "3 devices think it is 12:05 on
+  6 Dec — check this device's date";
+- the Hub clamps any incoming stamp that is more than 5 minutes ahead of its
+  own time down to its own time. A stamp from "2030" therefore cannot win a
+  merge for four years.
+
+### 5.3 Why not full hybrid logical clocks or vector clocks
+
+There is exactly one place where a total order is needed (the Hub), and it
+has one: its sequence. A hybrid clock per device would add a column to every
+row and buy nothing a star topology needs. The stamp used for column merges
+is in effect a bounded hybrid clock: shop time, clamped by the Hub, with the
+Hub's arrival order as the tie-break.
+
+---
+
+## 6. Conflict rules
+
+### 6.1 The classes
+
+| Class | Meaning | Conflict rule |
+|---|---|---|
+| **APPEND** | Written once, never edited. | None possible. Insert if the uuid is absent. |
+| **OWNED** | Only one device may change the row (the one that made it / holds its lease). | None possible: single writer. The Hub refuses a change from anyone else. |
+| **MUTABLE** | Anyone with permission edits. | Column-level merge, newest shop time wins (§6.2). Delete rules below. |
+| **NATURAL** | The row *is* its key (`settings.key`, a product's price at a level). | Same merge, found by the key instead of the uuid (G9). |
+| **HUB_ONLY** | Written on the Hub, copied down. | A client never changes them. |
+
+| Table | Class | Notes |
+|---|---|---|
+| `invoices` | APPEND + OWNED transitions | The only later changes are the void columns and `renewal_undone` — under ownership or a correction lease (§6.3). |
+| `invoice_items` | APPEND | Travel with their invoice. |
+| `invoice_returns`, `invoice_return_items` | APPEND | Made under ownership or a lease. |
+| `debt_transactions` | APPEND | The triggers already refuse anything else. A reversal needs ownership or a lease (one reversal per entry is a unique index). |
+| `cash_movements` | APPEND | |
+| `audit_log` | APPEND | `entity_id` is translated when `entity_type` names a sync table; ids inside `details` text stay the origin's (informational). |
+| `shifts`, `shift_cash` | OWNED by the opening device | Inserted at opening, changed once at closing, then frozen by the existing triggers. `shift_cash` is found by (shift, currency). |
+| `expenses` | MUTABLE | Edit/delete already need the PIN and an audit line. Delete wins over an edit. |
+| `products`, `product_packages` | MUTABLE | Unique rules in §6.5. |
+| `units`, `expense_categories`, `recurring_expenses` | MUTABLE | Presets are found by `is_preset` + name / `preset_key`. |
+| `customers`, `customer_accounts` | MUTABLE | Never deleted (customers). Renewal dates: §6.7. |
+| `users`, `roles` | MUTABLE | §10. "Deactivated" beats "active" in a tie. |
+| `settings` | NATURAL (`key`), **shop-scope keys only** | §6.4. |
+| `currencies` | NATURAL (`code`) | `rate_num`, `rate_den`, `rate_updated_at` merge as ONE group. Decimal places are frozen once used, as today. |
+| `price_levels` | NATURAL (`id` 1–5) | Fixed slots. |
+| `product_level_prices`, `package_level_prices`, `customer_prices` | NATURAL (parents' uuids) | The tombstone carries the key (`deleted_rows.natural_key`, filled by the delete trigger). |
+| `voucher_batches` | HUB_ONLY | Loading codes is a Hub action (§8). |
+| `voucher_codes` | OWNED by the lease holder | §8. |
+| `archive_runs`, `archived_days` | HUB_ONLY | §12.4. |
+| new `devices`, `review_items` | MUTABLE (Hub decides) | §15. |
+
+### 6.2 Column-level merge (not row-level last-writer-wins)
+
+Why not the simpler row-level rule: "update prices from sales" is ON by
+default, so *selling* edits products. With whole-row last-writer-wins a sale
+on Counter 2 that writes back a price would silently undo a barcode the
+owner typed on the Hub a minute earlier. Account renewal dates, written by
+every renewal sale, would do the same to an account's notes.
+
+What makes it possible (G4): the update trigger adds a **bit mask of the
+columns that changed** to its log line —
+`cols = (NEW.name IS NOT OLD.name) | (NEW.price_minor IS NOT OLD.price_minor) << 1 | …`
+— pure SQL, SQLite 3.9. Lines of the same row fold by OR-ing the masks.
+
+```
+ Hub applies a client's changed row R (client's pull cursor was P):
+
+   Hub log has NO line for R after P (from another device)
+        └─► nobody else touched it: take the client's row.        "applied"
+
+   Hub log HAS lines for R after P, masks OR-ed = H; client mask = C
+        ├─ columns in C and not in H  → client's value
+        ├─ columns in H and not in C  → Hub's value stays
+        └─ columns in both (a real conflict), column by column:
+              newer shop-time stamp wins; equal or uncertain → Hub's stays
+              the loser of a SENSITIVE column → review item (§6.6)   "merged"
+```
+
+Column groups merge as one unit where the parts make no sense alone: a
+currency's rate (num, den, updated-at), a user's PIN (hash, salt), a
+product's cost (amount, currency), an account's renewal dates.
+
+Delete against edit: for catalog rows **delete wins**, and the edit that
+lost becomes a review item with "Restore it?" (the client's row is kept in
+the quarantine, §6.6). A sale that used the deleted product is still saved
+from its snapshot, as the rule file already says.
+
+When the Hub's log no longer reaches back to `P` (a device behind the floor):
+the conservative rule — the Hub's row stays, every differing sensitive column
+becomes a review item.
+
+### 6.3 Documents: ownership, then leases
+
+```
+ invoice written on Counter 2
+        │  not yet acknowledged by the Hub → PRIVATE to Counter 2:
+        │  void / return / reverse here, offline, exactly as today
+        ▼
+ acknowledged by the Hub → SHARED:
+        any device that wants to correct it asks the Hub first
+        ── LEASE_REQ {invoice uuid, kind: VOID|RETURN|REVERSAL} ──►
+           Hub: nobody else holds it? requester is fully pulled?
+        ◄── GRANT ──   (the requester now has the newest copy of the
+                        invoice, its returns, its ledger entry, its codes)
+        the device runs the EXISTING repository method locally
+        (InvoiceCorrectionRepository.voidInvoice / saveReturn,
+         DebtRepository.reverse) → pushes at once → Hub releases the lease
+```
+
+- All the existing checks ("no void after a return", "one reversal per
+  entry", "returnable quantity") run on a current copy, by one device at a
+  time. Nothing is re-implemented as a server command, and the triggers
+  stamp the right user and the right shift (the corrector's — the refund
+  leaves *their* drawer).
+- A lease is not released by a timer: if the device goes offline after the
+  grant, the lease waits for its push. Others are told "being corrected on
+  Counter 2". The Owner can break the lease of a revoked device.
+- The Hub device takes leases too (locally, instantly).
+- Without the Hub: corrections of shared documents wait; a wrong debt can
+  meanwhile be put right with an ADJUSTMENT entry (append-only, always
+  allowed).
+
+### 6.4 Settings: shop-wide or this device
+
+Three scopes, declared per key in `SettingsKeys` (today only
+`deviceBoundKeys` exists):
+
+| Scope | Synced | In a backup | Keys |
+|---|---|---|---|
+| **Shop** | yes | yes | `base_currency_code`, `invoice_language`, `shop_type`, `shop_name`, logo, header/footer, every "show …" switch of the invoice, `currency_display`, extra total currencies, country code, the selling switches, `void_max_age_days`, `auto_delete_days`, **the shop PIN and its recovery hash**, `admin_require_pin`, `pin_auto_lock_minutes`, all debt settings, the daily job's on/off, time and formats, payment QR (all of it), contacts, wholesale / profit / shifts switches, price-level print, A4 notes, region formats, legal & tax (all of it), `show_cashier_name`, shift rules, denominations, renewal/due settings, card printing options |
+| **Device** | no | yes | `app_language`, every printer key (`printer_mac`, `printer_name`, `printer_languages`, `printer_offsets`, paper width, DPI, margins, dots override, feed, cut, image mode, chunk size/delay, TSPL flag, keep-connected), `base_font_size`, `output_mode`, `share_width_mm`, the four `doc_format_*`, report folder URI/name/kind, `last_new_item_unit_id`, `auto_delete_last_run_at`, `backup_last_at`, the four PIN lock-out counters, `pin_recovery_offer_shown`, `fatura_warning_shown`, `setup_done`, `price_check_enabled`, `show_cash_received`, `license_state` |
+| **Device-bound** | no | no | `license_code` (as today) |
+
+- The number prefix and device name already live in `local_state`.
+- A joining device keeps its own device-scope rows; where it has none, it
+  takes the Hub's values once as defaults (paper width, formats).
+- Open choices: `app_language` (Q9), `base_font_size`, `doc_format_*`,
+  `show_cash_received` could be argued either way; the defaults above are
+  "what depends on the hardware in front of this cashier is the device's".
+- The shop PIN is shop-scope on purpose: the Owner's PIN must open things on
+  every device. Its lock-out counters are device-scope (as
+  `user_pin_guards` already is).
+
+### 6.5 Unique constraints across devices
+
+The first row to **reach the Hub** keeps a unique value; the Hub repairs the
+later one and sends the repaired row back to its origin.
+
+| Constraint | What happens to the later row | Then |
+|---|---|---|
+| **Same product name** (normalized; not unique in the database, but the duplicate guard's meaning). Common: two cashiers both type "سكر" in type-to-sell. | Both rows exist (each device's lines point at its own). **Auto-merge** by the existing `ProductMergeRepository` rules when it is unambiguous: same kind, unit, currency **and equal price**, and the newcomer has no card stock. The older product is kept, the newcomer deactivated; audit `SYNC_AUTO_MERGE`. | Otherwise both stay active and a review item opens the existing "Merge duplicates" screen with the two prices. |
+| **Barcode** (`idx_products_barcode`, `idx_packages_barcode`, the four cross-table triggers) | Applied with `barcode = NULL`. | Same normalized name → the auto-merge above (the survivor already has the barcode: the right outcome for "both scanned the same new packet"). Different names → review item "barcode 869… is on X and was also given to Y". |
+| **Product short code** (`idx_products_code`) | Applied with `code = NULL`. | Review item. |
+| **Package of a product** (`UNIQUE (product_id, unit_id)`) | Not inserted: the Hub answers `replaced_by(existing uuid)`; the client re-points its lines' `package_id` and drops its row. Columns merge into the existing row. | Silent unless a price differed (then a review item). |
+| **Customer phone**, **account number** (indexes, not unique) | Both rows stay. | Review item "same phone on two customers". Merging customers is a new feature (the ledger's `customer_id` is frozen): deactivate one, move its accounts and special prices, and move its balance with two ADJUSTMENT entries. Proposed for 1.4c (Q12). |
+| **Recurring expense, same month** (`idx_expenses_recurring`) | Applied without its recurring link. | Review item "rent recorded twice for 2026-12" — it may be a real double payment, so nothing is dropped. |
+| **Card code** (`product_id, code_hash`) | Cannot happen: loading is Hub-only. | |
+| **Receipt / invoice / return number** | Cannot happen (§7). | |
+| **One reversal per entry**, **one open shift per user per device**, **one primary owner** | Cannot happen (lease; per device; the owner comes with the snapshot). | |
+
+### 6.6 The review list and the quarantine
+
+- **Review item** (`review_items`, synced, so the Owner can answer on any
+  device): kind, the two rows, the two values, who and when, a suggested
+  answer. Answered = kept as history. Kinds: duplicate product / barcode /
+  code / customer / account, lost price / cost / credit-limit / rate /
+  permission conflict, credit limit exceeded offline, double renewal, edit of
+  a deleted row, late sale in an archived year, clock-uncertain edit, frozen
+  code lease, rejected row.
+- **Quarantine** (`sync_rejects`, Hub-local): a row the Hub could not apply
+  at all (a CHECK the client's older app did not know, a required parent
+  missing) is stored whole as JSON with the reason, never dropped, and shown
+  as a review item with "Apply again" / "Discard". Documents (sales,
+  payments, returns) are never quarantined: the Hub always finds a way to
+  store a sale (a missing optional parent becomes NULL).
+
+### 6.7 Account renewal dates
+
+Two devices renew the same account offline. Both sales stand (the customer
+paid twice). Each wrote "next due = +30 days" from the same starting date,
+so a plain merge would give one month for two payments. Rule: when the Hub
+applies a renewal invoice whose stored `prev_next_due_at` equals that of
+another renewal it already holds for the account, it extends the account
+from the later date (`next_due + renewal_days`), keeps both invoices'
+"previous" snapshots consistent for a later void, and files a review item
+"renewed twice (Counter 2, Hub) — now due 1 Mar".
+
+---
+
+## 7. Numbers
+
+### 7.1 What the shop sees
+
+Every device has its own series for invoices, returns, receipts and shifts:
+`123` on the Hub (no prefix — its numbers look as they always did), `B-123`
+on Counter 2, `C-123` on the tablet. Numbers never depend on the network,
+never clash, and are never reused.
+
+Rules, enforced by the Hub (the `devices` table):
+- in a paired shop every client **must** have a prefix; the Hub may keep
+  none; the Hub suggests the next free letter at pairing;
+- a prefix ever used by a device is never given to another device (except
+  the explicit "replace this device", §2.5);
+- a device's counters never restart, also when its prefix changes — so
+  (prefix, number) is unique for good.
+
+### 7.2 What the database stores (G1, G13)
+
+`invoice_no` is `UNIQUE` inline; SQLite cannot drop that without rebuilding
+`invoices` — a table with 50,000 rows and four child tables, where the safe
+procedure needs foreign keys switched off outside the upgrade transaction.
+That is the riskiest migration this project could write. Instead:
+
+```
+ invoice_no (internal, unique in the shop) = device_no × 1,000,000,000 + series_no
+ series_no  (what is printed)              = 1, 2, 3 … per device
+ device_no  = 0 for the first Hub → its numbers are exactly today's numbers
+```
+
+- `counters.value` of a client starts at `device_no × 10⁹` and
+  `counters.block_end` = `device_no × 10⁹ + 999,999,999` — the very purpose
+  `block_end` was added for in schema 13. `CounterRepository.next` needs no
+  change.
+- The same for `return_no`, `receipt_no`, `shift_no`.
+- The insert stamp becomes `series_no = NEW.invoice_no % 1000000000`.
+- **One function shows a number**: `documentNumber` /
+  `documentFileNumber` already are the only places that build one; they
+  take `series_no`. The snapshot columns (`debt_transactions.invoice_no`,
+  `voucher_codes.sold_invoice_no`, `invoice_returns.invoice_no`) keep
+  storing the internal number and are shown through the same function
+  (`% 10⁹`). On device 0 nothing changes, character for character.
+- The archive's "search by number" searches `series_no` (a new index
+  `idx_invoices_series`) and lists every device's match.
+- The trial's "30 invoices" count is taken relative to the counter's base,
+  and re-based when a device joins.
+
+### 7.3 Z-reports
+
+A shift belongs to the device that opened it (`opened_device_id`, one open
+shift per user per device — already the schema). Every row it counts was
+written on that device or under a lease by that device's user, so **a shift
+can be opened, counted and closed entirely offline**, and its Z-report is
+complete on its own device. The Hub's shift list shows all devices' shifts
+as they sync; "over/short by user" sums them. A shift is closed on its own
+device (closing it from another device is not in 1.4); a manager can file an
+ADJUSTMENT against a closed shift from anywhere (append-only).
+
+---
+
+## 8. Card codes — never sold twice
+
+### 8.1 The rule
+
+**A code has exactly one owner at any moment: the Hub's pool, or one
+device.** Only the owner can sell it. Ownership moves only by an explicit
+two-step hand-over, never by a clock.
+
+### 8.2 Hub-only allocation vs leased blocks
+
+| | Hub-only (ask the Hub at each sale) | **Leased blocks (chosen)** |
+|---|---|---|
+| Sold twice? | No | No |
+| Sells offline? | **No** — a card shop stops when the Hub sleeps | Yes, until the device's block is empty |
+| Save is one tap, instant? | A network round trip in the sale transaction | Yes — local, as today |
+| Stock stranded on a lost phone | None | The lost phone's block (small; §8.4) |
+
+### 8.3 How a lease works
+
+```
+ HUB pool (reserved_device_id NULL)          Counter 2
+   │  top-up at every sync when Counter 2 has fewer than half its target
+   │── LEASE {product, codes: [uuid, plaintext…]} ─────►  encrypts each with ITS
+   │   Hub sets reserved_device_id = Counter 2            OWN key, stores them
+   │   in the same transaction                            in local `leased_codes`
+   │◄── ack ─────────────────────────────────────────────
+   │                                                      sells from `leased_codes`
+   │◄── code row SOLD (invoice, snapshots) ──────────────  (same invoice transaction
+   │   Hub checks: sender owns the code                     as today)
+```
+
+- **Target per device and product**: twice that device's best day of the
+  last 14, at least 3, at most 50; earliest expiry first. The Owner can also
+  hand over a number by hand ("give Counter 2 twenty").
+- **Low shop stock**: the pool is shared in proportion to recent sales; the
+  sale screen says "3 on this device · 9 in the shop".
+- **Empty lease, Hub away**: the sale of that card is refused with "no cards
+  on this device — connect to the Hub" (`InsufficientCodeStockException`
+  already rolls the sale back).
+- **G6 fix**: on a client, a sale takes only `reserved_device_id = this
+  device`; `NULL` means "the Hub's pool" and is sellable on the Hub alone.
+- **Void / return of a card sale** puts the code back into the *same
+  device's* lease (or voids it), as `changeStatusIn` does today.
+
+### 8.4 Giving a lease back; lost devices
+
+- **Return of unused codes** (the owner pulls stock back, or a device is
+  unpaired in order): the device first deletes its own copies and marks them
+  released, then tells the Hub; only then does the Hub put them back in the
+  pool. If the message is lost, the codes stay "with Counter 2" until it
+  says so again — safe.
+- **A lease is never taken back by a timer.** A phone whose clock stands
+  still could otherwise sell a code the Hub had already handed to someone
+  else. (Q6 offers a softer policy.)
+- **Revoked or lost device**: its codes are frozen ("with a lost device").
+  The Owner decides per device: **write off as VOID** (the safe default) or
+  **return to stock** behind a warning — "if that phone still sells them,
+  they will be sold twice" — PIN, audited.
+
+### 8.5 Keys (G7) — clients never hold the shop's code key
+
+- The Hub's `code_cipher` and `code_hash` are copied to every client as
+  opaque bytes. Without the Hub's key (Android Keystore) they are worthless:
+  AES-256-GCM, and the hash is keyed precisely so that a copied database
+  cannot be brute-forced.
+- A leased code travels as plaintext **inside the encrypted channel** and is
+  re-encrypted at once with the client's own key. A stolen client therefore
+  exposes its own lease and nothing else.
+- Because the rows are everywhere, a promoted Hub has every code's latest
+  status; it only needs the key, from any backup (§1.5).
+- Hub-only, since they need the key: **loading codes** (the duplicate check
+  is the keyed hash), **"was this card sold?"** lookup across the shop, and
+  revealing a code sold on another device. A client asks the Hub for the
+  last two over the channel (permission + audit on the Hub).
+
+---
+
+## 9. Debts and credit limits
+
+### 9.1 Balances
+
+A balance is `SUM(amount_base_minor × direction)` and is never stored. Entries
+are append-only and found by uuid, so entries from five devices add up to the
+same balance on every device, in any arrival order. This is the part of
+Souqi that was already built for sync.
+
+What a paper printed (`prev_balance_base_minor`, `new_balance_base_minor`,
+a receipt's `balance_before_base_minor`) is the balance **as that device
+knew it** — a snapshot of a document, as the schema already defines it. A
+receipt printed offline can therefore show a balance that another device's
+sale has since changed; reprints say the same as the original. The statement
+is always computed fresh.
+
+FIFO ageing sorts by date, then local id; two entries of one customer in the
+same millisecond from two devices could tie differently on two devices. The
+tie-break becomes (date, origin device number, origin sequence) so every
+device ages identically.
+
+### 9.2 Credit limit while offline
+
+Risk: a customer with 100,000 of credit left buys on credit at three offline
+counters — up to three times the limit.
+
+Policy = one shop setting, `credit_offline_rule`:
+
+| Value | Behaviour | |
+|---|---|---|
+| `WARN` | The limit is checked against the balance this device knows; the payment sheet shows "balance as of 14:02 — this phone is offline". | **Recommended default** |
+| `STRICT` | When the last sync is older than N minutes (default 60), a sale on credit to a customer **with a limit** needs the override (manager PIN), logged `CREDIT_LIMIT_OVERRIDE` as today. | |
+| `FORBID` | No credit sale to a customer with a limit while offline. | |
+
+In every case: when the Hub applies a sale that takes a balance over its
+limit, the sale stands (it happened), and the Owner gets a review item
+"limit exceeded offline: Ahmad, by 40,000, Counter 2 + tablet" plus an audit
+line. Cash sales and one-tap Save are not touched by any of this.
+
+### 9.3 Reversals across devices
+
+By §6.3: an entry not yet synced is reversed on its own device; a synced one
+under a lease. The unique index "one reversal per entry" can therefore never
+be hit by two devices. A RETURN entry still cannot be reversed on its own, as
+today.
+
+---
+
+## 10. Users, PINs, permissions, shifts
+
+- **Users and roles sync** (MUTABLE). Managing them needs the same
+  permission as today, on any device; the change reaches online devices in
+  about a second.
+- **Deactivation and removal are biased to safety**: if either side of a
+  merge says "inactive" or "removed", the result is inactive. When such a
+  change arrives, that user's session on the device locks **at once**.
+  An offline device learns it at its next sync — a risk the owner should
+  know (it is bounded by the seat grant, §11.3).
+- **PINs**: the salted hash syncs, so a user signs in with the same PIN on
+  every device; a PIN changed on one device and on another while offline →
+  the newer wins (hash + salt as one group). The **primary Owner's PIN is
+  the shop PIN** (shop-scope settings rows, with its recovery code and the
+  developer's reset), so it too works everywhere. The developer's PIN reset
+  code is per device (signed for one request code), as today; the new PIN it
+  sets then syncs.
+- **Lock-outs stay per device** (`user_pin_guards`, the settings counters):
+  wrong attempts on Counter 2 do not lock the user on the Hub. An attacker
+  with N devices gets N × the attempts; accepted.
+- **Permissions** are checked on the device, against its copy of the role.
+  `MANAGER_OVERRIDE` works offline because the manager's hash is local.
+  A role's `permissions` list merges as one value; a lost conflict is a
+  review item.
+- **The same user on two devices at once: allowed.** The schema already says
+  "one open shift per user per device". Each device has its own drawer and
+  its own shift; "By user" reports sum both. The sign-in screen shows a
+  note: "also has a shift open on Counter 2 since 09:12" (from synced
+  shifts — information, not a block). A stricter "one device per user" can
+  only ever be a warning, because offline devices cannot know (Q11).
+- **Who did it** travels: `created_by_user_id` / `updated_by_user_id` are
+  references to `users` and are translated like any other; the name
+  snapshots (`cashier_name`, `user_name`) are plain text.
+- **The audit log** is append-only and syncs; its filter gains "device".
+
+---
+
+## 11. Licensing
+
+### 11.1 What stays
+
+One activation code per device, signed for that device's request code
+(`deviceHashOf`). The app still holds only the public key. `license_code`
+stays device-bound. Nothing about 1.0–1.3 codes changes; their vectors stay
+pinned.
+
+### 11.2 What is added: activation payload version 2
+
+```
+ version 1 fields (unchanged)                 + new in version 2
+ kind, version, device, license id,             shop id      u32  (the developer's number
+ features, issued, expires, shop name                              for this shop)
+                                                max devices  u8   (1 = no pairing)
+ new feature bit 16: "sync"
+```
+
+- Key generator: `souqi_keygen issue … --shop-id 1042 --devices 3`, once per
+  request code, same shop id and count on each. **Every** code of a shop
+  carries the count, so any licensed device can be made the Hub or promoted
+  without a new code.
+- A version-2 code is issued only for 1.4+ installs (1.3.0 rejects it with
+  `UnsupportedLicenseVersion`, as designed). A new vectors file; the 1.3
+  file is pinned as `license_vectors_1_3.json` in both projects.
+
+### 11.3 How the Hub counts and limits
+
+At pairing and at every `HELLO` the client presents its activation code. The
+Hub checks: the developer's signature; the same `shop id`; not expired by
+the Hub's guarded clock; the `sync` bit. Then:
+
+```
+ active devices (not revoked, Hub included)  ≤  max devices of the HUB's own code
+```
+
+- Over the limit → "this shop's license covers 3 devices"; revoke one or get
+  new codes.
+- The Hub answers every `HELLO` with a **seat grant**: "device D belongs to
+  shop S, epoch E, until shop time T + 30 days". A paired client that has no
+  valid grant (revoked, or away from the Hub for more than 30 days of
+  guarded time) is treated like an expired license: it reads, exports and
+  backs up everything, and does not sell. This is what makes revoking a
+  stolen phone mean something although it is offline. (Q13: 30 days.)
+- Feature masks stay per device. At pairing the Hub warns when the client's
+  code lacks a feature the Hub has ("Counter 2 cannot open Debts"). Data of
+  a feature a device lacks is still synced and stored; it is only not shown
+  — the existing rule.
+- The shop name on papers remains the license's; codes of one shop are
+  issued with the same name, and a mismatch is shown at pairing.
+
+### 11.4 Trial
+
+- A **trial Hub** (7 days / 30 invoices) may pair **one** client, so sync
+  can be tried before buying. When the trial ends, pairing new devices
+  stops; sync of existing ones continues (data is never held back for a
+  license reason).
+- A **trial client** may join a licensed Hub when a seat is free; its own
+  trial runs on (its own 7 days, its own invoices).
+- An **unlicensed** device keeps syncing in both directions and keeps not
+  selling. An unlicensed Hub still serves its clients.
+
+---
+
+## 12. Backup, daily report, daily summary, archive
+
+### 12.1 Who runs what
+
+| Job | Runs on | Notes |
+|---|---|---|
+| Daily backup (`.souqi`) | **Hub** | Carries the code key. Also offered on ONE client as a second copy (Q14) — cheap insurance against a lost Hub. |
+| Manual backup | Any device | A client's file is marked "copy of <shop> from Counter 2, as of its last sync 14:02". |
+| Daily debt report, daily summary | **Hub** | Each says which devices had not synced since when: "Counter 2: last synced 14:02 — its later sales are not in this report." |
+| Retention sweep, delete one / a range | **Hub** | Tombstones flow to the clients, which delete with the triggers paused. |
+| Archive a year | **Hub** | §12.4. |
+| Restore | **Hub**, or an unpaired device | §12.2. |
+| `compactIfDue`, housekeeping | Every device, by its role (§4.7) | |
+
+The switches of these jobs are shop settings; a client simply does not
+schedule them. On a promotion the new Hub takes them over and asks for its
+own report folder (the folder grant is per device).
+
+### 12.2 Restore in a paired shop
+
+- **On a client**: refused while paired ("unpair first"). An unpaired phone
+  that restores a shop backup is a standalone copy — and can then be made
+  the Hub: the disaster path when no client survived.
+- **On the Hub**: first the check of §1.5 — "Counter 2 synced at 14:02
+  today; this backup is from yesterday 22:00. Take the data from Counter 2
+  instead?" If the owner restores anyway: the **epoch goes up**, and every
+  client **reconciles** (§4.6) at its next contact: every document the
+  clients hold that the restored Hub lacks comes back (clients hold copies
+  of each other's sales too); catalog rows take the higher version.
+  Net effect: a Hub restore loses only what no client ever saw.
+- Card codes after a Hub restore: statuses come back with the reconcile
+  before the Hub sells or leases any code (the same guard as §1.5), so a
+  code sold after the backup is not offered again.
+- Schema 14's new ids: a backup from 1.3.0 gets new row ids when it is
+  migrated. That is harmless — a restore is a new epoch in any case.
+
+### 12.3 Tombstones and deletes
+
+- Ordinary deletes (one invoice, a range, retention) leave tombstones; the
+  Hub keeps them as long as its log (§4.7). A tombstone is ~39 bytes after
+  schema 14 (~163 today): 50,000 of them are 1.9 MB instead of 7.8 MB.
+- A client applies a tombstone with the triggers paused and never deletes a
+  row that still has an unsent change — that row is pushed, and the Hub
+  decides (§6.2).
+- Cascade children still leave no tombstone (`cascadeParents`); each device
+  cascades itself.
+
+### 12.4 Archive a year
+
+`removeChunk` already deletes paused, on purpose: "what tells another device
+that the period is gone is the `archive_runs` row and the `archived_days`".
+So:
+
+```
+ HUB: export → verify → archive_runs row → remove in chunks → completed_at
+        │  (archive_runs and archived_days sync as HUB_ONLY rows)
+        ▼
+ CLIENT, on receiving a COMPLETED run: removes its own invoices of that
+ period in chunks through the same HousekeepingController, paused, WITHOUT
+ adding to archived_days (those sums came from the Hub) — and never an
+ invoice it has not pushed yet.
+```
+
+- The invariant of `year_archive_test.dart` — statistics read the same
+  before, during and after — must hold **on every device**. A client keeps
+  both the live invoices and the Hub's `archived_days` until the run is
+  completed; while a run is incomplete it ignores that run's
+  `archived_days` (they would double-count). This needs its own test.
+- **Before archiving**, the Hub lists devices that have not synced since
+  the end of that year: "Counter 3 last synced 28 Dec — it may still hold
+  sales of 2026. Archive anyway?"
+- **A late sale** dated inside an archived year (a device offline over the
+  new year, or one with a wrong clock) is stored live on the Hub — it is in
+  no archive file — counted by the statistics as any live row, and filed as
+  a review item.
+- The `.souqi-archive` file lives where the Hub put it; clients open it
+  through the file picker as today.
+
+---
+
+## 13. App version skew
+
+`HELLO` carries: app version, **schema version**, protocol version (major.minor),
+payload format.
+
+| Hub | Client | Result |
+|---|---|---|
+| same schema, any app build | | Sync. |
+| newer schema | older | The client is told "Update Souqi on this device (the Hub has 1.5.0)". It keeps selling; its outbox waits. After it updates, its own database migrates and the push goes on. |
+| older schema | newer | The Hub refuses: "Update the Hub first". Same: nothing lost, sync waits. |
+| different protocol major | | Refused with the same two messages. |
+
+- Rows travel column for column, so **equal schema is the rule**; no
+  per-version converters are written. The cost is that sync pauses during an
+  upgrade — never that data is lost.
+- **Upgrade order**: any; recommended Hub first, then clients, on the same
+  day. The device list shows each device's version and marks stragglers.
+- **Minimum**: 1.4.0 / schema 14 is the first version that can pair. A
+  `min_app_version` shop setting lets the Hub refuse builds older than a
+  known-bad one.
+- **Optional (1.4d)**: the Hub offers its own APK to an out-of-date client
+  over the LAN ("Install 1.5.0 from the Hub"). In a country where the
+  developer's build travels by WhatsApp and USB this removes the main cause
+  of version skew. Android checks the signature itself; it needs the
+  "install unknown apps" permission, so it is the owner's call (Q17).
+
+---
+
+## 14. Storage: TEXT or compact ids — decided by measurement
+
+### 14.1 The measurement
+
+Synthetic database shaped like `invoices` + `invoice_items` (the real column
+sets and indexes), 50,000 sales × 3 lines = 200,000 rows, one change-log line
+per row, page size 4096, desktop SSD, SQLite 3.54 through `node:sqlite`.
+
+| Identity | File | Sync overhead per sale | uuid indexes | change_log | 50,000 tombstones | Bulk insert | Deflated file |
+|---|---|---|---|---|---|---|---|
+| none (schema 12 shape) | 32.1 MB | — | — | — | — | 1.0 s | 6.8 MB |
+| **TEXT uuid + TEXT device (today)** | **78.3 MB** | **970 B** | 9.5 MB | 20.1 MB | 7.8 MB | 4.3–6.2 s | 21.9 MB |
+| BLOB(16) random + device number | 50.0 MB | 375 B | 5.3 MB | 7.1 MB | 1.9 MB | 3.3–3.9 s | 17.6 MB |
+| **BLOB(16) time-ordered + device number** | **50.1 MB** | **378 B** | 5.4 MB | 7.1 MB | 1.9 MB | **1.9 s** | **14.4 MB** |
+| (origin, sequence) integer pair | 42.7 MB | 223 B | 2.7 MB | 4.7 MB | 1.2 MB | 1.7 s | 10.5 MB |
+
+Looking a row up by its id (what applying a pulled row does): 34–39 µs in
+every variant — no difference.
+
+This agrees with what was measured on the real schema on 2026-12-05
+(~1,210 bytes per sale with the groundwork against ~470 without; deleting
+50,000 invoices 5.9 s against 2.4 s).
+
+### 14.2 Recommendation
+
+**Change it now, in schema 14, before any device is paired:**
+
+1. **`uuid` → 16-byte BLOB, time-ordered**: 6 bytes of time (42 bits of
+   milliseconds, 7 bits a byte) + 10 random bytes (80 bits). Made in pure
+   SQL on SQLite 3.9:
+   `CAST(char((t>>35)&127, (t>>28)&127, (t>>21)&127, (t>>14)&127, (t>>7)&127, t&127) AS BLOB) || randomblob(10)`.
+   New rows land at the end of the index instead of all over it: half the
+   insert time of random ids and a file that compresses better (both
+   measured). It should also mean fewer dirty index pages per sale on a
+   phone — an inference from the layout, to be measured in 1.4a.
+2. **`device_id` → the device number** (0, 1, 2 …; assigned by the Hub,
+   unique in the shop, the same number that makes the document numbers of
+   §7). One byte instead of 37.
+3. **`change_log`**: table as a small number, uuid as BLOB, op as a number,
+   device as a number, plus `cols`. ~36 bytes a line instead of ~100.
+4. **`deleted_rows`**: the same, `WITHOUT ROWID`, plus `natural_key`.
+
+Saved at 50,000 sales: **28 MB of 78 MB**; 61 % of the sync overhead; a
+snapshot one third smaller on the wire.
+
+Why not the integer pair, which is smaller still: its uniqueness depends on
+device numbers being right forever. A Hub restored from an old backup would
+hand out (0, 50001) a second time for a different sale, and the two would
+silently be "the same row" on every device. A random id cannot collide
+whatever goes wrong — worth 150 bytes a sale.
+
+### 14.3 The migration (schema 13 → 14)
+
+- No other device has ever seen a 1.3.0 uuid (there is no networking), so
+  the ids can simply be **made anew**: per table, drop the uuid index, one
+  `UPDATE … SET uuid = <time-ordered blob from created_at>, device_id = 0`,
+  recreate the index. A handful of statements; no row passes through Dart.
+- `change_log` and `deleted_rows` are emptied and recreated (the floor
+  counter moves up: nobody had read them).
+- The columns keep their names and their declared type (`TEXT`): SQLite
+  stores a BLOB in a TEXT column as a BLOB, and a column type cannot be
+  changed on 3.9. The comment in `SyncSchema` says so. (The alternative —
+  new columns and dead old ones on 29 tables — costs a byte a row forever.)
+- `trg_debt_identity_frozen` is dropped and recreated around the update
+  (it rightly refuses a uuid change at any other time).
+- All sync triggers are recreated anyway: new uuid expression, shop-time
+  stamps (§5), `cols` mask (§6.2), FK-clear rule (§4.2).
+- The usual migration test: a populated version-13 database upgrades with no
+  row lost and equals a fresh install; plus timing at 50,000 invoices.
+
+---
+
+## 15. UI
+
+Everything below exists only on a paired device, or under Settings → Devices
+& sync for the Owner. A standalone shop sees one new settings tile.
+
+### 15.1 Pairing
+
+```
+ HUB                                     NEW DEVICE
+ ┌───────────────────────────┐           ┌───────────────────────────┐
+ │ Add a device        2:00  │           │ Join a shop               │
+ │   ▓▓▓▓▓▓▓▓▓▓▓▓▓           │           │  ┌─────────────────────┐  │
+ │   ▓▓ QR ▓▓▓▓▓▓▓           │           │  │      camera         │  │
+ │   ▓▓▓▓▓▓▓▓▓▓▓▓▓           │           │  └─────────────────────┘  │
+ │ Scan this from the new    │           │ No camera? Type the code  │
+ │ phone: Settings → Join    │           └───────────────────────────┘
+ │ Seats: 2 of 3 used        │           ┌───────────────────────────┐
+ └───────────────────────────┘           │ Join "Al-Noor Market"?    │
+ ┌───────────────────────────┐           │ 51,204 invoices · 43 MB   │
+ │ "Samsung A14" wants to    │           │ This phone's own data     │
+ │ join.  Name [Counter 2 ]  │           │ (12 invoices) is replaced.│
+ │        Prefix [B]         │           │ A backup is saved first.  │
+ │   [Refuse]     [Allow]    │           │   [Cancel]      [Join]    │
+ └───────────────────────────┘           └───────────────────────────┘
+                                          Copying…  ███████░░  71 %
+```
+
+### 15.2 The status indicator — on every screen
+
+One small chip, drawn once at `MaterialApp.builder` level (where the demo
+banner sits), so no screen has to know about it:
+
+| Chip | Meaning |
+|---|---|
+| ● green, "Synced" | Connected, nothing waiting. |
+| ◐ turning | Sending / receiving. |
+| ● amber, "Offline · 12" | Hub not reachable; 12 changes waiting. Selling goes on. |
+| ● red, "Needs attention" | Removed from the shop / update needed / seat expiring / clock problem. |
+| Hub only: "Hub · 3 of 4" | Devices connected. |
+
+Tap → the sync sheet: last synced ("2 minutes ago", and the time), what is
+waiting (12 sales, 1 payment), the Hub's name and address, "Sync now",
+"Find the Hub", "Diagnostics". The chip never blocks a touch and is not on
+printed or shared papers.
+
+### 15.3 Devices & sync (Owner)
+
+- **Device list**: name, prefix, role, last seen, app version, license state
+  and seat, waiting changes, cards held. Actions: rename, change prefix,
+  give / take back cards, revoke, replace, move the Hub here.
+- **Needs review (n)**: the list of §6.6, also as a home card while it is
+  not empty. Each item: what, where, when, the two values, the suggested
+  answer, one tap to accept it.
+- **This device**: role, shop, address and port, "Make this device the Hub",
+  "Leave the shop", "Promote" (Owner PIN + a typed confirmation).
+- **Diagnostics**: can I see the Hub? which step of §2.1 found it? round
+  trip time, AP isolation hint, battery-killer hint, clock difference.
+
+All new screens and dialogs join the existing matrices: three languages,
+RTL, 360 × 640 at font 1.3, dialogs-close test.
+
+---
+
+## 16. Failure modes and testing
+
+### 16.1 Failure modes
+
+| Failure | Outcome by design |
+|---|---|
+| Connection drops mid-batch | The Hub's transaction either committed (cursor moved with it) or not. The retry is idempotent. |
+| Acknowledgement lost | The client resends; the Hub answers "already applied". |
+| App killed while applying a pull | Rows + cursor are one transaction. |
+| App killed during the snapshot swap | `RestoreJournal.recover()` at the next start. |
+| Duplicated / reordered / corrupted frame | AEAD fails → session closed → retry. |
+| Phone date wrong | §5: shop time; order from the Hub. |
+| Two devices, same new product / barcode / customer | §6.5. |
+| Two devices correct the same invoice | Impossible (§6.3). |
+| Same card on two devices | Impossible (§8). |
+| Hub off for a week | Clients sell; outboxes grow; one sync later all is there. |
+| Client off for four months | Push outbox, then reconcile or snapshot (§4.7). |
+| Hub lost | Promote a client (§1.5). |
+| Hub restored from an old backup | New epoch + reconcile (§12.2). |
+| Two Hubs (split brain) | Higher epoch wins at first contact; the other reconciles as a client; codes guarded (§1.5). |
+| Client stolen | Revoke: no sync, no sale after the grant ends, lease frozen. Its local data is as protected as any phone's today. |
+| Router blocks device-to-device traffic | Diagnostics names it; use the Hub's hotspot. |
+| Disk full on the Hub | The batch transaction fails → nothing acknowledged → clients keep everything. |
+| Different app versions | §13. |
+
+### 16.2 The in-process simulator
+
+```
+ test process
+ ┌────────────┐  ┌────────────┐  ┌────────────┐
+ │ device A   │  │ device B   │  │ device C   │   N real AppDatabase instances
+ │ db + engine│  │ db + engine│  │ db + engine│   (sqflite_common_ffi, in memory),
+ └─────┬──────┘  └─────┬──────┘  └─────┬──────┘   the REAL repositories and triggers
+       └───────── FakeNetwork ─────────┘
+        seeded: drop, duplicate, reorder, delay, cut mid-frame, flip a byte,
+        partition, heal; per-device clock skew; crash-and-restart at named points
+```
+
+- The engine talks to a `SyncTransport` interface; the real one is a socket,
+  the fake one is an in-memory pipe with faults. Noise runs for real over
+  the fake pipe in a subset of the tests (and against the published vectors
+  on its own).
+- Devices act through the real repositories (`InvoiceRepository.save`,
+  `DebtRepository`, `saveReturn`, `voidInvoice`, product edits, user edits,
+  shifts), so the simulator tests the app, not a model of it.
+- Time is injected (`ShopClock`), so "four months offline" takes a
+  millisecond.
+
+**Invariants checked after every heal** (the acceptance of each phase):
+
+1. Convergence: every device's shop data equals the Hub's, compared by id
+   and content (local ids, local tables, device settings left out).
+2. No document lost: every invoice / return / ledger entry / payment ever
+   saved on any device exists on the Hub exactly once.
+3. Ledger: every customer's balance is the same on every device and equals
+   the sum of what was recorded.
+4. Cards: every code is on at most one invoice line in the whole shop;
+   pool + leases + sold + void = loaded.
+5. Numbers: (prefix, series number) is unique per document kind.
+6. Statistics: sales, tax, returns and profit of every period are equal on
+   every device (and equal before / during / after a year archive).
+7. Idempotency: running the whole exchange again changes no row and no
+   version.
+8. Frozen things stayed frozen: no ledger row and no closed shift row has a
+   version above its original.
+
+### 16.3 Chaos tests
+
+Random programs: 2–6 devices, 200–2,000 random actions, random faults,
+random partitions, random crashes, random clock skew up to years; then heal
+and check the eight invariants. The seed is printed; a failing seed becomes a
+permanent regression test. Because the suite already takes ~44 minutes at
+`--concurrency=1` on the development machine, the long chaos runs sit behind
+an environment switch (like `SOUQI_PERF=1`); a short fixed set of seeds runs
+in the normal suite. Targeted cases beside the random ones: each row of the
+table in §16.1, each row of §6.5, the fuzz of the frame parser, snapshot at
+50,000 invoices (timing and lock time), reconcile after a restore, promotion
+with an unreachable old Hub.
+
+### 16.4 Acceptance on real phones (per phase; the full list at 1.4d)
+
+Three phones at least (one Android 7–9, one mid-range, one tablet), a cheap
+router, and a hotspot.
+
+1. Pair by QR on a router; by typed code; on the Hub's hotspot; on a
+   client's hotspot.
+2. Join a 50,000-invoice shop: time it; sell on the Hub during the copy and
+   feel no pause.
+3. Sell on all three at once for ten minutes; totals on the Hub match the
+   three Z-reports.
+4. Pull the Hub's plug mid-sale-rush; sell 30 more on each client; plug it
+   back; everything arrives; numbers `B-…`, `C-…` are without gaps.
+5. Hub screen off for an hour: clients still sync (foreground service).
+   Repeat with the vendor's battery saver on.
+6. Flight-mode a client for a day, change the same product's price on it and
+   on the Hub; reconnect; see the review item.
+7. Set a client's date to 2030 and to 2020; sell; the Hub shows today.
+8. Sell the same card product on two offline clients until both leases are
+   empty; no code twice; the third sale is refused politely.
+9. Void on the Hub an invoice made on a client while that client is
+   offline; then try to return it on the client — refused.
+10. Revoke a client; it cannot sync; after the grant ends it cannot sell;
+    its data is still readable and can be backed up.
+11. Kill the Hub for good; promote a client; re-pair the other; nothing
+    sold is missing; import the code key from a backup.
+12. Restore yesterday's backup on the Hub; clients bring today back.
+13. Archive a year on the Hub; statistics equal on all three before and
+    after.
+14. Update only the Hub to the next version; clients say "update"; update
+    them; their waiting sales arrive.
+15. Print from two phones to the same Bluetooth printer while syncing.
+16. A full day in a real shop with the indicator watched: never red without
+    a reason the cashier can read.
+
+---
+
+## 17. Phased plan
+
+Each phase is a release a shop can use, with its own tests and its own
+"what to test on a real device" list. Nothing in a phase is visible to a
+shop that does not pair.
+
+| Phase | What ships | What a paired shop can do | Not yet | Risk |
+|---|---|---|---|---|
+| **1.4a — foundations, pairing, catalog down** | Schema 14 (§14, `devices`, settings scopes, `cols`, FK-clear rule, composed counters, shop time). Transport + Noise + framing. Discovery, pairing, device list, revoke. Snapshot join. **Pull only**: clients receive catalog, customers, users, settings from the Hub. Status chip. Simulator skeleton + invariants 1, 7. License payload v2 + keygen `--devices`. | One catalog, one price list, one user list on every device. Clients sell cash with the Hub's prices; their sales stay on the client. | Client sales are not pushed. On clients: no new products from type-to-sell (lines only), no price write-back, catalog read-only, no credit, no card stock, no shifts. | **Medium–High.** The migration touches every row of every shop (mitigated: pure SQL, migration test at 50,000, a backup before upgrade). Android background and NSD behaviour vary by vendor. First use of our own framing. |
+| **1.4b — sales up to the Hub** | Push. APPEND documents: invoices, lines, expenses, cash movements, audit. Catalog edits from clients with column merge, unique rules, auto-merge, review list. Per-device numbers on paper. Hub statistics and reports across devices. Retention by role. Chaos tests, invariants 2, 5, 6. | Every device sells cash; the Hub sees everything; type-to-sell and price write-back work everywhere. Void / return on the **device that made the sale**. | Credit sales, payments, card stock and shifts on clients. Corrections from another device. | **High.** This is where conflicts live. Mitigated by the simulator: no merge rule ships without its chaos seed. |
+| **1.4c — debts, cards, shifts, corrections** | Ledger sync, offline credit policy, FIFO tie-break. Code leases, key separation, Hub-only loading. Shifts and Z-reports per device, "By user" across devices. Correction leases (void / return / reversal anywhere). Customer merge. Renewal rule. Invariants 3, 4, 8. | The whole app on every device. | Moving / promoting the Hub, restore and archive in a paired shop (Hub must not be restored or archived while paired — the app says so). | **High** for cards (money) and leases; **Medium** for the ledger (append-only by construction). |
+| **1.4d — hardening** | Move the Hub, promote, replace a device. Full reconcile. Restore and year archive in a paired shop. Version skew messages, optional APK hand-over. Diagnostics. Seat grants enforced. Field acceptance (§16.4). Spike: Windows Hub. | Survives every row of §16.1. | Windows Hub (own release). | **Medium.** Rare paths, hard to exercise by hand — which is exactly what the simulator is for. |
+
+Order inside 1.4a (so that the dangerous part is tested longest): schema 14
+and its migration test first; then the engine against the simulator with no
+network at all; then transport; then Android (service, NSD); then UI.
+
+Rough size, as a guide for planning only: 1.4a and 1.4b are each about the
+size of 1.3.0; 1.4c somewhat larger; 1.4d smaller.
+
+---
+
+## 18. Open questions for the owner
+
+Each has a recommended default; the design above assumes it. Answering "as
+recommended" to all is a valid review.
+
+| # | Question | Recommended default | Why it matters |
+|---|---|---|---|
+| Q1 | A phone that already has its own sales joins a shop. Replace its data (after an automatic backup), or merge both? | **Replace.** No merge in 1.4. | Merging two histories doubles the conflict rules; a second phone is normally new. |
+| Q2 | When the Hub is lost, may a client be promoted from its own copy? | **Yes**, Owner PIN + typed confirmation; codes guarded until the old Hub is declared lost. | It is the difference between losing seconds and losing a day. |
+| Q3 | May cashiers' devices create products and change prices (type-to-sell, price write-back) as today? | **Yes** from 1.4b, merged and reviewed. | "No" is simpler but removes how shops actually enter products. |
+| Q4 | Correcting (void / return / reversal) a sale that is already synced needs the Hub to be reachable. Acceptable? | **Yes.** | The alternative allows two devices to void and return the same invoice. |
+| Q5 | Card codes: leased blocks per device (sells offline) or Hub-only (never offline)? | **Leases**, target 2 × best day, 3–50 per product and device. | Card shops are the ones that most need a second counter. |
+| Q6 | A lost phone's cards: frozen until you decide (write off, or return to stock with a warning)? Or returned automatically after N days? | **Frozen until you decide.** | Automatic return is the only way a code could ever be sold twice. |
+| Q7 | Loading card codes, and "was this card sold?" across the shop: Hub only? | **Hub only** (a client can ask the Hub for a lookup). | They need the shop's code key, which clients must not hold. |
+| Q8 | Credit sales while offline to a customer with a limit: warn, require a manager, or forbid? | **Warn**, with a review item when the Hub finds the limit exceeded. | Risk: up to (devices × remaining credit) for a few customers, against refusing real sales. |
+| Q9 | Is the app language one per shop or one per device? Printer, paper width, output mode and document formats? | **Per device**, all of them. Invoice language stays per shop. | A Turkish cashier and an Arabic owner; a phone without a printer. |
+| Q10 | Number prefixes: the Hub keeps plain numbers (`123`), clients must have a prefix (`B-123`)? | **Yes.** | Keeps every existing shop's numbers unchanged. |
+| Q11 | One user signed in on two devices at once? | **Allowed**, with a note on the sign-in screen. | A hard block cannot work offline. |
+| Q12 | Two customers with the same phone made on two devices: only flag them, or build "merge customers" (moves accounts; balance moved by two adjustment entries)? | **Build it in 1.4c**; flag only until then. | The ledger never lets an entry change its customer. |
+| Q13 | A paired client that has not met the Hub for 30 days stops selling (keeps its data). 30 days? | **30 days**, warning from day 20. | It is what makes revoking a stolen phone effective. Too short hurts a shop whose Hub is being repaired. |
+| Q14 | A second daily backup on one client? | **Offered, off by default; recommended on.** | The Hub and its backup folder are often the same phone. |
+| Q15 | Licensing: every device has its own code AND each code carries "max devices" and a shop id (new payload version 2, keygen `--devices N --shop-id`)? Price per device or per pack is yours. | **Yes.** | Lets any licensed device be the Hub; no new code needed to promote. |
+| Q16 | The release build gets the INTERNET permission (needed for Wi-Fi sockets even with no internet). The app only ever connects to private addresses. Acceptable, and how should About say it? | **Yes**, with one line in About: "Souqi talks only to the devices of your own shop." | The first permission change since "100 % offline". |
+| Q17 | The Hub hands its own APK to out-of-date clients over Wi-Fi? | **Yes, in 1.4d**, Owner-only. | Needs the "install unknown apps" permission on clients. |
+| Q18 | Trial: may a trial Hub pair one client? | **Yes, one.** | Lets a shop try sync before buying seats. |
+| Q19 | Deleting invoices, retention, archive and restore: Hub only? | **Yes.** | They are destructive or need the whole shop. |
+| Q20 | Minimum Android for a **Hub** (clients stay at the app's minimum)? | **Android 8+ recommended, not enforced**; the diagnostics screen decides per phone. | Old phones are the likeliest to kill a background service. |
+
+---
+
+## Appendix A — schema 14 at a glance
+
+New local tables (never synced, never in a backup): `sync_state` (client:
+Hub key, cursors, epoch, seat grant), `sync_peers` (Hub: per device key,
+cursors, last seen, versions), `sync_rejects` (Hub quarantine),
+`leased_codes` (a device's own copies of its leased codes),
+`correction_leases` (Hub).
+
+New synced tables: `devices` (uuid, device_no, name, prefix, role, app and
+schema version, paired/revoked, license id, last seen), `review_items`.
+
+Changed: `local_state` + `device_no`, `role`, `shop_id`, `epoch`,
+`clock_offset_ms`; `change_log` and `deleted_rows` recreated compact
+(+ `cols`, `natural_key`, `origin`); `uuid` / `device_id` contents (§14);
+all sync triggers recreated; `idx_invoices_series`; counters gain bases for
+clients at pairing. **No existing table is rebuilt; no row is dropped.**
+
+## Appendix B — messages
+
+`HELLO`, `HELLO_OK`, `REFUSED{reason}`, `PUSH`, `PUSH_ACK`, `PULL`, `ROWS`,
+`NOTIFY`, `SNAPSHOT_BEGIN`, `SNAPSHOT_CHUNK`, `SNAPSHOT_END`,
+`RECONCILE_DIGEST`, `RECONCILE_LIST`, `LEASE_CODES`, `RELEASE_CODES`,
+`LEASE_REQ`, `LEASE_GRANT`, `LEASE_RELEASE`, `CODE_LOOKUP`, `CODE_REVEAL`,
+`REKEY` (Hub move), `PING`, `BYE`.
+
+## Appendix C — how the numbers in §3.1 and §14 were made
+
+Both outside the project, touching no project file:
+- §14: a Node script (`node:sqlite`) that builds the five variants with the
+  real column sets and indexes of `invoices` / `invoice_items`, 50,000 sales
+  of 3 lines, and reads sizes from `dbstat`.
+- §3.1: a Dart VM script using the project's own `package:cryptography`.
+
+Desktop figures. They rank the options reliably; absolute phone timings are
+to be measured in 1.4a on the slowest supported phone, and the targets in
+§4.4 are the acceptance criteria.
