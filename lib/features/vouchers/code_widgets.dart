@@ -66,9 +66,9 @@ class CodeTile extends ConsumerWidget {
         l10n.batchExpires(dates.format(expiryLastDay(code.expiryAt!))),
       if (code.soldAt != null)
         l10n.lookupSoldOn(dates.format(code.soldAt!.toLocal())),
-      if (code.soldInvoiceNo != null)
+      if (code.soldInvoiceSeriesNo != null)
         l10n.invoiceNoLabel(
-          formatMinor(code.soldInvoiceNo!, decimals: 0, locale: locale),
+          formatMinor(code.soldInvoiceSeriesNo!, decimals: 0, locale: locale),
         ),
       if (code.soldCustomerName != null && code.soldCustomerName!.isNotEmpty)
         code.soldCustomerName!,

@@ -2,9 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/security/pin_hash.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../data/repositories/pin_repository.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -53,19 +56,35 @@ bool userMay(BuildContext context, Permission permission) =>
 /// [discountBp]: the action is a discount of that size — the signed-in
 /// user's own maximum decides, and only a manager whose maximum covers it
 /// can allow it (`Permission.discount` is implied).
+///
+/// SEVERAL DEVICES (app 1.4a): on a CLIENT of a shop, what some
+/// permissions allow is changed on the Hub only ([_hubOnlyOnClient]) —
+/// whoever is signed in, and no manager's PIN makes it otherwise. It is
+/// said here, in front of the action, in plain words, and the answer is
+/// false; the repositories and the database refuse the same underneath.
+/// [opensAScreen] = this check stands in front of a SCREEN (the PIN gates
+/// of `requirePin`), not of a change: a client still looks at the debts,
+/// the expenses, the users — so nothing is refused there.
 Future<bool> authorize(
   BuildContext context,
   Permission? permission, {
   String? detail,
   int? discountBp,
-}) async =>
-    await authorizeBy(
-      context,
-      permission,
-      detail: detail,
-      discountBp: discountBp,
-    ) !=
-    null;
+  bool opensAScreen = false,
+}) async {
+  final hubOnly = permission == null ? null : _hubOnlyOnClient[permission];
+  if (hubOnly != null && !opensAScreen && DeviceGate.isClient) {
+    showDeviceRefusal(context, HubOnlyException(hubOnly));
+    return false;
+  }
+  return await authorizeBy(
+        context,
+        permission,
+        detail: detail,
+        discountBp: discountBp,
+      ) !=
+      null;
+}
 
 /// [authorize], saying WHO allowed it: null = refused; otherwise an
 /// [Approval] — with the manager's id when one had to step in (a cash
@@ -95,6 +114,26 @@ Future<Approval?> authorizeBy(
     ),
   );
 }
+
+/// What a CLIENT never does in app 1.4a, whatever the user's role says —
+/// the permission, and what the seller is told. (Selling, a discount, a
+/// price typed at the sale, a return or a void of the device's own cash
+/// invoice, the statistics, the archive, a backup, this device's settings
+/// are not here: a client does those.)
+const Map<Permission, HubOnlyReason> _hubOnlyOnClient = {
+  Permission.sellOnCredit: HubOnlyReason.credit,
+  Permission.debtPayments: HubOnlyReason.credit,
+  Permission.debtAdjust: HubOnlyReason.credit,
+  Permission.deleteInvoices: HubOnlyReason.deleteInvoices,
+  Permission.manageProducts: HubOnlyReason.generic,
+  Permission.bulkPriceCost: HubOnlyReason.generic,
+  Permission.manageCustomers: HubOnlyReason.generic,
+  Permission.expenses: HubOnlyReason.generic,
+  Permission.shifts: HubOnlyReason.generic,
+  Permission.cashInOut: HubOnlyReason.generic,
+  Permission.manageShifts: HubOnlyReason.generic,
+  Permission.manageUsers: HubOnlyReason.generic,
+};
 
 /// Digits only — Western, Arabic-Indic or Persian.
 final _pinDigits = FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹]'));

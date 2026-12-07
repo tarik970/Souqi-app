@@ -120,6 +120,9 @@ void main() {
       expect(license.features, v['featureMask'], reason: name);
       expect(featureNamesOf(license.features), v['features'], reason: name);
       expect(license.shopName, v['shopName'], reason: name);
+      expect(license.maxDevices, v['maxDevices'], reason: name);
+      expect(code.payload[1], v['version'], reason: name);
+      expect(license.formatVersion, v['version'], reason: name);
       expect(
         license.issuedAt.millisecondsSinceEpoch ~/ 1000,
         v['issuedAt'],
@@ -176,13 +179,140 @@ void main() {
   });
 
   test('a code of a NEWER format says so instead of being misread', () {
-    final code =
-        SignedCode.parse(list('licenses').first['code']! as String)!;
-    final newer = Uint8List.fromList(code.payload)..[1] = 2;
+    // Version 2 is read since 1.4.0; what comes after it is "newer" — for
+    // a one-device code and for one with a device count alike.
+    for (final v in list('licenses')) {
+      final code = SignedCode.parse(v['code']! as String)!;
+      for (final version in [3, 4, 255, 0]) {
+        final newer = Uint8List.fromList(code.payload)..[1] = version;
+        expect(
+          () => LicensePayload.decode(newer),
+          throwsA(isA<UnsupportedLicenseVersion>()
+              .having((e) => e.version, 'version', version)),
+          reason: '${v['name']} as version $version',
+        );
+      }
+    }
+    // The PIN reset payload has version 1 only.
+    final reset =
+        SignedCode.parse(list('pinResets').first['code']! as String)!;
     expect(
-      () => LicensePayload.decode(newer),
+      () => PinResetPayload.decode(Uint8List.fromList(reset.payload)..[1] = 2),
       throwsA(isA<UnsupportedLicenseVersion>()),
     );
+  });
+
+  group('activation payload version 2: "max devices" (app 1.4.0)', () {
+    final issued = DateTime.utc(2026, 12, 6, 9);
+    final device = List<int>.generate(deviceHashLength, (i) => i + 1);
+    LicensePayload license({int maxDevices = 1, String shop = 'Shop'}) =>
+        LicensePayload(
+          deviceHash: device,
+          licenseId: 42,
+          features: featureMaskOf(['standard']),
+          issuedAt: issued,
+          expiresAt: DateTime.utc(2028),
+          maxDevices: maxDevices,
+          shopName: shop,
+        );
+
+    test('the vectors hold both versions: one device is version 1, two or '
+        'more is version 2', () {
+      final versions = {
+        for (final v in list('licenses')) v['maxDevices']: v['version'],
+      };
+      expect(versions[1], 1);
+      expect(versions[2], 2);
+      expect(versions[3], 2);
+      expect(versions[255], 2);
+      for (final v in list('licenses')) {
+        expect(v['version'], (v['maxDevices']! as int) > 1 ? 2 : 1);
+      }
+    });
+
+    test('one device (the default) is version 1, byte for byte as before',
+        () {
+      final plain = license().encode();
+      expect(licenseFormatVersion, 1);
+      expect(plain[1], 1);
+      expect(license(maxDevices: 1).encode(), plain);
+      expect(plain.length, 29 + 4);
+      expect(plain[28], 4, reason: 'the length of the name');
+      expect(utf8.decode(plain.sublist(29)), 'Shop');
+      final back = LicensePayload.decode(plain);
+      expect(back.maxDevices, 1);
+      expect(back.formatVersion, 1);
+    });
+
+    test('two or more: version 1 plus ONE byte, right after "expires at"',
+        () {
+      expect(licenseDevicesFormatVersion, 2);
+      expect(maxLicenseDevices, 255);
+      final plain = license().encode();
+      for (final count in [2, 3, 17, 255]) {
+        final bytes = license(maxDevices: count).encode();
+        expect(bytes[0], licenseKindActivation);
+        expect(bytes[1], 2, reason: '$count');
+        expect(bytes.length, plain.length + 1, reason: '$count');
+        expect(bytes.sublist(2, 28), plain.sublist(2, 28), reason: '$count');
+        expect(bytes[28], count);
+        expect(bytes.sublist(29), plain.sublist(28), reason: '$count');
+        final back = LicensePayload.decode(bytes);
+        expect(back.maxDevices, count);
+        expect(back.formatVersion, 2);
+        expect(back.isFor(device), isTrue);
+        expect(back.licenseId, 42);
+        expect(back.features, featureMaskOf(['standard']));
+        expect(back.issuedAt, issued);
+        expect(back.expiresAt, DateTime.utc(2028));
+        expect(back.shopName, 'Shop');
+        expect(back.encode(), bytes);
+      }
+      final long = license(maxDevices: 2, shop: 'ب' * 60).encode();
+      expect(long.length, 30 + maxShopNameBytes);
+      expect(LicensePayload.decode(long).shopName, 'ب' * 60);
+    });
+
+    test('a count below 1 or above 255 is an error', () {
+      for (final count in [0, -1, 256, 1000]) {
+        expect(
+          () => license(maxDevices: count).encode(),
+          throwsFormatException,
+          reason: '$count',
+        );
+      }
+    });
+
+    test('version 2 never says one device or none, and is not misread when '
+        'it is cut, padded or relabelled', () {
+      final bytes = license(maxDevices: 2).encode();
+      for (final count in [0, 1]) {
+        expect(
+          () => LicensePayload.decode(Uint8List.fromList(bytes)..[28] = count),
+          throwsA(isA<FormatException>().having(
+            (e) => e is UnsupportedLicenseVersion,
+            'a version problem',
+            isFalse,
+          )),
+          reason: '$count',
+        );
+      }
+      expect(
+        () => LicensePayload.decode(bytes.sublist(0, bytes.length - 1)),
+        throwsFormatException,
+      );
+      expect(() => LicensePayload.decode([...bytes, 0]), throwsFormatException);
+      expect(
+        () => LicensePayload.decode(
+          Uint8List.fromList(license().encode())..[1] = 2,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => LicensePayload.decode(Uint8List.fromList(bytes)..[1] = 1),
+        throwsFormatException,
+      );
+    });
   });
 
   test('a PIN reset never lives longer than 48 hours, whatever it claims',

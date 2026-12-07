@@ -2,11 +2,14 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/utils/date_ranges.dart';
+import '../../core/utils/shop_clock.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/voucher.dart';
 import 'archive_repository.dart';
 import 'audit_repository.dart';
 import 'profit_repository.dart';
 import 'stats_repository.dart';
+import 'sync_repository.dart';
 
 /// One "archive a year": the period, what it exported, the file — and
 /// whether its invoices have all been removed yet.
@@ -213,7 +216,7 @@ class YearArchiveRepository {
   /// battery; the newest sale is then the better witness of what "this
   /// year" is.
   Future<DateTime> boundary({DateTime? now}) async {
-    final moment = (now ?? DateTime.now()).toLocal();
+    final moment = (now ?? ShopClock.now()).toLocal();
     final newest = await ArchiveRepository(_db).newestInvoiceAt();
     final later =
         newest != null && newest.isAfter(moment) ? newest : moment;
@@ -319,8 +322,23 @@ class YearArchiveRepository {
   Future<int> remaining(ArchiveRun run) => ArchiveRepository(_db)
       .countMatching(ArchiveFilter(from: run.from, to: run.to));
 
+  /// SEVERAL DEVICES (app 1.4.0): a device that is part of a shop — its Hub
+  /// or a client — archives nothing. The removal deletes a year of invoices
+  /// and folds them into `archived_days`; the other devices would keep
+  /// those invoices AND receive the folded days: every figure of the year
+  /// twice. Until the sync carries an archive, it is done on a shop of one
+  /// device ("first remove the devices / leave the shop"). Throws
+  /// [PairedDeviceException] before anything is written; nothing on a
+  /// standalone device.
+  static Future<void> _notWhilePaired(DatabaseExecutor db) async {
+    if ((await SyncRepository(db).role()).isPaired) {
+      throw const PairedDeviceException(PairedRefusal.archive);
+    }
+  }
+
   /// STARTS THE REMOVAL of a period whose archive file was written, checked
   /// and saved: records the run. Nothing is removed yet ([removeChunk]).
+  /// Refused on a paired device ([_notWhilePaired]), like [removeChunk].
   ///
   /// [exported] is what the FILE holds. If the period no longer holds
   /// exactly that — a return or a void landed between the export and now —
@@ -336,6 +354,7 @@ class YearArchiveRepository {
   }) async {
     final limit = await boundary(now: now);
     return _db.transaction((txn) async {
+      await _notWhilePaired(txn);
       if (!to.isAfter(from) || to.isAfter(limit)) {
         throw const ArchiveRefusedException(ArchiveRefusal.currentYear);
       }
@@ -356,7 +375,7 @@ class YearArchiveRepository {
         throw const ArchiveRefusedException(ArchiveRefusal.changed);
       }
       final id = await txn.insert('archive_runs', {
-        'created_at': _ms(now ?? DateTime.now()),
+        'created_at': _ms(now ?? ShopClock.now()),
         'range_from': _ms(from),
         'range_to': _ms(to),
         'label': label,
@@ -391,6 +410,7 @@ class YearArchiveRepository {
     int limit = chunkSize,
   }) =>
       _db.transaction((txn) async {
+        await _notWhilePaired(txn);
         final from = _ms(run.from);
         final chunk = await txn.rawQuery(
           'SELECT i.id, i.created_at FROM invoices i '
@@ -543,7 +563,7 @@ class YearArchiveRepository {
             )) ??
             0;
         if (left > 0) return false;
-        final at = now ?? DateTime.now();
+        final at = now ?? ShopClock.now();
         final updated = await txn.update(
           'archive_runs',
           {'completed_at': _ms(at)},

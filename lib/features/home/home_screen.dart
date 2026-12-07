@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/money/money_format.dart';
@@ -317,7 +318,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         // The monthly expenses whose day has come (nothing is drawn while
         // none is due). A shop that keeps its figures behind the PIN sees
         // only how many, and records them on the Expenses screen.
-        if (featureOn(Feature.profit))
+        // (Not on a client of a shop, 1.4a: expenses are recorded on the
+        // Hub, and a reminder of what this device cannot do helps nobody.)
+        if (featureOn(Feature.profit) && !DeviceGate.isClient)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: ExpenseDueCard(

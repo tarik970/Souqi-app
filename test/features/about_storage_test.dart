@@ -67,6 +67,15 @@ void main() {
     });
 
     await pump(tester, const AboutScreen());
+    // Further down the page on a small phone since 1.4.0 (the sentence
+    // about the network sits under the app's name): scrolled to, then the
+    // figures are read.
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('about-invoice-count')),
+      find.byType(Scrollable).first,
+      const Offset(0, -150),
+    );
+    await settle(tester);
 
     expect(find.text('Invoices stored'), findsOneWidget);
     expect(find.text('Database size'), findsOneWidget);

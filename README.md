@@ -19,6 +19,7 @@ releasing and maintaining it.
 - [Languages, regions, legal and tax (1.1.1)](#languages-regions-legal-and-tax-111)
 - [Profit and reports (1.2.0)](#profit-and-reports-120)
 - [Users, shifts and sync groundwork (1.3.0)](#users-shifts-and-sync-groundwork-130)
+- [Several devices in one shop (1.4.0)](#several-devices-in-one-shop-140)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -229,7 +230,18 @@ dart run bin/keygen.dart issue --request K7QM-29XD-HF4P-8WZN --shop "Al Noor" --
   when it was issued with `all` or `standard`: a code never gains a feature.
   The shop keeps working on its old code exactly as before — no Users tile,
   no Shifts section — and needs a new one (same request code) for the two.
-  The sync groundwork of 1.3.0 needs no code. The 1.2.x test vectors,
+  The sync groundwork of 1.3.0 needs no code.
+- **Devices (1.4.0)**: `issue … --devices N` (1–255; not given = 1) writes
+  how many devices the shop may run together into the code — payload
+  version 2, one byte more. A code for one device is written as version 1,
+  bit for bit what it always was; every code from before 1.4.0 keeps
+  working and means one device. Every phone still gets its own code from
+  its own request code; the MAIN device admits devices up to the number in
+  its own code (itself included) — give every code of a shop the same
+  number, so that any of its phones can be the main one. A code with
+  `--devices 2` or more needs app 1.4.0 on that phone. See
+  `..souqi_keygenREADME.md`. `license_vectors_1_3.json` is pinned beside
+  the older ones. The 1.2.x test vectors,
   `license_vectors_1_2.json`, are pinned beside the older ones (no field code
   of 1.2.x is pinned with them: `issued.csv` held none with the 1.2.0 bits
   when 1.3.0 was made — pin one in `license_compat_test.dart` and the key
@@ -344,7 +356,7 @@ did in 1.2.0.
 
 ## Database versions
 
-The schema is at **version 13**. Each version is one class in
+The schema is at **version 14**. Each version is one class in
 `lib/data/db/migrations/`, listed in `AppDatabase.migrations`.
 
 1. **A schema change is always a new version step**, added at the end.
@@ -397,6 +409,7 @@ What each version did:
 | 11 | Turkish and tax (1.1.1). New columns only, every one 0 / NULL on existing rows: `products.tax_rate_bp` (NULL = the shop's default rate), `invoice_items.tax_rate_bp`, `invoices.tax_mode` / `tax_minor` / `tax_base_minor` / `tax_breakdown`, `invoice_returns.tax_base_minor`. The name search columns are recomputed ONLY for rows whose name has a letter the search folds since 1.1.1 — İ, ı, ş, ç, ğ, ö, ü, â, î, û in either case (they were stored lower-cased by the old rule and would no longer be found) |
 | 12 | Profit and reports (1.2.0). New columns (NULL on every existing row) and new tables — no existing value changes: `products.cost_minor` / `cost_currency_code`, `product_packages.cost_minor`; the cost snapshot of a sale on `invoice_items` (`cost_unit_minor`, `cost_currency_code`, `cost_rate_num` / `cost_rate_den`, `cost_basis`, `cost_base_minor`) and the line's net revenue (`net_base_minor`); `invoice_return_items.cost_base_minor` / `net_base_minor`; `cost_changes` + `cost_change_items` (undo of the last bulk cost change); `expense_categories` (five presets seeded), `expenses`, `recurring_expenses`; `archive_runs` + `archived_days` (what an archived year leaves behind, per day) |
 | 13 | Users, shifts and the sync groundwork (1.3.0). No existing value changes; every existing row gains a `uuid`, this device's id and version 1. On every table of shop data (`SyncSchema.tables`): `uuid`, `device_id`, `row_version`, `created_at`, `updated_at`, `created_by_user_id`, `updated_by_user_id`, a unique index on the uuid and three triggers. New tables: `local_state` (this device: id, name, number prefix, signed-in user, `paused`), `change_log`, `deleted_rows` (tombstones); `roles` (the three presets seeded), `users`, `user_pin_guards`; `shifts`, `shift_cash`, `cash_movements` (with the triggers that freeze a closed shift). New columns: `cashier_name` on invoices, returns and ledger entries; `invoices.voided_by_user_id` / `void_shift_id`; `shift_id` on invoices, returns, ledger entries and expenses; `series_prefix` / `series_no` on invoices, returns and ledger entries; `counters.block_end`; `voucher_codes.reserved_device_id`; `created_by_user_id` on `price_changes` / `cost_changes` |
+| 14 | Several devices in one shop (1.4.0). No row is lost and no value a person reads changes. Every `uuid` is REGENERATED in SQL as a 16-byte time-ordered BLOB (it was 36 characters of text; no other device has seen the old one) and every row's `device_id` becomes the device NUMBER (`'0'`); `change_log` and `deleted_rows` are rebuilt for that form and start empty, with a column mask per update (`cols`), the device number, and an index by row. `local_state` gains `device_no`, `role` ('S' on every existing phone), `shop_id`, `epoch`, `clock_offset_ms`, `ro_mask`. New tables: `devices` (the shop's devices; synced), `sync_state`, `sync_peers`, `local_setting_keys` (this device's own; never in a backup). Document numbers keep their values: the stored number is `device number × 10⁹ + series number` and every existing phone is device 0. Links without `REFERENCES` into tables whose ids SQLite hands out again (an audit line's product and subject, the customer a card code was sold to) are cleared where they point at no row, and `trg_soft_links_*` keep them honest from now on (three partial indexes). Tested on a populated version 13 database (`test/data/migration_v14_test.dart`) |
 
 11. An ARCHIVED year is gone from `invoices` but not from the figures: a
     query that sums sales, tax, returns or profit of a period must add the
@@ -430,6 +443,35 @@ What each version did:
     owner is never deactivated, removed or given another role — the database
     refuses too. A permission's stored name (`Permission.wire`) is never
     renamed or reused.
+
+18. **A row's uuid is a 16-byte BLOB and its `device_id` a device number**
+    (version 14). Text for a screen or a message comes from
+    `SyncSchema.uuidText`; nothing compares a uuid with a string. The uuid
+    expression is ONE `CAST(… AS BLOB)`: on old SQLite `blob || blob` is
+    typed TEXT.
+19. **The stored number of a document is not what a person reads**: it is
+    `device number × 10⁹ + series number` (`deviceNumberSpan`). Screens,
+    papers, file names and search boxes use the series number
+    (`seriesNumberOf`, `documentNumber`); the stored one is an identity.
+20. **A business timestamp is shop time**: `ShopClock.now()` in Dart,
+    `SyncSchema.shopNowSql` in a trigger — never `DateTime.now()` /
+    `strftime('now')` directly. On a phone on its own both are the same.
+21. **A new table of shop data** also gets its links declared in
+    `SyncSpec` (`lib/data/sync/sync_spec.dart`; a test fails otherwise) and
+    its bit is in a client's `ro_mask` unless it joins
+    `SyncSchema.clientWritable`. **A new setting key** is put in a scope
+    on purpose: the shop's (default — it travels to every device) or this
+    device's (`SettingsKeys.deviceKeys` / `printerKeys`).
+22. **The database's own rules are never switched off for the sync.** Only
+    the sync triggers stand still while rows of the Hub are written
+    (`local_state.paused`, inside the transaction). A row the rules refuse
+    waits; it is never forced in.
+23. **A link without `REFERENCES` into a table without `AUTOINCREMENT`**
+    (products, customers, units, customer accounts, card batches, the audit
+    log: SQLite hands a deleted row's id to the next row) is listed in
+    `SyncSchema.softLinks`: the database clears it when its row goes, on
+    every device alike. A test fails for a new one that is not listed.
+    Better still: give a new link its `REFERENCES`.
 
 ## Languages, regions, legal and tax (1.1.1)
 
@@ -778,6 +820,10 @@ on sees nothing of shifts.
 
 ### Sync groundwork — no networking yet
 
+(1.4.0 built the networking on top of this: see "Several devices in one
+shop" below. What this section says about the columns, the triggers and
+`local_state` still holds; row ids and the log changed form in version 14.)
+
 1.3.0 only prepares the database for several devices. **Nothing is sent or
 received; the app is as offline as it was.** What exists
 (`lib/data/db/sync_schema.dart`, `lib/data/repositories/sync_repository.dart`):
@@ -813,6 +859,92 @@ received; the app is as offline as it was.** What exists
   had users has none.
 - Counters can be limited to a block of numbers and a card code can be
   reserved for one device; both are unused in 1.3.0.
+
+## Several devices in one shop (1.4.0)
+
+1.4.0 is phase **1.4a** of `docs/sync-design.md` (its "Decisions" section is
+what the owner approved, and where it differs from the long text below it,
+"Decisions" is right). **A shop that never pairs sees one new tile —
+Settings → Devices & sync — and nothing else**: no socket is opened, nothing
+is announced on the Wi-Fi, and its numbers and papers are what they were.
+
+### What it does
+
+- One phone is the **main device** (the "Hub" in the code): it holds the
+  shop. Other phones **join** it and become **clients**: each holds a full
+  copy of the shop — products, prices, customers, invoices, balances — that
+  the main device keeps up to date, and **sells for cash**. A client's own
+  sales stay on that client in 1.4a (they go up to the main device in the
+  next phase), so today a client is a price list, a look-up and a cash
+  till. Credit, payments, card stock, shifts, the catalog, settings and
+  users are changed on the main device only; a client says so in plain
+  words when asked (`HubOnlyException`).
+- **Everything stays on the shop's Wi-Fi** (a router or one phone's
+  hotspot). The app connects only to private addresses — the promise shown
+  in About and on both pairing screens, "Souqi only talks to devices in your
+  shop; it never connects to the internet.", is kept by
+  `test/sync/no_internet_test.dart`. The `INTERNET` permission in the
+  manifest is what Android requires for ANY socket, also a local one.
+- **Adding a device**: main device → Devices & sync → Add a device shows a
+  QR code (and a typed code) good for five minutes and one phone. The new
+  phone → Devices & sync → Join a shop scans it. **Joining replaces the
+  phone's data**, so the phone first makes a full backup, saves it to
+  `Download/Souqi/Backups` and shows its name; Cancel keeps everything. The
+  owner confirms the new phone by name on the main device.
+- **Removing a device** (main device → the device → Remove): it is refused
+  from then on and says so; its seat is free again. A device number is
+  never given to another phone.
+- **Numbers**: each device numbers its own documents; with a prefix per
+  device ("B-12") they are told apart on paper. The main device's numbers
+  simply go on.
+- **How many devices**: the main device's licence says (`--devices N` when
+  the code is issued; codes from before 1.4.0 are for one device and keep
+  working unchanged; the trial allows two). Every phone still has its own
+  activation code. The number is checked when a device is ADDED; a licence
+  that later ends or shrinks removes nobody. The shop name on every paper
+  is the MAIN device's licence's: a second phone's own code may spell the
+  name differently — it is accepted all the same and changes no name.
+- **While paired, a backup cannot be restored and a year cannot be removed
+  after archiving** on any device of the shop (remove the other devices
+  first): both would change the data behind the other devices' backs.
+
+### Where it lives
+
+| What | Where |
+|---|---|
+| Schema, triggers, uuids, number blocks, client restrictions | `lib/data/db/sync_schema.dart`, `migrations/migration_v14.dart` |
+| What travels and how it is applied (reader, applier, links, first copy, join) | `lib/data/sync/` |
+| Sessions and the running Hub / client | `lib/data/sync/hub_session.dart`, `client_session.dart`, `sync_runtime.dart` |
+| Encryption, framing, sockets, discovery, pairing code, device key | `lib/core/sync/` |
+| Android: network info, mDNS, bind-to-Wi-Fi, the Hub's foreground service | `android/.../SyncChannel.kt`, `HubService.kt` |
+| Screens | `lib/features/sync/` |
+| Role of this device for the screens | `lib/config/device_gate.dart` |
+| Shop time | `lib/core/utils/shop_clock.dart` |
+
+### Testing it without phones
+
+```
+flutter test --concurrency=1 test/sync test/core/sync test/data/sync_spec_test.dart test/data/migration_v14_test.dart
+```
+
+- `test/sync/simulator.dart` runs several devices in one process: real
+  database files, the app's own sessions, links that can be cut after any
+  message. `sync_engine_test.dart` and `sync_chaos_test.dart` are built on
+  it.
+- The chaos test plays seeded random days of a three-device shop. A long
+  run: `set SOUQI_CHAOS=200` (and `set SOUQI_CHAOS_FROM=1000` for other
+  seeds) before `flutter test test/sync/sync_chaos_test.dart`. A failure
+  prints its seed and the last steps; that seed fails the same way again.
+- `tool/bench/` holds the two measurement scripts behind the design's
+  storage and encryption figures.
+
+### What 1.4.0 does not do yet
+
+A client's sales do not reach the main device; a client cannot sell on
+credit, take payments, sell cards from stock or run a shift; the main device
+cannot be moved to another phone, and a lost main device is replaced by
+restoring its backup on a new phone and adding the devices again. Those are
+phases 1.4b–d of the design.
 
 ## Printers
 
@@ -898,6 +1030,12 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       and a sale still saves afterwards.
 - [ ] Settings → About → Share error log opens the share sheet.
 - [ ] Settings → About has no "Export translations" row.
+- [ ] A phone that never paired: Settings shows "Devices & sync" and
+      nothing else is new.
+- [ ] Two phones on one Wi-Fi: one becomes the main device, the other
+      joins by QR (its backup appears in `Download/Souqi/Backups`); a price
+      changed on the main device shows on the other within seconds; the
+      other sells for cash with the main device switched off.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

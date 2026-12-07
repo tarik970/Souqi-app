@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/security/pin_hash.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
@@ -67,10 +68,17 @@ class RoleInUseException implements Exception {
 ///   `ROLE_CHANGE`).
 class UserRepository {
   UserRepository(this._db, {DateTime Function()? clock})
-      : _now = clock ?? DateTime.now;
+      : _now = clock ?? DateTime.now,
+        _shopNow = clock ?? ShopClock.now;
 
   final Database _db;
+
+  /// THIS DEVICE'S clock: the lock-out of a PIN is counted where the wrong
+  /// PINs were typed, like the shop PIN's own (`PinRepository`).
   final DateTime Function() _now;
+
+  /// Shop time (`ShopClock`), for what is written into a row of the shop.
+  final DateTime Function() _shopNow;
 
   PinRepository get _shopPin =>
       PinRepository(SettingsRepository(_db), clock: _now);
@@ -440,7 +448,7 @@ class UserRepository {
           'users',
           {
             'is_active': 0,
-            'removed_at': _now().toUtc().millisecondsSinceEpoch,
+            'removed_at': _shopNow().toUtc().millisecondsSinceEpoch,
             // Nobody signs in as them again.
             'pin_hash': null,
             'pin_salt': null,

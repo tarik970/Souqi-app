@@ -7603,4 +7603,581 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get deviceShowCashierName => 'Kasiyer adı';
+
+  @override
+  String get auditDeviceHub => 'Cihazlar arası paylaşım açıldı veya kapatıldı';
+
+  @override
+  String get auditDevicePair => 'Dükkâna cihaz eklendi';
+
+  @override
+  String get auditDeviceRevoke => 'Cihaz dükkândan çıkarıldı';
+
+  @override
+  String get auditDeviceJoin => 'Bu cihaz bir dükkâna katıldı';
+
+  @override
+  String get auditDeviceLeave => 'Bu cihaz dükkândan ayrıldı';
+
+  @override
+  String get hubOnlyMessage =>
+      'Bu, ana cihazdan değiştirilir. Bu cihaz dükkânın verilerini gösterir ve peşin satış yapar.';
+
+  @override
+  String get hubOnlyCredit =>
+      'Borçlar ana cihazda tutulur: veresiye satış, kısmi ödeme veya hesaba iade oradan yapılır. Bu cihaz yalnızca tamamı ödenen peşin satış yapar.';
+
+  @override
+  String get hubOnlyRenewal =>
+      'Müşterinin kartı veya hesabı ana cihazdan yenilenir; yenilemenin geri alınması da oradan yapılır.';
+
+  @override
+  String get hubOnlyCardStock =>
+      'Kart kodları ana cihazda tutulur: stoktaki kartlar oradan yüklenir, satılır ve iade alınır.';
+
+  @override
+  String get hubOnlyOtherDevice =>
+      'Bu fiş başka bir cihazda kesildi. İptali veya iadesi ana cihazdan yapılır.';
+
+  @override
+  String get hubOnlyDeleteInvoices =>
+      'Fişler yalnızca ana cihazdan silinir. Bu cihaz, ana cihazın gönderdiği kopyayı saklar.';
+
+  @override
+  String get hubOnlyBanner => 'Yalnızca ana cihazdan değiştirilir';
+
+  @override
+  String get pairedNoRestore =>
+      'Bu cihaz verilerini dükkânın diğer cihazlarıyla paylaşıyor. Burada yedek geri yüklenemez: diğer cihazların bundan haberi olmaz. Önce diğer cihazları kaldırın (veya bu cihazı dükkândan çıkarın), sonra geri yükleyin.';
+
+  @override
+  String get pairedNoArchive =>
+      'Bu cihaz verilerini dükkânın diğer cihazlarıyla paylaşıyor. Burada yıl arşivlenemez: diğer cihazlar o yılın fişlerini saklamaya devam eder. Önce diğer cihazları kaldırın (veya bu cihazı dükkândan çıkarın), sonra arşivleyin.';
+
+  @override
+  String get syncHubNoticeTitle => 'Souqi — ana cihaz';
+
+  @override
+  String get syncHubNoticeText =>
+      'Dükkânın diğer cihazları bu telefonla Wi-Fi üzerinden eşitlenir.';
+
+  @override
+  String get syncHubNoticeChannel => 'Cihazlar ve eşitleme';
+
+  @override
+  String get syncDevicesTitle => 'Cihazlar ve eşitleme';
+
+  @override
+  String get syncPinReason =>
+      'Dükkânın cihazlarını yönetmek için PIN\'i girin.';
+
+  @override
+  String get syncTileAlone => 'Bu telefon tek başına çalışıyor';
+
+  @override
+  String get syncTileHub => 'Bu telefon ana cihaz';
+
+  @override
+  String get syncTileClient =>
+      'Bu telefon dükkânın verilerini ana cihazdan alıyor';
+
+  @override
+  String get syncLanOnlyNote =>
+      'Souqi yalnızca dükkânınızdaki cihazlarla konuşur; internete asla bağlanmaz.';
+
+  @override
+  String get syncAloneTitle => 'Souqi\'yi birden fazla telefonda kullanın';
+
+  @override
+  String get syncAloneIntro =>
+      'Bir telefon dükkânın ana cihazı olur: dükkânın verileri ondadır. Diğer telefonlar bu verileri gösterir ve peşin satış yapar. Her şey dükkânın Wi-Fi ağında kalır.';
+
+  @override
+  String get syncMakeHub => 'Bu telefonu ana cihaz yap';
+
+  @override
+  String get syncMakeHubHint =>
+      'Dükkânın ürünlerinin, fiyatlarının ve müşterilerinin bulunduğu telefon için.';
+
+  @override
+  String get syncJoinShop => 'Bir dükkâna katıl';
+
+  @override
+  String get syncJoinShopHint =>
+      'İkinci bir telefon için: dükkânın verilerini ana cihazdan alır.';
+
+  @override
+  String get syncOneDeviceTitle => 'Lisans tek cihaz için';
+
+  @override
+  String get syncOneDeviceText =>
+      'Bu dükkânın lisansı tek cihaz içindir. Souqi\'yi daha fazla telefonda kullanmak için daha çok cihazlı bir lisans isteyin.';
+
+  @override
+  String get syncMakeHubConfirmTitle => 'Bu telefon ana cihaz yapılsın mı?';
+
+  @override
+  String get syncMakeHubConfirmText =>
+      'Bu telefonda hiçbir şey değişmez: bütün verileri kalır. Dükkânın diğer telefonları verilerini ondan alır. Paylaştığı sürece bir bildirim açık kalır.';
+
+  @override
+  String get syncMakeHubConfirm => 'Ana cihaz yap';
+
+  @override
+  String get syncNeedsLocalNetwork =>
+      'Souqi\'nin dükkânın Wi-Fi ağındaki cihazlara ulaşması için telefonun izni gerekiyor. İzin verin, sonra tekrar deneyin.';
+
+  @override
+  String syncHubListening(String address) {
+    return 'Diğer telefonlar ona şu adresten ulaşır: $address';
+  }
+
+  @override
+  String get syncHubNoWifi =>
+      'Wi-Fi yok: bu telefonu dükkânın Wi-Fi ağına bağlayın veya telefonun erişim noktasını açın.';
+
+  @override
+  String get syncNotRunning =>
+      'Eşitleme çalışmıyor. Souqi\'yi kapatıp yeniden açın.';
+
+  @override
+  String syncHubConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Şu anda $count cihaz bağlı',
+      zero: 'Şu anda bağlı başka cihaz yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncSeats(int used, int max) {
+    return 'Kullanılan cihaz: $used / $max';
+  }
+
+  @override
+  String get syncSeatsFull =>
+      'Lisansınızdaki bütün cihazlar kullanılıyor. Başka bir cihaz eklemek için birini kaldırın.';
+
+  @override
+  String get syncDevicesSection => 'Dükkânın cihazları';
+
+  @override
+  String get syncThisDevice => 'Bu cihaz';
+
+  @override
+  String get syncMainDevice => 'Ana cihaz';
+
+  @override
+  String get syncDeviceRemoved => 'Kaldırıldı';
+
+  @override
+  String get syncDeviceNoName => 'Adsız cihaz';
+
+  @override
+  String syncDeviceNo(int number) {
+    return 'Cihaz $number';
+  }
+
+  @override
+  String syncDevicePrefix(String prefix) {
+    return 'Ön ek $prefix';
+  }
+
+  @override
+  String syncDeviceApp(String version) {
+    return 'Souqi $version';
+  }
+
+  @override
+  String syncLastSeen(String when) {
+    return 'Son görülme: $when';
+  }
+
+  @override
+  String get syncNeverSeen => 'Henüz görülmedi';
+
+  @override
+  String get syncAgoNow => 'az önce';
+
+  @override
+  String syncAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dakika önce',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saat önce',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAgoDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün önce',
+      one: 'dün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncRemoveDevice => 'Dükkândan kaldır';
+
+  @override
+  String syncRemoveConfirmTitle(String name) {
+    return '«$name» dükkândan kaldırılsın mı?';
+  }
+
+  @override
+  String get syncRemoveConfirmText =>
+      'Eşitlemeyi bırakır. Sattıkları üzerinde kalır. Yeri başka bir cihaz için yeniden boşalır.';
+
+  @override
+  String get syncRemoveConfirm => 'Kaldır';
+
+  @override
+  String syncRemovedDone(String name) {
+    return '«$name» dükkândan kaldırıldı.';
+  }
+
+  @override
+  String get syncAddDevice => 'Cihaz ekle';
+
+  @override
+  String get syncAddNeedsWifi =>
+      'Cihaz eklemek için bu telefonu dükkânın Wi-Fi ağına bağlayın veya telefonun erişim noktasını açın.';
+
+  @override
+  String get syncKeepReachableTitle => 'Ana cihaz ulaşılabilir kalsın';
+
+  @override
+  String get syncKeepReachableText =>
+      'Diğer telefonlar değişiklikleri yalnızca Souqi bu telefonda çalışırken alır; bu yüzden bildirimi açık kalmalıdır. Telefonda uygulamaları kapatan bir pil tasarrufu varsa Souqi\'yi bunun dışında tutun.';
+
+  @override
+  String get syncStopSharing => 'Paylaşımı durdur';
+
+  @override
+  String get syncStopSharingHint =>
+      'Bu telefon bütün verileriyle yeniden tek başına çalışır.';
+
+  @override
+  String get syncStopBlockedTitle => 'Önce diğer cihazları kaldırın';
+
+  @override
+  String syncStopBlockedText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Başka $count cihaz hâlâ dükkânda. Önce onları dükkândan kaldırın, sonra paylaşımı durdurun.',
+      one: 'Başka 1 cihaz hâlâ dükkânda. Önce onu dükkândan kaldırın, sonra paylaşımı durdurun.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStopConfirmTitle => 'Paylaşım durdurulsun mu?';
+
+  @override
+  String get syncStopConfirmText =>
+      'Bu telefon bütün verilerini korur ve yeniden tek başına çalışır. Onu yeniden ana cihaz yapana kadar başka hiçbir telefon dükkânın verilerini ondan alamaz.';
+
+  @override
+  String syncClientHub(String name) {
+    return 'Ana cihaz: $name';
+  }
+
+  @override
+  String syncHubAddress(String address) {
+    return 'Adres: $address';
+  }
+
+  @override
+  String get syncStateSearching => 'Ana cihaz Wi-Fi\'de aranıyor…';
+
+  @override
+  String get syncStateConnecting => 'Ana cihaza bağlanılıyor…';
+
+  @override
+  String get syncStateSyncing => 'Dükkânın değişiklikleri alınıyor…';
+
+  @override
+  String get syncStateUpToDate => 'Ana cihazla aynı durumda.';
+
+  @override
+  String get syncStateOffline =>
+      'Ana cihaza şu anda ulaşılamıyor. Bu telefon satışa devam eder ve kendiliğinden yeniden dener. İki telefonun da dükkânın Wi-Fi ağında olduğunu kontrol edin.';
+
+  @override
+  String get syncProblemRemoved =>
+      'Bu telefon ana cihazda dükkândan kaldırıldı; artık değişiklik almıyor. Dükkânda yeniden kullanmak için: dükkândan ayrılın, sonra yeniden katılın.';
+
+  @override
+  String get syncProblemNotKnown =>
+      'Ana cihaz bu telefonu tanımıyor. Yeniden kurulmuş veya paylaşımı durdurmuş olabilir. Dükkândan ayrılın, sonra yeniden katılın.';
+
+  @override
+  String get syncProblemBehind =>
+      'Bu telefon çok uzun süre uzak kaldı ve çok fazla değişikliği kaçırdı. Dükkândan ayrılın, sonra yeni bir kopya almak için yeniden katılın.';
+
+  @override
+  String get syncProblemUpdate =>
+      'Bu telefondaki Souqi sürümü ana cihazdakinden farklı. Eski olanda Souqi\'yi güncelleyin, sonra “Şimdi eşitle”ye dokunun.';
+
+  @override
+  String get syncProblemRechecking => 'Ana cihaza yeniden soruluyor…';
+
+  @override
+  String syncLastSynced(String ago, String time) {
+    return 'Son eşitleme: $ago ($time)';
+  }
+
+  @override
+  String get syncNeverSynced => 'Henüz eşitlenmedi';
+
+  @override
+  String syncWaitingRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count değişiklik uygulanmayı bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncNow => 'Şimdi eşitle';
+
+  @override
+  String get syncLeaveShop => 'Dükkândan ayrıl';
+
+  @override
+  String get syncLeaveShopHint =>
+      'Bu telefon yeniden tek başına çalışır ve üzerindekileri korur.';
+
+  @override
+  String get syncLeaveConfirmTitle => 'Dükkândan ayrılınsın mı?';
+
+  @override
+  String get syncLeaveConfirmText =>
+      'Bu telefon, şu anda üzerinde olan dükkân kopyasını ve yaptığı satışları korur. Yeniden tek başına çalışan bir telefon olur ve artık ana cihazdan değişiklik almaz.';
+
+  @override
+  String get syncLeaveConfirm => 'Ayrıl';
+
+  @override
+  String get syncAddScanHint =>
+      'Diğer telefonda Ayarlar → Cihazlar ve eşitleme → Bir dükkâna katıl\'ı açın ve bu kodu okutun.';
+
+  @override
+  String get syncAddTypedTitle => 'Ya da diğer telefonda elle yazın';
+
+  @override
+  String get syncAddressLabel => 'Adres';
+
+  @override
+  String get syncPortLabel => 'Port';
+
+  @override
+  String get syncCodeLabel => 'Kod';
+
+  @override
+  String syncAddExpiresIn(String time) {
+    return 'Bu kod $time daha, tek bir cihaz için geçerli.';
+  }
+
+  @override
+  String get syncAddExpired => 'Bu kodun süresi doldu. Yeni bir kod oluşturun.';
+
+  @override
+  String get syncAddUsed =>
+      'Bu kod kullanıldı ama hiçbir cihaz eklenmedi. Yeniden denemek için yeni bir kod oluşturun.';
+
+  @override
+  String syncAddCopying(String name) {
+    return 'Dükkânın verileri «$name» cihazına gönderiliyor… İki telefonu da açık tutun.';
+  }
+
+  @override
+  String syncAddNotAdded(String name) {
+    return '«$name» eklenmedi.';
+  }
+
+  @override
+  String syncAddAdded(String name) {
+    return '«$name» dükkâna eklendi.';
+  }
+
+  @override
+  String get syncNewCode => 'Yeni kod';
+
+  @override
+  String syncApproveTitle(String name) {
+    return '«$name» bu dükkâna eklensin mi?';
+  }
+
+  @override
+  String syncApproveTitleModel(String name, String model) {
+    return '«$name» ($model) bu dükkâna eklensin mi?';
+  }
+
+  @override
+  String get syncApproveText =>
+      'Dükkânın verilerinin bir kopyasını alır ve peşin satış yapabilir. Yalnızca tanıdığınız bir telefonu ekleyin.';
+
+  @override
+  String get syncApproveAdd => 'Ekle';
+
+  @override
+  String get syncApproveDeny => 'Ekleme';
+
+  @override
+  String get syncJoinIntro =>
+      'Ana cihazda Ayarlar → Cihazlar ve eşitleme → Cihaz ekle\'yi açın. Sonra gösterdiği kodu okutun.';
+
+  @override
+  String get syncJoinScan => 'Kodu okut';
+
+  @override
+  String get syncJoinType => 'Kodu elle yaz';
+
+  @override
+  String get syncJoinTypeHint =>
+      'Ana cihazın kodun altında gösterdiklerini yazın.';
+
+  @override
+  String get syncJoinPortHint =>
+      'Ana cihaz başka bir değer göstermiyorsa boş bırakın';
+
+  @override
+  String get syncJoinNotACode =>
+      'Bu, ana cihazın kodu değil. “Cihaz ekle” altında gösterilen kodu okutun.';
+
+  @override
+  String get syncJoinTypedInvalid =>
+      'Adresi ve kodu kontrol edin: bir şey doğru değil.';
+
+  @override
+  String get syncJoinConfirmTitle => 'Bu telefonun verileri değiştirilsin mi?';
+
+  @override
+  String get syncJoinConfirmText =>
+      'Katılmak, bu telefonun verilerini dükkânın verileriyle DEĞİŞTİRİR. Önce bu telefonun tam bir yedeği alınır ve Download/Souqi/Backups klasörüne kaydedilir. Vazgeçerseniz her şey olduğu gibi kalır.';
+
+  @override
+  String get syncJoinBackUpAndJoin => 'Yedekle ve katıl';
+
+  @override
+  String get syncJoinBackupSavedTitle => 'Yedek kaydedildi';
+
+  @override
+  String get syncJoinBackupSavedText =>
+      'Bu telefonda olan her şey Download/Souqi/Backups klasöründeki bu dosyada. Parolasını saklayın. “Devam” bu telefonun verilerini dükkânın verileriyle değiştirir; vazgeçerseniz her şey olduğu gibi kalır.';
+
+  @override
+  String get syncJoinBackupFailed =>
+      'Yedek alınamadı; bu yüzden telefon katılmadı. Hiçbir şey değişmedi.';
+
+  @override
+  String get syncJoinProgressTitle => 'Dükkâna katılınıyor';
+
+  @override
+  String get syncJoinStepAsking => 'Ana cihazda “Ekle”ye basılması bekleniyor';
+
+  @override
+  String get syncJoinStepCopying => 'Dükkânın verileri alınıyor';
+
+  @override
+  String syncJoinStepCopyingPercent(int percent) {
+    return 'Dükkânın verileri alınıyor — %$percent';
+  }
+
+  @override
+  String get syncJoinStepChecking => 'Kopya kontrol ediliyor';
+
+  @override
+  String get syncJoinStepReplacing => 'Bu telefonun verileri değiştiriliyor';
+
+  @override
+  String get syncJoinKeepOpen =>
+      'İki telefonu da açık ve birbirine yakın tutun.';
+
+  @override
+  String get syncJoinFailNotFound =>
+      'Ana cihaz yanıt vermedi. Kod yanlış ya da süresi dolmuş olabilir veya iki telefon aynı Wi-Fi ağında değildir. Bu telefonda hiçbir şey değişmedi.';
+
+  @override
+  String get syncJoinFailDeclined =>
+      'Ana cihaz bu telefonu eklemedi. Bu telefonda hiçbir şey değişmedi.';
+
+  @override
+  String get syncJoinFailFull =>
+      'Dükkânda başka bir cihaz için boş yer yok. Ana cihazdan bir cihazı kaldırın veya daha çok cihazlı bir lisans isteyin. Bu telefonda hiçbir şey değişmedi.';
+
+  @override
+  String get syncJoinFailVersion =>
+      'Bu telefondaki Souqi sürümü ana cihazdakinden farklı. Eski olanda Souqi\'yi güncelleyip tekrar deneyin. Bu telefonda hiçbir şey değişmedi.';
+
+  @override
+  String get syncJoinFailLost =>
+      'Dükkânın verileri gelmeden bağlantı koptu. Bu telefonda hiçbir şey değişmedi. İki telefonu yakın tutup tekrar deneyin.';
+
+  @override
+  String get syncJoinFailOther =>
+      'Katılma başarısız oldu. Bu telefonda hiçbir şey değişmedi.';
+
+  @override
+  String get syncJoinAlreadyPaired => 'Bu telefon zaten bir dükkâna bağlı.';
+
+  @override
+  String get syncJoinedTitle => 'Bu telefon dükkâna katıldı';
+
+  @override
+  String syncJoinedText(String shop) {
+    return 'Bu telefon artık «$shop» verilerini gösteriyor ve peşin satış yapıyor. Daha önce üzerinde olanlar Download/Souqi/Backups klasöründeki yedekte.';
+  }
+
+  @override
+  String get syncJoinedTextNoName =>
+      'Bu telefon artık dükkânın verilerini gösteriyor ve peşin satış yapıyor. Daha önce üzerinde olanlar Download/Souqi/Backups klasöründeki yedekte.';
+
+  @override
+  String get syncJoinFailedTitle => 'Katılma başarısız oldu';
+
+  @override
+  String get syncJoinFailedText =>
+      'Bu telefonun verileri değiştirilemedi; her şey eski hâline getirildi. Hiçbir şey kaybolmadı.';
+
+  @override
+  String get syncChipSynced => 'Eşitlendi';
+
+  @override
+  String get syncChipSyncing => 'Eşitleniyor…';
+
+  @override
+  String get syncChipOffline => 'Bağlı değil';
+
+  @override
+  String get syncChipAttention => 'İlgi gerekiyor';
+
+  @override
+  String syncChipHub(int count) {
+    return 'Ana cihaz · $count bağlı';
+  }
+
+  @override
+  String get syncAddConnecting => 'Bir telefon katılmak istiyor…';
 }

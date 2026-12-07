@@ -32,6 +32,41 @@
          alarms: the report may come a little late, and the app catches up
          on its next start. -->
 
+    <!-- Several devices in one shop (app 1.4, docs/sync-design.md).
+         WHAT THE OWNER DECIDED: sockets only ever go to devices on the
+         shop's own Wi-Fi or hotspot (private addresses; the one socket
+         factory, lib/core/sync/lan.dart, refuses every other address).
+         The app never connects to the internet. INTERNET is simply what
+         Android requires for ANY socket, one to the phone on the next
+         counter included: before Android 17 there is no "local network
+         only" permission. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Which network is the shop's Wi-Fi, this device's address on it and
+         its gateway (the Hub itself, when the Hub's phone runs the
+         hotspot). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Finding the Hub by its name on the Wi-Fi (mDNS through Android's
+         NsdManager): the multicast lock, held only while a search runs. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- The Hub stays reachable with the screen off: a foreground service
+         with a permanent notification, a Wi-Fi lock and a wake lock, on the
+         Hub only and only while it is the Hub (HubService.kt). Its type is
+         "connectedDevice", talking to other devices over a network
+         connection: no daily time limit (unlike "dataSync"), and allowed on
+         Android 14+ because CHANGE_WIFI_MULTICAST_STATE is declared. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- NOT declared, on purpose: android.permission.ACCESS_LOCAL_NETWORK,
+         Android 17's runtime permission ("Nearby devices") for reaching the
+         local network. It is for apps that TARGET API 37. This build targets
+         36 (flutter.targetSdkVersion), where Android gives LAN access with
+         INTERNET and its documentation says not to declare or request the
+         new permission. THE DAY THE TARGET BECOMES 37, add a uses-permission
+         line for it here: SyncChannel.kt already asks for it then, and
+         without the line every LAN connection on Android 17 times out. -->
+
     <uses-feature android:name="android.hardware.bluetooth"
         android:required="false" />
 
@@ -83,6 +118,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/souqi_file_paths" />
         </provider>
+
+        <!-- The Hub's foreground service (app 1.4): keeps the shop's other
+             devices able to reach this one with the screen off. Started
+             only by the app itself, and it ends with the app. -->
+        <service
+            android:name=".HubService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

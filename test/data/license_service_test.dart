@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/config/features.dart';
 import 'package:souqi/core/constants/settings_keys.dart';
+import 'package:souqi/core/format/document_number.dart';
 import 'package:souqi/core/licensing/license_codec.dart';
 import 'package:souqi/core/licensing/license_service.dart';
 import 'package:souqi/core/licensing/license_status.dart';
@@ -47,6 +48,18 @@ void main() {
 
   tearDown(() async => database.close());
 
+  /// ANOTHER database, empty, closed with the test. (`openTestDb` a second
+  /// time is the SAME in-memory database: one instance per path.)
+  Future<AppDatabase> anotherDb() async {
+    final other = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      path: inMemoryDatabasePath,
+      ownConnection: true,
+    );
+    addTearDown(other.close);
+    return other;
+  }
+
   /// The service as a (new) app start would make it.
   LicenseService service({
     AppDatabase? db,
@@ -73,6 +86,7 @@ void main() {
     DateTime? issuedAt,
     DateTime? expiresAt,
     String shop = 'Al Noor Market',
+    int maxDevices = 1,
     TestDeveloper? by,
   }) =>
       (by ?? developer).license(
@@ -82,6 +96,7 @@ void main() {
         issuedAt: issuedAt ?? clock.now,
         expiresAt: expiresAt,
         shop: shop,
+        maxDevices: maxDevices,
       );
 
   /// The same code with one bit of its PAYLOAD changed, signature as it was.
@@ -551,6 +566,544 @@ void main() {
       final status = await licensing.refresh();
       expect(status.mode, LicenseMode.unlicensed);
       expect(status.reason, UnlicensedReason.expired);
+    });
+  });
+
+  // ---- App 1.4.0: several devices in one shop ----------------------------
+
+  group('how many devices (activation payload version 2)', () {
+    test('before the first check: one; the trial: two; the trial over: one',
+        () async {
+      final licensing = service();
+      expect(licensing.maxDevices, 1, reason: 'closed until start has run');
+      final first = await licensing.start();
+      expect(first.mode, LicenseMode.trial);
+      expect(first.maxDevices, trialMaxDevices);
+      expect(first.maxDevices, 2);
+      expect(first.canPairDevices, isTrue);
+      expect(licensing.maxDevices, 2);
+
+      // By invoices…
+      await setInvoiceCounter(database.db, 30);
+      final used = await licensing.refresh();
+      expect(used.reason, UnlicensedReason.trialInvoicesOver);
+      expect(used.maxDevices, 1);
+      expect(licensing.maxDevices, 1);
+
+      // …and, on another phone, by days.
+      final other = await anotherDb();
+      final late = service(db: other, store: InMemoryKeyStore());
+      expect((await late.start()).maxDevices, 2);
+      clock.advance(const Duration(days: 8));
+      final over = await late.refresh();
+      expect(over.reason, UnlicensedReason.trialDaysOver);
+      expect(over.maxDevices, 1);
+      expect(over.canPairDevices, isFalse);
+    });
+
+    test('a code without a device count — every code before 1.4.0 — is one '
+        'device: fewer than the trial had', () async {
+      final licensing = service();
+      expect((await licensing.start()).maxDevices, 2);
+      final code = await licenseFor(phone);
+      expect(SignedCode.parse(code)!.payload[1], 1, reason: 'version 1');
+      final result = await licensing.activate(code);
+      expect(result.ok, isTrue, reason: '${result.error}');
+      expect(result.license!.maxDevices, 1);
+      expect(licensing.status.mode, LicenseMode.licensed);
+      expect(licensing.status.maxDevices, 1);
+      expect(licensing.status.canPairDevices, isFalse);
+      expect(licensing.maxDevices, 1);
+    });
+
+    test('a code for three devices: licensed for three — stored, audited, '
+        'read back at the next start, and one again once it has expired',
+        () async {
+      final licensing = service();
+      await licensing.start();
+      final expires = t0.add(const Duration(days: 365));
+      final code = await licenseFor(
+        phone,
+        id: 77,
+        maxDevices: 3,
+        expiresAt: expires,
+        features: [Feature.debt, Feature.barcode],
+      );
+      expect(SignedCode.parse(code)!.payload[1], 2, reason: 'version 2');
+      final result = await licensing.activate(code);
+      expect(result.ok, isTrue, reason: '${result.error}');
+      expect(result.license!.maxDevices, 3);
+
+      final status = licensing.status;
+      expect(status.mode, LicenseMode.licensed);
+      expect(status.maxDevices, 3);
+      expect(status.canPairDevices, isTrue);
+      expect(licensing.maxDevices, 3);
+      // Everything else of the license is what it would be without a count.
+      expect(status.license!.licenseId, 77);
+      expect(status.license!.expiresAt, expires);
+      expect(
+        status.featureMask,
+        FeatureGate.maskOf([Feature.debt, Feature.customers, Feature.barcode]),
+      );
+
+      final log = await AuditRepository(database.db).list();
+      expect(log.single.action, 'LICENSE_ACTIVATE');
+      expect(log.single.details['devices'], 3);
+
+      // The next app start reads the stored code — from either copy.
+      expect((await service().start()).maxDevices, 3);
+      keys.values.clear();
+      expect((await service().start()).maxDevices, 3);
+      await database.db.delete(
+        'settings',
+        where: 'key = ?',
+        whereArgs: [SettingsKeys.licenseCode],
+      );
+      expect((await service().start()).maxDevices, 3);
+
+      // Past its end it admits nobody new.
+      clock.now = expires.add(const Duration(days: 1));
+      final expired = await licensing.refresh();
+      expect(expired.reason, UnlicensedReason.expired);
+      expect(expired.maxDevices, 1);
+      expect(expired.license!.maxDevices, 3);
+    });
+
+    test('the limits of the count: two and 255', () async {
+      for (final count in [2, 255]) {
+        final db = await anotherDb();
+        final licensing = service(db: db, store: InMemoryKeyStore());
+        expect((await licensing.start()).mode, LicenseMode.trial);
+        final result = await licensing.activate(
+          await licenseFor(phone, maxDevices: count),
+        );
+        expect(result.ok, isTrue, reason: '$count: ${result.error}');
+        expect(licensing.status.maxDevices, count);
+      }
+    });
+
+    test('a shop that grows: the newer code with more devices replaces the '
+        'one-device code, never the other way round', () async {
+      final licensing = service();
+      await licensing.start();
+      final one = await licenseFor(phone, id: 1, issuedAt: t0);
+      expect((await licensing.activate(one)).ok, isTrue);
+      expect(licensing.status.maxDevices, 1);
+
+      clock.advance(const Duration(days: 30));
+      final three =
+          await licenseFor(phone, id: 2, issuedAt: clock.now, maxDevices: 3);
+      expect((await licensing.activate(three)).ok, isTrue);
+      expect(licensing.status.license!.licenseId, 2);
+      expect(licensing.status.maxDevices, 3);
+
+      expect(
+        (await licensing.activate(one)).error,
+        ActivationError.olderThanCurrent,
+      );
+      expect(licensing.status.maxDevices, 3);
+      expect((await service().start()).maxDevices, 3);
+    });
+
+    test('the device count is signed: raised after signing, the code fails',
+        () async {
+      final licensing = service();
+      await licensing.start();
+      final code = await licenseFor(phone, maxDevices: 2);
+      final parsed = SignedCode.parse(code)!;
+      expect(parsed.payload[28], 2);
+      final raised = SignedCode(
+        payload: Uint8List.fromList(parsed.payload)..[28] = 200,
+        signature: parsed.signature,
+      ).text;
+      expect(
+        (await licensing.activate(raised)).error,
+        ActivationError.badSignature,
+      );
+      // A one-device code relabelled as version 2 fails the same way.
+      final single = SignedCode.parse(await licenseFor(phone))!;
+      final relabelled = SignedCode(
+        payload: Uint8List.fromList(single.payload)..[1] = 2,
+        signature: single.signature,
+      ).text;
+      expect(
+        (await licensing.activate(relabelled)).error,
+        ActivationError.badSignature,
+      );
+      expect(licensing.status.mode, LicenseMode.trial);
+    });
+
+    test('a code for several devices on another phone, or signed by someone '
+        'else, fails like any other', () async {
+      final licensing = service();
+      await licensing.start();
+      final elsewhere = FakeLicensePlatform(androidId: 'ffffffffffffffff');
+      expect(
+        (await licensing.activate(await licenseFor(elsewhere, maxDevices: 3)))
+            .error,
+        ActivationError.wrongDevice,
+      );
+      final stranger = await TestDeveloper.create();
+      expect(
+        (await licensing.activate(
+          await licenseFor(phone, maxDevices: 3, by: stranger),
+        ))
+            .error,
+        ActivationError.badSignature,
+      );
+      expect(licensing.status.maxDevices, 2, reason: 'still the trial');
+    });
+
+    test('a version the developer has not invented yet is "a newer app is '
+        'needed" — what 1.3.0 says to version 2', () async {
+      final licensing = service();
+      await licensing.start();
+      final payload =
+          SignedCode.parse(await licenseFor(phone, maxDevices: 2))!.payload;
+      for (final version in [3, 9]) {
+        final newer = await developer.signRaw(
+          Uint8List.fromList(payload)..[1] = version,
+        );
+        expect(
+          (await licensing.activate(newer)).error,
+          ActivationError.newerFormat,
+          reason: 'version $version',
+        );
+      }
+      // Signed, but saying "one device" in the layout of version 2: no key
+      // generator makes it, and it is not a code.
+      final odd = await developer.signRaw(
+        Uint8List.fromList(payload)..[28] = 1,
+      );
+      expect((await licensing.activate(odd)).error, ActivationError.malformed);
+      expect(licensing.status.mode, LicenseMode.trial);
+    });
+  });
+
+  group('the trial counts invoices in the device\'s own series (numbers of '
+      'app 1.4.0: device × 1,000,000,000 + series)', () {
+    Future<LicenseMemory> stored() async => LicenseMemory.fromJson(
+          jsonDecode(
+            (await SettingsRepository(database.db)
+                .getStringOrNull(SettingsKeys.licenseState))!,
+          ),
+        );
+
+    test('device 0 — every device before 1.4.0, and the main device: the '
+        'counter IS the series, nothing changes', () async {
+      expect(seriesNumberOf(529), 529);
+      await setInvoiceCounter(database.db, 500);
+      final licensing = service();
+      expect((await licensing.start()).trialInvoicesLeft, 30);
+      expect((await stored()).trialInvoiceBase, 500);
+      await setInvoiceCounter(database.db, 512);
+      expect((await licensing.refresh()).trialInvoicesLeft, 18);
+      expect(licensing.trialInvoicesUsed, 12);
+    });
+
+    test('a device whose number is not 0 gets thirty invoices, not none: '
+        'its first invoice is the first of the trial', () async {
+      // Device 3 on its first start with licensing: no invoice yet.
+      const base = 3 * deviceNumberSpan;
+      await setInvoiceCounter(database.db, base);
+      final licensing = service();
+      final first = await licensing.start();
+      expect(first.mode, LicenseMode.trial);
+      expect(first.trialInvoicesLeft, 30);
+      expect(licensing.trialInvoicesUsed, 0);
+      expect((await stored()).trialInvoiceBase, 0, reason: 'a series number');
+
+      await setInvoiceCounter(database.db, base + 1);
+      await licensing.saleSaved();
+      expect(licensing.status.trialInvoicesLeft, 29);
+      await setInvoiceCounter(database.db, base + 29);
+      expect((await licensing.refresh()).trialInvoicesLeft, 1);
+      await licensing.ensureCanSell();
+      await setInvoiceCounter(database.db, base + 30);
+      await licensing.saleSaved();
+      expect(licensing.status.reason, UnlicensedReason.trialInvoicesOver);
+      await expectLater(
+        licensing.ensureCanSell(),
+        await refuses(LicensedAction.sell),
+      );
+      // The next start counts the same way.
+      final again = await service().start();
+      expect(again.reason, UnlicensedReason.trialInvoicesOver);
+    });
+
+    test('a device that is not 0 and already had invoices when the trial '
+        'began gets thirty more', () async {
+      const base = 7 * deviceNumberSpan;
+      await setInvoiceCounter(database.db, base + 500);
+      final licensing = service();
+      expect((await licensing.start()).trialInvoicesLeft, 30);
+      expect((await stored()).trialInvoiceBase, 500);
+      await setInvoiceCounter(database.db, base + 529);
+      expect((await licensing.refresh()).trialInvoicesLeft, 1);
+      await setInvoiceCounter(database.db, base + 530);
+      expect((await licensing.refresh()).isUnlicensed, isTrue);
+    });
+
+    test('a trial begun before 1.4.0 (its base stored by the old app) goes '
+        'on where it was after the update', () async {
+      // What 1.3 stored: the counter itself — on device 0, the series.
+      await setInvoiceCounter(database.db, 212);
+      await LicenseStore.saveDatabase(
+        database.db,
+        LicenseMemory(
+          trialStartMs: t0.millisecondsSinceEpoch,
+          trialInvoiceBase: 200,
+        ),
+      );
+      clock.advance(const Duration(days: 2));
+      final status = await service().start();
+      expect(status.mode, LicenseMode.trial);
+      expect(status.trialInvoicesLeft, 18);
+      expect(status.trialEndsAt, t0.add(const Duration(days: 7)));
+    });
+  });
+
+  group('joining a shop does not give the trial its invoices back '
+      '(rebaseTrialInvoices)', () {
+    /// What joining does to this phone's numbers: the database is replaced
+    /// and the invoice counter starts at the base of its new device number.
+    Future<int> join(int deviceNo, {AppDatabase? db}) async {
+      final counter = deviceNo * deviceNumberSpan;
+      await setInvoiceCounter((db ?? database).db, counter);
+      return counter;
+    }
+
+    Future<LicenseMemory> stored() async => LicenseMemory.fromJson(
+          jsonDecode(
+            (await SettingsRepository(database.db)
+                .getStringOrNull(SettingsKeys.licenseState))!,
+          ),
+        );
+
+    test('twelve used before, twelve used after — then thirteen after one '
+        'more sale, and thirty is still the end', () async {
+      final licensing = service();
+      await licensing.start();
+      await setInvoiceCounter(database.db, 12);
+      await licensing.saleSaved();
+      expect(licensing.status.trialInvoicesLeft, 18);
+      expect(licensing.trialInvoicesUsed, 12);
+      final endsAt = licensing.status.trialEndsAt;
+
+      // WITHOUT the call the trial would be new again: this is the hole.
+      final counter = await join(3);
+      expect(seriesNumberOf(counter), 0);
+      expect(seriesNumberOf(counter) - (await stored()).trialInvoiceBase, 0);
+
+      final after = await licensing.rebaseTrialInvoices(counter);
+      expect(after.mode, LicenseMode.trial);
+      expect(after.trialInvoicesLeft, 18, reason: 'twelve are still used');
+      expect(licensing.status, after);
+      expect(licensing.trialInvoicesUsed, 12);
+      expect(after.trialEndsAt, endsAt, reason: 'the days are not touched');
+      expect((await licensing.refresh()).trialInvoicesLeft, 18);
+
+      // One more sale on the new numbers.
+      await setInvoiceCounter(database.db, counter + 1);
+      await licensing.saleSaved();
+      expect(licensing.trialInvoicesUsed, 13);
+      expect(licensing.status.trialInvoicesLeft, 17);
+
+      // And the thirtieth ends it.
+      await setInvoiceCounter(database.db, counter + 17);
+      expect((await licensing.refresh()).trialInvoicesLeft, 1);
+      await setInvoiceCounter(database.db, counter + 18);
+      await licensing.saleSaved();
+      expect(licensing.status.reason, UnlicensedReason.trialInvoicesOver);
+      expect(licensing.trialInvoicesUsed, 30);
+    });
+
+    test('it is stored in both places: the next start, and a start that '
+        'lost either copy, count the same twelve', () async {
+      final licensing = service();
+      await licensing.start();
+      await setInvoiceCounter(database.db, 12);
+      await licensing.refresh();
+      final counter = await join(5);
+      await licensing.rebaseTrialInvoices(counter);
+
+      expect((await stored()).trialInvoiceBase, -12);
+      expect(
+        (jsonDecode(keys.values[LicenseStore.keyName]!) as Map)['base'],
+        -12,
+      );
+      expect((await stored()).trialStartMs, t0.millisecondsSinceEpoch);
+
+      expect((await service().start()).trialInvoicesLeft, 18);
+      // The Keystore lost its entry.
+      final saved = Map.of(keys.values);
+      keys.values.clear();
+      expect((await service().start()).trialInvoicesLeft, 18);
+      // The database lost its row (the Keystore has its copy back).
+      keys.values
+        ..clear()
+        ..addAll(saved);
+      await database.db.delete(
+        'settings',
+        where: 'key = ?',
+        whereArgs: [SettingsKeys.licenseState],
+      );
+      expect((await service().start()).trialInvoicesLeft, 18);
+    });
+
+    test('a shop that had invoices before its trial: 500 then, 512 now — '
+        'twelve used, before and after', () async {
+      await setInvoiceCounter(database.db, 500);
+      final licensing = service();
+      await licensing.start();
+      await setInvoiceCounter(database.db, 512);
+      await licensing.saleSaved();
+      expect(licensing.status.trialInvoicesLeft, 18);
+
+      final counter = await join(2);
+      final after = await licensing.rebaseTrialInvoices(counter);
+      expect(after.trialInvoicesLeft, 18);
+      await setInvoiceCounter(database.db, counter + 1);
+      expect((await licensing.refresh()).trialInvoicesLeft, 17);
+    });
+
+    test('a trial that was used up stays used up', () async {
+      final licensing = service();
+      await licensing.start();
+      await setInvoiceCounter(database.db, 30);
+      await licensing.saleSaved();
+      expect(licensing.status.reason, UnlicensedReason.trialInvoicesOver);
+
+      final after = await licensing.rebaseTrialInvoices(await join(4));
+      expect(after.mode, LicenseMode.unlicensed);
+      expect(after.reason, UnlicensedReason.trialInvoicesOver);
+      expect(after.canSell, isFalse);
+      await expectLater(
+        licensing.ensureCanSell(),
+        await refuses(LicensedAction.sell),
+      );
+      expect((await service().start()).reason,
+          UnlicensedReason.trialInvoicesOver);
+    });
+
+    test('a fresh trial that joins has used none and still has thirty',
+        () async {
+      final licensing = service();
+      await licensing.start();
+      final counter = await join(1);
+      final after = await licensing.rebaseTrialInvoices(counter);
+      expect(after.trialInvoicesLeft, 30);
+      expect((await stored()).trialInvoiceBase, 0);
+      await setInvoiceCounter(database.db, counter + 1);
+      await licensing.saleSaved();
+      expect(licensing.status.trialInvoicesLeft, 29);
+    });
+
+    test('called twice, or again after sales, it never gives one back',
+        () async {
+      final licensing = service();
+      await licensing.start();
+      await setInvoiceCounter(database.db, 12);
+      await licensing.refresh();
+      final counter = await join(3);
+      await licensing.rebaseTrialInvoices(counter);
+      expect((await licensing.rebaseTrialInvoices(counter)).trialInvoicesLeft,
+          18);
+      expect((await stored()).trialInvoiceBase, -12);
+
+      // Two sales, then the device joins another shop (device 9 there).
+      await setInvoiceCounter(database.db, counter + 2);
+      await licensing.saleSaved();
+      expect(licensing.status.trialInvoicesLeft, 16);
+      final second = await join(9);
+      expect(
+        (await licensing.rebaseTrialInvoices(second)).trialInvoicesLeft,
+        16,
+      );
+      expect((await stored()).trialInvoiceBase, -14);
+    });
+
+    test('a service made AFTER the swap is told how many were used '
+        '(usedBefore) — and a count is never lowered by it', () async {
+      final before = service();
+      await before.start();
+      await setInvoiceCounter(database.db, 12);
+      await before.refresh();
+      final used = before.trialInvoicesUsed;
+      expect(used, 12);
+
+      // The swap: another database file, the same phone and Keystore.
+      final swapped = await anotherDb();
+      expect(
+        await SettingsRepository(swapped.db)
+            .getStringOrNull(SettingsKeys.licenseState),
+        isNull,
+        reason: 'really another database',
+      );
+      final counter = await join(6, db: swapped);
+      final after = service(db: swapped);
+      final unaware = await after.start();
+      expect(unaware.trialInvoicesLeft, 30, reason: 'it cannot know');
+      final told = await after.rebaseTrialInvoices(counter, usedBefore: used);
+      expect(told.trialInvoicesLeft, 18);
+      expect(told.trialEndsAt, t0.add(const Duration(days: 7)));
+      await setInvoiceCounter(swapped.db, counter + 1);
+      await after.saleSaved();
+      expect(after.status.trialInvoicesLeft, 17);
+      expect((await service(db: swapped).start()).trialInvoicesLeft, 17);
+
+      // A smaller number than what the service itself counted is ignored.
+      expect(
+        (await after.rebaseTrialInvoices(counter + 1, usedBefore: 3))
+            .trialInvoicesLeft,
+        17,
+      );
+    });
+
+    test('a LICENSED device is unaffected: licensed before, licensed after, '
+        'the same status — and its trial count is kept for later', () async {
+      final licensing = service();
+      await licensing.start();
+      await setInvoiceCounter(database.db, 12);
+      await licensing.saleSaved();
+      final expires = t0.add(const Duration(days: 60));
+      expect(
+        (await licensing.activate(
+          await licenseFor(phone, maxDevices: 3, expiresAt: expires),
+        ))
+            .ok,
+        isTrue,
+      );
+      await setInvoiceCounter(database.db, 80);
+      await licensing.saleSaved();
+      final before = licensing.status;
+      expect(before.mode, LicenseMode.licensed);
+
+      final counter = await join(2);
+      final after = await licensing.rebaseTrialInvoices(counter);
+      expect(after, before);
+      expect(after.mode, LicenseMode.licensed);
+      expect(after.canSell, isTrue);
+      expect(after.maxDevices, 3);
+      expect(after.trialInvoicesLeft, isNull);
+      await licensing.ensureCanSell();
+      await setInvoiceCounter(database.db, counter + 5);
+      await licensing.saleSaved();
+      expect(licensing.status, before);
+      // The stored code is untouched.
+      expect((await service().start()).mode, LicenseMode.licensed);
+      // What was sold is still counted: 80 before, 5 since.
+      expect(licensing.trialInvoicesUsed, 85);
+    });
+
+    test('before the first check it starts the service itself', () async {
+      await setInvoiceCounter(database.db, 4 * deviceNumberSpan);
+      final licensing = service();
+      final status =
+          await licensing.rebaseTrialInvoices(4 * deviceNumberSpan);
+      expect(status.mode, LicenseMode.trial);
+      expect(status.trialInvoicesLeft, 30);
     });
   });
 

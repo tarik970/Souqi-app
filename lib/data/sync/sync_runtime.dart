@@ -1,0 +1,996 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../core/sync/byte_pipe.dart';
+import '../../core/sync/discovery.dart';
+import '../../core/sync/lan.dart';
+import '../../core/sync/link.dart';
+import '../../core/sync/noise.dart';
+import '../../core/sync/noise_link.dart';
+import '../../core/sync/pairing_code.dart';
+import '../../core/sync/sync_keys.dart';
+import '../../core/sync/sync_platform.dart';
+import '../../core/utils/shop_clock.dart';
+import '../db/sync_schema.dart';
+import '../repositories/sync_repository.dart';
+import 'client_session.dart';
+import 'device_repository.dart';
+import 'hub_session.dart';
+import 'sync_applier.dart';
+import 'sync_protocol.dart';
+import 'sync_store.dart';
+
+/// What both ends of a connection must agree on before a byte is trusted
+/// (the Noise prologue): a link of another version, or of another shop,
+/// fails its handshake.
+abstract final class SyncWire {
+  static List<int> get pairingPrologue => utf8.encode('souqi-pair-1');
+
+  static List<int> sessionPrologue(Uint8List shopId) =>
+      [...utf8.encode('souqi-sync-1:'), ...shopId];
+}
+
+/// Where the sync of this device stands.
+enum SyncPhase {
+  /// Not running (a device on its own, or stopped).
+  off,
+
+  /// CLIENT: looking for the Hub on the Wi-Fi.
+  searching,
+
+  /// CLIENT: the Hub answered; proving who is who.
+  connecting,
+
+  /// CLIENT: rows are arriving.
+  syncing,
+
+  /// CLIENT: connected, and it has everything. HUB: listening.
+  upToDate,
+
+  /// CLIENT: the Hub is not reachable now; tried again by itself. HUB: no
+  /// Wi-Fi address to listen on.
+  offline,
+
+  /// It cannot go on by itself: [SyncStatus.problem] says why.
+  problem,
+}
+
+/// Why the sync of a client stopped until somebody does something.
+enum SyncProblem {
+  /// The owner removed this device from the shop.
+  removed,
+
+  /// The Hub does not know this device (it was set up again, or it shares
+  /// another shop now).
+  notKnown,
+
+  /// This app and the Hub's are too far apart: update the older one.
+  updateNeeded,
+
+  /// This device was away for so long that the Hub no longer has the
+  /// changes it missed: it has to join again.
+  behind;
+
+  static SyncProblem? parse(String? name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+}
+
+class SyncStatus {
+  const SyncStatus({
+    this.role = DeviceRole.standalone,
+    this.phase = SyncPhase.off,
+    this.problem,
+    this.hubName = '',
+    this.hubAddress = '',
+    this.lastSyncAt,
+    this.waiting = 0,
+    this.addresses = const [],
+    this.port = 0,
+    this.connected = 0,
+    this.pairingOpen = false,
+    this.revision = 0,
+  });
+
+  final DeviceRole role;
+  final SyncPhase phase;
+  final SyncProblem? problem;
+
+  /// CLIENT: the Hub's name and where it was last reached.
+  final String hubName;
+  final String hubAddress;
+
+  /// CLIENT: when it last had everything the Hub has.
+  final DateTime? lastSyncAt;
+
+  /// CLIENT: rows of the Hub that could not be written yet.
+  final int waiting;
+
+  /// HUB: where it listens.
+  final List<String> addresses;
+  final int port;
+
+  /// HUB: devices connected now.
+  final int connected;
+
+  /// HUB: a code for adding a device is open.
+  final bool pairingOpen;
+
+  /// HUB: goes up whenever the device list may have changed.
+  final int revision;
+
+  bool get isConnected =>
+      phase == SyncPhase.syncing || phase == SyncPhase.upToDate;
+
+  SyncStatus copyWith({
+    SyncPhase? phase,
+    SyncProblem? problem,
+    bool clearProblem = false,
+    String? hubName,
+    String? hubAddress,
+    DateTime? lastSyncAt,
+    int? waiting,
+    List<String>? addresses,
+    int? port,
+    int? connected,
+    bool? pairingOpen,
+    int? revision,
+  }) =>
+      SyncStatus(
+        role: role,
+        phase: phase ?? this.phase,
+        problem: clearProblem ? null : problem ?? this.problem,
+        hubName: hubName ?? this.hubName,
+        hubAddress: hubAddress ?? this.hubAddress,
+        lastSyncAt: lastSyncAt ?? this.lastSyncAt,
+        waiting: waiting ?? this.waiting,
+        addresses: addresses ?? this.addresses,
+        port: port ?? this.port,
+        connected: connected ?? this.connected,
+        pairingOpen: pairingOpen ?? this.pairingOpen,
+        revision: revision ?? this.revision,
+      );
+}
+
+/// THE SYNC OF A RUNNING APP — one of the two below, for as long as the
+/// app's scope lives. A device on its own has none: no socket is opened,
+/// nothing is announced, nothing listens.
+abstract class SyncRuntime {
+  SyncRuntime(SyncStatus first) : _status = first;
+
+  SyncStatus _status;
+  final StreamController<SyncStatus> _changes =
+      StreamController<SyncStatus>.broadcast();
+  bool _stopped = false;
+
+  SyncStatus get status => _status;
+  Stream<SyncStatus> get changes => _changes.stream;
+  bool get isStopped => _stopped;
+
+  void _set(SyncStatus next) {
+    _status = next;
+    if (!_changes.isClosed) _changes.add(next);
+  }
+
+  Future<void> start();
+
+  /// Closes every connection and listener. Safe to call twice.
+  Future<void> stop();
+}
+
+/// The texts of the Hub's notification (Android keeps the Hub reachable
+/// with the screen off only while a notification says so).
+class HubNotice {
+  const HubNotice({
+    required this.title,
+    required this.text,
+    required this.channelName,
+  });
+
+  final String title;
+  final String text;
+  final String channelName;
+}
+
+/// An open offer to add a device: what the QR code and the typed code say.
+class OpenPairing {
+  OpenPairing(this.offer, this.expiresAt);
+
+  final PairingOffer offer;
+  final DateTime expiresAt;
+
+  /// A device has opened a connection with it: it serves no second one.
+  bool used = false;
+
+  /// WHAT BECAME OF THAT DEVICE, once its connection has said so: true =
+  /// it was added and has confirmed that its copy of the shop is in place;
+  /// false = its connection ended without that (it asked for nothing, the
+  /// owner said no, the shop is full, the copy never arrived — an adding
+  /// is taken back by then). Null while that is still open. The page that
+  /// shows the code reads this; it must not guess from the device list,
+  /// which other devices change too.
+  bool? added;
+}
+
+/// THE HUB'S SIDE: listens on this device's private addresses, lets in the
+/// devices of the shop (each proves itself with the key it was added with)
+/// and — while the owner has a code open — one new device.
+class HubRuntime extends SyncRuntime {
+  HubRuntime({
+    required this.db,
+    required this.keys,
+    required this.platform,
+    required this.appVersion,
+    required this.factory,
+    required this.workDir,
+    required this.maxDevices,
+    required this.shopName,
+    this.notice,
+    this.port = defaultSyncPort,
+    this.now = DateTime.now,
+    this.pollEvery = const Duration(seconds: 1),
+    this.refreshEvery = const Duration(seconds: 15),
+  }) : super(const SyncStatus(role: DeviceRole.hub));
+
+  final Database db;
+  final SyncKeyStore keys;
+  final SyncPlatform platform;
+  final String appVersion;
+  final DatabaseFactory factory;
+  final Future<Directory> Function() workDir;
+  final Future<int> Function() maxDevices;
+  final Future<String> Function() shopName;
+  final HubNotice? notice;
+  final int port;
+  final DateTime Function() now;
+  final Duration pollEvery;
+  final Duration refreshEvery;
+
+  /// The owner's answer to "add this device?": set by the screen that shows
+  /// the code, for as long as it is on screen. Nobody there = no.
+  Future<bool> Function(PairRequest request)? approver;
+
+  /// How long a code for adding a device is good for.
+  static const Duration pairingValidFor = Duration(minutes: 5);
+
+  /// A caller that fails the handshake this often is not answered for
+  /// [lockOut] (guessing a pairing code must not be cheap).
+  static const int failuresAllowed = 3;
+  static const Duration lockOut = Duration(seconds: 30);
+
+  LanServer? _server;
+  StreamSubscription<Socket>? _accepting;
+  Timer? _poll;
+  Timer? _refresh;
+  NoiseKeyPair? _static;
+  Uint8List? _shopId;
+  OpenPairing? _pairing;
+  int _head = -1;
+  String? _announced;
+  final Map<HubSession, SyncLink> _sessions = {};
+  final Map<String, (int, DateTime?)> _failures = {};
+
+  late final HubHost _host = HubHost(
+    appVersion: appVersion,
+    factory: factory,
+    workDir: workDir,
+    maxDevices: maxDevices,
+    shopName: shopName,
+    approve: (request) async => await approver?.call(request) ?? false,
+    onDevicesChanged: _devicesChanged,
+    now: now,
+  );
+
+  OpenPairing? get pairing {
+    final open = _pairing;
+    if (open == null) return null;
+    if (open.used || !now().isBefore(open.expiresAt)) return null;
+    return open;
+  }
+
+  @override
+  Future<void> start() async {
+    if (_stopped || _server != null) return;
+    final identity = await SyncRepository(db).identity();
+    if (identity == null || identity.role != DeviceRole.hub) return;
+    _shopId = identity.shopId;
+    _static = await NoiseKeyPair.fromSimpleKeyPair(await keys.deviceKeyPair());
+    final wanted =
+        await SyncStore(db).readInt(SyncStore.hubPort, orElse: port);
+    final server = await LanServer.start(
+      port: wanted,
+      addresses: _ownAddresses,
+    );
+    if (_stopped) {
+      await server.close();
+      return;
+    }
+    _server = server;
+    _accepting = server.connections.listen(_onSocket);
+    _refresh = Timer.periodic(refreshEvery, (_) => unawaited(_refreshNow()));
+    _poll = Timer.periodic(pollEvery, (_) => unawaited(_tellNews()));
+    await _announce();
+    final texts = notice;
+    if (texts != null) {
+      try {
+        await platform.hubServiceStart(
+          title: texts.title,
+          text: texts.text,
+          channelName: texts.channelName,
+        );
+      } on Object {
+        // Without the notification the Hub still serves while it is on
+        // screen; the Devices screen says so.
+      }
+    }
+    _publish();
+  }
+
+  /// This device's addresses on the Wi-Fi: what Android says (it knows
+  /// which network is the Wi-Fi or the hotspot), else every private one.
+  Future<List<InternetAddress>> _ownAddresses() async {
+    try {
+      final info = await platform.networkInfo();
+      final found = [
+        for (final text in info.addresses) ?LanAddress.parsePrivate(text),
+      ];
+      if (found.isNotEmpty) return found;
+    } on Object {
+      // Not on a phone, or the bridge is away: the plain list.
+    }
+    return LanSockets.privateAddresses();
+  }
+
+  Future<void> _refreshNow() async {
+    final server = _server;
+    if (server == null || _stopped) return;
+    final before = '${server.addresses.map((a) => a.address).join(',')}'
+        ':${server.port}';
+    await server.refresh();
+    final after = '${server.addresses.map((a) => a.address).join(',')}'
+        ':${server.port}';
+    if (before != after) {
+      await _announce();
+      _publish();
+    }
+  }
+
+  /// Announces the Hub on the Wi-Fi under the shop's name, so that a
+  /// device finds it when the router has given it a new address.
+  Future<void> _announce() async {
+    final server = _server;
+    final shop = _shopId;
+    if (server == null || shop == null) return;
+    await SyncStore(db).write(SyncStore.hubPort, server.port);
+    final key = '${server.port}';
+    if (_announced == key) return;
+    try {
+      await platform.nsdRegister(
+        name: HubDiscovery.serviceNameFor(SyncSchema.uuidText(shop)),
+        port: server.port,
+      );
+      _announced = key;
+    } on Object {
+      // No mDNS on this phone: the devices find the Hub by its address.
+    }
+  }
+
+  void _publish() {
+    final server = _server;
+    final addresses = [
+      if (server != null)
+        for (final address in server.addresses) address.address,
+    ];
+    _set(
+      _status.copyWith(
+        phase: _stopped || server == null
+            ? SyncPhase.off
+            : addresses.isEmpty
+                ? SyncPhase.offline
+                : SyncPhase.upToDate,
+        addresses: addresses,
+        port: server?.port ?? 0,
+        connected: {
+          for (final session in _sessions.keys)
+            if (!session.isPairing) session.deviceNo,
+        }.length,
+        pairingOpen: pairing != null,
+      ),
+    );
+  }
+
+  void _devicesChanged() {
+    _set(_status.copyWith(revision: _status.revision + 1));
+  }
+
+  // ---- Who may come in ---------------------------------------------------
+
+  bool _lockedOut(String address) {
+    final until = _failures[address]?.$2;
+    if (until == null) return false;
+    if (now().isBefore(until)) return true;
+    _failures.remove(address);
+    return false;
+  }
+
+  void _failed(String address) {
+    final count = (_failures[address]?.$1 ?? 0) + 1;
+    _failures[address] = (
+      count,
+      count >= failuresAllowed ? now().add(lockOut) : null,
+    );
+  }
+
+  void _onSocket(Socket socket) {
+    final String address;
+    try {
+      address = socket.remoteAddress.address;
+    } on Object {
+      socket.destroy();
+      return;
+    }
+    if (_stopped || _lockedOut(address)) {
+      socket.destroy();
+      return;
+    }
+    unawaited(_serve(socket, address));
+  }
+
+  Future<void> _serve(Socket socket, String address) async {
+    int? deviceNo;
+    OpenPairing? pairingUsed;
+    final NoiseLink link;
+    try {
+      link = await NoiseLink.accept(SocketPipe(socket), (hello) async {
+        if (hello.kind == NoiseLinkKind.pairing) {
+          final open = pairing;
+          if (open == null) return null;
+          pairingUsed = open;
+          return NoiseCredentials.pairing(
+            secret: open.offer.secret,
+            prologue: SyncWire.pairingPrologue,
+          );
+        }
+        final peer = await _peerOf(hello.keyId);
+        final shop = _shopId;
+        final own = _static;
+        if (peer == null || shop == null || own == null) return null;
+        deviceNo = peer.$1;
+        return NoiseCredentials.session(
+          localStatic: own,
+          remoteStatic: peer.$2,
+          prologue: SyncWire.sessionPrologue(shop),
+        );
+      });
+    } on Object {
+      // A stranger, a wrong code, a connection that died: told nothing.
+      _failed(address);
+      return;
+    }
+    _failures.remove(address);
+    if (_stopped) {
+      await link.close();
+      return;
+    }
+    final used = pairingUsed;
+    if (used != null) {
+      if (used.used) {
+        // Two devices with the same code: only the first is served.
+        await link.close();
+        return;
+      }
+      used.used = true;
+    }
+    final session = HubSession(
+      db: db,
+      link: link,
+      host: _host,
+      peerDeviceNo: used != null ? null : deviceNo,
+      peerAddress: address,
+      onPaired: used == null ? null : () => used.added = true,
+    );
+    _sessions[session] = link;
+    _publish();
+    try {
+      await session.run();
+    } on Object {
+      // One device's connection must never take the Hub down; the device
+      // connects again.
+    } finally {
+      _sessions.remove(session);
+      // (After the session's own end: an adding it did not see confirmed
+      // has been taken back by now.)
+      used?.added ??= false;
+      if (used != null && identical(_pairing, used)) _pairing = null;
+      if (!_stopped) {
+        _publish();
+        _devicesChanged();
+      }
+    }
+  }
+
+  /// The device whose key has the id [keyId] (number, public key) — also a
+  /// removed one: it is let in to be told that it was removed (which is
+  /// why the shop's device list is asked, not `sync_peers`: a removed
+  /// device has no row there any more).
+  Future<(int, Uint8List)?> _peerOf(Uint8List keyId) async {
+    final rows = await db.query(
+      'devices',
+      columns: ['device_no', 'public_key'],
+      where: 'is_hub = 0 AND public_key IS NOT NULL',
+    );
+    for (final row in rows) {
+      final key = row['public_key'];
+      if (key is! Uint8List || key.length != 32) continue;
+      final id = syncKeyFingerprint(key);
+      var same = id.length == keyId.length;
+      for (var i = 0; same && i < id.length; i++) {
+        same = id[i] == keyId[i];
+      }
+      if (same) return (row['device_no']! as int, key);
+    }
+    return null;
+  }
+
+  /// Tells every connected device when the shop's log has grown.
+  Future<void> _tellNews() async {
+    if (_stopped || _sessions.isEmpty) return;
+    final int head;
+    try {
+      head = await SyncRepository(db).head();
+    } on Object {
+      return;
+    }
+    if (head == _head) return;
+    _head = head;
+    for (final session in _sessions.keys.toList()) {
+      if (!session.isPairing) unawaited(session.notify(head));
+    }
+  }
+
+  // ---- What the owner does -----------------------------------------------
+
+  /// Opens a new code for adding ONE device (the one before is void).
+  /// Null when this device has no address on a Wi-Fi to be reached at.
+  Future<OpenPairing?> openPairing() async {
+    final server = _server;
+    final shop = _shopId;
+    final own = _static;
+    if (server == null || shop == null || own == null || _stopped) return null;
+    await server.refresh();
+    final addresses = [for (final a in server.addresses) a.address];
+    if (addresses.isEmpty) {
+      _publish();
+      return null;
+    }
+    final open = OpenPairing(
+      PairingOffer(
+        addresses: addresses.take(3).toList(),
+        port: server.port,
+        secret: PairingOffer.newSecret(),
+        hubKeyFingerprint: syncKeyFingerprint(own.publicKey),
+        shopIdPrefix: shop.sublist(0, PairingOffer.shopPrefixLength),
+      ),
+      now().add(pairingValidFor),
+    );
+    _pairing = open;
+    _publish();
+    return open;
+  }
+
+  void closePairing() {
+    _pairing = null;
+    approver = null;
+    if (!_stopped) _publish();
+  }
+
+  /// Removes a device from the shop and ends its connection.
+  Future<bool> revoke(int deviceNo) async {
+    final removed = await DeviceRepository(db).revoke(deviceNo, now: now());
+    for (final MapEntry(key: session, value: link)
+        in _sessions.entries.toList()) {
+      if (session.deviceNo == deviceNo) unawaited(link.close());
+    }
+    _devicesChanged();
+    return removed;
+  }
+
+  @override
+  Future<void> stop() async {
+    if (_stopped) return;
+    _stopped = true;
+    _poll?.cancel();
+    _refresh?.cancel();
+    _pairing = null;
+    approver = null;
+    await _accepting?.cancel();
+    for (final link in _sessions.values.toList()) {
+      unawaited(link.close());
+    }
+    await _server?.close();
+    _server = null;
+    try {
+      await platform.nsdUnregister();
+      await platform.hubServiceStop();
+    } on Object {
+      // Nothing was announced.
+    }
+    _set(_status.copyWith(phase: SyncPhase.off, connected: 0));
+    await _changes.close();
+  }
+}
+
+/// A CLIENT'S SIDE: finds the Hub, proves itself, pulls what is new and
+/// stays connected for more; when the connection ends it looks again —
+/// sooner at first, then every half minute. Selling never waits for it.
+class ClientRuntime extends SyncRuntime {
+  ClientRuntime({
+    required this.db,
+    required this.keys,
+    required this.platform,
+    required this.appVersion,
+    this.onApplied,
+    this.find,
+    this.port = defaultSyncPort,
+    this.now = DateTime.now,
+    this.retryFirst = const Duration(seconds: 2),
+    this.retryMax = const Duration(seconds: 30),
+    this.retryProblem = const Duration(minutes: 10),
+    this.searchFor = const Duration(seconds: 20),
+  }) : super(const SyncStatus(role: DeviceRole.client));
+
+  final Database db;
+  final SyncKeyStore keys;
+  final SyncPlatform platform;
+  final String appVersion;
+
+  /// Rows of these tables were written: the screens showing them reload.
+  final void Function(Set<String> tables)? onApplied;
+
+  /// Where the Hub may be, instead of [HubDiscovery] — for tests, which
+  /// have no Wi-Fi to search.
+  final Stream<HubCandidate> Function(String? lastAddress, int? lastPort)?
+      find;
+  final int port;
+  final DateTime Function() now;
+  final Duration retryFirst;
+  final Duration retryMax;
+
+  /// How long a device that was refused waits before it asks again by
+  /// itself. Nothing a Hub says is final: the device may have been added
+  /// again, the older app updated — so every problem heals when its cause
+  /// is gone, without anybody having to find a button.
+  final Duration retryProblem;
+  final Duration searchFor;
+
+  /// A Hub that answers but will not shake hands this often in a row does
+  /// not know this device any more.
+  static const int strangerAfter = 4;
+
+  Future<void>? _loop;
+  Completer<void>? _wake;
+  SyncLink? _link;
+  int _handshakesRefused = 0;
+
+  @override
+  Future<void> start() async {
+    if (_stopped || _loop != null) return;
+    final identity = await SyncRepository(db).identity();
+    if (identity == null || identity.role != DeviceRole.client) return;
+    final store = SyncStore(db);
+    final last = await store.readInt(SyncStore.lastSyncAt);
+    final problem = SyncProblem.parse(await store.readString(SyncStore.problem));
+    _set(
+      _status.copyWith(
+        // What was wrong the last time is shown until the Hub has been
+        // asked again — which is the first thing that happens now.
+        phase: SyncPhase.searching,
+        problem: problem,
+        hubName: await store.readString(SyncStore.hubName) ?? '',
+        hubAddress: await store.readString(SyncStore.hubAddress) ?? '',
+        lastSyncAt: last == 0
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(last, isUtc: true).toLocal(),
+        waiting: await store.pendingCount(),
+      ),
+    );
+    try {
+      // The shop's Wi-Fi often has no internet; Android would send this
+      // app's connections through mobile data instead. Not these.
+      await platform.bindToWifi(true);
+    } on Object {
+      // Not on a phone.
+    }
+    _loop = _run(identity);
+  }
+
+  /// Looks for the Hub now (the "Sync now" button) — also when it was
+  /// refused before: the reason may be over.
+  void syncNow() {
+    if (_stopped) return;
+    final wake = _wake;
+    if (wake != null && !wake.isCompleted) wake.complete();
+  }
+
+  Future<void> _pause(Duration time) async {
+    final wake = _wake = Completer<void>();
+    final timer = Timer(time, () {
+      if (!wake.isCompleted) wake.complete();
+    });
+    await wake.future;
+    timer.cancel();
+  }
+
+  Future<void> _run(DeviceIdentity identity) async {
+    final store = SyncStore(db);
+    var wait = retryFirst;
+    while (!_stopped) {
+      if (_status.phase == SyncPhase.problem) {
+        // Until somebody asks again, or for a while: then it is tried
+        // again, and the problem is either still there or gone.
+        await _pause(retryProblem);
+        if (_stopped) break;
+        _set(_status.copyWith(phase: SyncPhase.searching));
+      }
+      var greeted = false;
+      try {
+        greeted = await _oneRound(identity, store);
+      } on SyncRefusedException catch (refusal) {
+        await _refused(refusal.reason, store);
+      } on Object {
+        // Anything else is "not now": the next round tries again.
+      }
+      if (_stopped) break;
+      if (_status.phase != SyncPhase.problem) {
+        _set(_status.copyWith(phase: SyncPhase.offline));
+      }
+      wait = greeted
+          ? retryFirst
+          : (wait * 2 > retryMax ? retryMax : wait * 2);
+      await _pause(greeted ? retryFirst : wait);
+    }
+  }
+
+  Future<void> _refused(SyncRefusal reason, SyncStore store) async {
+    final problem = switch (reason) {
+      SyncRefusal.revoked => SyncProblem.removed,
+      SyncRefusal.unknownDevice || SyncRefusal.wrongShop => SyncProblem.notKnown,
+      SyncRefusal.version => SyncProblem.updateNeeded,
+      SyncRefusal.behind => SyncProblem.behind,
+      // The Hub is busy, or said something this app does not know: later.
+      _ => null,
+    };
+    if (problem == null) return;
+    await store.write(SyncStore.problem, problem.name);
+    _set(_status.copyWith(phase: SyncPhase.problem, problem: problem));
+  }
+
+  /// One search and — when the Hub is found — one connection, until it
+  /// ends. True when the Hub greeted this device.
+  Future<bool> _oneRound(DeviceIdentity identity, SyncStore store) async {
+    final hubKey = await store.readBytes(SyncStore.hubKey);
+    final shop = identity.shopId;
+    if (hubKey == null || shop == null) return false;
+    _set(_status.copyWith(phase: SyncPhase.searching));
+    final credentials = await NoiseCredentials.sessionFor(
+      deviceKeyPair: await keys.deviceKeyPair(),
+      remoteStatic: hubKey,
+      prologue: SyncWire.sessionPrologue(shop),
+    );
+    final (lastAddress, lastPort) = _split(
+      await store.readString(SyncStore.hubAddress),
+    );
+    InternetAddress? source;
+    try {
+      final info = await platform.networkInfo();
+      for (final text in info.addresses) {
+        source = LanAddress.parsePrivate(text);
+        if (source != null) break;
+      }
+    } on Object {
+      // Not on a phone: the system picks the way.
+    }
+    final discovery = HubDiscovery(
+      platform: platform,
+      port: port,
+      probe: (ip, port, timeout) async {
+        try {
+          final socket = await LanSockets.connect(
+            ip,
+            port,
+            timeout: timeout,
+            sourceAddress: source,
+          );
+          socket.destroy();
+          return true;
+        } on Object {
+          return false;
+        }
+      },
+    );
+    final candidates = StreamIterator(
+      find?.call(lastAddress, lastPort) ??
+          discovery.find(
+            lastKnownAddress: lastAddress,
+            lastKnownPort: lastPort,
+            nsdName: HubDiscovery.serviceNameFor(SyncSchema.uuidText(shop)),
+          ),
+    );
+    final deadline = now().add(searchFor);
+    var answered = false;
+    try {
+      while (!_stopped) {
+        final left = deadline.difference(now());
+        if (left <= Duration.zero) break;
+        final has = await candidates
+            .moveNext()
+            .timeout(left, onTimeout: () => false);
+        if (!has) break;
+        final candidate = candidates.current;
+        answered = true;
+        _set(_status.copyWith(phase: SyncPhase.connecting));
+        final NoiseLink link;
+        try {
+          final socket = await LanSockets.connect(
+            candidate.address,
+            candidate.port,
+            sourceAddress: source,
+          );
+          link = await NoiseLink.initiate(SocketPipe(socket), credentials);
+        } on Object {
+          // Something else listens there, or it is not this shop's Hub.
+          continue;
+        }
+        await candidates.cancel();
+        _handshakesRefused = 0;
+        return await _session(link, candidate, store);
+      }
+    } finally {
+      await candidates.cancel();
+    }
+    if (answered && ++_handshakesRefused >= strangerAfter) {
+      _handshakesRefused = 0;
+      await _refused(SyncRefusal.unknownDevice, store);
+    }
+    return false;
+  }
+
+  Future<bool> _session(
+    NoiseLink link,
+    HubCandidate candidate,
+    SyncStore store,
+  ) async {
+    if (_stopped) {
+      await link.close();
+      return false;
+    }
+    _link = link;
+    final address = '${candidate.address}:${candidate.port}';
+    await store.write(SyncStore.hubAddress, address);
+    var greeted = false;
+    try {
+      await ClientSession(
+        db: db,
+        link: link,
+        appVersion: appVersion,
+        now: now,
+        events: ClientEvents(
+          onGreeted: (hubName, offset) {
+            greeted = true;
+            ShopClock.apply(offset);
+            // Whatever was wrong is over: the Hub talks to this device.
+            unawaited(store.write(SyncStore.problem, null));
+            _set(
+              _status.copyWith(
+                phase: SyncPhase.syncing,
+                clearProblem: true,
+                hubName: hubName,
+                hubAddress: address,
+              ),
+            );
+          },
+          onApplied: _applied,
+          onCaughtUp: (waiting) => _set(
+            _status.copyWith(
+              phase: SyncPhase.upToDate,
+              waiting: waiting,
+              lastSyncAt: now(),
+            ),
+          ),
+        ),
+      ).run();
+    } finally {
+      _link = null;
+    }
+    return greeted;
+  }
+
+  void _applied(ApplyResult result) {
+    _set(
+      _status.copyWith(phase: SyncPhase.syncing, waiting: result.waiting),
+    );
+    if (result.tables.isNotEmpty) onApplied?.call(result.tables);
+  }
+
+  static (String?, int?) _split(String? address) {
+    if (address == null) return (null, null);
+    final at = address.lastIndexOf(':');
+    if (at <= 0) return (address, null);
+    return (address.substring(0, at), int.tryParse(address.substring(at + 1)));
+  }
+
+  @override
+  Future<void> stop() async {
+    if (_stopped) return;
+    _stopped = true;
+    final wake = _wake;
+    if (wake != null && !wake.isCompleted) wake.complete();
+    await _link?.close();
+    try {
+      await platform.bindToWifi(false);
+    } on Object {
+      // Not on a phone.
+    }
+    try {
+      await _loop?.timeout(const Duration(seconds: 5));
+    } on Object {
+      // A search on its way ends by its own timeouts.
+    }
+    _set(_status.copyWith(phase: SyncPhase.off));
+    await _changes.close();
+  }
+}
+
+/// A PHONE THAT JOINS: opens the connection the Hub's code describes — the
+/// first of its addresses that answers and knows the code's secret.
+abstract final class PairingDialer {
+  /// Throws [SyncRefusedException] (`notHub`) when no address answered with
+  /// the code's secret: not on the same Wi-Fi, the code is over, or it was
+  /// typed wrong.
+  static Future<NoiseLink> open(
+    PairingOffer offer, {
+    SyncPlatform? platform,
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    InternetAddress? source;
+    if (platform != null) {
+      try {
+        await platform.bindToWifi(true);
+        final info = await platform.networkInfo();
+        for (final text in info.addresses) {
+          source = LanAddress.parsePrivate(text);
+          if (source != null) break;
+        }
+      } on Object {
+        // Not on a phone.
+      }
+    }
+    for (final address in offer.addresses) {
+      try {
+        final socket = await LanSockets.connect(
+          address,
+          offer.port,
+          timeout: timeout,
+          sourceAddress: source,
+        );
+        return await NoiseLink.initiate(
+          SocketPipe(socket),
+          NoiseCredentials.pairing(
+            secret: offer.secret,
+            prologue: SyncWire.pairingPrologue,
+          ),
+        );
+      } on Object {
+        continue;
+      }
+    }
+    throw const SyncRefusedException(SyncRefusal.notHub);
+  }
+}

@@ -8,6 +8,7 @@
 /// minor units.
 library;
 
+import '../../core/format/series_number.dart';
 import '../../core/money/exchange.dart';
 
 enum DebtEntryType {
@@ -149,6 +150,19 @@ class DebtEntry {
   final DebtEntryType? reversedType;
   final int? reversedReceiptNo;
   final int? reversedInvoiceNo;
+
+  // --- The numbers a person sees (app 1.4.0) -------------------------------
+  // [receiptNo], [invoiceNo], [returnNo] and the two `reversed…No` are the
+  // numbers the documents are STORED under (unique in the whole shop). What
+  // a screen, a paper, a shared text or an export shows is each one's
+  // number in its device's own series, with [seriesPrefix] — the same
+  // number on a shop's first device.
+
+  int? get receiptSeriesNo => seriesNumberOrNull(receiptNo);
+  int? get invoiceSeriesNo => seriesNumberOrNull(invoiceNo);
+  int? get returnSeriesNo => seriesNumberOrNull(returnNo);
+  int? get reversedReceiptSeriesNo => seriesNumberOrNull(reversedReceiptNo);
+  int? get reversedInvoiceSeriesNo => seriesNumberOrNull(reversedInvoiceNo);
 
   // --- This device and who did it (app 1.3.0) ------------------------------
   // Written by the database when the entry is saved, never by the app.

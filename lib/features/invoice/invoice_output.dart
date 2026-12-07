@@ -492,14 +492,14 @@ class InvoiceOutput {
           : 'invoice-${_fileNumber(invoice)}.$extension';
 
   static String _fileNumber(Invoice invoice) =>
-      documentFileNumber(invoice.invoiceNo, invoice.seriesPrefix);
+      documentFileNumber(invoice.seriesNo, invoice.seriesPrefix);
 
   /// A short line that travels with the file: shop name and invoice number,
   /// in the invoice language.
   String _caption(Invoice invoice, InvoiceSettings settings) {
     final l10n = lookupAppLocalizations(Locale(settings.language));
     final number = l10n.invoiceNoLabel(
-      documentNumber('${invoice.invoiceNo}', invoice.seriesPrefix),
+      documentNumber('${invoice.seriesNo}', invoice.seriesPrefix),
     );
     final shop = settings.shopName.trim();
     return shop.isEmpty ? number : '$shop — $number';

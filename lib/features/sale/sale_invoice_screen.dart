@@ -92,7 +92,7 @@ class SaleInvoiceScreen extends ConsumerWidget {
                     // separator ("1234", not "1,234").
                     l10n.invoiceNoLabel(
                       documentNumber(
-                        '${invoice.invoiceNo}',
+                        '${invoice.seriesNo}',
                         invoice.seriesPrefix,
                       ),
                     ),

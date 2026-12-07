@@ -1,0 +1,245 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../db/sync_schema.dart';
+
+/// HOW A ROW OF EACH TABLE TRAVELS (app 1.4.0).
+///
+/// Inside one database rows refer to each other by `id`, and an id means
+/// nothing on another device. On the wire a row therefore carries, for
+/// every column that points at another row, THE UUID OF THAT ROW; the
+/// device that receives it looks its own id up. This file says which
+/// columns those are. `PRAGMA foreign_key_list` would not be enough: many
+/// links were never declared (who made the row, the package of a line, the
+/// subject of an audit line…).
+///
+/// test/data/sync_spec_test.dart reads the real schema and fails when a
+/// table has an integer column named like a link that is neither here nor
+/// in [notReferences] — a column added by a later version cannot be
+/// forgotten.
+abstract final class SyncSpec {
+  /// The columns of EVERY table that point at a user.
+  static const Map<String, String> commonReferences = {
+    'created_by_user_id': 'users',
+    'updated_by_user_id': 'users',
+  };
+
+  /// table → column → the table the column points at (always its `id`).
+  static const Map<String, Map<String, String>> references = {
+    'products': {'unit_id': 'units'},
+    'product_packages': {'product_id': 'products', 'unit_id': 'units'},
+    'product_level_prices': {'product_id': 'products'},
+    'package_level_prices': {'package_id': 'product_packages'},
+    'customer_accounts': {
+      'customer_id': 'customers',
+      'default_product_id': 'products',
+    },
+    'customer_prices': {
+      'customer_id': 'customers',
+      'product_id': 'products',
+      'package_id': 'product_packages',
+    },
+    'users': {'role_id': 'roles'},
+    'shifts': {
+      'user_id': 'users',
+      'owner_key': 'users',
+      'closed_by_user_id': 'users',
+    },
+    'shift_cash': {'shift_id': 'shifts'},
+    'cash_movements': {'shift_id': 'shifts', 'approved_by_user_id': 'users'},
+    'invoices': {
+      'customer_id': 'customers',
+      'account_id': 'customer_accounts',
+      'voided_by_user_id': 'users',
+      'shift_id': 'shifts',
+      'void_shift_id': 'shifts',
+    },
+    'invoice_items': {
+      'invoice_id': 'invoices',
+      'product_id': 'products',
+      'package_id': 'product_packages',
+    },
+    'invoice_returns': {
+      'invoice_id': 'invoices',
+      'customer_id': 'customers',
+      'shift_id': 'shifts',
+    },
+    'invoice_return_items': {
+      'return_id': 'invoice_returns',
+      'invoice_item_id': 'invoice_items',
+      'product_id': 'products',
+    },
+    'voucher_batches': {'product_id': 'products'},
+    'voucher_codes': {
+      'product_id': 'products',
+      'batch_id': 'voucher_batches',
+      'invoice_id': 'invoices',
+      'invoice_item_id': 'invoice_items',
+      'sold_customer_id': 'customers',
+    },
+    'debt_transactions': {
+      'customer_id': 'customers',
+      'invoice_id': 'invoices',
+      'return_id': 'invoice_returns',
+      'reverses_id': 'debt_transactions',
+      'shift_id': 'shifts',
+    },
+    'recurring_expenses': {'category_id': 'expense_categories'},
+    'expenses': {
+      'category_id': 'expense_categories',
+      'recurring_id': 'recurring_expenses',
+      'shift_id': 'shifts',
+    },
+    'archived_days': {'archive_id': 'archive_runs'},
+    'audit_log': {'product_id': 'products'},
+  };
+
+  /// Columns where 0 is "none", not a row: the shift of a shop without
+  /// users, a special price for the base unit.
+  static const Map<String, Set<String>> zeroIsNone = {
+    'shifts': {'owner_key'},
+    'customer_prices': {'package_id'},
+  };
+
+  /// `audit_log.entity_id` points at a row of the table its `entity_type`
+  /// names. A type that is not here (a bulk price change — its record is
+  /// one device's own undo list —, a backup, the settings…) has no row
+  /// another device could find: the number does not travel.
+  static const String auditEntityColumn = 'entity_id';
+  static const Map<String, String> auditEntityTables = {
+    'archive': 'archive_runs',
+    'batch': 'voucher_batches',
+    'code': 'voucher_codes',
+    'customer': 'customers',
+    'debt_entry': 'debt_transactions',
+    'expense': 'expenses',
+    'invoice': 'invoices',
+    'product': 'products',
+    'return': 'invoice_returns',
+    'role': 'roles',
+    'shift': 'shifts',
+    'user': 'users',
+  };
+
+  /// Integer columns that are named like a link and are none — the same on
+  /// every device: a price level is one of five fixed slots (its id IS its
+  /// identity), a licence number, a device number.
+  static const Map<String, Set<String>> notReferences = {
+    'product_level_prices': {'level_id'},
+    'package_level_prices': {'level_id'},
+    'customers': {'price_level_id'},
+    'invoices': {'price_level_id'},
+    'devices': {'license_id'},
+  };
+
+  /// THE TABLES WHOSE ROW IS ITS KEY (see `SyncSchema.naturalKeySql`): the
+  /// columns that make the key. A row that arrives under a uuid this device
+  /// does not know, but whose key it has, IS that row.
+  static const Map<String, List<String>> naturalKeys = {
+    'settings': ['key'],
+    'currencies': ['code'],
+    'price_levels': ['id'],
+    'product_level_prices': ['product_id', 'level_id'],
+    'package_level_prices': ['package_id', 'level_id'],
+    'customer_prices': ['customer_id', 'product_id', 'package_id'],
+    'shift_cash': ['shift_id', 'currency_code'],
+    'archived_days': ['archive_id', 'day_start'],
+  };
+
+  /// Tables whose `id` is the same on every device and travels as it is.
+  static const Set<String> sharedIdTables = {'price_levels'};
+
+  /// The references of [table], the common ones included.
+  static Map<String, String> referencesOf(String table) => {
+        ...commonReferences,
+        ...?references[table],
+      };
+
+  // ---- Values on the wire ------------------------------------------------
+
+  /// A column's value as JSON carries it: numbers and text as they are, a
+  /// BLOB as `{"b": "<base64>"}`.
+  static Object? encodeValue(Object? value) => value is Uint8List
+      ? {'b': base64Encode(value)}
+      : value is List<int>
+          ? {'b': base64Encode(value)}
+          : value;
+
+  /// The inverse of [encodeValue].
+  static Object? decodeValue(Object? value) {
+    if (value is Map) {
+      final blob = value['b'];
+      if (blob is String) return base64Decode(blob);
+      throw const FormatException('not a value');
+    }
+    return value;
+  }
+}
+
+/// ONE ROW ON ITS WAY TO ANOTHER DEVICE.
+class WireRow {
+  const WireRow({
+    required this.table,
+    required this.uuid,
+    required this.seq,
+    this.deleted = false,
+    this.values = const {},
+    this.parents = const {},
+  });
+
+  factory WireRow.fromJson(Map<String, Object?> json) {
+    final table = SyncSchema.tableOf(json['t']! as int);
+    final uuid = SyncSchema.uuidFromText(json['u'] as String?);
+    if (uuid == null) throw const FormatException('row without an id');
+    return WireRow(
+      // A table a NEWER app knows and this one does not: kept as '' and
+      // skipped by the applier (the two devices' versions are compared at
+      // the handshake, so this is a second line of defence).
+      table: table ?? '',
+      uuid: uuid,
+      seq: json['s']! as int,
+      deleted: json['d'] == 1,
+      values: {
+        for (final MapEntry(:key, :value)
+            in ((json['r'] as Map?) ?? const {}).entries)
+          key as String: SyncSpec.decodeValue(value),
+      },
+      parents: {
+        for (final MapEntry(:key, :value)
+            in ((json['p'] as Map?) ?? const {}).entries)
+          key as String: value as String?,
+      },
+    );
+  }
+
+  final String table;
+  final Uint8List uuid;
+
+  /// The line of the sender's change log this row was read for.
+  final int seq;
+
+  /// A tombstone: the row is gone.
+  final bool deleted;
+
+  /// Every column that is not a link (and not `id`), by name.
+  final Map<String, Object?> values;
+
+  /// Every link column → the uuid (hex) of the row it points at; null = no
+  /// row.
+  final Map<String, String?> parents;
+
+  String get uuidHex => SyncSchema.uuidText(uuid);
+
+  Map<String, Object?> toJson() => {
+        't': SyncSchema.tableNo[table],
+        'u': uuidHex,
+        's': seq,
+        if (deleted) 'd': 1,
+        if (!deleted)
+          'r': {
+            for (final MapEntry(:key, :value) in values.entries)
+              key: SyncSpec.encodeValue(value),
+          },
+        if (!deleted && parents.isNotEmpty) 'p': parents,
+      };
+}

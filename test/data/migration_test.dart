@@ -66,8 +66,8 @@ void main() {
   group('schema', () {
     test('user_version is the latest migration', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
-      expect(rows.first.values.first, 13);
-      expect(AppDatabase.schemaVersion, 13);
+      expect(rows.first.values.first, 14);
+      expect(AppDatabase.schemaVersion, 14);
     });
 
     test('foreign keys are enforced', () async {
@@ -1945,20 +1945,9 @@ void main() {
 
     /// Every row of every table, by table — what "nothing was lost" is
     /// checked against.
-    Future<Map<String, List<Map<String, Object?>>>> dump(Database db) async {
-      final tables = await db.rawQuery(
-          "SELECT name FROM sqlite_master WHERE type = 'table' "
-          "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' "
-          'ORDER BY name');
-      return {
-        for (final table in tables)
-          table['name'] as String: [
-            for (final row in await db.rawQuery(
-                'SELECT * FROM ${table['name']} ORDER BY rowid'))
-              Map<String, Object?>.of(row),
-          ],
-      };
-    }
+    // (By rowid — or by key, for the tables schema 14 keeps WITHOUT ROWID.)
+    Future<Map<String, List<Map<String, Object?>>>> dump(Database db) =>
+        dumpDatabase(db);
 
     test('a populated version-9 database upgrades without losing a row: '
         'every product keeps its price as its level-1 price and has no '
@@ -2346,20 +2335,9 @@ void main() {
           ),
         );
 
-    Future<Map<String, List<Map<String, Object?>>>> dump(Database db) async {
-      final tables = await db.rawQuery(
-          "SELECT name FROM sqlite_master WHERE type = 'table' "
-          "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' "
-          'ORDER BY name');
-      return {
-        for (final table in tables)
-          table['name'] as String: [
-            for (final row in await db.rawQuery(
-                'SELECT * FROM ${table['name']} ORDER BY rowid'))
-              Map<String, Object?>.of(row),
-          ],
-      };
-    }
+    // (By rowid — or by key, for the tables schema 14 keeps WITHOUT ROWID.)
+    Future<Map<String, List<Map<String, Object?>>>> dump(Database db) =>
+        dumpDatabase(db);
 
     /// What release 1.1.0 stored as the normalized form of a name with
     /// Turkish letters: Dart's own lowercase — "İ" became "i" + a combining
@@ -2799,20 +2777,9 @@ void main() {
           ),
         );
 
-    Future<Map<String, List<Map<String, Object?>>>> dump(Database db) async {
-      final tables = await db.rawQuery(
-          "SELECT name FROM sqlite_master WHERE type = 'table' "
-          "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' "
-          'ORDER BY name');
-      return {
-        for (final table in tables)
-          table['name'] as String: [
-            for (final row in await db.rawQuery(
-                'SELECT * FROM ${table['name']} ORDER BY rowid'))
-              Map<String, Object?>.of(row),
-          ],
-      };
-    }
+    // (By rowid — or by key, for the tables schema 14 keeps WITHOUT ROWID.)
+    Future<Map<String, List<Map<String, Object?>>>> dump(Database db) =>
+        dumpDatabase(db);
 
     /// A shop of release 1.1.1 with a bit of everything: products with a
     /// tax rate, a level price and a package, a card batch with a cost and a
@@ -2959,7 +2926,7 @@ void main() {
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final db = upgraded.db;
       expect((await db.rawQuery('PRAGMA user_version')).first.values.first,
-          13);
+          AppDatabase.schemaVersion);
       expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
       expect(await db.rawQuery('PRAGMA integrity_check'),
           [{'integrity_check': 'ok'}]);
@@ -2969,7 +2936,7 @@ void main() {
       final after = await dump(db);
       expect(
         after.keys.toSet(),
-        {...before.keys, ...newTables, ...v13NewTables},
+        {...before.keys, ...newTables, ...v13NewTables, ...v14NewTables},
       );
       for (final MapEntry(key: table, value: rows) in before.entries) {
         expect(after[table], hasLength(rows.length), reason: table);
@@ -3178,7 +3145,7 @@ void main() {
               .first
               .values
               .first,
-          13);
+          AppDatabase.schemaVersion);
       expect(await upgraded.db.query('products'), isEmpty);
       expect(await upgraded.db.query('expense_categories'), hasLength(5));
       final sql = [

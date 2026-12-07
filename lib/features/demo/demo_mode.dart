@@ -32,6 +32,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/constants/settings_keys.dart';
@@ -42,8 +43,10 @@ import '../users/user_session.dart';
 import '../../core/platform/report_platform.dart';
 import '../../core/providers.dart';
 import '../../core/security/code_cipher.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/settings_repository.dart';
+import '../../data/repositories/sync_repository.dart';
 import '../debts/report/report_providers.dart';
 import '../settings/storage_providers.dart';
 import 'demo_catalog.dart';
@@ -276,6 +279,11 @@ Future<void> closeDemoSession(
 /// settings like any shop's.
 Future<void> applyDemoGlobals(DemoSession session) async {
   FeatureGate.apply(allLicenseFeatures);
+  // The demo database is a device of its own — standalone, whatever the
+  // phone is in its real shop: nothing of a client's limits applies to it.
+  DeviceGate.apply(await SyncRepository(session.database.db).identity());
+  // …and tells its own time.
+  ShopClock.reset();
   final settings = SettingsRepository(session.database.db);
   await loadFeatureSwitches(settings);
   final language =

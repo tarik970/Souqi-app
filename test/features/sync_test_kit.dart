@@ -1,0 +1,443 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:souqi/app.dart';
+import 'package:souqi/core/licensing/license_status.dart';
+import 'package:souqi/core/providers.dart';
+import 'package:souqi/core/security/code_cipher.dart';
+import 'package:souqi/core/sync/pairing_code.dart';
+import 'package:souqi/core/sync/sync_keys.dart';
+import 'package:souqi/core/widgets/hub_only_notice.dart';
+import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/data/sync/device_repository.dart';
+import 'package:souqi/data/sync/sync_protocol.dart';
+import 'package:souqi/data/sync/sync_runtime.dart';
+import 'package:souqi/features/backup/backup_providers.dart';
+import 'package:souqi/features/customers/customers_providers.dart';
+import 'package:souqi/features/debts/report/report_providers.dart';
+import 'package:souqi/features/invoice/invoice_providers.dart';
+import 'package:souqi/features/license/license_providers.dart';
+import 'package:souqi/features/sync/join_shop_screen.dart';
+import 'package:souqi/features/sync/sync_providers.dart';
+import 'package:souqi/features/sync/sync_status_chip.dart';
+import 'package:souqi/l10n/generated/app_localizations.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../core/sync/fake_sync_platform.dart';
+import 'catalog_test_kit.dart';
+import 'invoice_test_utils.dart';
+import 'report_test_utils.dart';
+
+export '../core/sync/fake_sync_platform.dart';
+export 'catalog_test_kit.dart' show settle, animated, onDb, reach;
+
+/// What the "DEVICES & SYNC" widget tests share (app 1.4.0).
+
+/// The moment every test of these screens happens at.
+final DateTime syncNow = DateTime(2026, 12, 6, 14, 30);
+
+AppLocalizations syncTexts(String locale) =>
+    lookupAppLocalizations(Locale(locale));
+
+Finder syncKey(String value) => find.byKey(ValueKey(value));
+
+/// THE RUNNING SYNC, FAKED: the state the screens are told, changed by the
+/// test.
+class FakeSyncState {
+  FakeSyncState(this.status);
+
+  SyncStatus status;
+  final _changes = StreamController<SyncStatus>.broadcast();
+
+  void set(SyncStatus next) {
+    status = next;
+    _changes.add(next);
+  }
+
+  Stream<SyncStatus> stream() async* {
+    yield status;
+    yield* _changes.stream;
+  }
+
+  Override get override => syncStatusProvider.overrideWith((ref) => stream());
+
+  Future<void> close() => _changes.close();
+}
+
+/// A code as a main device shows it — of no main device at all.
+PairingOffer fakeOffer({
+  String address = '192.168.1.20',
+  int port = defaultSyncPort,
+}) =>
+    PairingOffer(
+      addresses: [address],
+      port: port,
+      secret: PairingOffer.newSecret(),
+      hubKeyFingerprint: List<int>.filled(PairingOffer.fingerprintLength, 5),
+      shopIdPrefix: List<int>.filled(PairingOffer.shopPrefixLength, 9),
+    );
+
+/// The main device's running sync, without a socket: codes are made, a
+/// device is removed in the database, and the test plays the phone that
+/// asks ([ask]) and what becomes of it.
+class FakeHub implements HubRuntime {
+  FakeHub(this.database, this.state, {this.clock});
+
+  final AppDatabase database;
+  final FakeSyncState state;
+  final DateTime Function()? clock;
+
+  /// No Wi-Fi address: no code can be made.
+  bool noWifi = false;
+
+  /// Where it "listens".
+  @override
+  int port = defaultSyncPort;
+  int opened = 0;
+  int closed = 0;
+  final revoked = <int>[];
+  OpenPairing? _pairing;
+
+  @override
+  Future<bool> Function(PairRequest request)? approver;
+
+  @override
+  SyncStatus get status => state.status;
+
+  @override
+  OpenPairing? get pairing => _pairing;
+
+  /// The code on screen now.
+  OpenPairing get open => _pairing!;
+
+  @override
+  Future<OpenPairing?> openPairing() async {
+    if (noWifi) return null;
+    opened++;
+    final open = OpenPairing(
+      fakeOffer(port: port),
+      (clock ?? DateTime.now)().add(HubRuntime.pairingValidFor),
+    );
+    _pairing = open;
+    state.set(state.status.copyWith(pairingOpen: true));
+    return open;
+  }
+
+  @override
+  void closePairing() {
+    closed++;
+    _pairing = null;
+    approver = null;
+  }
+
+  @override
+  Future<bool> revoke(int deviceNo) async {
+    revoked.add(deviceNo);
+    final removed = await DeviceRepository(database.db).revoke(deviceNo);
+    bump();
+    return removed;
+  }
+
+  /// "The device list may have changed."
+  void bump() =>
+      state.set(state.status.copyWith(revision: state.status.revision + 1));
+
+  /// A phone took the code (nothing is asked yet).
+  void take() {
+    open.used = true;
+    state.set(state.status.copyWith(pairingOpen: false));
+  }
+
+  /// The phone asks to be added; the answer is the owner's.
+  Future<bool> ask(PairRequest request) async =>
+      await approver?.call(request) ?? false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A phone of a shop's running sync: "Sync now" is counted.
+class FakeClient implements ClientRuntime {
+  int syncNows = 0;
+
+  @override
+  void syncNow() => syncNows++;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A license for [maxDevices] devices and everything else unlimited.
+class FixedLicense extends LicenseController {
+  FixedLicense(this.maxDevices);
+
+  final int maxDevices;
+
+  @override
+  LicenseStatus build() => LicenseStatus(
+        mode: LicenseMode.licensed,
+        featureMask: LicenseStatus.unrestricted.featureMask,
+        canSell: true,
+        canPrint: true,
+        maxDevices: maxDevices,
+      );
+}
+
+Override licenseFor(int maxDevices) =>
+    licenseProvider.overrideWith(() => FixedLicense(maxDevices));
+
+/// A phone that asks to be added.
+PairRequest pairRequest({
+  String installId = 'install-counter-2',
+  String name = 'Counter 2',
+  String model = 'Samsung SM-A145F',
+}) =>
+    PairRequest(
+      installId: installId,
+      name: name,
+      publicKey: Uint8List.fromList(List<int>.filled(32, 7)),
+      appVersion: '1.4.0+9',
+      schemaVersion: AppDatabase.schemaVersion,
+      model: model,
+    );
+
+/// Makes [database] the shop's main device, named [name].
+Future<void> makeHub(AppDatabase database, {String name = 'Main'}) async {
+  await SyncRepository(database.db).setDeviceName(name);
+  await DeviceRepository(database.db).becomeHub(
+    publicKey: await MemorySyncKeyStore().devicePublicKey(),
+    appVersion: '1.4.0+9',
+    model: 'Samsung SM-A546B',
+  );
+}
+
+/// Adds a device to the main device's shop, as the owner's "Add" does.
+Future<PairGrant> admit(
+  AppDatabase database,
+  PairRequest request, {
+  int maxDevices = 5,
+}) =>
+    DeviceRepository(database.db).admit(
+      request,
+      maxDevices: maxDevices,
+      shopName: 'Test shop',
+    );
+
+/// Makes [database] a phone of a shop (the way a join leaves it: the role,
+/// a shop id, its number), without a main device behind it.
+Future<void> makeClient(AppDatabase database, {int deviceNo = 2}) async {
+  await database.db.update(
+    'local_state',
+    {
+      'role': DeviceRole.client.db,
+      'shop_id': Uint8List.fromList(List<int>.filled(16, 9)),
+      'device_no': deviceNo,
+    },
+    where: 'id = 1',
+  );
+}
+
+class _SyncTestApp extends ConsumerWidget {
+  const _SyncTestApp({
+    required this.home,
+    required this.locale,
+    required this.realTheme,
+    required this.chip,
+  });
+
+  final Widget home;
+  final String locale;
+  final bool realTheme;
+  final bool chip;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final navigatorKey = ref.watch(appNavigatorKeyProvider);
+    return MaterialApp(
+      navigatorKey: navigatorKey,
+      locale: Locale(locale),
+      theme: realTheme ? buildTheme(locale) : null,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      // As in `SouqiApp`: the chip under the net for a device's refusals.
+      builder: (context, child) => DeviceRefusalHost(
+        child: chip
+            ? SyncStatusChip(navigatorKey: navigatorKey, child: child!)
+            : child!,
+      ),
+      home: home,
+    );
+  }
+}
+
+/// Pumps [home] in the app's shell on [database]: a fake phone behind every
+/// platform call, the clock at [syncNow], and whatever [overrides] add (the
+/// running sync, the license).
+///
+/// [chip]: with the sync's chip above the app, as `SouqiApp` mounts it.
+Future<ProviderContainer> pumpSync(
+  WidgetTester tester,
+  AppDatabase database,
+  Widget home, {
+  String locale = 'en',
+  Size size = const Size(600, 1300),
+  double textScale = 1.0,
+  bool realTheme = false,
+  bool chip = false,
+  FakeSyncPlatform? platform,
+  FakeNativeBridge? bridge,
+  DateTime Function()? clock,
+  List<Override> overrides = const [],
+}) async {
+  tester.view.devicePixelRatio = 2;
+  tester.view.physicalSize = size * 2;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        appLocaleProvider.overrideWith(() => AppLocaleNotifier(Locale(locale))),
+        nativeBridgeProvider.overrideWithValue(bridge ?? FakeNativeBridge()),
+        secretKeyStoreProvider.overrideWithValue(InMemoryKeyStore()),
+        syncPlatformProvider.overrideWithValue(platform ?? FakeSyncPlatform()),
+        syncKeyStoreProvider.overrideWithValue(MemorySyncKeyStore()),
+        clockProvider.overrideWithValue(clock ?? () => syncNow),
+        ...overrides,
+      ],
+      child: _SyncTestApp(
+        home: home,
+        locale: locale,
+        realTheme: realTheme,
+        chip: chip,
+      ),
+    ),
+  );
+  await settle(tester);
+  return ProviderScope.containerOf(
+    tester.element(find.byType(MaterialApp)),
+    listen: false,
+  );
+}
+
+/// Waits on an effect that takes a variable amount of real time (a key
+/// derived, a file written, a socket answered) instead of on a number of
+/// frames.
+Future<void> until(
+  WidgetTester tester,
+  bool Function() done, {
+  String what = '',
+}) async {
+  for (var i = 0; i < 2000 && !done(); i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+  }
+  expect(done(), isTrue, reason: 'timed out waiting for $what');
+  await settle(tester, 3);
+}
+
+bool syncShown(String key) => syncKey(key).evaluate().isNotEmpty;
+
+/// The password of the backup a joining phone makes of itself.
+const joinPassword = 'old shop 42';
+
+/// What "Join a shop" needs besides its page: real files under [root] for
+/// the backup of this phone (with a quick key), the camera that "reads"
+/// [scanned], and the daily job's run lock.
+List<Override> joinOverrides(
+  Directory root, {
+  String? scanned,
+  FakeReportPlatform? runLock,
+}) =>
+    [
+      databaseFactoryProvider.overrideWithValue(databaseFactoryFfi),
+      backupWorkDirProvider.overrideWithValue(
+        () async => Directory(p.join(root.path, 'backup-work')),
+      ),
+      backupIterationsProvider.overrideWithValue(1000),
+      appVersionProvider.overrideWithValue(() async => '1.4.0+9'),
+      reportPlatformProvider.overrideWithValue(runLock ?? FakeReportPlatform()),
+      joinScannerProvider.overrideWithValue((_) async => scanned),
+    ];
+
+/// On the join page: scans the code, says yes to the warning and gives the
+/// backup its password. Ends on what the backup led to — the dialog with
+/// the saved file's name, or the one that says it failed.
+Future<void> scanAndBackUp(WidgetTester tester) async {
+  await tester.tap(syncKey('sync-join-scan'));
+  await until(
+    tester,
+    () => syncShown('sync-join-confirm-dialog'),
+    what: 'the warning',
+  );
+  await animated(tester);
+  await tester.tap(syncKey('sync-join-confirm-yes'));
+  await until(
+    tester,
+    () => syncShown('backup-password-dialog'),
+    what: 'the password',
+  );
+  await animated(tester);
+  await tester.enterText(syncKey('backup-password-1'), joinPassword);
+  await tester.enterText(syncKey('backup-password-2'), joinPassword);
+  await tester.tap(syncKey('backup-password-ok'));
+  await until(
+    tester,
+    () =>
+        syncShown('sync-join-backup-dialog') ||
+        syncShown('sync-join-backup-failed'),
+    what: 'the backup',
+  );
+  await animated(tester);
+}
+
+/// A page with one button that opens [page] over it — for a page that
+/// closes itself, and for what it leaves on the page below.
+class SyncHost extends StatelessWidget {
+  const SyncHost({super.key, required this.page});
+
+  final Widget page;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: TextButton(
+            key: const ValueKey('host-open'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => page),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      );
+}
+
+/// A widget test that takes its app down before it ends, pass or fail (the
+/// screens keep a timer for "5 minutes ago" and the code's countdown).
+void syncTest(
+  String description,
+  Future<void> Function(WidgetTester tester) body,
+) {
+  testWidgets(description, (tester) async {
+    try {
+      await body(tester);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }
+  });
+}

@@ -115,8 +115,10 @@ Uint8List buildDebtReportXlsx(DebtReportData data) {
       XlsxText(describeEntry(l10n, e, locale: data.language)),
       e.isDebit ? money(e.amountBaseMinor) : null,
       e.isDebit ? null : money(e.amountBaseMinor),
-      e.receiptNo == null ? null : XlsxInt(e.receiptNo!),
-      e.invoiceNo == null ? null : XlsxInt(e.invoiceNo!),
+      // The numbers the papers carry (each in its device's own series); the
+      // "Entry" column beside them says the same number with its prefix.
+      e.receiptSeriesNo == null ? null : XlsxInt(e.receiptSeriesNo!),
+      e.invoiceSeriesNo == null ? null : XlsxInt(e.invoiceSeriesNo!),
       e.paymentMethod == null
           ? null
           : XlsxText(paymentMethodLabel(l10n, e.paymentMethod!)),

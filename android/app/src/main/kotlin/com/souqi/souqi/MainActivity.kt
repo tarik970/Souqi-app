@@ -70,7 +70,11 @@ import java.util.concurrent.RejectedExecutionException
  * on the "souqi/license" channel ([LicenseChannel]), registered here and in
  * the background worker.
  *
- * Nothing here uses the network.
+ * Nothing here uses the network. What the shop's other devices need from
+ * Android (app 1.4) — the Wi-Fi's addresses, the Hub's name on it, the Hub's
+ * foreground service — is on the "souqi/sync" channel ([SyncChannel]), which
+ * opens no socket either: the sockets are Dart's, and only to private
+ * addresses on the shop's own Wi-Fi.
  */
 class MainActivity : FlutterActivity() {
     private val printer = PrinterConnection()
@@ -100,6 +104,7 @@ class MainActivity : FlutterActivity() {
 
     private var reportChannel: ReportChannel? = null
     private var licenseChannel: LicenseChannel? = null
+    private var syncChannel: SyncChannel? = null
 
     /** Created on the first beep and kept: creating one per beep is slow. */
     private var tone: ToneGenerator? = null
@@ -116,6 +121,14 @@ class MainActivity : FlutterActivity() {
             .also { ReportChannel.appChannel = it }
         licenseChannel?.dispose()
         licenseChannel = LicenseChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        // Several devices in one shop (app 1.4): this engine only — the
+        // background worker never syncs.
+        syncChannel?.dispose()
+        syncChannel = SyncChannel(
+            applicationContext,
+            flutterEngine.dartExecutor.binaryMessenger,
+            ::askPermissions,
+        )
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -124,6 +137,10 @@ class MainActivity : FlutterActivity() {
         reportChannel = null
         licenseChannel?.dispose()
         licenseChannel = null
+        // Stops the Hub's foreground service too: its sockets go with the
+        // engine.
+        syncChannel?.dispose()
+        syncChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

@@ -7612,4 +7612,584 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceShowCashierName => 'Cashier name';
+
+  @override
+  String get auditDeviceHub => 'Sharing between devices turned on or off';
+
+  @override
+  String get auditDevicePair => 'Device added to the shop';
+
+  @override
+  String get auditDeviceRevoke => 'Device removed from the shop';
+
+  @override
+  String get auditDeviceJoin => 'This device joined a shop';
+
+  @override
+  String get auditDeviceLeave => 'This device left the shop';
+
+  @override
+  String get hubOnlyMessage =>
+      'This is changed on the main device (the Hub). This device shows the shop\'s data and sells for cash.';
+
+  @override
+  String get hubOnlyCredit =>
+      'Debts are kept on the main device: a sale on credit, a part payment or a refund onto the account is made there. This device sells for cash, paid in full.';
+
+  @override
+  String get hubOnlyRenewal =>
+      'A customer\'s card or account is renewed — or its renewal taken back — on the main device.';
+
+  @override
+  String get hubOnlyCardStock =>
+      'Card codes are kept on the main device: cards from stock are loaded, sold and returned there.';
+
+  @override
+  String get hubOnlyOtherDevice =>
+      'This invoice was made on another device. It is voided or returned on the main device.';
+
+  @override
+  String get hubOnlyDeleteInvoices =>
+      'Invoices are deleted on the main device only. This device keeps the copy the main device sends it.';
+
+  @override
+  String get hubOnlyBanner => 'Changed on the main device only';
+
+  @override
+  String get pairedNoRestore =>
+      'This device shares its data with other devices of the shop. A backup cannot be restored here: the other devices would never learn of it. First remove the other devices (or make this device leave the shop), then restore.';
+
+  @override
+  String get pairedNoArchive =>
+      'This device shares its data with other devices of the shop. A year cannot be archived here: the other devices would keep its invoices. First remove the other devices (or make this device leave the shop), then archive.';
+
+  @override
+  String get syncHubNoticeTitle => 'Souqi — main device';
+
+  @override
+  String get syncHubNoticeText =>
+      'The shop\'s other devices sync with this phone over the Wi-Fi.';
+
+  @override
+  String get syncHubNoticeChannel => 'Devices & sync';
+
+  @override
+  String get syncDevicesTitle => 'Devices & sync';
+
+  @override
+  String get syncPinReason => 'Enter the PIN to manage the shop\'s devices.';
+
+  @override
+  String get syncTileAlone => 'This phone works on its own';
+
+  @override
+  String get syncTileHub => 'This phone is the main device';
+
+  @override
+  String get syncTileClient =>
+      'This phone gets the shop\'s data from the main device';
+
+  @override
+  String get syncLanOnlyNote =>
+      'Souqi only talks to devices in your shop; it never connects to the internet.';
+
+  @override
+  String get syncAloneTitle => 'Use Souqi on several phones';
+
+  @override
+  String get syncAloneIntro =>
+      'One phone is the shop\'s main device: it holds the shop\'s data. The other phones show that data and sell for cash. Everything stays on the shop\'s Wi-Fi.';
+
+  @override
+  String get syncMakeHub => 'Make this phone the main device';
+
+  @override
+  String get syncMakeHubHint =>
+      'For the phone that holds the shop\'s products, prices and customers.';
+
+  @override
+  String get syncJoinShop => 'Join a shop';
+
+  @override
+  String get syncJoinShopHint =>
+      'For a second phone: it gets the shop\'s data from the main device.';
+
+  @override
+  String get syncOneDeviceTitle => 'License for one device';
+
+  @override
+  String get syncOneDeviceText =>
+      'This shop\'s license is for one device. To use Souqi on more phones, ask for a license for more devices.';
+
+  @override
+  String get syncMakeHubConfirmTitle => 'Make this phone the main device?';
+
+  @override
+  String get syncMakeHubConfirmText =>
+      'Nothing on this phone changes: it keeps all its data. The shop\'s other phones will get their data from it. While it shares, a notification stays on.';
+
+  @override
+  String get syncMakeHubConfirm => 'Make main device';
+
+  @override
+  String get syncNeedsLocalNetwork =>
+      'Souqi needs the phone\'s permission to reach devices on the shop\'s Wi-Fi. Allow it, then try again.';
+
+  @override
+  String syncHubListening(String address) {
+    return 'The other phones reach it at $address';
+  }
+
+  @override
+  String get syncHubNoWifi =>
+      'No Wi-Fi: connect this phone to the shop\'s Wi-Fi or turn on its hotspot.';
+
+  @override
+  String get syncNotRunning =>
+      'Syncing is not running. Close Souqi and open it again.';
+
+  @override
+  String syncHubConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices are connected now',
+      one: '1 device is connected now',
+      zero: 'No other device is connected now',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncSeats(int used, int max) {
+    return 'Devices in use: $used of $max';
+  }
+
+  @override
+  String get syncSeatsFull =>
+      'Every device of your license is in use. Remove a device to add another.';
+
+  @override
+  String get syncDevicesSection => 'Devices of the shop';
+
+  @override
+  String get syncThisDevice => 'This device';
+
+  @override
+  String get syncMainDevice => 'Main device';
+
+  @override
+  String get syncDeviceRemoved => 'Removed';
+
+  @override
+  String get syncDeviceNoName => 'Device without a name';
+
+  @override
+  String syncDeviceNo(int number) {
+    return 'Device $number';
+  }
+
+  @override
+  String syncDevicePrefix(String prefix) {
+    return 'Prefix $prefix';
+  }
+
+  @override
+  String syncDeviceApp(String version) {
+    return 'Souqi $version';
+  }
+
+  @override
+  String syncLastSeen(String when) {
+    return 'Last seen $when';
+  }
+
+  @override
+  String get syncNeverSeen => 'Not seen yet';
+
+  @override
+  String get syncAgoNow => 'just now';
+
+  @override
+  String syncAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes ago',
+      one: '1 minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAgoDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: 'yesterday',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncRemoveDevice => 'Remove from the shop';
+
+  @override
+  String syncRemoveConfirmTitle(String name) {
+    return 'Remove «$name» from the shop?';
+  }
+
+  @override
+  String get syncRemoveConfirmText =>
+      'It stops syncing. What it sold stays on it. Its place is free again for another device.';
+
+  @override
+  String get syncRemoveConfirm => 'Remove';
+
+  @override
+  String syncRemovedDone(String name) {
+    return '«$name» was removed from the shop.';
+  }
+
+  @override
+  String get syncAddDevice => 'Add a device';
+
+  @override
+  String get syncAddNeedsWifi =>
+      'To add a device, connect this phone to the shop\'s Wi-Fi or turn on its hotspot.';
+
+  @override
+  String get syncKeepReachableTitle => 'Keep the main device reachable';
+
+  @override
+  String get syncKeepReachableText =>
+      'The other phones only get changes while Souqi runs on this phone, so its notification must stay on. If the phone has a battery saver that closes apps, exempt Souqi from it.';
+
+  @override
+  String get syncStopSharing => 'Stop sharing';
+
+  @override
+  String get syncStopSharingHint =>
+      'This phone works on its own again, with all its data.';
+
+  @override
+  String get syncStopBlockedTitle => 'Remove the other devices first';
+
+  @override
+  String syncStopBlockedText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count other devices are still part of the shop. Remove them from the shop first, then stop sharing.',
+      one: '1 other device is still part of the shop. Remove it from the shop first, then stop sharing.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStopConfirmTitle => 'Stop sharing?';
+
+  @override
+  String get syncStopConfirmText =>
+      'This phone keeps all its data and works on its own again. No other phone can get the shop\'s data from it until you make it the main device again.';
+
+  @override
+  String syncClientHub(String name) {
+    return 'Main device: $name';
+  }
+
+  @override
+  String syncHubAddress(String address) {
+    return 'Address: $address';
+  }
+
+  @override
+  String get syncStateSearching => 'Looking for the main device on the Wi-Fi…';
+
+  @override
+  String get syncStateConnecting => 'Connecting to the main device…';
+
+  @override
+  String get syncStateSyncing => 'Getting the shop\'s changes…';
+
+  @override
+  String get syncStateUpToDate => 'Up to date with the main device.';
+
+  @override
+  String get syncStateOffline =>
+      'The main device cannot be reached now. This phone keeps selling and tries again by itself. Check that both phones are on the shop\'s Wi-Fi.';
+
+  @override
+  String get syncProblemRemoved =>
+      'This phone was removed from the shop on the main device, so it no longer gets changes. To use it in the shop again: leave the shop, then join again.';
+
+  @override
+  String get syncProblemNotKnown =>
+      'The main device does not know this phone. It may have been set up again, or it stopped sharing. Leave the shop, then join again.';
+
+  @override
+  String get syncProblemBehind =>
+      'This phone was away for too long and missed too many changes. Leave the shop, then join again to get a fresh copy.';
+
+  @override
+  String get syncProblemUpdate =>
+      'This phone and the main device have different versions of Souqi. Update Souqi on the older one, then tap “Sync now”.';
+
+  @override
+  String get syncProblemRechecking => 'Asking the main device again…';
+
+  @override
+  String syncLastSynced(String ago, String time) {
+    return 'Last synced $ago ($time)';
+  }
+
+  @override
+  String get syncNeverSynced => 'Not synced yet';
+
+  @override
+  String syncWaitingRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes are waiting to be applied',
+      one: '1 change is waiting to be applied',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncLeaveShop => 'Leave the shop';
+
+  @override
+  String get syncLeaveShopHint =>
+      'This phone works on its own again and keeps what it has.';
+
+  @override
+  String get syncLeaveConfirmTitle => 'Leave the shop?';
+
+  @override
+  String get syncLeaveConfirmText =>
+      'This phone keeps the copy of the shop it has now and the sales it made. It becomes a phone on its own again and no longer gets changes from the main device.';
+
+  @override
+  String get syncLeaveConfirm => 'Leave';
+
+  @override
+  String get syncAddScanHint =>
+      'On the other phone open Settings → Devices & sync → Join a shop, and scan this code.';
+
+  @override
+  String get syncAddTypedTitle => 'Or type it in on the other phone';
+
+  @override
+  String get syncAddressLabel => 'Address';
+
+  @override
+  String get syncPortLabel => 'Port';
+
+  @override
+  String get syncCodeLabel => 'Code';
+
+  @override
+  String syncAddExpiresIn(String time) {
+    return 'This code works for $time more, for one device.';
+  }
+
+  @override
+  String get syncAddExpired => 'This code is over. Make a new one.';
+
+  @override
+  String get syncAddUsed =>
+      'This code was used, but no device was added. Make a new one to try again.';
+
+  @override
+  String syncAddCopying(String name) {
+    return 'Sending the shop\'s data to «$name»… Keep both phones open.';
+  }
+
+  @override
+  String syncAddNotAdded(String name) {
+    return '«$name» was not added.';
+  }
+
+  @override
+  String syncAddAdded(String name) {
+    return '«$name» was added to the shop.';
+  }
+
+  @override
+  String get syncNewCode => 'New code';
+
+  @override
+  String syncApproveTitle(String name) {
+    return 'Add «$name» to this shop?';
+  }
+
+  @override
+  String syncApproveTitleModel(String name, String model) {
+    return 'Add «$name» ($model) to this shop?';
+  }
+
+  @override
+  String get syncApproveText =>
+      'It gets a copy of the shop\'s data and can sell for cash. Only add a phone you know.';
+
+  @override
+  String get syncApproveAdd => 'Add';
+
+  @override
+  String get syncApproveDeny => 'Don\'t add';
+
+  @override
+  String get syncJoinIntro =>
+      'On the main device open Settings → Devices & sync → Add a device. Then scan the code it shows.';
+
+  @override
+  String get syncJoinScan => 'Scan the code';
+
+  @override
+  String get syncJoinType => 'Type the code instead';
+
+  @override
+  String get syncJoinTypeHint =>
+      'Type what the main device shows under the code.';
+
+  @override
+  String get syncJoinPortHint =>
+      'Leave empty unless the main device shows another one';
+
+  @override
+  String get syncJoinNotACode =>
+      'This is not the main device\'s code. Scan the code shown under “Add a device”.';
+
+  @override
+  String get syncJoinTypedInvalid =>
+      'Check the address and the code: something is not right.';
+
+  @override
+  String get syncJoinConfirmTitle => 'Replace this phone\'s data?';
+
+  @override
+  String get syncJoinConfirmText =>
+      'Joining REPLACES this phone\'s data with the shop\'s. First a full backup of this phone is made and saved to Download/Souqi/Backups. Cancel keeps everything.';
+
+  @override
+  String get syncJoinBackUpAndJoin => 'Back up and join';
+
+  @override
+  String get syncJoinBackupSavedTitle => 'The backup is saved';
+
+  @override
+  String get syncJoinBackupSavedText =>
+      'Everything that was on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Continue” replaces this phone\'s data with the shop\'s; Cancel keeps everything.';
+
+  @override
+  String get syncJoinBackupFailed =>
+      'The backup could not be made, so this phone did not join. Nothing was changed.';
+
+  @override
+  String get syncJoinProgressTitle => 'Joining the shop';
+
+  @override
+  String get syncJoinStepAsking => 'Waiting for “Add” on the main device';
+
+  @override
+  String get syncJoinStepCopying => 'Getting the shop\'s data';
+
+  @override
+  String syncJoinStepCopyingPercent(int percent) {
+    return 'Getting the shop\'s data — $percent%';
+  }
+
+  @override
+  String get syncJoinStepChecking => 'Checking the copy';
+
+  @override
+  String get syncJoinStepReplacing => 'Replacing this phone\'s data';
+
+  @override
+  String get syncJoinKeepOpen =>
+      'Keep both phones open and close to each other.';
+
+  @override
+  String get syncJoinFailNotFound =>
+      'The main device did not answer. The code may be wrong or over, or the two phones are not on the same Wi-Fi. Nothing on this phone was changed.';
+
+  @override
+  String get syncJoinFailDeclined =>
+      'The main device did not add this phone. Nothing on this phone was changed.';
+
+  @override
+  String get syncJoinFailFull =>
+      'The shop has no free place for another device. Remove a device on the main device, or ask for a license for more devices. Nothing on this phone was changed.';
+
+  @override
+  String get syncJoinFailVersion =>
+      'This phone and the main device have different versions of Souqi. Update Souqi on the older one and try again. Nothing on this phone was changed.';
+
+  @override
+  String get syncJoinFailLost =>
+      'The connection was lost before the shop\'s data arrived. Nothing on this phone was changed. Keep both phones close and try again.';
+
+  @override
+  String get syncJoinFailOther =>
+      'Joining did not work. Nothing on this phone was changed.';
+
+  @override
+  String get syncJoinAlreadyPaired => 'This phone already belongs to a shop.';
+
+  @override
+  String get syncJoinedTitle => 'This phone joined the shop';
+
+  @override
+  String syncJoinedText(String shop) {
+    return 'This phone now shows the data of «$shop» and sells for cash. What it held before is in the backup in Download/Souqi/Backups.';
+  }
+
+  @override
+  String get syncJoinedTextNoName =>
+      'This phone now shows the shop\'s data and sells for cash. What it held before is in the backup in Download/Souqi/Backups.';
+
+  @override
+  String get syncJoinFailedTitle => 'Joining did not work';
+
+  @override
+  String get syncJoinFailedText =>
+      'This phone\'s data could not be replaced, so everything was put back as it was. Nothing was lost.';
+
+  @override
+  String get syncChipSynced => 'Synced';
+
+  @override
+  String get syncChipSyncing => 'Syncing…';
+
+  @override
+  String get syncChipOffline => 'Offline';
+
+  @override
+  String get syncChipAttention => 'Needs attention';
+
+  @override
+  String syncChipHub(int count) {
+    return 'Main device · $count connected';
+  }
+
+  @override
+  String get syncAddConnecting => 'A phone is asking to join…';
 }

@@ -54,7 +54,10 @@ Future<bool> requirePin(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   if (container.read(multiUserProvider)) {
-    return authorize(context, permission);
+    // (A PIN gate also stands in front of screens a client of a shop may
+    // look at — the debts, the expenses: nothing is refused here because
+    // of the device; what cannot be changed is refused where it is.)
+    return authorize(context, permission, opensAScreen: true);
   }
   final pins = container.read(pinRepositoryProvider);
   final isSet = await pins.isSet();
@@ -80,7 +83,7 @@ Future<bool> requirePinIfSet(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   if (container.read(multiUserProvider)) {
-    return authorize(context, permission);
+    return authorize(context, permission, opensAScreen: true);
   }
   final pins = container.read(pinRepositoryProvider);
   if (!await pins.isSet()) return true;
@@ -100,7 +103,8 @@ Future<bool> ensurePinIsSet(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   if (container.read(multiUserProvider)) {
-    return permission == null || await authorize(context, permission);
+    return permission == null ||
+        await authorize(context, permission, opensAScreen: true);
   }
   final pins = container.read(pinRepositoryProvider);
   if (await pins.isSet()) return true;

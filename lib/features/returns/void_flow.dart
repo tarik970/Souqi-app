@@ -7,6 +7,8 @@ import '../../core/logging/error_log.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
+import '../../core/widgets/hub_only_notice.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/invoice_return.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -286,7 +288,7 @@ class VoidConfirmDialog extends ConsumerWidget {
       scrollable: true,
       title: Text(
         l10n.voidInvoiceTitle(
-          documentNumber(number(invoice.invoiceNo), invoice.seriesPrefix),
+          documentNumber(number(invoice.seriesNo), invoice.seriesPrefix),
         ),
       ),
       content: Column(
@@ -371,6 +373,14 @@ Future<bool> voidInvoiceFlow(BuildContext context, Invoice invoice) async {
   }
 
   try {
+    // SEVERAL DEVICES (1.4a): a client voids only what it sold itself, for
+    // cash. Said before anything is asked — never after the reason, the PIN
+    // and the confirmation.
+    final hubOnly = await repository.clientRefusal(invoice.id!);
+    if (hubOnly != null) {
+      say(deviceRefusalText(l10n, HubOnlyException(hubOnly)));
+      return false;
+    }
     final plan = await repository.voidPlan(invoice.id!);
     if (!plan.canVoid) {
       refreshAfterCorrection(container);
@@ -382,7 +392,7 @@ Future<bool> voidInvoiceFlow(BuildContext context, Invoice invoice) async {
       context: context,
       builder: (_) => VoidReasonDialog(
         invoiceNo: documentNumber(
-          formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+          formatMinor(invoice.seriesNo, decimals: 0, locale: locale),
           invoice.seriesPrefix,
         ),
         soldCodes: plan.soldCodes,
@@ -421,6 +431,11 @@ Future<bool> voidInvoiceFlow(BuildContext context, Invoice invoice) async {
     refreshAfterCorrection(container);
     say(l10n.invoiceNotFound);
   } on Object catch (error, stack) {
+    // The device refused (a client, an invoice of the Hub's): its own words.
+    if (isDeviceRefusal(error)) {
+      say(deviceRefusalText(l10n, error));
+      return false;
+    }
     reportError(error, stack, context: 'void invoice');
     say(l10n.saveFailedGeneric);
   }

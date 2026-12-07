@@ -34,6 +34,13 @@ class LicenseMemory {
 
   /// The invoice counter when the trial began: a shop that already had
   /// invoices when licensing arrived gets thirty more, like anyone else.
+  ///
+  /// From app 1.4.0 it is a number in the device's OWN SERIES (the counter
+  /// without its device number — the same thing on device 0), and the
+  /// trial has used `series number now − this`. When the device joins a
+  /// shop its series starts again at 0, and this is moved so that what was
+  /// used stays used (`LicenseService.rebaseTrialInvoices`) — which makes
+  /// it NEGATIVE: −12 says "twelve were used before series 0".
   final int trialInvoiceBase;
 
   /// The clock guard's state.

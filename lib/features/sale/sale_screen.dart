@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../currencies/rate_text.dart';
 import '../../core/logging/error_log.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/licensing/license_status.dart';
@@ -14,10 +16,12 @@ import '../../core/security/code_cipher.dart';
 import '../../core/utils/barcode.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/utils/normalize.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/cart.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/pricing.dart';
@@ -208,7 +212,13 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     // the item without it becoming a product.
     if (!await authorize(context, Permission.changePrice)) return;
     if (!mounted) return;
+    // SEVERAL DEVICES (1.4a): on a client a typed item is only ever a LINE
+    // of this sale — the catalog is the Hub's. Nothing is asked for a
+    // product that will not be made, and the line carries no barcode to
+    // adopt.
+    final lineOnly = DeviceGate.isClient;
     if (barcode != null &&
+        !lineOnly &&
         !await authorize(context, Permission.manageProducts)) {
       return;
     }
@@ -223,10 +233,11 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         unitPriceMinor: 0,
         priceCurrencyCode: ctx.baseCode,
         qtyThousandths: 1000,
-        saveAsProduct: barcode != null ||
-            (saleSettings.saveNewItems &&
-                userMay(context, Permission.manageProducts)),
-        barcode: barcode,
+        saveAsProduct: !lineOnly &&
+            (barcode != null ||
+                (saleSettings.saveNewItems &&
+                    userMay(context, Permission.manageProducts))),
+        barcode: lineOnly ? null : barcode,
       ),
       startAtPrice: true,
       priceUnlocked: true,
@@ -938,10 +949,14 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
             Invoice.fromCart(
               cart: cart,
               ctx: ctx,
-              createdAt: DateTime.now().toUtc(),
+              // Shop time: the date of a sale is the shop's, whichever
+              // device made it (`ShopClock`).
+              createdAt: ShopClock.now().toUtc(),
               // A catalog price moves only for someone who may manage
               // products (1.3.0); otherwise the price is this sale's.
-              updateProductPrices: saleSettings.updatePrices &&
+              // Never from a client: the catalog is the Hub's (1.4a).
+              updateProductPrices: !DeviceGate.isClient &&
+                  saleSettings.updatePrices &&
                   container
                       .read(userSessionProvider)
                       .allows(Permission.manageProducts),
@@ -1034,6 +1049,18 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       // stays as it is.
       if (mounted) await showLicenseNeeded(context, e.action);
     } on Object catch (error, stack) {
+      // SEVERAL DEVICES (1.4a): this device is a client and the sale needs
+      // the Hub — on credit, a renewal, cards from stock. Nothing was
+      // saved, the cart is as it was, and the seller is told WHY in plain
+      // words: never "could not be saved", never a line in the error log.
+      if (isDeviceRefusal(error)) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(deviceRefusalText(l10n, error))),
+          );
+        return;
+      }
       // ANYTHING ELSE — the storage is full, the database did not answer:
       // the transaction rolled back, nothing was saved and the cart is as
       // it was. Said out loud; a Save that does nothing is the one thing a
@@ -1130,7 +1157,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
               // Record an expense (app 1.2.0, with the profit reports on):
               // the seller who just paid something from the drawer writes
               // it down without leaving the sale. The cart is not touched.
-              if (featureOn(Feature.profit))
+              // (Expenses are written on the Hub: not offered on a client.)
+              if (featureOn(Feature.profit) && !DeviceGate.isClient)
                 PopupMenuItem<void>(
                   key: const ValueKey('sale-menu-expense'),
                   onTap: () async {
@@ -1244,7 +1272,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                   },
                   onDiscount: _editDiscount,
                   onSave: _save,
-                  onCredit: featureOn(Feature.debt)
+                  // A client sells for cash, paid in full (1.4a): the
+                  // ledger is the Hub's, so "Credit / Partial" is not there.
+                  onCredit: featureOn(Feature.debt) && !DeviceGate.isClient
                       ? () => _save(askPayment: true)
                       : null,
                   showCashReceived:
@@ -1793,8 +1823,8 @@ class _CartList extends ConsumerWidget {
     final currency = totals.currency;
     final symbol = currency.symbol.isEmpty ? currency.code : currency.symbol;
     final ctx = ref.watch(currencyContextProvider).value;
-    final updatePrices =
-        ref.watch(saleSettingsProvider).value?.updatePrices ?? true;
+    final updatePrices = !DeviceGate.isClient &&
+        (ref.watch(saleSettingsProvider).value?.updatePrices ?? true);
     final shortage = ref.watch(codeStockShortageProvider);
     // PROFIT (1.2.0): the lines priced below their cost, when the owner
     // asked to be told. A note on the line — never a question: Save stays

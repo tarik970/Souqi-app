@@ -31,11 +31,12 @@ class _Base {
   late int shift;
   late int run;
   late int cashierRole;
+  /// This device's number, as a row's `device_id` holds it.
   late String deviceId;
 
   static Future<_Base> make(Database db) async {
     final b = _Base();
-    b.deviceId = (await SyncRepository(db).identity())!.deviceId;
+    b.deviceId = '${(await SyncRepository(db).identity())!.deviceNo}';
     b.unit = await insertUnit(db);
     b.secondUnit = await insertUnit(db);
     b.product = await insertProduct(db, name: 'Base tea', unitId: b.unit);
@@ -347,6 +348,14 @@ final Map<String, _Case> _cases = {
     (db, b) => db.insert('archived_days', {'archive_id': b.run, 'day_start': 5}),
     {'invoice_count': 3},
   ),
+  'devices': _Case(
+    (db, b) => db.insert('devices', {
+      'device_no': 7,
+      'install_id': 'zz',
+      'paired_at': 1,
+    }),
+    {'name': 'Counter 2'},
+  ),
   'audit_log': _Case(
     (db, b) => db.insert('audit_log', {'created_at': 6000, 'action': 'ZZ'}),
     {'details': '{"a":1}'},
@@ -380,7 +389,7 @@ void main() {
   Future<List<Map<String, Object?>>> tombstonesOf(String uuid) => db.query(
         'deleted_rows',
         where: 'row_uuid = ?',
-        whereArgs: [uuid],
+        whereArgs: [SyncSchema.uuidFromText(uuid)],
       );
 
   int nowMs() => DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -416,19 +425,31 @@ void main() {
     // ---- INSERT ----------------------------------------------------------
     final rowid = await c.insert(db, b);
     var row = await rowOf(table, rowid);
-    final uuid = row['uuid'] as String?;
-    expect(SyncSchema.isUuid(uuid), isTrue, reason: '$table uuid');
+    expect(SyncSchema.isUuid(row['uuid']), isTrue, reason: '$table uuid');
+    expect(
+      await db.rawQuery(
+        'SELECT typeof(uuid) AS t, length(uuid) AS n FROM "$table" '
+        'WHERE rowid = ?',
+        [rowid],
+      ),
+      [
+        {'t': 'blob', 'n': 16},
+      ],
+      reason: '$table: 16 bytes, stored as a blob',
+    );
+    final uuid = SyncSchema.uuidText(row['uuid']);
     expect(row['device_id'], b.deviceId, reason: table);
     expect(row['row_version'], 1, reason: table);
     expect(row['created_at'], isNotNull, reason: table);
     expect(row['updated_at'], isNotNull, reason: table);
     expect(row['created_by_user_id'], userId, reason: table);
     expect(row['updated_by_user_id'], isNull, reason: table);
-    expect(await opsOf(uuid!), ['I'], reason: table);
+    expect(await opsOf(uuid), ['I'], reason: table);
     final line = (await sync.changes(afterSeq: 0))
         .lastWhere((e) => e.rowUuid == uuid);
     expect(line.table, table);
-    expect(line.deviceId, b.deviceId);
+    expect(line.deviceNo, 0);
+    expect(line.cols, isNull, reason: '$table: an insert has no mask');
     expect(line.at.millisecondsSinceEpoch,
         inInclusiveRange(started - 2000, nowMs() + 2000),
         reason: table);
@@ -467,7 +488,8 @@ void main() {
       row = await rowOf(table, rowid);
       version = 2;
       expect(row[column], c.change!.values.single, reason: table);
-      expect(row['uuid'], uuid, reason: '$table keeps its uuid');
+      expect(SyncSchema.uuidText(row['uuid']), uuid,
+          reason: '$table keeps its uuid');
       expect(row['row_version'], 2, reason: table);
       expect(row['device_id'], b.deviceId, reason: table);
       expect(row['updated_at'] as int,
@@ -477,15 +499,22 @@ void main() {
       expect(row['updated_by_user_id'], userId, reason: table);
       expect(await opsOf(uuid), ['I', 'U'], reason: table);
 
-      // The same statement again is a change again (the database cannot
-      // know it is not): version 3.
+      final update = (await sync.changes())
+          .lastWhere((e) => e.rowUuid == uuid);
+      final bit = SyncSchema.columnBit(
+        (await SyncSchema.mergeColumns(db, table)).indexOf(column),
+      );
+      expect(update.cols, 1 << bit,
+          reason: '$table: the mask names the one column that changed');
+
+      // THE SAME STATEMENT AGAIN CHANGES NOTHING, and so it is no change:
+      // no version, no line (schema 14).
       await db.rawUpdate(
         'UPDATE "$table" SET $column = ? WHERE rowid = ?',
         [c.change!.values.single, rowid],
       );
-      version = 3;
-      expect((await rowOf(table, rowid))['row_version'], 3, reason: table);
-      expect(await opsOf(uuid), ['I', 'U', 'U'], reason: table);
+      expect((await rowOf(table, rowid))['row_version'], 2, reason: table);
+      expect(await opsOf(uuid), ['I', 'U'], reason: table);
     }
 
     // ---- DELETE ----------------------------------------------------------
@@ -497,7 +526,7 @@ void main() {
           throwsA(isA<DatabaseException>()),
           reason: '$table: ${c.why}',
         );
-        expect((await rowOf(table, rowid))['uuid'], uuid);
+        expect(SyncSchema.uuidText((await rowOf(table, rowid))['uuid']), uuid);
         expect(await tombstonesOf(uuid), isEmpty, reason: table);
         expect((await opsOf(uuid)).contains('D'), isFalse, reason: table);
       case _Delete.allowed:
@@ -507,9 +536,9 @@ void main() {
           reason: table,
         );
         final tombstone = (await tombstonesOf(uuid)).single;
-        expect(tombstone['table_name'], table);
+        expect(SyncSchema.tableOf(tombstone['tbl']! as int), table);
         expect(tombstone['row_version'], version + 1, reason: table);
-        expect(tombstone['device_id'], b.deviceId, reason: table);
+        expect(tombstone['device_no'], 0, reason: table);
         expect(tombstone['deleted_by_user_id'], userId, reason: table);
         expect(tombstone['deleted_at'] as int,
             inInclusiveRange(started - 2000, nowMs() + 2000));
@@ -644,10 +673,9 @@ void main() {
 
     Future<Map<String, int>> tombstones() async => {
           for (final row in await db.rawQuery(
-            'SELECT table_name, COUNT(*) AS n FROM deleted_rows '
-            'GROUP BY table_name',
+            'SELECT tbl, COUNT(*) AS n FROM deleted_rows GROUP BY tbl',
           ))
-            row['table_name']! as String: row['n']! as int,
+            SyncSchema.tableOf(row['tbl']! as int)!: row['n']! as int,
         };
 
     Future<int> count(String table) async =>
@@ -655,8 +683,9 @@ void main() {
             as int;
 
     test('an invoice takes its lines, its returns and their lines along: ONE '
-        'tombstone, one line — and the ledger entry that pointed at it is '
-        'changed, not deleted', () async {
+        'tombstone, ONE line — the ledger entry and the card code that '
+        'pointed at it lose their link without that being a change of '
+        'theirs', () async {
       final b = await _Base.make(db);
       await insertInvoiceItem(db, invoiceId: b.invoice, name: 'Second');
       await db.insert('invoice_return_items', {
@@ -683,7 +712,8 @@ void main() {
           productId: b.cardProduct, batchId: b.batch, codeHash: 'sold');
       await db.update('voucher_codes', {'invoice_id': b.invoice, 'status': 'SOLD'},
           where: 'id = ?', whereArgs: [code]);
-      final uuid = (await rowOf('invoices', b.invoice))['uuid']! as String;
+      final uuid =
+          SyncSchema.uuidText((await rowOf('invoices', b.invoice))['uuid']);
       final logBefore = await sync.changeCount();
 
       expect(await db.delete('invoices', where: 'id = ?', whereArgs: [b.invoice]),
@@ -693,20 +723,24 @@ void main() {
       expect(await count('invoice_returns'), 0);
       expect(await count('invoice_return_items'), 0);
       expect(await tombstones(), {'invoices': 1});
-      expect((await tombstonesOf(uuid)).single['table_name'], 'invoices');
-      // One line for the invoice, one for the ledger entry and one for the
-      // card code (their link was cleared: a change of those rows).
+      expect(
+        SyncSchema.tableOf((await tombstonesOf(uuid)).single['tbl']! as int),
+        'invoices',
+      );
+      // ONE line: the invoice's. The links the delete cleared are what
+      // every device does for itself when the tombstone reaches it — with
+      // 5,000 old lines pointing at a deleted product that is one line in
+      // the log, not 5,001.
       final after = (await sync.changes()).skip(logBefore).toList();
       expect(
-        {for (final e in after) '${e.table}:${e.op}'},
-        {'invoices:D', 'debt_transactions:U', 'voucher_codes:U'},
+        [for (final e in after) '${e.table}:${e.op}'],
+        ['invoices:D'],
       );
-      expect(after, hasLength(3));
       final ledger = await rowOf('debt_transactions', entry);
       expect(ledger['invoice_id'], isNull);
       expect(ledger['invoice_no'], 500);
-      expect(ledger['row_version'], 2);
-      expect((await rowOf('voucher_codes', code))['row_version'], 3);
+      expect(ledger['row_version'], 1);
+      expect((await rowOf('voucher_codes', code))['row_version'], 2);
     });
 
     test('a product takes its level prices, packages, their level prices '
@@ -820,11 +854,11 @@ void main() {
 
       expect(await sync.fillMissing(), 2);
       row = await rowOf('products', product);
-      expect(SyncSchema.isUuid(row['uuid'] as String?), isTrue);
+      expect(SyncSchema.isUuid(row['uuid']), isTrue);
       expect(row['row_version'], 1);
-      expect(row['device_id'], (await sync.identity())!.deviceId);
+      expect(row['device_id'], '0');
       final filled = await rowOf('invoices', invoice);
-      expect(SyncSchema.isUuid(filled['uuid'] as String?), isTrue);
+      expect(SyncSchema.isUuid(filled['uuid']), isTrue);
       expect(filled['series_no'], 41);
       // Giving a row its identity is not a change of the row.
       expect(await sync.changeCount(), logBefore);
@@ -850,10 +884,12 @@ void main() {
       // Becoming a device (again) gives every row without one its uuid.
       final again = await insertProduct(db, name: 'Before');
       final identity = await sync.ensureIdentity();
-      expect(SyncSchema.isUuid(identity.deviceId), isTrue);
+      expect(SyncRepository.isInstallId(identity.deviceId), isTrue);
+      expect(identity.deviceNo, 0);
+      expect(identity.role, DeviceRole.standalone);
       final row = await rowOf('products', again);
-      expect(SyncSchema.isUuid(row['uuid'] as String?), isTrue);
-      expect(row['device_id'], identity.deviceId);
+      expect(SyncSchema.isUuid(row['uuid']), isTrue);
+      expect(row['device_id'], '0');
       expect((await sync.ensureIdentity()).deviceId, identity.deviceId);
     });
   });
@@ -899,7 +935,7 @@ void main() {
       await db.update('change_log', {'at': ancient});
       await db.update('deleted_rows', {'deleted_at': ancient});
       final b = await insertProduct(db, name: 'B');
-      final uuidB = (await rowOf('products', b))['uuid'];
+      final uuidB = SyncSchema.uuidText((await rowOf('products', b))['uuid']);
 
       await sync.compact(now: now);
       final left = await sync.changes();
@@ -940,10 +976,13 @@ void main() {
     });
 
     test('the limits the app runs with', () {
-      // Small while no device is paired with another (1.3.0): the log is
-      // paid for in megabytes and nobody reads it yet.
+      // Small in a shop of one device: the log is paid for in megabytes
+      // and nobody reads it.
       expect(SyncRepository.keepFor, const Duration(days: 30));
       expect(SyncRepository.maxLines, 20000);
+      // A Hub's log is what its clients read.
+      expect(SyncRepository.hubKeepFor, const Duration(days: 90));
+      expect(SyncRepository.hubMaxLines, 250000);
     });
   });
 }

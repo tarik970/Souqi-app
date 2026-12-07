@@ -7,6 +7,7 @@
 /// invoice's own currency — never from today's prices or rates.
 library;
 
+import '../../core/format/series_number.dart';
 import '../../core/money/exchange.dart';
 import '../../core/money/rounding.dart';
 import 'invoice.dart';
@@ -698,12 +699,20 @@ class InvoiceReturn {
 
   final int id;
 
-  /// From its own counter: sequential, never reused.
+  /// From its own counter: sequential, never reused. The number it is
+  /// STORED under — what is shown is [seriesNo].
   final int returnNo;
   final int invoiceId;
 
-  /// The number of the invoice it returns from, as a snapshot.
+  /// The number of the invoice it returns from, as a snapshot — the stored
+  /// one; what is shown is [invoiceSeriesNo].
   final int invoiceNo;
+
+  /// THE NUMBERS A PERSON SEES (app 1.4.0): this return's number in its
+  /// device's own series (with [seriesPrefix]), and its invoice's (with
+  /// [invoiceSeriesPrefix]). The stored numbers on a shop's first device.
+  int get seriesNo => seriesNumberOf(returnNo);
+  int get invoiceSeriesNo => seriesNumberOf(invoiceNo);
   final DateTime createdAt;
 
   /// The invoice's currency and stored rate.

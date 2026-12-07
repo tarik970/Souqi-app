@@ -1,3 +1,4 @@
+import '../../core/format/series_number.dart';
 import '../../core/money/money_format.dart';
 import '../../core/utils/bidi.dart';
 import '../../domain/models/currency.dart';
@@ -118,7 +119,11 @@ List<String> auditUserFacts(
       ),
     ],
     if (details['shift_no'] is int)
-      l10n.auditUserShiftNo(number(details['shift_no'] as int)),
+      // The log keeps the number the shift is stored under; a person reads
+      // the one of its device's own series.
+      l10n.auditUserShiftNo(
+        number(seriesNumberOf(details['shift_no'] as int)),
+      ),
     // What a manager allowed: the permission by its name.
     if (details['permission'] is String)
       switch (details['permission'] as String) {

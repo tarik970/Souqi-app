@@ -172,14 +172,18 @@ Future<Map<String, List<Map<String, Object?>>>> dumpDatabase(
   AppDatabase database,
 ) async {
   final tables = await database.db.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type = 'table' "
+      "SELECT name, sql FROM sqlite_master WHERE type = 'table' "
       "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' "
       'ORDER BY name');
   return {
     for (final table in tables)
       table['name'] as String: [
-        for (final row in await database.db
-            .rawQuery('SELECT * FROM ${table['name']} ORDER BY rowid'))
+        // By rowid — or by key, for the tables schema 14 keeps WITHOUT
+        // ROWID (the tombstones, two small local tables).
+        for (final row in await database.db.rawQuery(
+          'SELECT * FROM ${table['name']} ORDER BY '
+          '${'${table['sql']}'.toUpperCase().contains('WITHOUT ROWID') ? '1' : 'rowid'}',
+        ))
           Map<String, Object?>.of(row),
       ],
   };

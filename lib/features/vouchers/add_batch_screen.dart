@@ -10,8 +10,10 @@ import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/utils/voucher_format.dart';
 import '../../core/vouchers/code_import.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/numeric_input.dart';
 import '../../domain/models/currency.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -226,12 +228,19 @@ class _AddBatchScreenState extends ConsumerState<AddBatchScreen> {
             costCurrencyCode: cost == null ? null : product.currencyCode,
             source: _method.name,
           );
-    } on Exception {
+    } on Exception catch (error) {
       // The transaction rolled back. The error itself is not shown: a
-      // database message can quote what was being written.
+      // database message can quote what was being written. (On a client
+      // of a shop nothing went wrong: codes are loaded on the Hub.)
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.batchSaveFailed)));
+        ..showSnackBar(SnackBar(
+          content: Text(
+            isDeviceRefusal(error)
+                ? deviceRefusalText(l10n, error)
+                : l10n.batchSaveFailed,
+          ),
+        ));
       return;
     } finally {
       if (mounted) setState(() => _saving = false);

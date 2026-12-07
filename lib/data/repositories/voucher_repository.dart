@@ -4,11 +4,14 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/money/exchange.dart';
 import '../../core/security/code_cipher.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../core/utils/voucher_format.dart';
 import '../../core/vouchers/code_import.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
+import '../db/sync_schema.dart';
 import 'audit_repository.dart';
 
 /// The stock of prepaid card codes: loading batches, counting, selling inside
@@ -43,14 +46,23 @@ class VoucherRepository {
   static const String _sellable =
       "status = 'AVAILABLE' AND (expiry_at IS NULL OR expiry_at > ?)";
 
-  /// READY FOR PER-DEVICE BLOCKS (schema version 13): a code reserved for
-  /// ANOTHER device is never taken by a sale here. Nothing reserves a code
-  /// before the multi-device sync does — until then the column is NULL on
-  /// every row and this changes nothing. (The stock COUNTS do not look at
-  /// it yet: they are answered from an index this column is not in.)
-  static const String notReservedElsewhere =
-      '(c.reserved_device_id IS NULL OR c.reserved_device_id = '
-      '(SELECT device_id FROM local_state WHERE id = 1))';
+  /// WHOSE A CODE IS (`reserved_device_id`: a device number, as text).
+  /// - In a shop of ONE device nothing reserves a code: the column is NULL
+  ///   on every row and every code can be sold here, as it always could.
+  /// - IN A SHOP WITH SEVERAL DEVICES A CODE HAS EXACTLY ONE OWNER and only
+  ///   the owner sells it — an unreserved code is nobody's there, never
+  ///   "anybody's". (Until per-device leases exist the Hub owns them all:
+  ///   becoming the Hub reserves every code to it, see `DeviceRepository`.)
+  ///   The database refuses a sale by anyone else too
+  ///   (`trg_voucher_sold_owner`).
+  /// (The stock COUNTS do not look at it: they are answered from an index
+  /// this column is not in; a client shows the shop's stock and sells none
+  /// of it.)
+  static const String notReservedElsewhere = '(CASE WHEN '
+      '${SyncSchema.pairedSql} '
+      'THEN c.reserved_device_id = ${SyncSchema.deviceSql} '
+      'ELSE (c.reserved_device_id IS NULL '
+      'OR c.reserved_device_id = ${SyncSchema.deviceSql}) END)';
 
   static const String _countsSql = '''
     SUM(CASE WHEN c.status = 'AVAILABLE'
@@ -70,7 +82,7 @@ class VoucherRepository {
     final rows = await _db.rawQuery(
       'SELECT product_id, COUNT(*) AS n FROM voucher_codes '
       'WHERE $_sellable GROUP BY product_id',
-      [_ms(now ?? DateTime.now())],
+      [_ms(now ?? ShopClock.now())],
     );
     return {
       for (final row in rows) row['product_id'] as int: row['n'] as int,
@@ -81,7 +93,7 @@ class VoucherRepository {
   /// product that still holds codes, so stock never becomes unreachable
   /// because somebody flipped the switch off.
   Future<List<ProductStock>> stockOverview({DateTime? now}) async {
-    final at = _ms(now ?? DateTime.now());
+    final at = _ms(now ?? ShopClock.now());
     final rows = await _db.rawQuery(
       '''
       SELECT p.*, s.n_available, s.n_expired, s.n_sold, s.n_void
@@ -121,14 +133,14 @@ class VoucherRepository {
        WHERE p.kind = 'SERVICE' AND p.is_active = 1
          AND p.sold_from_code_stock = 1
          AND COALESCE(s.n_available, 0) <= COALESCE(p.low_stock_threshold, 0)''',
-      [_ms(now ?? DateTime.now())],
+      [_ms(now ?? ShopClock.now())],
     );
     return (rows.first['n'] as int?) ?? 0;
   }
 
   /// The batches of one product, newest first, with what is left of each.
   Future<List<VoucherBatch>> batches(int productId, {DateTime? now}) async {
-    final at = _ms(now ?? DateTime.now());
+    final at = _ms(now ?? ShopClock.now());
     final rows = await _db.rawQuery(
       '''
       SELECT b.*, $_countsSql
@@ -211,7 +223,20 @@ class VoucherRepository {
     String source = 'paste',
     DateTime? now,
   }) async {
-    final at = now ?? DateTime.now();
+    // SEVERAL DEVICES (app 1.4a): card codes are loaded on the Hub only —
+    // it owns every code of the shop. Refused here, with the reason,
+    // before a single card is hashed (the database would refuse the batch
+    // row anyway). Nothing on a device that is not a client.
+    final local = await _db.query(
+      'local_state',
+      columns: ['role'],
+      where: 'id = 1',
+      limit: 1,
+    );
+    if (local.isNotEmpty && local.first['role'] == 'C') {
+      throw const HubOnlyException(HubOnlyReason.cardStock);
+    }
+    final at = now ?? ShopClock.now();
     final hash = await _cipher.hasher();
 
     // Hash and encrypt BEFORE the transaction: the database is not held
@@ -506,7 +531,7 @@ class VoucherRepository {
         "c.status = 'AVAILABLE' AND c.expiry_at IS NOT NULL "
         'AND c.expiry_at <= ?'
         '${productId == null ? '' : ' AND c.product_id = ?'}',
-        [_ms(now ?? DateTime.now()), ?productId],
+        [_ms(now ?? ShopClock.now()), ?productId],
         orderBy: 'c.expiry_at ASC, c.id ASC',
       );
 
@@ -626,7 +651,7 @@ class VoucherRepository {
     required String reason,
     DateTime? now,
   }) async {
-    final at = now ?? DateTime.now();
+    final at = now ?? ShopClock.now();
     return _db.transaction(
       (txn) => changeStatusIn(
         txn,
@@ -744,7 +769,7 @@ class VoucherRepository {
     required String reason,
     DateTime? now,
   }) async {
-    final at = now ?? DateTime.now();
+    final at = now ?? ShopClock.now();
     return _db.transaction((txn) async {
       final changed = await txn.rawUpdate(
         'UPDATE voucher_codes SET status = ?, status_changed_at = ?, '

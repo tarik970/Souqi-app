@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/normalize.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
@@ -192,7 +193,7 @@ class ProductMergeRepository {
         if (stock > 0) throw ProductMergeStockException(product.name, stock);
       }
 
-      final now = (at ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+      final now = (at ?? ShopClock.now()).toUtc().millisecondsSinceEpoch;
       var barcode = keep.barcode;
       var code = keep.code;
       var favorite = keep.isFavorite;

@@ -1,7 +1,10 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/format/series_number.dart';
 import '../../core/utils/normalize.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
+import 'sync_repository.dart';
 
 /// What the archive list shows for one invoice. Deliberately NOT a whole
 /// [Invoice]: a page of 30 rows must not drag 300 item rows with it.
@@ -24,7 +27,12 @@ class ArchiveEntry {
 
   /// The "Device prefix" the number was given with (app 1.3.0); null = none.
   final String? seriesPrefix;
+
+  /// The number the invoice is stored under; what is shown is [seriesNo].
   final int invoiceNo;
+
+  /// The number a person sees (app 1.4.0): see `Invoice.seriesNo`.
+  int get seriesNo => seriesNumberOf(invoiceNo);
   final DateTime createdAt;
   final String currencyCode;
   final int totalMinor;
@@ -102,6 +110,9 @@ class ArchiveFilter {
   final DateTime? from;
   final DateTime? to;
 
+  /// The number typed in the search box — a SERIES number (app 1.4.0):
+  /// "123" finds invoice 123 of EVERY device of the shop ("123" and
+  /// "B-123"), each listed with its prefix.
   final int? invoiceNo;
 
   /// Matched against the invoice items' normalized name snapshots.
@@ -364,12 +375,26 @@ class ArchiveRepository {
   /// Runs one [deleteChunkQuery]. The items of every deleted invoice go with
   /// it (ON DELETE CASCADE) and sold voucher codes only lose their
   /// `invoice_id` link (ON DELETE SET NULL), keeping their sale snapshots.
+  ///
+  /// A CLIENT of a shop never deletes invoices ([_clientNeverDeletes]).
   Future<int> deleteMatchingChunk(
     ArchiveFilter filter, {
     int limit = deleteChunkSize,
-  }) {
+  }) async {
+    await _clientNeverDeletes();
     final (sql, args) = deleteChunkQuery(filter, limit: limit);
     return _db.rawDelete(sql, args);
+  }
+
+  /// SEVERAL DEVICES (app 1.4a): invoices are deleted on the Hub only. A
+  /// client holds a copy of the shop's invoices and its own unsent sales:
+  /// deleting either here would be undone by the next sync, or lose a sale
+  /// the Hub never saw. Throws [HubOnlyException] before anything is
+  /// touched; nothing on every other device.
+  Future<void> _clientNeverDeletes() async {
+    if (await SyncRepository(_db).role() == DeviceRole.client) {
+      throw const HubOnlyException(HubOnlyReason.deleteInvoices);
+    }
   }
 
   /// The whole invoice with its items, for the detail / reprint screen.
@@ -399,7 +424,10 @@ class ArchiveRepository {
   /// products it sold — including the ones type-to-sell created — and the
   /// voucher codes it sold all stay: the voucher rows keep their own sale
   /// snapshots and only lose the `invoice_id` link (ON DELETE SET NULL).
+  ///
+  /// A CLIENT of a shop never deletes invoices ([_clientNeverDeletes]).
   Future<bool> deleteInvoice(int id) async {
+    await _clientNeverDeletes();
     final deleted =
         await _db.delete('invoices', where: 'id = ?', whereArgs: [id]);
     return deleted > 0;
@@ -421,7 +449,10 @@ class ArchiveRepository {
     }
     final invoiceNo = filter.invoiceNo;
     if (invoiceNo != null) {
-      where.add('i.invoice_no = ?');
+      // By the number the papers carry — the one in the device's own
+      // series (`idx_invoices_series`), never the stored one: two devices
+      // may both have an invoice 123, and both are found.
+      where.add('i.series_no = ?');
       args.add(invoiceNo);
     }
     switch (filter.status) {

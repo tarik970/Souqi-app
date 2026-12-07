@@ -16,6 +16,7 @@ import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../data/backup/year_archive_service.dart';
+import '../../data/repositories/sync_repository.dart';
 import '../../data/repositories/year_archive_repository.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_dialogs.dart';
@@ -178,6 +179,15 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
     final locale = container.read(appLocaleProvider).languageCode;
     final repository = container.read(yearArchiveRepositoryProvider);
     final clock = container.read(clockProvider);
+
+    // 0. SEVERAL DEVICES (1.4.0): a device that shares its data with others
+    // — the Hub or a client — archives nothing (the repository refuses,
+    // `PairedDeviceException`). Said before a file is made.
+    if ((await SyncRepository(container.read(databaseProvider).db).role())
+        .isPaired) {
+      await _message(l10n.archiveYearTitle, l10n.pairedNoArchive);
+      return;
+    }
 
     // 1. May it be archived at all? (The repository asks again, inside the
     // transaction that records the run.)
@@ -421,6 +431,15 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
     final run =
         await container.read(yearArchiveRepositoryProvider).pendingRun();
     if (run == null || !mounted || _busy) return;
+    // A run left half way on a device that has since become part of a shop
+    // with several devices stays where it is (1.4.0): nothing is removed
+    // while the data is shared.
+    if ((await SyncRepository(container.read(databaseProvider).db).role())
+        .isPaired) {
+      if (announce) await _message(l10n.archiveYearTitle, l10n.pairedNoArchive);
+      return;
+    }
+    if (!mounted || _busy) return;
     if (container.read(housekeepingProvider).busy) {
       if (announce) _say(l10n.housekeepingBusy);
       return;

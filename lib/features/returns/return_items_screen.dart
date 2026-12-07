@@ -7,8 +7,10 @@ import '../../core/licensing/license_status.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/number_pad.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/invoice_return.dart';
 import '../../domain/models/product.dart';
@@ -254,6 +256,13 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
       refreshAfterCorrection(container);
       _snack(l10n.voidAlready);
     } on Object catch (error, stack) {
+      // SEVERAL DEVICES (1.4a): this device is a client and the return
+      // needs the Hub (a refund onto the account, an invoice of another
+      // device). Nothing was written; said in its own words.
+      if (isDeviceRefusal(error)) {
+        _snack(deviceRefusalText(l10n, error));
+        return;
+      }
       reportError(error, stack, context: 'return');
       _snack(l10n.saveFailedGeneric);
     } finally {
@@ -340,7 +349,7 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
                       : l10n.returnItemsHint(
                           documentNumber(
                             formatMinor(
-                              invoice.invoiceNo,
+                              invoice.seriesNo,
                               decimals: 0,
                               locale: locale,
                             ),

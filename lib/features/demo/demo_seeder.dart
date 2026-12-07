@@ -490,7 +490,7 @@ class DemoSeeder {
       // WITH its uuid, device and version (below) — once, at its final
       // size; whatever is left without one gets it at the end.
       final sync = SyncRepository(txn);
-      final deviceId = (await sync.identity())?.deviceId;
+      final deviceNo = (await sync.identity())?.deviceNo;
       final stampedAt = DateTime.now().toUtc().millisecondsSinceEpoch;
       final uuidSource = Random();
       const syncTables = {...SyncSchema.tables};
@@ -524,8 +524,13 @@ class DemoSeeder {
         if (syncTables.contains(table)) {
           row = {
             ...row,
-            'uuid': SyncSchema.newUuid(uuidSource),
-            'device_id': deviceId,
+            'uuid': SyncSchema.newUuid(
+              at: DateTime.fromMillisecondsSinceEpoch(
+                (row['created_at'] as int?) ?? stampedAt,
+              ),
+              random: uuidSource,
+            ),
+            'device_id': deviceNo?.toString(),
             'row_version': 1,
             'created_at': row['created_at'] ?? stampedAt,
             'updated_at': row['updated_at'] ?? stampedAt,

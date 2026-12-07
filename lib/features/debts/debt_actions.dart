@@ -222,7 +222,8 @@ class _EntrySheet extends ConsumerWidget {
     final origCode = entry.origCurrencyCode;
     final origAmount = entry.origAmountMinor;
     final note = entry.note?.trim() ?? '';
-    final invoiceNo = entry.invoiceNo;
+    // As it is shown: the invoice's number in its device's own series.
+    final invoiceNo = entry.invoiceSeriesNo;
     final navigator = Navigator.of(context);
 
     Widget fact(String label, String value, {Key? key}) => Padding(

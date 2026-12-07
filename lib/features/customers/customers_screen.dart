@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/load_error_view.dart';
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/utils/bidi.dart';
 import '../../data/repositories/customer_repository.dart';
@@ -132,7 +133,8 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      // Customers are added on the Hub; a client of a shop shows them (1.4a).
+      floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
         heroTag: null,
         onPressed: _add,
         icon: const Icon(Icons.person_add_alt),

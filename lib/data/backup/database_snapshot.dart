@@ -13,7 +13,16 @@ import '../../core/constants/settings_keys.dart';
 ///   (see `SyncSchema`), which is also what lets the rows be copied as they
 ///   are.
 /// - `change_log`: this device's own sequence of changes.
-const List<String> snapshotLocalTables = ['local_state', 'change_log'];
+/// - `sync_state`, `sync_peers` (schema version 14): what this device knows
+///   about the other devices of its shop — its cursors, the Hub's address,
+///   the devices that may connect. A restored backup is a shop of one
+///   device again.
+const List<String> snapshotLocalTables = [
+  'local_state',
+  'change_log',
+  'sync_state',
+  'sync_peers',
+];
 
 /// What the snapshot read, inside the same transaction as the copy.
 class SnapshotInfo {
@@ -49,10 +58,16 @@ class SnapshotInfo {
 /// issued for one phone, a backup never carries it), and the rows of
 /// [snapshotLocalTables]. Every other row is copied with all its columns —
 /// its uuid, device and version included.
+///
+/// [alsoRead] runs inside the copy's transaction, before the first row is
+/// copied: what it reads is of exactly the moment of the snapshot (the
+/// sync reads the position of the change log there — the copy handed to a
+/// joining device and the line it goes on from belong together).
 Future<SnapshotInfo> snapshotDatabase(
   Database source,
   String targetPath, {
   required DatabaseFactory factory,
+  Future<void> Function(Transaction txn)? alsoRead,
 }) async {
   final target = File(targetPath);
   for (final suffix in const ['', '-journal', '-wal', '-shm']) {
@@ -108,6 +123,7 @@ Future<SnapshotInfo> snapshotDatabase(
       // The copy runs table by table; the foreign keys are checked once, at
       // the end, when every table is in.
       await txn.execute('PRAGMA defer_foreign_keys = ON');
+      await alsoRead?.call(txn);
       for (final table in tables) {
         if (snapshotLocalTables.contains(table)) continue;
         final columns = [

@@ -37,6 +37,10 @@ import 'license_test_kit.dart';
 ///   before 1.3.0 has either feature.
 /// - The test vectors as they were in 1.0.x (license_vectors_1_0.json, the
 ///   same file is in the key generator's tests).
+/// - Version 1.4.0 added NO bit but a second payload version (2 = version 1
+///   plus one byte, "max devices"): the 1.3.x test vectors
+///   (license_vectors_1_3.json) are pinned the same way. Every code issued
+///   before 1.4.0 — all of the above — is version 1 and is ONE device.
 void main() {
   setUpAll(sqfliteFfiInit);
   tearDown(FeatureGate.reset);
@@ -89,6 +93,7 @@ void main() {
         expect(featureNamesOf(license.features), v1Features);
         expect(license.issuedAt, DateTime.utc(2026, 11, 26, 4, 1, 58));
         expect(license.expiresAt, isNull, reason: 'lifetime');
+        expect(license.maxDevices, 1, reason: 'one device, as it was sold');
         // Read back, the payload is byte for byte the one that was signed.
         expect(license.encode(), code.payload);
       },
@@ -181,6 +186,10 @@ void main() {
       expect(status.canSell, isTrue);
       expect(status.featureMask, v1All);
       expect(featureNamesOf(status.featureMask), v1Features);
+      // One device: a code from before 1.4.0 pairs nothing.
+      expect(result.license!.maxDevices, 1);
+      expect(status.maxDevices, 1);
+      expect(licensing.maxDevices, 1);
 
       // What the app shows, as app_root puts the license in force.
       FeatureGate.apply(status.featureMask);
@@ -215,6 +224,7 @@ void main() {
       expect(status.mode, LicenseMode.licensed);
       expect(status.featureMask, v1All);
       expect(status.shopName, 'عميل قديم');
+      expect(status.maxDevices, 1);
     });
 
     test('a limited 1.0.x code with an end date keeps its features and its '
@@ -229,6 +239,7 @@ void main() {
       ], reason: 'debt brings the customers it requires');
       // "--expires 2030-12-31" means to the end of that day.
       expect(result.license!.expiresAt, DateTime.utc(2030, 12, 31, 23, 59, 59));
+      expect(licensing.status.maxDevices, 1);
     });
   });
 
@@ -265,6 +276,7 @@ void main() {
         expect(license.features, v['featureMask'], reason: name);
         expect(featureNamesOf(license.features), v['features'], reason: name);
         expect(license.shopName, v['shopName'], reason: name);
+        expect(license.maxDevices, 1, reason: name);
         expect(
           license.issuedAt.millisecondsSinceEpoch ~/ 1000,
           v['issuedAt'],
@@ -335,6 +347,7 @@ void main() {
       expect(license.features, v11All);
       expect(featureNamesOf(license.features), v11Features);
       expect(license.expiresAt, isNull, reason: 'lifetime');
+      expect(license.maxDevices, 1, reason: 'one device, as it was sold');
       expect(license.encode(), code.payload);
     });
 
@@ -475,6 +488,239 @@ void main() {
     });
   });
 
+  // ---- 1.4.0: a second payload version, no new bit ----------------------
+
+  group('the 1.3.x test vectors, as they were (1.4.0 reads them as one '
+      'device each)', () {
+    const v13All = 0xFFFF;
+    late Map<String, Object?> v13;
+    late Map<String, Object?> today;
+    Map<String, Object?> read(String path) =>
+        (jsonDecode(File(path).readAsStringSync()) as Map)
+            .cast<String, Object?>();
+    setUpAll(() {
+      v13 = read('test/core/licensing/license_vectors_1_3.json');
+      today = read('test/core/licensing/license_vectors.json');
+    });
+    List<Map<String, Object?>> list(String name, [Map<String, Object?>? of]) =>
+        [
+          for (final entry in (of ?? v13)[name]! as List)
+            (entry as Map).cast<String, Object?>(),
+        ];
+
+    /// A database of its own for every code (`openTestDb` twice is the SAME
+    /// in-memory database: one instance per path).
+    Future<AppDatabase> freshDb() async {
+      final database = await AppDatabase.open(
+        factory: databaseFactoryFfi,
+        path: inMemoryDatabasePath,
+        ownConnection: true,
+      );
+      addTearDown(database.close);
+      return database;
+    }
+
+    /// The two test phones of the vectors, by request code.
+    FakeLicensePlatform phoneOf(String requestCode) {
+      for (final androidId in ['9774d56d682e549c', '0123456789abcdef']) {
+        final phone = FakeLicensePlatform(androidId: androidId);
+        if (phone.requestCode == requestCode) return phone;
+      }
+      throw StateError('no test phone has the request code $requestCode');
+    }
+
+    test('1.4.0 added no feature bit: the sixteen of 1.3.x are all there '
+        'is, and each means what it meant', () {
+      final bits = (v13['featureBits']! as Map).cast<String, int>();
+      expect(bits.keys, [...v12Features, 'users', 'shifts']);
+      expect(licenseFeatureBits, bits);
+      expect(allLicenseFeatures, v13All);
+      expect(FeatureGate.maskOf(Feature.values), v13All);
+    });
+
+    test('every 1.3.x license verifies and decodes to its fields — version '
+        '1, ONE device, exactly the features it had', () async {
+      final key = v13['testPublicKeyHex']! as String;
+      final licenses = list('licenses');
+      expect(licenses, isNotEmpty);
+      for (final v in licenses) {
+        final name = '${v['name']}';
+        final code = SignedCode.parse(v['code']! as String)!;
+        expect(await signedWith(code, key), isTrue, reason: name);
+        expect(SignedCode.parse(v['display']! as String)!.text, v['code']);
+        expect(code.payload[1], 1, reason: name);
+        final license = LicensePayload.decode(code.payload);
+        expect(formatRequestCode(license.deviceHash), v['requestCode']);
+        expect(license.licenseId, v['licenseId'], reason: name);
+        expect(license.features, v['featureMask'], reason: name);
+        expect(featureNamesOf(license.features), v['features'], reason: name);
+        expect(license.shopName, v['shopName'], reason: name);
+        expect(license.maxDevices, 1, reason: name);
+        expect(license.formatVersion, 1, reason: name);
+        expect(
+          license.issuedAt.millisecondsSinceEpoch ~/ 1000,
+          v['issuedAt'],
+          reason: name,
+        );
+        expect(
+          license.expiresAt == null
+              ? null
+              : license.expiresAt!.millisecondsSinceEpoch ~/ 1000,
+          v['expiresAt'],
+          reason: name,
+        );
+        // The same fields make the same bytes, today: a code for one
+        // device is still written as version 1.
+        expect(license.encode(), code.payload, reason: name);
+        // In force: what it had, nothing more.
+        FeatureGate.apply(license.features);
+        FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
+        for (final feature in Feature.values) {
+          expect(
+            featureOn(feature),
+            (v['features']! as List).contains(feature.wire),
+            reason: '$name: ${feature.name}',
+          );
+        }
+      }
+      // "all" of 1.3.x really is in the file.
+      expect(licenses.map((v) => v['featureMask']), contains(v13All));
+      for (final v in list('pinResets')) {
+        final code = SignedCode.parse(v['code']! as String)!;
+        expect(await signedWith(code, key), isTrue, reason: '${v['name']}');
+        final reset = PinResetPayload.decode(code.payload);
+        expect(reset.resetId, v['resetId']);
+        expect(reset.encode(), code.payload);
+      }
+    });
+
+    test('the 1.3.x codes that were refused are still refused', () async {
+      final key = v13['testPublicKeyHex']! as String;
+      for (final v in list('rejected')) {
+        final code = SignedCode.parse(v['code']! as String);
+        if (code == null) continue;
+        expect(await signedWith(code, key), isFalse, reason: '${v['name']}');
+      }
+    });
+
+    test('every 1.3.x code activates on 1.4.0 as it did: licensed, its '
+        'features, ONE device — nothing can be paired with it', () async {
+      final clock = TestClock(DateTime.utc(2026, 12, 6));
+      var activated = 0;
+      for (final v in list('licenses')) {
+        final name = '${v['name']}';
+        final database = await freshDb();
+        final licensing = LicenseService(
+          db: database.db,
+          keys: InMemoryKeyStore(),
+          platform: phoneOf(v['requestCode']! as String),
+          clock: clock.call,
+          publicKeyHex: v13['testPublicKeyHex']! as String,
+          checkSigner: false,
+        );
+        // Before any code: the trial, which may pair one device.
+        expect((await licensing.start()).maxDevices, trialMaxDevices);
+        final result = await licensing.activate(v['code']! as String);
+        final expiresAt = v['expiresAt'] as int?;
+        if (expiresAt != null &&
+            expiresAt * 1000 <= clock.now.millisecondsSinceEpoch) {
+          expect(result.error, ActivationError.expired, reason: name);
+          continue;
+        }
+        expect(result.ok, isTrue, reason: '$name: ${result.error}');
+        activated++;
+        final status = licensing.status;
+        expect(status.mode, LicenseMode.licensed, reason: name);
+        expect(status.featureMask, v['featureMask'], reason: name);
+        expect(status.shopName, v['shopName'], reason: name);
+        expect(result.license!.maxDevices, 1, reason: name);
+        expect(status.maxDevices, 1, reason: name);
+        expect(status.canPairDevices, isFalse, reason: name);
+        expect(licensing.maxDevices, 1, reason: name);
+      }
+      expect(activated, greaterThanOrEqualTo(3));
+    });
+
+    test("today's vectors still hold every 1.3.x code, unchanged; what is "
+        'new in them is version 2', () {
+      List<Object?> codes(Map<String, Object?> file, String name) =>
+          [for (final v in list(name, file)) v['code']];
+      for (final name in ['licenses', 'pinResets', 'rejected']) {
+        expect(codes(today, name), containsAll(codes(v13, name)), reason: name);
+      }
+      final old = codes(v13, 'licenses').toSet();
+      final added = [
+        for (final v in list('licenses', today))
+          if (!old.contains(v['code'])) v,
+      ];
+      expect(added, isNotEmpty);
+      for (final v in added) {
+        expect(v['version'], 2, reason: '${v['name']}');
+        expect(v['maxDevices']! as int, greaterThan(1));
+      }
+    });
+
+    test('a version-2 code of today activates on 1.4.0 with ITS device '
+        'count — the bytes app 1.3.0 refuses as "a newer version"', () async {
+      final clock = TestClock(DateTime.utc(2026, 12, 6));
+      final seen = <int>{};
+      for (final v in list('licenses', today)) {
+        if (v['version'] != 2) continue;
+        final name = '${v['name']}';
+        final code = SignedCode.parse(v['code']! as String)!;
+        // What 1.3.0 looks at: the version byte is not 1.
+        expect(code.payload[1], 2, reason: name);
+        final database = await freshDb();
+        final licensing = LicenseService(
+          db: database.db,
+          keys: InMemoryKeyStore(),
+          platform: phoneOf(v['requestCode']! as String),
+          clock: clock.call,
+          publicKeyHex: today['testPublicKeyHex']! as String,
+          checkSigner: false,
+        );
+        final result = await licensing.activate(v['code']! as String);
+        expect(result.ok, isTrue, reason: '$name: ${result.error}');
+        expect(licensing.status.mode, LicenseMode.licensed, reason: name);
+        expect(licensing.status.featureMask, v['featureMask'], reason: name);
+        expect(licensing.status.shopName, v['shopName'], reason: name);
+        expect(licensing.status.maxDevices, v['maxDevices'], reason: name);
+        expect(licensing.status.canPairDevices, isTrue, reason: name);
+        seen.add(v['maxDevices']! as int);
+        // And on the wrong phone it is the phone that stops it.
+        final other = LicenseService(
+          db: database.db,
+          keys: InMemoryKeyStore(),
+          platform: FakeLicensePlatform(),
+          clock: clock.call,
+          publicKeyHex: today['testPublicKeyHex']! as String,
+          checkSigner: false,
+        );
+        expect(
+          (await other.activate(v['code']! as String)).error,
+          ActivationError.wrongDevice,
+          reason: name,
+        );
+      }
+      expect(seen, containsAll([2, 3, 255]));
+    });
+
+    test('the same file is pinned in the key generator', () {
+      final theirs = File(
+        '../souqi_keygen/test/vectors/license_vectors_1_3.json',
+      );
+      if (!theirs.existsSync()) {
+        markTestSkipped('the key generator is not next to this project');
+        return;
+      }
+      String text(File f) => f.readAsStringSync().replaceAll('\r\n', '\n');
+      expect(
+        text(theirs),
+        text(File('test/core/licensing/license_vectors_1_3.json')),
+      );
+    });
+  });
+
   group('the 1.2.x test vectors, as they were', () {
     late Map<String, Object?> v12;
     setUpAll(() {
@@ -512,6 +758,7 @@ void main() {
         expect(featureNamesOf(license.features), v['features'], reason: name);
         expect(license.features & ~v12All, 0, reason: name);
         expect(license.shopName, v['shopName'], reason: name);
+        expect(license.maxDevices, 1, reason: name);
         expect(
           license.issuedAt.millisecondsSinceEpoch ~/ 1000,
           v['issuedAt'],
@@ -601,6 +848,7 @@ void main() {
         expect(featureNamesOf(license.features), v['features'], reason: name);
         expect(license.features & ~v11All, 0, reason: name);
         expect(license.shopName, v['shopName'], reason: name);
+        expect(license.maxDevices, 1, reason: name);
         expect(
           license.issuedAt.millisecondsSinceEpoch ~/ 1000,
           v['issuedAt'],

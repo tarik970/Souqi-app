@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/money/money_format.dart';
 import 'core/providers.dart';
+import 'core/widgets/hub_only_notice.dart';
 import 'features/backup/restart_notice.dart';
 import 'features/debts/report/report_launch.dart';
 import 'features/debts/report/report_providers.dart';
@@ -16,6 +17,7 @@ import 'features/license/license_gate.dart';
 import 'features/security/pin_session.dart';
 import 'features/settings/storage_providers.dart';
 import 'features/setup/setup_screen.dart';
+import 'features/sync/sync_status_chip.dart';
 import 'features/users/user_lock.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'core/l10n/languages.dart';
@@ -133,7 +135,17 @@ class SouqiApp extends ConsumerWidget {
             child: _Housekeeping(
               // A print waiting for a busy printer says so, with Cancel.
               child: PrinterBusyBanner(
-                child: child ?? const SizedBox.shrink(),
+                // SEVERAL DEVICES (1.4.0): what a client refuses because
+                // only the Hub changes it is said here when no screen
+                // caught it — never a silent failure, never an error.
+                child: DeviceRefusalHost(
+                  // The sync's chip on a paired device; on a device on its
+                  // own it is nothing but its child.
+                  child: SyncStatusChip(
+                    navigatorKey: navigatorKey,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
               ),
             ),
           ),

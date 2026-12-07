@@ -8,9 +8,9 @@ import '../../core/backup/backup_crypto.dart';
 import '../../core/backup/backup_file.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/security/code_cipher.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/voucher.dart';
 import '../db/app_database.dart';
-import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/sync_repository.dart';
@@ -279,6 +279,14 @@ class BackupService {
     required Future<void> Function() closeLive,
     void Function(String step)? fault,
   }) async {
+    // SEVERAL DEVICES (app 1.4.0): a device that is part of a shop — its
+    // Hub or a client — restores nothing. A restore replaces every row
+    // without a line in the change log: the other devices would never
+    // learn of it, and the shop would be two shops. "First remove the
+    // devices / leave the shop." Before anything is copied or closed.
+    if ((await SyncRepository(live.db).role()).isPaired) {
+      throw const PairedDeviceException(PairedRefusal.restore);
+    }
     if (live.path == inMemoryDatabasePath) {
       throw StateError('an in-memory database cannot be restored over');
     }
@@ -410,7 +418,8 @@ class BackupService {
         // Every row keeps its uuid; the file becomes this device's.
         await SyncRepository.adoptIdentity(
           txn,
-          ownIdentity ?? DeviceIdentity(deviceId: SyncSchema.newUuid()),
+          ownIdentity ??
+              DeviceIdentity(deviceId: SyncRepository.newInstallId()),
           migratedFromOlder: version < 13,
         );
       });

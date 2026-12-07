@@ -1,0 +1,557 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../core/constants/settings_keys.dart';
+import '../../domain/models/voucher.dart' show AuditAction;
+import '../db/sync_schema.dart';
+import '../repositories/audit_repository.dart';
+import '../repositories/sync_repository.dart';
+import 'sync_protocol.dart';
+import 'sync_store.dart';
+
+/// One device of the shop (a row of `devices`, with what the Hub knows of
+/// its last visit).
+class ShopDevice {
+  const ShopDevice({
+    required this.deviceNo,
+    required this.installId,
+    required this.name,
+    required this.prefix,
+    required this.isHub,
+    required this.pairedAt,
+    this.model = '',
+    this.appVersion = '',
+    this.revokedAt,
+    this.lastSeenAt,
+    this.pulledSeq,
+  });
+
+  final int deviceNo;
+  final String installId;
+  final String name;
+  final String prefix;
+  final bool isHub;
+  final DateTime pairedAt;
+  final String model;
+  final String appVersion;
+
+  /// When the owner removed it; null = it is a device of the shop.
+  final DateTime? revokedAt;
+
+  /// HUB ONLY: when the device last connected, and how far it had pulled.
+  final DateTime? lastSeenAt;
+  final int? pulledSeq;
+
+  bool get isActive => revokedAt == null;
+}
+
+/// The shop's licence allows no further device.
+class ShopFullException implements Exception {
+  const ShopFullException(this.maxDevices);
+
+  final int maxDevices;
+
+  @override
+  String toString() => 'ShopFullException($maxDevices)';
+}
+
+/// The step needs a device in another role (a Hub asked to join a shop, a
+/// client asked to add a device…).
+class WrongDeviceRoleException implements Exception {
+  const WrongDeviceRoleException(this.role);
+
+  final DeviceRole role;
+
+  @override
+  String toString() => 'WrongDeviceRoleException(${role.name})';
+}
+
+/// THE DEVICES OF A SHOP: becoming its Hub, adding a device, removing one,
+/// leaving.
+///
+/// A shop that never calls [becomeHub] has no row in `devices`, no shop id
+/// and the role "standalone" — nothing here ever runs for it.
+class DeviceRepository {
+  DeviceRepository(this._db);
+
+  final Database _db;
+
+  /// The counter (a LOCAL table) that remembers the highest device number
+  /// this phone ever gave out as a Hub — also across "stop sharing" and
+  /// "start again": a number is never given twice, because a phone that
+  /// once had it may still hold sales numbered with it.
+  static const String nextDeviceCounter = 'next_device_no';
+
+  // ---- Reading -----------------------------------------------------------
+
+  /// Every device the shop ever had, the Hub first, then by number.
+  Future<List<ShopDevice>> devices() async {
+    final rows = await _db.rawQuery(
+      'SELECT d.*, p.last_seen_at, p.pulled_seq FROM devices d '
+      'LEFT JOIN sync_peers p ON p.device_no = d.device_no '
+      'ORDER BY d.is_hub DESC, d.device_no ASC',
+    );
+    DateTime? time(Object? ms) => ms is int
+        ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true)
+        : null;
+    return [
+      for (final row in rows)
+        ShopDevice(
+          deviceNo: row['device_no']! as int,
+          installId: row['install_id']! as String,
+          name: (row['name'] as String?) ?? '',
+          prefix: (row['prefix'] as String?) ?? '',
+          isHub: row['is_hub'] == 1,
+          pairedAt: time(row['paired_at'])!,
+          model: (row['model'] as String?) ?? '',
+          appVersion: (row['app_version'] as String?) ?? '',
+          revokedAt: time(row['revoked_at']),
+          lastSeenAt: time(row['last_seen_at']),
+          pulledSeq: row['pulled_seq'] as int?,
+        ),
+    ];
+  }
+
+  /// The devices that count against the licence: the Hub and every device
+  /// not removed.
+  static Future<int> activeCount(DatabaseExecutor db) async =>
+      ((await db.rawQuery(
+        'SELECT COUNT(*) AS n FROM devices WHERE revoked_at IS NULL',
+      ))
+              .first['n'] as int?) ??
+          0;
+
+  // ---- The Hub -----------------------------------------------------------
+
+  /// THIS DEVICE BECOMES THE SHOP'S MAIN DEVICE. Nothing of its data
+  /// changes and its document numbers go on as they were.
+  ///
+  /// EVERY CARD CODE BECOMES THIS DEVICE'S: in a shop with several devices
+  /// a code belongs to exactly one of them, and until codes can be handed
+  /// to another device (a later version) that is the Hub. Written with the
+  /// triggers standing still — no device exists yet that would have to
+  /// learn of it.
+  Future<void> becomeHub({
+    required Uint8List publicKey,
+    required String appVersion,
+    String model = '',
+    int? licenseId,
+    DateTime? now,
+    Random? random,
+  }) =>
+      _db.transaction((txn) async {
+        final identity = (await SyncRepository(txn).identity())!;
+        if (identity.role != DeviceRole.standalone) {
+          throw WrongDeviceRoleException(identity.role);
+        }
+        final source = random ?? Random.secure();
+        final shopId = Uint8List.fromList(
+          List<int>.generate(16, (_) => source.nextInt(256)),
+        );
+        final at = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+        await txn.update(
+          'local_state',
+          {
+            'role': DeviceRole.hub.db,
+            'shop_id': shopId,
+            'epoch': identity.epoch + 1,
+            'ro_mask': 0,
+            'clock_offset_ms': 0,
+            'paused': 1,
+          },
+          where: 'id = 1',
+        );
+        await txn.rawUpdate(
+          'UPDATE voucher_codes SET reserved_device_id = ? '
+          'WHERE reserved_device_id IS NULL',
+          ['${identity.deviceNo}'],
+        );
+        // Whatever an earlier shop left behind is not this shop's.
+        await txn.delete('devices');
+        await txn.delete('sync_peers');
+        await SyncStore(txn).clear();
+        await txn.update('local_state', {'paused': 0}, where: 'id = 1');
+        await txn.insert('devices', {
+          'device_no': identity.deviceNo,
+          'install_id': identity.deviceId,
+          'name': identity.deviceName,
+          'prefix': identity.numberPrefix,
+          'is_hub': 1,
+          'public_key': publicKey,
+          'model': model,
+          'app_version': appVersion,
+          'schema_version': await _schemaVersion(txn),
+          'license_id': licenseId,
+          'paired_at': at,
+        });
+        await _raiseNextDevice(txn, identity.deviceNo + 1);
+        await AuditRepository(txn).log(
+          AuditAction.deviceHub,
+          entityType: 'device',
+          details: {'on': 1},
+        );
+      });
+
+  /// ADDS A DEVICE (the owner said yes on the Hub). Throws
+  /// [ShopFullException] when the licence allows no further device.
+  ///
+  /// A device that was a device of this shop before (the same install)
+  /// keeps its number: its earlier sales stay its own.
+  Future<PairGrant> admit(
+    PairRequest request, {
+    required int maxDevices,
+    required String shopName,
+    DateTime? now,
+  }) =>
+      _db.transaction((txn) async {
+        final identity = (await SyncRepository(txn).identity())!;
+        if (identity.role != DeviceRole.hub) {
+          throw WrongDeviceRoleException(identity.role);
+        }
+        final at = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+        final earlier = await txn.query(
+          'devices',
+          where: 'install_id = ? AND is_hub = 0',
+          whereArgs: [request.installId],
+          limit: 1,
+        );
+        final returning = earlier.isNotEmpty;
+        final active = await activeCount(txn);
+        final wasActive = returning && earlier.first['revoked_at'] == null;
+        if (active - (wasActive ? 1 : 0) >= maxDevices) {
+          throw ShopFullException(maxDevices);
+        }
+        final int deviceNo;
+        final String prefix;
+        if (returning) {
+          deviceNo = earlier.first['device_no']! as int;
+          prefix = (earlier.first['prefix'] as String?) ?? '';
+          await txn.update(
+            'devices',
+            {
+              'name': request.name,
+              'public_key': request.publicKey,
+              'model': request.model,
+              'app_version': request.appVersion,
+              'schema_version': request.schemaVersion,
+              'license_id': request.licenseId,
+              'paired_at': at,
+              'revoked_at': null,
+            },
+            where: 'device_no = ?',
+            whereArgs: [deviceNo],
+          );
+        } else {
+          deviceNo = await _takeNextDevice(txn);
+          prefix = await _freePrefix(txn, deviceNo, identity.numberPrefix);
+          await txn.insert('devices', {
+            'device_no': deviceNo,
+            'install_id': request.installId,
+            'name': request.name,
+            'prefix': prefix,
+            'is_hub': 0,
+            'public_key': request.publicKey,
+            'model': request.model,
+            'app_version': request.appVersion,
+            'schema_version': request.schemaVersion,
+            'license_id': request.licenseId,
+            'paired_at': at,
+          });
+        }
+        await txn.delete(
+          'sync_peers',
+          where: 'device_no = ?',
+          whereArgs: [deviceNo],
+        );
+        await txn.insert('sync_peers', {
+          'device_no': deviceNo,
+          'public_key': request.publicKey,
+          // Until it has taken its copy it needs every line there is.
+          'pulled_seq': await SyncRepository(txn).floor(),
+          'app_version': request.appVersion,
+          'schema_version': request.schemaVersion,
+        });
+        await AuditRepository(txn).log(
+          AuditAction.devicePair,
+          entityType: 'device',
+          details: {
+            'device_no': deviceNo,
+            'name': request.name,
+            'model': request.model,
+          },
+        );
+        final own = await txn.query(
+          'devices',
+          columns: ['public_key'],
+          where: 'device_no = ?',
+          whereArgs: [identity.deviceNo],
+          limit: 1,
+        );
+        return PairGrant(
+          shopId: identity.shopId!,
+          deviceNo: deviceNo,
+          epoch: identity.epoch,
+          hubKey: own.first['public_key']! as Uint8List,
+          hubName: identity.deviceName,
+          shopName: shopName,
+          prefix: prefix,
+        );
+      });
+
+  /// The adding of device [deviceNo] was never completed (the connection
+  /// ended before the new device said it has its copy): it is no device of
+  /// the shop. Its number is not given again.
+  Future<void> cancelAdmission(int deviceNo) => _db.transaction((txn) async {
+        await txn.delete(
+          'sync_peers',
+          where: 'device_no = ?',
+          whereArgs: [deviceNo],
+        );
+        await txn.rawUpdate(
+          'UPDATE devices SET revoked_at = ? '
+          'WHERE device_no = ? AND is_hub = 0 AND revoked_at IS NULL',
+          [DateTime.now().toUtc().millisecondsSinceEpoch, deviceNo],
+        );
+      });
+
+  /// REMOVES A DEVICE FROM THE SHOP: from now on the Hub refuses it. What
+  /// it sold stays. Returns false when there is no such active device.
+  Future<bool> revoke(int deviceNo, {DateTime? now}) =>
+      _db.transaction((txn) async {
+        final updated = await txn.rawUpdate(
+          'UPDATE devices SET revoked_at = ? '
+          'WHERE device_no = ? AND is_hub = 0 AND revoked_at IS NULL',
+          [(now ?? DateTime.now()).toUtc().millisecondsSinceEpoch, deviceNo],
+        );
+        await txn.delete(
+          'sync_peers',
+          where: 'device_no = ?',
+          whereArgs: [deviceNo],
+        );
+        if (updated == 0) return false;
+        final row = await txn.query(
+          'devices',
+          columns: ['name'],
+          where: 'device_no = ?',
+          whereArgs: [deviceNo],
+          limit: 1,
+        );
+        await AuditRepository(txn).log(
+          AuditAction.deviceRevoke,
+          entityType: 'device',
+          details: {'device_no': deviceNo, 'name': row.first['name']},
+        );
+        return true;
+      });
+
+  /// THE HUB STOPS SHARING: it is a shop of one device again, with all its
+  /// data. Every other device is refused from now on (each keeps the copy
+  /// it has and can leave the shop on its own screen).
+  Future<void> stopBeingHub() => _db.transaction((txn) async {
+        final identity = (await SyncRepository(txn).identity())!;
+        if (identity.role != DeviceRole.hub) {
+          throw WrongDeviceRoleException(identity.role);
+        }
+        await _standalone(txn);
+        await AuditRepository(txn).log(
+          AuditAction.deviceHub,
+          entityType: 'device',
+          details: {'on': 0},
+        );
+      });
+
+  // ---- A client ----------------------------------------------------------
+
+  /// THIS DEVICE LEAVES ITS SHOP. It keeps everything it holds — the copy
+  /// of the shop as it last saw it and its own sales — as a shop of one
+  /// device, and goes on numbering where it was.
+  Future<void> leaveShop() => _db.transaction((txn) async {
+        final identity = (await SyncRepository(txn).identity())!;
+        if (identity.role != DeviceRole.client) {
+          throw WrongDeviceRoleException(identity.role);
+        }
+        await _standalone(txn);
+        await AuditRepository(txn).log(
+          AuditAction.deviceLeave,
+          entityType: 'device',
+          details: {'device_no': identity.deviceNo},
+        );
+      });
+
+  /// HUB, at every visit of a device: what it says about itself.
+  Future<void> noteVisit(
+    int deviceNo, {
+    String? name,
+    String? appVersion,
+    int? schemaVersion,
+    String? address,
+    DateTime? now,
+  }) =>
+      _db.transaction((txn) async {
+        await txn.update(
+          'sync_peers',
+          {
+            'last_seen_at':
+                (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch,
+            'last_address': ?address,
+            'app_version': ?appVersion,
+            'schema_version': ?schemaVersion,
+          },
+          where: 'device_no = ?',
+          whereArgs: [deviceNo],
+        );
+        // Only what differs: the row is the shop's, and every change of it
+        // travels to every device.
+        final rows = await txn.query(
+          'devices',
+          columns: ['name', 'app_version', 'schema_version'],
+          where: 'device_no = ?',
+          whereArgs: [deviceNo],
+          limit: 1,
+        );
+        if (rows.isEmpty) return;
+        final changes = <String, Object?>{
+          if (name != null && name != rows.first['name']) 'name': name,
+          if (appVersion != null && appVersion != rows.first['app_version'])
+            'app_version': appVersion,
+          if (schemaVersion != null &&
+              schemaVersion != rows.first['schema_version'])
+            'schema_version': schemaVersion,
+        };
+        if (changes.isNotEmpty) {
+          await txn.update(
+            'devices',
+            changes,
+            where: 'device_no = ?',
+            whereArgs: [deviceNo],
+          );
+        }
+      });
+
+  /// HUB: device [deviceNo] has everything up to line [seq] of the log.
+  Future<void> notePulled(int deviceNo, int seq) => _db.rawUpdate(
+        'UPDATE sync_peers SET pulled_seq = ? '
+        'WHERE device_no = ? AND pulled_seq < ?',
+        [seq, deviceNo, seq],
+      );
+
+  // ---- Inside ------------------------------------------------------------
+
+  /// Back to a shop of one device. The rows of `devices` were this shop's
+  /// and go (with the triggers standing still: nobody is left to tell).
+  static Future<void> _standalone(Transaction txn) async {
+    await txn.update(
+      'local_state',
+      {
+        'role': DeviceRole.standalone.db,
+        'shop_id': null,
+        'ro_mask': 0,
+        'clock_offset_ms': 0,
+        'paused': 1,
+      },
+      where: 'id = 1',
+    );
+    await txn.delete('devices');
+    await txn.delete('sync_peers');
+    await SyncStore(txn).clear();
+    await txn.update('local_state', {'paused': 0}, where: 'id = 1');
+    // The numbers this device may use are no longer bounded by its block.
+    await txn.rawUpdate('UPDATE counters SET block_end = NULL');
+    // Its own settings rows are its own again (they always were).
+    await SyncRepository(txn).refreshLocalSettingKeys();
+  }
+
+  static Future<int> _schemaVersion(DatabaseExecutor db) async =>
+      ((await db.rawQuery('PRAGMA user_version')).first.values.first as int?) ??
+      0;
+
+  static Future<void> _raiseNextDevice(DatabaseExecutor db, int next) async {
+    final updated = await db.rawUpdate(
+      'UPDATE counters SET value = ? WHERE name = ? AND value < ?',
+      [next, nextDeviceCounter, next],
+    );
+    if (updated == 0) {
+      await db.rawInsert(
+        'INSERT OR IGNORE INTO counters (name, value) VALUES (?, ?)',
+        [nextDeviceCounter, next],
+      );
+    }
+  }
+
+  /// The next device number: above every number this phone gave out and
+  /// every number in `devices`.
+  static Future<int> _takeNextDevice(DatabaseExecutor db) async {
+    final stored = await db.query(
+      'counters',
+      columns: ['value'],
+      where: 'name = ?',
+      whereArgs: [nextDeviceCounter],
+      limit: 1,
+    );
+    final top = (await db.rawQuery('SELECT MAX(device_no) AS n FROM devices'))
+        .first['n'] as int?;
+    var next = stored.isEmpty ? 1 : (stored.first['value'] as int?) ?? 1;
+    if (top != null && top + 1 > next) next = top + 1;
+    await _raiseNextDevice(db, next + 1);
+    return next;
+  }
+
+  /// A number prefix no device of the shop uses: B for device 1, C for
+  /// device 2… ("D7" style past the alphabet). The owner can change it on
+  /// the device.
+  static Future<String> _freePrefix(
+    DatabaseExecutor db,
+    int deviceNo,
+    String hubPrefix,
+  ) async {
+    final used = {
+      hubPrefix.toUpperCase(),
+      for (final row in await db.query('devices', columns: ['prefix']))
+        ((row['prefix'] as String?) ?? '').toUpperCase(),
+    };
+    const letters = 'BCDEFGHJKLMNPQRSTUVWXYZ';
+    for (var i = deviceNo - 1; i < letters.length + deviceNo; i++) {
+      final candidate = letters[i % letters.length];
+      if (!used.contains(candidate)) return candidate;
+    }
+    final fallback = 'D$deviceNo';
+    return fallback.length <= SyncRepository.maxPrefixLength &&
+            !used.contains(fallback)
+        ? fallback
+        : '';
+  }
+
+  /// The settings rows of THIS device (device and printer scope) — what a
+  /// device takes along when its data is replaced by a shop's.
+  static Future<List<Map<String, Object?>>> ownSettingRows(
+    DatabaseExecutor db,
+  ) async {
+    final keys = SettingsKeys.localKeys
+        .where((key) => !SettingsKeys.notCarriedIntoAShop.contains(key))
+        .toList();
+    if (keys.isEmpty) return const [];
+    return db.query(
+      'settings',
+      columns: ['key', 'value', 'updated_at'],
+      where: 'key IN (${List.filled(keys.length, '?').join(', ')})',
+      whereArgs: keys,
+    );
+  }
+
+  /// Whether [table] may be written here — false on a client for every
+  /// table the Hub owns in this version.
+  static Future<bool> mayWrite(DatabaseExecutor db, String table) async {
+    final rows = await db.query(
+      'local_state',
+      columns: ['ro_mask'],
+      where: 'id = 1',
+      limit: 1,
+    );
+    if (rows.isEmpty) return true;
+    final number = SyncSchema.tableNo[table];
+    if (number == null) return true;
+    return (((rows.first['ro_mask'] as int?) ?? 0) >> number) & 1 == 0;
+  }
+}

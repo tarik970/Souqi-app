@@ -93,7 +93,7 @@ class ReturnView extends StatelessWidget {
               Text(
                 l10n.returnNoLabel(
                   documentNumber(
-                    localizeDigits('${doc.returnNo}', s.language),
+                    localizeDigits('${doc.seriesNo}', s.language),
                     doc.seriesPrefix,
                   ),
                 ),
@@ -109,7 +109,7 @@ class ReturnView extends StatelessWidget {
           Text(
             l10n.returnFromInvoice(
               documentNumber(
-                localizeDigits('${doc.invoiceNo}', s.language),
+                localizeDigits('${doc.invoiceSeriesNo}', s.language),
                 doc.invoiceSeriesPrefix,
               ),
             ),
@@ -264,14 +264,14 @@ LedgerPaper returnPaper(InvoiceReturn document) => LedgerPaper(
       a4: (context, {required copy}) =>
           buildA4Return(document, context: context, copy: copy),
       fileName: 'return-'
-          '${documentFileNumber(document.returnNo, document.seriesPrefix)}',
+          '${documentFileNumber(document.seriesNo, document.seriesPrefix)}',
       caption: (l10n) => [
         l10n.returnNoLabel(
-          documentNumber('${document.returnNo}', document.seriesPrefix),
+          documentNumber('${document.seriesNo}', document.seriesPrefix),
         ),
         l10n.returnFromInvoice(
           documentNumber(
-            '${document.invoiceNo}',
+            '${document.invoiceSeriesNo}',
             document.invoiceSeriesPrefix,
           ),
         ),

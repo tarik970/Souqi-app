@@ -131,9 +131,22 @@ import 'package:souqi/features/shifts/shift_screen.dart';
 import 'package:souqi/features/shifts/shift_settings.dart';
 import 'package:souqi/features/shifts/shift_sheets.dart';
 
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:souqi/data/repositories/sync_repository.dart' show DeviceRole;
+import 'package:souqi/data/sync/sync_runtime.dart' show SyncPhase, SyncStatus;
+import 'package:souqi/features/backup/restart_notice.dart';
+import 'package:souqi/features/sync/add_device_screen.dart';
+import 'package:souqi/features/sync/devices_screen.dart';
+import 'package:souqi/features/sync/join_shop_screen.dart';
+import 'package:souqi/features/sync/sync_dialogs.dart';
+import 'package:souqi/features/sync/sync_providers.dart'
+    show syncStatusProvider;
+import 'package:souqi/features/sync/sync_status_chip.dart';
+
 import '../data/db_test_utils.dart';
 import 'expense_test_kit.dart'
     show presetCategory, seedExpense, seedRecurring;
+import 'sync_test_kit.dart' show admit, makeClient, makeHub, pairRequest;
 import 'invoice_test_utils.dart';
 import 'translated_text.dart';
 
@@ -163,7 +176,12 @@ class Closable {
     this.keyboard = false,
     this.isPage = false,
     this.after,
+    this.overrides = const [],
   });
+
+  /// What the scope overrides for this one, on top of the usual (the
+  /// running sync a sheet shows the state of).
+  final List<Override> overrides;
 
   final String name;
 
@@ -252,7 +270,11 @@ void main() {
     return result;
   }
 
-  Future<void> pumpHome(WidgetTester tester, Widget home) async {
+  Future<void> pumpHome(
+    WidgetTester tester,
+    Widget home, {
+    List<Override> overrides = const [],
+  }) async {
     tester.view.physicalSize = const Size(1200, 2600);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -264,6 +286,7 @@ void main() {
               .overrideWith(() => AppLocaleNotifier(Locale(testLanguage))),
           nativeBridgeProvider.overrideWithValue(bridge),
           secretKeyStoreProvider.overrideWithValue(keyStore),
+          ...overrides,
         ],
         child: MaterialApp(
           locale: Locale(testLanguage),
@@ -329,6 +352,13 @@ void main() {
   Future<void> archivedSale(AppDatabase database) async {
     final id = await insertInvoice(database.db, invoiceNo: 1);
     await insertInvoiceItem(database.db, invoiceId: id, name: 'Sugar');
+  }
+
+  /// Devices & sync: the main device of a shop with one other phone (its
+  /// device 1).
+  Future<void> shopOfTwo(AppDatabase database) async {
+    await makeHub(database);
+    await admit(database, pairRequest());
   }
 
   Future<void> sugar(AppDatabase database) async {
@@ -2868,6 +2898,201 @@ void main() {
       button: find.byKey(const ValueKey('device-prefix-cancel')),
       keyboard: true,
     ),
+    // ---- Devices & sync (app 1.4.0) ----------------------------------------
+    Closable(
+      'devices & sync page (a phone on its own)',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const DevicesScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(DevicesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'devices & sync page (the main device)',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const DevicesScreen()),
+          )),
+      seed: shopOfTwo,
+      open: openHost,
+      shown: find.byType(DevicesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'devices & sync page (a phone of a shop)',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const DevicesScreen()),
+          )),
+      seed: makeClient,
+      open: openHost,
+      shown: find.byType(DevicesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'make this phone the main device: the question',
+      home: const DevicesScreen(),
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('sync-make-hub')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('sync-make-hub-dialog')),
+      button: find.byKey(const ValueKey('sync-confirm-cancel')),
+    ),
+    Closable(
+      'remove a device: the question',
+      home: const DevicesScreen(),
+      seed: shopOfTwo,
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('sync-remove-1')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('sync-remove-dialog')),
+      button: find.byKey(const ValueKey('sync-confirm-cancel')),
+    ),
+    Closable(
+      'stop sharing: refused while a device is in the shop',
+      home: const DevicesScreen(),
+      seed: shopOfTwo,
+      open: (tester) async {
+        final stop = find.byKey(const ValueKey('sync-stop-sharing'));
+        await tester.ensureVisible(stop);
+        await settle(tester, 4);
+        await tester.tap(stop);
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('sync-stop-blocked-dialog')),
+      button: find.byKey(const ValueKey('sync-message-ok')),
+    ),
+    Closable(
+      'stop sharing: the question',
+      home: const DevicesScreen(),
+      seed: makeHub,
+      open: (tester) async {
+        final stop = find.byKey(const ValueKey('sync-stop-sharing'));
+        await tester.ensureVisible(stop);
+        await settle(tester, 4);
+        await tester.tap(stop);
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('sync-stop-dialog')),
+      button: find.byKey(const ValueKey('sync-confirm-cancel')),
+    ),
+    Closable(
+      'leave the shop: the question',
+      home: const DevicesScreen(),
+      seed: makeClient,
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('sync-leave')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('sync-leave-dialog')),
+      button: find.byKey(const ValueKey('sync-confirm-cancel')),
+    ),
+    Closable(
+      'the license is for one device',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const SyncMessageDialog(
+              title: 'License for one device',
+              message: 'This shop\'s license is for one device.',
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(SyncMessageDialog),
+      button: find.byKey(const ValueKey('sync-message-ok')),
+    ),
+    Closable(
+      'add a device page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AddDeviceScreen()),
+          )),
+      seed: makeHub,
+      open: openHost,
+      shown: find.byType(AddDeviceScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'add a device: the owner\'s answer',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => ApproveDeviceDialog(request: pairRequest()),
+          )),
+      open: openHost,
+      shown: find.byType(ApproveDeviceDialog),
+      button: find.byKey(const ValueKey('sync-approve-deny')),
+    ),
+    Closable(
+      'join a shop page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const JoinShopScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(JoinShopScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'join a shop: the warning',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const JoinConfirmDialog(),
+          )),
+      open: openHost,
+      shown: find.byType(JoinConfirmDialog),
+      button: find.byKey(const ValueKey('sync-join-confirm-cancel')),
+    ),
+    Closable(
+      'join a shop: the backup is saved',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const JoinBackupSavedDialog(
+              name: 'souqi-backup-2026-12-06-1430.souqi',
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(JoinBackupSavedDialog),
+      button: find.byKey(const ValueKey('sync-join-backup-cancel')),
+    ),
+    for (final notice in const [
+      AppRestartNotice.joinedShop,
+      AppRestartNotice.joinFailed,
+    ])
+      Closable(
+        'after a join: ${notice.name}',
+        home: host((context) => showDialog<void>(
+              context: context,
+              builder: (_) => RestartNoticeDialog(notice: notice),
+            )),
+        open: openHost,
+        shown: find.byType(RestartNoticeDialog),
+        button: find.byKey(const ValueKey('restart-notice-ok')),
+      ),
+    Closable(
+      'the sync status sheet',
+      home: host((context) => showModalBottomSheet<void>(
+            context: context,
+            showDragHandle: true,
+            isScrollControlled: true,
+            builder: (_) => const SyncStatusSheet(),
+          )),
+      overrides: [
+        syncStatusProvider.overrideWith(
+          (ref) => Stream.value(
+            const SyncStatus(
+              role: DeviceRole.client,
+              phase: SyncPhase.upToDate,
+              hubName: 'Main',
+            ),
+          ),
+        ),
+      ],
+      open: openHost,
+      shown: find.byKey(const ValueKey('sync-sheet')),
+    ),
   ];
 
   setUp(() async {
@@ -2891,7 +3116,7 @@ void main() {
             if (seed != null) {
               await tester.runAsync(() => seed(database));
             }
-            await pumpHome(tester, target.home);
+            await pumpHome(tester, target.home, overrides: target.overrides);
 
             await target.open(tester);
             expect(tester.takeException(), isNull);

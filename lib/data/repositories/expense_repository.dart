@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/money/exchange.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/expense.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
@@ -61,7 +62,7 @@ class ExpenseRepository {
     return _db.insert('expense_categories', {
       'name': name.trim(),
       'sort_order': next,
-      'created_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+      'created_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
     });
   }
 
@@ -130,7 +131,7 @@ class ExpenseRepository {
     int? recurringId,
     String? recurringMonth,
   }) async {
-    final stamp = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+    final stamp = (now ?? ShopClock.now()).toUtc().millisecondsSinceEpoch;
     return db.insert('expenses', {
       ...await _amountRow(db, draft),
       'category_id': draft.categoryId,
@@ -264,7 +265,7 @@ class ExpenseRepository {
         final amount = sameAmount
             ? const <String, Object?>{}
             : await _amountRow(txn, draft);
-        final at = now ?? DateTime.now();
+        final at = now ?? ShopClock.now();
         await txn.update(
           'expenses',
           {
@@ -401,7 +402,7 @@ class ExpenseRepository {
       return _db.insert('recurring_expenses', {
         ...row,
         'start_month': recurring.startMonth,
-        'created_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'created_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
       });
     }
     await _db.update(
@@ -420,7 +421,7 @@ class ExpenseRepository {
   /// THE REMINDER: the active recurring expenses whose day of the month has
   /// come ([now], local time) and that have no expense for this month yet.
   Future<List<RecurringDue>> dueRecurring({DateTime? now}) async {
-    final today = (now ?? DateTime.now()).toLocal();
+    final today = (now ?? ShopClock.now()).toLocal();
     final month = expenseMonthKey(today);
     final rows = await _db.rawQuery(
       '$_selectRecurring '
@@ -458,7 +459,7 @@ class ExpenseRepository {
           limit: 1,
         );
         if (exists.isNotEmpty) return null;
-        final at = now ?? DateTime.now();
+        final at = now ?? ShopClock.now();
         return _insert(
           txn,
           draft ??

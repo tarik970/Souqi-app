@@ -11,6 +11,8 @@ import '../../core/providers.dart';
 import '../../data/backup/backup_service.dart';
 import '../../data/backup/restore_journal.dart';
 import '../../data/db/app_database.dart';
+import '../../data/repositories/sync_repository.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
@@ -298,6 +300,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final container = _container;
     final bridge = container.read(nativeBridgeProvider);
     final service = container.read(backupServiceProvider);
+    // SEVERAL DEVICES (1.4.0): a device that shares its data with others —
+    // the Hub or a client — restores nothing (`BackupService.restore`
+    // refuses). Said here, before a file is picked and a password typed.
+    if ((await SyncRepository(container.read(databaseProvider).db).role())
+        .isPaired) {
+      if (mounted) await _message(l10n.restoreButton, l10n.pairedNoRestore);
+      return;
+    }
     final PickedFile? picked;
     try {
       picked = await bridge.pickFile();
@@ -369,6 +379,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         );
       } on RestoreCheckFailedException {
         await _message(l10n.restoreCorruptTitle, l10n.restoreCorruptText);
+      } on PairedDeviceException {
+        // Paired while this page was open: nothing changed.
+        await _message(l10n.restoreButton, l10n.pairedNoRestore);
       } on RestoreFailedException<AppDatabase> {
         // The swap failed and was undone: the app has started over on its
         // own data, and that start says so. This screen is gone.

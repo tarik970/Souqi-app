@@ -201,9 +201,10 @@ void main() {
     _note('… triggers standing still', '$still ms');
     _note('… and without the uuid indexes', '$bare ms');
     _note('tombstones / log lines it left', '$tombstones / $lines');
+    // (Schema 14: the table and the device are small numbers, the row id
+    // 16 bytes; version, time, device, user and the record's own header.)
     final bytes = await one(
-      'SELECT SUM(length(table_name) + length(row_uuid) + '
-      "length(COALESCE(device_id, '')) + 16) FROM deleted_rows",
+      'SELECT SUM(length(row_uuid) + 16) FROM deleted_rows',
     );
     _note(
       'tombstone payload',
@@ -212,9 +213,11 @@ void main() {
     );
     // One tombstone and one line per INVOICE; its lines went with it. Every
     // fourth sale was on credit: its ledger entry stays and lost its link
-    // to the invoice (ON DELETE SET NULL) — a change, so a line too.
+    // to the invoice (ON DELETE SET NULL) — which is NO change of the entry
+    // since schema 14 (every device clears its own links when the
+    // invoice's tombstone reaches it), so no line of its own.
     expect(tombstones, chunk);
-    expect(lines, chunk + chunk ~/ 4);
+    expect(lines, chunk);
   }, timeout: long);
 
   /// WHAT IT ADDS TO THE FILE. Every synced row carries a uuid, the device's
@@ -245,9 +248,10 @@ void main() {
       await sell();
     });
     final still = (await bytes() - before) ~/ (sales * 2);
+    // (Schema 14: 16 bytes of row id; sequence, table, operation, time,
+    // device, mask and the record's own header.)
     final logBytes = ((await shop.db.rawQuery(
-      'SELECT AVG(length(table_name) + length(row_uuid) + '
-      "length(COALESCE(device_id, '')) + 12) FROM change_log",
+      'SELECT AVG(length(row_uuid) + 20) FROM change_log',
     ))
             .first
             .values

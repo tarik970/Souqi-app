@@ -1,9 +1,12 @@
 # Souqi 1.4 — multi-device sync in one shop (design)
 
-Status: **DESIGN ONLY — for the owner's review. No app code has been written.**
-Base: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` / `device_id` /
-`row_version` on every row, trigger-written `change_log`, `deleted_rows`
-tombstones, per-device number prefix).
+Status: **APPROVED by the owner on 2026-12-06 with the answers in
+"Decisions" below. Phase 1.4a is built (app 1.4.0+8, schema 14); 1.4b–1.4d
+are not started.** Where "Decisions" and a later section disagree,
+"Decisions" is right.
+Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
+`device_id` / `row_version` on every row, trigger-written `change_log`,
+`deleted_rows` tombstones, per-device number prefix).
 Goal of 1.4.0: any number of devices in ONE shop, **no internet**, over the
 shop's Wi-Fi or a phone hotspot.
 
@@ -11,6 +14,169 @@ Words used below: **Hub** = the one device that orders and stores the shop's
 truth. **Client** = every other device. **Standalone** = a device that was
 never paired (every shop today). **Outbox** = a client's own unsent
 `change_log` lines. **Shop time** = the Hub's clock.
+
+---
+
+## Decisions (owner, 2026-12-06)
+
+The design was approved with these answers. Every question of §18 that is
+not listed here was answered **"as recommended"**.
+
+### Answers
+
+| # | Decision | What it changes below |
+|---|---|---|
+| Q1 | **Joining a shop REPLACES the phone's data — but only after an automatic FULL backup of that phone**, which is shown to the owner and saved to `Download/Souqi/Backups`. **Cancel keeps everything.** | §1.2, §2.3, §15.1: the backup is made always (not only "when it holds data"), before anything is replaced; the join screen names the file; a backup that cannot be written stops the join. |
+| Q3 | **Yes**: cashier devices may create products and change prices, **subject to their permissions**, from 1.4b. | §6, §17. In 1.4a the catalog is read-only on clients. |
+| Q4 | **Yes**: correcting an already-synced sale needs the Hub to be reachable. | §6.3 as written. |
+| Q6 | A lost device's leased card codes stay **frozen until the Owner decides**. Never returned by a timer. | §8.4 as written. |
+| Q8 | Offline credit over the limit = **a warning by default**; a setting **"require manager approval"** is available. | §9.2: `credit_offline_rule` has two values in the settings screen, `WARN` (default) and `STRICT`; `FORBID` is not offered. (1.4c) |
+| Q13 | "Stop selling if the Hub has not been seen" is **a setting, 7–60 days, default 30**; **the Owner can extend it with the PIN on the device.** | §11.3: the seat grant's length is the shop setting `sync_hub_absence_days`; a device past it shows "ask the owner", and the Owner's PIN on that device extends it once by the same number of days (audited). Enforced from 1.4d, as planned; the key is declared in 1.4a. |
+| Q15 | **Each device keeps its own activation code. The Hub enforces "max devices" from ITS OWN licence.** The key generator gets `--devices N`. **A code without the field means 1 device (no sync).** Old codes keep working (compat vectors). | §11.2 is simplified: activation payload **version 2 = version 1 + one byte, `max devices`**. There is **no shop id and no "sync" feature bit**: more than one device *is* the sync licence. `--devices 1` (the default) still issues a version-1 code, byte for byte what 1.3 issued, so it also activates an older app. |
+| Q16 | The release build gets `INTERNET` (and the local-network permission Android asks for). About and the pairing screen say plainly: **"Souqi only talks to devices in your shop; it never connects to the internet."** A test proves the app makes no non-LAN connection. | §2.2, §3.6: one socket factory (`lib/core/sync/lan.dart`) that refuses every address outside the private ranges; a test that no other file opens a socket; a test that a shop which never pairs opens none at all. |
+| Storage | **Adopted**: the 16-byte time-ordered BLOB + the device number, in schema 14, regenerated in SQL; migration test on a populated version-13 database. | §14. |
+
+### To be fixed before any pairing code (all part of 1.4a)
+
+| Fix | How it is built |
+|---|---|
+| **Compacting the change log never drops a line the Hub has not acknowledged.** | `SyncRepository.compact` works by role. Standalone: as in 1.3 (30 days / 20,000 lines). **Client: nothing is ever dropped by age or by size** — lines of the same row are folded into one (their column masks OR-ed) and that is all, until the Hub's acknowledgement (1.4b) removes them. Hub: a line goes once every active device has pulled past it, or at 90 days / 250,000 lines. |
+| **Foreign-key clears do not flood the change log.** | The update trigger of every table computes the mask of the columns that changed. A column that a parent's delete set to NULL (`ON DELETE SET NULL`, and the parent is gone) is not counted; an update whose mask is 0 writes no log line and does not move the version. An update that changes nothing is no change either. |
+| **Every card code is reserved to exactly one device when sync is on.** | Until leases exist (1.4c) **one device — the Hub — owns all codes**: becoming the Hub reserves every code to it, codes loaded later are reserved at once, a paired device sells only codes reserved to itself, and a trigger refuses to mark a code SOLD on a device that does not own it. A client loads no codes and sells no stock cards. |
+| **Settings have a scope: shop / device / printer.** | `SettingsKeys.scopeOf`. Shop settings sync. Device settings (language of the app, font size, output mode, formats, report folder, counters of this phone…) and printer settings (address, language, calibration, paper, margins, pacing…) never leave the device and are never logged as changes. A joining device keeps its own device and printer settings. |
+| **`invoice_no = device_no × 10⁹ + series`, the Hub keeping today's numbers.** | §7.2 as written. The Hub is device 0, so its numbers are unchanged, character for character; a client's counters start at its base at pairing. What is shown is the series number (`documentNumber`). |
+
+### Also decided
+
+- The two benchmark scripts behind §3.1 and §14 live in `tool/bench/`.
+- **1.4a = the scope of §17**: catalog (and everything else the Hub holds)
+  DOWN from the Hub to the clients, pairing, discovery, transport, the sync
+  status on every screen, the device list, revoke. **Clients stay cash-only
+  in 1.4a.** The in-process multi-device simulator and the chaos tests are
+  built before the network.
+
+### What building 1.4a settled (differences from the text below)
+
+- **A device number in a `device_id` column is decimal text** (`'0'`, `'1'`):
+  the columns were declared `TEXT` in schema 13 and SQLite converts a number
+  stored in such a column to text. `change_log` / `deleted_rows` are new
+  tables and hold real integers.
+- **The uuid expression is wrapped in one `CAST(… AS BLOB)`.** On old
+  SQLite (Android 7–9) `blob || blob` yields a value typed TEXT; written as
+  in §14.2 the id would have been stored as text on exactly the old phones.
+- **The Hub sends every table, not only the catalog.** A client is a full
+  read copy of the shop (invoices, ledger, shifts, codes as opaque rows)
+  plus its own sales. Sending "only the catalog" would have left a client's
+  balances and statistics frozen at the moment it joined.
+- **What a 1.4a client may not write is refused by the database itself**:
+  `local_state.ro_mask` (one bit per table) makes the sync triggers of the
+  Hub-only tables abort with `souqi:hub_only`. Lifting a restriction in
+  1.4b is clearing a bit — no schema change.
+- `review_items`, `sync_rejects`, `leased_codes`, `correction_leases`
+  (Appendix A) are not in schema 14: each comes with the phase that uses it.
+  Schema 14 has `devices` (synced), `sync_state`, `sync_peers` and
+  `local_setting_keys` (local).
+- **A row travels at its NEWEST line only** (instead of §4.1's "one line,
+  one message"). The Hub's reader skips every log line that has a later
+  line for the same row, and sends the row as it is NOW at the position of
+  that newest line. A row changed fifty times since a client last came
+  travels once; and no client ever sees a state of a row that the Hub's own
+  rules would no longer accept (a shift that was closed after its cash was
+  counted arrives closed, with its cash). `change_log` has an index
+  `(tbl, row_uuid, seq)` for it.
+- **Rows that cannot be written yet WAIT** (§4.5). A row whose parent has
+  not arrived, or that a rule of the client's own database refuses as
+  things stand (a unique code another row still holds), is kept in
+  `sync_state` (`pend:` keys, with the reason) and tried again after every
+  batch, in the same transaction that moves the cursor. Two rows that
+  traded a unique value are untied by parking the value (NULL) on the row
+  whose own newest state is on its way. The database's rules are never
+  switched off for the sync — only the sync triggers stand still
+  (`local_state.paused`, set and cleared inside the transaction).
+  Two things the chaos tests found on top of that: **rows that wait for
+  each other** (a user who changed their own record; two users, each last
+  changed by the other) can never be "first" — one of them is written
+  without the link it cannot have yet and gets it a moment later, in the
+  same transaction; and **a row that waits for a row the Hub then deleted**
+  goes with it (where the link is its life: `ON DELETE CASCADE`, or a
+  column that may not be empty) or goes on without the link.
+- **A link the schema never declared does not outlive its row**
+  (`SyncSchema.softLinks`). Six old tables have a plain `INTEGER PRIMARY
+  KEY`: delete the newest product and the next product gets its id. An
+  audit line's `product_id` / `entity_id` and a card code's
+  `sold_customer_id` have no `REFERENCES`, so they kept the old number and
+  then silently pointed at the NEW product or customer — on that device
+  only, since another device knows rows by uuid. Schema 14 clears the ones
+  that point at nothing, and `trg_soft_links_*` clear such a link when its
+  row is deleted (on every device alike, also when the sync deletes the
+  row) and store an audit line written about a row that is already gone
+  without the link. Like an `ON DELETE SET NULL`, that is no change of the
+  child: no version, no log line. A link into a table with `AUTOINCREMENT`
+  needs none of this (its ids never come back).
+- **The first copy is EXACT, not fuzzy** (instead of §4.4). The Hub makes
+  the copy with the backup's own snapshot (one read transaction, with the
+  log position read inside it), strips what is the Hub's own (its local
+  settings, its sync state, its keys), and sends it with its SHA-256. No
+  replay window, no "rows seen twice": the client starts at exactly the
+  position the copy was taken at. Measured cost on the Hub is the cost of
+  a backup.
+- **Joining is the restore's swap** (`RestoreJournal`): the phone keeps its
+  install id, its name, its own device settings and its own card-code key;
+  an interrupted swap is rolled back at the next start like an interrupted
+  restore. The Hub adds the device when the owner says yes and **takes the
+  adding back** if the connection ends before the phone has said that its
+  copy is in place — a failed join never costs a seat.
+- **Device numbers are never reused**, a returning install keeps its
+  number, and its number prefix is suggested (B, C, …) — the Hub keeps
+  whatever numbers it had (`invoice_no = device_no × 10⁹ + series`, Hub =
+  device 0, so its numbers are today's numbers).
+- **The jobs of one device are device settings**: the automatic backup,
+  the scheduled debt report and the daily summary (their on/off switches,
+  times and retention) stay on the device that runs them. A client that
+  joins does not inherit the Hub's schedule, and the Hub's backup is not
+  suddenly made on three phones.
+- **Shop time** (§5) is one number per client, `local_state.
+  clock_offset_ms`, measured at every hello (differences under 2 s count
+  as none). The triggers (`SyncSchema.shopNowSql`) and the Dart side
+  (`ShopClock`) read the same number.
+- **Android permissions**: `INTERNET`, `ACCESS_NETWORK_STATE`,
+  `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `WAKE_LOCK`,
+  `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`.
+  `ACCESS_LOCAL_NETWORK` (the "nearby devices on the local network"
+  permission of §3.6) is NOT declared: at target SDK 36 it is granted
+  implicitly and declaring it changes nothing; it becomes necessary with
+  target SDK 37, and the Kotlin side already asks for it there.
+- **"Never the internet" is enforced in one file.** Only
+  `lib/core/sync/lan.dart` may open or accept a connection, and it refuses
+  every address outside 10/8, 172.16/12, 192.168/16 and 169.254/16 before
+  any socket call; the Hub binds each private address by itself, never
+  `0.0.0.0`. `test/sync/no_internet_test.dart` keeps both halves true: no
+  other file under `lib/` (or in the Kotlin code) may name a socket, an
+  HTTP client or a name lookup, and the running app is watched opening no
+  socket while on its own and only private addresses once paired.
+- **The licence** (Q15): activation code payload version 2 = version 1 +
+  one byte "max devices" (a code for 1 device is still written as version
+  1, so codes for single-device shops are bit-for-bit what they were).
+  Trial = 2 devices, unlicensed = 1. The Hub counts devices not removed
+  (itself included) against its own licence when a device is ADDED; a
+  licence that later shrinks removes nobody. `keygen --devices N`.
+  **The shop's name is the Hub's licence's**: a licence writes its shop
+  name into the shop-name setting, which is a setting of the shop — so a
+  client's own code (each device keeps its own) does not write it, however
+  the name is spelled in it, and is accepted and checked all the same.
+- **A pairing code** is good for five minutes and for ONE device; three
+  wrong tries from an address close the door to it for 30 seconds. The QR
+  carries the Hub's addresses, the port, the one-time secret and the id of
+  the Hub's key; the typed form is the address plus the secret. The code
+  itself says what became of the phone that took it (`OpenPairing.added`:
+  its copy confirmed, or its connection over without that) — the "add a
+  device" page waits for that and guesses nothing from the device list,
+  which the shop's other phones change too.
+- **Not in 1.4a** (comes with 1.4b–d, as planned): a client's sales going
+  UP, credit and payments on a client, shifts on a client, card codes on
+  a client, corrections of synced sales, the review list, moving or
+  promoting the Hub, restoring a backup or archiving a year while paired
+  (both refuse with an explanation: remove the other devices first).
 
 ---
 
@@ -1544,11 +1710,14 @@ clients at pairing. **No existing table is rebuilt; no row is dropped.**
 
 ## Appendix C — how the numbers in §3.1 and §14 were made
 
-Both outside the project, touching no project file:
-- §14: a Node script (`node:sqlite`) that builds the five variants with the
-  real column sets and indexes of `invoices` / `invoice_items`, 50,000 sales
-  of 3 lines, and reads sizes from `dbstat`.
-- §3.1: a Dart VM script using the project's own `package:cryptography`.
+Two scripts, kept in `tool/bench/` (see its README for how to run them);
+neither touches a project file or the app's database:
+- §14: `tool/bench/uuid_storage_bench.mjs` — a Node script (`node:sqlite`)
+  that builds the five variants with the real column sets and indexes of
+  `invoices` / `invoice_items`, 50,000 sales of 3 lines, and reads sizes
+  from `dbstat`.
+- §3.1: `tool/bench/crypto_bench.dart` — a Dart VM script using the
+  project's own `package:cryptography`.
 
 Desktop figures. They rank the options reliably; absolute phone timings are
 to be measured in 1.4a on the slowest supported phone, and the targets in

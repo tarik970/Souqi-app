@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/load_error_view.dart';
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -152,7 +153,8 @@ class ProductsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      // The catalog is the Hub's on a client of a shop (1.4a): no "add".
+      floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
         heroTag: null,
         onPressed: () => _openForm(context),
         icon: const Icon(Icons.add),

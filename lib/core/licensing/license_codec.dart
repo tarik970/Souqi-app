@@ -9,14 +9,14 @@
 /// secret — a code is only worth something with the developer's signature,
 /// and the key that signs is not in the app.
 ///
-/// THE FORMAT (version 1). Every code is
+/// THE FORMAT. Every code is
 ///
 ///     base32( payload ‖ signature )
 ///
 /// where the signature is Ed25519 (64 bytes) over the payload bytes exactly,
 /// and base32 is Crockford's alphabet (base32.dart). Numbers are big-endian.
 ///
-/// ACTIVATION payload — the license of one device:
+/// ACTIVATION payload, VERSION 1 — the license of one device:
 ///
 ///     offset  bytes  field
 ///     0       1      kind      0x50 (the code then starts with "A")
@@ -28,6 +28,24 @@
 ///     24      4      expires at  seconds since 1970, UTC; 0 = never
 ///     28      1      n = length of the shop name in bytes (1…120)
 ///     29      n      shop name, UTF-8
+///
+/// ACTIVATION payload, VERSION 2 (app 1.4.0) — version 1 plus ONE byte: how
+/// many devices the shop of this device may run together ("max devices").
+/// The main device of a shop admits that many, itself included, by its OWN
+/// license:
+///
+///     0       28     as version 1, with version = 2
+///     28      1      max devices (2…255)
+///     29      1      n = length of the shop name in bytes (1…120)
+///     30      n      shop name, UTF-8
+///
+/// ONE DEVICE IS VERSION 1. A license for one device — every license issued
+/// before 1.4.0, and every one issued since without a device count — is
+/// written as version 1, byte for byte what it always was, so it also
+/// activates an app older than 1.4.0. Version 2 is written only for two
+/// devices or more, and an app older than 1.4.0 refuses it as a newer
+/// format ([UnsupportedLicenseVersion]). A version-1 code reads as one
+/// device.
 ///
 /// PIN RESET payload — a single-use, short-lived permission to choose a new
 /// PIN on one device:
@@ -51,6 +69,13 @@ import 'base32.dart';
 const int licenseKindActivation = 0x50;
 const int licenseKindPinReset = 0xB0;
 const int licenseFormatVersion = 1;
+
+/// The activation payload that also carries "max devices" (app 1.4.0). The
+/// PIN reset payload has only [licenseFormatVersion].
+const int licenseDevicesFormatVersion = 2;
+
+/// The most devices one license can allow its shop (one byte).
+const int maxLicenseDevices = 255;
 
 /// Bytes of the device hash a code carries (80 bits).
 const int deviceHashLength = 10;
@@ -202,6 +227,7 @@ class LicensePayload {
     required this.features,
     required DateTime issuedAt,
     DateTime? expiresAt,
+    this.maxDevices = 1,
     required String shopName,
   })  : deviceHash = Uint8List.fromList(deviceHash),
         issuedAt = _moment(_seconds(issuedAt)),
@@ -218,7 +244,16 @@ class LicensePayload {
 
   /// Null = a lifetime license.
   final DateTime? expiresAt;
+
+  /// How many devices the shop of this device may run together, this one
+  /// included (1…[maxLicenseDevices]). 1 — every code without the field —
+  /// is a device on its own: nothing can be paired with it.
+  final int maxDevices;
   final String shopName;
+
+  /// The version this license is written as: 1 for one device, 2 for more.
+  int get formatVersion =>
+      maxDevices > 1 ? licenseDevicesFormatVersion : licenseFormatVersion;
 
   bool isFor(List<int> device) => _sameBytes(deviceHash, device);
 
@@ -244,36 +279,55 @@ class LicensePayload {
     if (expires != null && !expires.isAfter(issuedAt)) {
       throw const FormatException('a license must expire after it is issued');
     }
-    final out = Uint8List(29 + name.length);
+    if (maxDevices < 1 || maxDevices > maxLicenseDevices) {
+      throw const FormatException('a license is for 1 to 255 devices');
+    }
+    // One device is version 1, as it always was; the count is written only
+    // when there is something to say.
+    final devices = maxDevices > 1;
+    final at = devices ? 29 : 28;
+    final out = Uint8List(at + 1 + name.length);
     out[0] = licenseKindActivation;
-    out[1] = licenseFormatVersion;
+    out[1] = devices ? licenseDevicesFormatVersion : licenseFormatVersion;
     out.setRange(2, 12, deviceHash);
     _putUint32(out, 12, licenseId);
     _putUint32(out, 16, features);
     _putUint32(out, 20, _seconds(issuedAt));
     _putUint32(out, 24, expires == null ? 0 : _seconds(expires));
-    out[28] = name.length;
-    out.setRange(29, 29 + name.length, name);
+    if (devices) out[28] = maxDevices;
+    out[at] = name.length;
+    out.setRange(at + 1, at + 1 + name.length, name);
     return out;
   }
 
   /// Throws [FormatException] for bytes that are not an activation payload
-  /// of this version.
+  /// of a version this app reads ([UnsupportedLicenseVersion] for a newer
+  /// one).
   static LicensePayload decode(List<int> bytes) {
     final b = Uint8List.fromList(bytes);
     if (b.length < 30 || b[0] != licenseKindActivation) {
       throw const FormatException('not an activation code');
     }
-    if (b[1] != licenseFormatVersion) {
-      throw UnsupportedLicenseVersion(b[1]);
+    final version = b[1];
+    if (version != licenseFormatVersion &&
+        version != licenseDevicesFormatVersion) {
+      throw UnsupportedLicenseVersion(version);
     }
-    final n = b[28];
-    if (n == 0 || n > maxShopNameBytes || b.length != 29 + n) {
+    final devices = version == licenseDevicesFormatVersion;
+    // Version 2 never says "one device": that is what version 1 is, and
+    // one license has one way of being written.
+    final maxDevices = devices ? b[28] : 1;
+    if (devices && maxDevices < 2) {
+      throw const FormatException('activation code with no device count');
+    }
+    final at = devices ? 29 : 28;
+    final n = b[at];
+    if (n == 0 || n > maxShopNameBytes || b.length != at + 1 + n) {
       throw const FormatException('activation code of the wrong length');
     }
     final String name;
     try {
-      name = utf8.decode(b.sublist(29));
+      name = utf8.decode(b.sublist(at + 1));
     } on FormatException {
       throw const FormatException('the shop name is not text');
     }
@@ -284,6 +338,7 @@ class LicensePayload {
       features: _uint32(b, 16),
       issuedAt: _moment(_uint32(b, 20)),
       expiresAt: expires == 0 ? null : _moment(expires),
+      maxDevices: maxDevices,
       shopName: name,
     );
   }

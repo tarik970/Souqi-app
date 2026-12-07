@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/save_guard.dart';
@@ -150,7 +151,8 @@ class ExpenseCategoriesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.expenseCategoriesTitle)),
-      floatingActionButton: categories.hasValue
+      // (Not on a client of a shop: the Hub's list.)
+      floatingActionButton: categories.hasValue && !DeviceGate.isClient
           ? FloatingActionButton.extended(
               key: const ValueKey('expense-category-add'),
               onPressed: () => _add(context, categories.requireValue),

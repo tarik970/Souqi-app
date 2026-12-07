@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/money/exchange.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/shift.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
@@ -103,9 +104,12 @@ class _Local {
 /// version 13). A mistake found later is an ADJUSTMENT entry.
 class ShiftRepository {
   ShiftRepository(this._db, {DateTime Function()? clock})
-      : _now = clock ?? DateTime.now;
+      : _now = clock ?? ShopClock.now;
 
   final Database _db;
+
+  /// Shop time (`ShopClock`): when a shift opened and closed and when cash
+  /// moved are the shop's books, the same on every device.
   final DateTime Function() _now;
 
   /// Shifts a list loads at once.
@@ -120,7 +124,8 @@ class ShiftRepository {
     }
     final prefix = (rows.first['number_prefix'] as String?) ?? '';
     return _Local(
-      rows.first['device_id'] as String,
+      // A device's number, as a row holds it (text).
+      '${(rows.first['device_no'] as int?) ?? 0}',
       prefix.isEmpty ? null : prefix,
       rows.first['user_id'] as int?,
     );
@@ -537,7 +542,7 @@ class ShiftRepository {
       'SELECT s.id FROM shifts s, local_state l '
       'WHERE l.id = 1 AND s.closed_at IS NULL '
       'AND s.owner_key = COALESCE(l.user_id, 0) '
-      'AND s.opened_device_id = l.device_id LIMIT 1',
+      'AND s.opened_device_id = CAST(l.device_no AS TEXT) LIMIT 1',
     );
     return rows.isEmpty ? null : rows.first['id'] as int;
   }
@@ -593,7 +598,8 @@ class ShiftRepository {
     final rows = await _db.rawQuery(
       'SELECT s.* FROM shifts s, local_state l '
       'WHERE l.id = 1 AND s.closed_at IS NULL '
-      'AND s.opened_device_id = l.device_id ORDER BY s.id DESC',
+      'AND s.opened_device_id = CAST(l.device_no AS TEXT) '
+      'ORDER BY s.id DESC',
     );
     return _build(_db, rows, live: false);
   }

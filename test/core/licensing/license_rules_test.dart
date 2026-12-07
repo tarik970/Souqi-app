@@ -117,13 +117,18 @@ void main() {
           wentBack: wentBack,
         );
 
-    LicensePayload license({DateTime? expiresAt, int? features}) =>
+    LicensePayload license({
+      DateTime? expiresAt,
+      int? features,
+      int maxDevices = 1,
+    }) =>
         LicensePayload(
           deviceHash: List<int>.filled(deviceHashLength, 1),
           licenseId: 5,
           features: features ?? allLicenseFeatures,
           issuedAt: t0,
           expiresAt: expiresAt,
+          maxDevices: maxDevices,
           shopName: 'Shop',
         );
 
@@ -263,6 +268,128 @@ void main() {
       final over = status(const Duration(days: 9));
       expect(over.mode, LicenseMode.unlicensed);
       expect(over.reason, UnlicensedReason.wrongDevice);
+    });
+
+    // ---- How many devices (app 1.4.0) -----------------------------------
+
+    test('devices — a valid license: the count ITS code carries; a code '
+        'without one is one device', () {
+      LicenseStatus licensed(LicensePayload l) => evaluateLicense(
+            license: l,
+            integrity: BuildIntegrity.ok,
+            trialStartedAt: t0,
+            invoicesUsed: 0,
+            clock: at(t0.add(const Duration(days: 1))),
+          );
+      final one = licensed(license());
+      expect(one.isLicensed, isTrue);
+      expect(one.maxDevices, 1);
+      expect(one.canPairDevices, isFalse);
+      for (final count in [2, 3, 255]) {
+        final status = licensed(license(maxDevices: count));
+        expect(status.isLicensed, isTrue);
+        expect(status.maxDevices, count);
+        expect(status.canPairDevices, isTrue);
+      }
+      // With an end date too, while it is valid.
+      expect(
+        licensed(license(
+          maxDevices: 4,
+          expiresAt: t0.add(const Duration(days: 30)),
+        )).maxDevices,
+        4,
+      );
+    });
+
+    test('devices — the trial: two (the main device and one more), as long '
+        'as it runs', () {
+      expect(trialMaxDevices, 2);
+      final running = trial(after: const Duration(days: 3), invoices: 12);
+      expect(running.isTrial, isTrue);
+      expect(running.maxDevices, 2);
+      expect(running.canPairDevices, isTrue);
+      // The last day, the last invoice.
+      expect(
+        trial(after: const Duration(days: 6, hours: 23), invoices: 29)
+            .maxDevices,
+        2,
+      );
+    });
+
+    test('devices — unlicensed for any reason: one', () {
+      // The trial over, by days and by invoices.
+      for (final over in [
+        trial(after: const Duration(days: 7), invoices: 0),
+        trial(after: const Duration(days: 1), invoices: 30),
+        trial(after: const Duration(days: 9), invoices: 99),
+      ]) {
+        expect(over.isUnlicensed, isTrue);
+        expect(over.maxDevices, 1);
+        expect(over.canPairDevices, isFalse);
+      }
+      // A license for five devices that has run out.
+      final expires = t0.add(const Duration(days: 30));
+      LicenseStatus on(DateTime now) => evaluateLicense(
+            license: license(maxDevices: 5, expiresAt: expires),
+            integrity: BuildIntegrity.ok,
+            trialStartedAt: now,
+            invoicesUsed: 0,
+            clock: at(now),
+          );
+      expect(on(expires.subtract(const Duration(seconds: 1))).maxDevices, 5);
+      final expired = on(expires);
+      expect(expired.reason, UnlicensedReason.expired);
+      expect(expired.maxDevices, 1);
+      expect(expired.license!.maxDevices, 5, reason: 'the code still says so');
+      // Not the developer's build, whatever its license says.
+      for (final integrity in [
+        BuildIntegrity.modified,
+        BuildIntegrity.unsealed,
+      ]) {
+        final status = evaluateLicense(
+          license: license(maxDevices: 5),
+          integrity: integrity,
+          trialStartedAt: t0,
+          invoicesUsed: 0,
+          clock: at(t0),
+        );
+        expect(status.isUnlicensed, isTrue);
+        expect(status.maxDevices, 1);
+      }
+      // A stored code of another device, the trial over.
+      final foreign = evaluateLicense(
+        license: null,
+        integrity: BuildIntegrity.ok,
+        trialStartedAt: t0,
+        invoicesUsed: 0,
+        clock: at(t0.add(const Duration(days: 9))),
+        storedCodeForOtherDevice: true,
+      );
+      expect(foreign.reason, UnlicensedReason.wrongDevice);
+      expect(foreign.maxDevices, 1);
+    });
+
+    test('devices — the count is part of what a status is', () {
+      LicenseStatus licensed(int count) => evaluateLicense(
+            license: license(maxDevices: count),
+            integrity: BuildIntegrity.ok,
+            trialStartedAt: t0,
+            invoicesUsed: 0,
+            clock: at(t0),
+          );
+      expect(licensed(2), licensed(2));
+      expect(licensed(2).hashCode, licensed(2).hashCode);
+      expect(licensed(2), isNot(licensed(3)));
+      // A status made without saying: one device. "No licensing here"
+      // limits nothing.
+      const plain = LicenseStatus(
+        mode: LicenseMode.licensed,
+        featureMask: allLicenseFeatures,
+        canSell: true,
+        canPrint: true,
+      );
+      expect(plain.maxDevices, 1);
+      expect(LicenseStatus.unrestricted.maxDevices, maxLicenseDevices);
     });
   });
 

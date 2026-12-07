@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/money/exchange.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/currency.dart';
 import 'settings_repository.dart';
 
@@ -152,7 +153,7 @@ class CurrencyRepository {
       {
         'rate_num': rate.numerator,
         'rate_den': rate.denominator,
-        'rate_updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'rate_updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
       },
       where: 'code = ?',
       whereArgs: [code],
@@ -203,7 +204,7 @@ class CurrencyRepository {
     if (!await canChangeBase()) {
       throw const BaseCurrencyLockedException();
     }
-    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final now = ShopClock.now().toUtc().millisecondsSinceEpoch;
     await _db.update(
       'currencies',
       {'rate_num': 1, 'rate_den': 1, 'rate_updated_at': now, 'is_active': 1},

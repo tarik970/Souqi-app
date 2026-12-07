@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/due_dates.dart';
 import '../../core/utils/normalize.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/customer.dart';
 
 /// One row of the Customers screen.
@@ -81,7 +82,7 @@ class CustomerRepository {
       .replaceAll('%', '!%')
       .replaceAll('_', '!_');
 
-  static int _now() => DateTime.now().toUtc().millisecondsSinceEpoch;
+  static int _now() => ShopClock.now().toUtc().millisecondsSinceEpoch;
 
   static int? _ms(DateTime? moment) => moment?.toUtc().millisecondsSinceEpoch;
 

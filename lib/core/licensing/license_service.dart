@@ -28,8 +28,10 @@ import '../../data/repositories/audit_repository.dart';
 import '../../data/repositories/counter_repository.dart';
 import '../../data/repositories/pin_repository.dart';
 import '../../data/repositories/settings_repository.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/voucher.dart';
 import '../constants/settings_keys.dart';
+import '../format/document_number.dart' show seriesNumberOf;
 import '../platform/license_platform.dart';
 import '../security/code_cipher.dart';
 import 'clock_guard.dart';
@@ -159,6 +161,9 @@ class LicenseService implements LicenseGuard {
   int _secureClockSaved = 0;
   bool _lastWentBack = false;
 
+  /// Invoices counted against the trial at the last check.
+  int _trialInvoicesUsed = 0;
+
   LicenseStatus _status = const LicenseStatus(
     mode: LicenseMode.unlicensed,
     reason: UnlicensedReason.trialDaysOver,
@@ -173,6 +178,17 @@ class LicenseService implements LicenseGuard {
   /// The last check's result. Closed ([LicenseMode.unlicensed]) until
   /// [start] has run.
   LicenseStatus get status => _status;
+
+  /// How many devices this device may admit as the main device of a shop,
+  /// itself included, by the last check ([LicenseStatus.maxDevices]): its
+  /// valid license's count, 2 on trial, 1 when unlicensed — and 1 until
+  /// [start] has run.
+  int get maxDevices => _status.maxDevices;
+
+  /// How many invoices the last check counted against the trial's thirty —
+  /// counted with or without a license, so that a license that ends finds
+  /// the trial where it was. See [rebaseTrialInvoices].
+  int get trialInvoicesUsed => _trialInvoicesUsed;
 
   /// Whether the app holds a public key at all.
   bool get configured => _publicKey != null;
@@ -216,7 +232,7 @@ class LicenseService implements LicenseGuard {
       // invoices from here.
       _memory = _memory.copyWith(
         trialStartMs: reading.now.millisecondsSinceEpoch,
-        trialInvoiceBase: await _invoiceCounter(),
+        trialInvoiceBase: seriesNumberOf(await _invoiceCounter()),
       );
     }
     _lastWentBack = reading.wentBack;
@@ -354,6 +370,18 @@ class LicenseService implements LicenseGuard {
     return rows.isEmpty ? 0 : rows.first['value'] as int;
   }
 
+  /// THE TRIAL'S INVOICES, COUNTED IN THE DEVICE'S OWN SERIES. From app
+  /// 1.4.0 the invoice counter is `device number × 1,000,000,000 + the
+  /// number in this device's series` (document_number.dart); what the trial
+  /// counts is the series part, against the series number the trial began
+  /// at ([LicenseMemory.trialInvoiceBase]). On device 0 — every device
+  /// before 1.4.0, and the main device of a shop — the series number IS the
+  /// counter, so nothing is counted differently there.
+  int _invoicesUsedAt(int invoiceCounter) {
+    final used = seriesNumberOf(invoiceCounter) - _memory.trialInvoiceBase;
+    return used < 0 ? 0 : used;
+  }
+
   /// [verified] is the license when the caller has JUST verified the
   /// stored code itself; otherwise the code is verified here — every time,
   /// not remembered from the start.
@@ -366,6 +394,7 @@ class LicenseService implements LicenseGuard {
     final license = text == null
         ? null
         : verified ?? (await _readActivation(text)).$1;
+    final used = _trialInvoicesUsed = _invoicesUsedAt(invoiceCounter);
     final next = evaluateLicense(
       license: license,
       integrity: _integrity,
@@ -373,7 +402,7 @@ class LicenseService implements LicenseGuard {
         _memory.trialStartMs,
         isUtc: true,
       ),
-      invoicesUsed: invoiceCounter - _memory.trialInvoiceBase,
+      invoicesUsed: used,
       clock: reading,
       storedCodeForOtherDevice: _foreignCode,
     );
@@ -457,6 +486,52 @@ class LicenseService implements LicenseGuard {
     }
   }
 
+  // ---- Joining a shop ----------------------------------------------------
+
+  /// THIS DEVICE JOINED A SHOP, AND ITS TRIAL DOES NOT START OVER.
+  ///
+  /// Joining replaces the device's database, and its invoice counter starts
+  /// again — at a new device number, series 0. Counted against the old
+  /// base, the trial's thirty invoices would all be back. Call this AFTER
+  /// the swap with [newInvoiceCounter], the value of the `invoice_no`
+  /// counter the device has now: the trial's base is moved so that the
+  /// invoices already used stay EXACTLY what they were (never fewer), and
+  /// each sale from here counts as one more. The trial's days are untouched.
+  ///
+  /// How many were used:
+  /// - called on the service that ran before the swap, it knows — the count
+  ///   of its last check ([trialInvoicesUsed]; `refresh()` just before the
+  ///   swap makes it exact);
+  /// - a service made AFTER the swap cannot know (its counter is already
+  ///   the new one): read [trialInvoicesUsed] from the old service before
+  ///   the swap and pass it as [usedBefore].
+  /// The larger of the two is taken, so a count is never lost.
+  ///
+  /// Written to both stores at once — the Keystore first, which outlives
+  /// any database — then checked again; the new status is returned. A
+  /// licensed device stays licensed: its trial count is kept all the same,
+  /// for the day its license ends. Calling it a second time with the same
+  /// counter changes nothing.
+  Future<LicenseStatus> rebaseTrialInvoices(
+    int newInvoiceCounter, {
+    int? usedBefore,
+  }) async {
+    if (!_started) await start(readOnly: _readOnly);
+    var used = _trialInvoicesUsed;
+    if (usedBefore != null && usedBefore > used) used = usedBefore;
+    final base = seriesNumberOf(newInvoiceCounter) - used;
+    final reading = observeClock(_memory.clock, clock());
+    _memory = _memory.copyWith(clock: reading.state, trialInvoiceBase: base);
+    if (!_readOnly) {
+      if (_secureWritable) await _store.saveSecure(_memory, code: _code);
+      await LicenseStore.saveDatabase(_db, _memory);
+      _databaseClockSaved = _memory.clock.latestMs;
+      if (_secureWritable) _secureClockSaved = _memory.clock.latestMs;
+      _lastWentBack = reading.wentBack;
+    }
+    return _decide(reading, newInvoiceCounter);
+  }
+
   // ---- Activation --------------------------------------------------------
 
   /// Takes an activation code as typed, pasted or scanned. On success the
@@ -512,6 +587,7 @@ class LicenseService implements LicenseGuard {
           'shop': payload.shopName,
           'features': featureNamesOf(payload.features).join(','),
           'expires_at': payload.expiresAt?.millisecondsSinceEpoch,
+          'devices': payload.maxDevices,
         },
       );
     });
@@ -531,7 +607,16 @@ class LicenseService implements LicenseGuard {
       limit: 1,
     );
     if (rows.isNotEmpty && rows.first['value'] == name) return;
-    await SettingsRepository(db).setString(SettingsKeys.shopName, name);
+    try {
+      await SettingsRepository(db).setString(SettingsKeys.shopName, name);
+    } on HubOnlyException {
+      // THIS DEVICE IS A CLIENT OF A SHOP (app 1.4.0). The name on every
+      // paper is a setting of the shop, and the shop's is what the main
+      // device's license says: it arrives from there. This device's own
+      // code — each device keeps its own — still decides what this device
+      // may do; a name spelled differently in it changes nothing, and must
+      // never keep the app from starting or the code from being accepted.
+    }
   }
 
   // ---- PIN reset by the developer ----------------------------------------

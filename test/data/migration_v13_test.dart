@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/db/migrations/migration_v14.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/archive_repository.dart';
 import 'package:souqi/data/repositories/audit_repository.dart';
@@ -19,25 +20,19 @@ import 'v13_test_kit.dart';
 /// v12 → v13 (app 1.3.0: users, permissions, shifts, the sync groundwork).
 ///
 /// THE PROMISE OF THIS MIGRATION: nothing that exists changes. Every row
-/// keeps every value; it gains a uuid, this device's id and version 1.
+/// keeps every value; it gains a uuid, a device and version 1.
+///
+/// The app of today does not stop at 13: a version-12 shop is taken to the
+/// current schema in one go, and what these tests see is what such a shop
+/// has afterwards — the ids in the form version 14 gave them (16 bytes;
+/// the device as its NUMBER, '0'), the change log empty. The 13 → 14 step
+/// on its own is in migration_v14_test.dart.
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  Future<Map<String, List<Map<String, Object?>>>> dump(Database db) async {
-    final tables = await db.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type = 'table' "
-      "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' "
-      'ORDER BY name',
-    );
-    return {
-      for (final table in tables)
-        table['name']! as String: [
-          for (final row in await db
-              .rawQuery('SELECT * FROM "${table['name']}" ORDER BY rowid'))
-            Map<String, Object?>.of(row),
-        ],
-    };
-  }
+  // (By rowid — or by key, for the tables schema 14 keeps WITHOUT ROWID.)
+  Future<Map<String, List<Map<String, Object?>>>> dump(Database db) =>
+      dumpDatabase(db);
 
   Future<String> pathOf(String name) async {
     final dir = await databaseFactoryFfi.getDatabasesPath();
@@ -401,19 +396,25 @@ void main() {
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final db = upgraded.db;
       expect((await db.rawQuery('PRAGMA user_version')).first.values.first,
-          13);
+          AppDatabase.schemaVersion);
       expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
       expect(await db.rawQuery('PRAGMA integrity_check'), [
         {'integrity_check': 'ok'},
       ]);
 
       final after = await dump(db);
-      expect(after.keys.toSet(), {...before.keys, ...v13NewTables});
+      expect(
+        after.keys.toSet(),
+        {...before.keys, ...v13NewTables, ...v14NewTables},
+      );
 
-      // THIS DEVICE: one row, unnamed, no prefix, nobody signed in.
+      // THIS DEVICE: one row, unnamed, no prefix, nobody signed in — an
+      // install id of its own, and device 0 of a shop of one.
       final state = after['local_state']!.single;
-      final deviceId = state['device_id']! as String;
-      expect(SyncSchema.isUuid(deviceId), isTrue);
+      expect(SyncRepository.isInstallId(state['device_id'] as String?), isTrue);
+      expect(state['device_no'], 0);
+      expect(state['role'], 'S');
+      const deviceId = '0';
       expect(state['id'], 1);
       expect(state['device_name'], '');
       expect(state['number_prefix'], '');
@@ -446,22 +447,26 @@ void main() {
       );
 
       // EVERY ROW OF EVERY SYNCHRONISABLE TABLE: a valid uuid of its own,
-      // this device, version 1, no author, no shift, no prefix.
+      // this device (number 0), version 1, no author, no shift, no prefix.
       final uuids = <String>{};
       var stamped = 0;
       for (final table in SyncSchema.tables) {
-        if (v13NewTables.contains(table)) continue;
+        if (v13NewTables.contains(table) || v14NewTables.contains(table)) {
+          continue;
+        }
         expect(before.keys, contains(table));
         for (final row in after[table]!) {
           expectV13Stamp(table, row, deviceId: deviceId);
-          expect(uuids.add(row['uuid']! as String), isTrue,
+          expect(uuids.add(SyncSchema.uuidText(row['uuid'])), isTrue,
               reason: 'a uuid twice: $table');
           stamped++;
         }
       }
       // (Each populated table holds at least one row.)
       for (final table in SyncSchema.tables) {
-        if (v13NewTables.contains(table)) continue;
+        if (v13NewTables.contains(table) || v14NewTables.contains(table)) {
+          continue;
+        }
         expect(after[table], isNotEmpty, reason: table);
       }
       expect(stamped, greaterThan(60));
@@ -475,7 +480,9 @@ void main() {
 
       // The tables that never travel got no uuid at all.
       for (final table in SyncSchema.localTables) {
-        if (v13NewTables.contains(table)) continue;
+        if (v13NewTables.contains(table) || v14NewTables.contains(table)) {
+          continue;
+        }
         for (final row in after[table]!) {
           expect(row.containsKey('uuid'), isFalse, reason: table);
         }
@@ -507,10 +514,11 @@ void main() {
         for (final row in before['counters']!) {...row, 'block_end': null},
       ]);
 
-      // WHAT IS NEW is empty — but for the three preset roles, which are
-      // the only lines of the change log (they were written with the
-      // triggers in place; the rows that were there before are not "changes
-      // made on this device", and the log does not list them).
+      // WHAT IS NEW is empty — but for the three preset roles and the list
+      // of the settings that stay on a device. The change log too: the rows
+      // that were there before are not "changes made on this device", and
+      // the three lines version 13 wrote for the roles went when version 14
+      // started the log again in its compact form (nobody had read it).
       for (final table in [
         'users',
         'user_pin_guards',
@@ -518,6 +526,10 @@ void main() {
         'shift_cash',
         'cash_movements',
         'deleted_rows',
+        'change_log',
+        'devices',
+        'sync_state',
+        'sync_peers',
       ]) {
         expect(after[table], isEmpty, reason: table);
       }
@@ -525,18 +537,15 @@ void main() {
         [for (final r in after['roles']!) r['preset_key']],
         ['OWNER', 'MANAGER', 'CASHIER'],
       );
+      for (final role in after['roles']!) {
+        expect(SyncSchema.isUuid(role['uuid']), isTrue);
+        expect(uuids.add(SyncSchema.uuidText(role['uuid'])), isTrue);
+        expect(role['device_id'], deviceId);
+        expect(role['row_version'], 1);
+      }
       expect(
-        [
-          for (final r in after['change_log']!)
-            (r['table_name'], r['op'], r['device_id']),
-        ],
-        [
-          for (var i = 0; i < 3; i++) ('roles', 'I', deviceId),
-        ],
-      );
-      expect(
-        {for (final r in after['change_log']!) r['row_uuid']},
-        {for (final r in after['roles']!) r['uuid']},
+        [for (final r in after['local_setting_keys']!) r['key']],
+        MigrationV14.localSettingKeys,
       );
 
       // WHAT THE APP READS from the old rows is what it read.
@@ -583,8 +592,8 @@ void main() {
       final id = await insertProduct(db, name: 'Coffee');
       final coffee =
           (await db.query('products', where: 'id = ?', whereArgs: [id])).single;
-      expect(SyncSchema.isUuid(coffee['uuid'] as String?), isTrue);
-      expect(uuids.contains(coffee['uuid']), isFalse);
+      expect(SyncSchema.isUuid(coffee['uuid']), isTrue);
+      expect(uuids.contains(SyncSchema.uuidText(coffee['uuid'])), isFalse);
       expect(coffee['device_id'], deviceId);
       await db.update('products', {'price_minor': 1},
           where: 'name = ?', whereArgs: ['Tea']);
@@ -689,7 +698,7 @@ void main() {
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final db = upgraded.db;
       expect((await db.rawQuery('PRAGMA user_version')).first.values.first,
-          13);
+          AppDatabase.schemaVersion);
       expect(await db.query('products'), isEmpty);
       expect(await db.query('invoices'), isEmpty);
       expect(await db.query('users'), isEmpty);
@@ -717,7 +726,8 @@ void main() {
         'DO UPDATE',
         'DO NOTHING',
         ' FILTER (',
-        'WITHOUT ROWID',
+        // (Not banned: WITHOUT ROWID — sqlite has it since 3.8.2, and
+        // version 14 keeps its tombstones in such a table.)
         'IIF(',
         'UNIXEPOCH(',
         ' ->',

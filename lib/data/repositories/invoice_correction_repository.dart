@@ -6,6 +6,8 @@ import '../../core/money/exchange.dart';
 import '../../core/security/code_cipher.dart';
 import '../../core/utils/due_dates.dart';
 import '../../core/utils/normalize.dart';
+import '../../core/utils/shop_clock.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/invoice_return.dart';
 import '../../domain/models/pricing.dart';
@@ -15,7 +17,9 @@ import '../../domain/models/voucher.dart';
 import 'archive_repository.dart';
 import 'audit_repository.dart';
 import 'counter_repository.dart';
+import '../db/sync_schema.dart';
 import 'debt_repository.dart';
+import 'sync_repository.dart';
 import 'voucher_repository.dart';
 
 /// What is known about the renewal an invoice made, and what taking it back
@@ -328,6 +332,56 @@ class InvoiceCorrectionRepository {
     );
   }
 
+  // ---- A client of a shop (app 1.4a) ---------------------------------------
+
+  /// WHAT A CLIENT MAY CORRECT: an invoice THIS DEVICE made
+  /// (`invoices.device_id` is this device's number), and only one whose
+  /// correction writes nothing but the device's own documents — a cash
+  /// sale with no entry in the ledger, no card codes and no renewal. Every
+  /// other correction is the Hub's: null = allowed (always, on a device
+  /// that is not a client), otherwise why not.
+  ///
+  /// Read from the database ([db] is the correction's own transaction when
+  /// it decides, the plain database when a screen asks before it offers
+  /// the buttons — [clientRefusal]).
+  static Future<HubOnlyReason?> _clientRefusal(
+    DatabaseExecutor db,
+    Map<String, Object?> row,
+    Invoice invoice,
+  ) async {
+    if (await SyncRepository(db).role() != DeviceRole.client) return null;
+    final invoiceId = invoice.id!;
+    final own = await db.rawQuery(
+      'SELECT 1 FROM invoices WHERE id = ? '
+      'AND device_id = ${SyncSchema.deviceSql}',
+      [invoiceId],
+    );
+    if (own.isEmpty) return HubOnlyReason.otherDevice;
+    final ledger = await db.rawQuery(
+      'SELECT 1 FROM debt_transactions WHERE invoice_id = ? LIMIT 1',
+      [invoiceId],
+    );
+    if (ledger.isNotEmpty) return HubOnlyReason.credit;
+    final codes = await db.rawQuery(
+      'SELECT 1 FROM voucher_codes WHERE invoice_id = ? LIMIT 1',
+      [invoiceId],
+    );
+    if (codes.isNotEmpty) return HubOnlyReason.cardStock;
+    if (await _renewalUndo(db, row, invoice) != null) {
+      return HubOnlyReason.renewal;
+    }
+    return null;
+  }
+
+  /// Why this device does not void or return [invoiceId] — for a screen,
+  /// before it offers to; null = it does (and always null on a device that
+  /// is not a client, and for an invoice that is not there).
+  Future<HubOnlyReason?> clientRefusal(int invoiceId) async {
+    final loaded = await _load(_db, invoiceId);
+    if (loaded == null) return null;
+    return _clientRefusal(_db, loaded.row, loaded.invoice);
+  }
+
   // ---- Void ----------------------------------------------------------------
 
   static Future<VoidBlocker?> _blocker(
@@ -361,7 +415,7 @@ class InvoiceCorrectionRepository {
       blocker: await _blocker(
         _db,
         loaded.invoice,
-        now: now ?? DateTime.now(),
+        now: now ?? ShopClock.now(),
         maxAgeDays: maxAge,
       ),
       maxAgeDays: maxAge,
@@ -398,11 +452,15 @@ class InvoiceCorrectionRepository {
     }
     // Blocked like a sale: no license, no void.
     await guard?.ensureCanSell();
-    final at = now ?? DateTime.now();
+    final at = now ?? ShopClock.now();
     await _db.transaction((txn) async {
       final loaded = await _load(txn, invoiceId);
       if (loaded == null) throw InvoiceNotFoundException(invoiceId);
       final invoice = loaded.invoice;
+      // SEVERAL DEVICES (1.4a): a client voids its own cash invoice only —
+      // decided here, in the transaction, before anything is written.
+      final hubOnly = await _clientRefusal(txn, loaded.row, invoice);
+      if (hubOnly != null) throw HubOnlyException(hubOnly);
       final maxAge = await _maxAgeDays(txn);
       switch (await _blocker(txn, invoice, now: at, maxAgeDays: maxAge)) {
         case VoidBlocker.alreadyVoided:
@@ -555,12 +613,21 @@ class InvoiceCorrectionRepository {
   Future<InvoiceReturn> saveReturn(ReturnDraft draft, {DateTime? now}) async {
     // Blocked like a sale: no license, no return.
     await guard?.ensureCanSell();
-    final at = now ?? DateTime.now();
+    final at = now ?? ShopClock.now();
     final returnId = await _db.transaction((txn) async {
       final loaded = await _load(txn, draft.invoiceId);
       if (loaded == null) throw InvoiceNotFoundException(draft.invoiceId);
       final invoice = loaded.invoice;
       final invoiceId = invoice.id!;
+      // SEVERAL DEVICES (1.4a): a client takes back what it sold itself,
+      // for cash — the refund handed over, nothing onto an account (the
+      // ledger is the Hub's). Before anything is written.
+      final hubOnly = await _clientRefusal(txn, loaded.row, invoice);
+      if (hubOnly != null) throw HubOnlyException(hubOnly);
+      if (draft.method != RefundMethod.cash &&
+          await SyncRepository(txn).role() == DeviceRole.client) {
+        throw const HubOnlyException(HubOnlyReason.credit);
+      }
       if (invoice.isVoided) throw InvoiceVoidedException(invoice.invoiceNo);
 
       final requests = <int, ReturnLineRequest>{};
@@ -892,10 +959,14 @@ class InvoiceCorrectionRepository {
       where.add('r.created_at < ?');
       args.add(_ms(to));
     }
-    // The number box finds a return by its own number or by its invoice's.
+    // The number box finds a return by its own number or by its invoice's
+    // — the numbers the papers carry, each in its device's own series
+    // (app 1.4.0; `deviceNumberSpan`), so "12" finds return 12 and the
+    // returns of invoice 12 of every device.
     final number = filter.invoiceNo;
     if (number != null) {
-      where.add('(r.invoice_no = ? OR r.return_no = ?)');
+      where.add('(r.invoice_no % 1000000000 = ? '
+          'OR r.return_no % 1000000000 = ?)');
       args
         ..add(number)
         ..add(number);

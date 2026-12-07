@@ -37,6 +37,7 @@ class TestDeveloper {
   }
 
   /// An activation code, as the key generator's `issue` would print it.
+  /// [maxDevices] is its `--devices` (1 = not given: a version-1 code).
   Future<String> license({
     required List<int> device,
     int id = 1,
@@ -44,6 +45,7 @@ class TestDeveloper {
     required DateTime issuedAt,
     DateTime? expiresAt,
     String shop = 'Test Shop',
+    int maxDevices = 1,
   }) =>
       _sign(LicensePayload(
         deviceHash: device,
@@ -53,8 +55,14 @@ class TestDeveloper {
             : featureMaskOf(features.map((f) => f.wire)),
         issuedAt: issuedAt,
         expiresAt: expiresAt,
+        maxDevices: maxDevices,
         shopName: shop,
       ).encode());
+
+  /// [payload] signed as it is — for a code no key generator of today
+  /// makes (a format version of the future).
+  Future<String> signRaw(List<int> payload) =>
+      _sign(Uint8List.fromList(payload));
 
   /// A PIN reset code, as the key generator's `pin-reset` would print it.
   Future<String> pinReset({

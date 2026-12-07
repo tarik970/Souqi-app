@@ -1,6 +1,8 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
+import '../../domain/models/hub_only.dart';
+import '../../core/utils/shop_clock.dart';
 
 /// Typed access to the `settings` key/value table.
 class SettingsRepository {
@@ -51,10 +53,41 @@ class SettingsRepository {
       'WHERE key = ? AND value != ?';
 
   Future<void> setString(String key, String value) async {
-    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    await _db.rawInsert(_insertSql, [key, value, now]);
-    // Changes nothing when the row was just made, or already said so.
-    await _db.rawUpdate(_updateSql, [value, now, key, value]);
+    final now = ShopClock.now().toUtc().millisecondsSinceEpoch;
+    try {
+      await _db.rawInsert(_insertSql, [key, value, now]);
+      // Changes nothing when the row was just made, or already said so.
+      await _db.rawUpdate(_updateSql, [value, now, key, value]);
+    } on DatabaseException catch (error) {
+      if (!isHubOnlyError(error)) rethrow;
+      await _writeOnClient({key: value}, now);
+    }
+  }
+
+  /// THE DATABASE REFUSED ([isHubOnlyError]): this device is a CLIENT of a
+  /// shop (app 1.4a) and [values] holds a setting of the SHOP, which only
+  /// the Hub changes. What is this device's own in [values] (its device and
+  /// printer settings, `SettingsKeys.scopeOf`) is written all the same — a
+  /// form that saves both kinds at once does not lose the printer because
+  /// of the shop's header. A shop setting that is only being written back
+  /// as it is (the stored value, or the default while nothing is stored) is
+  /// no change and passes in silence; one that would really change throws
+  /// [HubOnlyException] — after the device's own were saved.
+  ///
+  /// Never reached on a device that is not a client: nothing refuses there.
+  Future<void> _writeOnClient(Map<String, String> values, int now) async {
+    var refused = false;
+    for (final MapEntry(:key, :value) in values.entries) {
+      if (SettingsKeys.scopeOf(key) != SettingScope.shop) {
+        await _db.rawInsert(_insertSql, [key, value, now]);
+        await _db.rawUpdate(_updateSql, [value, now, key, value]);
+        continue;
+      }
+      final current =
+          await getStringOrNull(key) ?? SettingsKeys.defaults[key] ?? '';
+      if (current != value) refused = true;
+    }
+    if (refused) throw const HubOnlyException();
   }
 
   /// Every stored key with its raw value. Keys the user never changed are
@@ -69,13 +102,18 @@ class SettingsRepository {
   /// Writes several keys in one batch.
   Future<void> setMany(Map<String, String> values) async {
     if (values.isEmpty) return;
-    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final now = ShopClock.now().toUtc().millisecondsSinceEpoch;
     final batch = _db.batch();
     for (final entry in values.entries) {
       batch.rawInsert(_insertSql, [entry.key, entry.value, now]);
       batch.rawUpdate(_updateSql, [entry.value, now, entry.key, entry.value]);
     }
-    await batch.commit(noResult: true);
+    try {
+      await batch.commit(noResult: true);
+    } on DatabaseException catch (error) {
+      if (!isHubOnlyError(error)) rethrow;
+      await _writeOnClient(values, now);
+    }
   }
 
   Future<void> setInt(String key, int value) => setString(key, '$value');

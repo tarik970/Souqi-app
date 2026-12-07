@@ -10,6 +10,11 @@ import 'license_codec.dart';
 const Duration trialLength = Duration(days: 7);
 const int trialInvoiceLimit = 30;
 
+/// The devices a shop on trial may run together (app 1.4.0): the main
+/// device and ONE paired with it, so working on two devices can be tried
+/// before it is bought.
+const int trialMaxDevices = 2;
+
 enum LicenseMode {
   /// A valid license of this device.
   licensed,
@@ -59,15 +64,18 @@ class LicenseStatus {
     this.trialInvoicesLeft,
     this.clockWentBack = false,
     this.storedCodeForOtherDevice = false,
+    this.maxDevices = 1,
   });
 
   /// "No licensing here": what a `ProviderScope` without a license service
   /// has (widget tests, previews). The app itself always has a service.
+  /// Nothing is limited, the number of devices included.
   static const LicenseStatus unrestricted = LicenseStatus(
     mode: LicenseMode.licensed,
     featureMask: allLicenseFeatures,
     canSell: true,
     canPrint: true,
+    maxDevices: maxLicenseDevices,
   );
 
   final LicenseMode mode;
@@ -100,6 +108,20 @@ class LicenseStatus {
   /// An activation code is stored, signed by the developer, but for another
   /// device.
   final bool storedCodeForOtherDevice;
+
+  /// HOW MANY DEVICES THIS DEVICE, AS THE MAIN DEVICE OF A SHOP, MAY ADMIT
+  /// — itself included (app 1.4.0). A valid license: the count its code
+  /// carries (1 for every code without one — all those issued before
+  /// 1.4.0). The trial: [trialMaxDevices]. Unlicensed, for whatever reason
+  /// (the trial over, the license expired, not the developer's build): 1.
+  ///
+  /// 1 means "on its own": nothing new can be paired with it. It is the
+  /// main device's OWN number that counts, never the joining device's.
+  final int maxDevices;
+
+  /// More than one device: this device may be the main device of a shop
+  /// that pairs others.
+  bool get canPairDevices => maxDevices > 1;
 
   bool get isLicensed => mode == LicenseMode.licensed;
 
@@ -141,7 +163,8 @@ class LicenseStatus {
       other.trialEndsAt == trialEndsAt &&
       other.trialInvoicesLeft == trialInvoicesLeft &&
       other.clockWentBack == clockWentBack &&
-      other.storedCodeForOtherDevice == storedCodeForOtherDevice;
+      other.storedCodeForOtherDevice == storedCodeForOtherDevice &&
+      other.maxDevices == maxDevices;
 
   @override
   int get hashCode => Object.hash(
@@ -155,6 +178,7 @@ class LicenseStatus {
         trialInvoicesLeft,
         clockWentBack,
         storedCodeForOtherDevice,
+        maxDevices,
       );
 }
 
@@ -196,6 +220,8 @@ abstract interface class LicenseGuard {
 /// - No license: the trial, until seven days after [trialStartedAt] or
 ///   [invoicesUsed] reaches thirty; then unlicensed, with every feature
 ///   still visible.
+/// - Devices ([LicenseStatus.maxDevices]): the valid license's own count;
+///   [trialMaxDevices] during the trial; 1 whenever unlicensed.
 ///
 /// The LAST invoice of the trial can still be printed: saving it is what
 /// ends the trial, and an invoice that cannot be handed over is worth
@@ -237,6 +263,8 @@ LicenseStatus evaluateLicense({
       canPrint: live,
       // A lifetime license does not care what day it is.
       clockWentBack: clock.wentBack && license.expiresAt != null,
+      // An expired license admits nobody new.
+      maxDevices: live ? license.maxDevices : 1,
     );
   }
 
@@ -254,6 +282,7 @@ LicenseStatus evaluateLicense({
       trialInvoicesLeft: trialInvoiceLimit - used,
       clockWentBack: clock.wentBack,
       storedCodeForOtherDevice: storedCodeForOtherDevice,
+      maxDevices: trialMaxDevices,
     );
   }
   return LicenseStatus(

@@ -522,7 +522,7 @@ class _ArchivedInvoiceTile extends ConsumerWidget {
                     l10n.invoiceNoLabel(
                       documentNumber(
                         formatMinor(
-                          entry.invoiceNo,
+                          entry.seriesNo,
                           decimals: 0,
                           locale: locale,
                         ),
@@ -615,7 +615,7 @@ class ArchivedReturnTile extends ConsumerWidget {
     final facts = [
       if (showInvoice)
         l10n.returnFromInvoice(
-          number(document.invoiceNo, document.invoiceSeriesPrefix),
+          number(document.invoiceSeriesNo, document.invoiceSeriesPrefix),
         ),
       shortDateFormat(locale).add_jm().format(document.createdAt.toLocal()),
       refundMethodLabel(l10n, document.method),
@@ -641,7 +641,7 @@ class ArchivedReturnTile extends ConsumerWidget {
                 children: [
                   Text(
                     l10n.returnNoLabel(
-                      number(document.returnNo, document.seriesPrefix),
+                      number(document.seriesNo, document.seriesPrefix),
                     ),
                     style: theme.textTheme.titleSmall,
                   ),
@@ -842,7 +842,7 @@ class _ArchivedInvoiceBody extends ConsumerWidget {
         Text(
           l10n.invoiceNoLabel(
             documentNumber(
-              formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+              formatMinor(invoice.seriesNo, decimals: 0, locale: locale),
               invoice.seriesPrefix,
             ),
           ),
@@ -980,7 +980,7 @@ class _ArchivedReturnScreenState extends ConsumerState<ArchivedReturnScreen> {
               Text(
                 l10n.returnNoLabel(
                   documentNumber(
-                    number(document.returnNo),
+                    number(document.seriesNo),
                     document.seriesPrefix,
                   ),
                 ),
@@ -991,7 +991,7 @@ class _ArchivedReturnScreenState extends ConsumerState<ArchivedReturnScreen> {
               Text(
                 l10n.returnFromInvoice(
                   documentNumber(
-                    number(document.invoiceNo),
+                    number(document.invoiceSeriesNo),
                     document.invoiceSeriesPrefix,
                   ),
                 ),

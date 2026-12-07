@@ -112,7 +112,7 @@ pw.Document buildA4Invoice(
   // heading and the number moves under it.
   final title = legalText(s, LegalText.titleA4, l10n);
   final numberLine = l10n.invoiceNoLabel(
-    documentNumber(kit.digits(invoice.invoiceNo), invoice.seriesPrefix),
+    documentNumber(kit.digits(invoice.seriesNo), invoice.seriesPrefix),
   );
   final totals = <pw.Widget>[
     if (featureOn(Feature.discount) && invoice.discountMinor != 0) ...[
@@ -435,11 +435,11 @@ pw.Document buildA4Return(
   return buildA4Document(
     kit,
     heading: l10n.returnNoLabel(
-      documentNumber(kit.digits(document.returnNo), document.seriesPrefix),
+      documentNumber(kit.digits(document.seriesNo), document.seriesPrefix),
     ),
     subheading: l10n.returnFromInvoice(
       documentNumber(
-        kit.digits(document.invoiceNo),
+        kit.digits(document.invoiceSeriesNo),
         document.invoiceSeriesPrefix,
       ),
     ),
@@ -508,7 +508,7 @@ pw.Document buildA4Receipt(
   final origAmount = payment.origAmountMinor;
   final origRate = payment.origRate;
   final method = payment.paymentMethod;
-  final receiptNo = payment.receiptNo;
+  final receiptNo = payment.receiptSeriesNo;
 
   return buildA4Document(
     kit,
@@ -737,9 +737,9 @@ A4Paper invoiceA4Paper(
     A4Paper(
       kind: DocumentKind.invoice,
       fileName: 'invoice-'
-          '${documentFileNumber(invoice.invoiceNo, invoice.seriesPrefix)}',
+          '${documentFileNumber(invoice.seriesNo, invoice.seriesPrefix)}',
       caption: (l10n) => l10n.invoiceNoLabel(
-        documentNumber('${invoice.invoiceNo}', invoice.seriesPrefix),
+        documentNumber('${invoice.seriesNo}', invoice.seriesPrefix),
       ),
       customerPhone: invoice.customerPhone,
       build: (context, {required copy}) async => buildA4Invoice(

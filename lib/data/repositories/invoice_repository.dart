@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/security/code_cipher.dart';
 import '../../domain/models/debt.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
@@ -13,6 +14,7 @@ import 'debt_repository.dart';
 import 'pricing_repository.dart';
 import 'product_repository.dart';
 import 'sale_costing.dart';
+import 'sync_repository.dart';
 import 'voucher_repository.dart';
 
 /// Reads and writes invoices.
@@ -70,6 +72,13 @@ class InvoiceRepository {
     await guard?.ensureCanSell();
     final saved = await _db.transaction((txn) async {
       final products = ProductRepository(txn);
+      // SEVERAL DEVICES (app 1.4a): what this device is, read HERE — in the
+      // transaction, from the database, never from a static the background
+      // engine does not have. A client sells for cash and writes its own
+      // invoice, nothing else ([_clientMaySell]); every other device sells
+      // exactly as before.
+      final client = await SyncRepository(txn).role() == DeviceRole.client;
+      if (client) await _clientMaySell(txn, products, draft, payment);
       // Before anything is written: the checks that can refuse the sale.
       final ledger = payment == null
           ? null
@@ -146,8 +155,13 @@ class InvoiceRepository {
         if (productId == null && item.productId != null) {
           // Sold as what it was; nothing to create or update.
         } else if (productId == null && item.saveAsProduct) {
-          productId = await _productForTypedItem(txn, products, item);
-        } else if (productId != null && item.updateProductPrice) {
+          // On a client the typed item is a LINE: no product is made, and
+          // one that has the name is only pointed at — never reactivated,
+          // re-priced or given a barcode. The catalog is the Hub's.
+          productId = client
+              ? (await products.findByName(item.productName))?.id
+              : await _productForTypedItem(txn, products, item);
+        } else if (productId != null && item.updateProductPrice && !client) {
           await _rememberPrice(txn, products, productId, item);
         }
         // The cost snapshot, read here — inside the transaction — like the
@@ -219,6 +233,58 @@ class InvoiceRepository {
     // One invoice fewer in a trial.
     await guard?.saleSaved();
     return saved;
+  }
+
+  /// WHAT A CLIENT MAY SELL (app 1.4a): a cash sale, paid in full, that
+  /// writes nothing but its own invoice. Asked first in the transaction —
+  /// BEFORE the number is drawn or anything is written — and it refuses,
+  /// with the reason, every sale that would write what only the Hub writes:
+  /// - the debt ledger ([HubOnlyReason.credit]): something stays unpaid, or
+  ///   a credit balance is used. (A sale PAID IN FULL to a named customer
+  ///   posts no ledger entry — `DebtRepository.postSale` — and is fine.)
+  /// - a customer's account ([HubOnlyReason.renewal]): the sale would move
+  ///   its renewal dates;
+  /// - the card stock ([HubOnlyReason.cardStock]): a line whose product is
+  ///   sold from code stock would take codes.
+  ///
+  /// What a sale does to the catalog — a product made from a typed item, a
+  /// price written back — is not refused: on a client [save] simply does
+  /// not do it.
+  Future<void> _clientMaySell(
+    Transaction txn,
+    ProductRepository products,
+    Invoice draft,
+    SalePayment? payment,
+  ) async {
+    if (payment != null &&
+        (payment.paidMinor < draft.totalMinor || payment.creditUsedMinor > 0)) {
+      throw const HubOnlyException(HubOnlyReason.credit);
+    }
+    if (draft.renewsAccount) {
+      throw const HubOnlyException(HubOnlyReason.renewal);
+    }
+    // Card codes are only taken while the feature is on (a cipher).
+    if (codeCipher == null) return;
+    for (final item in draft.items) {
+      // The product the line will point at — as [save] works it out below.
+      var productId = item.productId;
+      if (productId == null && item.saveAsProduct) {
+        productId = (await products.findByName(item.productName))?.id;
+      }
+      if (productId == null) continue;
+      final rows = await txn.query(
+        'products',
+        columns: ['kind', 'sold_from_code_stock'],
+        where: 'id = ?',
+        whereArgs: [productId],
+        limit: 1,
+      );
+      if (rows.isNotEmpty &&
+          rows.first['kind'] == ProductKind.service.db &&
+          rows.first['sold_from_code_stock'] == 1) {
+        throw const HubOnlyException(HubOnlyReason.cardStock);
+      }
+    }
   }
 
   /// "Remember last price": the price the seller changed becomes the saved
@@ -338,6 +404,9 @@ class InvoiceRepository {
 
   /// The number the next saved invoice will get (for a preview on the sale
   /// screen). Does not consume it.
+  ///
+  /// This is the number it will be STORED under; a screen shows
+  /// `seriesNumberOf` of it (document_number.dart), like every number.
   Future<int> peekNextInvoiceNo() async {
     final rows = await _db.query(
       'counters',

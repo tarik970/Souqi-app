@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/unit_repository.dart';
@@ -52,7 +53,8 @@ class UnitsScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, stack) => LoadErrorView(e, stack),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      // Units are the Hub's on a client of a shop (1.4a): no "add".
+      floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
         heroTag: null,
         onPressed: () => _showForm(context, ref, null),
         icon: const Icon(Icons.add),

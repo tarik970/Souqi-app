@@ -6,6 +6,7 @@ import '../../core/money/money_format.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -108,7 +109,8 @@ class _OpeningBalancesScreenState extends ConsumerState<OpeningBalancesScreen> {
     // Taken before the first await: a confirmed row is saved and shown
     // everywhere even if this page is closed meanwhile.
     final container = ProviderScope.containerOf(context, listen: false);
-    final now = DateTime.now();
+    // Shop time: this moment is written into the ledger (`ShopClock`).
+    final now = ShopClock.now();
     final day = _date;
     setState(() => _saving = true);
     final result = await runSave(

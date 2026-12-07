@@ -466,7 +466,7 @@ class _BelowCost extends ConsumerWidget {
             facts: [
               l10n.invoiceNoLabel(
                 documentNumber(
-                  formatMinor(line.invoiceNo, decimals: 0, locale: locale),
+                  formatMinor(line.seriesNo, decimals: 0, locale: locale),
                   line.seriesPrefix,
                 ),
               ),

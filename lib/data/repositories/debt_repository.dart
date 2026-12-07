@@ -4,6 +4,7 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/money/exchange.dart';
 import '../../core/utils/due_dates.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
 import '../../domain/models/invoice.dart';
@@ -256,7 +257,7 @@ class DebtRepository {
       baseDecimals: baseDecimals,
     );
     final foreign = currencyCode != baseCode;
-    final now = DateTime.now();
+    final now = ShopClock.now();
     final id = await _db.transaction((txn) async {
       final before = await _balance(txn, customerId);
       final receiptNo = await _counters.next(txn, CounterRepository.receiptNo);
@@ -330,7 +331,7 @@ class DebtRepository {
     Future<void> Function(Transaction txn, int entryId)? alsoInTransaction,
   }) async {
     await guard?.ensureCanRecordDebt();
-    final now = DateTime.now();
+    final now = ShopClock.now();
     final date = at ?? now;
     final id = await _db.transaction((txn) async {
       final entryId = await _insert(
@@ -417,7 +418,7 @@ class DebtRepository {
       throw ArgumentError.value(draft.name, 'name', 'a name is required');
     }
     await guard?.ensureCanRecordDebt();
-    final now = DateTime.now();
+    final now = ShopClock.now();
     final date = draft.date ?? now;
     final (entryId, customerId, customerName, created) =
         await _db.transaction((txn) async {
@@ -477,7 +478,7 @@ class DebtRepository {
       throw ArgumentError.value(reason, 'reason', 'a reason is required');
     }
     await guard?.ensureCanRecordDebt();
-    final now = DateTime.now();
+    final now = ShopClock.now();
     final id = await _db.transaction((txn) async {
       final rows = await txn.rawQuery(
         'SELECT t.*, '
@@ -711,7 +712,7 @@ class DebtRepository {
       invoiceId: invoiceId,
       invoiceNo: invoiceNo,
       createdAt: draft.createdAt,
-      recordedAt: DateTime.now(),
+      recordedAt: ShopClock.now(),
     );
     if (plan.overLimit) {
       await AuditRepository(txn).log(

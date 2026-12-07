@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/load_error_view.dart';
@@ -61,7 +62,8 @@ class RecurringExpensesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.expenseRecurringTitle)),
-      floatingActionButton: FloatingActionButton.extended(
+      // (Not on a client of a shop: the Hub's list.)
+      floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
         key: const ValueKey('expense-recurring-add'),
         onPressed: () => _open(context),
         icon: const Icon(Icons.add),

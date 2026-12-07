@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:sqflite/sqflite.dart' show DatabaseFactory;
 
 import 'app.dart';
+import 'config/device_gate.dart';
 import 'config/features.dart';
 import 'config/wholesale.dart';
 import 'core/constants/settings_keys.dart';
@@ -12,11 +13,13 @@ import 'core/platform/license_platform.dart';
 import 'core/providers.dart';
 import 'core/security/code_cipher.dart';
 import 'core/security/secure_key_store.dart';
+import 'core/utils/shop_clock.dart';
 import 'data/db/app_database.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/sync_repository.dart';
 import 'features/demo/demo_mode.dart';
 import 'features/settings/storage_providers.dart';
+import 'features/sync/sync_providers.dart';
 import 'features/users/user_session.dart';
 import 'core/format/region_format.dart';
 import 'core/l10n/languages.dart';
@@ -74,6 +77,19 @@ class AppStart {
     );
     final status = await license.start();
     FeatureGate.apply(status.featureMask);
+    // THIS DEVICE IN ITS SHOP (app 1.4.0), read from the opened database on
+    // every start and every start-over: standalone (every shop that never
+    // paired — nothing is different), the Hub, or a client. The screens ask
+    // `DeviceGate`; the repositories ask the database itself.
+    final sync = SyncRepository(database.db);
+    // Which settings stay on this device is this VERSION's knowledge
+    // (`SettingsKeys.localKeys`): the table the sync triggers read is made
+    // to agree at every start — it writes nothing when it already does.
+    await sync.refreshLocalSettingKeys();
+    DeviceGate.apply(await sync.identity());
+    // SHOP TIME: a client stamps what it writes with the Hub's clock from
+    // its first moment, by the difference its last sync measured.
+    ShopClock.apply(await sync.clockOffsetMs());
 
     final settings = SettingsRepository(database.db);
     // The wholesale features are the shop's own choice on top of the
@@ -89,8 +105,7 @@ class AppStart {
     );
     // THIS DEVICE: a live database always knows which device it is (schema
     // version 13 gave it an identity; a file that somehow has none gets one
-    // here, once).
-    final sync = SyncRepository(database.db);
+    // here, once — and is a standalone device, as the gate already says).
     await sync.ensureIdentity();
     // WHO IS THERE — after the license: users are a licensed feature.
     final session = await UserSession.load(
@@ -207,6 +222,10 @@ class _SouqiRootState extends State<SouqiRoot> {
     try {
       final real = _start.database;
       FeatureGate.apply(_start.license.status.featureMask);
+      // The demo was its own standalone device; the shop's own database
+      // says again what THIS device is in its shop.
+      DeviceGate.apply(await SyncRepository(real.db).identity());
+      ShopClock.apply(await SyncRepository(real.db).clockOffsetMs());
       final settings = SettingsRepository(real.db);
       await loadFeatureSwitches(settings);
       final language =
@@ -318,6 +337,10 @@ class _SouqiRootState extends State<SouqiRoot> {
             .overrideWith(() => UserSessionNotifier(_start.session)),
         // Only the real app sweeps old invoices and stale share files.
         housekeepingOnStartProvider.overrideWithValue(true),
+        // SEVERAL DEVICES (1.4.0): the sync of a paired device runs in the
+        // shop's own scope only — never in a demo. On a device that never
+        // paired it is nothing at all: no socket is ever opened.
+        syncOnProvider.overrideWithValue(true),
         appRestartProvider.overrideWithValue(_restart),
         appStartNoticeProvider.overrideWithValue(_notice),
         backFromDemoProvider.overrideWithValue(_backFromDemo),

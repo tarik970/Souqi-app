@@ -65,16 +65,17 @@ String describeEntry(
     if (reversed == null) return l10n.reverseEntry;
     return l10n.entryReversalOf(of(
       reversed,
-      invoiceNo: entry.reversedInvoiceNo,
-      receiptNo: entry.reversedReceiptNo,
+      invoiceNo: entry.reversedInvoiceSeriesNo,
+      receiptNo: entry.reversedReceiptSeriesNo,
       prefix: entry.seriesPrefix,
     ));
   }
+  // The numbers as the papers carry them: each in its device's own series.
   return of(
     entry.type,
-    invoiceNo: entry.invoiceNo,
-    receiptNo: entry.receiptNo,
-    returnNo: entry.returnNo,
+    invoiceNo: entry.invoiceSeriesNo,
+    receiptNo: entry.receiptSeriesNo,
+    returnNo: entry.returnSeriesNo,
     prefix: entry.seriesPrefix,
   );
 }

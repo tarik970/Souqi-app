@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/load_error_view.dart';
+import '../../core/format/series_number.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
@@ -263,6 +264,11 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.shiftAdjustment => l10n.auditShiftAdjustment,
       AuditAction.shiftSettings => l10n.auditShiftSettings,
       AuditAction.deviceIdentity => l10n.auditDeviceIdentity,
+      AuditAction.deviceHub => l10n.auditDeviceHub,
+      AuditAction.devicePair => l10n.auditDevicePair,
+      AuditAction.deviceRevoke => l10n.auditDeviceRevoke,
+      AuditAction.deviceJoin => l10n.auditDeviceJoin,
+      AuditAction.deviceLeave => l10n.auditDeviceLeave,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -340,6 +346,11 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.shiftAdjustment => Icons.tune,
       AuditAction.shiftSettings => Icons.point_of_sale,
       AuditAction.deviceIdentity => Icons.phone_android,
+      AuditAction.deviceHub => Icons.hub_outlined,
+      AuditAction.devicePair => Icons.add_link,
+      AuditAction.deviceRevoke => Icons.link_off,
+      AuditAction.deviceJoin => Icons.add_link,
+      AuditAction.deviceLeave => Icons.link_off,
       null => Icons.info_outline,
     };
 
@@ -356,6 +367,9 @@ class _AuditTile extends ConsumerWidget {
     final details = entry.details;
     String number(Object? value) =>
         formatMinor(value as int, decimals: 0, locale: locale);
+    // A document number: the log keeps the one the document is stored
+    // under, a person reads the one of its device's own series.
+    String documentNo(Object? value) => number(seriesNumberOf(value as int));
 
     // Small facts, each its own piece: a count, the card's last digits, the
     // invoice, the reason that was typed.
@@ -382,7 +396,7 @@ class _AuditTile extends ConsumerWidget {
       // An edited expense: what its amount was.
       if (details['was'] is int) l10n.auditDetailWas(amount(details['was'])),
       if (details['receipt_no'] is int)
-        l10n.receiptNoLabel(number(details['receipt_no'])),
+        l10n.receiptNoLabel(documentNo(details['receipt_no'])),
       if (details['new_balance'] is int && details['limit'] is int)
         '${l10n.newBalanceLabel}: ${amount(details['new_balance'])} · '
             '${l10n.creditLimitLabel}: ${amount(details['limit'])}',
@@ -395,9 +409,9 @@ class _AuditTile extends ConsumerWidget {
       if (details['serial'] is String)
         l10n.serialLabel(ltrIsolate(details['serial'] as String)),
       if (details['return_no'] is int)
-        l10n.returnNoLabel(number(details['return_no'])),
+        l10n.returnNoLabel(documentNo(details['return_no'])),
       if (details['invoice_no'] is int)
-        l10n.invoiceNoLabel(number(details['invoice_no'])),
+        l10n.invoiceNoLabel(documentNo(details['invoice_no'])),
       // The age limit of a void, as it was set (0 = none).
       if (details['days'] is int)
         details['days'] == 0

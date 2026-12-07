@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -26,10 +27,11 @@ import 'year_archive_test_kit.dart';
 
 typedef _Phone = ({AppDatabase db, InMemoryKeyStore keys, BackupService service});
 
-/// THE SYNC COLUMNS IN EVERY FILE THE APP WRITES (app 1.3.0): a backup, a
-/// restore — on the same phone and on another —, an archive file, the demo
-/// database. Rows keep their uuid wherever they go; a DEVICE is never
-/// copied.
+/// THE SYNC COLUMNS IN EVERY FILE THE APP WRITES (app 1.3.0; the ids of
+/// schema 14): a backup, a restore — on the same phone and on another —, an
+/// archive file, the demo database. Rows keep their uuid (16 bytes) and the
+/// NUMBER of the device that wrote them wherever they go; a DEVICE — its
+/// install id, its name, its prefix — is never copied.
 void main() {
   setUpAll(sqfliteFfiInit);
 
@@ -165,6 +167,14 @@ void main() {
       final tombstones = await a.db.db.query('deleted_rows');
       expect(tombstones, hasLength(1));
       expect(await SyncRepository(a.db.db).changeCount(), greaterThan(10));
+      // What this device knows about a shop's other devices (schema 14) is
+      // the device's own too.
+      await a.db.db.insert('sync_state', {'key': 'hub_address', 'value': 'x'});
+      await a.db.db.insert('sync_peers', {
+        'device_no': 1,
+        'public_key': Uint8List.fromList([1, 2, 3]),
+        'pulled_seq': 4,
+      });
       final logBefore = await SyncRepository(a.db.db).changeCount();
 
       final created = await backUp(a);
@@ -177,17 +187,30 @@ void main() {
         extracted.database.path,
         options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
       );
+      expect(snapshotLocalTables,
+          ['local_state', 'change_log', 'sync_state', 'sync_peers']);
       for (final table in snapshotLocalTables) {
         expect(await snapshot.query(table), isEmpty, reason: table);
       }
       expect(await syncRows(snapshot), live);
       expect(await snapshot.query('deleted_rows'), tombstones);
+      expect(SyncSchema.tableOf(tombstones.single['tbl']! as int), 'products');
+      expect(SyncSchema.isUuid(tombstones.single['row_uuid']), isTrue);
       for (final table in SyncSchema.tables) {
         for (final row in live[table]!) {
-          expect(SyncSchema.isUuid(row['uuid'] as String?), isTrue,
-              reason: table);
+          expect(SyncSchema.isUuid(row['uuid']), isTrue, reason: table);
+          expect(row['device_id'], '0', reason: table);
         }
       }
+      // The settings that stay on a device are known to the copy as well:
+      // its triggers must not log them the day it becomes a database.
+      expect(
+        [for (final row in await snapshot.query('local_setting_keys')) row['key']],
+        [
+          for (final row in await a.db.db.query('local_setting_keys'))
+            row['key'],
+        ],
+      );
       await snapshot.close();
       await extracted.discard();
       await a.db.close();
@@ -203,6 +226,8 @@ void main() {
       var sync = SyncRepository(a.db.db);
       await sync.setNumberPrefix('A');
       final identity = (await sync.identity())!;
+      expect(SyncRepository.isInstallId(identity.deviceId), isTrue);
+      expect(identity.deviceNo, 0);
       final before = await syncRows(a.db.db);
       final lastSeq = (await sync.changes()).last.seq;
       final created = await backUp(a);
@@ -228,6 +253,8 @@ void main() {
       expect(now.deviceId, identity.deviceId);
       expect(now.deviceName, 'Counter 1');
       expect(now.numberPrefix, 'A');
+      expect(now.deviceNo, 0);
+      expect(now.role, DeviceRole.standalone);
       expect(await db.query('local_state'), hasLength(1));
       // Nobody is signed in on restored data until they sign in.
       expect(await sync.currentUserId(), isNull);
@@ -236,8 +263,8 @@ void main() {
       // The restore's own audit line is this device's, with a uuid.
       final line = (await db.query('audit_log', orderBy: 'id DESC', limit: 1))
           .single;
-      expect(SyncSchema.isUuid(line['uuid'] as String?), isTrue);
-      expect(line['device_id'], identity.deviceId);
+      expect(SyncSchema.isUuid(line['uuid']), isTrue);
+      expect(line['device_id'], '${identity.deviceNo}');
 
       // The log: empty, the sequence goes on after everything the backup
       // had seen, and the floor tells a reader that what was before is gone.
@@ -246,15 +273,15 @@ void main() {
       await insertProduct(db, name: 'After the restore');
       final next = (await sync.changes()).single;
       expect(next.seq, greaterThan(lastSeq));
-      expect(next.deviceId, identity.deviceId);
+      expect(next.deviceNo, identity.deviceNo);
       // The tombstone came back with the data.
       expect(await db.query('deleted_rows'), hasLength(1));
       await restored.close();
     });
 
-    test('on ANOTHER phone: the rows keep their uuids, and the phone stays '
-        'itself — its own id, name and prefix, never the other one\'s',
-        () async {
+    test('on ANOTHER phone: the rows keep their uuids, versions and device '
+        'NUMBER, and the phone stays itself — its own install id, name and '
+        'prefix, never the other one\'s', () async {
       final a = await phone('a');
       await populate(a.db.db);
       final idA = (await SyncRepository(a.db.db).identity())!;
@@ -275,35 +302,50 @@ void main() {
       final sync = SyncRepository(db);
 
       // The data is A's, row for row: same uuids, same versions, and the
-      // rows still say which device wrote them last.
+      // rows still say which device NUMBER wrote them last (the first
+      // device of a shop of one: 0) — never an install id.
       final rows = await syncRows(db);
       expectSameRows(rowsA, rows);
       expect(await db.query('products', where: "name = 'Only on B'"), isEmpty);
-      expect(rows['products']!.every((r) => r['device_id'] == idA.deviceId),
-          isTrue);
+      expect(idA.deviceNo, 0);
+      for (final MapEntry(key: table, value: list) in rows.entries) {
+        for (final r in list) {
+          expect(r['device_id'], '${idA.deviceNo}', reason: table);
+          expect(r['device_id'], isNot(idA.deviceId), reason: table);
+          expect(r['device_id'], isNot(idB.deviceId), reason: table);
+        }
+      }
 
-      // THE DEVICE IS B.
+      // THE DEVICE IS B: its own install id, name and prefix.
       final now = (await sync.identity())!;
       expect(now.deviceId, idB.deviceId);
       expect(now.deviceId, isNot(idA.deviceId));
+      expect(SyncRepository.isInstallId(now.deviceId), isTrue);
       expect(now.deviceName, 'Counter 2');
       expect(now.numberPrefix, 'B');
       expect(now.createdAt, idB.createdAt);
+      // A restored database is a shop of one device: standalone, and it
+      // numbers on as the device its counters belong to.
+      expect(now.deviceNo, 0);
+      expect(now.role, DeviceRole.standalone);
       expect(await sync.changeCount(), 0);
 
-      // What B writes from now on is B's, under B's prefix.
+      // What B writes from now on carries its device number, under B's
+      // prefix.
       final invoice = await insertInvoice(db, invoiceNo: 2);
       final row =
           (await db.query('invoices', where: 'id = ?', whereArgs: [invoice]))
               .single;
-      expect(row['device_id'], idB.deviceId);
+      expect(row['device_id'], '${now.deviceNo}');
       expect(row['series_prefix'], 'B');
       await db.update('products', {'price_minor': 3000},
           where: 'name = ?', whereArgs: ['Tea']);
       final tea = (await db.query('products', where: "name = 'Tea'")).single;
       expect(tea['uuid'], rowsA['products']!.first['uuid']);
       expect(tea['row_version'], 3);
-      expect(tea['device_id'], idB.deviceId);
+      expect(tea['device_id'], '${now.deviceNo}');
+      expect((await sync.changes()).map((e) => e.deviceNo).toSet(),
+          {now.deviceNo});
       // The users came with the shop; their PINs work.
       final users = UserRepository(db);
       expect((await users.users()).map((u) => u.name), ['Tarek', 'Sami']);
@@ -311,8 +353,84 @@ void main() {
       await restored.close();
     });
 
+    test('of a backup made on device 2 of a shop: the restored database is a '
+        'shop of ONE device again — standalone, nothing refused, no peers — '
+        'that goes on numbering as device 2 did', () async {
+      final a = await phone('a');
+      await populate(a.db.db);
+      // A becomes the second counter of a shop: a client, device 2, with
+      // the Hub-only tables closed to it and a clock 5 s behind the Hub's.
+      await a.db.db.update('local_state', {
+        'device_no': 2,
+        'role': 'C',
+        'shop_id': Uint8List(16),
+        'epoch': 3,
+        'clock_offset_ms': 5000,
+        'ro_mask': 1 << SyncSchema.tableNo['products']!,
+      });
+      await a.db.db.insert('sync_state', {'key': 'hub_address', 'value': 'x'});
+      final own = await insertInvoice(
+        a.db.db,
+        invoiceNo: 2 * SyncSchema.numberSpan + 7,
+      );
+      await a.db.db.update(
+        'counters',
+        {'value': 2 * SyncSchema.numberSpan + 7},
+        where: 'name = ?',
+        whereArgs: ['invoice_no'],
+      );
+      expect(
+        (await a.db.db.query('invoices', where: 'id = ?', whereArgs: [own]))
+            .single['device_id'],
+        '2',
+      );
+      final rowsA = await syncRows(a.db.db);
+      final created = await backUp(a);
+      await a.db.close();
+
+      final b = await phone('b');
+      final idB = (await SyncRepository(b.db.db).identity())!;
+      final restored = await restoreOn(b, created);
+      final db = restored.db;
+      final sync = SyncRepository(db);
+      expectSameRows(rowsA, await syncRows(db));
+
+      final now = (await sync.identity())!;
+      expect(now.deviceId, idB.deviceId);
+      expect(now.deviceNo, 2, reason: 'the device its counters belong to');
+      expect(now.role, DeviceRole.standalone);
+      expect(now.shopId, isNull);
+      expect(now.epoch, 0);
+      final state = (await db.query('local_state')).single;
+      expect(state['ro_mask'], 0);
+      expect(state['clock_offset_ms'], 0);
+      expect(state['paused'], 0);
+      expect(await db.query('sync_state'), isEmpty);
+      expect(await db.query('sync_peers'), isEmpty);
+      expect(await sync.changeCount(), 0);
+
+      // Nothing is refused any more, and the next number is device 2's.
+      final product = await insertProduct(db, name: 'After the restore');
+      expect(
+        (await db.query('products', where: 'id = ?', whereArgs: [product]))
+            .single['device_id'],
+        '2',
+      );
+      final next = await insertInvoice(
+        db,
+        invoiceNo: 2 * SyncSchema.numberSpan + 8,
+      );
+      final row =
+          (await db.query('invoices', where: 'id = ?', whereArgs: [next]))
+              .single;
+      expect(row['device_id'], '2');
+      expect(row['series_no'], 8);
+      expect((await sync.changes()).map((e) => e.deviceNo).toSet(), {2});
+      await restored.close();
+    });
+
     test('of a backup made before 1.3.0 (schema 12): every row gets a uuid '
-        'and belongs to the phone it is restored on', () async {
+        'and is a row of device 0, on the phone it is restored on', () async {
       final oldPath = p.join(root.path, 'old', 'souqi.db');
       await Directory(p.dirname(oldPath)).create(recursive: true);
       final old = await openAtVersion(oldPath, 12);
@@ -356,15 +474,18 @@ void main() {
       final now = (await sync.identity())!;
       expect(now.deviceId, idB.deviceId);
       expect(now.deviceName, 'Counter 2');
-      // No row belongs to the device the migration invented for a moment.
+      expect(now.deviceNo, 0);
+      expect(now.role, DeviceRole.standalone);
+      // No row carries the install id the migration invented for a moment
+      // (nor any other): every row is device 0's, with a 16-byte uuid.
       final uuids = <String>{};
       for (final MapEntry(key: table, value: rows)
           in (await syncRows(db)).entries) {
         for (final row in rows) {
-          expect(SyncSchema.isUuid(row['uuid'] as String?), isTrue,
+          expect(SyncSchema.isUuid(row['uuid']), isTrue, reason: table);
+          expect(uuids.add(SyncSchema.uuidText(row['uuid'])), isTrue,
               reason: table);
-          expect(uuids.add(row['uuid']! as String), isTrue, reason: table);
-          expect(row['device_id'], idB.deviceId, reason: table);
+          expect(row['device_id'], '0', reason: table);
           expect(row['row_version'], 1, reason: table);
         }
       }
@@ -405,8 +526,9 @@ void main() {
       final period = await db.query('invoices',
           where: 'created_at >= ? AND created_at < ?', whereArgs: [from, to]);
       expect(period, hasLength(ArchiveYears.invoices2025));
-      final uuids = {for (final row in period) row['uuid']! as String};
-      expect(uuids.every(SyncSchema.isUuid), isTrue);
+      expect(period.every((row) => SyncSchema.isUuid(row['uuid'])), isTrue);
+      final uuids = {for (final row in period) SyncSchema.uuidText(row['uuid'])};
+      expect(uuids, hasLength(period.length));
 
       // ---- The file.
       final created = await bench.export(db);
@@ -418,7 +540,10 @@ void main() {
       expect(await file.query('change_log'), isEmpty);
       expect(await SyncRepository(file).identity(), isNull);
       expect(
-        {for (final row in await file.query('invoices')) row['uuid']},
+        {
+          for (final row in await file.query('invoices'))
+            SyncSchema.uuidText(row['uuid']),
+        },
         uuids,
       );
       for (final table in [
@@ -430,8 +555,7 @@ void main() {
         final rows = await file.query(table);
         expect(rows, isNotEmpty, reason: table);
         for (final row in rows) {
-          expect(SyncSchema.isUuid(row['uuid'] as String?), isTrue,
-              reason: table);
+          expect(SyncSchema.isUuid(row['uuid']), isTrue, reason: table);
           expect(row['row_version'], isNotNull, reason: table);
         }
       }
@@ -465,7 +589,7 @@ void main() {
       final record =
           (await db.query('archive_runs', where: 'id = ?', whereArgs: [run.id]))
               .single;
-      expect(SyncSchema.isUuid(record['uuid'] as String?), isTrue);
+      expect(SyncSchema.isUuid(record['uuid']), isTrue);
       expect(record['range_from'], from);
       expect(record['range_to'], to);
       // The ledger and the card codes: their links were cleared, and that
@@ -487,7 +611,7 @@ void main() {
       expect(
         SyncSchema.isUuid(
           (await db.query('products', where: 'id = ?', whereArgs: [id]))
-              .single['uuid'] as String?,
+              .single['uuid'],
         ),
         isTrue,
       );
@@ -515,13 +639,18 @@ void main() {
     });
 
     test('deleting invoices in the archive screen: one tombstone and one '
-        'line per invoice, none for its lines and returns', () async {
+        'line per invoice, none for its lines and returns — and none for '
+        'the ledger entries and card codes that pointed at it', () async {
       final db = shop.db;
       final sync = SyncRepository(db);
       final archive = ArchiveRepository(db);
       final invoices = await shop.count('invoices');
       expect(await shop.count('invoice_items'), greaterThan(invoices));
       expect(await shop.count('invoice_returns'), greaterThan(0));
+      final ledgerBefore = await shop.ledgerRows();
+      final codesBefore = await db.query('voucher_codes', orderBy: 'id');
+      expect(ledgerBefore.where((e) => e['invoice_id'] != null), isNotEmpty);
+      expect(codesBefore.where((c) => c['invoice_id'] != null), isNotEmpty);
       final logBefore = (await sync.changes()).length;
 
       var deleted = 0;
@@ -535,26 +664,46 @@ void main() {
       expect(await shop.count('invoice_returns'), 0);
       final tombstones = await db.query('deleted_rows');
       expect(tombstones, hasLength(invoices));
-      expect({for (final t in tombstones) t['table_name']}, {'invoices'});
+      expect(
+        {for (final t in tombstones) SyncSchema.tableOf(t['tbl']! as int)},
+        {'invoices'},
+      );
       final lines = (await sync.changes()).skip(logBefore).toList();
       expect(lines.where((e) => e.op == 'D'), hasLength(invoices));
       expect(
         {for (final e in lines.where((e) => e.op == 'D')) e.table},
         {'invoices'},
       );
-      // What pointed at an invoice was changed (its link cleared), and says
-      // so.
+      // WHAT POINTED AT AN INVOICE LOST ITS LINK, AND THAT IS NO CHANGE OF
+      // ITS OWN (schema 14): every device clears its own links when the
+      // invoice's tombstone reaches it. Not a line, not a version.
+      expect(lines.where((e) => e.op == 'U'), isEmpty);
       expect(
-        {for (final e in lines.where((e) => e.op == 'U')) e.table},
-        {'debt_transactions', 'voucher_codes'},
+        lines.where((e) =>
+            e.table == 'debt_transactions' || e.table == 'voucher_codes'),
+        isEmpty,
       );
+      final ledgerAfter = await shop.ledgerRows();
+      expect(ledgerAfter, hasLength(ledgerBefore.length));
+      for (var i = 0; i < ledgerBefore.length; i++) {
+        expect(ledgerAfter[i]['invoice_id'], isNull);
+        expect(ledgerAfter[i]['uuid'], ledgerBefore[i]['uuid']);
+        expect(ledgerAfter[i]['row_version'], ledgerBefore[i]['row_version']);
+        expect(ledgerAfter[i]['updated_at'], ledgerBefore[i]['updated_at']);
+      }
+      final codesAfter = await db.query('voucher_codes', orderBy: 'id');
+      for (var i = 0; i < codesBefore.length; i++) {
+        expect(codesAfter[i]['invoice_id'], isNull);
+        expect(codesAfter[i]['row_version'], codesBefore[i]['row_version']);
+        expect(codesAfter[i]['updated_at'], codesBefore[i]['updated_at']);
+      }
     });
   });
 
   group('the demo', () {
-    test('is a device of its own in a file of its own: its rows carry its '
-        'own id, and nothing of it reaches the shop\'s database or its '
-        'change log', () async {
+    test('is a device of its own in a file of its own (an install id of its '
+        'own; its rows carry its device number, 0), and nothing of it '
+        'reaches the shop\'s database or its change log', () async {
       final real = (await phone('real')).db;
       await populate(real.db);
       final sync = SyncRepository(real.db);
@@ -572,24 +721,29 @@ void main() {
       expect(session.database.path, isNot(real.path));
       final demoIdentity = (await SyncRepository(demo).identity())!;
       expect(demoIdentity.deviceId, isNot(identity.deviceId));
+      expect(SyncRepository.isInstallId(demoIdentity.deviceId), isTrue);
       expect(demoIdentity.deviceName, '');
       expect(demoIdentity.numberPrefix, '');
+      expect(demoIdentity.deviceNo, 0);
+      expect(demoIdentity.role, DeviceRole.standalone);
 
-      // Every demo row has a uuid and is the demo device's — and no uuid of
-      // the shop's is among them (but for none at all: both start from the
-      // same empty database, each with uuids of its own).
+      // Every demo row has a uuid and the demo device's number — and no
+      // uuid of the shop's is among them (but for none at all: both start
+      // from the same empty database, each with uuids of its own).
       final realUuids = {
         for (final list in rows.values)
-          for (final row in list) row['uuid'],
+          for (final row in list) SyncSchema.uuidText(row['uuid']),
       };
+      final demoUuids = <String>{};
       var demoRows = 0;
       for (final MapEntry(key: table, value: list)
           in (await syncRows(demo)).entries) {
         for (final row in list) {
-          expect(SyncSchema.isUuid(row['uuid'] as String?), isTrue,
-              reason: table);
-          expect(row['device_id'], demoIdentity.deviceId, reason: table);
-          expect(realUuids.contains(row['uuid']), isFalse, reason: table);
+          expect(SyncSchema.isUuid(row['uuid']), isTrue, reason: table);
+          expect(row['device_id'], '${demoIdentity.deviceNo}', reason: table);
+          final uuid = SyncSchema.uuidText(row['uuid']);
+          expect(realUuids.contains(uuid), isFalse, reason: table);
+          expect(demoUuids.add('$table:$uuid'), isTrue, reason: table);
           demoRows++;
         }
       }
@@ -603,7 +757,7 @@ void main() {
       expect(
         (await demo.query('invoices', where: 'id = ?', whereArgs: [invoice]))
             .single['device_id'],
-        demoIdentity.deviceId,
+        '${demoIdentity.deviceNo}',
       );
 
       // The shop: not a row, not a line, not a name changed.

@@ -29,6 +29,7 @@ import '../license/license_text.dart';
 import '../products/products_providers.dart';
 import '../sale/sale_providers.dart';
 import '../security/pin_dialogs.dart';
+import '../sync/sync_text.dart' show SyncLanOnlyNote;
 import '../vouchers/voucher_providers.dart';
 import 'storage_providers.dart';
 import '../../core/l10n/translations_csv.dart';
@@ -95,6 +96,10 @@ class AboutScreen extends ConsumerWidget {
                   style: theme.textTheme.titleMedium,
                   textAlign: TextAlign.center,
                 ),
+                const SizedBox(height: 12),
+                // SEVERAL DEVICES (1.4.0): the promise about the network,
+                // said on every phone — one that never paired too.
+                const SyncLanOnlyNote(),
               ],
             ),
           ),

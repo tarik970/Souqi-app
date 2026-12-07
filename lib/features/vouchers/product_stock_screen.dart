@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../config/device_gate.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/money/money_format.dart';
 import '../../core/platform/native_bridge.dart';
@@ -62,7 +63,8 @@ class ProductStockScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: stock == null
+      // Card codes are loaded on the Hub only (1.4a): a client loads none.
+      floatingActionButton: stock == null || DeviceGate.isClient
           ? null
           : FloatingActionButton.extended(
               key: const ValueKey('batch-add'),

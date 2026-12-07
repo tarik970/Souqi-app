@@ -421,11 +421,14 @@ class ReceiptView extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             spacing: gap,
             children: [
-              if (payment.receiptNo != null)
+              if (payment.receiptSeriesNo != null)
                 Text(
                   l10n.receiptNoLabel(
                     documentNumber(
-                      localizeDigits('${payment.receiptNo}', s.language),
+                      localizeDigits(
+                        '${payment.receiptSeriesNo}',
+                        s.language,
+                      ),
                       payment.seriesPrefix,
                     ),
                   ),

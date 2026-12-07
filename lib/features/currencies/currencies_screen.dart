@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'rate_text.dart';
+import '../../config/device_gate.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -34,7 +35,8 @@ class CurrenciesScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, stack) => LoadErrorView(e, stack),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      // Currencies are the Hub's on a client of a shop (1.4a): nothing to add.
+      floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
         heroTag: null,
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const CurrencyFormScreen()),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/save_guard.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/providers.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../users/authorize.dart';
 import '../customers/customers_providers.dart';
@@ -83,7 +84,8 @@ class _LedgerEntryFormScreenState
   /// The moment the entry is dated: the picked day (at this time of day, so
   /// entries of one day keep the order they were typed in), or now.
   DateTime _entryMoment() {
-    final now = DateTime.now();
+    // Shop time: this moment is written into the ledger (`ShopClock`).
+    final now = ShopClock.now();
     final day = _date;
     if (day == null) return now;
     return DateTime(

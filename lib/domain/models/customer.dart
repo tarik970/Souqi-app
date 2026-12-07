@@ -2,6 +2,7 @@
 /// subscriptions…). Shared by the renewal flow and, later, the debt ledger.
 library;
 
+import '../../core/format/series_number.dart';
 import '../../core/utils/due_dates.dart';
 import 'invoice.dart';
 import 'product.dart';
@@ -302,7 +303,12 @@ class CustomerInvoice {
 
   /// The "Device prefix" the number was given with (app 1.3.0); null = none.
   final String? seriesPrefix;
+
+  /// The number the invoice is stored under; what is shown is [seriesNo].
   final int invoiceNo;
+
+  /// The number a person sees (app 1.4.0): see `Invoice.seriesNo`.
+  int get seriesNo => seriesNumberOf(invoiceNo);
   final DateTime createdAt;
   final String currencyCode;
   final int totalMinor;

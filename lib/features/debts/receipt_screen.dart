@@ -21,10 +21,10 @@ LedgerPaper receiptPaper(ReceiptData data) => LedgerPaper(
       a4: (context, {required copy}) =>
           buildA4Receipt(data, context: context, copy: copy),
       fileName: 'receipt-'
-          '${documentFileNumber(data.payment.receiptNo ?? data.payment.id, data.payment.seriesPrefix)}',
+          '${documentFileNumber(data.payment.receiptSeriesNo ?? data.payment.id, data.payment.seriesPrefix)}',
       caption: (l10n) => l10n.receiptNoLabel(
         documentNumber(
-          '${data.payment.receiptNo ?? ''}',
+          '${data.payment.receiptSeriesNo ?? ''}',
           data.payment.seriesPrefix,
         ),
       ),

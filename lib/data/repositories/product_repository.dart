@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/barcode.dart';
 import '../../core/utils/normalize.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/product.dart';
 
 /// What [ProductRepository.assignBarcode] did.
@@ -57,7 +58,7 @@ class ProductRepository {
        AND i.voided_at IS NULL
      GROUP BY ii.product_id''';
 
-  int _windowStart(DateTime? now) => (now ?? DateTime.now())
+  int _windowStart(DateTime? now) => (now ?? ShopClock.now())
       .toUtc()
       .subtract(salesWindow)
       .millisecondsSinceEpoch;
@@ -227,7 +228,7 @@ class ProductRepository {
       'products',
       {
         'price_minor': priceMinor,
-        'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
       },
       where: 'id = ? AND currency_code = ? AND price_minor != ?',
       whereArgs: [id, currencyCode, priceMinor],
@@ -352,7 +353,7 @@ class ProductRepository {
       'products',
       {
         'barcode': normalized,
-        'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
       },
       where: 'id = ?',
       whereArgs: [id],
@@ -371,7 +372,7 @@ class ProductRepository {
       'products',
       {
         'barcode': normalized,
-        'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
       },
       where: 'id = ? AND barcode IS NULL',
       whereArgs: [id],
@@ -402,7 +403,7 @@ class ProductRepository {
   }
 
   Future<int> insert(Product product) async {
-    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final now = ShopClock.now().toUtc().millisecondsSinceEpoch;
     return _db.insert('products', {
       ..._toRow(product),
       'created_at': now,
@@ -415,7 +416,7 @@ class ProductRepository {
       'products',
       {
         ..._toRow(product),
-        'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
       },
       where: 'id = ?',
       whereArgs: [product.id],
@@ -427,7 +428,7 @@ class ProductRepository {
       'products',
       {
         'is_favorite': favorite ? 1 : 0,
-        'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
       },
       where: 'id = ?',
       whereArgs: [id],
@@ -439,7 +440,7 @@ class ProductRepository {
       'products',
       {
         'is_active': active ? 1 : 0,
-        'updated_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
       },
       where: 'id = ?',
       whereArgs: [id],

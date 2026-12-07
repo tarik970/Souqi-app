@@ -1,10 +1,17 @@
 import '../../data/repositories/sync_repository.dart';
 import '../utils/bidi.dart';
 
+// `deviceNumberSpan`, `seriesNumberOf`, `deviceNumberOf`: the arithmetic of
+// a stored number lives in a file without the database behind it, so the
+// models can use it; everyone who imports this file has it as before.
+export 'series_number.dart';
+
 /// AN INVOICE, RETURN OR RECEIPT NUMBER AS IT IS SHOWN (app 1.3.0) — on
 /// paper, on a screen and in a shared text.
 ///
-/// [number] is the number the way the place already writes it (its digits
+/// [number] is the SERIES number (`seriesNumberOf` of the stored one —
+/// `Invoice.seriesNo`, `InvoiceReturn.seriesNo`, `DebtEntry.receiptSeriesNo`
+/// …; app 1.4.0), the way the place already writes it (its digits
 /// in the language of the paper). Without a "Device prefix" — every shop
 /// until it sets one in Settings → This device — the answer is [number]
 /// itself, character for character: nothing that was printed before looks

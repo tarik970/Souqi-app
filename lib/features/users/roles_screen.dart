@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/providers.dart';
 import '../../core/utils/normalize.dart';
@@ -82,7 +83,8 @@ class _RolesScreenState extends ConsumerState<RolesScreen> {
     final users = ref.watch(usersListProvider).value ?? const <AppUser>[];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.usersRoles)),
-      floatingActionButton: FloatingActionButton.extended(
+      // Roles are the Hub's on a client of a shop (1.4a): no "add".
+      floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
         key: const ValueKey('roles-add'),
         onPressed: () => _open(null),
         icon: const Icon(Icons.add),

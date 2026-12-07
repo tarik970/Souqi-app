@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/barcode.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 
@@ -93,7 +94,7 @@ class PricingRepository {
 
   final DatabaseExecutor _db;
 
-  static int _now() => DateTime.now().toUtc().millisecondsSinceEpoch;
+  static int _now() => ShopClock.now().toUtc().millisecondsSinceEpoch;
 
   Future<T> _atomic<T>(Future<T> Function(DatabaseExecutor db) body) {
     final db = _db;

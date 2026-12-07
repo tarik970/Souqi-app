@@ -1,0 +1,187 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../config/device_gate.dart';
+import '../../core/constants/settings_keys.dart';
+import '../../core/logging/error_log.dart';
+import '../../core/providers.dart';
+import '../../core/sync/sync_keys.dart';
+import '../../core/sync/sync_platform.dart';
+import '../../data/repositories/settings_repository.dart';
+import '../../data/repositories/sync_repository.dart';
+import '../../data/sync/device_repository.dart';
+import '../../data/sync/sync_runtime.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../backup/backup_providers.dart';
+import 'sync_refresh.dart';
+
+/// The Android side of the sync (network info, mDNS, the Hub's
+/// notification). Tests override it with `FakeSyncPlatform`.
+final syncPlatformProvider = Provider<SyncPlatform>(
+  (ref) => ChannelSyncPlatform(),
+);
+
+/// This device's own sync key (made on first use, kept in the Keystore —
+/// never in the database, never in a backup).
+final syncKeyStoreProvider = Provider<SyncKeyStore>(
+  (ref) => SecureSyncKeyStore(),
+);
+
+/// Whether the sync of a paired device runs in this scope. True only in
+/// the real app's own scope (`SouqiRoot`): never in a demo, and never in a
+/// widget test that did not ask for it.
+final syncOnProvider = Provider<bool>((ref) => false);
+
+/// What this device is in its shop, as the database says now.
+final deviceIdentityProvider = FutureProvider<DeviceIdentity?>(
+  (ref) => SyncRepository(ref.watch(databaseProvider).db).identity(),
+);
+
+/// THE RUNNING SYNC of this scope: the Hub's listener or a client's
+/// connection — or null on a device that is on its own, where NOTHING
+/// runs: no socket, no announcement, no notification.
+///
+/// It lives as long as the scope: a start-over of the app (a restore, a
+/// join, leaving the shop) disposes this one and builds the next from what
+/// the database then says.
+final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
+  if (!ref.watch(syncOnProvider) || !DeviceGate.isPaired) return null;
+  final database = ref.watch(databaseProvider);
+  final platform = ref.watch(syncPlatformProvider);
+  final keys = ref.watch(syncKeyStoreProvider);
+  final appVersion = ref.watch(appVersionProvider);
+  final SyncRuntime runtime;
+  if (DeviceGate.isHub) {
+    final l10n = lookupAppLocalizations(ref.read(appLocaleProvider));
+    final license = ref.watch(licenseServiceProvider);
+    runtime = _LateHub(
+      (version) => HubRuntime(
+        db: database.db,
+        keys: keys,
+        platform: platform,
+        appVersion: version,
+        factory: ref.read(databaseFactoryProvider),
+        workDir: ref.read(backupWorkDirProvider),
+        // Asked when a device is added: the licence of that moment.
+        maxDevices: () async => license?.maxDevices ?? 1,
+        shopName: () => SettingsRepository(database.db)
+            .getString(SettingsKeys.shopName),
+        notice: HubNotice(
+          title: l10n.syncHubNoticeTitle,
+          text: l10n.syncHubNoticeText,
+          channelName: l10n.syncHubNoticeChannel,
+        ),
+      ),
+      appVersion,
+    );
+  } else {
+    final container = ref.container;
+    final refresh = SyncRefresher(container);
+    ref.onDispose(refresh.dispose);
+    runtime = _LateClient(
+      (version) => ClientRuntime(
+        db: database.db,
+        keys: keys,
+        platform: platform,
+        appVersion: version,
+        onApplied: refresh.tablesChanged,
+      ),
+      appVersion,
+    );
+  }
+  ref.onDispose(() => unawaited(runtime.stop()));
+  unawaited(
+    runtime.start().catchError((Object error, StackTrace stack) {
+      // The shop goes on without the sync; the Devices screen says that
+      // it is not running.
+      reportError(error, stack, context: 'sync start');
+    }),
+  );
+  return runtime;
+});
+
+/// Where the sync stands — `SyncStatus()` (off) on a device on its own.
+final syncStatusProvider = StreamProvider<SyncStatus>((ref) async* {
+  final runtime = ref.watch(syncRuntimeProvider);
+  if (runtime == null) {
+    yield const SyncStatus();
+    return;
+  }
+  yield runtime.status;
+  yield* runtime.changes;
+});
+
+/// The Hub's runtime, where this device is the Hub and it runs.
+final hubRuntimeProvider = Provider<HubRuntime?>((ref) {
+  final runtime = ref.watch(syncRuntimeProvider);
+  return runtime is _LateHub ? runtime.inner : null;
+});
+
+/// A client's runtime, where this device is one and it runs.
+final clientRuntimeProvider = Provider<ClientRuntime?>((ref) {
+  final runtime = ref.watch(syncRuntimeProvider);
+  return runtime is _LateClient ? runtime.inner : null;
+});
+
+/// The devices of the shop (the Hub's list; a client holds a copy of it).
+/// Read again whenever the Hub says the list may have changed.
+final shopDevicesProvider = FutureProvider<List<ShopDevice>>((ref) {
+  ref.watch(syncStatusProvider.select((s) => s.value?.revision ?? 0));
+  return DeviceRepository(ref.watch(databaseProvider).db).devices();
+});
+
+/// The app's version is only known after a platform call: these wrappers
+/// are the runtime from the first moment, and start the real one as soon
+/// as the version is there.
+class _LateHub extends _Late<HubRuntime> {
+  _LateHub(super.build, super.version) : super(role: DeviceRole.hub);
+}
+
+class _LateClient extends _Late<ClientRuntime> {
+  _LateClient(super.build, super.version) : super(role: DeviceRole.client);
+}
+
+abstract class _Late<T extends SyncRuntime> extends SyncRuntime {
+  _Late(this._build, this._version, {required DeviceRole role})
+      : super(SyncStatus(role: role));
+
+  final T Function(String appVersion) _build;
+  final Future<String> Function() _version;
+  T? _inner;
+  bool _stopping = false;
+  final StreamController<SyncStatus> _out =
+      StreamController<SyncStatus>.broadcast();
+  StreamSubscription<SyncStatus>? _forward;
+
+  /// The real runtime once it was built.
+  T? get inner => _inner;
+
+  @override
+  SyncStatus get status => _inner?.status ?? super.status;
+
+  @override
+  Stream<SyncStatus> get changes => _out.stream;
+
+  @override
+  bool get isStopped => _stopping;
+
+  @override
+  Future<void> start() async {
+    final version = await _version();
+    if (_stopping) return;
+    final inner = _inner = _build(version);
+    _forward = inner.changes.listen(_out.add);
+    await inner.start();
+    if (!_out.isClosed) _out.add(inner.status);
+  }
+
+  @override
+  Future<void> stop() async {
+    if (_stopping) return;
+    _stopping = true;
+    await _inner?.stop();
+    await _forward?.cancel();
+    await _out.close();
+  }
+}

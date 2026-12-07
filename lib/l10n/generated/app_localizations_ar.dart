@@ -7744,4 +7744,599 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deviceShowCashierName => 'اسم الكاشير';
+
+  @override
+  String get auditDeviceHub => 'تشغيل أو إيقاف المشاركة بين الأجهزة';
+
+  @override
+  String get auditDevicePair => 'إضافة جهاز إلى المحل';
+
+  @override
+  String get auditDeviceRevoke => 'إزالة جهاز من المحل';
+
+  @override
+  String get auditDeviceJoin => 'انضمام هذا الجهاز إلى محل';
+
+  @override
+  String get auditDeviceLeave => 'خروج هذا الجهاز من المحل';
+
+  @override
+  String get hubOnlyMessage =>
+      'هذا يُغيَّر من الجهاز الرئيسي. هذا الجهاز يعرض بيانات المحل ويبيع نقداً.';
+
+  @override
+  String get hubOnlyCredit =>
+      'الديون تُسجَّل على الجهاز الرئيسي: البيع بالدين أو بدفعة جزئية أو ردّ المبلغ إلى الحساب يتم من هناك. هذا الجهاز يبيع نقداً بالكامل.';
+
+  @override
+  String get hubOnlyRenewal =>
+      'تجديد بطاقة أو حساب الزبون — أو التراجع عن التجديد — يتم من الجهاز الرئيسي.';
+
+  @override
+  String get hubOnlyCardStock =>
+      'رموز البطاقات محفوظة على الجهاز الرئيسي: تحميل بطاقات المخزون وبيعها وإرجاعها يتم من هناك.';
+
+  @override
+  String get hubOnlyOtherDevice =>
+      'هذه الفاتورة صدرت من جهاز آخر. إلغاؤها أو إرجاع أصنافها يتم من الجهاز الرئيسي.';
+
+  @override
+  String get hubOnlyDeleteInvoices =>
+      'حذف الفواتير يتم من الجهاز الرئيسي فقط. هذا الجهاز يحتفظ بالنسخة التي يرسلها الجهاز الرئيسي.';
+
+  @override
+  String get hubOnlyBanner => 'يُغيَّر من الجهاز الرئيسي فقط';
+
+  @override
+  String get pairedNoRestore =>
+      'هذا الجهاز يشارك بياناته مع أجهزة المحل الأخرى. لا يمكن استعادة نسخة احتياطية هنا: الأجهزة الأخرى لن تعلم بها. أزِل الأجهزة الأخرى أولاً (أو أخرِج هذا الجهاز من المحل) ثم استعِد النسخة.';
+
+  @override
+  String get pairedNoArchive =>
+      'هذا الجهاز يشارك بياناته مع أجهزة المحل الأخرى. لا يمكن أرشفة سنة هنا: الأجهزة الأخرى ستحتفظ بفواتيرها. أزِل الأجهزة الأخرى أولاً (أو أخرِج هذا الجهاز من المحل) ثم أرشِف.';
+
+  @override
+  String get syncHubNoticeTitle => 'سوقي — الجهاز الرئيسي';
+
+  @override
+  String get syncHubNoticeText =>
+      'أجهزة المحل الأخرى تتزامن مع هذا الهاتف عبر الواي فاي.';
+
+  @override
+  String get syncHubNoticeChannel => 'الأجهزة والمزامنة';
+
+  @override
+  String get syncDevicesTitle => 'الأجهزة والمزامنة';
+
+  @override
+  String get syncPinReason => 'أدخل رمز PIN لإدارة أجهزة المحل.';
+
+  @override
+  String get syncTileAlone => 'هذا الهاتف يعمل وحده';
+
+  @override
+  String get syncTileHub => 'هذا الهاتف هو الجهاز الرئيسي';
+
+  @override
+  String get syncTileClient => 'هذا الهاتف يأخذ بيانات المحل من الجهاز الرئيسي';
+
+  @override
+  String get syncLanOnlyNote =>
+      'سوقي يتواصل فقط مع الأجهزة الموجودة في محلك، ولا يتصل بالإنترنت أبداً.';
+
+  @override
+  String get syncAloneTitle => 'استخدم سوقي على أكثر من هاتف';
+
+  @override
+  String get syncAloneIntro =>
+      'هاتف واحد يكون الجهاز الرئيسي للمحل: عليه بيانات المحل. الهواتف الأخرى تعرض هذه البيانات وتبيع نقداً. كل شيء يبقى على واي فاي المحل.';
+
+  @override
+  String get syncMakeHub => 'اجعل هذا الهاتف الجهاز الرئيسي';
+
+  @override
+  String get syncMakeHubHint =>
+      'للهاتف الذي عليه منتجات المحل وأسعاره وزبائنه.';
+
+  @override
+  String get syncJoinShop => 'الانضمام إلى محل';
+
+  @override
+  String get syncJoinShopHint =>
+      'لهاتف ثانٍ: يأخذ بيانات المحل من الجهاز الرئيسي.';
+
+  @override
+  String get syncOneDeviceTitle => 'الترخيص لجهاز واحد';
+
+  @override
+  String get syncOneDeviceText =>
+      'ترخيص هذا المحل لجهاز واحد. لاستخدام سوقي على أكثر من هاتف، اطلب ترخيصاً لأجهزة أكثر.';
+
+  @override
+  String get syncMakeHubConfirmTitle => 'جعل هذا الهاتف الجهاز الرئيسي؟';
+
+  @override
+  String get syncMakeHubConfirmText =>
+      'لا يتغير شيء على هذا الهاتف: يحتفظ بكل بياناته. هواتف المحل الأخرى ستأخذ بياناتها منه. ما دام يشارك، يبقى إشعار ظاهراً.';
+
+  @override
+  String get syncMakeHubConfirm => 'اجعله الرئيسي';
+
+  @override
+  String get syncNeedsLocalNetwork =>
+      'يحتاج سوقي إلى إذن الهاتف للوصول إلى الأجهزة على واي فاي المحل. اسمح به ثم حاول مجدداً.';
+
+  @override
+  String syncHubListening(String address) {
+    return 'الهواتف الأخرى تصل إليه على $address';
+  }
+
+  @override
+  String get syncHubNoWifi =>
+      'لا يوجد واي فاي: صِل هذا الهاتف بواي فاي المحل أو شغّل نقطة الاتصال فيه.';
+
+  @override
+  String get syncNotRunning => 'المزامنة لا تعمل. أغلق سوقي وافتحه من جديد.';
+
+  @override
+  String syncHubConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جهاز متصل الآن',
+      many: '$count جهازاً متصلاً الآن',
+      few: '$count أجهزة متصلة الآن',
+      two: 'جهازان متصلان الآن',
+      one: 'جهاز واحد متصل الآن',
+      zero: 'لا يوجد جهاز آخر متصل الآن',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncSeats(int used, int max) {
+    return 'الأجهزة المستخدمة: $used من $max';
+  }
+
+  @override
+  String get syncSeatsFull =>
+      'كل أجهزة ترخيصك مستخدمة. أزِل جهازاً لتضيف غيره.';
+
+  @override
+  String get syncDevicesSection => 'أجهزة المحل';
+
+  @override
+  String get syncThisDevice => 'هذا الجهاز';
+
+  @override
+  String get syncMainDevice => 'الجهاز الرئيسي';
+
+  @override
+  String get syncDeviceRemoved => 'أُزيل';
+
+  @override
+  String get syncDeviceNoName => 'جهاز بلا اسم';
+
+  @override
+  String syncDeviceNo(int number) {
+    return 'الجهاز $number';
+  }
+
+  @override
+  String syncDevicePrefix(String prefix) {
+    return 'البادئة $prefix';
+  }
+
+  @override
+  String syncDeviceApp(String version) {
+    return 'سوقي $version';
+  }
+
+  @override
+  String syncLastSeen(String when) {
+    return 'آخر ظهور $when';
+  }
+
+  @override
+  String get syncNeverSeen => 'لم يظهر بعد';
+
+  @override
+  String get syncAgoNow => 'الآن';
+
+  @override
+  String syncAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قبل $count دقيقة',
+      many: 'قبل $count دقيقة',
+      few: 'قبل $count دقائق',
+      two: 'قبل دقيقتين',
+      one: 'قبل دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قبل $count ساعة',
+      many: 'قبل $count ساعة',
+      few: 'قبل $count ساعات',
+      two: 'قبل ساعتين',
+      one: 'قبل ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAgoDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قبل $count يوم',
+      many: 'قبل $count يوماً',
+      few: 'قبل $count أيام',
+      two: 'قبل يومين',
+      one: 'أمس',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncRemoveDevice => 'إزالة من المحل';
+
+  @override
+  String syncRemoveConfirmTitle(String name) {
+    return 'إزالة «$name» من المحل؟';
+  }
+
+  @override
+  String get syncRemoveConfirmText =>
+      'يتوقف عن المزامنة. ما باعه يبقى عليه. ومكانه يصبح متاحاً من جديد لجهاز آخر.';
+
+  @override
+  String get syncRemoveConfirm => 'إزالة';
+
+  @override
+  String syncRemovedDone(String name) {
+    return 'أُزيل «$name» من المحل.';
+  }
+
+  @override
+  String get syncAddDevice => 'إضافة جهاز';
+
+  @override
+  String get syncAddNeedsWifi =>
+      'لإضافة جهاز، صِل هذا الهاتف بواي فاي المحل أو شغّل نقطة الاتصال فيه.';
+
+  @override
+  String get syncKeepReachableTitle => 'أبقِ الجهاز الرئيسي متاحاً';
+
+  @override
+  String get syncKeepReachableText =>
+      'الهواتف الأخرى لا تصلها التغييرات إلا وسوقي يعمل على هذا الهاتف، لذلك يجب أن يبقى إشعاره ظاهراً. إن كان في الهاتف موفّر بطارية يغلق التطبيقات، فاستثنِ سوقي منه.';
+
+  @override
+  String get syncStopSharing => 'إيقاف المشاركة';
+
+  @override
+  String get syncStopSharingHint => 'يعود هذا الهاتف ليعمل وحده، بكل بياناته.';
+
+  @override
+  String get syncStopBlockedTitle => 'أزِل الأجهزة الأخرى أولاً';
+
+  @override
+  String syncStopBlockedText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'ما زال $count جهاز آخر ضمن المحل. أزِلها من المحل أولاً ثم أوقف المشاركة.',
+      many:
+          'ما زال $count جهازاً آخر ضمن المحل. أزِلها من المحل أولاً ثم أوقف المشاركة.',
+      few:
+          'ما زالت $count أجهزة أخرى ضمن المحل. أزِلها من المحل أولاً ثم أوقف المشاركة.',
+      two: 'ما زال جهازان آخران ضمن المحل. أزِلهما من المحل أولاً ثم أوقف المشاركة.',
+      one: 'ما زال جهاز آخر واحد ضمن المحل. أزِله من المحل أولاً ثم أوقف المشاركة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStopConfirmTitle => 'إيقاف المشاركة؟';
+
+  @override
+  String get syncStopConfirmText =>
+      'يحتفظ هذا الهاتف بكل بياناته ويعود ليعمل وحده. لا يستطيع أي هاتف آخر أخذ بيانات المحل منه حتى تجعله الجهاز الرئيسي من جديد.';
+
+  @override
+  String syncClientHub(String name) {
+    return 'الجهاز الرئيسي: $name';
+  }
+
+  @override
+  String syncHubAddress(String address) {
+    return 'العنوان: $address';
+  }
+
+  @override
+  String get syncStateSearching =>
+      'جارٍ البحث عن الجهاز الرئيسي على الواي فاي…';
+
+  @override
+  String get syncStateConnecting => 'جارٍ الاتصال بالجهاز الرئيسي…';
+
+  @override
+  String get syncStateSyncing => 'جارٍ جلب تغييرات المحل…';
+
+  @override
+  String get syncStateUpToDate => 'مطابق للجهاز الرئيسي.';
+
+  @override
+  String get syncStateOffline =>
+      'تعذّر الوصول إلى الجهاز الرئيسي الآن. هذا الهاتف يواصل البيع ويحاول من جديد تلقائياً. تأكد أن الهاتفين على واي فاي المحل.';
+
+  @override
+  String get syncProblemRemoved =>
+      'أُزيل هذا الهاتف من المحل على الجهاز الرئيسي، فلم تعد تصله التغييرات. لاستخدامه في المحل من جديد: غادر المحل ثم انضم مرة أخرى.';
+
+  @override
+  String get syncProblemNotKnown =>
+      'الجهاز الرئيسي لا يعرف هذا الهاتف. ربما أُعيد إعداده أو أوقف المشاركة. غادر المحل ثم انضم مرة أخرى.';
+
+  @override
+  String get syncProblemBehind =>
+      'غاب هذا الهاتف طويلاً ففاتته تغييرات كثيرة. غادر المحل ثم انضم مرة أخرى ليأخذ نسخة جديدة.';
+
+  @override
+  String get syncProblemUpdate =>
+      'إصدار سوقي على هذا الهاتف يختلف عنه على الجهاز الرئيسي. حدّث سوقي على الأقدم منهما ثم اضغط «مزامنة الآن».';
+
+  @override
+  String get syncProblemRechecking => 'جارٍ سؤال الجهاز الرئيسي من جديد…';
+
+  @override
+  String syncLastSynced(String ago, String time) {
+    return 'آخر مزامنة $ago ($time)';
+  }
+
+  @override
+  String get syncNeverSynced => 'لم تتم المزامنة بعد';
+
+  @override
+  String syncWaitingRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تغيير بانتظار التطبيق',
+      many: '$count تغييراً بانتظار التطبيق',
+      few: '$count تغييرات بانتظار التطبيق',
+      two: 'تغييران بانتظار التطبيق',
+      one: 'تغيير واحد بانتظار التطبيق',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncNow => 'مزامنة الآن';
+
+  @override
+  String get syncLeaveShop => 'مغادرة المحل';
+
+  @override
+  String get syncLeaveShopHint => 'يعود هذا الهاتف ليعمل وحده ويحتفظ بما عليه.';
+
+  @override
+  String get syncLeaveConfirmTitle => 'مغادرة المحل؟';
+
+  @override
+  String get syncLeaveConfirmText =>
+      'يحتفظ هذا الهاتف بنسخة المحل التي عليه الآن وبالمبيعات التي أجراها. يعود هاتفاً يعمل وحده ولا تصله بعد ذلك تغييرات الجهاز الرئيسي.';
+
+  @override
+  String get syncLeaveConfirm => 'مغادرة';
+
+  @override
+  String get syncAddScanHint =>
+      'على الهاتف الآخر افتح الإعدادات ← الأجهزة والمزامنة ← الانضمام إلى محل، وامسح هذا الرمز.';
+
+  @override
+  String get syncAddTypedTitle => 'أو اكتبه على الهاتف الآخر';
+
+  @override
+  String get syncAddressLabel => 'العنوان';
+
+  @override
+  String get syncPortLabel => 'المنفذ';
+
+  @override
+  String get syncCodeLabel => 'الرمز';
+
+  @override
+  String syncAddExpiresIn(String time) {
+    return 'يعمل هذا الرمز لمدة $time أخرى، ولجهاز واحد.';
+  }
+
+  @override
+  String get syncAddExpired => 'انتهت صلاحية هذا الرمز. أنشئ رمزاً جديداً.';
+
+  @override
+  String get syncAddUsed =>
+      'استُخدم هذا الرمز لكن لم يُضف أي جهاز. أنشئ رمزاً جديداً للمحاولة من جديد.';
+
+  @override
+  String syncAddCopying(String name) {
+    return 'جارٍ إرسال بيانات المحل إلى «$name»… أبقِ الهاتفين مفتوحين.';
+  }
+
+  @override
+  String syncAddNotAdded(String name) {
+    return 'لم يُضف «$name».';
+  }
+
+  @override
+  String syncAddAdded(String name) {
+    return 'أُضيف «$name» إلى المحل.';
+  }
+
+  @override
+  String get syncNewCode => 'رمز جديد';
+
+  @override
+  String syncApproveTitle(String name) {
+    return 'إضافة «$name» إلى هذا المحل؟';
+  }
+
+  @override
+  String syncApproveTitleModel(String name, String model) {
+    return 'إضافة «$name» ($model) إلى هذا المحل؟';
+  }
+
+  @override
+  String get syncApproveText =>
+      'سيأخذ نسخة من بيانات المحل ويستطيع البيع نقداً. لا تُضف إلا هاتفاً تعرفه.';
+
+  @override
+  String get syncApproveAdd => 'إضافة';
+
+  @override
+  String get syncApproveDeny => 'لا تُضف';
+
+  @override
+  String get syncJoinIntro =>
+      'على الجهاز الرئيسي افتح الإعدادات ← الأجهزة والمزامنة ← إضافة جهاز. ثم امسح الرمز الذي يعرضه.';
+
+  @override
+  String get syncJoinScan => 'مسح الرمز';
+
+  @override
+  String get syncJoinType => 'كتابة الرمز بدل المسح';
+
+  @override
+  String get syncJoinTypeHint => 'اكتب ما يعرضه الجهاز الرئيسي تحت الرمز.';
+
+  @override
+  String get syncJoinPortHint => 'اتركه فارغاً ما لم يعرض الجهاز الرئيسي غيره';
+
+  @override
+  String get syncJoinNotACode =>
+      'هذا ليس رمز الجهاز الرئيسي. امسح الرمز المعروض في «إضافة جهاز».';
+
+  @override
+  String get syncJoinTypedInvalid =>
+      'تحقق من العنوان والرمز: هناك شيء غير صحيح.';
+
+  @override
+  String get syncJoinConfirmTitle => 'استبدال بيانات هذا الهاتف؟';
+
+  @override
+  String get syncJoinConfirmText =>
+      'الانضمام يستبدل بيانات هذا الهاتف ببيانات المحل. أولاً تُؤخذ نسخة احتياطية كاملة من هذا الهاتف وتُحفظ في Download/Souqi/Backups. الإلغاء يُبقي كل شيء كما هو.';
+
+  @override
+  String get syncJoinBackUpAndJoin => 'انسخ احتياطياً وانضم';
+
+  @override
+  String get syncJoinBackupSavedTitle => 'حُفظت النسخة الاحتياطية';
+
+  @override
+  String get syncJoinBackupSavedText =>
+      'كل ما كان على هذا الهاتف موجود في هذا الملف، في Download/Souqi/Backups. احتفظ بكلمة مروره. «متابعة» تستبدل بيانات هذا الهاتف ببيانات المحل، والإلغاء يُبقي كل شيء كما هو.';
+
+  @override
+  String get syncJoinBackupFailed =>
+      'تعذّر أخذ النسخة الاحتياطية، فلم ينضم هذا الهاتف. لم يتغير شيء.';
+
+  @override
+  String get syncJoinProgressTitle => 'جارٍ الانضمام إلى المحل';
+
+  @override
+  String get syncJoinStepAsking =>
+      'بانتظار الضغط على «إضافة» في الجهاز الرئيسي';
+
+  @override
+  String get syncJoinStepCopying => 'جلب بيانات المحل';
+
+  @override
+  String syncJoinStepCopyingPercent(int percent) {
+    return 'جلب بيانات المحل — $percent%';
+  }
+
+  @override
+  String get syncJoinStepChecking => 'التحقق من النسخة';
+
+  @override
+  String get syncJoinStepReplacing => 'استبدال بيانات هذا الهاتف';
+
+  @override
+  String get syncJoinKeepOpen => 'أبقِ الهاتفين مفتوحين وقريبين من بعضهما.';
+
+  @override
+  String get syncJoinFailNotFound =>
+      'لم يُجب الجهاز الرئيسي. قد يكون الرمز خاطئاً أو منتهياً، أو أن الهاتفين ليسا على الواي فاي نفسه. لم يتغير شيء على هذا الهاتف.';
+
+  @override
+  String get syncJoinFailDeclined =>
+      'لم يُضف الجهاز الرئيسي هذا الهاتف. لم يتغير شيء على هذا الهاتف.';
+
+  @override
+  String get syncJoinFailFull =>
+      'لا يوجد في المحل مكان متاح لجهاز آخر. أزِل جهازاً من الجهاز الرئيسي، أو اطلب ترخيصاً لأجهزة أكثر. لم يتغير شيء على هذا الهاتف.';
+
+  @override
+  String get syncJoinFailVersion =>
+      'إصدار سوقي على هذا الهاتف يختلف عنه على الجهاز الرئيسي. حدّث سوقي على الأقدم منهما وحاول مجدداً. لم يتغير شيء على هذا الهاتف.';
+
+  @override
+  String get syncJoinFailLost =>
+      'انقطع الاتصال قبل وصول بيانات المحل. لم يتغير شيء على هذا الهاتف. أبقِ الهاتفين قريبين وحاول مجدداً.';
+
+  @override
+  String get syncJoinFailOther =>
+      'لم ينجح الانضمام. لم يتغير شيء على هذا الهاتف.';
+
+  @override
+  String get syncJoinAlreadyPaired => 'هذا الهاتف تابع لمحل بالفعل.';
+
+  @override
+  String get syncJoinedTitle => 'انضم هذا الهاتف إلى المحل';
+
+  @override
+  String syncJoinedText(String shop) {
+    return 'هذا الهاتف يعرض الآن بيانات «$shop» ويبيع نقداً. ما كان عليه من قبل موجود في النسخة الاحتياطية في Download/Souqi/Backups.';
+  }
+
+  @override
+  String get syncJoinedTextNoName =>
+      'هذا الهاتف يعرض الآن بيانات المحل ويبيع نقداً. ما كان عليه من قبل موجود في النسخة الاحتياطية في Download/Souqi/Backups.';
+
+  @override
+  String get syncJoinFailedTitle => 'لم ينجح الانضمام';
+
+  @override
+  String get syncJoinFailedText =>
+      'تعذّر استبدال بيانات هذا الهاتف، فأُعيد كل شيء كما كان. لم يُفقد شيء.';
+
+  @override
+  String get syncChipSynced => 'تمت المزامنة';
+
+  @override
+  String get syncChipSyncing => 'جارٍ المزامنة…';
+
+  @override
+  String get syncChipOffline => 'غير متصل';
+
+  @override
+  String get syncChipAttention => 'يحتاج انتباهك';
+
+  @override
+  String syncChipHub(int count) {
+    return 'الجهاز الرئيسي · المتصل: $count';
+  }
+
+  @override
+  String get syncAddConnecting => 'هاتف يطلب الانضمام…';
 }

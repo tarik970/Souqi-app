@@ -138,6 +138,13 @@ class HousekeepingController extends Notifier<HousekeepingState> {
 
   ArchiveRepository get _archive => ref.read(archiveRepositoryProvider);
 
+  /// What this device is in its shop (app 1.4.0), read from the database:
+  /// a CLIENT never deletes invoices — not by hand and not by the
+  /// retention setting (the Hub's sweep reaches it through the sync) — and
+  /// no PAIRED device goes on with an archive.
+  Future<DeviceRole> _role() =>
+      SyncRepository(ref.read(databaseProvider).db).role();
+
   /// Deletes every invoice matching [filter] — a date range, or no bounds at
   /// all for the whole archive — in chunks, reporting progress as it goes.
   ///
@@ -210,6 +217,8 @@ class HousekeepingController extends Notifier<HousekeepingState> {
         .getInt(SettingsKeys.autoDeleteDays);
     final cutoff = await retentionCutoff(days, now: now);
     if (cutoff == null) return 0;
+    // The retention period is the shop's; its sweep is the Hub's (1.4a).
+    if (await _role() == DeviceRole.client) return 0;
     final outcome = await deleteMatching(ArchiveFilter(to: cutoff));
     return outcome.deleted;
   }
@@ -247,6 +256,10 @@ class HousekeepingController extends Notifier<HousekeepingState> {
     if (state.busy) return 0;
     final settings = ref.read(settingsRepositoryProvider);
     if (await settings.getInt(SettingsKeys.autoDeleteDays) <= 0) return 0;
+    // SEVERAL DEVICES (1.4a): a client never deletes invoices. The shop's
+    // retention sweep runs on the Hub, and what it removes there goes from
+    // this device with the sync. Nothing is stamped, counted or deleted.
+    if (await _role() == DeviceRole.client) return 0;
     final moment = now ?? DateTime.now();
     final last = await settings.getInt(SettingsKeys.autoDeleteLastRunAt);
     if (last > 0 &&
@@ -337,6 +350,9 @@ class HousekeepingController extends Notifier<HousekeepingState> {
     if (state.busy) return null;
     final run = await ref.read(yearArchiveRepositoryProvider).pendingRun();
     if (run == null || state.busy) return null;
+    // Not while this device shares its data with others (1.4.0): the run
+    // stays pending (`YearArchiveRepository` would refuse every chunk).
+    if ((await _role()).isPaired) return null;
     return removeArchived(run);
   }
 

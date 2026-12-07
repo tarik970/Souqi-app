@@ -12397,6 +12397,882 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cashier name'**
   String get deviceShowCashierName;
+
+  /// No description provided for @auditDeviceHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing between devices turned on or off'**
+  String get auditDeviceHub;
+
+  /// No description provided for @auditDevicePair.
+  ///
+  /// In en, this message translates to:
+  /// **'Device added to the shop'**
+  String get auditDevicePair;
+
+  /// No description provided for @auditDeviceRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Device removed from the shop'**
+  String get auditDeviceRevoke;
+
+  /// No description provided for @auditDeviceJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'This device joined a shop'**
+  String get auditDeviceJoin;
+
+  /// No description provided for @auditDeviceLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'This device left the shop'**
+  String get auditDeviceLeave;
+
+  /// No description provided for @hubOnlyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This is changed on the main device (the Hub). This device shows the shop\'s data and sells for cash.'**
+  String get hubOnlyMessage;
+
+  /// No description provided for @hubOnlyCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts are kept on the main device: a sale on credit, a part payment or a refund onto the account is made there. This device sells for cash, paid in full.'**
+  String get hubOnlyCredit;
+
+  /// No description provided for @hubOnlyRenewal.
+  ///
+  /// In en, this message translates to:
+  /// **'A customer\'s card or account is renewed — or its renewal taken back — on the main device.'**
+  String get hubOnlyRenewal;
+
+  /// No description provided for @hubOnlyCardStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Card codes are kept on the main device: cards from stock are loaded, sold and returned there.'**
+  String get hubOnlyCardStock;
+
+  /// No description provided for @hubOnlyOtherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice was made on another device. It is voided or returned on the main device.'**
+  String get hubOnlyOtherDevice;
+
+  /// No description provided for @hubOnlyDeleteInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices are deleted on the main device only. This device keeps the copy the main device sends it.'**
+  String get hubOnlyDeleteInvoices;
+
+  /// No description provided for @hubOnlyBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed on the main device only'**
+  String get hubOnlyBanner;
+
+  /// No description provided for @pairedNoRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'This device shares its data with other devices of the shop. A backup cannot be restored here: the other devices would never learn of it. First remove the other devices (or make this device leave the shop), then restore.'**
+  String get pairedNoRestore;
+
+  /// No description provided for @pairedNoArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'This device shares its data with other devices of the shop. A year cannot be archived here: the other devices would keep its invoices. First remove the other devices (or make this device leave the shop), then archive.'**
+  String get pairedNoArchive;
+
+  /// No description provided for @syncHubNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi — main device'**
+  String get syncHubNoticeTitle;
+
+  /// No description provided for @syncHubNoticeText.
+  ///
+  /// In en, this message translates to:
+  /// **'The shop\'s other devices sync with this phone over the Wi-Fi.'**
+  String get syncHubNoticeText;
+
+  /// No description provided for @syncHubNoticeChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sync'**
+  String get syncHubNoticeChannel;
+
+  /// No description provided for @syncDevicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sync'**
+  String get syncDevicesTitle;
+
+  /// No description provided for @syncPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to manage the shop\'s devices.'**
+  String get syncPinReason;
+
+  /// No description provided for @syncTileAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone works on its own'**
+  String get syncTileAlone;
+
+  /// No description provided for @syncTileHub.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is the main device'**
+  String get syncTileHub;
+
+  /// No description provided for @syncTileClient.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone gets the shop\'s data from the main device'**
+  String get syncTileClient;
+
+  /// No description provided for @syncLanOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi only talks to devices in your shop; it never connects to the internet.'**
+  String get syncLanOnlyNote;
+
+  /// No description provided for @syncAloneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Souqi on several phones'**
+  String get syncAloneTitle;
+
+  /// No description provided for @syncAloneIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'One phone is the shop\'s main device: it holds the shop\'s data. The other phones show that data and sell for cash. Everything stays on the shop\'s Wi-Fi.'**
+  String get syncAloneIntro;
+
+  /// No description provided for @syncMakeHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this phone the main device'**
+  String get syncMakeHub;
+
+  /// No description provided for @syncMakeHubHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For the phone that holds the shop\'s products, prices and customers.'**
+  String get syncMakeHubHint;
+
+  /// No description provided for @syncJoinShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a shop'**
+  String get syncJoinShop;
+
+  /// No description provided for @syncJoinShopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a second phone: it gets the shop\'s data from the main device.'**
+  String get syncJoinShopHint;
+
+  /// No description provided for @syncOneDeviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'License for one device'**
+  String get syncOneDeviceTitle;
+
+  /// No description provided for @syncOneDeviceText.
+  ///
+  /// In en, this message translates to:
+  /// **'This shop\'s license is for one device. To use Souqi on more phones, ask for a license for more devices.'**
+  String get syncOneDeviceText;
+
+  /// No description provided for @syncMakeHubConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this phone the main device?'**
+  String get syncMakeHubConfirmTitle;
+
+  /// No description provided for @syncMakeHubConfirmText.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this phone changes: it keeps all its data. The shop\'s other phones will get their data from it. While it shares, a notification stays on.'**
+  String get syncMakeHubConfirmText;
+
+  /// No description provided for @syncMakeHubConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Make main device'**
+  String get syncMakeHubConfirm;
+
+  /// No description provided for @syncNeedsLocalNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi needs the phone\'s permission to reach devices on the shop\'s Wi-Fi. Allow it, then try again.'**
+  String get syncNeedsLocalNetwork;
+
+  /// No description provided for @syncHubListening.
+  ///
+  /// In en, this message translates to:
+  /// **'The other phones reach it at {address}'**
+  String syncHubListening(String address);
+
+  /// No description provided for @syncHubNoWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'No Wi-Fi: connect this phone to the shop\'s Wi-Fi or turn on its hotspot.'**
+  String get syncHubNoWifi;
+
+  /// No description provided for @syncNotRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing is not running. Close Souqi and open it again.'**
+  String get syncNotRunning;
+
+  /// No description provided for @syncHubConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No other device is connected now} =1{1 device is connected now} other{{count} devices are connected now}}'**
+  String syncHubConnected(int count);
+
+  /// No description provided for @syncSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices in use: {used} of {max}'**
+  String syncSeats(int used, int max);
+
+  /// No description provided for @syncSeatsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device of your license is in use. Remove a device to add another.'**
+  String get syncSeatsFull;
+
+  /// No description provided for @syncDevicesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices of the shop'**
+  String get syncDevicesSection;
+
+  /// No description provided for @syncThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get syncThisDevice;
+
+  /// No description provided for @syncMainDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Main device'**
+  String get syncMainDevice;
+
+  /// No description provided for @syncDeviceRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get syncDeviceRemoved;
+
+  /// No description provided for @syncDeviceNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Device without a name'**
+  String get syncDeviceNoName;
+
+  /// No description provided for @syncDeviceNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Device {number}'**
+  String syncDeviceNo(int number);
+
+  /// No description provided for @syncDevicePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefix {prefix}'**
+  String syncDevicePrefix(String prefix);
+
+  /// No description provided for @syncDeviceApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi {version}'**
+  String syncDeviceApp(String version);
+
+  /// No description provided for @syncLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {when}'**
+  String syncLastSeen(String when);
+
+  /// No description provided for @syncNeverSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not seen yet'**
+  String get syncNeverSeen;
+
+  /// No description provided for @syncAgoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get syncAgoNow;
+
+  /// No description provided for @syncAgoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute ago} other{{count} minutes ago}}'**
+  String syncAgoMinutes(int count);
+
+  /// No description provided for @syncAgoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String syncAgoHours(int count);
+
+  /// No description provided for @syncAgoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{yesterday} other{{count} days ago}}'**
+  String syncAgoDays(int count);
+
+  /// No description provided for @syncRemoveDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the shop'**
+  String get syncRemoveDevice;
+
+  /// No description provided for @syncRemoveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove «{name}» from the shop?'**
+  String syncRemoveConfirmTitle(String name);
+
+  /// No description provided for @syncRemoveConfirmText.
+  ///
+  /// In en, this message translates to:
+  /// **'It stops syncing. What it sold stays on it. Its place is free again for another device.'**
+  String get syncRemoveConfirmText;
+
+  /// No description provided for @syncRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get syncRemoveConfirm;
+
+  /// No description provided for @syncRemovedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was removed from the shop.'**
+  String syncRemovedDone(String name);
+
+  /// No description provided for @syncAddDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a device'**
+  String get syncAddDevice;
+
+  /// No description provided for @syncAddNeedsWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'To add a device, connect this phone to the shop\'s Wi-Fi or turn on its hotspot.'**
+  String get syncAddNeedsWifi;
+
+  /// No description provided for @syncKeepReachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the main device reachable'**
+  String get syncKeepReachableTitle;
+
+  /// No description provided for @syncKeepReachableText.
+  ///
+  /// In en, this message translates to:
+  /// **'The other phones only get changes while Souqi runs on this phone, so its notification must stay on. If the phone has a battery saver that closes apps, exempt Souqi from it.'**
+  String get syncKeepReachableText;
+
+  /// No description provided for @syncStopSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get syncStopSharing;
+
+  /// No description provided for @syncStopSharingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone works on its own again, with all its data.'**
+  String get syncStopSharingHint;
+
+  /// No description provided for @syncStopBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the other devices first'**
+  String get syncStopBlockedTitle;
+
+  /// No description provided for @syncStopBlockedText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 other device is still part of the shop. Remove it from the shop first, then stop sharing.} other{{count} other devices are still part of the shop. Remove them from the shop first, then stop sharing.}}'**
+  String syncStopBlockedText(int count);
+
+  /// No description provided for @syncStopConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing?'**
+  String get syncStopConfirmTitle;
+
+  /// No description provided for @syncStopConfirmText.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone keeps all its data and works on its own again. No other phone can get the shop\'s data from it until you make it the main device again.'**
+  String get syncStopConfirmText;
+
+  /// No description provided for @syncClientHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Main device: {name}'**
+  String syncClientHub(String name);
+
+  /// No description provided for @syncHubAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address: {address}'**
+  String syncHubAddress(String address);
+
+  /// No description provided for @syncStateSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for the main device on the Wi-Fi…'**
+  String get syncStateSearching;
+
+  /// No description provided for @syncStateConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to the main device…'**
+  String get syncStateConnecting;
+
+  /// No description provided for @syncStateSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the shop\'s changes…'**
+  String get syncStateSyncing;
+
+  /// No description provided for @syncStateUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date with the main device.'**
+  String get syncStateUpToDate;
+
+  /// No description provided for @syncStateOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device cannot be reached now. This phone keeps selling and tries again by itself. Check that both phones are on the shop\'s Wi-Fi.'**
+  String get syncStateOffline;
+
+  /// No description provided for @syncProblemRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was removed from the shop on the main device, so it no longer gets changes. To use it in the shop again: leave the shop, then join again.'**
+  String get syncProblemRemoved;
+
+  /// No description provided for @syncProblemNotKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device does not know this phone. It may have been set up again, or it stopped sharing. Leave the shop, then join again.'**
+  String get syncProblemNotKnown;
+
+  /// No description provided for @syncProblemBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was away for too long and missed too many changes. Leave the shop, then join again to get a fresh copy.'**
+  String get syncProblemBehind;
+
+  /// No description provided for @syncProblemUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone and the main device have different versions of Souqi. Update Souqi on the older one, then tap “Sync now”.'**
+  String get syncProblemUpdate;
+
+  /// No description provided for @syncProblemRechecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the main device again…'**
+  String get syncProblemRechecking;
+
+  /// No description provided for @syncLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {ago} ({time})'**
+  String syncLastSynced(String ago, String time);
+
+  /// No description provided for @syncNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get syncNeverSynced;
+
+  /// No description provided for @syncWaitingRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change is waiting to be applied} other{{count} changes are waiting to be applied}}'**
+  String syncWaitingRows(int count);
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncLeaveShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the shop'**
+  String get syncLeaveShop;
+
+  /// No description provided for @syncLeaveShopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone works on its own again and keeps what it has.'**
+  String get syncLeaveShopHint;
+
+  /// No description provided for @syncLeaveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the shop?'**
+  String get syncLeaveConfirmTitle;
+
+  /// No description provided for @syncLeaveConfirmText.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone keeps the copy of the shop it has now and the sales it made. It becomes a phone on its own again and no longer gets changes from the main device.'**
+  String get syncLeaveConfirmText;
+
+  /// No description provided for @syncLeaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get syncLeaveConfirm;
+
+  /// No description provided for @syncAddScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the other phone open Settings → Devices & sync → Join a shop, and scan this code.'**
+  String get syncAddScanHint;
+
+  /// No description provided for @syncAddTypedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Or type it in on the other phone'**
+  String get syncAddTypedTitle;
+
+  /// No description provided for @syncAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get syncAddressLabel;
+
+  /// No description provided for @syncPortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get syncPortLabel;
+
+  /// No description provided for @syncCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get syncCodeLabel;
+
+  /// No description provided for @syncAddExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'This code works for {time} more, for one device.'**
+  String syncAddExpiresIn(String time);
+
+  /// No description provided for @syncAddExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is over. Make a new one.'**
+  String get syncAddExpired;
+
+  /// No description provided for @syncAddUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'This code was used, but no device was added. Make a new one to try again.'**
+  String get syncAddUsed;
+
+  /// No description provided for @syncAddCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending the shop\'s data to «{name}»… Keep both phones open.'**
+  String syncAddCopying(String name);
+
+  /// No description provided for @syncAddNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was not added.'**
+  String syncAddNotAdded(String name);
+
+  /// No description provided for @syncAddAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was added to the shop.'**
+  String syncAddAdded(String name);
+
+  /// No description provided for @syncNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get syncNewCode;
+
+  /// No description provided for @syncApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add «{name}» to this shop?'**
+  String syncApproveTitle(String name);
+
+  /// No description provided for @syncApproveTitleModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add «{name}» ({model}) to this shop?'**
+  String syncApproveTitleModel(String name, String model);
+
+  /// No description provided for @syncApproveText.
+  ///
+  /// In en, this message translates to:
+  /// **'It gets a copy of the shop\'s data and can sell for cash. Only add a phone you know.'**
+  String get syncApproveText;
+
+  /// No description provided for @syncApproveAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get syncApproveAdd;
+
+  /// No description provided for @syncApproveDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t add'**
+  String get syncApproveDeny;
+
+  /// No description provided for @syncJoinIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'On the main device open Settings → Devices & sync → Add a device. Then scan the code it shows.'**
+  String get syncJoinIntro;
+
+  /// No description provided for @syncJoinScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code'**
+  String get syncJoinScan;
+
+  /// No description provided for @syncJoinType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the code instead'**
+  String get syncJoinType;
+
+  /// No description provided for @syncJoinTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type what the main device shows under the code.'**
+  String get syncJoinTypeHint;
+
+  /// No description provided for @syncJoinPortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty unless the main device shows another one'**
+  String get syncJoinPortHint;
+
+  /// No description provided for @syncJoinNotACode.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not the main device\'s code. Scan the code shown under “Add a device”.'**
+  String get syncJoinNotACode;
+
+  /// No description provided for @syncJoinTypedInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address and the code: something is not right.'**
+  String get syncJoinTypedInvalid;
+
+  /// No description provided for @syncJoinConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace this phone\'s data?'**
+  String get syncJoinConfirmTitle;
+
+  /// No description provided for @syncJoinConfirmText.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining REPLACES this phone\'s data with the shop\'s. First a full backup of this phone is made and saved to Download/Souqi/Backups. Cancel keeps everything.'**
+  String get syncJoinConfirmText;
+
+  /// No description provided for @syncJoinBackUpAndJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and join'**
+  String get syncJoinBackUpAndJoin;
+
+  /// No description provided for @syncJoinBackupSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is saved'**
+  String get syncJoinBackupSavedTitle;
+
+  /// No description provided for @syncJoinBackupSavedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything that was on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Continue” replaces this phone\'s data with the shop\'s; Cancel keeps everything.'**
+  String get syncJoinBackupSavedText;
+
+  /// No description provided for @syncJoinBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be made, so this phone did not join. Nothing was changed.'**
+  String get syncJoinBackupFailed;
+
+  /// No description provided for @syncJoinProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining the shop'**
+  String get syncJoinProgressTitle;
+
+  /// No description provided for @syncJoinStepAsking.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for “Add” on the main device'**
+  String get syncJoinStepAsking;
+
+  /// No description provided for @syncJoinStepCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the shop\'s data'**
+  String get syncJoinStepCopying;
+
+  /// No description provided for @syncJoinStepCopyingPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the shop\'s data — {percent}%'**
+  String syncJoinStepCopyingPercent(int percent);
+
+  /// No description provided for @syncJoinStepChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the copy'**
+  String get syncJoinStepChecking;
+
+  /// No description provided for @syncJoinStepReplacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacing this phone\'s data'**
+  String get syncJoinStepReplacing;
+
+  /// No description provided for @syncJoinKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both phones open and close to each other.'**
+  String get syncJoinKeepOpen;
+
+  /// No description provided for @syncJoinFailNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device did not answer. The code may be wrong or over, or the two phones are not on the same Wi-Fi. Nothing on this phone was changed.'**
+  String get syncJoinFailNotFound;
+
+  /// No description provided for @syncJoinFailDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device did not add this phone. Nothing on this phone was changed.'**
+  String get syncJoinFailDeclined;
+
+  /// No description provided for @syncJoinFailFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The shop has no free place for another device. Remove a device on the main device, or ask for a license for more devices. Nothing on this phone was changed.'**
+  String get syncJoinFailFull;
+
+  /// No description provided for @syncJoinFailVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone and the main device have different versions of Souqi. Update Souqi on the older one and try again. Nothing on this phone was changed.'**
+  String get syncJoinFailVersion;
+
+  /// No description provided for @syncJoinFailLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection was lost before the shop\'s data arrived. Nothing on this phone was changed. Keep both phones close and try again.'**
+  String get syncJoinFailLost;
+
+  /// No description provided for @syncJoinFailOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining did not work. Nothing on this phone was changed.'**
+  String get syncJoinFailOther;
+
+  /// No description provided for @syncJoinAlreadyPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone already belongs to a shop.'**
+  String get syncJoinAlreadyPaired;
+
+  /// No description provided for @syncJoinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone joined the shop'**
+  String get syncJoinedTitle;
+
+  /// No description provided for @syncJoinedText.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone now shows the data of «{shop}» and sells for cash. What it held before is in the backup in Download/Souqi/Backups.'**
+  String syncJoinedText(String shop);
+
+  /// No description provided for @syncJoinedTextNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone now shows the shop\'s data and sells for cash. What it held before is in the backup in Download/Souqi/Backups.'**
+  String get syncJoinedTextNoName;
+
+  /// No description provided for @syncJoinFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining did not work'**
+  String get syncJoinFailedTitle;
+
+  /// No description provided for @syncJoinFailedText.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone\'s data could not be replaced, so everything was put back as it was. Nothing was lost.'**
+  String get syncJoinFailedText;
+
+  /// No description provided for @syncChipSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get syncChipSynced;
+
+  /// No description provided for @syncChipSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncChipSyncing;
+
+  /// No description provided for @syncChipOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get syncChipOffline;
+
+  /// No description provided for @syncChipAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get syncChipAttention;
+
+  /// No description provided for @syncChipHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Main device · {count} connected'**
+  String syncChipHub(int count);
+
+  /// No description provided for @syncAddConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'A phone is asking to join…'**
+  String get syncAddConnecting;
 }
 
 class _AppLocalizationsDelegate

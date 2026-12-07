@@ -151,6 +151,21 @@ abstract final class FeatureGate {
   /// The opt-in features the shop switched on ([Feature.optIn]).
   static int _switchedOn = 0;
 
+  /// What THIS DEVICE does not have, whatever the license and the shop's
+  /// switches say (app 1.4a, several devices in one shop): cash-drawer
+  /// shifts are kept on the Hub, so a CLIENT has none — no shift to open,
+  /// no question at the sale, no switch in its settings. The debt ledger
+  /// and the customers stay on: a client shows them, read-only.
+  ///
+  /// Set by `DeviceGate.apply` (lib/config/device_gate.dart) and by nothing
+  /// else; [reset] leaves it alone — `DeviceGate.reset` clears it.
+  static int _notOnThisDevice = 0;
+
+  /// Puts the device's role in force: [client] = this device is a client
+  /// of a shop. Only `DeviceGate` calls this.
+  static void applyDevice({required bool client}) =>
+      _notOnThisDevice = client ? Feature.shifts.bit : 0;
+
   /// The mask in force.
   static int get mask => _licensed;
 
@@ -166,6 +181,7 @@ abstract final class FeatureGate {
   /// Whether the license (and the build) would allow [feature], whatever
   /// the shop's own switch says — what decides if the switch is offered.
   static bool isAvailable(Feature feature) {
+    if (_notOnThisDevice & feature.bit != 0) return false;
     final needs = _needs[feature]!;
     return needs.compiledIn && _licensed & needs.mask == needs.mask;
   }

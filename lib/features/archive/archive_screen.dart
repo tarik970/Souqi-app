@@ -764,7 +764,7 @@ class _InvoiceTile extends ConsumerWidget {
             child: Text(
               l10n.invoiceNoLabel(
                 documentNumber(
-                  formatMinor(entry.invoiceNo, decimals: 0, locale: locale),
+                  formatMinor(entry.seriesNo, decimals: 0, locale: locale),
                   entry.seriesPrefix,
                 ),
               ),

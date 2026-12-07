@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/providers.dart';
@@ -131,7 +132,8 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
             ),
         ],
       ),
-      floatingActionButton: hasUsers
+      // (Not on a client of a shop: users are added on the Hub.)
+      floatingActionButton: hasUsers && !DeviceGate.isClient
           ? FloatingActionButton.extended(
               key: const ValueKey('users-add'),
               onPressed: () => _edit(null, roles),

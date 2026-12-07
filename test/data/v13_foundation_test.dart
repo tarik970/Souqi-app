@@ -35,7 +35,10 @@ void main() {
   test('a new database knows which device it is', () async {
     final identity = await SyncRepository(db).identity();
     expect(identity, isNotNull);
-    expect(SyncSchema.isUuid(identity!.deviceId), isTrue);
+    // An install id of its own; in its shop of one it is device 0.
+    expect(SyncRepository.isInstallId(identity!.deviceId), isTrue);
+    expect(identity.deviceNo, 0);
+    expect(identity.role, DeviceRole.standalone);
     expect(identity.numberPrefix, '');
     expect(await SyncRepository(db).currentUserId(), isNull);
   });
@@ -82,12 +85,14 @@ void main() {
 
   test('insert, update and delete: uuid, version, device, change log, '
       'tombstone', () async {
-    final device = (await SyncRepository(db).identity())!.deviceId;
+    // A row carries the NUMBER of the device that wrote it, as text.
+    final device = '${(await SyncRepository(db).identity())!.deviceNo}';
+    expect(device, '0');
     final before = await SyncRepository(db).changeCount();
 
     final id = await insertProduct(db, name: 'Tea');
     var product = await row('products', id);
-    expect(SyncSchema.isUuid(product['uuid'] as String?), isTrue);
+    expect(SyncSchema.isUuid(product['uuid']), isTrue);
     expect(product['row_version'], 1);
     expect(product['device_id'], device);
     expect(product['created_by_user_id'], isNull);
@@ -105,12 +110,16 @@ void main() {
       whereArgs: [product['uuid']],
     );
     expect(tombstone, hasLength(1));
-    expect(tombstone.first['table_name'], 'products');
+    expect(SyncSchema.tableOf(tombstone.first['tbl']! as int), 'products');
     expect(tombstone.first['row_version'], 3);
+    expect(tombstone.first['device_no'], 0);
 
     final log = await SyncRepository(db).changes(afterSeq: 0);
-    final mine = log.where((e) => e.rowUuid == product['uuid']).toList();
+    final uuid = SyncSchema.uuidText(product['uuid']);
+    final mine = log.where((e) => e.rowUuid == uuid).toList();
     expect(mine.map((e) => e.op), ['I', 'U', 'D']);
+    expect(mine.map((e) => e.table).toSet(), {'products'});
+    expect(mine.map((e) => e.deviceNo).toSet(), {0});
     expect(await SyncRepository(db).changeCount(), before + 3);
   });
 

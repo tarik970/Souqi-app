@@ -3,8 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/document_number.dart';
 import '../../core/licensing/license_status.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
+import '../../domain/models/hub_only.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../domain/models/invoice.dart';
@@ -92,7 +95,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final locale = ref.read(appLocaleProvider).languageCode;
     final number = documentNumber(
-      formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+      formatMinor(invoice.seriesNo, decimals: 0, locale: locale),
       invoice.seriesPrefix,
     );
     // Taken before the dialog: the pop below tears this screen down, and a
@@ -212,7 +215,7 @@ class _Body extends ConsumerWidget {
         Text(
           l10n.invoiceNoLabel(
             documentNumber(
-              formatMinor(invoice.invoiceNo, decimals: 0, locale: locale),
+              formatMinor(invoice.seriesNo, decimals: 0, locale: locale),
               invoice.seriesPrefix,
             ),
           ),
@@ -270,9 +273,22 @@ class _Body extends ConsumerWidget {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const ValueKey('invoice-return'),
-            onPressed: () {
+            onPressed: () async {
               // A return is blocked exactly where a sale is.
               if (!licenseAllows(context, LicensedAction.sell)) return;
+              // SEVERAL DEVICES (1.4a): a client returns only what it sold
+              // itself, for cash — said here, before the lines are picked.
+              // (Not even asked on a device that is not a client.)
+              if (DeviceGate.isClient) {
+                final hubOnly = await ref
+                    .read(invoiceCorrectionRepositoryProvider)
+                    .clientRefusal(invoice.id!);
+                if (!context.mounted) return;
+                if (hubOnly != null) {
+                  showDeviceRefusal(context, HubOnlyException(hubOnly));
+                  return;
+                }
+              }
               Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => ReturnItemsScreen(invoiceId: invoice.id!),
               ));
@@ -432,7 +448,7 @@ class ReturnTile extends ConsumerWidget {
     final facts = [
       if (showInvoice)
         l10n.returnFromInvoice(
-          number(document.invoiceNo, document.invoiceSeriesPrefix),
+          number(document.invoiceSeriesNo, document.invoiceSeriesPrefix),
         ),
       shortDateFormat(locale).add_jm().format(document.createdAt.toLocal()),
       refundMethodLabel(l10n, document.method),
@@ -456,7 +472,7 @@ class ReturnTile extends ConsumerWidget {
                 children: [
                   Text(
                     l10n.returnNoLabel(
-                      number(document.returnNo, document.seriesPrefix),
+                      number(document.seriesNo, document.seriesPrefix),
                     ),
                     style: theme.textTheme.titleSmall,
                   ),

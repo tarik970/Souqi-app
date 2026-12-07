@@ -1,0 +1,649 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:souqi/core/constants/settings_keys.dart';
+import 'package:souqi/data/repositories/settings_repository.dart';
+import 'package:souqi/data/repositories/shift_repository.dart';
+import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/domain/models/shift.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// A SHOP AT WORK, AT RANDOM: what the owner and the cashiers of a Hub do
+/// in a day, one step at a time — every kind of row, every kind of change
+/// the database allows (and attempts at some it refuses), chosen by a
+/// seeded generator so that a failing run can be run again.
+///
+/// The steps write through plain SQL and, where the app's own rules make
+/// the order of writes matter (a shift and its cash), through the app's
+/// repositories.
+class ShopOps {
+  ShopOps(this.db, this.random);
+
+  final Database db;
+  final Random random;
+
+  int _serial = 0;
+
+  /// What each step did, for the failure message of a chaos run.
+  final List<String> journal = [];
+
+  String _tag() => '${_serial++}-${random.nextInt(1 << 20).toRadixString(36)}';
+
+  int _now() => DateTime.now().toUtc().millisecondsSinceEpoch;
+
+  Future<int?> _pick(String table, {String? where}) async {
+    final rows = await db.rawQuery(
+      'SELECT id FROM "$table" ${where == null ? '' : 'WHERE $where'} '
+      'ORDER BY id',
+    );
+    if (rows.isEmpty) return null;
+    return rows[random.nextInt(rows.length)]['id']! as int;
+  }
+
+  late final List<(String, int, Future<void> Function())> _steps = [
+    ('product+', 10, addProduct),
+    ('product~', 10, editProduct),
+    ('product codes swap', 4, swapCodes),
+    ('product-', 3, deleteProduct),
+    ('package+', 4, addPackage),
+    ('level price', 6, levelPrice),
+    ('customer+', 5, addCustomer),
+    ('customer~', 4, editCustomer),
+    ('account+', 3, addAccount),
+    ('special price', 4, specialPrice),
+    ('invoice+', 12, addInvoice),
+    ('invoice void', 3, voidInvoice),
+    ('invoice-', 3, deleteInvoice),
+    ('return+', 3, addReturn),
+    ('expense', 4, expense),
+    ('setting', 5, setting),
+    ('user', 3, user),
+    ('sign in', 3, signIn),
+    ('shift', 8, shift),
+    ('cards', 4, cards),
+    ('currency rate', 2, currencyRate),
+    ('unit', 3, unit),
+    ('role', 2, role),
+    ('archive run', 2, archiveRun),
+    ('audit', 3, audit),
+  ];
+
+  /// One random step.
+  Future<void> step() async {
+    final total = _steps.fold<int>(0, (sum, s) => sum + s.$2);
+    var roll = random.nextInt(total);
+    for (final (name, weight, run) in _steps) {
+      if (roll < weight) {
+        try {
+          await run();
+          journal.add(name);
+        } on DatabaseException catch (error) {
+          // The database said no (a product still referenced, a number
+          // taken): a shop meets that too, and nothing was written.
+          journal.add('$name: refused '
+              '(${'$error'.split('\n').first.substring(0, min(60, '$error'.split('\n').first.length))})');
+        }
+        return;
+      }
+      roll -= weight;
+    }
+  }
+
+  // ---- Catalog -----------------------------------------------------------
+
+  Future<void> addProduct() async {
+    final tag = _tag();
+    final now = _now();
+    await db.insert('products', {
+      'name': 'Product $tag',
+      'name_norm': 'product $tag',
+      'code': random.nextBool() ? 'C$tag' : null,
+      'barcode': random.nextInt(3) == 0 ? '628$tag' : null,
+      'kind': random.nextInt(5) == 0 ? 'SERVICE' : 'GOODS',
+      'unit_id': random.nextBool() ? await _pick('units') : null,
+      'price_minor': 100 * (1 + random.nextInt(500)),
+      'currency_code': 'SYP',
+      'created_at': now,
+      'updated_at': now,
+    });
+  }
+
+  Future<void> editProduct() async {
+    final id = await _pick('products');
+    if (id == null) return;
+    final change = switch (random.nextInt(4)) {
+      0 => {'price_minor': 100 * (1 + random.nextInt(500))},
+      1 => {'is_favorite': random.nextInt(2)},
+      2 => {'cost_minor': 50 * (1 + random.nextInt(100))},
+      _ => {'name': 'Renamed ${_tag()}'},
+    };
+    await db.update('products', change, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Two products trade their codes — three writes, the way the unique
+  /// index forces it. Whatever order the rows travel in, a device that
+  /// applies them meets a code another row still holds.
+  Future<void> swapCodes() async {
+    final rows = await db.rawQuery(
+      'SELECT id, code FROM products WHERE code IS NOT NULL ORDER BY id',
+    );
+    if (rows.length < 2) return;
+    final a = rows[random.nextInt(rows.length)];
+    final b = rows[random.nextInt(rows.length)];
+    if (a['id'] == b['id']) return;
+    await db.transaction((txn) async {
+      await txn.update('products', {'code': null},
+          where: 'id = ?', whereArgs: [a['id']]);
+      await txn.update('products', {'code': a['code']},
+          where: 'id = ?', whereArgs: [b['id']]);
+      await txn.update('products', {'code': b['code']},
+          where: 'id = ?', whereArgs: [a['id']]);
+    });
+  }
+
+  Future<void> deleteProduct() async {
+    final id = await _pick('products');
+    if (id == null) return;
+    await db.delete('products', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> addPackage() async {
+    final product = await _pick('products');
+    final unit = await _pick('units');
+    if (product == null || unit == null) return;
+    await db.insert('product_packages', {
+      'product_id': product,
+      'unit_id': unit,
+      'factor_thousandths': 1000 * (2 + random.nextInt(24)),
+      'price_minor': random.nextBool() ? 5000 + random.nextInt(9000) : null,
+      'round_price': 0,
+      'sort_order': random.nextInt(4),
+      'created_at': _now(),
+    });
+  }
+
+  Future<void> levelPrice() async {
+    final product = await _pick('products');
+    if (product == null) return;
+    final level = 2 + random.nextInt(4);
+    final where = 'product_id = ? AND level_id = ?';
+    final existing = await db.query('product_level_prices',
+        where: where, whereArgs: [product, level]);
+    if (existing.isEmpty) {
+      await db.insert('product_level_prices', {
+        'product_id': product,
+        'level_id': level,
+        'price_minor': 100 + random.nextInt(9000),
+      });
+    } else if (random.nextInt(3) == 0) {
+      await db.delete('product_level_prices',
+          where: where, whereArgs: [product, level]);
+    } else {
+      await db.update(
+        'product_level_prices',
+        {'price_minor': 100 + random.nextInt(9000)},
+        where: where,
+        whereArgs: [product, level],
+      );
+    }
+  }
+
+  // ---- Customers ---------------------------------------------------------
+
+  Future<void> addCustomer() async {
+    final tag = _tag();
+    await db.insert('customers', {
+      'name': 'Customer $tag',
+      'name_norm': 'customer $tag',
+      'phone': random.nextBool() ? '09$tag' : null,
+      'created_at': _now(),
+    });
+  }
+
+  Future<void> editCustomer() async {
+    final id = await _pick('customers');
+    if (id == null) return;
+    await db.update(
+      'customers',
+      random.nextBool()
+          ? {'notes': 'note ${_tag()}'}
+          : {'price_level_id': random.nextBool() ? 2 + random.nextInt(4) : null},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> addAccount() async {
+    final customer = await _pick('customers');
+    if (customer == null) return;
+    final tag = _tag();
+    await db.insert('customer_accounts', {
+      'customer_id': customer,
+      'account_number': 'A-$tag',
+      'account_number_norm': 'a$tag',
+      'default_product_id': random.nextBool() ? await _pick('products') : null,
+      'created_at': _now(),
+    });
+  }
+
+  Future<void> specialPrice() async {
+    final customer = await _pick('customers');
+    final product = await _pick('products');
+    if (customer == null || product == null) return;
+    final package = random.nextInt(3) == 0
+        ? await _pick('product_packages', where: 'product_id = $product')
+        : null;
+    final where = 'customer_id = ? AND product_id = ? AND package_id = ?';
+    final args = [customer, product, package ?? 0];
+    final existing =
+        await db.query('customer_prices', where: where, whereArgs: args);
+    if (existing.isEmpty) {
+      await db.insert('customer_prices', {
+        'customer_id': customer,
+        'product_id': product,
+        'package_id': package ?? 0,
+        'price_minor': 100 + random.nextInt(9000),
+        'updated_at': _now(),
+      });
+    } else if (random.nextBool()) {
+      await db.delete('customer_prices', where: where, whereArgs: args);
+    } else {
+      await db.update(
+        'customer_prices',
+        {'price_minor': 100 + random.nextInt(9000)},
+        where: where,
+        whereArgs: args,
+      );
+    }
+  }
+
+  // ---- Sales -------------------------------------------------------------
+
+  Future<int> _next(Transaction txn, String counter) async {
+    final updated = await txn.rawUpdate(
+      'UPDATE counters SET value = value + 1 WHERE name = ?',
+      [counter],
+    );
+    if (updated == 0) {
+      await txn.insert('counters', {'name': counter, 'value': 1});
+    }
+    return (await txn.query('counters',
+            columns: ['value'], where: 'name = ?', whereArgs: [counter]))
+        .first['value']! as int;
+  }
+
+  Future<void> addInvoice() async {
+    final customer = random.nextInt(3) == 0 ? await _pick('customers') : null;
+    final lines = 1 + random.nextInt(3);
+    final products = [
+      for (var i = 0; i < lines; i++)
+        random.nextInt(4) == 0 ? null : await _pick('products'),
+    ];
+    await db.transaction((txn) async {
+      final no = await _next(txn, 'invoice_no');
+      final total = 1000 * lines;
+      final invoice = await txn.insert('invoices', {
+        'invoice_no': no,
+        'created_at': _now(),
+        'currency_code': 'SYP',
+        'base_currency_code': 'SYP',
+        'rate_num': 1,
+        'rate_den': 1,
+        'subtotal_minor': total,
+        'discount_minor': 0,
+        'total_minor': total,
+        'total_base_minor': total,
+        'customer_id': customer,
+        'customer_name': customer == null ? null : 'Customer',
+      });
+      for (var i = 0; i < lines; i++) {
+        await txn.insert('invoice_items', {
+          'invoice_id': invoice,
+          'product_id': products[i],
+          'sort_order': i,
+          'product_name': 'Line $i',
+          'product_name_norm': 'line $i',
+          'kind': 'GOODS',
+          'qty_thousandths': 1000,
+          'orig_unit_price_minor': 1000,
+          'orig_currency_code': 'SYP',
+          'orig_rate_num': 1,
+          'orig_rate_den': 1,
+          'unit_price_minor': 1000,
+          'line_total_minor': 1000,
+        });
+      }
+      // On credit now and then: a ledger entry linked to the invoice.
+      if (customer != null && random.nextBool()) {
+        await txn.insert('debt_transactions', {
+          'customer_id': customer,
+          'type': 'DEBT',
+          'direction': 1,
+          'amount_base_minor': total,
+          'invoice_id': invoice,
+          'invoice_no': no,
+          'created_at': _now(),
+          'recorded_at': _now(),
+        });
+      }
+    });
+  }
+
+  Future<void> voidInvoice() async {
+    final id = await _pick('invoices', where: 'voided_at IS NULL');
+    if (id == null) return;
+    await db.transaction((txn) async {
+      await txn.update(
+        'invoices',
+        {'voided_at': _now(), 'void_reason': 'mistake ${_tag()}'},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      await txn.insert('audit_log', {
+        'created_at': _now(),
+        'action': 'INVOICE_VOID',
+        'entity_type': 'invoice',
+        'entity_id': id,
+      });
+    });
+  }
+
+  Future<void> deleteInvoice() async {
+    final id = await _pick('invoices');
+    if (id == null) return;
+    await db.delete('invoices', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> addReturn() async {
+    final item = await db.rawQuery(
+      'SELECT i.id AS item, i.invoice_id, v.invoice_no FROM invoice_items i '
+      'JOIN invoices v ON v.id = i.invoice_id ORDER BY i.id',
+    );
+    if (item.isEmpty) return;
+    final line = item[random.nextInt(item.length)];
+    await db.transaction((txn) async {
+      final no = await _next(txn, 'return_no');
+      final doc = await txn.insert('invoice_returns', {
+        'return_no': no,
+        'invoice_id': line['invoice_id'],
+        'invoice_no': line['invoice_no'],
+        'created_at': _now(),
+        'currency_code': 'SYP',
+        'base_currency_code': 'SYP',
+        'rate_num': 1,
+        'rate_den': 1,
+        'refund_minor': 100,
+        'refund_base_minor': 100,
+        'refund_method': 'CASH',
+        'cash_minor': 100,
+      });
+      await txn.insert('invoice_return_items', {
+        'return_id': doc,
+        'invoice_item_id': line['item'],
+        'product_name': 'Line',
+        'product_name_norm': 'line',
+        'kind': 'GOODS',
+        'qty_thousandths': 1000,
+        'gross_minor': 100,
+        'refund_minor': 100,
+      });
+    });
+  }
+
+  // ---- Money that is not a sale ------------------------------------------
+
+  Future<void> expense() async {
+    switch (random.nextInt(4)) {
+      case 0:
+        await db.insert('expense_categories',
+            {'name': 'Category ${_tag()}', 'created_at': _now()});
+      case 1:
+        final id = await _pick('expenses');
+        if (id == null) return;
+        await db.update('expenses', {'note': 'note ${_tag()}'},
+            where: 'id = ?', whereArgs: [id]);
+      case 2:
+        final id = await _pick('expenses');
+        if (id == null) return;
+        await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
+      default:
+        final category = await _pick('expense_categories');
+        if (category == null) return;
+        final now = _now();
+        await db.insert('expenses', {
+          'category_id': category,
+          'amount_minor': 300,
+          'currency_code': 'SYP',
+          'rate_num': 1,
+          'rate_den': 1,
+          'amount_base_minor': 300,
+          'spent_at': now,
+          'created_at': now,
+          'updated_at': now,
+        });
+    }
+  }
+
+  // ---- The shop itself ---------------------------------------------------
+
+  Future<void> setting() async {
+    final settings = SettingsRepository(db);
+    switch (random.nextInt(4)) {
+      case 0:
+        await settings.setString(SettingsKeys.shopName, 'Shop ${_tag()}');
+      case 1:
+        await settings.setString(SettingsKeys.footerText, 'Thanks ${_tag()}');
+      case 2:
+        // A setting of THIS DEVICE: must never reach another one.
+        await settings.setString(SettingsKeys.printerName, 'Printer ${_tag()}');
+      default:
+        await settings.setString(
+            SettingsKeys.voidMaxAgeDays, '${1 + random.nextInt(60)}');
+    }
+  }
+
+  Future<void> user() async {
+    final role = await _pick('roles');
+    if (role == null) return;
+    final existing = await _pick('users', where: 'is_primary = 0');
+    if (existing == null || random.nextBool()) {
+      // The first user of a shop is its owner.
+      final owner = (await db.query('roles',
+              columns: ['id'], where: "preset_key = 'OWNER'"))
+          .first['id']! as int;
+      final any = await _pick('users');
+      await db.insert('users', {
+        'name': 'User ${_tag()}',
+        'role_id': any == null ? owner : role,
+        'is_primary': any == null ? 1 : 0,
+      });
+    } else {
+      await db.update(
+        'users',
+        random.nextBool()
+            ? {'initials': 'U${random.nextInt(9)}'}
+            : {'is_active': random.nextInt(2)},
+        where: 'id = ?',
+        whereArgs: [existing],
+      );
+    }
+  }
+
+  /// Somebody else stands at the till: the rows written next are theirs.
+  Future<void> signIn() async {
+    final id = random.nextInt(3) == 0
+        ? null
+        : await _pick('users', where: 'is_active = 1');
+    await SyncRepository(db).setCurrentUser(id);
+  }
+
+  Future<void> shift() async {
+    final shifts = ShiftRepository(db);
+    final current = await shifts.current();
+    try {
+      if (current == null) {
+        await shifts.open(
+          openingMinor: random.nextBool() ? {'SYP': 5000} : const {},
+        );
+        return;
+      }
+      switch (random.nextInt(3)) {
+        case 0:
+          await shifts.cashIn(
+            shiftId: current.id,
+            amountMinor: 100 * (1 + random.nextInt(50)),
+            currencyCode: 'SYP',
+            reason: 'change ${_tag()}',
+          );
+        case 1:
+          await shifts.cashOut(
+            shiftId: current.id,
+            amountMinor: 100,
+            currencyCode: 'SYP',
+            reason: 'bread ${_tag()}',
+          );
+        default:
+          final cash = await db.query('shift_cash',
+              columns: ['currency_code'],
+              where: 'shift_id = ?',
+              whereArgs: [current.id]);
+          await shifts.close(
+            current.id,
+            counts: [
+              for (final code in {
+                'SYP',
+                for (final row in cash) row['currency_code']! as String,
+              })
+                ShiftCount(
+                  currencyCode: code,
+                  countedMinor: 1000 * random.nextInt(20),
+                ),
+            ],
+            note: random.nextBool() ? 'note ${_tag()}' : null,
+          );
+      }
+    } on DatabaseException {
+      rethrow;
+    } on Exception catch (error) {
+      // A rule of the shifts themselves (not counted, already open…).
+      journal.add('shift: $error'.split('\n').first);
+    }
+  }
+
+  Future<void> cards() async {
+    final product = await _pick('products');
+    if (product == null) return;
+    if (random.nextBool()) {
+      final batch = await db.insert('voucher_batches', {
+        'product_id': product,
+        'created_at': _now(),
+        'code_count': 3,
+      });
+      for (var i = 0; i < 3; i++) {
+        await db.insert('voucher_codes', {
+          'product_id': product,
+          'batch_id': batch,
+          'code_cipher': Uint8List.fromList(
+            List<int>.generate(24, (_) => random.nextInt(256)),
+          ),
+          'code_hash': 'h${_tag()}',
+          'created_at': _now(),
+        });
+      }
+    } else {
+      final code = await _pick('voucher_codes', where: "status != 'SOLD'");
+      if (code == null) return;
+      await db.update(
+        'voucher_codes',
+        {
+          'status': 'SOLD',
+          'sold_at': _now(),
+          'status_changed_at': _now(),
+          'invoice_id': await _pick('invoices'),
+        },
+        where: 'id = ?',
+        whereArgs: [code],
+      );
+    }
+  }
+
+  Future<void> currencyRate() async {
+    await db.rawUpdate(
+      "UPDATE currencies SET rate_num = ?, rate_updated_at = ? "
+      "WHERE code = (SELECT code FROM currencies WHERE code != 'SYP' "
+      'ORDER BY code LIMIT 1)',
+      [1 + random.nextInt(20000), _now()],
+    );
+  }
+
+  Future<void> unit() async {
+    final id = await _pick('units', where: 'is_preset = 0');
+    if (id == null || random.nextBool()) {
+      final tag = _tag();
+      await db.insert('units', {
+        'name_ar': 'وحدة $tag',
+        'name_en': 'unit $tag',
+        'is_preset': 0,
+        'is_active': 1,
+        'sort_order': 50,
+      });
+    } else if (random.nextBool()) {
+      await db.update('units', {'name_en': 'unit ${_tag()}'},
+          where: 'id = ?', whereArgs: [id]);
+    } else {
+      await db.delete('units', where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
+  Future<void> role() async {
+    final id = await _pick('roles', where: 'preset_key IS NULL');
+    if (id == null || random.nextBool()) {
+      await db.insert('roles', {'name': 'Role ${_tag()}'});
+    } else if (random.nextBool()) {
+      await db.update('roles', {'discount_max_bp': 100 * random.nextInt(50)},
+          where: 'id = ?', whereArgs: [id]);
+    } else {
+      await db.delete('roles', where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
+  Future<void> archiveRun() async {
+    final id = await _pick('archive_runs');
+    if (id == null || random.nextBool()) {
+      final tag = _tag();
+      final run = await db.insert('archive_runs', {
+        'created_at': _now(),
+        'range_from': 1,
+        'range_to': 2,
+        'label': tag,
+        'file_name': '$tag.souqiarchive',
+      });
+      for (var day = 0; day < 2; day++) {
+        await db.insert(
+            'archived_days', {'archive_id': run, 'day_start': 86400000 * day});
+      }
+    } else {
+      await db.delete('archive_runs', where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
+  Future<void> audit() async {
+    const kinds = ['product', 'customer', 'invoice', 'user', 'settings'];
+    final kind = kinds[random.nextInt(kinds.length)];
+    final table = switch (kind) {
+      'product' => 'products',
+      'customer' => 'customers',
+      'invoice' => 'invoices',
+      'user' => 'users',
+      _ => null,
+    };
+    await db.insert('audit_log', {
+      'created_at': _now(),
+      'action': 'ZZ_${kind.toUpperCase()}',
+      'entity_type': kind,
+      'entity_id': table == null ? 7 : await _pick(table),
+      'product_id': random.nextBool() ? await _pick('products') : null,
+      'details': '{"n":${random.nextInt(99)}}',
+    });
+  }
+}

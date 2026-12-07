@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -448,7 +449,11 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     final unitName = _shownUnit;
     // A price changed by someone who may not manage products is this
     // sale's price only: the catalog keeps its own.
-    final mayManageProducts = userMay(context, Permission.manageProducts);
+    // Nor on a CLIENT of a shop (1.4a), whoever holds it: the catalog is
+    // the Hub's — a typed item is a line of this sale ("don't save" is
+    // ticked and stays), a changed price is this sale's.
+    final mayManageProducts =
+        userMay(context, Permission.manageProducts) && !DeviceGate.isClient;
     final updatesProductPrice =
         (ref.watch(saleSettingsProvider).value?.updatePrices ?? true) &&
         mayManageProducts;

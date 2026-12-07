@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/voucher.dart';
 
 /// The log of sensitive actions: revealing a code, reprinting an invoice
@@ -37,7 +38,7 @@ class AuditRepository {
         if (entry.value != null) entry.key: entry.value,
     };
     await _db.insert('audit_log', {
-      'created_at': (at ?? DateTime.now()).toUtc().millisecondsSinceEpoch,
+      'created_at': (at ?? ShopClock.now()).toUtc().millisecondsSinceEpoch,
       'action': action.db,
       'entity_type': entityType,
       'entity_id': entityId,

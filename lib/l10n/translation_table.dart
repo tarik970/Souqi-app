@@ -10223,4 +10223,734 @@ const Map<String, List<String>> translationTable = {
     'Cashier name',
     'Kasiyer adı',
   ],
+  'auditDeviceHub': [
+    'تشغيل أو إيقاف المشاركة بين الأجهزة',
+    'Sharing between devices turned on or off',
+    'Cihazlar arası paylaşım açıldı veya kapatıldı',
+  ],
+  'auditDevicePair': [
+    'إضافة جهاز إلى المحل',
+    'Device added to the shop',
+    'Dükkâna cihaz eklendi',
+  ],
+  'auditDeviceRevoke': [
+    'إزالة جهاز من المحل',
+    'Device removed from the shop',
+    'Cihaz dükkândan çıkarıldı',
+  ],
+  'auditDeviceJoin': [
+    'انضمام هذا الجهاز إلى محل',
+    'This device joined a shop',
+    'Bu cihaz bir dükkâna katıldı',
+  ],
+  'auditDeviceLeave': [
+    'خروج هذا الجهاز من المحل',
+    'This device left the shop',
+    'Bu cihaz dükkândan ayrıldı',
+  ],
+  'hubOnlyMessage': [
+    'هذا يُغيَّر من الجهاز الرئيسي. هذا الجهاز يعرض بيانات المحل ويبيع نقداً.',
+    'This is changed on the main device (the Hub). This device shows the shop\'s data and sells for cash.',
+    'Bu, ana cihazdan değiştirilir. Bu cihaz dükkânın verilerini gösterir ve peşin satış yapar.',
+  ],
+  'hubOnlyCredit': [
+    'الديون تُسجَّل على الجهاز الرئيسي: البيع بالدين أو بدفعة جزئية أو ردّ المبلغ إلى الحساب يتم من هناك. هذا الجهاز يبيع نقداً بالكامل.',
+    'Debts are kept on the main device: a sale on credit, a part payment or a refund onto the account is made there. This device sells for cash, paid in full.',
+    'Borçlar ana cihazda tutulur: veresiye satış, kısmi ödeme veya hesaba iade oradan yapılır. Bu cihaz yalnızca tamamı ödenen peşin satış yapar.',
+  ],
+  'hubOnlyRenewal': [
+    'تجديد بطاقة أو حساب الزبون — أو التراجع عن التجديد — يتم من الجهاز الرئيسي.',
+    'A customer\'s card or account is renewed — or its renewal taken back — on the main device.',
+    'Müşterinin kartı veya hesabı ana cihazdan yenilenir; yenilemenin geri alınması da oradan yapılır.',
+  ],
+  'hubOnlyCardStock': [
+    'رموز البطاقات محفوظة على الجهاز الرئيسي: تحميل بطاقات المخزون وبيعها وإرجاعها يتم من هناك.',
+    'Card codes are kept on the main device: cards from stock are loaded, sold and returned there.',
+    'Kart kodları ana cihazda tutulur: stoktaki kartlar oradan yüklenir, satılır ve iade alınır.',
+  ],
+  'hubOnlyOtherDevice': [
+    'هذه الفاتورة صدرت من جهاز آخر. إلغاؤها أو إرجاع أصنافها يتم من الجهاز الرئيسي.',
+    'This invoice was made on another device. It is voided or returned on the main device.',
+    'Bu fiş başka bir cihazda kesildi. İptali veya iadesi ana cihazdan yapılır.',
+  ],
+  'hubOnlyDeleteInvoices': [
+    'حذف الفواتير يتم من الجهاز الرئيسي فقط. هذا الجهاز يحتفظ بالنسخة التي يرسلها الجهاز الرئيسي.',
+    'Invoices are deleted on the main device only. This device keeps the copy the main device sends it.',
+    'Fişler yalnızca ana cihazdan silinir. Bu cihaz, ana cihazın gönderdiği kopyayı saklar.',
+  ],
+  'hubOnlyBanner': [
+    'يُغيَّر من الجهاز الرئيسي فقط',
+    'Changed on the main device only',
+    'Yalnızca ana cihazdan değiştirilir',
+  ],
+  'pairedNoRestore': [
+    'هذا الجهاز يشارك بياناته مع أجهزة المحل الأخرى. لا يمكن استعادة نسخة احتياطية هنا: الأجهزة الأخرى لن تعلم بها. أزِل الأجهزة الأخرى أولاً (أو أخرِج هذا الجهاز من المحل) ثم استعِد النسخة.',
+    'This device shares its data with other devices of the shop. A backup cannot be restored here: the other devices would never learn of it. First remove the other devices (or make this device leave the shop), then restore.',
+    'Bu cihaz verilerini dükkânın diğer cihazlarıyla paylaşıyor. Burada yedek geri yüklenemez: diğer cihazların bundan haberi olmaz. Önce diğer cihazları kaldırın (veya bu cihazı dükkândan çıkarın), sonra geri yükleyin.',
+  ],
+  'pairedNoArchive': [
+    'هذا الجهاز يشارك بياناته مع أجهزة المحل الأخرى. لا يمكن أرشفة سنة هنا: الأجهزة الأخرى ستحتفظ بفواتيرها. أزِل الأجهزة الأخرى أولاً (أو أخرِج هذا الجهاز من المحل) ثم أرشِف.',
+    'This device shares its data with other devices of the shop. A year cannot be archived here: the other devices would keep its invoices. First remove the other devices (or make this device leave the shop), then archive.',
+    'Bu cihaz verilerini dükkânın diğer cihazlarıyla paylaşıyor. Burada yıl arşivlenemez: diğer cihazlar o yılın fişlerini saklamaya devam eder. Önce diğer cihazları kaldırın (veya bu cihazı dükkândan çıkarın), sonra arşivleyin.',
+  ],
+  'syncHubNoticeTitle': [
+    'سوقي — الجهاز الرئيسي',
+    'Souqi — main device',
+    'Souqi — ana cihaz',
+  ],
+  'syncHubNoticeText': [
+    'أجهزة المحل الأخرى تتزامن مع هذا الهاتف عبر الواي فاي.',
+    'The shop\'s other devices sync with this phone over the Wi-Fi.',
+    'Dükkânın diğer cihazları bu telefonla Wi-Fi üzerinden eşitlenir.',
+  ],
+  'syncHubNoticeChannel': [
+    'الأجهزة والمزامنة',
+    'Devices & sync',
+    'Cihazlar ve eşitleme',
+  ],
+  'syncDevicesTitle': [
+    'الأجهزة والمزامنة',
+    'Devices & sync',
+    'Cihazlar ve eşitleme',
+  ],
+  'syncPinReason': [
+    'أدخل رمز PIN لإدارة أجهزة المحل.',
+    'Enter the PIN to manage the shop\'s devices.',
+    'Dükkânın cihazlarını yönetmek için PIN\'i girin.',
+  ],
+  'syncTileAlone': [
+    'هذا الهاتف يعمل وحده',
+    'This phone works on its own',
+    'Bu telefon tek başına çalışıyor',
+  ],
+  'syncTileHub': [
+    'هذا الهاتف هو الجهاز الرئيسي',
+    'This phone is the main device',
+    'Bu telefon ana cihaz',
+  ],
+  'syncTileClient': [
+    'هذا الهاتف يأخذ بيانات المحل من الجهاز الرئيسي',
+    'This phone gets the shop\'s data from the main device',
+    'Bu telefon dükkânın verilerini ana cihazdan alıyor',
+  ],
+  'syncLanOnlyNote': [
+    'سوقي يتواصل فقط مع الأجهزة الموجودة في محلك، ولا يتصل بالإنترنت أبداً.',
+    'Souqi only talks to devices in your shop; it never connects to the internet.',
+    'Souqi yalnızca dükkânınızdaki cihazlarla konuşur; internete asla bağlanmaz.',
+  ],
+  'syncAloneTitle': [
+    'استخدم سوقي على أكثر من هاتف',
+    'Use Souqi on several phones',
+    'Souqi\'yi birden fazla telefonda kullanın',
+  ],
+  'syncAloneIntro': [
+    'هاتف واحد يكون الجهاز الرئيسي للمحل: عليه بيانات المحل. الهواتف الأخرى تعرض هذه البيانات وتبيع نقداً. كل شيء يبقى على واي فاي المحل.',
+    'One phone is the shop\'s main device: it holds the shop\'s data. The other phones show that data and sell for cash. Everything stays on the shop\'s Wi-Fi.',
+    'Bir telefon dükkânın ana cihazı olur: dükkânın verileri ondadır. Diğer telefonlar bu verileri gösterir ve peşin satış yapar. Her şey dükkânın Wi-Fi ağında kalır.',
+  ],
+  'syncMakeHub': [
+    'اجعل هذا الهاتف الجهاز الرئيسي',
+    'Make this phone the main device',
+    'Bu telefonu ana cihaz yap',
+  ],
+  'syncMakeHubHint': [
+    'للهاتف الذي عليه منتجات المحل وأسعاره وزبائنه.',
+    'For the phone that holds the shop\'s products, prices and customers.',
+    'Dükkânın ürünlerinin, fiyatlarının ve müşterilerinin bulunduğu telefon için.',
+  ],
+  'syncJoinShop': [
+    'الانضمام إلى محل',
+    'Join a shop',
+    'Bir dükkâna katıl',
+  ],
+  'syncJoinShopHint': [
+    'لهاتف ثانٍ: يأخذ بيانات المحل من الجهاز الرئيسي.',
+    'For a second phone: it gets the shop\'s data from the main device.',
+    'İkinci bir telefon için: dükkânın verilerini ana cihazdan alır.',
+  ],
+  'syncOneDeviceTitle': [
+    'الترخيص لجهاز واحد',
+    'License for one device',
+    'Lisans tek cihaz için',
+  ],
+  'syncOneDeviceText': [
+    'ترخيص هذا المحل لجهاز واحد. لاستخدام سوقي على أكثر من هاتف، اطلب ترخيصاً لأجهزة أكثر.',
+    'This shop\'s license is for one device. To use Souqi on more phones, ask for a license for more devices.',
+    'Bu dükkânın lisansı tek cihaz içindir. Souqi\'yi daha fazla telefonda kullanmak için daha çok cihazlı bir lisans isteyin.',
+  ],
+  'syncMakeHubConfirmTitle': [
+    'جعل هذا الهاتف الجهاز الرئيسي؟',
+    'Make this phone the main device?',
+    'Bu telefon ana cihaz yapılsın mı?',
+  ],
+  'syncMakeHubConfirmText': [
+    'لا يتغير شيء على هذا الهاتف: يحتفظ بكل بياناته. هواتف المحل الأخرى ستأخذ بياناتها منه. ما دام يشارك، يبقى إشعار ظاهراً.',
+    'Nothing on this phone changes: it keeps all its data. The shop\'s other phones will get their data from it. While it shares, a notification stays on.',
+    'Bu telefonda hiçbir şey değişmez: bütün verileri kalır. Dükkânın diğer telefonları verilerini ondan alır. Paylaştığı sürece bir bildirim açık kalır.',
+  ],
+  'syncMakeHubConfirm': [
+    'اجعله الرئيسي',
+    'Make main device',
+    'Ana cihaz yap',
+  ],
+  'syncNeedsLocalNetwork': [
+    'يحتاج سوقي إلى إذن الهاتف للوصول إلى الأجهزة على واي فاي المحل. اسمح به ثم حاول مجدداً.',
+    'Souqi needs the phone\'s permission to reach devices on the shop\'s Wi-Fi. Allow it, then try again.',
+    'Souqi\'nin dükkânın Wi-Fi ağındaki cihazlara ulaşması için telefonun izni gerekiyor. İzin verin, sonra tekrar deneyin.',
+  ],
+  'syncHubListening': [
+    'الهواتف الأخرى تصل إليه على {address}',
+    'The other phones reach it at {address}',
+    'Diğer telefonlar ona şu adresten ulaşır: {address}',
+  ],
+  'syncHubNoWifi': [
+    'لا يوجد واي فاي: صِل هذا الهاتف بواي فاي المحل أو شغّل نقطة الاتصال فيه.',
+    'No Wi-Fi: connect this phone to the shop\'s Wi-Fi or turn on its hotspot.',
+    'Wi-Fi yok: bu telefonu dükkânın Wi-Fi ağına bağlayın veya telefonun erişim noktasını açın.',
+  ],
+  'syncNotRunning': [
+    'المزامنة لا تعمل. أغلق سوقي وافتحه من جديد.',
+    'Syncing is not running. Close Souqi and open it again.',
+    'Eşitleme çalışmıyor. Souqi\'yi kapatıp yeniden açın.',
+  ],
+  'syncHubConnected': [
+    '{count, plural, =0{لا يوجد جهاز آخر متصل الآن} =1{جهاز واحد متصل الآن} =2{جهازان متصلان الآن} few{{count} أجهزة متصلة الآن} many{{count} جهازاً متصلاً الآن} other{{count} جهاز متصل الآن}}',
+    '{count, plural, =0{No other device is connected now} =1{1 device is connected now} other{{count} devices are connected now}}',
+    '{count, plural, =0{Şu anda bağlı başka cihaz yok} other{Şu anda {count} cihaz bağlı}}',
+  ],
+  'syncSeats': [
+    'الأجهزة المستخدمة: {used} من {max}',
+    'Devices in use: {used} of {max}',
+    'Kullanılan cihaz: {used} / {max}',
+  ],
+  'syncSeatsFull': [
+    'كل أجهزة ترخيصك مستخدمة. أزِل جهازاً لتضيف غيره.',
+    'Every device of your license is in use. Remove a device to add another.',
+    'Lisansınızdaki bütün cihazlar kullanılıyor. Başka bir cihaz eklemek için birini kaldırın.',
+  ],
+  'syncDevicesSection': [
+    'أجهزة المحل',
+    'Devices of the shop',
+    'Dükkânın cihazları',
+  ],
+  'syncThisDevice': [
+    'هذا الجهاز',
+    'This device',
+    'Bu cihaz',
+  ],
+  'syncMainDevice': [
+    'الجهاز الرئيسي',
+    'Main device',
+    'Ana cihaz',
+  ],
+  'syncDeviceRemoved': [
+    'أُزيل',
+    'Removed',
+    'Kaldırıldı',
+  ],
+  'syncDeviceNoName': [
+    'جهاز بلا اسم',
+    'Device without a name',
+    'Adsız cihaz',
+  ],
+  'syncDeviceNo': [
+    'الجهاز {number}',
+    'Device {number}',
+    'Cihaz {number}',
+  ],
+  'syncDevicePrefix': [
+    'البادئة {prefix}',
+    'Prefix {prefix}',
+    'Ön ek {prefix}',
+  ],
+  'syncDeviceApp': [
+    'سوقي {version}',
+    'Souqi {version}',
+    'Souqi {version}',
+  ],
+  'syncLastSeen': [
+    'آخر ظهور {when}',
+    'Last seen {when}',
+    'Son görülme: {when}',
+  ],
+  'syncNeverSeen': [
+    'لم يظهر بعد',
+    'Not seen yet',
+    'Henüz görülmedi',
+  ],
+  'syncAgoNow': [
+    'الآن',
+    'just now',
+    'az önce',
+  ],
+  'syncAgoMinutes': [
+    '{count, plural, =1{قبل دقيقة} =2{قبل دقيقتين} few{قبل {count} دقائق} many{قبل {count} دقيقة} other{قبل {count} دقيقة}}',
+    '{count, plural, =1{1 minute ago} other{{count} minutes ago}}',
+    '{count, plural, other{{count} dakika önce}}',
+  ],
+  'syncAgoHours': [
+    '{count, plural, =1{قبل ساعة} =2{قبل ساعتين} few{قبل {count} ساعات} many{قبل {count} ساعة} other{قبل {count} ساعة}}',
+    '{count, plural, =1{1 hour ago} other{{count} hours ago}}',
+    '{count, plural, other{{count} saat önce}}',
+  ],
+  'syncAgoDays': [
+    '{count, plural, =1{أمس} =2{قبل يومين} few{قبل {count} أيام} many{قبل {count} يوماً} other{قبل {count} يوم}}',
+    '{count, plural, =1{yesterday} other{{count} days ago}}',
+    '{count, plural, =1{dün} other{{count} gün önce}}',
+  ],
+  'syncRemoveDevice': [
+    'إزالة من المحل',
+    'Remove from the shop',
+    'Dükkândan kaldır',
+  ],
+  'syncRemoveConfirmTitle': [
+    'إزالة «{name}» من المحل؟',
+    'Remove «{name}» from the shop?',
+    '«{name}» dükkândan kaldırılsın mı?',
+  ],
+  'syncRemoveConfirmText': [
+    'يتوقف عن المزامنة. ما باعه يبقى عليه. ومكانه يصبح متاحاً من جديد لجهاز آخر.',
+    'It stops syncing. What it sold stays on it. Its place is free again for another device.',
+    'Eşitlemeyi bırakır. Sattıkları üzerinde kalır. Yeri başka bir cihaz için yeniden boşalır.',
+  ],
+  'syncRemoveConfirm': [
+    'إزالة',
+    'Remove',
+    'Kaldır',
+  ],
+  'syncRemovedDone': [
+    'أُزيل «{name}» من المحل.',
+    '«{name}» was removed from the shop.',
+    '«{name}» dükkândan kaldırıldı.',
+  ],
+  'syncAddDevice': [
+    'إضافة جهاز',
+    'Add a device',
+    'Cihaz ekle',
+  ],
+  'syncAddNeedsWifi': [
+    'لإضافة جهاز، صِل هذا الهاتف بواي فاي المحل أو شغّل نقطة الاتصال فيه.',
+    'To add a device, connect this phone to the shop\'s Wi-Fi or turn on its hotspot.',
+    'Cihaz eklemek için bu telefonu dükkânın Wi-Fi ağına bağlayın veya telefonun erişim noktasını açın.',
+  ],
+  'syncKeepReachableTitle': [
+    'أبقِ الجهاز الرئيسي متاحاً',
+    'Keep the main device reachable',
+    'Ana cihaz ulaşılabilir kalsın',
+  ],
+  'syncKeepReachableText': [
+    'الهواتف الأخرى لا تصلها التغييرات إلا وسوقي يعمل على هذا الهاتف، لذلك يجب أن يبقى إشعاره ظاهراً. إن كان في الهاتف موفّر بطارية يغلق التطبيقات، فاستثنِ سوقي منه.',
+    'The other phones only get changes while Souqi runs on this phone, so its notification must stay on. If the phone has a battery saver that closes apps, exempt Souqi from it.',
+    'Diğer telefonlar değişiklikleri yalnızca Souqi bu telefonda çalışırken alır; bu yüzden bildirimi açık kalmalıdır. Telefonda uygulamaları kapatan bir pil tasarrufu varsa Souqi\'yi bunun dışında tutun.',
+  ],
+  'syncStopSharing': [
+    'إيقاف المشاركة',
+    'Stop sharing',
+    'Paylaşımı durdur',
+  ],
+  'syncStopSharingHint': [
+    'يعود هذا الهاتف ليعمل وحده، بكل بياناته.',
+    'This phone works on its own again, with all its data.',
+    'Bu telefon bütün verileriyle yeniden tek başına çalışır.',
+  ],
+  'syncStopBlockedTitle': [
+    'أزِل الأجهزة الأخرى أولاً',
+    'Remove the other devices first',
+    'Önce diğer cihazları kaldırın',
+  ],
+  'syncStopBlockedText': [
+    '{count, plural, =1{ما زال جهاز آخر واحد ضمن المحل. أزِله من المحل أولاً ثم أوقف المشاركة.} =2{ما زال جهازان آخران ضمن المحل. أزِلهما من المحل أولاً ثم أوقف المشاركة.} few{ما زالت {count} أجهزة أخرى ضمن المحل. أزِلها من المحل أولاً ثم أوقف المشاركة.} many{ما زال {count} جهازاً آخر ضمن المحل. أزِلها من المحل أولاً ثم أوقف المشاركة.} other{ما زال {count} جهاز آخر ضمن المحل. أزِلها من المحل أولاً ثم أوقف المشاركة.}}',
+    '{count, plural, =1{1 other device is still part of the shop. Remove it from the shop first, then stop sharing.} other{{count} other devices are still part of the shop. Remove them from the shop first, then stop sharing.}}',
+    '{count, plural, =1{Başka 1 cihaz hâlâ dükkânda. Önce onu dükkândan kaldırın, sonra paylaşımı durdurun.} other{Başka {count} cihaz hâlâ dükkânda. Önce onları dükkândan kaldırın, sonra paylaşımı durdurun.}}',
+  ],
+  'syncStopConfirmTitle': [
+    'إيقاف المشاركة؟',
+    'Stop sharing?',
+    'Paylaşım durdurulsun mu?',
+  ],
+  'syncStopConfirmText': [
+    'يحتفظ هذا الهاتف بكل بياناته ويعود ليعمل وحده. لا يستطيع أي هاتف آخر أخذ بيانات المحل منه حتى تجعله الجهاز الرئيسي من جديد.',
+    'This phone keeps all its data and works on its own again. No other phone can get the shop\'s data from it until you make it the main device again.',
+    'Bu telefon bütün verilerini korur ve yeniden tek başına çalışır. Onu yeniden ana cihaz yapana kadar başka hiçbir telefon dükkânın verilerini ondan alamaz.',
+  ],
+  'syncClientHub': [
+    'الجهاز الرئيسي: {name}',
+    'Main device: {name}',
+    'Ana cihaz: {name}',
+  ],
+  'syncHubAddress': [
+    'العنوان: {address}',
+    'Address: {address}',
+    'Adres: {address}',
+  ],
+  'syncStateSearching': [
+    'جارٍ البحث عن الجهاز الرئيسي على الواي فاي…',
+    'Looking for the main device on the Wi-Fi…',
+    'Ana cihaz Wi-Fi\'de aranıyor…',
+  ],
+  'syncStateConnecting': [
+    'جارٍ الاتصال بالجهاز الرئيسي…',
+    'Connecting to the main device…',
+    'Ana cihaza bağlanılıyor…',
+  ],
+  'syncStateSyncing': [
+    'جارٍ جلب تغييرات المحل…',
+    'Getting the shop\'s changes…',
+    'Dükkânın değişiklikleri alınıyor…',
+  ],
+  'syncStateUpToDate': [
+    'مطابق للجهاز الرئيسي.',
+    'Up to date with the main device.',
+    'Ana cihazla aynı durumda.',
+  ],
+  'syncStateOffline': [
+    'تعذّر الوصول إلى الجهاز الرئيسي الآن. هذا الهاتف يواصل البيع ويحاول من جديد تلقائياً. تأكد أن الهاتفين على واي فاي المحل.',
+    'The main device cannot be reached now. This phone keeps selling and tries again by itself. Check that both phones are on the shop\'s Wi-Fi.',
+    'Ana cihaza şu anda ulaşılamıyor. Bu telefon satışa devam eder ve kendiliğinden yeniden dener. İki telefonun da dükkânın Wi-Fi ağında olduğunu kontrol edin.',
+  ],
+  'syncProblemRemoved': [
+    'أُزيل هذا الهاتف من المحل على الجهاز الرئيسي، فلم تعد تصله التغييرات. لاستخدامه في المحل من جديد: غادر المحل ثم انضم مرة أخرى.',
+    'This phone was removed from the shop on the main device, so it no longer gets changes. To use it in the shop again: leave the shop, then join again.',
+    'Bu telefon ana cihazda dükkândan kaldırıldı; artık değişiklik almıyor. Dükkânda yeniden kullanmak için: dükkândan ayrılın, sonra yeniden katılın.',
+  ],
+  'syncProblemNotKnown': [
+    'الجهاز الرئيسي لا يعرف هذا الهاتف. ربما أُعيد إعداده أو أوقف المشاركة. غادر المحل ثم انضم مرة أخرى.',
+    'The main device does not know this phone. It may have been set up again, or it stopped sharing. Leave the shop, then join again.',
+    'Ana cihaz bu telefonu tanımıyor. Yeniden kurulmuş veya paylaşımı durdurmuş olabilir. Dükkândan ayrılın, sonra yeniden katılın.',
+  ],
+  'syncProblemBehind': [
+    'غاب هذا الهاتف طويلاً ففاتته تغييرات كثيرة. غادر المحل ثم انضم مرة أخرى ليأخذ نسخة جديدة.',
+    'This phone was away for too long and missed too many changes. Leave the shop, then join again to get a fresh copy.',
+    'Bu telefon çok uzun süre uzak kaldı ve çok fazla değişikliği kaçırdı. Dükkândan ayrılın, sonra yeni bir kopya almak için yeniden katılın.',
+  ],
+  'syncProblemUpdate': [
+    'إصدار سوقي على هذا الهاتف يختلف عنه على الجهاز الرئيسي. حدّث سوقي على الأقدم منهما ثم اضغط «مزامنة الآن».',
+    'This phone and the main device have different versions of Souqi. Update Souqi on the older one, then tap “Sync now”.',
+    'Bu telefondaki Souqi sürümü ana cihazdakinden farklı. Eski olanda Souqi\'yi güncelleyin, sonra “Şimdi eşitle”ye dokunun.',
+  ],
+  'syncProblemRechecking': [
+    'جارٍ سؤال الجهاز الرئيسي من جديد…',
+    'Asking the main device again…',
+    'Ana cihaza yeniden soruluyor…',
+  ],
+  'syncLastSynced': [
+    'آخر مزامنة {ago} ({time})',
+    'Last synced {ago} ({time})',
+    'Son eşitleme: {ago} ({time})',
+  ],
+  'syncNeverSynced': [
+    'لم تتم المزامنة بعد',
+    'Not synced yet',
+    'Henüz eşitlenmedi',
+  ],
+  'syncWaitingRows': [
+    '{count, plural, =1{تغيير واحد بانتظار التطبيق} =2{تغييران بانتظار التطبيق} few{{count} تغييرات بانتظار التطبيق} many{{count} تغييراً بانتظار التطبيق} other{{count} تغيير بانتظار التطبيق}}',
+    '{count, plural, =1{1 change is waiting to be applied} other{{count} changes are waiting to be applied}}',
+    '{count, plural, other{{count} değişiklik uygulanmayı bekliyor}}',
+  ],
+  'syncNow': [
+    'مزامنة الآن',
+    'Sync now',
+    'Şimdi eşitle',
+  ],
+  'syncLeaveShop': [
+    'مغادرة المحل',
+    'Leave the shop',
+    'Dükkândan ayrıl',
+  ],
+  'syncLeaveShopHint': [
+    'يعود هذا الهاتف ليعمل وحده ويحتفظ بما عليه.',
+    'This phone works on its own again and keeps what it has.',
+    'Bu telefon yeniden tek başına çalışır ve üzerindekileri korur.',
+  ],
+  'syncLeaveConfirmTitle': [
+    'مغادرة المحل؟',
+    'Leave the shop?',
+    'Dükkândan ayrılınsın mı?',
+  ],
+  'syncLeaveConfirmText': [
+    'يحتفظ هذا الهاتف بنسخة المحل التي عليه الآن وبالمبيعات التي أجراها. يعود هاتفاً يعمل وحده ولا تصله بعد ذلك تغييرات الجهاز الرئيسي.',
+    'This phone keeps the copy of the shop it has now and the sales it made. It becomes a phone on its own again and no longer gets changes from the main device.',
+    'Bu telefon, şu anda üzerinde olan dükkân kopyasını ve yaptığı satışları korur. Yeniden tek başına çalışan bir telefon olur ve artık ana cihazdan değişiklik almaz.',
+  ],
+  'syncLeaveConfirm': [
+    'مغادرة',
+    'Leave',
+    'Ayrıl',
+  ],
+  'syncAddScanHint': [
+    'على الهاتف الآخر افتح الإعدادات ← الأجهزة والمزامنة ← الانضمام إلى محل، وامسح هذا الرمز.',
+    'On the other phone open Settings → Devices & sync → Join a shop, and scan this code.',
+    'Diğer telefonda Ayarlar → Cihazlar ve eşitleme → Bir dükkâna katıl\'ı açın ve bu kodu okutun.',
+  ],
+  'syncAddTypedTitle': [
+    'أو اكتبه على الهاتف الآخر',
+    'Or type it in on the other phone',
+    'Ya da diğer telefonda elle yazın',
+  ],
+  'syncAddressLabel': [
+    'العنوان',
+    'Address',
+    'Adres',
+  ],
+  'syncPortLabel': [
+    'المنفذ',
+    'Port',
+    'Port',
+  ],
+  'syncCodeLabel': [
+    'الرمز',
+    'Code',
+    'Kod',
+  ],
+  'syncAddExpiresIn': [
+    'يعمل هذا الرمز لمدة {time} أخرى، ولجهاز واحد.',
+    'This code works for {time} more, for one device.',
+    'Bu kod {time} daha, tek bir cihaz için geçerli.',
+  ],
+  'syncAddExpired': [
+    'انتهت صلاحية هذا الرمز. أنشئ رمزاً جديداً.',
+    'This code is over. Make a new one.',
+    'Bu kodun süresi doldu. Yeni bir kod oluşturun.',
+  ],
+  'syncAddUsed': [
+    'استُخدم هذا الرمز لكن لم يُضف أي جهاز. أنشئ رمزاً جديداً للمحاولة من جديد.',
+    'This code was used, but no device was added. Make a new one to try again.',
+    'Bu kod kullanıldı ama hiçbir cihaz eklenmedi. Yeniden denemek için yeni bir kod oluşturun.',
+  ],
+  'syncAddCopying': [
+    'جارٍ إرسال بيانات المحل إلى «{name}»… أبقِ الهاتفين مفتوحين.',
+    'Sending the shop\'s data to «{name}»… Keep both phones open.',
+    'Dükkânın verileri «{name}» cihazına gönderiliyor… İki telefonu da açık tutun.',
+  ],
+  'syncAddNotAdded': [
+    'لم يُضف «{name}».',
+    '«{name}» was not added.',
+    '«{name}» eklenmedi.',
+  ],
+  'syncAddAdded': [
+    'أُضيف «{name}» إلى المحل.',
+    '«{name}» was added to the shop.',
+    '«{name}» dükkâna eklendi.',
+  ],
+  'syncNewCode': [
+    'رمز جديد',
+    'New code',
+    'Yeni kod',
+  ],
+  'syncApproveTitle': [
+    'إضافة «{name}» إلى هذا المحل؟',
+    'Add «{name}» to this shop?',
+    '«{name}» bu dükkâna eklensin mi?',
+  ],
+  'syncApproveTitleModel': [
+    'إضافة «{name}» ({model}) إلى هذا المحل؟',
+    'Add «{name}» ({model}) to this shop?',
+    '«{name}» ({model}) bu dükkâna eklensin mi?',
+  ],
+  'syncApproveText': [
+    'سيأخذ نسخة من بيانات المحل ويستطيع البيع نقداً. لا تُضف إلا هاتفاً تعرفه.',
+    'It gets a copy of the shop\'s data and can sell for cash. Only add a phone you know.',
+    'Dükkânın verilerinin bir kopyasını alır ve peşin satış yapabilir. Yalnızca tanıdığınız bir telefonu ekleyin.',
+  ],
+  'syncApproveAdd': [
+    'إضافة',
+    'Add',
+    'Ekle',
+  ],
+  'syncApproveDeny': [
+    'لا تُضف',
+    'Don\'t add',
+    'Ekleme',
+  ],
+  'syncJoinIntro': [
+    'على الجهاز الرئيسي افتح الإعدادات ← الأجهزة والمزامنة ← إضافة جهاز. ثم امسح الرمز الذي يعرضه.',
+    'On the main device open Settings → Devices & sync → Add a device. Then scan the code it shows.',
+    'Ana cihazda Ayarlar → Cihazlar ve eşitleme → Cihaz ekle\'yi açın. Sonra gösterdiği kodu okutun.',
+  ],
+  'syncJoinScan': [
+    'مسح الرمز',
+    'Scan the code',
+    'Kodu okut',
+  ],
+  'syncJoinType': [
+    'كتابة الرمز بدل المسح',
+    'Type the code instead',
+    'Kodu elle yaz',
+  ],
+  'syncJoinTypeHint': [
+    'اكتب ما يعرضه الجهاز الرئيسي تحت الرمز.',
+    'Type what the main device shows under the code.',
+    'Ana cihazın kodun altında gösterdiklerini yazın.',
+  ],
+  'syncJoinPortHint': [
+    'اتركه فارغاً ما لم يعرض الجهاز الرئيسي غيره',
+    'Leave empty unless the main device shows another one',
+    'Ana cihaz başka bir değer göstermiyorsa boş bırakın',
+  ],
+  'syncJoinNotACode': [
+    'هذا ليس رمز الجهاز الرئيسي. امسح الرمز المعروض في «إضافة جهاز».',
+    'This is not the main device\'s code. Scan the code shown under “Add a device”.',
+    'Bu, ana cihazın kodu değil. “Cihaz ekle” altında gösterilen kodu okutun.',
+  ],
+  'syncJoinTypedInvalid': [
+    'تحقق من العنوان والرمز: هناك شيء غير صحيح.',
+    'Check the address and the code: something is not right.',
+    'Adresi ve kodu kontrol edin: bir şey doğru değil.',
+  ],
+  'syncJoinConfirmTitle': [
+    'استبدال بيانات هذا الهاتف؟',
+    'Replace this phone\'s data?',
+    'Bu telefonun verileri değiştirilsin mi?',
+  ],
+  'syncJoinConfirmText': [
+    'الانضمام يستبدل بيانات هذا الهاتف ببيانات المحل. أولاً تُؤخذ نسخة احتياطية كاملة من هذا الهاتف وتُحفظ في Download/Souqi/Backups. الإلغاء يُبقي كل شيء كما هو.',
+    'Joining REPLACES this phone\'s data with the shop\'s. First a full backup of this phone is made and saved to Download/Souqi/Backups. Cancel keeps everything.',
+    'Katılmak, bu telefonun verilerini dükkânın verileriyle DEĞİŞTİRİR. Önce bu telefonun tam bir yedeği alınır ve Download/Souqi/Backups klasörüne kaydedilir. Vazgeçerseniz her şey olduğu gibi kalır.',
+  ],
+  'syncJoinBackUpAndJoin': [
+    'انسخ احتياطياً وانضم',
+    'Back up and join',
+    'Yedekle ve katıl',
+  ],
+  'syncJoinBackupSavedTitle': [
+    'حُفظت النسخة الاحتياطية',
+    'The backup is saved',
+    'Yedek kaydedildi',
+  ],
+  'syncJoinBackupSavedText': [
+    'كل ما كان على هذا الهاتف موجود في هذا الملف، في Download/Souqi/Backups. احتفظ بكلمة مروره. «متابعة» تستبدل بيانات هذا الهاتف ببيانات المحل، والإلغاء يُبقي كل شيء كما هو.',
+    'Everything that was on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Continue” replaces this phone\'s data with the shop\'s; Cancel keeps everything.',
+    'Bu telefonda olan her şey Download/Souqi/Backups klasöründeki bu dosyada. Parolasını saklayın. “Devam” bu telefonun verilerini dükkânın verileriyle değiştirir; vazgeçerseniz her şey olduğu gibi kalır.',
+  ],
+  'syncJoinBackupFailed': [
+    'تعذّر أخذ النسخة الاحتياطية، فلم ينضم هذا الهاتف. لم يتغير شيء.',
+    'The backup could not be made, so this phone did not join. Nothing was changed.',
+    'Yedek alınamadı; bu yüzden telefon katılmadı. Hiçbir şey değişmedi.',
+  ],
+  'syncJoinProgressTitle': [
+    'جارٍ الانضمام إلى المحل',
+    'Joining the shop',
+    'Dükkâna katılınıyor',
+  ],
+  'syncJoinStepAsking': [
+    'بانتظار الضغط على «إضافة» في الجهاز الرئيسي',
+    'Waiting for “Add” on the main device',
+    'Ana cihazda “Ekle”ye basılması bekleniyor',
+  ],
+  'syncJoinStepCopying': [
+    'جلب بيانات المحل',
+    'Getting the shop\'s data',
+    'Dükkânın verileri alınıyor',
+  ],
+  'syncJoinStepCopyingPercent': [
+    'جلب بيانات المحل — {percent}%',
+    'Getting the shop\'s data — {percent}%',
+    'Dükkânın verileri alınıyor — %{percent}',
+  ],
+  'syncJoinStepChecking': [
+    'التحقق من النسخة',
+    'Checking the copy',
+    'Kopya kontrol ediliyor',
+  ],
+  'syncJoinStepReplacing': [
+    'استبدال بيانات هذا الهاتف',
+    'Replacing this phone\'s data',
+    'Bu telefonun verileri değiştiriliyor',
+  ],
+  'syncJoinKeepOpen': [
+    'أبقِ الهاتفين مفتوحين وقريبين من بعضهما.',
+    'Keep both phones open and close to each other.',
+    'İki telefonu da açık ve birbirine yakın tutun.',
+  ],
+  'syncJoinFailNotFound': [
+    'لم يُجب الجهاز الرئيسي. قد يكون الرمز خاطئاً أو منتهياً، أو أن الهاتفين ليسا على الواي فاي نفسه. لم يتغير شيء على هذا الهاتف.',
+    'The main device did not answer. The code may be wrong or over, or the two phones are not on the same Wi-Fi. Nothing on this phone was changed.',
+    'Ana cihaz yanıt vermedi. Kod yanlış ya da süresi dolmuş olabilir veya iki telefon aynı Wi-Fi ağında değildir. Bu telefonda hiçbir şey değişmedi.',
+  ],
+  'syncJoinFailDeclined': [
+    'لم يُضف الجهاز الرئيسي هذا الهاتف. لم يتغير شيء على هذا الهاتف.',
+    'The main device did not add this phone. Nothing on this phone was changed.',
+    'Ana cihaz bu telefonu eklemedi. Bu telefonda hiçbir şey değişmedi.',
+  ],
+  'syncJoinFailFull': [
+    'لا يوجد في المحل مكان متاح لجهاز آخر. أزِل جهازاً من الجهاز الرئيسي، أو اطلب ترخيصاً لأجهزة أكثر. لم يتغير شيء على هذا الهاتف.',
+    'The shop has no free place for another device. Remove a device on the main device, or ask for a license for more devices. Nothing on this phone was changed.',
+    'Dükkânda başka bir cihaz için boş yer yok. Ana cihazdan bir cihazı kaldırın veya daha çok cihazlı bir lisans isteyin. Bu telefonda hiçbir şey değişmedi.',
+  ],
+  'syncJoinFailVersion': [
+    'إصدار سوقي على هذا الهاتف يختلف عنه على الجهاز الرئيسي. حدّث سوقي على الأقدم منهما وحاول مجدداً. لم يتغير شيء على هذا الهاتف.',
+    'This phone and the main device have different versions of Souqi. Update Souqi on the older one and try again. Nothing on this phone was changed.',
+    'Bu telefondaki Souqi sürümü ana cihazdakinden farklı. Eski olanda Souqi\'yi güncelleyip tekrar deneyin. Bu telefonda hiçbir şey değişmedi.',
+  ],
+  'syncJoinFailLost': [
+    'انقطع الاتصال قبل وصول بيانات المحل. لم يتغير شيء على هذا الهاتف. أبقِ الهاتفين قريبين وحاول مجدداً.',
+    'The connection was lost before the shop\'s data arrived. Nothing on this phone was changed. Keep both phones close and try again.',
+    'Dükkânın verileri gelmeden bağlantı koptu. Bu telefonda hiçbir şey değişmedi. İki telefonu yakın tutup tekrar deneyin.',
+  ],
+  'syncJoinFailOther': [
+    'لم ينجح الانضمام. لم يتغير شيء على هذا الهاتف.',
+    'Joining did not work. Nothing on this phone was changed.',
+    'Katılma başarısız oldu. Bu telefonda hiçbir şey değişmedi.',
+  ],
+  'syncJoinAlreadyPaired': [
+    'هذا الهاتف تابع لمحل بالفعل.',
+    'This phone already belongs to a shop.',
+    'Bu telefon zaten bir dükkâna bağlı.',
+  ],
+  'syncJoinedTitle': [
+    'انضم هذا الهاتف إلى المحل',
+    'This phone joined the shop',
+    'Bu telefon dükkâna katıldı',
+  ],
+  'syncJoinedText': [
+    'هذا الهاتف يعرض الآن بيانات «{shop}» ويبيع نقداً. ما كان عليه من قبل موجود في النسخة الاحتياطية في Download/Souqi/Backups.',
+    'This phone now shows the data of «{shop}» and sells for cash. What it held before is in the backup in Download/Souqi/Backups.',
+    'Bu telefon artık «{shop}» verilerini gösteriyor ve peşin satış yapıyor. Daha önce üzerinde olanlar Download/Souqi/Backups klasöründeki yedekte.',
+  ],
+  'syncJoinedTextNoName': [
+    'هذا الهاتف يعرض الآن بيانات المحل ويبيع نقداً. ما كان عليه من قبل موجود في النسخة الاحتياطية في Download/Souqi/Backups.',
+    'This phone now shows the shop\'s data and sells for cash. What it held before is in the backup in Download/Souqi/Backups.',
+    'Bu telefon artık dükkânın verilerini gösteriyor ve peşin satış yapıyor. Daha önce üzerinde olanlar Download/Souqi/Backups klasöründeki yedekte.',
+  ],
+  'syncJoinFailedTitle': [
+    'لم ينجح الانضمام',
+    'Joining did not work',
+    'Katılma başarısız oldu',
+  ],
+  'syncJoinFailedText': [
+    'تعذّر استبدال بيانات هذا الهاتف، فأُعيد كل شيء كما كان. لم يُفقد شيء.',
+    'This phone\'s data could not be replaced, so everything was put back as it was. Nothing was lost.',
+    'Bu telefonun verileri değiştirilemedi; her şey eski hâline getirildi. Hiçbir şey kaybolmadı.',
+  ],
+  'syncChipSynced': [
+    'تمت المزامنة',
+    'Synced',
+    'Eşitlendi',
+  ],
+  'syncChipSyncing': [
+    'جارٍ المزامنة…',
+    'Syncing…',
+    'Eşitleniyor…',
+  ],
+  'syncChipOffline': [
+    'غير متصل',
+    'Offline',
+    'Bağlı değil',
+  ],
+  'syncChipAttention': [
+    'يحتاج انتباهك',
+    'Needs attention',
+    'İlgi gerekiyor',
+  ],
+  'syncChipHub': [
+    'الجهاز الرئيسي · المتصل: {count}',
+    'Main device · {count} connected',
+    'Ana cihaz · {count} bağlı',
+  ],
+  'syncAddConnecting': [
+    'هاتف يطلب الانضمام…',
+    'A phone is asking to join…',
+    'Bir telefon katılmak istiyor…',
+  ],
 };

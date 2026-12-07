@@ -7,6 +7,7 @@ import 'package:souqi/app_root.dart';
 import 'package:souqi/config/features.dart';
 import 'package:souqi/core/backup/backup_crypto.dart';
 import 'package:souqi/core/constants/settings_keys.dart';
+import 'package:souqi/core/format/document_number.dart';
 import 'package:souqi/core/licensing/license_service.dart';
 import 'package:souqi/core/licensing/license_status.dart';
 import 'package:souqi/core/security/code_cipher.dart';
@@ -178,6 +179,72 @@ void main() {
       expect(await a.count('invoices'), 30);
       // The thirtieth can still be printed; a thirty-first cannot be made.
       await licensing.ensureCanPrint();
+      await a.db.close();
+    });
+
+    // ---- Numbers of app 1.4.0: device × 1,000,000,000 + series -----------
+
+    test('on a device whose numbers are not device 0\'s the trial has its '
+        'thirty invoices too — and the thirty-first is refused', () async {
+      final a = await phoneA();
+      // Device 3 of a shop: its invoice numbers start after 3,000,000,000.
+      const base = 3 * deviceNumberSpan;
+      await setInvoiceCounter(a.db.db, base);
+      final licensing = await a.start();
+      expect(licensing.status.mode, LicenseMode.trial);
+      expect(licensing.status.trialInvoicesLeft, 30);
+
+      final invoices = InvoiceRepository(a.db.db, guard: licensing);
+      final first = await invoices.save(sypInvoice(lines: 1));
+      expect(first.invoiceNo, base + 1);
+      expect(seriesNumberOf(first.invoiceNo), 1);
+      expect(licensing.status.trialInvoicesLeft, 29);
+      for (var i = 1; i < 30; i++) {
+        await invoices.save(sypInvoice(lines: 1));
+      }
+      expect(licensing.status.mode, LicenseMode.unlicensed);
+      expect(licensing.status.reason, UnlicensedReason.trialInvoicesOver);
+      await expectLater(
+        invoices.save(sypInvoice(lines: 1)),
+        throwsA(isA<LicenseRequiredException>()),
+      );
+      expect(await a.count('invoices'), 30);
+      expect(await invoices.peekNextInvoiceNo(), base + 31);
+      await a.db.close();
+    });
+
+    test('joining a shop in the middle of a trial: five sold before, '
+        'twenty-five more after — not thirty', () async {
+      final a = await phoneA();
+      final licensing = await a.start();
+      final invoices = InvoiceRepository(a.db.db, guard: licensing);
+      for (var i = 0; i < 5; i++) {
+        await invoices.save(sypInvoice(lines: 1));
+      }
+      expect(licensing.status.trialInvoicesLeft, 25);
+
+      // The device joins a shop as device 2: its counter starts at the new
+      // base, and the join tells licensing so.
+      const base = 2 * deviceNumberSpan;
+      await setInvoiceCounter(a.db.db, base);
+      final after = await licensing.rebaseTrialInvoices(base);
+      expect(after.mode, LicenseMode.trial);
+      expect(after.trialInvoicesLeft, 25);
+
+      expect((await invoices.save(sypInvoice(lines: 1))).invoiceNo, base + 1);
+      expect(licensing.status.trialInvoicesLeft, 24);
+      for (var i = 1; i < 25; i++) {
+        await invoices.save(sypInvoice(lines: 1));
+      }
+      expect(licensing.status.reason, UnlicensedReason.trialInvoicesOver);
+      await expectLater(
+        invoices.save(sypInvoice(lines: 1)),
+        throwsA(isA<LicenseRequiredException>()),
+      );
+      expect(await a.count('invoices'), 30);
+      // The next app start counts the same way.
+      expect((await a.start()).status.reason,
+          UnlicensedReason.trialInvoicesOver);
       await a.db.close();
     });
 

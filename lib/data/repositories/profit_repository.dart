@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/format/series_number.dart';
 import '../../domain/models/profit.dart';
 
 /// One row of "profit per product / per customer / per kind".
@@ -62,7 +63,12 @@ class BelowCostLine {
   });
 
   final int invoiceId;
+
+  /// The number the invoice is stored under; what is shown is [seriesNo].
   final int invoiceNo;
+
+  /// The number a person sees (app 1.4.0): see `Invoice.seriesNo`.
+  int get seriesNo => seriesNumberOf(invoiceNo);
 
   /// The "Device prefix" the number was given with (app 1.3.0); null = none.
   final String? seriesPrefix;

@@ -129,7 +129,7 @@ class InvoiceView extends StatelessWidget {
               Text(
                 l10n.invoiceNoLabel(
                   documentNumber(
-                    localizeDigits('${invoice.invoiceNo}', s.language),
+                    localizeDigits('${invoice.seriesNo}', s.language),
                     invoice.seriesPrefix,
                   ),
                 ),
@@ -1152,7 +1152,7 @@ class CodeSlipView extends StatelessWidget {
                       Text(
                         l10n.invoiceNoLabel(
                           documentNumber(
-                            localizeDigits('${invoice.invoiceNo}', s.language),
+                            localizeDigits('${invoice.seriesNo}', s.language),
                             invoice.seriesPrefix,
                           ),
                         ),

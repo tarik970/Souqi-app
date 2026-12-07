@@ -63,7 +63,7 @@ class ReturnScreen extends ConsumerWidget {
             children: [
               Text(
                 l10n.returnNoLabel(
-                  number(document.returnNo, document.seriesPrefix),
+                  number(document.seriesNo, document.seriesPrefix),
                 ),
                 key: const ValueKey('return-number'),
                 style: theme.textTheme.titleLarge,
@@ -71,7 +71,7 @@ class ReturnScreen extends ConsumerWidget {
               ),
               Text(
                 l10n.returnFromInvoice(
-                  number(document.invoiceNo, document.invoiceSeriesPrefix),
+                  number(document.invoiceSeriesNo, document.invoiceSeriesPrefix),
                 ),
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.outline),

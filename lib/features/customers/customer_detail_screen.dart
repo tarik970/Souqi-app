@@ -443,7 +443,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                     invoice.firstItemName == null
                         ? l10n.invoiceNoLabel(documentNumber(
                             formatMinor(
-                              invoice.invoiceNo,
+                              invoice.seriesNo,
                               decimals: 0,
                               locale: locale,
                             ),
@@ -492,7 +492,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                     .format(invoice.createdAt.toLocal()),
                 l10n.invoiceNoLabel(documentNumber(
                   formatMinor(
-                    invoice.invoiceNo,
+                    invoice.seriesNo,
                     decimals: 0,
                     locale: locale,
                   ),

@@ -6,6 +6,7 @@
 /// would put it into a log.
 library;
 
+import '../../core/format/series_number.dart';
 import 'product.dart';
 
 enum VoucherStatus {
@@ -153,8 +154,13 @@ class VoucherCodeView {
   /// The live invoice, while it still exists in the archive.
   final int? invoiceId;
 
-  /// The invoice number, kept after the invoice itself is deleted.
+  /// The invoice number, kept after the invoice itself is deleted — the
+  /// number the invoice was STORED under.
   final int? soldInvoiceNo;
+
+  /// The number a person sees (app 1.4.0): the invoice's number in its
+  /// device's own series. See `Invoice.seriesNo`.
+  int? get soldInvoiceSeriesNo => seriesNumberOrNull(soldInvoiceNo);
   final String? soldCustomerName;
   final String? soldAccountNumber;
 
@@ -457,7 +463,16 @@ enum AuditAction {
   shiftSettings('SHIFT_SETTINGS'),
 
   /// This device's name or number prefix changed.
-  deviceIdentity('DEVICE_IDENTITY');
+  deviceIdentity('DEVICE_IDENTITY'),
+
+  /// THE DEVICES OF THE SHOP (app 1.4.0): this device became the shop's
+  /// main device (or stopped being it), a device was added, a device was
+  /// removed, this device joined a shop, this device left it.
+  deviceHub('DEVICE_HUB'),
+  devicePair('DEVICE_PAIR'),
+  deviceRevoke('DEVICE_REVOKE'),
+  deviceJoin('DEVICE_JOIN'),
+  deviceLeave('DEVICE_LEAVE');
 
   const AuditAction(this.db);
 

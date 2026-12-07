@@ -31,6 +31,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../../domain/models/hub_only.dart';
+
 class ErrorLog {
   ErrorLog._();
 
@@ -296,5 +298,15 @@ class ErrorLogExport {
 /// Records an error that WAS caught — the user saw a message and the app
 /// went on — but that the developer will want to know about: a print that
 /// failed for an unknown reason, a screen that could not load.
-void reportError(Object error, StackTrace? stack, {required String context}) =>
-    ErrorLog.instance.record(error, stack, context: context);
+///
+/// A REFUSAL IS NOT AN ERROR (app 1.4.0, several devices in one shop): a
+/// client asked for something only the Hub changes — the repository's typed
+/// refusal, or the database's own guard under a Save that has no handler of
+/// its own. Where the app is on screen it is SAID, in the seller's language
+/// (`DeviceRefusalHost`), and not written here. With no screen to say it on
+/// (the background engine) it is written like any error: nothing there
+/// should ever ask.
+void reportError(Object error, StackTrace? stack, {required String context}) {
+  if (isDeviceRefusal(error) && DeviceRefusalNotice.raise(error)) return;
+  ErrorLog.instance.record(error, stack, context: context);
+}

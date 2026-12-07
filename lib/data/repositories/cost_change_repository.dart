@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/cost_change.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
@@ -180,7 +181,7 @@ class CostChangeRepository {
   /// the owner chose, the preview only showed it. Returns how many costs
   /// changed.
   Future<int> apply(CostChangePlan plan, {DateTime? now}) async {
-    final at = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+    final at = (now ?? ShopClock.now()).toUtc().millisecondsSinceEpoch;
     return _db.transaction((txn) async {
       await txn.delete('cost_change_items');
       await txn.delete('cost_changes');
@@ -281,7 +282,7 @@ class CostChangeRepository {
   /// cleared, or moved to another currency) is left alone: undo must never
   /// overwrite a newer decision. Null when there is nothing to undo.
   Future<PriceUndoResult?> undoLast({DateTime? now}) async {
-    final at = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+    final at = (now ?? ShopClock.now()).toUtc().millisecondsSinceEpoch;
     return _db.transaction((txn) async {
       final changes = await txn.query(
         'cost_changes',

@@ -21,6 +21,7 @@ import '../security/admin_lock.dart';
 import '../security/pin_session.dart';
 import '../security/security_settings.dart';
 import '../setup/setup_screen.dart';
+import '../sync/devices_screen.dart';
 import '../units/units_screen.dart';
 import '../users/users_screen.dart';
 import 'about_screen.dart';
@@ -350,6 +351,9 @@ class SettingsScreen extends ConsumerWidget {
           // This device (1.3.0): its name and the prefix of its numbers —
           // only for a license with users or shifts, and not in the demo.
           const DeviceSettingsTile(),
+          // Devices & sync (1.4.0): the one thing a shop that never paired
+          // a second phone sees of it. Not in the demo.
+          const DevicesSettingsTile(),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.aboutTitle),

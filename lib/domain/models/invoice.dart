@@ -3,6 +3,7 @@
 /// product's price or a currency's rate later never alters a saved invoice.
 library;
 
+import '../../core/format/series_number.dart';
 import '../../core/money/exchange.dart';
 import '../../core/utils/normalize.dart';
 import 'cart.dart';
@@ -374,7 +375,16 @@ class Invoice {
   bool get isVoided => voidedAt != null;
 
   /// 0 in a draft; the repository assigns the sequential number on save.
+  ///
+  /// The number it is STORED under: unique in the whole shop, and what a
+  /// lookup, a link and a sort order use. Never shown — see [seriesNo].
   final int invoiceNo;
+
+  /// THE NUMBER A PERSON SEES (app 1.4.0): this invoice's number in its
+  /// device's own series — on screens, papers, shared texts, file names and
+  /// exports, with [seriesPrefix] in front when the device has one. The
+  /// same as [invoiceNo] on the first device of a shop.
+  int get seriesNo => seriesNumberOf(invoiceNo);
 
   final DateTime createdAt;
 

@@ -1,8 +1,39 @@
+import 'dart:math';
+import 'dart:typed_data';
+
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/constants/settings_keys.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import 'audit_repository.dart';
+
+/// What a device is in its shop (`local_state.role`).
+enum DeviceRole {
+  /// A shop of one device — every shop until it pairs a second one. No
+  /// socket is opened, nothing is different from before 1.4.0.
+  standalone('S'),
+
+  /// The device that orders and stores the shop's truth.
+  hub('H'),
+
+  /// Every other device of the shop.
+  client('C');
+
+  const DeviceRole(this.db);
+
+  /// How it is stored.
+  final String db;
+
+  static DeviceRole parse(Object? stored) => switch (stored) {
+        'H' => DeviceRole.hub,
+        'C' => DeviceRole.client,
+        _ => DeviceRole.standalone,
+      };
+
+  /// Part of a shop with several devices.
+  bool get isPaired => this != DeviceRole.standalone;
+}
 
 /// This device, as `local_state` holds it.
 class DeviceIdentity {
@@ -11,10 +42,15 @@ class DeviceIdentity {
     this.deviceName = '',
     this.numberPrefix = '',
     this.createdAt,
+    this.deviceNo = 0,
+    this.role = DeviceRole.standalone,
+    this.shopId,
+    this.epoch = 0,
   });
 
   /// A UUID made once, when the database first reached version 13 (or was
-  /// created). Never shown as anything but its first characters.
+  /// created): the id of this INSTALL. Never shown as anything but its
+  /// first characters. (Rows do not carry it — they carry [deviceNo].)
   final String deviceId;
 
   /// What the owner calls this device ("Counter 1"); '' = not named.
@@ -24,6 +60,20 @@ class DeviceIdentity {
   /// numbers look as they always did.
   final String numberPrefix;
   final DateTime? createdAt;
+
+  /// The device's number in its shop: 0 for the first device (every shop
+  /// that never paired), then 1, 2, … given by the Hub. It is what a row's
+  /// `device_id` holds and what makes this device's document numbers its
+  /// own (`deviceNumberSpan`).
+  final int deviceNo;
+  final DeviceRole role;
+
+  /// The shop's id (16 bytes), made when a device first became its Hub;
+  /// null in a shop of one device.
+  final Uint8List? shopId;
+
+  /// Which Hub is the Hub: goes up when the Hub changes.
+  final int epoch;
 
   /// The short form of [deviceId] for a screen.
   String get shortId =>
@@ -38,17 +88,28 @@ class ChangeLogEntry {
     required this.rowUuid,
     required this.op,
     required this.at,
-    this.deviceId,
+    this.deviceNo,
+    this.cols,
   });
 
   final int seq;
+
+  /// The table's name ('' for a table number this version does not know).
   final String table;
+
+  /// The row's id as text (`SyncSchema.uuidText`).
   final String rowUuid;
 
   /// 'I', 'U' or 'D'.
   final String op;
   final DateTime at;
-  final String? deviceId;
+
+  /// The device that made the change.
+  final int? deviceNo;
+
+  /// For an update: the mask of the columns that changed
+  /// (`SyncSchema.mergeColumns`); null = not known, treat as all of them.
+  final int? cols;
 }
 
 /// A number prefix that cannot be used.
@@ -61,9 +122,8 @@ class InvalidNumberPrefixException implements Exception {
   String toString() => 'InvalidNumberPrefixException($prefix)';
 }
 
-/// THIS DEVICE and the CHANGE LOG — the groundwork of the multi-device sync
-/// (app 1.3.0; no networking yet). See `SyncSchema` for the columns and the
-/// triggers that fill them.
+/// THIS DEVICE and the CHANGE LOG. See `SyncSchema` for the columns and the
+/// triggers that fill them, and lib/data/sync/ for what reads the log.
 class SyncRepository {
   SyncRepository(this._db);
 
@@ -75,18 +135,22 @@ class SyncRepository {
   /// The counter that remembers how far the change log was cut.
   static const String floorCounter = 'change_log_floor';
 
-  /// Lines older than this are dropped by [compact]…
+  /// A STANDALONE device drops lines older than this…
   ///
-  /// SMALL ON PURPOSE (app 1.3.0): no device is paired with another yet, so
-  /// nobody reads the log — and it is paid for in megabytes on the phone
-  /// (about 100 bytes a line, as much again for a tombstone). A device that
-  /// is further behind than the log reaches takes a full copy instead
-  /// ([floor]); when pairing comes (1.4) a paired device can keep more.
+  /// SMALL ON PURPOSE: nobody reads the log of a shop of one device, and it
+  /// is paid for in megabytes on the phone. A device that later joins a
+  /// shop takes a full copy; one that becomes a Hub hands out full copies.
   static const Duration keepFor = Duration(days: 30);
 
-  /// …and so is everything beyond this many lines, oldest first (about
-  /// 2 MB), with the tombstones older than the oldest line that stays.
+  /// …and so is everything beyond this many lines, oldest first, with the
+  /// tombstones older than the oldest line that stays.
   static const int maxLines = 20000;
+
+  /// A HUB keeps a line until every device of the shop has pulled past it —
+  /// but not longer than this, nor more lines than [hubMaxLines] (about
+  /// 9 MB). A device that is further behind takes a full copy again.
+  static const Duration hubKeepFor = Duration(days: 90);
+  static const int hubMaxLines = 250000;
 
   /// The counter that remembers how many lines the log had after it was
   /// last compacted ([compactIfDue]). A counter, not a setting: it is this
@@ -113,6 +177,26 @@ class SyncRepository {
   static String displayNumber(String number, String? prefix) =>
       prefix == null || prefix.isEmpty ? number : '$prefix-$number';
 
+  /// A new install id: a random version-4 UUID as text.
+  static String newInstallId([Random? random]) {
+    final source = random ?? Random.secure();
+    final b = List<int>.generate(16, (_) => source.nextInt(256));
+    b[6] = (b[6] & 0x0F) | 0x40;
+    b[8] = (b[8] & 0x3F) | 0x80;
+    String hex(int from, int to) => [
+          for (var i = from; i < to; i++) b[i].toRadixString(16).padLeft(2, '0'),
+        ].join();
+    return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-'
+        '${hex(10, 16)}';
+  }
+
+  /// Whether [text] is shaped like an install id.
+  static bool isInstallId(String? text) =>
+      text != null &&
+      RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-'
+              r'[0-9a-f]{12}$')
+          .hasMatch(text);
+
   // ---- This device -------------------------------------------------------
 
   /// Null in a file that is not a device's live database (a snapshot, an
@@ -122,14 +206,44 @@ class SyncRepository {
     if (rows.isEmpty) return null;
     final row = rows.first;
     return DeviceIdentity(
-      deviceId: row['device_id'] as String,
+      deviceId: row['device_id']! as String,
       deviceName: (row['device_name'] as String?) ?? '',
       numberPrefix: (row['number_prefix'] as String?) ?? '',
       createdAt: DateTime.fromMillisecondsSinceEpoch(
-        row['created_at'] as int,
+        row['created_at']! as int,
         isUtc: true,
       ),
+      deviceNo: (row['device_no'] as int?) ?? 0,
+      role: DeviceRole.parse(row['role']),
+      shopId: row['shop_id'] as Uint8List?,
+      epoch: (row['epoch'] as int?) ?? 0,
     );
+  }
+
+  /// What this device is in its shop; standalone for a file that is no
+  /// device's live database.
+  /// How far this device's clock is from the shop's (the Hub's), as the
+  /// last sync measured it: what `ShopClock` adds to every business stamp.
+  /// 0 on a device on its own and on the Hub.
+  Future<int> clockOffsetMs() async {
+    final rows = await _db.query(
+      'local_state',
+      columns: ['clock_offset_ms'],
+      limit: 1,
+    );
+    return rows.isEmpty ? 0 : (rows.first['clock_offset_ms'] as int?) ?? 0;
+  }
+
+  Future<DeviceRole> role() async {
+    final rows = await _db.query(
+      'local_state',
+      columns: ['role'],
+      where: 'id = 1',
+      limit: 1,
+    );
+    return rows.isEmpty
+        ? DeviceRole.standalone
+        : DeviceRole.parse(rows.first['role']);
   }
 
   /// This device's identity; made now when the file has none (a database
@@ -139,15 +253,14 @@ class SyncRepository {
     final existing = await identity();
     if (existing != null) return existing;
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    final deviceId = SyncSchema.newUuid();
     await _db.insert('local_state', {
       'id': 1,
-      'device_id': deviceId,
+      'device_id': newInstallId(),
       'paused': 1,
       'created_at': now,
     });
     for (final table in SyncSchema.tables) {
-      await SyncSchema.fill(_db, table, deviceId: deviceId, at: now);
+      await SyncSchema.fill(_db, table, deviceNo: 0, at: now);
     }
     await _db.update('local_state', {'paused': 0}, where: 'id = 1');
     return (await identity())!;
@@ -221,12 +334,40 @@ class SyncRepository {
     return rows.isEmpty ? null : rows.first['user_id'] as int?;
   }
 
+  // ---- Settings that stay on this device ---------------------------------
+
+  /// Makes `local_setting_keys` say what `SettingsKeys.localKeys` says
+  /// today — at every start, so a key a later version of the app keeps on
+  /// the device is known to the triggers without a schema step. Writes
+  /// nothing when the two already agree.
+  Future<void> refreshLocalSettingKeys() async {
+    final stored = {
+      for (final row in await _db.query('local_setting_keys'))
+        row['key']! as String,
+    };
+    final wanted = SettingsKeys.localKeys.toSet();
+    for (final key in wanted.difference(stored)) {
+      await _db.insert('local_setting_keys', {'key': key});
+    }
+    for (final key in stored.difference(wanted)) {
+      await _db.delete(
+        'local_setting_keys',
+        where: 'key = ?',
+        whereArgs: [key],
+      );
+    }
+  }
+
   // ---- Writing without logging -------------------------------------------
 
   /// Runs [action] with the sync triggers standing still: rows it writes get
   /// no uuid, no version and no line in the change log from the triggers —
-  /// for a restore's fix-up, a bulk seed (followed by [fillMissing]) and,
-  /// later, for applying another device's changes. Always switched back.
+  /// for a restore's fix-up and a bulk seed (followed by [fillMissing]).
+  /// Always switched back.
+  ///
+  /// NOT FOR THE SYNC: between the two updates a sale saved by the cashier
+  /// would go unlogged. What applies another device's rows sets and clears
+  /// `paused` INSIDE its own transaction (`SyncApplier`).
   Future<T> paused<T>(Future<T> Function() action) async {
     await _db.update('local_state', {'paused': 1}, where: 'id = 1');
     try {
@@ -248,7 +389,7 @@ class SyncRepository {
       filled += await SyncSchema.fill(
         _db,
         table,
-        deviceId: device?.deviceId,
+        deviceNo: device?.deviceNo,
         at: now,
       );
     }
@@ -256,60 +397,59 @@ class SyncRepository {
   }
 
   /// A RESTORE: the restored file becomes THIS device's database — it takes
-  /// [own] (the identity of the phone it is restored on) and never the one
-  /// of the phone that made the backup. Every row keeps its uuid.
+  /// the install id, the name and the prefix of [own] (the phone it is
+  /// restored on), never those of the phone that made the backup. Every row
+  /// keeps its uuid and the number of the device that wrote it.
   ///
-  /// A backup from before version 13 was given an identity of its own when
-  /// it was migrated a moment ago; its rows are handed to [own] as well, so
-  /// no row belongs to a device that never existed.
+  /// The restored database is a shop of ONE device again (a restore is
+  /// refused on a device that is part of a shop): standalone, nothing
+  /// refused, this device's own clock. Its device NUMBER is the one its
+  /// counters belong to — a backup made on device 2 goes on numbering as
+  /// device 2 did, so a number is never given twice.
   static Future<void> adoptIdentity(
     DatabaseExecutor db,
     DeviceIdentity own, {
     required bool migratedFromOlder,
   }) async {
     final rows = await db.query('local_state', where: 'id = 1', limit: 1);
-    final made = rows.isEmpty ? null : rows.first['device_id'] as String?;
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final counters = await db.rawQuery(
+      'SELECT MAX(value) AS top FROM counters WHERE name IN (?, ?, ?, ?)',
+      const ['invoice_no', 'receipt_no', 'return_no', 'shift_no'],
+    );
+    final top = (counters.first['top'] as int?) ?? 0;
+    final deviceNo = top ~/ SyncSchema.numberSpan;
+    final state = <String, Object?>{
+      'device_id': own.deviceId,
+      'device_name': own.deviceName,
+      'number_prefix': own.numberPrefix,
+      'user_id': null,
+      'paused': 1,
+      'created_at': own.createdAt?.toUtc().millisecondsSinceEpoch ?? now,
+      'device_no': deviceNo,
+      'role': DeviceRole.standalone.db,
+      'shop_id': null,
+      'epoch': 0,
+      'clock_offset_ms': 0,
+      'ro_mask': 0,
+    };
     if (rows.isEmpty) {
-      await db.insert('local_state', {
-        'id': 1,
-        'device_id': own.deviceId,
-        'device_name': own.deviceName,
-        'number_prefix': own.numberPrefix,
-        'paused': 1,
-        'created_at': own.createdAt?.toUtc().millisecondsSinceEpoch ?? now,
-      });
+      await db.insert('local_state', {'id': 1, ...state});
     } else {
-      await db.update(
-        'local_state',
-        {
-          'device_id': own.deviceId,
-          'device_name': own.deviceName,
-          'number_prefix': own.numberPrefix,
-          'user_id': null,
-          'paused': 1,
-          'created_at': own.createdAt?.toUtc().millisecondsSinceEpoch ?? now,
-        },
-        where: 'id = 1',
-      );
-    }
-    if (migratedFromOlder && made != null && made != own.deviceId) {
-      for (final table in SyncSchema.tables) {
-        await db.rawUpdate(
-          'UPDATE "$table" SET device_id = ? WHERE device_id = ?',
-          [own.deviceId, made],
-        );
-      }
+      await db.update('local_state', state, where: 'id = 1');
     }
     // Rows without a uuid: the restore's own fix-ups, written while the
     // triggers stood still.
     for (final table in SyncSchema.tables) {
-      await SyncSchema.fill(db, table, deviceId: own.deviceId, at: now);
+      await SyncSchema.fill(db, table, deviceNo: deviceNo, at: now);
     }
-    // The change log is a device's own sequence. It starts empty here; the
-    // sequence goes on where the backup's stopped, and the floor says that
-    // everything before it is gone.
+    // The change log is a device's own sequence, and what a device knows
+    // about its shop's other devices is not in a backup. Both start empty;
+    // the sequence goes on where the backup's stopped, and the floor says
+    // that everything before it is gone.
     await db.delete('change_log');
+    await db.delete('sync_state');
+    await db.delete('sync_peers');
     final last = await db.rawQuery(
       "SELECT seq FROM sqlite_sequence WHERE name = 'change_log'",
     );
@@ -326,6 +466,7 @@ class SyncRepository {
         );
       }
     }
+    await SyncRepository(db).refreshLocalSettingKeys();
     await db.update('local_state', {'paused': 0}, where: 'id = 1');
   }
 
@@ -350,15 +491,16 @@ class SyncRepository {
     return [
       for (final row in rows)
         ChangeLogEntry(
-          seq: row['seq'] as int,
-          table: row['table_name'] as String,
-          rowUuid: row['row_uuid'] as String,
-          op: row['op'] as String,
+          seq: row['seq']! as int,
+          table: SyncSchema.tableOf(row['tbl']! as int) ?? '',
+          rowUuid: SyncSchema.uuidText(row['row_uuid']),
+          op: SyncSchema.opLetter(row['op']! as int),
           at: DateTime.fromMillisecondsSinceEpoch(
-            row['at'] as int,
+            row['at']! as int,
             isUtc: true,
           ),
-          deviceId: row['device_id'] as String?,
+          deviceNo: row['device_no'] as int?,
+          cols: row['cols'] as int?,
         ),
     ];
   }
@@ -368,9 +510,17 @@ class SyncRepository {
               .first['n'] as int?) ??
       0;
 
-  /// The highest sequence number [compact] ever cut away for AGE or SIZE: a
-  /// reader whose own position is below it has missed lines and must read
-  /// everything again. 0 = nothing was ever cut.
+  /// The highest sequence of the log (0 = it never had a line).
+  Future<int> head() async {
+    final rows = await _db.rawQuery(
+      "SELECT seq FROM sqlite_sequence WHERE name = 'change_log'",
+    );
+    return rows.isEmpty ? 0 : (rows.first['seq'] as int?) ?? 0;
+  }
+
+  /// The highest sequence number [compact] ever cut away: a reader whose
+  /// own position is below it has missed lines and must take everything
+  /// again. 0 = nothing was ever cut.
   Future<int> floor() async {
     final rows = await _db.query(
       'counters',
@@ -382,31 +532,104 @@ class SyncRepository {
     return rows.isEmpty ? 0 : (rows.first['value'] as int?) ?? 0;
   }
 
-  /// KEEPS THE CHANGE LOG SMALL. Three rules, in this order:
+  /// KEEPS THE CHANGE LOG SMALL — BY WHAT THIS DEVICE IS.
   ///
-  /// 1. ONE LINE PER ROW: of several lines about the same row only the
-  ///    newest stays. The row itself (or its tombstone) says what it is
-  ///    now; the log only has to say THAT it changed, and when last.
+  /// A CLIENT'S LOG IS THE SHOP'S UNSENT SALES. On a client NOTHING is ever
+  /// dropped for its age or for the size of the log: the lines of one row
+  /// are folded into one (the row itself says what it is now; the masks of
+  /// its changed columns are OR-ed) and that is all. A line leaves a
+  /// client's log only when the Hub has acknowledged it.
+  ///
+  /// STANDALONE (nobody reads the log), three rules, in this order:
+  /// 1. ONE LINE PER ROW, as above.
   /// 2. AGE: a line older than [keepFor] is dropped, and the tombstones of
   ///    that age with it.
   /// 3. SIZE: beyond [maxLines] lines the oldest are dropped — and the
-  ///    tombstones from before the oldest line that stays: after "delete
-  ///    fifty thousand old invoices" the space is free at the next launch,
-  ///    not in a month.
+  ///    tombstones from before the oldest line that stays.
   ///
-  /// Rules 2 and 3 lose history, so the highest sequence they cut is kept
-  /// ([floor]). Rule 1 loses nothing a reader needs.
+  /// THE HUB (its log is what the clients read): no folding — a client
+  /// that already pulled half the lines of a row must still see the other
+  /// half as they are. A line goes once EVERY device of the shop has pulled
+  /// past it, and otherwise only at [hubKeepFor] / [hubMaxLines].
+  ///
+  /// Whatever is cut for age or size loses history, so the highest sequence
+  /// cut is kept ([floor]).
   ///
   /// Returns how many lines were removed.
   Future<int> compact({
     DateTime? now,
-    Duration keepFor = SyncRepository.keepFor,
-    int maxLines = SyncRepository.maxLines,
+    Duration? keepFor,
+    int? maxLines,
   }) async {
-    var removed = await _db.rawDelete(
-      'DELETE FROM change_log WHERE seq NOT IN ('
-      'SELECT MAX(seq) FROM change_log GROUP BY table_name, row_uuid)',
+    final role = await this.role();
+    if (role == DeviceRole.client) return _fold();
+    if (role == DeviceRole.hub) {
+      return _compactHub(
+        now: now,
+        keepFor: keepFor ?? hubKeepFor,
+        maxLines: maxLines ?? hubMaxLines,
+      );
+    }
+    final folded = await _fold();
+    final cut = await _cutOld(
+      now: now,
+      keepFor: keepFor ?? SyncRepository.keepFor,
+      maxLines: maxLines ?? SyncRepository.maxLines,
     );
+    return folded + cut;
+  }
+
+  /// ONE LINE PER ROW: of several lines about the same row only the newest
+  /// stays, carrying the OR of their column masks (no mask when any of
+  /// them had none — an insert, or a line whose columns are not known:
+  /// "all of them"). Returns how many lines went.
+  Future<int> _fold() async {
+    final lines = await _db.rawQuery(
+      'SELECT c.seq, c.tbl, c.row_uuid, c.op, c.cols FROM change_log c '
+      'JOIN (SELECT tbl, row_uuid FROM change_log '
+      'GROUP BY tbl, row_uuid HAVING COUNT(*) > 1) d '
+      'ON d.tbl = c.tbl AND d.row_uuid = c.row_uuid '
+      'ORDER BY c.tbl, c.row_uuid, c.seq',
+    );
+    if (lines.isEmpty) return 0;
+    var index = 0;
+    while (index < lines.length) {
+      final tbl = lines[index]['tbl'];
+      final key = SyncSchema.uuidText(lines[index]['row_uuid']);
+      int? mask = 0;
+      var last = index;
+      for (var i = index;
+          i < lines.length &&
+              lines[i]['tbl'] == tbl &&
+              SyncSchema.uuidText(lines[i]['row_uuid']) == key;
+          i++) {
+        last = i;
+        final cols = lines[i]['cols'] as int?;
+        final known = lines[i]['op'] == SyncSchema.opUpdate && cols != null;
+        mask = mask == null || !known ? null : mask | cols;
+      }
+      final survivor = lines[last];
+      if (survivor['op'] == SyncSchema.opUpdate && survivor['cols'] != mask) {
+        await _db.rawUpdate(
+          'UPDATE change_log SET cols = ? WHERE seq = ?',
+          [mask, survivor['seq']],
+        );
+      }
+      index = last + 1;
+    }
+    return _db.rawDelete(
+      'DELETE FROM change_log WHERE seq NOT IN ('
+      'SELECT MAX(seq) FROM change_log GROUP BY tbl, row_uuid)',
+    );
+  }
+
+  /// Rules 2 and 3 of a standalone device, and the bounds of a Hub.
+  Future<int> _cutOld({
+    required DateTime? now,
+    required Duration keepFor,
+    required int maxLines,
+  }) async {
+    var removed = 0;
     final cutoff =
         (now ?? DateTime.now()).subtract(keepFor).toUtc().millisecondsSinceEpoch;
     var cut = 0;
@@ -433,29 +656,65 @@ class SyncRepository {
         [maxLines],
       );
       if (edge.isNotEmpty) {
-        final edgeSeq = edge.first['seq'] as int;
+        final edgeSeq = edge.first['seq']! as int;
         removed += await _db.rawDelete(
           'DELETE FROM change_log WHERE seq <= ?',
           [edgeSeq],
         );
-        final oldest = await _db.rawQuery(
-          'SELECT MIN(at) AS at FROM change_log',
-        );
-        final oldestAt = oldest.first['at'] as int?;
-        if (oldestAt == null) {
-          await _db.delete('deleted_rows');
-        } else {
-          await _db.rawDelete(
-            'DELETE FROM deleted_rows WHERE deleted_at < ?',
-            [oldestAt],
-          );
-        }
+        await _dropTombstonesBeforeOldestLine();
         if (edgeSeq > cut) cut = edgeSeq;
       }
     }
+    await _raiseFloor(cut);
+    return removed;
+  }
+
+  /// A tombstone is needed as long as its line is in the log, and no
+  /// longer.
+  Future<void> _dropTombstonesBeforeOldestLine() async {
+    final oldest = await _db.rawQuery('SELECT MIN(at) AS at FROM change_log');
+    final oldestAt = oldest.first['at'] as int?;
+    if (oldestAt == null) {
+      await _db.delete('deleted_rows');
+    } else {
+      await _db.rawDelete(
+        'DELETE FROM deleted_rows WHERE deleted_at < ?',
+        [oldestAt],
+      );
+    }
+  }
+
+  Future<void> _raiseFloor(int cut) async {
     if (cut > 0 && cut > await floor()) {
       await _setCounter(floorCounter, cut);
     }
+  }
+
+  /// The Hub: what every device of the shop has pulled goes at once; the
+  /// rest only at the bounds.
+  Future<int> _compactHub({
+    required DateTime? now,
+    required Duration keepFor,
+    required int maxLines,
+  }) async {
+    final peers = await _db.rawQuery(
+      'SELECT MIN(pulled_seq) AS seq, COUNT(*) AS n FROM sync_peers',
+    );
+    final everyone = (peers.first['n'] as int? ?? 0) == 0
+        ? await head()
+        : (peers.first['seq'] as int?) ?? 0;
+    var removed = 0;
+    if (everyone > 0) {
+      removed += await _db.rawDelete(
+        'DELETE FROM change_log WHERE seq <= ?',
+        [everyone],
+      );
+      if (removed > 0) {
+        await _dropTombstonesBeforeOldestLine();
+        await _raiseFloor(everyone);
+      }
+    }
+    removed += await _cutOld(now: now, keepFor: keepFor, maxLines: maxLines);
     return removed;
   }
 
@@ -474,28 +733,14 @@ class SyncRepository {
   /// launches of most days there is nothing to cut, and then this costs
   /// three one-row reads. It is due when
   /// - [compactEvery] lines came on top since the last time, or
-  /// - the oldest line, or the oldest tombstone, is past [keepFor], or
-  /// - the log is over [maxLines].
+  /// - (not on a client) the oldest line, or the oldest tombstone, is past
+  ///   the age its role keeps, or the log is over its role's size.
   ///
   /// Returns how many lines were removed (0 = not due, or nothing to cut).
   /// Run it inside a transaction: the cut and the floor belong together.
   Future<int> compactIfDue({DateTime? now}) async {
+    final role = await this.role();
     final count = await changeCount();
-    final cutoff = (now ?? DateTime.now())
-        .subtract(keepFor)
-        .toUtc()
-        .millisecondsSinceEpoch;
-    final oldestLine = await _db.rawQuery(
-      'SELECT at FROM change_log ORDER BY seq ASC LIMIT 1',
-    );
-    final oldestTombstone = await _db.rawQuery(
-      'SELECT MIN(deleted_at) AS at FROM deleted_rows',
-    );
-    bool old(List<Map<String, Object?>> rows) {
-      final at = rows.isEmpty ? null : rows.first['at'] as int?;
-      return at != null && at < cutoff;
-    }
-
     final counter = await _db.query(
       'counters',
       columns: ['value'],
@@ -504,10 +749,25 @@ class SyncRepository {
       limit: 1,
     );
     final last = counter.isEmpty ? 0 : (counter.first['value'] as int?) ?? 0;
-    final due = count >= last + compactEvery ||
-        count > maxLines ||
-        old(oldestLine) ||
-        old(oldestTombstone);
+    var due = count >= last + compactEvery;
+    if (!due && role != DeviceRole.client) {
+      final keep = role == DeviceRole.hub ? hubKeepFor : keepFor;
+      final most = role == DeviceRole.hub ? hubMaxLines : maxLines;
+      final cutoff =
+          (now ?? DateTime.now()).subtract(keep).toUtc().millisecondsSinceEpoch;
+      final oldestLine = await _db.rawQuery(
+        'SELECT at FROM change_log ORDER BY seq ASC LIMIT 1',
+      );
+      final oldestTombstone = await _db.rawQuery(
+        'SELECT MIN(deleted_at) AS at FROM deleted_rows',
+      );
+      bool old(List<Map<String, Object?>> rows) {
+        final at = rows.isEmpty ? null : rows.first['at'] as int?;
+        return at != null && at < cutoff;
+      }
+
+      due = count > most || old(oldestLine) || old(oldestTombstone);
+    }
     if (!due) return 0;
     final removed = await compact(now: now);
     await _setCounter(compactedCounter, await changeCount());

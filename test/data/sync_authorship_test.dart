@@ -538,8 +538,11 @@ void main() {
         'reserved for this device, or for none, is', () async {
       await shop.loadCodes('CODE-1111\nCODE-2222\nCODE-3333');
       final codes = await db.query('voucher_codes', orderBy: 'id');
-      final own = (await sync.identity())!.deviceId;
-      await db.update('voucher_codes', {'reserved_device_id': 'another-device'},
+      // A code is reserved to a device NUMBER (as text). In a shop of one
+      // device nothing reserves a code by itself.
+      expect(codes.every((c) => c['reserved_device_id'] == null), isTrue);
+      final own = '${(await sync.identity())!.deviceNo}';
+      await db.update('voucher_codes', {'reserved_device_id': '7'},
           where: 'id = ?', whereArgs: [codes[0]['id']]);
       await db.update('voucher_codes', {'reserved_device_id': own},
           where: 'id = ?', whereArgs: [codes[1]['id']]);

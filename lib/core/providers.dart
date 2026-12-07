@@ -66,6 +66,14 @@ enum AppRestartNotice {
   /// An activation code was accepted: the app starts over with what the
   /// license turns on.
   activated,
+
+  /// SEVERAL DEVICES (1.4.0): this phone joined a shop — its data is the
+  /// shop's now, and what it held before is in the backup made first.
+  joinedShop,
+
+  /// Joining a shop failed while the phone's data was being replaced:
+  /// everything was put back as it was.
+  joinFailed,
 }
 
 /// The notice of THIS start, shown once over the first screen; null on a

@@ -184,11 +184,11 @@ class _LookupCard extends ConsumerWidget {
                 l10n.lookupSoldOn(dates.format(result.soldAt!.toLocal())),
                 key: const ValueKey('lookup-sold-on'),
               ),
-            if (result.soldInvoiceNo != null)
+            if (result.soldInvoiceSeriesNo != null)
               line(
                 Icons.receipt_long,
                 l10n.invoiceNoLabel(formatMinor(
-                  result.soldInvoiceNo!,
+                  result.soldInvoiceSeriesNo!,
                   decimals: 0,
                   locale: locale,
                 )),
@@ -229,7 +229,7 @@ class _LookupCard extends ConsumerWidget {
                   label: Text(l10n.lookupOpenInvoice),
                 ),
               )
-            else if (result.soldInvoiceNo != null)
+            else if (result.soldInvoiceSeriesNo != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(

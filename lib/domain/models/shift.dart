@@ -5,6 +5,7 @@ library;
 
 import 'dart:convert';
 
+import '../../core/format/series_number.dart';
 import '../../core/money/exchange.dart';
 
 /// What moved in a shift's drawer in ONE currency.
@@ -435,10 +436,15 @@ class Shift {
 
   bool get isOpen => closedAt == null;
 
+  /// THE NUMBER A PERSON SEES (app 1.4.0): the shift's number in its
+  /// device's own series. [shiftNo] is the number it is stored under —
+  /// the same one on a shop's first device.
+  int get seriesNo => seriesNumberOf(shiftNo);
+
   /// "12", or "B-12" on a device with a number prefix.
   String get displayNo => seriesPrefix == null || seriesPrefix!.isEmpty
-      ? '$shiftNo'
-      : '$seriesPrefix-$shiftNo';
+      ? '$seriesNo'
+      : '$seriesPrefix-$seriesNo';
 
   Iterable<CashMovement> get adjustments =>
       movements.where((m) => m.kind == CashMovementKind.adjustment);

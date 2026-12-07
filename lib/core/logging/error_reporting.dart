@@ -11,6 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../domain/models/hub_only.dart';
 import 'error_log.dart';
 
 /// Where the log files live: `<app files>/logs`. The Android side writes
@@ -45,6 +46,8 @@ Future<void> startErrorLog({String engine = 'app'}) async {
     // "Silent" errors are ones the framework itself handles and only
     // mentions (an image that failed to decode).
     if (details.silent) return;
+    // A client refused what only the Hub changes: said on screen, no error.
+    if (_saidAsRefusal(details.exception)) return;
     final library = details.library;
     ErrorLog.instance.record(
       details.exception,
@@ -53,6 +56,10 @@ Future<void> startErrorLog({String engine = 'app'}) async {
     );
   };
   PlatformDispatcher.instance.onError = (error, stack) {
+    // A Save with no handler of its own, on a client, reached the
+    // database's guard ("only the Hub changes this"): the seller is told
+    // so — it is a refusal, not an error.
+    if (_saidAsRefusal(error)) return true;
     ErrorLog.instance.record(error, stack, context: 'uncaught');
     if (kDebugMode) {
       // Still on the console while developing.
@@ -65,6 +72,12 @@ Future<void> startErrorLog({String engine = 'app'}) async {
   // carry "?" instead.
   unawaited(_readVersion());
 }
+
+/// Whether [error] was a device's refusal (`isDeviceRefusal`) AND there was
+/// a screen to say it on (`DeviceRefusalHost`). In the background engine
+/// there is none, and it is logged like any error.
+bool _saidAsRefusal(Object error) =>
+    isDeviceRefusal(error) && DeviceRefusalNotice.raise(error);
 
 Future<void> _readVersion() async {
   try {

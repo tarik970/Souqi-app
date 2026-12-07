@@ -202,25 +202,32 @@ List<Map<String, Object?>> pre13Rows(
 ) =>
     [for (final row in rows) pre13(table, row)];
 
-/// WHAT VERSION 13 GAVE A ROW THAT WAS THERE BEFORE IT: a uuid of its own,
-/// this device, version 1 — and nothing else (no author, no shift, no
-/// prefix). Returns the row without those columns ([pre13]).
+/// The tables version 14 made (the first three are local to a device;
+/// `devices` is the one new synchronisable table).
+const Set<String> v14NewTables = {
+  'devices',
+  'sync_state',
+  'sync_peers',
+  'local_setting_keys',
+};
+
+/// WHAT VERSIONS 13 AND 14 GAVE A ROW THAT WAS THERE BEFORE THEM, as the
+/// app of today leaves it: a uuid of its own — 16 bytes, stored as a blob
+/// (version 14 made the ids of version 13 anew) —, the NUMBER of the device
+/// ([deviceId], as text: '0' in every shop that never paired), version 1 —
+/// and nothing else (no author, no shift, no prefix). Returns the row
+/// without those columns ([pre13]).
 Map<String, Object?> expectV13Stamp(
   String table,
   Map<String, Object?> row, {
-  String? deviceId,
+  String deviceId = '0',
 }) {
   final reason = '$table ${row['id'] ?? row['key'] ?? row['code'] ?? ''}';
   final added = v13AddedColumns[table]!;
   if (added.contains('uuid')) {
-    expect(SyncSchema.isUuid(row['uuid'] as String?), isTrue, reason: reason);
+    expect(SyncSchema.isUuid(row['uuid']), isTrue, reason: reason);
     expect(row['row_version'], 1, reason: reason);
-    if (deviceId == null) {
-      expect(SyncSchema.isUuid(row['device_id'] as String?), isTrue,
-          reason: reason);
-    } else {
-      expect(row['device_id'], deviceId, reason: reason);
-    }
+    expect(row['device_id'], deviceId, reason: reason);
     expect(row['created_at'], isNotNull, reason: reason);
     expect(row['updated_at'], isNotNull, reason: reason);
     expect(row['updated_by_user_id'], isNull, reason: reason);
@@ -256,6 +263,34 @@ Future<Database> openAtVersion(String path, int version) =>
         },
       ),
     );
+
+/// How the rows of a table are read in a stable order: by rowid — or by
+/// its key, for a table that has no rowid (schema 14 keeps the tombstones
+/// and two small local tables WITHOUT ROWID). [createSql] is the table's
+/// text in `sqlite_master`.
+String rowOrderOf(Object? createSql) =>
+    '$createSql'.toUpperCase().contains('WITHOUT ROWID') ? '1' : 'rowid';
+
+/// Every row of every table of [db], by table.
+Future<Map<String, List<Map<String, Object?>>>> dumpDatabase(
+  Database db,
+) async {
+  final tables = await db.rawQuery(
+    "SELECT name, sql FROM sqlite_master WHERE type = 'table' "
+    "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' "
+    'ORDER BY name',
+  );
+  return {
+    for (final table in tables)
+      table['name']! as String: [
+        for (final row in await db.rawQuery(
+          'SELECT * FROM "${table['name']}" '
+          'ORDER BY ${rowOrderOf(table['sql'])}',
+        ))
+          Map<String, Object?>.of(row),
+      ],
+  };
+}
 
 /// name → sql of every table, index and trigger of [database].
 Future<Map<String, String?>> schemaOf(Database database) async => {

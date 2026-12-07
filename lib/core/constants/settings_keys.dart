@@ -394,9 +394,111 @@ abstract final class SettingsKeys {
   /// (`defaultDenominations`).
   static const cashDenominations = 'cash_denominations';
 
+  // Several devices in one shop (app version 1.4.0).
+  /// How many days a paired device goes on selling without having met the
+  /// Hub (7–60, default 30). The Owner can extend it on the device with the
+  /// PIN. Declared in 1.4.0; enforced from the release that enforces seat
+  /// grants (docs/sync-design.md, "Decisions", Q13).
+  static const syncHubAbsenceDays = 'sync_hub_absence_days';
+  static const int syncHubAbsenceDaysMin = 7;
+  static const int syncHubAbsenceDaysMax = 60;
+
   /// Settings that belong to the DEVICE, not to the shop's data: a backup
   /// does not carry them and a restore does not replace them.
   static const List<String> deviceBoundKeys = [licenseCode];
+
+  /// THE PRINTER IN FRONT OF THIS DEVICE (scope [SettingScope.printer]):
+  /// which one, the language it speaks, its calibration, the paper in it
+  /// and how fast it takes data. Another device has another printer.
+  static const Set<String> printerKeys = {
+    printerMac,
+    printerName,
+    printerLanguages,
+    printerOffsets,
+    paperWidthMm,
+    printerDpi,
+    sideMarginMm,
+    printableDotsOverride,
+    feedLines,
+    cutPaper,
+    escPosImageMode,
+    printChunkSize,
+    printChunkDelayMs,
+    tsplOneIsBlack,
+    keepPrinterConnected,
+  };
+
+  /// THIS DEVICE AND WHOEVER HOLDS IT (scope [SettingScope.device]): the
+  /// language of the app, how papers leave this device, where its reports
+  /// go, what it remembers about itself (its last sweep, its last backup,
+  /// its lock-out counters, its licence).
+  static const Set<String> deviceKeys = {
+    appLanguage,
+    setupDone,
+    baseFontSize,
+    outputMode,
+    shareWidthMm,
+    docFormatInvoice,
+    docFormatReturn,
+    docFormatReceipt,
+    docFormatStatement,
+    debtReportFolderUri,
+    debtReportFolderName,
+    debtReportFolderKind,
+    lastNewItemUnitId,
+    autoDeleteLastRunAt,
+    // The automatic backup, the daily debt report and the daily summary
+    // are JOBS OF ONE DEVICE: each writes into that device's own folder,
+    // with a password in that device's own Keystore, at the hour its owner
+    // chose. Switching one on at the Hub must not start it on a phone that
+    // has neither folder nor password.
+    backupAutoEnabled,
+    backupAutoKeepDays,
+    backupAutoEnabledAt,
+    backupLastAt,
+    debtReportEnabled,
+    debtReportMinute,
+    debtReportFormats,
+    debtReportKeepDays,
+    debtReportNotify,
+    debtReportEnabledAt,
+    dailySummaryEnabled,
+    dailySummaryEnabledAt,
+    pinFailedAttempts,
+    pinLockedUntil,
+    pinRecoveryFailedAttempts,
+    pinRecoveryLockedUntil,
+    pinRecoveryOfferShown,
+    faturaWarningShown,
+    priceCheckEnabled,
+    showCashReceived,
+    licenseCode,
+    licenseState,
+  };
+
+  /// Of the device's own settings, those that hold something of ITS OLD
+  /// database (a row id) or of its old shop: dropped, not carried over,
+  /// when the device joins a shop and its data is replaced.
+  static const Set<String> notCarriedIntoAShop = {
+    lastNewItemUnitId,
+    autoDeleteLastRunAt,
+  };
+
+  /// WHOSE A SETTING IS (app 1.4.0). A key that is in neither list — every
+  /// key of the shop's own choices, and every key a later version adds
+  /// without saying otherwise — belongs to the SHOP: one value for all its
+  /// devices.
+  static SettingScope scopeOf(String key) => printerKeys.contains(key)
+      ? SettingScope.printer
+      : deviceKeys.contains(key)
+          ? SettingScope.device
+          : SettingScope.shop;
+
+  /// The keys that never leave this device (device + printer), sorted: what
+  /// the local table `local_setting_keys` holds, so that the sync triggers
+  /// of `settings` know them (`SyncRepository.refreshLocalSettingKeys`).
+  static List<String> get localKeys =>
+      [...deviceKeys, ...printerKeys]..sort();
 
   /// Defaults applied when a key is missing from the table.
   static const Map<String, String> defaults = {
@@ -533,5 +635,20 @@ abstract final class SettingsKeys {
     shiftBlindClose: '0',
     shiftNoShiftRule: 'PROMPT',
     cashDenominations: '',
+    syncHubAbsenceDays: '30',
   };
+}
+
+/// Whose a setting is, in a shop with several devices (app 1.4.0).
+enum SettingScope {
+  /// The shop's: the same on every device; it syncs, and only the Hub
+  /// changes it in 1.4.0.
+  shop,
+
+  /// This device's: never leaves it. A device that joins a shop keeps its
+  /// own.
+  device,
+
+  /// The printer's in front of this device: never leaves it.
+  printer,
 }
