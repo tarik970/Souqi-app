@@ -9,6 +9,7 @@ import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/sync_repository.dart';
 import 'sync_protocol.dart';
+import 'sync_receiver.dart';
 import 'sync_store.dart';
 
 /// One device of the shop (a row of `devices`, with what the Hub knows of
@@ -26,6 +27,9 @@ class ShopDevice {
     this.revokedAt,
     this.lastSeenAt,
     this.pulledSeq,
+    this.lastSyncAt,
+    this.pendingUploads,
+    this.waitingRows = 0,
   });
 
   final int deviceNo;
@@ -44,6 +48,15 @@ class ShopDevice {
   final DateTime? lastSeenAt;
   final int? pulledSeq;
 
+  /// HUB ONLY (app 1.4b): when the device last sent or took something;
+  /// how many records it said it had NOT sent yet when it was last heard
+  /// (null = it never said; what it made since it was last seen is not in
+  /// this number — nobody can know that); and how many of its rows wait on
+  /// the Hub for a row that has not arrived (0 unless something is wrong).
+  final DateTime? lastSyncAt;
+  final int? pendingUploads;
+  final int waitingRows;
+
   bool get isActive => revokedAt == null;
 }
 
@@ -55,6 +68,17 @@ class ShopFullException implements Exception {
 
   @override
   String toString() => 'ShopFullException($maxDevices)';
+}
+
+/// This client still holds work the main device has not acknowledged.
+class UnsentWorkException implements Exception {
+  const UnsentWorkException(this.unsent);
+
+  final PendingUploads unsent;
+
+  @override
+  String toString() => 'UnsentWorkException(${unsent.records} records, '
+      '${unsent.lines} rows)';
 }
 
 /// The step needs a device in another role (a Hub asked to join a shop, a
@@ -96,6 +120,13 @@ class DeviceRepository {
     DateTime? time(Object? ms) => ms is int
         ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true)
         : null;
+    final store = SyncStore(_db);
+    final said = await store.readPrefix(SyncStore.devicePrefix);
+    final waits = <int, int>{};
+    for (final key in (await store.readPrefix(SyncStore.waitPrefix)).keys) {
+      final device = int.tryParse(key.split(':')[1]);
+      if (device != null) waits[device] = (waits[device] ?? 0) + 1;
+    }
     return [
       for (final row in rows)
         ShopDevice(
@@ -110,6 +141,17 @@ class DeviceRepository {
           revokedAt: time(row['revoked_at']),
           lastSeenAt: time(row['last_seen_at']),
           pulledSeq: row['pulled_seq'] as int?,
+          lastSyncAt: time(
+            said[SyncStore.deviceKey(
+              row['device_no']! as int,
+              SyncStore.deviceSyncAt,
+            )],
+          ),
+          pendingUploads: said[SyncStore.deviceKey(
+            row['device_no']! as int,
+            SyncStore.devicePending,
+          )] as int?,
+          waitingRows: waits[row['device_no']] ?? 0,
         ),
     ];
   }
@@ -317,8 +359,13 @@ class DeviceRepository {
       });
 
   /// REMOVES A DEVICE FROM THE SHOP: from now on the Hub refuses it. What
-  /// it sold stays. Returns false when there is no such active device.
-  Future<bool> revoke(int deviceNo, {DateTime? now}) =>
+  /// it sold AND UPLOADED stays; what it had not uploaded is lost to the
+  /// shop — which is why the screen first lets a device that can be
+  /// reached upload everything, and otherwise asks the owner with the
+  /// number in front of them. That number ([unsent], what the device last
+  /// said; null = not known) goes into the audit log when it is not 0.
+  /// Returns false when there is no such active device.
+  Future<bool> revoke(int deviceNo, {DateTime? now, int? unsent}) =>
       _db.transaction((txn) async {
         final updated = await txn.rawUpdate(
           'UPDATE devices SET revoked_at = ? '
@@ -343,6 +390,20 @@ class DeviceRepository {
           entityType: 'device',
           details: {'device_no': deviceNo, 'name': row.first['name']},
         );
+        final waiting = await SyncReceiver.waitingCount(txn, deviceNo);
+        await SyncReceiver.forget(txn, deviceNo);
+        final lost = (unsent ?? 0) + waiting;
+        if (lost > 0) {
+          await AuditRepository(txn).log(
+            AuditAction.deviceUnsentLost,
+            entityType: 'device',
+            details: {
+              'device_no': deviceNo,
+              'device_name': row.first['name'],
+              'count': lost,
+            },
+          );
+        }
         return true;
       });
 
@@ -367,12 +428,33 @@ class DeviceRepository {
   /// THIS DEVICE LEAVES ITS SHOP. It keeps everything it holds — the copy
   /// of the shop as it last saw it and its own sales — as a shop of one
   /// device, and goes on numbering where it was.
-  Future<void> leaveShop() => _db.transaction((txn) async {
+  ///
+  /// WORK THE MAIN DEVICE HAS NOT ACKNOWLEDGED would never reach the shop
+  /// once this device has left: with any, this throws
+  /// [UnsentWorkException] unless [evenWithUnsent] — the owner's own
+  /// decision, PIN and all, which the audit log then records with the
+  /// number.
+  Future<void> leaveShop({bool evenWithUnsent = false}) =>
+      _db.transaction((txn) async {
         final identity = (await SyncRepository(txn).identity())!;
         if (identity.role != DeviceRole.client) {
           throw WrongDeviceRoleException(identity.role);
         }
+        final unsent = await SyncRepository(txn).pendingUploads();
+        if (!unsent.isEmpty && !evenWithUnsent) {
+          throw UnsentWorkException(unsent);
+        }
         await _standalone(txn);
+        if (!unsent.isEmpty) {
+          await AuditRepository(txn).log(
+            AuditAction.deviceUnsentLost,
+            entityType: 'device',
+            details: {
+              'device_no': identity.deviceNo,
+              'count': unsent.shown,
+            },
+          );
+        }
         await AuditRepository(txn).log(
           AuditAction.deviceLeave,
           entityType: 'device',
@@ -384,6 +466,7 @@ class DeviceRepository {
   Future<void> noteVisit(
     int deviceNo, {
     String? name,
+    String? prefix,
     String? appVersion,
     int? schemaVersion,
     String? address,
@@ -406,7 +489,7 @@ class DeviceRepository {
         // travels to every device.
         final rows = await txn.query(
           'devices',
-          columns: ['name', 'app_version', 'schema_version'],
+          columns: ['name', 'prefix', 'app_version', 'schema_version'],
           where: 'device_no = ?',
           whereArgs: [deviceNo],
           limit: 1,
@@ -414,6 +497,10 @@ class DeviceRepository {
         if (rows.isEmpty) return;
         final changes = <String, Object?>{
           if (name != null && name != rows.first['name']) 'name': name,
+          // The prefix the device numbers its papers with NOW (app 1.4.1):
+          // what every device falls back on for a paper that carries none.
+          if (prefix != null && prefix != ((rows.first['prefix'] as String?) ?? ''))
+            'prefix': prefix,
           if (appVersion != null && appVersion != rows.first['app_version'])
             'app_version': appVersion,
           if (schemaVersion != null &&

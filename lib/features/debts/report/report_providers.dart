@@ -6,14 +6,19 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../config/features.dart';
+import '../../../core/logging/error_log.dart';
 import '../../../core/platform/report_platform.dart';
 import '../../../core/providers.dart';
+import '../../../data/backup/backup_handover.dart';
 import '../../backup/auto_backup.dart';
 import '../../backup/backup_providers.dart';
 import '../../customers/customers_providers.dart';
 import '../../daily_summary/daily_summary_providers.dart';
+import '../../security/audit_providers.dart';
+import '../../sync/sync_providers.dart';
 import 'daily_job.dart';
 import 'debt_report_pdf.dart';
+import 'device_jobs.dart';
 import 'report_schedule.dart';
 import 'report_settings.dart';
 
@@ -134,14 +139,21 @@ Future<({int minuteOfDay, DateTime? enabledAt})?> dailyJobPlan(
 ) async {
   final report = await container.read(debtReportSettingsProvider.future);
   final backup = await container.read(autoBackupSettingsProvider.future);
-  final reportOn = featureOn(Feature.dailyReport) && report.enabled;
+  // SEVERAL DEVICES (app 1.4.1): a client leaves the report and the summary
+  // to the main device — its own switches stay as they are and plan nothing.
+  final device = await DeviceJobs.read(container.read(databaseProvider).db);
+  final reportOn =
+      device.shopReports && featureOn(Feature.dailyReport) && report.enabled;
+  // A client's backup stays planned whatever the device holds right now:
+  // whether tonight's is made is decided tonight (`DailyReportJob.run`).
   final backupOn = featureOn(Feature.backup) &&
       backup.enabled &&
       await container.read(autoBackupHasKeyProvider.future);
   // The daily summary notification (app 1.2.0): the third output, with its
   // own on/off and the same one time.
   final summary = await container.read(dailySummarySettingsProvider.future);
-  final summaryOn = featureOn(Feature.dailySummary) &&
+  final summaryOn = device.shopReports &&
+      featureOn(Feature.dailySummary) &&
       summary.enabled &&
       !container.read(demoModeProvider);
   if (!reportOn && !backupOn && !summaryOn) return null;
@@ -196,12 +208,78 @@ Future<DailyJobResult> runDebtReport(
   final running = container.read(reportRunningProvider.notifier);
   running.set(true);
   try {
-    return await container.read(dailyReportJobProvider).run(trigger);
+    final result = await container.read(dailyReportJobProvider).run(trigger);
+    // A client's due backup was left to the main device: written down by
+    // the app, once (the job itself never writes the database).
+    if (result.backupHandedOver) await noteBackupHandover(container);
+    return result;
   } finally {
     running.set(false);
     container.invalidate(debtReportStatusProvider);
   }
 }
+
+/// Writes down, once, that this client's automatic backup was handed over
+/// to the main device (`BackupHandover`: a mark and a line in the audit
+/// log). A record that cannot be written costs nothing but the line — the
+/// next due run tries again.
+Future<void> noteBackupHandover(ProviderContainer container) async {
+  try {
+    final written =
+        await BackupHandover(container.read(databaseProvider).db).record();
+    if (written) container.invalidate(auditLogProvider);
+  } on Object catch (error, stack) {
+    reportError(error, stack, context: 'backup handover');
+  }
+}
+
+/// How long after a backup the background engine's "I am done" still means
+/// the run that made it (WorkManager gives a worker ten minutes).
+const Duration backgroundRunWindow = Duration(minutes: 15);
+
+/// AFTER A RUN OF THE BACKGROUND ENGINE (it tells the app when it is done):
+/// that engine never writes the database, so what it did with a client's
+/// backup is decided again here — the same question, asked of the same
+/// database a moment later — and a backup it left to the main device is
+/// written down ([noteBackupHandover]). With the app closed at that hour
+/// the next start does it: the run that was left out is caught up, and the
+/// catch-up decides the same.
+Future<void> afterBackgroundDailyJob(ProviderContainer container) async {
+  try {
+    if (container.read(demoModeProvider)) return;
+    final db = container.read(databaseProvider).db;
+    if (!(await DeviceJobs.read(db)).backupHandedOver) return;
+    // Only where an automatic backup was due at all: switched on, with its
+    // password on this phone, on a license that makes backups.
+    final backup = await container.read(autoBackupSettingsProvider.future);
+    if (!featureOn(Feature.backup) ||
+        !backup.enabled ||
+        !await container.read(autoBackupHasKeyProvider.future)) {
+      return;
+    }
+    // The engine MADE the backup of this run — the device still held unsent
+    // work then, acknowledged in the moments since: nothing was left out.
+    container.invalidate(debtReportStatusProvider);
+    final made =
+        (await container.read(debtReportStatusProvider.future)).lastBackupAt;
+    if (made != null &&
+        container.read(clockProvider)().difference(made).abs() <
+            backgroundRunWindow) {
+      return;
+    }
+    await noteBackupHandover(container);
+  } on Object catch (error, stack) {
+    reportError(error, stack, context: 'backup handover');
+  }
+}
+
+/// CLIENT: what this device makes of the daily job right now, for the notes
+/// on its settings pages ("3 waiting — backup still on"). Read again when
+/// the sync says the number of waiting records moved.
+final deviceJobsProvider = FutureProvider.autoDispose<DeviceJobs>((ref) {
+  ref.watch(syncStatusProvider.select((status) => status.value?.pending ?? 0));
+  return DeviceJobs.read(ref.watch(databaseProvider).db);
+});
 
 /// On every app start: make sure the daily run is planned (WorkManager
 /// keeps it across reboots and updates; this re-plans it after a time-zone

@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../data/repositories/user_report_repository.dart';
 import '../../domain/models/currency.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../reports/report_device.dart';
 import 'stats_providers.dart';
 
 final userReportRepositoryProvider = Provider<UserReportRepository>(
@@ -28,6 +29,7 @@ final userReportProvider = FutureProvider<UserReport?>((ref) async {
   final baseCurrency = ref.watch(baseCurrencyProvider.future);
   final sales = ref.watch(statsReportProvider.future);
   final withShifts = featureOn(Feature.shifts);
+  final device = ref.watch(reportDeviceProvider(ReportArea.stats));
   if (!await repository.shopHasUsers()) return null;
   // After the sales report, not beside it: its nine queries are the ones
   // the page is waiting for. A report that failed says so itself.
@@ -38,6 +40,7 @@ final userReportProvider = FutureProvider<UserReport?>((ref) async {
     to: range.to,
     baseDecimals: base.decimalPlaces,
     withShifts: withShifts,
+    deviceNo: device,
   );
 });
 

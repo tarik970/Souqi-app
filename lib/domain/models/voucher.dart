@@ -124,6 +124,7 @@ class VoucherCodeView {
     this.invoiceId,
     this.invoiceItemId,
     this.soldInvoiceNo,
+    this.soldInvoicePrefix,
     this.soldCustomerName,
     this.soldAccountNumber,
   });
@@ -161,6 +162,12 @@ class VoucherCodeView {
   /// The number a person sees (app 1.4.0): the invoice's number in its
   /// device's own series. See `Invoice.seriesNo`.
   int? get soldInvoiceSeriesNo => seriesNumberOrNull(soldInvoiceNo);
+
+  /// The prefix that invoice is shown with (app 1.4.1) — the one its device
+  /// stamped on it, found when the code is read
+  /// (`DocumentPrefixRepository`: the invoice may be deleted by now); null
+  /// = none.
+  final String? soldInvoicePrefix;
   final String? soldCustomerName;
   final String? soldAccountNumber;
 
@@ -283,10 +290,20 @@ class AuditEntry {
     this.details = const {},
     this.userId,
     this.userName,
+    this.documentPrefixes = const {},
   });
 
   final int id;
   final DateTime createdAt;
+
+  /// THE PREFIXES OF THE DOCUMENTS THE LINE NAMES (app 1.4.1), by the key
+  /// of [details] that holds the document's stored number: "invoice_no",
+  /// "return_no", "receipt_no", "shift_no". The log keeps the number alone;
+  /// the list looks the prefix up when it reads the lines
+  /// (`DocumentPrefixRepository`), so the screen says "B-17" — the paper
+  /// of ONE device — and never a bare 17. A key that is not in here has no
+  /// prefix.
+  final Map<String, String> documentPrefixes;
 
   /// WHO DID IT (app 1.3.0): the user who was signed in when the line was
   /// written (`audit_log.created_by_user_id`) and their name as it is
@@ -304,6 +321,26 @@ class AuditEntry {
   /// Small facts about the action (a count, an invoice number, the reason).
   /// Never a code.
   final Map<String, Object?> details;
+
+  /// The prefix of the document whose stored number is under [key] in
+  /// [details]; null = none.
+  String? documentPrefix(String key) {
+    final prefix = documentPrefixes[key];
+    return prefix == null || prefix.isEmpty ? null : prefix;
+  }
+
+  /// The same line with [prefixes] as its [documentPrefixes].
+  AuditEntry withDocumentPrefixes(Map<String, String> prefixes) => AuditEntry(
+        id: id,
+        createdAt: createdAt,
+        action: action,
+        productId: productId,
+        productName: productName,
+        details: details,
+        userId: userId,
+        userName: userName,
+        documentPrefixes: prefixes,
+      );
 }
 
 /// The actions the audit log records.
@@ -367,6 +404,13 @@ enum AuditAction {
   /// Written by the version-7 migration when it found the same barcode on
   /// several products and cleared it on all but one (MigrationV7).
   barcodeDedup('BARCODE_DEDUP'),
+
+  /// Written once by app 1.4.1 (by migration 14, or at the first start on
+  /// a database that was at 14 already) when it cleared links that pointed
+  /// at no row or at a wrong one — an old log line whose product or batch
+  /// of cards was deleted, and whose number a later one took: how many
+  /// links, of which kind (`SoftLinkRepair`).
+  linkRepair('LINK_REPAIR'),
 
   /// An invoice voided (phase 7): its number, total and reason, what was
   /// reversed on the customer's account and what became of its card codes.
@@ -472,7 +516,25 @@ enum AuditAction {
   devicePair('DEVICE_PAIR'),
   deviceRevoke('DEVICE_REVOKE'),
   deviceJoin('DEVICE_JOIN'),
-  deviceLeave('DEVICE_LEAVE');
+  deviceLeave('DEVICE_LEAVE'),
+
+  /// WHAT THE MAIN DEVICE DECIDED WHEN ANOTHER DEVICE'S WORK ARRIVED (app
+  /// 1.4.1): two devices changed the same thing and one change lost; a
+  /// barcode or code that was already taken was left out; a row was not
+  /// kept because what it belonged to had been deleted here; a sale on
+  /// credit made on another device took a customer past the limit.
+  syncConflict('SYNC_CONFLICT'),
+  syncDuplicate('SYNC_DUPLICATE'),
+  syncDropped('SYNC_DROPPED'),
+  syncOverLimit('SYNC_OVER_LIMIT'),
+
+  /// ON A DEVICE OF A SHOP (app 1.4.1): the owner let it go on selling
+  /// although the main device had not been seen for too long; the
+  /// automatic backup was handed over to the main device; the device left
+  /// the shop, or was removed, with work that had not been uploaded.
+  hubAbsenceExtend('HUB_ABSENCE_EXTEND'),
+  backupHandover('BACKUP_HANDOVER'),
+  deviceUnsentLost('DEVICE_UNSENT_LOST');
 
   const AuditAction(this.db);
 

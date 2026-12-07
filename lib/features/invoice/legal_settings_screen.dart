@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/l10n/languages.dart';
@@ -241,7 +242,9 @@ class _LegalSettingsScreenState extends ConsumerState<LegalSettingsScreen> {
       appBar: AppBar(title: Text(l10n.legalSettingsTitle)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
-        children: [
+        // (The shop's titles, footer and tax identity: read-only, under the
+        // banner, on a client of a shop.)
+        children: hubOnlyChildren([
           // What these papers are not — said first, and always.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -430,7 +433,7 @@ class _LegalSettingsScreenState extends ConsumerState<LegalSettingsScreen> {
             ),
             SettingsHint(l10n.taxRatesHint),
           ],
-        ],
+        ]),
       ),
     );
   }

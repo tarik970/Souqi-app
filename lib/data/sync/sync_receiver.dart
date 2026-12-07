@@ -1,0 +1,1034 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../domain/models/voucher.dart' show AuditAction;
+import '../db/sync_schema.dart';
+import '../repositories/audit_repository.dart';
+import '../repositories/sync_repository.dart';
+import 'sync_outbox.dart';
+import 'sync_protocol.dart';
+import 'sync_reader.dart';
+import 'sync_rows.dart';
+import 'sync_spec.dart';
+import 'sync_store.dart';
+
+/// What receiving one batch of a client's rows did.
+class PushResult {
+  const PushResult({
+    required this.applied,
+    required this.to,
+    this.written = 0,
+    this.waiting = 0,
+    this.dropped = 0,
+    this.returned = 0,
+    this.tables = const {},
+  });
+
+  /// False: the Hub already has this batch (it arrived twice — the answer
+  /// to the first one was lost), or it does not continue from where the
+  /// Hub is in this device's log (out of order). Nothing was written;
+  /// [to] says where the Hub is.
+  final bool applied;
+
+  /// The line of the CLIENT'S log the Hub has everything up to.
+  final int to;
+
+  /// Rows inserted, changed or deleted on the Hub.
+  final int written;
+
+  /// Rows that cannot be written yet: each waits for a row that has not
+  /// arrived (kept on the Hub, tried again with every later batch of the
+  /// device).
+  final int waiting;
+
+  /// Rows the Hub does not keep: what they belonged to was deleted here
+  /// while the device was away. Each is in the audit log.
+  final int dropped;
+
+  /// Rows the Hub answered with its own: a delete it does not carry out, a
+  /// row it had deleted itself.
+  final int returned;
+
+  /// The tables a row of which was written.
+  final Set<String> tables;
+}
+
+/// WRITES A CLIENT'S ROWS INTO THE HUB'S DATABASE (the Hub's side of a
+/// push; app 1.4b).
+///
+/// ONE BATCH, ONE TRANSACTION — the rows, the rows of this device that had
+/// been waiting, the lines of the Hub's log that carry them on to the other
+/// devices, and the Hub's position in the client's log (`sync_peers.
+/// pushed_seq`). Whatever interrupts it, either all of it happened or none
+/// of it. A BATCH THAT ARRIVES AGAIN, OR OUT OF ORDER, WRITES NOTHING: it
+/// does not continue from the position the Hub holds, and the answer names
+/// that position so the client goes on from the right place. The client
+/// forgets a line only when the Hub has said so — so a sale is never lost
+/// and never there twice (a row is its uuid).
+///
+/// THE SYNC TRIGGERS STAND STILL (`local_state.paused`, set and cleared
+/// inside the transaction): a client's row keeps its uuid, version, author
+/// and stamps, and the line in the Hub's log is written here, by hand —
+/// UNDER THE NUMBER OF THE DEVICE THE ROW CAME FROM when the Hub now holds
+/// exactly what that device sent, and under the Hub's own number whenever
+/// it does not (a merge, a value it could not take, a row it would not
+/// keep). A device is not sent its own lines back (`SyncReader`), so the
+/// rule is what guarantees that whoever is wrong about a row gets the
+/// Hub's.
+///
+/// MERGING. A new row is simply written. For a row the Hub already has,
+/// the client says which columns it changed ([WireRow.cols]) and what it
+/// had seen of the Hub's log ([PushBatch.cursor]); the Hub's log says which
+/// columns others changed after that:
+/// - a column only the client changed takes the client's value;
+/// - a column only others changed keeps the Hub's;
+/// - a column both changed: the later change wins (`updated_at`, a
+///   client's stamp at most [maxAhead] in the future), a tie goes to the
+///   Hub — and the audit log says what lost.
+/// A VALUE THAT MUST BE UNIQUE and is taken (a barcode two devices gave to
+/// two products) is not written: the row comes in without it, and the
+/// audit log says so. A ROW THAT IS THE SAME THING AS ONE THE HUB HAS
+/// under another uuid (`SyncSpec.keyOf`: a price of a level, a product's
+/// package for one unit) IS that row; the Hub remembers the other uuid.
+/// THE LEDGER, CASH MOVEMENTS AND AUDIT LINES are written once and never
+/// touched again.
+///
+/// WHAT THE HUB DOES NOT TAKE: a row of a table a client may not write, a
+/// delete of something a client may not delete (or of a product that has
+/// been sold meanwhile — it is deactivated, as the app itself would), a row
+/// whose parent was deleted here. The client gets the Hub's state back.
+class SyncReceiver {
+  SyncReceiver(this._db, {DateTime Function()? now})
+      : _now = now ?? DateTime.now;
+
+  final Database _db;
+  final DateTime Function() _now;
+
+  /// A client's stamp further in the future than this is taken as "now":
+  /// a phone with a wrong clock must not win every argument.
+  static const Duration maxAhead = Duration(minutes: 5);
+
+  final Map<String, SyncTable> _tables = {};
+  final Map<String, SyncRowSql> _sql = {};
+  final Map<String, List<String>> _merge = {};
+
+  /// Throws [SyncRefusedException] (`revoked`) when [deviceNo] is no
+  /// device of the shop any more.
+  Future<PushResult> receive(int deviceNo, PushBatch batch) =>
+      _db.transaction((txn) async {
+        final peers = await txn.rawQuery(
+          'SELECT p.pushed_seq FROM sync_peers p JOIN devices d '
+          'ON d.device_no = p.device_no '
+          'WHERE p.device_no = ? AND d.revoked_at IS NULL AND d.is_hub = 0',
+          [deviceNo],
+        );
+        if (peers.isEmpty) {
+          throw const SyncRefusedException(SyncRefusal.revoked);
+        }
+        final at = (peers.first['pushed_seq'] as int?) ?? 0;
+        if (batch.upTo <= at || batch.from != at) {
+          return PushResult(applied: false, to: at);
+        }
+        final state = await txn.rawQuery(
+          'SELECT device_no FROM local_state WHERE id = 1',
+        );
+        final hubNo = (state.first['device_no'] as int?) ?? 0;
+        final floor = await SyncRepository(txn).floor();
+        await txn.rawUpdate('UPDATE local_state SET paused = 1 WHERE id = 1');
+        final store = SyncStore(txn);
+        final run = _Receive(
+          txn: txn,
+          store: store,
+          device: deviceNo,
+          hubNo: hubNo,
+          cursor: batch.cursor,
+          // Usually none at all: read once for the batch.
+          aliases: {
+            for (final MapEntry(:key, :value) in (await store
+                    .readPrefix(SyncStore.aliasPrefix))
+                .entries)
+              if (value is String)
+                key.substring(SyncStore.aliasPrefix.length): value,
+          },
+          blind: batch.cursor < floor,
+          nowMs: _now().toUtc().millisecondsSinceEpoch,
+          tables: _tables,
+          sql: _sql,
+          merge: _merge,
+        );
+        // The rows of this device that wait, by table and uuid: a row that
+        // arrives again takes the place of its older self.
+        final prefix = SyncStore.waitKeyPrefix(deviceNo);
+        final waiting = <String, WireRow>{};
+        final stored = await store.readPrefix(prefix);
+        for (final value in stored.values) {
+          final row = WireRow.fromJson(
+            (jsonDecode(value! as String) as Map).cast<String, Object?>(),
+          );
+          waiting[_key(row)] = row;
+        }
+        final why = <String, String>{};
+        for (final row in batch.rows) {
+          waiting.remove(_key(row));
+          final refused = await run.apply(row);
+          if (refused != null) {
+            waiting[_key(row)] = row;
+            why[_key(row)] = refused;
+          }
+        }
+        // Those that waited: again and again while any of them gets in.
+        Future<void> retry() async {
+          var progress = waiting.isNotEmpty;
+          while (progress) {
+            progress = false;
+            for (final MapEntry(:key, value: row)
+                in List.of(waiting.entries)) {
+              final refused = await run.apply(row);
+              if (refused == null) {
+                waiting.remove(key);
+                progress = true;
+              } else {
+                why[key] = refused;
+              }
+            }
+          }
+        }
+
+        await retry();
+        if (waiting.isNotEmpty && run.blind && batch.reachesHead) {
+          // The device was away for longer than the Hub's log reaches back,
+          // and has now sent everything: a row these still wait for was
+          // deleted here so long ago that not even its tombstone is left.
+          run.orphansAreGone = true;
+          await retry();
+        }
+        if (stored.isNotEmpty || waiting.isNotEmpty) {
+          await store.deletePrefix(prefix);
+          for (final MapEntry(:key, value: row) in waiting.entries) {
+            final seq = row.seq.toString().padLeft(15, '0');
+            await txn.insert('sync_state', {
+              'key': '$prefix$seq:${SyncSchema.tableNo[row.table]}:'
+                  '${row.uuidHex}',
+              'value': jsonEncode({...row.toJson(), 'why': ?why[key]}),
+            });
+          }
+        }
+        await txn.rawUpdate(
+          'UPDATE sync_peers SET pushed_seq = ? WHERE device_no = ?',
+          [batch.upTo, deviceNo],
+        );
+        await store.write(
+          SyncStore.deviceKey(deviceNo, SyncStore.devicePending),
+          batch.reachesHead ? 0 : batch.pending,
+        );
+        await store.write(
+          SyncStore.deviceKey(deviceNo, SyncStore.deviceSyncAt),
+          run.nowMs,
+        );
+        await run.checkLimits();
+        await txn.rawUpdate('UPDATE local_state SET paused = 0 WHERE id = 1');
+        // What the owner must be able to read later — written with the
+        // triggers on, like every line the Hub writes itself: it is stamped
+        // and travels to the other devices.
+        await run.writeNotes();
+        return PushResult(
+          applied: true,
+          to: batch.upTo,
+          written: run.written,
+          waiting: waiting.length,
+          dropped: run.dropped,
+          returned: run.returned,
+          tables: run.touched,
+        );
+      });
+
+  static String _key(WireRow row) => '${row.table}:${row.uuidHex}';
+
+  /// How many rows of [deviceNo] wait on the Hub for a row that has not
+  /// arrived (0 unless something is wrong).
+  static Future<int> waitingCount(DatabaseExecutor db, int deviceNo) =>
+      SyncStore(db).countPrefix(SyncStore.waitKeyPrefix(deviceNo));
+
+  /// Forgets what the Hub kept FOR a device that is no device of the shop
+  /// any more: the rows that waited for others of its rows, and what it
+  /// last said about itself. (What it uploaded stays, of course.)
+  static Future<void> forget(DatabaseExecutor db, int deviceNo) async {
+    final store = SyncStore(db);
+    await store.deletePrefix(SyncStore.waitKeyPrefix(deviceNo));
+    await store.write(
+      SyncStore.deviceKey(deviceNo, SyncStore.devicePending),
+      null,
+    );
+  }
+}
+
+/// Something the audit log must say once the batch is in.
+class _Note {
+  _Note(this.action, this.table, this.uuid, this.details);
+
+  final AuditAction action;
+  final String table;
+  final Uint8List? uuid;
+  final Map<String, Object?> details;
+}
+
+class _Receive {
+  _Receive({
+    required this.txn,
+    required this.store,
+    required this.device,
+    required this.hubNo,
+    required this.cursor,
+    required this.aliases,
+    required this.blind,
+    required this.nowMs,
+    required this.tables,
+    required this.sql,
+    required this.merge,
+  });
+
+  final Transaction txn;
+  final SyncStore store;
+
+  /// The device the rows come from.
+  final int device;
+  final int hubNo;
+
+  /// What the client had seen of the Hub's log.
+  final int cursor;
+
+  /// "table:uuid a device knows" → the uuid the Hub holds that row under
+  /// (`SyncStore.aliasPrefix`).
+  final Map<String, String> aliases;
+
+  /// The Hub's log no longer reaches back to [cursor]: what others changed
+  /// since cannot be known — every column counts as changed by them, and
+  /// the later stamp decides.
+  final bool blind;
+
+  /// A row a link points at and that is not here counts as DELETED here
+  /// (see [SyncReceiver.receive]).
+  bool orphansAreGone = false;
+  final int nowMs;
+  final Map<String, SyncTable> tables;
+  final Map<String, SyncRowSql> sql;
+  final Map<String, List<String>> merge;
+
+  final Map<String, int?> _ids = {};
+  final List<_Note> notes = [];
+
+  /// The customers a debt of this batch was written for.
+  final Set<int> _owing = {};
+  int written = 0;
+  int dropped = 0;
+  int returned = 0;
+  final Set<String> touched = {};
+
+  Future<SyncTable> _table(String name) async =>
+      tables[name] ??= await SyncTable.of(txn, name);
+
+  // ---- Finding rows --------------------------------------------------------
+
+  /// The uuid the Hub holds the row [uuidHex] of [table] under — itself,
+  /// unless the Hub once found that the device's row IS another one.
+  String _known(String table, String uuidHex) =>
+      aliases['$table:$uuidHex'] ?? uuidHex;
+
+  Future<int?> _idOf(String table, String uuidHex) async {
+    final key = '$table:$uuidHex';
+    final known = _ids[key];
+    if (known != null) return known;
+    for (final hex in {uuidHex, _known(table, uuidHex)}) {
+      final rows = await txn.rawQuery(
+        'SELECT id FROM "$table" WHERE uuid = ? LIMIT 1',
+        [SyncSchema.uuidFromText(hex)],
+      );
+      if (rows.isNotEmpty) return _ids[key] = rows.first['id']! as int;
+    }
+    return null;
+  }
+
+  /// Whether the Hub DELETED the row [uuidHex] of [table] (its tombstone
+  /// is still here: no device that knows the row has been told yet).
+  Future<bool> _gone(String table, String uuidHex) async {
+    final number = SyncSchema.tableNo[table];
+    if (number == null) return false;
+    for (final hex in {uuidHex, _known(table, uuidHex)}) {
+      final rows = await txn.rawQuery(
+        'SELECT 1 FROM deleted_rows WHERE tbl = ? AND row_uuid = ? LIMIT 1',
+        [number, SyncSchema.uuidFromText(hex)],
+      );
+      if (rows.isNotEmpty) return true;
+    }
+    return false;
+  }
+
+  Future<Map<String, Object?>?> _find(SyncTable table, WireRow row) async {
+    for (final hex in {row.uuidHex, _known(table.name, row.uuidHex)}) {
+      final rows = await txn.rawQuery(
+        'SELECT rowid AS "@rowid", * FROM "${table.name}" WHERE uuid = ? '
+        'LIMIT 1',
+        [SyncSchema.uuidFromText(hex)],
+      );
+      if (rows.isNotEmpty) return rows.first;
+    }
+    return null;
+  }
+
+  // ---- The Hub's log -------------------------------------------------------
+
+  /// One line of the Hub's log about [uuid]: under the device's number when
+  /// the Hub now holds what the device sent ([asSent]), under the Hub's
+  /// otherwise.
+  Future<void> _line(
+    String table,
+    Uint8List uuid,
+    int op, {
+    required bool asSent,
+    int? cols,
+  }) =>
+      txn.rawInsert(
+        'INSERT INTO change_log (tbl, row_uuid, op, at, device_no, cols) '
+        'VALUES (?, ?, ?, ${SyncSchema.shopNowSql}, ?, ?)',
+        [
+          SyncSchema.tableNo[table],
+          uuid,
+          op,
+          asSent ? device : hubNo,
+          op == SyncSchema.opUpdate ? (cols ?? 0) : null,
+        ],
+      );
+
+  Future<void> _tombstone(
+    String table,
+    Uint8List uuid, {
+    required int version,
+    required int by,
+    String? naturalKey,
+  }) =>
+      // The table of tombstones is this device's own (not a sync table);
+      // the delete trigger writes it the same way.
+      txn.rawInsert(
+        'INSERT OR REPLACE INTO deleted_rows (tbl, row_uuid, row_version, '
+        'deleted_at, device_no, deleted_by_user_id, natural_key) '
+        'VALUES (?, ?, ?, ${SyncSchema.shopNowSql}, ?, NULL, ?)',
+        [SyncSchema.tableNo[table], uuid, version, by, naturalKey],
+      );
+
+  /// Whether the Hub's row [row.uuid] is, column for column, what the
+  /// device sent.
+  Future<bool> _asSent(SyncTable table, WireRow row) async {
+    final read = sql[table.name] ??= await SyncRowSql.of(txn, table.name);
+    final rows =
+        await txn.rawQuery('${read.select} WHERE t.uuid = ?', [row.uuid]);
+    if (rows.isEmpty) return false;
+    final stored = read.toWire(rows.first);
+    for (final MapEntry(key: column, :value) in row.values.entries) {
+      if (!stored.values.containsKey(column)) continue;
+      if (!SyncTable.same(stored.values[column], value)) return false;
+    }
+    for (final MapEntry(key: column, :value) in row.parents.entries) {
+      if (!stored.parents.containsKey(column)) continue;
+      if (stored.parents[column] != value) return false;
+    }
+    return true;
+  }
+
+  // ---- One row -------------------------------------------------------------
+
+  /// Null = dealt with; otherwise why the row must wait.
+  Future<String?> apply(WireRow row) async {
+    if (!SyncSchema.tableNo.containsKey(row.table)) return null;
+    final table = await _table(row.table);
+    try {
+      if (!SyncSchema.clientWritable.contains(row.table)) {
+        return await _notYours(table, row);
+      }
+      return row.deleted ? await _delete(table, row) : await _upsert(table, row);
+    } on DatabaseException catch (error) {
+      // A rule of this database refused it as things are now: tried again
+      // when the rows after it are in, and shown to the owner if it stays.
+      final text = '$error'.split('\n').first;
+      return text.length > 200 ? text.substring(0, 200) : text;
+    }
+  }
+
+  /// A row of a table that is the Hub's alone (the client's own database
+  /// refuses such a write — this is the second lock): the Hub's state goes
+  /// back.
+  Future<String?> _notYours(SyncTable table, WireRow row) async {
+    final local = await _find(table, row);
+    if (local != null) {
+      await _line(
+        table.name,
+        local['uuid']! as Uint8List,
+        SyncSchema.opUpdate,
+        asSent: false,
+      );
+    } else if (!row.deleted) {
+      await _tombstone(table.name, row.uuid, version: 1, by: hubNo);
+      await _line(table.name, row.uuid, SyncSchema.opDelete, asSent: false);
+    }
+    returned++;
+    return null;
+  }
+
+  Future<String?> _upsert(SyncTable table, WireRow row) async {
+    final incoming = <String, Object?>{};
+    for (final MapEntry(key: column, :value) in row.values.entries) {
+      if (table.columns.contains(column)) incoming[column] = value;
+    }
+    // A STAMP FROM THE FUTURE (a phone whose clock was moved after it last
+    // saw the Hub) is taken as "a moment from now": kept as it came, the
+    // row would win every argument about it for as long as that clock was
+    // wrong. The device gets the row back with the stamp the shop keeps.
+    final stamp = incoming['updated_at'];
+    final latest = nowMs + SyncReceiver.maxAhead.inMilliseconds;
+    if (stamp is int && stamp > latest) incoming['updated_at'] = latest;
+    for (final MapEntry(key: column, value: parentUuid)
+        in row.parents.entries) {
+      if (!table.columns.contains(column)) continue;
+      final zeroIsNone =
+          SyncSpec.zeroIsNone[table.name]?.contains(column) ?? false;
+      final none = zeroIsNone ? 0 : null;
+      if (parentUuid == null) {
+        incoming[column] = none;
+        continue;
+      }
+      final parent = table.parentOf(column, row.values);
+      if (parent == null) {
+        incoming[column] = null;
+        continue;
+      }
+      final id = await _idOf(parent, parentUuid);
+      if (id != null) {
+        incoming[column] = id;
+        continue;
+      }
+      if (!orphansAreGone && !await _gone(parent, parentUuid)) {
+        return 'no $parent $parentUuid for $column';
+      }
+      // What it pointed at was deleted on the Hub while the device was
+      // away: the row goes too where the link is its life, and otherwise
+      // loses the link — as it did, or will, on every other device.
+      if (table.cascade.contains(column) || !table.canBeEmpty(column)) {
+        return _drop(table, row, parent);
+      }
+      incoming[column] = none;
+    }
+
+    var local = await _find(table, row);
+    if (local == null) {
+      // The same thing under another uuid: it IS that row.
+      final key = SyncSpec.keyOf(table.name);
+      if (key != null && key.every(incoming.containsKey)) {
+        final rows = await txn.rawQuery(
+          'SELECT rowid AS "@rowid", * FROM "${table.name}" WHERE '
+          '${key.map((c) => '"$c" = ?').join(' AND ')} LIMIT 1',
+          [for (final c in key) incoming[c]],
+        );
+        if (rows.isNotEmpty) {
+          local = rows.first;
+          final held = SyncSchema.uuidText(local['uuid']);
+          aliases['${table.name}:${row.uuidHex}'] = held;
+          await store.write(
+            '${SyncStore.aliasPrefix}${table.name}:${row.uuidHex}',
+            held,
+          );
+        }
+      }
+    }
+    if (local == null) {
+      if (await _gone(table.name, row.uuidHex)) {
+        // The Hub deleted this very row; the device changed it meanwhile.
+        // The delete stands, and is said again so that it surely arrives.
+        await _line(table.name, row.uuid, SyncSchema.opDelete, asSent: false);
+        returned++;
+        return null;
+      }
+      return _insert(table, row, incoming);
+    }
+    if (SyncSpec.writtenOnce.contains(table.name)) return null;
+    return _merge(table, row, incoming, local);
+  }
+
+  Future<String?> _insert(
+    SyncTable table,
+    WireRow row,
+    Map<String, Object?> incoming,
+  ) async {
+    final values = <String, Object?>{...incoming, 'uuid': row.uuid};
+    for (var attempt = 0;; attempt++) {
+      try {
+        await txn.insert(table.name, values);
+        break;
+      } on DatabaseException catch (error) {
+        final column = SyncTable.uniqueColumn(table.name, '$error');
+        if (column == null ||
+            column == 'uuid' ||
+            attempt > 3 ||
+            values[column] == null ||
+            !table.canBeEmpty(column)) {
+          rethrow;
+        }
+        notes.add(
+          _Note(AuditAction.syncDuplicate, table.name, row.uuid, {
+            'names': '$column: ${values[column]}',
+          }),
+        );
+        values[column] = null;
+      }
+    }
+    written++;
+    touched.add(table.name);
+    await _line(
+      table.name,
+      row.uuid,
+      SyncSchema.opInsert,
+      asSent: await _asSent(table, row),
+    );
+    if (table.name == 'debt_transactions' && incoming['direction'] == 1) {
+      final customer = incoming['customer_id'];
+      if (customer is int) _owing.add(customer);
+    }
+    return null;
+  }
+
+  Future<List<String>> _mergeColumns(String table) async =>
+      merge[table] ??= await SyncSchema.mergeColumns(txn, table);
+
+  Future<String?> _merge(
+    SyncTable table,
+    WireRow row,
+    Map<String, Object?> incoming,
+    Map<String, Object?> local,
+  ) async {
+    final uuid = local['uuid']! as Uint8List;
+    final number = SyncSchema.tableNo[table.name]!;
+    var theirs = WireRow.allColumns;
+    if (!blind) {
+      final lines = await SyncLines.of(
+        txn,
+        [
+          {'tbl': number, 'row_uuid': uuid},
+        ],
+        after: cursor,
+        device: device,
+      );
+      theirs = lines[SyncLines.key(number, uuid)]?.others ?? 0;
+    }
+    final sentAt = min(
+      (incoming['updated_at'] as int?) ?? 0,
+      nowMs + SyncReceiver.maxAhead.inMilliseconds,
+    );
+    final hubAt = (local['updated_at'] as int?) ?? 0;
+    final clientIsLater = sentAt > hubAt;
+    final columns = await _mergeColumns(table.name);
+    final diff = <String, Object?>{};
+    final kept = <String, Object?>{};
+    final replaced = <String, Object?>{};
+    var mask = 0;
+    for (var i = 0; i < columns.length; i++) {
+      final column = columns[i];
+      if (!incoming.containsKey(column)) continue;
+      if (SyncTable.same(local[column], incoming[column])) continue;
+      final bit = 1 << SyncSchema.columnBit(i);
+      // Not changed by the device: its copy of the column is merely old.
+      if (row.cols & bit == 0) continue;
+      if (theirs & bit != 0) {
+        if (!clientIsLater) {
+          kept[column] = incoming[column];
+          continue;
+        }
+        replaced[column] = local[column];
+      }
+      diff[column] = incoming[column];
+      mask |= bit;
+    }
+    if (diff.isNotEmpty) {
+      final book = <String, Object?>{};
+      if (theirs == 0) {
+        // Nobody else touched the row since the device saw it: the Hub's
+        // row becomes the device's, stamps and all.
+        for (final column in const [
+          'row_version',
+          'updated_at',
+          'device_id',
+          'updated_by_user_id',
+        ]) {
+          if (incoming.containsKey(column)) book[column] = incoming[column];
+        }
+      } else {
+        // A row of two devices' making: the Hub's from here on.
+        book['row_version'] = max(
+              (local['row_version'] as int?) ?? 0,
+              (incoming['row_version'] as int?) ?? 0,
+            ) +
+            1;
+        book['updated_at'] = max(hubAt, sentAt);
+        book['device_id'] = '$hubNo';
+        if (incoming.containsKey('updated_by_user_id')) {
+          book['updated_by_user_id'] = incoming['updated_by_user_id'];
+        }
+      }
+      for (var attempt = 0; diff.isNotEmpty; attempt++) {
+        try {
+          await txn.update(
+            table.name,
+            {...diff, ...book},
+            where: 'rowid = ?',
+            whereArgs: [local['@rowid']],
+          );
+          break;
+        } on DatabaseException catch (error) {
+          final column = SyncTable.uniqueColumn(table.name, '$error');
+          if (column == null || attempt > 3 || !diff.containsKey(column)) {
+            rethrow;
+          }
+          // Taken by another row: this one keeps what the Hub had.
+          notes.add(
+            _Note(AuditAction.syncDuplicate, table.name, uuid, {
+              'names': '$column: ${diff[column]}',
+            }),
+          );
+          final index = columns.indexOf(column);
+          if (index >= 0) mask &= ~(1 << SyncSchema.columnBit(index));
+          diff.remove(column);
+        }
+      }
+    }
+    if (kept.isNotEmpty || replaced.isNotEmpty) {
+      notes.add(
+        _Note(AuditAction.syncConflict, table.name, uuid, {
+          'names': [...kept.keys, ...replaced.keys].join(', '),
+          if (kept.isNotEmpty) 'kept': kept.keys.toList(),
+          if (replaced.isNotEmpty) 'replaced': replaced.keys.toList(),
+          // What lost, for whoever wants it back.
+          'lost': {
+            for (final MapEntry(:key, :value) in kept.entries)
+              key: _plain(value),
+            for (final MapEntry(:key, :value) in replaced.entries)
+              key: _plain(value),
+          },
+        }),
+      );
+    }
+    final same = SyncTable.same(uuid, row.uuid) && await _asSent(table, row);
+    if (diff.isNotEmpty) {
+      written++;
+      touched.add(table.name);
+      await _line(
+        table.name,
+        uuid,
+        SyncSchema.opUpdate,
+        cols: mask,
+        asSent: same,
+      );
+    } else if (!same && theirs == 0) {
+      // Nothing to write, and yet the device holds something else (another
+      // uuid for the same thing, a value the Hub could not take): nobody
+      // else's line would tell it, so the Hub says the row again.
+      await _line(table.name, uuid, SyncSchema.opUpdate, asSent: false);
+      returned++;
+    }
+    return null;
+  }
+
+  static Object? _plain(Object? value) =>
+      value is Uint8List ? SyncSchema.uuidText(value) : value;
+
+  /// The Hub does not keep [row]: its [parent] was deleted here. The
+  /// device is told to delete it too, and the audit log keeps what it was.
+  Future<String?> _drop(SyncTable table, WireRow row, String parent) async {
+    await _tombstone(
+      table.name,
+      row.uuid,
+      version: ((row.values['row_version'] as int?) ?? 0) + 1,
+      by: hubNo,
+    );
+    await _line(table.name, row.uuid, SyncSchema.opDelete, asSent: false);
+    dropped++;
+    notes.add(
+      _Note(AuditAction.syncDropped, table.name, null, {
+        'names': '${table.name} / $parent',
+        'parent': parent,
+        'row': {
+          for (final MapEntry(:key, :value) in row.values.entries)
+            if (value != null &&
+                !SyncSchema.bookkeepingColumns.contains(key) &&
+                value is! Uint8List)
+              key: value,
+        },
+      }),
+    );
+    return null;
+  }
+
+  Future<String?> _delete(SyncTable table, WireRow row) async {
+    final local = await _find(table, row);
+    if (local == null) return null;
+    final uuid = local['uuid']! as Uint8List;
+    final rowid = local['@rowid'];
+
+    Future<String?> back() async {
+      await _line(table.name, uuid, SyncSchema.opUpdate, asSent: false);
+      returned++;
+      await _sayAgainWhatPointsAt(table.name, local['id']);
+      return null;
+    }
+
+    if (!SyncSpec.clientDeletable.contains(table.name)) return back();
+    if (table.name == 'products' && await _productInUse(local['id']! as int)) {
+      // What the app itself does with a product that has a history: it is
+      // switched off, not deleted (`ProductRepository.delete`).
+      if (local['is_active'] != 0) {
+        final columns = await _mergeColumns(table.name);
+        await txn.rawUpdate(
+          'UPDATE products SET is_active = 0, '
+          'row_version = COALESCE(row_version, 0) + 1, '
+          'updated_at = ${SyncSchema.shopNowSql}, device_id = ? '
+          'WHERE rowid = ?',
+          ['$hubNo', rowid],
+        );
+        await _line(
+          table.name,
+          uuid,
+          SyncSchema.opUpdate,
+          cols: 1 << SyncSchema.columnBit(columns.indexOf('is_active')),
+          asSent: false,
+        );
+        written++;
+        touched.add(table.name);
+        returned++;
+        await _sayAgainWhatPointsAt(table.name, local['id']);
+        return null;
+      }
+      return back();
+    }
+    final keySql = SyncSchema.naturalKeySql[table.name];
+    String? natural;
+    if (keySql != null) {
+      final rows = await txn.rawQuery(
+        'SELECT ${keySql.replaceAll('OLD.', 't.')} AS k '
+        'FROM "${table.name}" t WHERE t.rowid = ?',
+        [rowid],
+      );
+      natural = rows.isEmpty ? null : rows.first['k'] as String?;
+    }
+    try {
+      await txn.rawDelete(
+        'DELETE FROM "${table.name}" WHERE rowid = ?',
+        [rowid],
+      );
+    } on DatabaseException {
+      // Something here still needs it.
+      return back();
+    }
+    // Rows that went along (ON DELETE CASCADE) may be in the id cache.
+    _ids.clear();
+    await _tombstone(
+      table.name,
+      uuid,
+      version: ((local['row_version'] as int?) ?? 0) + 1,
+      by: device,
+      naturalKey: natural,
+    );
+    await _line(
+      table.name,
+      uuid,
+      SyncSchema.opDelete,
+      asSent: SyncTable.same(uuid, row.uuid),
+    );
+    written++;
+    touched.add(table.name);
+    return null;
+  }
+
+  /// THE DEVICE DELETED A ROW THE HUB KEEPS (row [id] of [table]). On the
+  /// device that delete took along every row that lives with the row (ON
+  /// DELETE CASCADE: the packages of a product, their prices) and emptied
+  /// every link to it (an audit line's product) — none of which left a
+  /// line there, and none of which the Hub's log would ever say again: the
+  /// row would come back alone. So, AFTER the row itself, the Hub says
+  /// again every row here that points at it and that the device will not
+  /// be sent anyway (nobody else has changed it since the device last
+  /// asked): what went along comes back, with what pointed at THAT, and the
+  /// emptied links are filled again. For every other device these lines
+  /// change nothing.
+  ///
+  /// (What the device has never seen — the sale of the product that made
+  /// the Hub keep it — is not said again: it is on its way already, and
+  /// waits on the device for the row.)
+  Future<void> _sayAgainWhatPointsAt(
+    String table,
+    Object? id, [
+    Set<String>? seen,
+  ]) async {
+    if (id is! int) return;
+    seen ??= {};
+    if (!seen.add('$table:$id')) return;
+    // "…and is not on its way to the device": no line after the device's
+    // position that somebody else wrote.
+    final unsaid = blind
+        ? ''
+        : ' AND NOT EXISTS (SELECT 1 FROM change_log c WHERE c.tbl = ? '
+            'AND c.row_uuid = t.uuid AND c.seq > ? '
+            'AND (c.device_no IS NULL OR c.device_no != ?))';
+
+    Future<void> say(String child, String where, List<Object?> args,
+        {required bool goesAlong}) async {
+      final number = SyncSchema.tableNo[child];
+      if (number == null) return;
+      final hasId = (await _table(child)).columns.contains('id');
+      final rows = await txn.rawQuery(
+        'SELECT t.uuid, ${hasId ? 't.id' : 'NULL'} AS id FROM "$child" t '
+        'WHERE $where AND t.uuid IS NOT NULL$unsaid ORDER BY t.rowid',
+        [...args, if (!blind) ...[number, cursor, device]],
+      );
+      for (final row in rows) {
+        await _line(
+          child,
+          row['uuid']! as Uint8List,
+          SyncSchema.opUpdate,
+          asSent: false,
+        );
+        returned++;
+        // What went with it took its own rows along.
+        if (goesAlong) await _sayAgainWhatPointsAt(child, row['id'], seen);
+      }
+    }
+
+    for (final MapEntry(key: child, value: links)
+        in SyncSpec.references.entries) {
+      for (final MapEntry(key: column, value: parent) in links.entries) {
+        if (parent != table) continue;
+        await say(
+          child,
+          't."$column" = ?',
+          [id],
+          goesAlong: (await _table(child)).cascade.contains(column),
+        );
+      }
+    }
+    // The audit lines ABOUT the row (`entity_id` of its `entity_type`).
+    for (final MapEntry(key: type, value: parent)
+        in SyncSpec.auditEntityTables.entries) {
+      if (parent != table) continue;
+      await say(
+        'audit_log',
+        't.entity_type = ? AND t."${SyncSpec.auditEntityColumn}" = ?',
+        [type, id],
+        goesAlong: false,
+      );
+    }
+  }
+
+  Future<bool> _productInUse(int id) async {
+    final rows = await txn.rawQuery(
+      'SELECT EXISTS('
+      'SELECT 1 FROM invoice_items WHERE product_id = ? UNION ALL '
+      'SELECT 1 FROM voucher_batches WHERE product_id = ? UNION ALL '
+      'SELECT 1 FROM customer_accounts WHERE default_product_id = ?) AS used',
+      [id, id, id],
+    );
+    return rows.first['used'] == 1;
+  }
+
+  // ---- After the rows ------------------------------------------------------
+
+  /// A SALE ON CREDIT MADE OFFLINE STANDS, whatever the customer owes by
+  /// now — the goods have left the shop. When it takes a customer past the
+  /// limit the owner set, the audit log says so.
+  Future<void> checkLimits() async {
+    for (final customer in _owing) {
+      final rows = await txn.rawQuery(
+        'SELECT c.uuid, c.name, c.credit_limit_base_minor AS credit_limit, '
+        '(SELECT COALESCE(SUM(d.direction * d.amount_base_minor), 0) '
+        'FROM debt_transactions d WHERE d.customer_id = c.id) AS balance '
+        'FROM customers c WHERE c.id = ?',
+        [customer],
+      );
+      if (rows.isEmpty) continue;
+      final limit = rows.first['credit_limit'] as int?;
+      final balance = (rows.first['balance'] as int?) ?? 0;
+      if (limit == null || balance <= limit) continue;
+      notes.add(
+        _Note(
+          AuditAction.syncOverLimit,
+          'customers',
+          rows.first['uuid'] as Uint8List?,
+          {
+            'customer': rows.first['name'],
+            'new_balance': balance,
+            'limit': limit,
+          },
+        ),
+      );
+    }
+  }
+
+  static const Map<String, String> _entityTypes = {
+    'customers': 'customer',
+    'products': 'product',
+    'invoices': 'invoice',
+    'expenses': 'expense',
+    'shifts': 'shift',
+    'invoice_returns': 'return',
+  };
+
+  Future<void> writeNotes() async {
+    if (notes.isEmpty) return;
+    final audit = AuditRepository(txn);
+    final named = await txn.query(
+      'devices',
+      columns: ['name'],
+      where: 'device_no = ?',
+      whereArgs: [device],
+      limit: 1,
+    );
+    final deviceName =
+        named.isEmpty ? null : named.first['name'] as String?;
+    for (final note in notes) {
+      final type = _entityTypes[note.table];
+      int? id;
+      String? name;
+      final uuid = note.uuid;
+      if (uuid != null) {
+        final table = await _table(note.table);
+        final rows = await txn.rawQuery(
+          'SELECT rowid AS "@rowid", * FROM "${note.table}" WHERE uuid = ? '
+          'LIMIT 1',
+          [uuid],
+        );
+        if (rows.isNotEmpty) {
+          if (type != null) id = rows.first['id'] as int?;
+          if (table.columns.contains('name')) {
+            name = rows.first['name'] as String?;
+          }
+        }
+      }
+      await audit.log(
+        note.action,
+        entityType: type ?? 'sync',
+        entityId: id,
+        productId: note.table == 'products' ? id : null,
+        productName: note.table == 'products' ? name : null,
+        details: {
+          'table': note.table,
+          'device': device,
+          'device_name':
+              deviceName == null || deviceName.isEmpty ? null : deviceName,
+          // A customer's name is shown from its own key.
+          'label': note.table == 'products' ||
+                  note.details.containsKey('customer')
+              ? null
+              : name,
+          ...note.details,
+        },
+      );
+    }
+  }
+}

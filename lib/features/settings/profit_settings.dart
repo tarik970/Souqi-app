@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/constants/settings_keys.dart';
@@ -86,22 +87,27 @@ class _ProfitSettingsSectionState extends ConsumerState<ProfitSettingsSection> {
             ),
           ),
         ),
-        SwitchListTile(
-          key: const ValueKey('setting-profit'),
-          secondary: const Icon(Icons.trending_up),
-          title: Text(l10n.licenseFeatureProfit),
-          subtitle: Text(l10n.costSettingsSwitchHint),
-          value: stored,
-          onChanged: _busy ? null : _setFeature,
+        // (The shop's own switches: greyed on a client of a shop.)
+        HubOnly(
+          child: SwitchListTile(
+            key: const ValueKey('setting-profit'),
+            secondary: const Icon(Icons.trending_up),
+            title: Text(l10n.licenseFeatureProfit),
+            subtitle: Text(l10n.costSettingsSwitchHint),
+            value: stored,
+            onChanged: _busy ? null : _setFeature,
+          ),
         ),
         if (on)
-          SwitchListTile(
-            key: const ValueKey('setting-warn-below-cost'),
-            secondary: const Icon(Icons.warning_amber_outlined),
-            title: Text(l10n.costSettingsWarn),
-            subtitle: Text(l10n.costSettingsWarnHint),
-            value: ref.watch(warnBelowCostProvider).value ?? false,
-            onChanged: _setWarning,
+          HubOnly(
+            child: SwitchListTile(
+              key: const ValueKey('setting-warn-below-cost'),
+              secondary: const Icon(Icons.warning_amber_outlined),
+              title: Text(l10n.costSettingsWarn),
+              subtitle: Text(l10n.costSettingsWarnHint),
+              value: ref.watch(warnBelowCostProvider).value ?? false,
+              onChanged: _setWarning,
+            ),
           ),
         const Divider(),
       ],

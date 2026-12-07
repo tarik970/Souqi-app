@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../soft_link_repair.dart';
 import '../sync_schema.dart';
 import 'migration.dart';
 
@@ -66,11 +67,32 @@ import 'migration.dart';
 /// cleared; `trg_soft_links_*` clear them from now on when the row goes,
 /// and three partial indexes find them. Before, such a link silently
 /// pointed at whatever product or customer got the old id next.
+///
+/// …AND THOSE THAT ALREADY POINT AT THE WRONG ROW (added with app 1.4.1): a
+/// link whose row was deleted and whose id a LATER row took is cleared too
+/// — a link stays only when it is proven right (`SoftLinkRepair`: the row
+/// is there, and it was there when the link was written). What was cleared
+/// is counted in ONE line of the audit log (`LINK_REPAIR`). A database
+/// that app 1.4.0 had already brought to 14 gets the same repair once,
+/// after it is opened (`Schema14Followup.repairLinksOnce`).
+///
+/// THE FILE IS NOT SMALLER YET. The rows shrank where they lie and the old
+/// change log is on the free list; only a VACUUM gives the storage back,
+/// and a VACUUM cannot run in a migration's transaction. The step leaves a
+/// flag ([vacuumCounter] = [vacuumDue], in the local `counters`) on a
+/// database that holds a shop, and the app rewrites the file ONCE after it
+/// is open — when the phone has free storage of at least twice the
+/// database (`Schema14Followup.vacuumOnce`).
 class MigrationV14 implements Migration {
   const MigrationV14();
 
   @override
   int get version => 14;
+
+  /// "This file is worth a VACUUM once it is open" — a row of the local
+  /// table `counters` (not synced; a backup carries it).
+  static const String vacuumCounter = 'schema14_vacuum';
+  static const int vacuumDue = 1;
 
   /// The synchronisable tables that exist when this step starts (version
   /// 13's), parents first. A copy on purpose: `SyncSchema.tables` grows
@@ -319,8 +341,22 @@ class MigrationV14 implements Migration {
     await db.execute('DROP TRIGGER IF EXISTS trg_invoice_void_stamp');
 
     // Links the schema never declared, into tables whose ids come back
-    // (`SyncSchema.softLinks`): those that point at nothing are cleared
-    // once, here; from now on the database keeps them honest itself.
+    // (`SyncSchema.softLinks`): those that point at nothing — and those
+    // that point at a row which cannot be the one that was meant — are
+    // cleared once, here; from now on the database keeps them honest
+    // itself. What went is said in one line of the audit log: device 0's
+    // own row like every row here (its id and its device are given with
+    // all the others, below), written by nobody.
+    final repaired = await SoftLinkRepair.run(db);
+    if (repaired.total > 0) {
+      await db.insert('audit_log', {
+        'created_at': now,
+        'action': SoftLinkRepair.auditAction,
+        'details': repaired.detailsJson,
+        'row_version': 1,
+        'updated_at': now,
+      });
+    }
     await SyncSchema.clearDanglingSoftLinks(db);
 
     // New ids. The ledger's "an entry's identity is set once" and "a closed
@@ -383,6 +419,18 @@ class MigrationV14 implements Migration {
     }
     for (final statement in _indexes) {
       await db.execute(statement);
+    }
+
+    // A database that holds a shop is rewritten once after it is open
+    // (see the class comment). Not an empty one: a new install runs this
+    // same step and has nothing to give back.
+    final shop = await db.rawQuery(
+      'SELECT (EXISTS (SELECT 1 FROM invoices) '
+      'OR EXISTS (SELECT 1 FROM products) '
+      'OR EXISTS (SELECT 1 FROM customers)) AS shop',
+    );
+    if (shop.first['shop'] == 1) {
+      await db.insert('counters', {'name': vacuumCounter, 'value': vacuumDue});
     }
   }
 }

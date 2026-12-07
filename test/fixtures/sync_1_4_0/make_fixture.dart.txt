@@ -1,0 +1,109 @@
+// Run INSIDE a checkout of app 1.4.0+8: makes the two database files of
+// test/fixtures/sync_1_4_0 — a Hub and one of its clients, as that version
+// leaves them, the client with sales of its own that never left it.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'data/db_test_utils.dart';
+import 'sync/simulator.dart';
+
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  test('make the 1.4.0+8 fixture', () async {
+    expect(Sim.appVersion, '1.4.0+8');
+    expect(AppDatabase.schemaVersion, 14);
+    final out = Directory(Platform.environment['SOUQI_FIXTURE_OUT']!);
+    await out.create(recursive: true);
+
+    final sim = await Sim.open(seed: 140);
+    final hub = sim.hub.db;
+    final unit = await insertUnit(hub);
+    final tea = await insertProduct(hub, name: 'Tea', unitId: unit);
+    final sugar = await insertProduct(hub, name: 'Sugar', code: 'SG');
+    await insertCustomer(hub, name: 'Ahmad');
+    final first = await insertInvoice(hub, invoiceNo: 1);
+    await insertInvoiceItem(hub, invoiceId: first, productId: tea);
+    await hub.update('counters', {'value': 1},
+        where: "name = 'invoice_no'");
+
+    final client = await sim.join('Counter 2');
+    expect((await sim.sync(client)).caughtUp, isTrue);
+
+    Future<int> sell(int? product, {int lines = 1}) =>
+        client.db.transaction((txn) async {
+          await txn.rawUpdate("UPDATE counters SET value = value + 1 "
+              "WHERE name = 'invoice_no'");
+          final no = (await txn.query('counters',
+                  where: "name = 'invoice_no'"))
+              .single['value']! as int;
+          final invoice = await insertInvoice(txn, invoiceNo: no);
+          for (var i = 0; i < lines; i++) {
+            await insertInvoiceItem(txn,
+                invoiceId: invoice, productId: product, sortOrder: i);
+          }
+          return invoice;
+        });
+
+    Future<int> local(String name) async => (await client.db
+            .query('products', where: 'name = ?', whereArgs: [name]))
+        .single['id']! as int;
+
+    // Five cash sales on the counter, the Hub away.
+    final teaHere = await local('Tea');
+    final sugarHere = await local('Sugar');
+    final a = await sell(teaHere);
+    await sell(sugarHere, lines: 2);
+    final c = await sell(null);
+    await sell(teaHere);
+    await sell(sugarHere);
+    // One is voided afterwards, one gets a note: each has two lines in the
+    // log now…
+    await client.db.transaction((txn) async {
+      await txn.update(
+        'invoices',
+        {
+          'voided_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+          'void_reason': 'wrong customer',
+        },
+        where: 'id = ?',
+        whereArgs: [a],
+      );
+      await txn.insert('audit_log', {
+        'created_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'action': 'INVOICE_VOID',
+        'entity_type': 'invoice',
+        'entity_id': a,
+      });
+    });
+    await client.db.update('invoices', {'note': 'paid in two notes'},
+        where: 'id = ?', whereArgs: [c]);
+    // …and the app's housekeeping folds them into one that says "changed".
+    await SyncRepository(client.db).compact();
+    // Two more sales after that, and the app is closed.
+    await sell(teaHere, lines: 3);
+    await sell(null);
+
+    // Meanwhile the Hub went on: the counter has not heard of this.
+    await hub.update('products', {'price_minor': 1750},
+        where: 'id = ?', whereArgs: [sugar]);
+    final second = await insertInvoice(hub, invoiceNo: 2);
+    await insertInvoiceItem(hub, invoiceId: second, productId: sugar);
+    await hub.update('counters', {'value': 2},
+        where: "name = 'invoice_no'");
+
+    final hubPath = sim.hub.path;
+    final clientPath = client.path;
+    await sim.hub.database.close();
+    await client.database.close();
+    await File(hubPath).copy('${out.path}/hub.db');
+    await File(clientPath).copy('${out.path}/client.db');
+    for (final file in ['hub.db', 'client.db']) {
+      expect(await File('${out.path}/$file').length(), greaterThan(100000));
+    }
+  });
+}

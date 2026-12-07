@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/security/pin_hash.dart';
 import '../../data/repositories/pin_repository.dart';
@@ -62,6 +63,7 @@ Future<bool> requirePin(
   final pins = container.read(pinRepositoryProvider);
   final isSet = await pins.isSet();
   if (!context.mounted) return false;
+  if (!isSet && _pinIsTheMainDevices(context)) return false;
   final ok = await showDialog<bool>(
     context: context,
     builder: (_) => isSet
@@ -69,6 +71,22 @@ Future<bool> requirePin(
         : SetPinDialog(firstUse: true, reason: reason),
   );
   return ok == true;
+}
+
+/// SEVERAL DEVICES (app 1.4.1): the shop's PIN — like its users and roles —
+/// comes from the main device. A client of a shop that has no PIN yet does
+/// not open "Choose a PIN" (the database would refuse it when it is
+/// saved): it says where the PIN is chosen, and the answer is "not
+/// allowed". False on every other device.
+bool _pinIsTheMainDevices(BuildContext context) {
+  if (!DeviceGate.isClient) return false;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).hubOnlyPinChoose)),
+    );
+  return true;
 }
 
 /// The PIN when one is set; with none, nothing is asked (and none is forced
@@ -109,6 +127,7 @@ Future<bool> ensurePinIsSet(
   final pins = container.read(pinRepositoryProvider);
   if (await pins.isSet()) return true;
   if (!context.mounted) return false;
+  if (_pinIsTheMainDevices(context)) return false;
   final ok = await showDialog<bool>(
     context: context,
     builder: (_) => SetPinDialog(firstUse: true, reason: reason),
@@ -226,6 +245,8 @@ class _PinEntryDialogState extends ConsumerState<PinEntryDialog> {
   }
 
   Future<void> _loadOffer() async {
+    // (A recovery code belongs to the shop's PIN: made on the main device.)
+    if (DeviceGate.isClient) return;
     // Asking IS taking: the offer is made on one prompt only.
     final offer = await ref.read(pinRepositoryProvider).takeRecoveryOffer();
     if (offer && mounted) setState(() => _offer = true);
@@ -324,16 +345,28 @@ class _PinEntryDialogState extends ConsumerState<PinEntryDialog> {
           ),
           // Beside the title when there is room, under it when there is
           // not (a large system font) — never out of sight.
-          TextButton(
-            key: const ValueKey('pin-forgot'),
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+          // On a client of a shop the PIN is the main device's: it is
+          // reset there, and this dialog says so instead of offering a
+          // reset that would be refused when the new PIN is saved.
+          if (DeviceGate.isClient)
+            Text(
+              l10n.hubOnlyPinForgot,
+              key: const ValueKey('pin-forgot-hub-only'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            )
+          else
+            TextButton(
+              key: const ValueKey('pin-forgot'),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: _checking ? null : _forgot,
+              child: Text(l10n.pinForgot),
             ),
-            onPressed: _checking ? null : _forgot,
-            child: Text(l10n.pinForgot),
-          ),
         ],
       ),
       content: SingleChildScrollView(

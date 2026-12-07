@@ -21,6 +21,7 @@ import '../../domain/models/cart.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
+import '../../domain/models/hub_absence.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/permission.dart';
@@ -34,6 +35,7 @@ import '../customers/customer_picker_screen.dart';
 import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart';
 import '../expenses/expense_form_screen.dart';
+import '../hub_absence/hub_absence_gate.dart';
 import '../invoice/invoice_providers.dart';
 import '../invoice/invoice_text.dart' show formatBasisPoints;
 import '../license/license_gate.dart';
@@ -212,13 +214,10 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     // the item without it becoming a product.
     if (!await authorize(context, Permission.changePrice)) return;
     if (!mounted) return;
-    // SEVERAL DEVICES (1.4a): on a client a typed item is only ever a LINE
-    // of this sale — the catalog is the Hub's. Nothing is asked for a
-    // product that will not be made, and the line carries no barcode to
-    // adopt.
-    final lineOnly = DeviceGate.isClient;
+    // (SEVERAL DEVICES, 1.4.1: a client makes products like any other
+    // device, by the same permission — its work goes up to the main
+    // device.)
     if (barcode != null &&
-        !lineOnly &&
         !await authorize(context, Permission.manageProducts)) {
       return;
     }
@@ -233,11 +232,10 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         unitPriceMinor: 0,
         priceCurrencyCode: ctx.baseCode,
         qtyThousandths: 1000,
-        saveAsProduct: !lineOnly &&
-            (barcode != null ||
-                (saleSettings.saveNewItems &&
-                    userMay(context, Permission.manageProducts))),
-        barcode: lineOnly ? null : barcode,
+        saveAsProduct: barcode != null ||
+            (saleSettings.saveNewItems &&
+                userMay(context, Permission.manageProducts)),
+        barcode: barcode,
       ),
       startAtPrice: true,
       priceUnlocked: true,
@@ -256,10 +254,28 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     }
   }
 
+  /// "Card codes are sold from the main device" (a client of a shop).
+  void _sayCardCodesAreTheMainDevices() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).hubOnlyCardCodes),
+        ),
+      );
+  }
+
   Future<void> _tapProduct(Product product) async {
     final sheet = wholesalePricingOn ? await _sheetPricing(product.id) : null;
     if (!mounted) return;
     final draft = await _lineFor(product, sheet: sheet);
+    if (!mounted) return;
+    // (The rows and buttons of such a card are greyed on a client; this is
+    // the net for a path that reaches here all the same.)
+    if (draft.codeStock && DeviceGate.isClient) {
+      _sayCardCodesAreTheMainDevices();
+      return;
+    }
     if (!mounted) return;
     final line = await showQuantitySheet(context, line: draft, pricing: sheet);
     if (line == null || !mounted) return;
@@ -383,6 +399,13 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final line = await _lineFor(product);
     if (!mounted) return;
+    // SEVERAL DEVICES (app 1.4.1): card codes are sold from the main
+    // device. A scanned or typed code of such a card says so at once —
+    // nothing goes into the cart to be refused at Save.
+    if (line.codeStock && DeviceGate.isClient) {
+      _sayCardCodesAreTheMainDevices();
+      return;
+    }
     // No sheet on this path, so the stock check the sheet makes for a
     // card product is made here: one more must still be in stock.
     if (line.codeStock) {
@@ -954,9 +977,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
               createdAt: ShopClock.now().toUtc(),
               // A catalog price moves only for someone who may manage
               // products (1.3.0); otherwise the price is this sale's.
-              // Never from a client: the catalog is the Hub's (1.4a).
-              updateProductPrices: !DeviceGate.isClient &&
-                  saleSettings.updatePrices &&
+              // (A client too, since 1.4.1: by the same permission.)
+              updateProductPrices: saleSettings.updatePrices &&
                   container
                       .read(userSessionProvider)
                       .allows(Permission.manageProducts),
@@ -1043,6 +1065,22 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       );
     } on InvalidSalePaymentException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.partialInvalid)));
+    } on CreditOfflineApprovalException {
+      // SEVERAL DEVICES (1.4.1): the shop wants a manager to allow a sale
+      // on credit while this device is out of touch. The sheet asks before
+      // it gets this far; this is the rule itself, for a device that went
+      // out of touch in between. Nothing was saved.
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(l10n.creditOfflineApprovalNotice)),
+        );
+    } on HubAbsentException catch (e) {
+      // SEVERAL DEVICES (1.4.1): this device has not met the main device
+      // for too long and stopped selling since this screen was built.
+      // Nothing was saved; the cart stays as it is.
+      container.invalidate(hubAbsenceProvider);
+      if (mounted) await showHubAbsent(context, absence: e.absence);
     } on LicenseRequiredException catch (e) {
       // The trial ran out, or the license expired, since this screen was
       // built: the repository refused, and nothing was saved. The cart
@@ -1119,6 +1157,17 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         action: LicensedAction.sell,
       );
     }
+    // SEVERAL DEVICES (1.4.1): a client that has not met the main device
+    // for longer than the shop allows does not sell either — said here the
+    // same way, with the Owner's way on. (Read once when the app starts;
+    // while it is not known yet the screen sells, and the repository is
+    // what refuses.)
+    final absence = DeviceGate.isClient
+        ? ref.watch(hubAbsenceProvider).value
+        : null;
+    if (absence != null && absence.blocked) {
+      return HubAbsentScaffold(title: l10n.navSale, absence: absence);
+    }
 
     // Read here so the menu knows it the first time it opens.
     ref.watch(priceCheckEnabledProvider);
@@ -1157,8 +1206,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
               // Record an expense (app 1.2.0, with the profit reports on):
               // the seller who just paid something from the drawer writes
               // it down without leaving the sale. The cart is not touched.
-              // (Expenses are written on the Hub: not offered on a client.)
-              if (featureOn(Feature.profit) && !DeviceGate.isClient)
+              // (On a client too, since 1.4.1: it goes up to the main
+              // device with the rest of its work.)
+              if (featureOn(Feature.profit))
                 PopupMenuItem<void>(
                   key: const ValueKey('sale-menu-expense'),
                   onTap: () async {
@@ -1210,6 +1260,11 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
           // A fixed slot too, before the four: "no shift is open" while
           // shifts are on and none is — no height in every other case.
           SaleShiftBanner(collapsed: typing),
+          // A fixed slot as well: the countdown of a client that will stop
+          // selling within three days unless it meets the main device — no
+          // height on every other device, on every other day, once it was
+          // closed for the day, and while the keyboard is up.
+          HubAbsenceBanner(flat: true, collapsed: typing),
           _FavoritesSlot(
             collapsed: typing || !roomForFavorites,
             onTap: _tapProduct,
@@ -1272,9 +1327,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                   },
                   onDiscount: _editDiscount,
                   onSave: _save,
-                  // A client sells for cash, paid in full (1.4a): the
-                  // ledger is the Hub's, so "Credit / Partial" is not there.
-                  onCredit: featureOn(Feature.debt) && !DeviceGate.isClient
+                  // (A client too, since 1.4.1: its credit sales go up
+                  // to the main device.)
+                  onCredit: featureOn(Feature.debt)
                       ? () => _save(askPayment: true)
                       : null,
                   showCashReceived:
@@ -1458,10 +1513,13 @@ class _FavoritesBar extends ConsumerWidget {
               product.kind == ProductKind.service &&
               product.soldFromCodeStock;
           final have = stock?[product.id] ?? 0;
+          // Card codes are sold from the main device: on a client of a
+          // shop the button of a card is greyed (a tap on it says why).
+          final notHere = isCard && DeviceGate.isClient;
           final button = SizedBox(
             width: 132,
             child: FilledButton.tonal(
-              onPressed: () => onTap(product),
+              onPressed: notHere ? null : () => onTap(product),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
@@ -1495,6 +1553,18 @@ class _FavoritesBar extends ConsumerWidget {
               ),
             ),
           );
+          if (notHere) {
+            return GestureDetector(
+              key: ValueKey('favorite-hub-only-${product.id}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(content: Text(l10n.hubOnlyCardCodes)),
+                ),
+              child: button,
+            );
+          }
           if (!isCard || stock == null) return button;
           // The stock of a card product, as a count in the corner of its
           // button: inside the button's own box, so the fixed-height bar
@@ -1731,6 +1801,17 @@ class _SearchResults extends ConsumerWidget {
                 product.kind == ProductKind.service &&
                 product.soldFromCodeStock;
             final have = stock?[product.id] ?? 0;
+            // Card codes are sold from the main device: on a client of a
+            // shop the row of a card is greyed and says so.
+            if (isCard && DeviceGate.isClient) {
+              return ListTile(
+                key: ValueKey('search-row-hub-only-${product.id}'),
+                enabled: false,
+                leading: const Icon(Icons.sim_card),
+                title: Text(product.name),
+                subtitle: Text(l10n.hubOnlyCardCodes),
+              );
+            }
             return ListTile(
               leading: Icon(
                 product.kind == ProductKind.goods
@@ -1823,8 +1904,8 @@ class _CartList extends ConsumerWidget {
     final currency = totals.currency;
     final symbol = currency.symbol.isEmpty ? currency.code : currency.symbol;
     final ctx = ref.watch(currencyContextProvider).value;
-    final updatePrices = !DeviceGate.isClient &&
-        (ref.watch(saleSettingsProvider).value?.updatePrices ?? true);
+    final updatePrices =
+        ref.watch(saleSettingsProvider).value?.updatePrices ?? true;
     final shortage = ref.watch(codeStockShortageProvider);
     // PROFIT (1.2.0): the lines priced below their cost, when the owner
     // asked to be told. A note on the line — never a question: Save stays

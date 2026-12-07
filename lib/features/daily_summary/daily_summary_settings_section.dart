@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/providers.dart';
 import '../../domain/models/voucher.dart';
@@ -138,7 +139,13 @@ class _DailySummarySettingsSectionState
         : MaterialLocalizations.of(context).formatTimeOfDay(
             TimeOfDay(hour: minuteOfDay ~/ 60, minute: minuteOfDay % 60),
           );
-    final on = settings.enabled;
+    // SEVERAL DEVICES (app 1.4.1): the summary comes from the main device,
+    // which has the whole shop's figures. On a client the switch is shown
+    // OFF and does not move, with the reason under it — whatever it holds:
+    // the stored value is not touched and counts again the day this device
+    // is on its own (`DeviceJobs`). "Open today's summary" stays.
+    final client = DeviceGate.isClient;
+    final on = !client && settings.enabled;
     final notificationsOn =
         !on || (ref.watch(reportNotificationsAllowedProvider).value ?? true);
 
@@ -158,15 +165,24 @@ class _DailySummarySettingsSectionState
           key: const ValueKey('setting-daily-summary'),
           secondary: const Icon(Icons.notifications_active_outlined),
           title: Text(l10n.dailySummarySettingTitle),
-          subtitle: Text(
-            !on
-                ? l10n.dailySummarySettingOff
-                : featureOn(Feature.profit)
-                    ? l10n.dailySummarySettingOn(time)
-                    : l10n.dailySummarySettingOnNoProfit(time),
-          ),
+          subtitle: client
+              ? Text(
+                  l10n.clientJobsSummaryNote,
+                  key: const ValueKey('setting-daily-summary-client-note'),
+                  // Readable although the tile is disabled: it is the reason.
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                )
+              : Text(
+                  !on
+                      ? l10n.dailySummarySettingOff
+                      : featureOn(Feature.profit)
+                          ? l10n.dailySummarySettingOn(time)
+                          : l10n.dailySummarySettingOnNoProfit(time),
+                ),
           value: on,
-          onChanged: _busy ? null : (value) => _setEnabled(settings, value),
+          onChanged: _busy || client
+              ? null
+              : (value) => _setEnabled(settings, value),
         ),
         if (on) ...[
           ListTile(

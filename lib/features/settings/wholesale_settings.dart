@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/providers.dart';
@@ -144,14 +145,18 @@ class _WholesaleSettingsSectionState
                 ?.copyWith(color: theme.colorScheme.primary),
           ),
         ),
+        // (The shop's own switches: greyed on a client of a shop; the way
+        // to the price levels below stays open — they are read there.)
         for (final feature in offered)
-          SwitchListTile(
-            key: ValueKey('setting-wholesale-${feature.wire}'),
-            secondary: Icon(words(feature).$3),
-            title: Text(words(feature).$1),
-            subtitle: Text(words(feature).$2),
-            value: stored[feature] ?? false,
-            onChanged: _busy ? null : (on) => _set(feature, on),
+          HubOnly(
+            child: SwitchListTile(
+              key: ValueKey('setting-wholesale-${feature.wire}'),
+              secondary: Icon(words(feature).$3),
+              title: Text(words(feature).$1),
+              subtitle: Text(words(feature).$2),
+              value: stored[feature] ?? false,
+              onChanged: _busy ? null : (on) => _set(feature, on),
+            ),
           ),
         if (featureOn(Feature.priceLevels))
           ListTile(

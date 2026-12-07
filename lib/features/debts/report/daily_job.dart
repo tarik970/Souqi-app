@@ -16,6 +16,7 @@ import '../../daily_summary/daily_summary_settings.dart';
 import '../../daily_summary/daily_summary_text.dart';
 import 'debt_report_pdf.dart';
 import 'debt_report_xlsx.dart';
+import 'device_jobs.dart';
 import 'report_schedule.dart';
 import 'report_settings.dart';
 import '../../../core/l10n/languages.dart';
@@ -150,11 +151,13 @@ class DailyJobResult {
     this.location,
     this.busy = false,
     this.skipped = false,
+    this.backupHandedOver = false,
   });
 
   const DailyJobResult.busy() : this(busy: true);
 
-  const DailyJobResult.skipped() : this(skipped: true);
+  const DailyJobResult.skipped({bool backupHandedOver = false})
+      : this(skipped: true, backupHandedOver: backupHandedOver);
 
   final ReportOutcome? outcome;
   final ReportProblem? problem;
@@ -163,8 +166,15 @@ class DailyJobResult {
   /// Another run (the other engine's) held the lock.
   final bool busy;
 
-  /// Nothing to do: the feature is off.
+  /// Nothing to do: the feature is off — or this device is a client, which
+  /// leaves the daily report and the daily summary to the main device.
   final bool skipped;
+
+  /// A CLIENT'S automatic backup was due in this run and was not made,
+  /// because everything this device made is on the main device
+  /// ([DeviceJobs.backupHandedOver]). The job itself records nothing — it
+  /// never writes the database; the app does, once (`recordBackupHandover`).
+  final bool backupHandedOver;
 }
 
 /// THE DAILY JOB: build every output, write the files to the chosen folder —
@@ -178,6 +188,11 @@ class DailyJobResult {
 ///
 /// The app never sends anything by itself: the files land in a folder, and
 /// only the user's own tap on "Share" hands them to another app.
+///
+/// IN A SHOP WITH SEVERAL DEVICES (app 1.4.1) the report and the summary are
+/// the main device's; a client makes neither, and its automatic backup runs
+/// only while it holds work the main device has not received
+/// ([DeviceJobs], read from the database at every run).
 class DailyReportJob {
   DailyReportJob({
     required this.db,
@@ -232,16 +247,29 @@ class DailyReportJob {
   }) async {
     final stored = await SettingsRepository(db).getAll();
     final settings = DebtReportSettings.fromMap(stored);
-    final reportWanted =
-        featureOn && (trigger == ReportTrigger.manual || settings.enabled);
-    final backup = trigger == ReportTrigger.manual || backupOutput == null
+    // SEVERAL DEVICES (app 1.4.1): what THIS device makes, asked of the
+    // database NOW — a run planned before the device joined a shop finds a
+    // client here and leaves the report and the summary to the main device.
+    // The stored switches are not touched: they count again as they are the
+    // day the device is on its own.
+    final device = await DeviceJobs.readOrStandalone(db);
+    final reportWanted = device.shopReports &&
+        featureOn &&
+        (trigger == ReportTrigger.manual || settings.enabled);
+    var backup = trigger == ReportTrigger.manual || backupOutput == null
         ? null
         : await backupOutput!(stored);
-    final summaryWanted = summaryOn &&
+    // A client's backup is the second copy of what the main device has not
+    // received yet. With nothing of that kind it is not made: the main
+    // device's backup covers the shop.
+    final handedOver = backup != null && !device.backup;
+    if (handedOver) backup = null;
+    final summaryWanted = device.shopReports &&
+        summaryOn &&
         trigger != ReportTrigger.manual &&
         DailySummarySettings.fromMap(stored).enabled;
     if (!reportWanted && backup == null && !summaryWanted) {
-      return const DailyJobResult.skipped();
+      return DailyJobResult.skipped(backupHandedOver: handedOver);
     }
     if (!lockHeld && !await platform.tryBeginRun()) {
       return const DailyJobResult.busy();

@@ -6,6 +6,7 @@ import '../../domain/models/debt_report.dart';
 import '../../domain/models/profit.dart';
 import '../../domain/models/shift.dart';
 import 'debt_repository.dart';
+import 'device_scope.dart';
 import 'profit_repository.dart';
 import 'settings_repository.dart';
 import 'shift_repository.dart';
@@ -58,6 +59,12 @@ import 'stats_repository.dart';
 /// THE SHIFTS OF THE DAY (app 1.3.0, only while shifts are on): who, when,
 /// and each one's over/short — see `DailySummary.shifts`. The figures above
 /// stay the DAY's; a shift's own are on its report.
+///
+/// SEVERAL DEVICES IN ONE SHOP (app 1.4.1): without a device the summary is
+/// the WHOLE SHOP's as this database knows it — on the main device, every
+/// device's sales, returns, expenses, payments and shifts that have reached
+/// it. With `deviceNo` every figure is narrowed to what that device
+/// recorded (`DeviceScope`): its drawer, its sales, its shifts.
 class DailySummaryRepository {
   DailySummaryRepository(this._db);
 
@@ -128,7 +135,9 @@ class DailySummaryRepository {
     DateTime day, {
     required bool withProfit,
     bool withShifts = false,
+    int? deviceNo,
   }) async {
+    final sale = DeviceScope.number('i.invoice_no', deviceNo);
     final from = localDayOf(day);
     // The next local midnight — not "+24 hours": a day is 23 or 25 hours
     // long when the clocks change.
@@ -143,6 +152,7 @@ class DailySummaryRepository {
       from: from,
       to: to,
       baseDecimals: currency.decimals,
+      deviceNo: deviceNo,
     );
     final top = await stats.topProducts(
       from: from,
@@ -150,6 +160,7 @@ class DailySummaryRepository {
       baseDecimals: currency.decimals,
       ranking: ProductRanking.amount,
       limit: topProductsLimit,
+      deviceNo: deviceNo,
     );
 
     int n(List<Map<String, Object?>> rows, String key) =>
@@ -160,7 +171,7 @@ class DailySummaryRepository {
       'SELECT COALESCE(SUM(${_cashOfSale(pow)}), 0) AS cash '
       'FROM invoices i LEFT JOIN currencies c ON c.code = i.currency_code '
       'WHERE i.created_at >= ? AND i.created_at < ? '
-      'AND (i.voided_at IS NULL OR i.voided_at >= ?)',
+      'AND (i.voided_at IS NULL OR i.voided_at >= ?)$sale',
       [fromMs, toMs, toMs],
     );
     // Cash refunds: the returns of the day…
@@ -168,21 +179,23 @@ class DailySummaryRepository {
       'SELECT COALESCE(SUM(${_cashOfReturn(pow)}), 0) AS cash '
       'FROM invoice_returns r '
       'LEFT JOIN currencies c ON c.code = r.currency_code '
-      'WHERE r.created_at >= ? AND r.created_at < ?',
+      'WHERE r.created_at >= ? AND r.created_at < ?'
+      '${DeviceScope.number('r.return_no', deviceNo)}',
       [fromMs, toMs],
     );
     // …and the sales of an earlier day voided on this one.
     final voided = await _db.rawQuery(
       'SELECT COALESCE(SUM(${_cashOfSale(pow)}), 0) AS cash '
       'FROM invoices i LEFT JOIN currencies c ON c.code = i.currency_code '
-      'WHERE i.voided_at >= ? AND i.voided_at < ? AND i.created_at < ?',
+      'WHERE i.voided_at >= ? AND i.voided_at < ? AND i.created_at < ?$sale',
       [fromMs, toMs, fromMs],
     );
     final expenses = await _db.rawQuery(
       'SELECT COUNT(*) AS n, COALESCE(SUM(amount_base_minor), 0) AS total, '
       'COALESCE(SUM(CASE WHEN from_drawer = 1 THEN amount_base_minor '
       'ELSE 0 END), 0) AS drawer '
-      'FROM expenses WHERE spent_at >= ? AND spent_at < ?',
+      'FROM expenses WHERE spent_at >= ? AND spent_at < ?'
+      '${DeviceScope.stamp('device_id', deviceNo)}',
       [fromMs, toMs],
     );
     final cashPayments = await _db.rawQuery(
@@ -192,11 +205,14 @@ class DailySummaryRepository {
       "AND t.type = 'PAYMENT' "
       "AND (t.payment_method IS NULL OR t.payment_method = 'CASH') "
       'AND NOT EXISTS (SELECT 1 FROM debt_transactions rv '
-      '  WHERE rv.reverses_id = t.id)',
+      '  WHERE rv.reverses_id = t.id)'
+      '${DeviceScope.ledger('t', deviceNo)}',
       [fromMs, toMs],
     );
-    final ledger =
-        await _db.rawQuery(DebtRepository.periodQuery, [fromMs, toMs]);
+    final ledger = await _db.rawQuery(
+      DebtRepository.periodQueryFor(deviceNo),
+      [fromMs, toMs],
+    );
 
     return DailySummary(
       day: from,
@@ -206,7 +222,11 @@ class DailySummaryRepository {
       returnCount: period.returnCount,
       returnsBaseMinor: period.returnsBaseMinor,
       profit: withProfit
-          ? await ProfitRepository(_db).summary(from: from, to: to)
+          ? await ProfitRepository(_db).summary(
+              from: from,
+              to: to,
+              deviceNo: deviceNo,
+            )
           : null,
       expenseCount: n(expenses, 'n'),
       expensesBaseMinor: n(expenses, 'total'),
@@ -217,13 +237,19 @@ class DailySummaryRepository {
       newDebtBaseMinor: n(ledger, 'new_debt'),
       collectedBaseMinor: n(ledger, 'collected'),
       topProducts: top,
-      shifts: withShifts ? await _shiftsOf(from, to) : const [],
+      shifts: withShifts ? await _shiftsOf(from, to, deviceNo) : const [],
+      deviceNo: deviceNo,
+      archivedLeftOut: period.archivedLeftOut,
     );
   }
 
   /// The shifts of the day: the ones CLOSED on it and the ones opened on it
   /// that are still open, oldest first.
-  Future<List<Shift>> _shiftsOf(DateTime from, DateTime to) async {
+  Future<List<Shift>> _shiftsOf(
+    DateTime from,
+    DateTime to,
+    int? deviceNo,
+  ) async {
     final repo = ShiftRepository(_db);
     final closed = await repo.list(
       from: from,
@@ -231,8 +257,14 @@ class DailySummaryRepository {
       open: false,
       byClosing: true,
       limit: 100000,
+      deviceNo: deviceNo,
     );
-    final open = await repo.list(from: from, to: to, open: true);
+    final open = await repo.list(
+      from: from,
+      to: to,
+      open: true,
+      deviceNo: deviceNo,
+    );
     return [...closed, ...open]
       ..sort((a, b) => a.openedAt.compareTo(b.openedAt));
   }

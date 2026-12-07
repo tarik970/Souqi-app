@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -119,7 +120,16 @@ class _ReportLaunchListenerState extends ConsumerState<ReportLaunchListener> {
     platform.setListener(
       onLaunchAction: _take,
       onJobFinished: () {
-        if (mounted) ref.invalidate(debtReportStatusProvider);
+        if (!mounted) return;
+        ref.invalidate(debtReportStatusProvider);
+        // SEVERAL DEVICES (app 1.4.1): the background engine writes nothing
+        // to the database — a client's backup it left to the main device
+        // is written down here, by the app.
+        unawaited(
+          afterBackgroundDailyJob(
+            ProviderScope.containerOf(context, listen: false),
+          ),
+        );
       },
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _take());

@@ -22,7 +22,9 @@ abstract final class DeviceGate {
   /// The device's number in its shop (0 = the first device / the Hub).
   static int deviceNo = 0;
 
-  /// A client: a read copy of the shop plus its own cash sales (1.4a).
+  /// A client: a copy of the shop that sells, takes debt payments, records
+  /// expenses and keeps its own shifts (since app 1.4.1); what only the
+  /// main device changes is greyed on its screens (`HubOnly`).
   static bool get isClient => role == DeviceRole.client;
 
   /// The device that holds the shop's truth.
@@ -38,8 +40,8 @@ abstract final class DeviceGate {
   static void apply(DeviceIdentity? identity) {
     role = identity?.role ?? DeviceRole.standalone;
     deviceNo = identity?.deviceNo ?? 0;
-    // The features a client does not have (cash-drawer shifts): every
-    // `featureOn` follows.
+    // The features a client does not have (none since app 1.4.1 — it has
+    // its own shifts): every `featureOn` follows.
     FeatureGate.applyDevice(client: isClient);
   }
 

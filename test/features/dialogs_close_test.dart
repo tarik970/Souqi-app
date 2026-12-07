@@ -142,11 +142,16 @@ import 'package:souqi/features/sync/sync_dialogs.dart';
 import 'package:souqi/features/sync/sync_providers.dart'
     show syncStatusProvider;
 import 'package:souqi/features/sync/sync_status_chip.dart';
+// ---- the main device has not been seen (app 1.4.1) ----
+import 'package:souqi/data/sync/sync_store.dart';
+import 'package:souqi/domain/models/hub_absence.dart';
+import 'package:souqi/features/hub_absence/hub_absence_gate.dart';
 
 import '../data/db_test_utils.dart';
 import 'expense_test_kit.dart'
     show presetCategory, seedExpense, seedRecurring;
-import 'sync_test_kit.dart' show admit, makeClient, makeHub, pairRequest;
+import 'sync_test_kit.dart'
+    show admit, makeClient, makeHub, pairRequest, unsentWork;
 import 'invoice_test_utils.dart';
 import 'translated_text.dart';
 
@@ -359,6 +364,26 @@ void main() {
   Future<void> shopOfTwo(AppDatabase database) async {
     await makeHub(database);
     await admit(database, pairRequest());
+  }
+
+  /// Devices & sync: a phone of a shop that holds three records the main
+  /// device has not got.
+  Future<void> clientWithUnsentWork(AppDatabase database) async {
+    await makeClient(database);
+    await unsentWork(database, 3);
+  }
+
+  /// A phone of a shop that last met the main device 40 days ago (the
+  /// limit is 30): it has stopped selling.
+  Future<void> clientLongAway(AppDatabase database) async {
+    await makeClient(database);
+    await SyncStore(database.db).write(
+      SyncStore.lastSeenAt,
+      DateTime.now()
+          .toUtc()
+          .subtract(const Duration(days: 40))
+          .millisecondsSinceEpoch,
+    );
   }
 
   Future<void> sugar(AppDatabase database) async {
@@ -2949,8 +2974,37 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('sync-remove-1')));
         await animated(tester);
       },
+      // No sync runs here, so the device cannot be asked what it still
+      // holds: the question with the number and the tick (app 1.4b).
+      shown: find.byKey(const ValueKey('sync-remove-unsent-dialog')),
+      button: find.byKey(const ValueKey('sync-unsent-cancel')),
+    ),
+    Closable(
+      'remove a device: the ordinary question',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const SyncConfirmDialog(
+              key: ValueKey('sync-remove-dialog'),
+              title: 'Remove «Counter 2» from the shop?',
+              message: 'It stops syncing.',
+              confirm: 'Remove',
+              danger: true,
+            ),
+          )),
+      open: openHost,
       shown: find.byKey(const ValueKey('sync-remove-dialog')),
       button: find.byKey(const ValueKey('sync-confirm-cancel')),
+    ),
+    Closable(
+      'leave the shop: not everything is on the main device',
+      home: const DevicesScreen(),
+      seed: clientWithUnsentWork,
+      open: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('sync-leave')));
+        await animated(tester);
+      },
+      shown: find.byKey(const ValueKey('sync-leave-blocked-dialog')),
+      button: find.byKey(const ValueKey('sync-leave-cancel')),
     ),
     Closable(
       'stop sharing: refused while a device is in the shop',
@@ -3092,6 +3146,31 @@ void main() {
       ],
       open: openHost,
       shown: find.byKey(const ValueKey('sync-sheet')),
+    ),
+    // ---- The main device has not been seen (app 1.4.1) ---------------------
+    Closable(
+      'main device not seen: selling stopped',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => HubAbsentDialog(
+              absence: HubAbsence(
+                now: DateTime.utc(2026, 12, 6, 9),
+                limitDays: 30,
+                lastSeen: DateTime.utc(2026, 11, 1, 9),
+              ),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(HubAbsentDialog),
+      button: find.byKey(const ValueKey('hub-absent-close')),
+    ),
+    Closable(
+      'main device not seen: allow more days, the question',
+      home: host(extendHubAbsence),
+      seed: clientLongAway,
+      open: openHost,
+      shown: find.byKey(const ValueKey('hub-absent-confirm')),
+      button: find.byKey(const ValueKey('hub-absent-confirm-cancel')),
     ),
   ];
 

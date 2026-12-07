@@ -168,6 +168,22 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
+  /// Scrolls the page until [finder] is there: a lazy list does not build
+  /// what is far off screen.
+  Future<void> see(WidgetTester tester, Finder finder) async {
+    if (finder.evaluate().isEmpty && vertical().evaluate().isNotEmpty) {
+      tester.state<ScrollableState>(vertical().first).position.jumpTo(0);
+      await settle(tester, 4);
+      await tester.scrollUntilVisible(
+        finder,
+        120,
+        scrollable: vertical().first,
+      );
+    }
+    expect(finder, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }
+
   /// The main device of a shop with long names, one phone removed.
   Future<void> seedShop(WidgetTester tester) => onDb(tester, () async {
         await makeHub(database, name: longName);
@@ -180,9 +196,22 @@ void main() {
           first.deviceNo,
           now: syncNow.subtract(const Duration(days: 12)),
         );
-        await admit(
+        // It holds a lot, and rows of it wait for the rest (app 1.4b).
+        await deviceSaid(
+          database,
+          first.deviceNo,
+          pending: 12345,
+          syncAt: syncNow.subtract(const Duration(days: 12)),
+          held: 111,
+        );
+        final second = await admit(
           database,
           pairRequest(installId: 'install-3', name: '', model: longModel),
+        );
+        // Came, and never said what it holds: "update Souqi on that device".
+        await DeviceRepository(database.db).noteVisit(
+          second.deviceNo,
+          now: syncNow.subtract(const Duration(hours: 2)),
         );
         final gone = await admit(
           database,
@@ -212,11 +241,16 @@ void main() {
       syncTest('the main device, its list and its buttons', (tester) async {
         await seedShop(tester);
         state.status = hubStatus;
+        final hub = FakeHub(database, state);
         await pumpPhone(
           tester,
           const DevicesScreen(),
           locale: locale,
-          overrides: [state.override, licenseFor(3)],
+          overrides: [
+            state.override,
+            hubRuntimeProvider.overrideWith((ref) => hub),
+            licenseFor(3),
+          ],
         );
         await scrollThrough(tester);
         await buttonsReachable(tester, [
@@ -225,6 +259,51 @@ void main() {
           'sync-remove-2',
           'sync-stop-sharing',
         ]);
+        // What each device still holds, in the longest words there are.
+        await see(tester, find.text(l10n.syncUpDevicePending(12345)));
+        await see(tester, find.text(l10n.syncUpDeviceHeld(111)));
+        await see(tester, find.text(l10n.syncUpDeviceUnknown));
+        await see(tester, syncKey('sync-remove-1'));
+
+        // Removing the first: "Checking…" in its row while it is asked,
+        // then the question with the number and its tick.
+        hub
+          ..sending = Completer<void>()
+          ..uploads = DeviceUploads(
+            connected: false,
+            pending: 12345,
+            waiting: 111,
+            lastSeenAt: syncNow.subtract(const Duration(days: 12)),
+          );
+        await tester.ensureVisible(syncKey('sync-remove-1'));
+        await settle(tester, 2);
+        await tester.tap(syncKey('sync-remove-1'));
+        await settle(tester);
+        expect(tester.takeException(), isNull, reason: 'checking');
+        expect(syncKey('sync-remove-checking-1'), findsOneWidget);
+        hub.sending!.complete();
+        await animated(tester);
+        expect(tester.takeException(), isNull, reason: 'the number');
+        expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
+        expect(
+          find.text(l10n.syncUpRemoveUnsent(12456, longName)),
+          findsOneWidget,
+        );
+        await buttonsReachable(
+          tester,
+          ['sync-unsent-tick', 'sync-unsent-cancel', 'sync-unsent-yes'],
+        );
+        await tester.tap(syncKey('sync-unsent-tick'));
+        await settle(tester, 4);
+        expect(tester.takeException(), isNull, reason: 'ticked');
+        await buttonsReachable(
+          tester,
+          ['sync-unsent-cancel', 'sync-unsent-yes'],
+        );
+        await tester.binding.handlePopRoute();
+        await animated(tester);
+        expect(tester.takeException(), isNull);
+        hub.sending = null;
 
         // Without Wi-Fi, with the reason under the button.
         state.set(const SyncStatus(
@@ -270,6 +349,83 @@ void main() {
         }
       });
 
+      syncTest('leaving with work the main device has not got: the number, '
+          '"Sync now", the tick — and the ordinary question once it arrived',
+          (tester) async {
+        await onDb(tester, () async {
+          await makeClient(database);
+          await unsentWork(database, 1234);
+          return true;
+        });
+        state.status = clientStatus.copyWith(
+          phase: SyncPhase.offline,
+          pending: 1234,
+        );
+        final client = FakeClient();
+        await pumpPhone(
+          tester,
+          const DevicesScreen(),
+          locale: locale,
+          overrides: [
+            state.override,
+            clientRuntimeProvider.overrideWith((ref) => client),
+          ],
+        );
+        expect(find.text(l10n.syncUpWaitingToUpload(1234)), findsOneWidget);
+        await scrollThrough(tester);
+        await tester.ensureVisible(syncKey('sync-leave'));
+        await settle(tester, 2);
+        await tester.tap(syncKey('sync-leave'));
+        await animated(tester);
+        expect(tester.takeException(), isNull, reason: 'blocked');
+        expect(syncKey('sync-leave-blocked-dialog'), findsOneWidget);
+        expect(find.text(l10n.syncUpLeaveUnsent(1234)), findsOneWidget);
+        await buttonsReachable(tester, [
+          'sync-leave-sync-now',
+          'sync-unsent-tick',
+          'sync-leave-cancel',
+          'sync-leave-anyway',
+        ]);
+        await tester.tap(syncKey('sync-unsent-tick'));
+        await settle(tester, 4);
+        expect(tester.takeException(), isNull, reason: 'ticked');
+
+        // Every state of the sync has its sentence in the dialog too.
+        for (final status in [
+          clientStatus.copyWith(phase: SyncPhase.searching, pending: 1234),
+          clientStatus.copyWith(
+            phase: SyncPhase.problem,
+            problem: SyncProblem.removed,
+            pending: 1234,
+          ),
+        ]) {
+          state.set(status);
+          await settle(tester, 6);
+          expect(tester.takeException(), isNull, reason: '${status.phase}');
+          await buttonsReachable(tester, [
+            'sync-leave-sync-now',
+            'sync-leave-cancel',
+            'sync-leave-anyway',
+          ]);
+        }
+
+        // Everything arrived.
+        await onDb(tester, () async {
+          await allSent(database);
+          return true;
+        });
+        state.set(clientStatus);
+        await settle(tester, 6);
+        expect(tester.takeException(), isNull, reason: 'all sent');
+        expect(syncKey('sync-leave-all-sent'), findsOneWidget);
+        await buttonsReachable(tester, ['sync-leave-cancel', 'sync-leave-yes']);
+        await tester.binding.handlePopRoute();
+        await animated(tester);
+        expect(tester.takeException(), isNull);
+        await see(tester, find.text(l10n.syncUpAllOnHub));
+        await see(tester, syncKey('sync-status-uploaded'));
+      });
+
       syncTest('the questions and the notices', (tester) async {
         final dialogs = <(String, Widget, List<String>)>[
           (
@@ -299,6 +455,38 @@ void main() {
               danger: true,
             ),
             ['sync-confirm-cancel', 'sync-confirm-yes'],
+          ),
+          (
+            'remove, it never said what it holds',
+            SyncUnsentDialog(
+              title: l10n.syncRemoveConfirmTitle(longName),
+              paragraphs: syncUnsentRemovalText(
+                l10n,
+                longName,
+                const DeviceUploads(connected: false, pending: null),
+                now: syncNow,
+              ),
+              confirm: l10n.syncUpRemoveAnyway,
+            ),
+            ['sync-unsent-tick', 'sync-unsent-cancel', 'sync-unsent-yes'],
+          ),
+          (
+            'remove, it had sent everything but is not here',
+            SyncUnsentDialog(
+              title: l10n.syncRemoveConfirmTitle(longName),
+              paragraphs: syncUnsentRemovalText(
+                l10n,
+                longName,
+                DeviceUploads(
+                  connected: false,
+                  pending: 0,
+                  lastSyncAt: syncNow.subtract(const Duration(days: 12)),
+                ),
+                now: syncNow,
+              ),
+              confirm: l10n.syncUpRemoveAnyway,
+            ),
+            ['sync-unsent-tick', 'sync-unsent-cancel', 'sync-unsent-yes'],
           ),
           (
             'stop blocked',
@@ -600,6 +788,8 @@ void main() {
             phase: SyncPhase.searching,
             problem: SyncProblem.removed,
           ),
+          // Offline with work that waits to go up (app 1.4b).
+          clientStatus.copyWith(phase: SyncPhase.offline, pending: 12345),
           hubStatus,
         ]) {
           state.status = status;

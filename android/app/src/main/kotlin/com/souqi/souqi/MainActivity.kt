@@ -243,6 +243,17 @@ class MainActivity : FlutterActivity() {
             "requestBatteryExemption" -> result.success(requestBatteryExemption())
             "requestNotificationPermission" -> requestNotificationPermission(result)
             "requestLegacyStoragePermission" -> requestLegacyStoragePermission(result)
+            // How much storage is free on the volume of a directory (asked
+            // before the database file is rewritten once after schema 14,
+            // storage_space.dart). No permission; null = could not be read.
+            "freeBytes" -> result.success(
+                try {
+                    File(call.argument<String>("path") ?: filesDir.path)
+                        .usableSpace.takeIf { it > 0 }
+                } catch (e: SecurityException) {
+                    null
+                },
+            )
             else -> result.notImplemented()
         }
     }

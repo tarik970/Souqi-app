@@ -255,6 +255,63 @@ void main() {
       expect(find.text('None'), findsOneWidget);
     });
 
+    usersTest('the prefix of another device of the shop cannot be this '
+        'device\'s — typed in any case, also a removed device\'s; a free '
+        'one is taken', (tester) async {
+      final lri = String.fromCharCode(0x2066);
+      final pdi = String.fromCharCode(0x2069);
+      // The shop's list of devices as this device knows it: this one, the
+      // counter that numbers with C and a phone that was removed (its
+      // papers still say K).
+      await onDb(tester, () async {
+        final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+        for (final (no, prefix, revoked) in [
+          (0, '', null),
+          (2, 'C', null),
+          (3, 'K', now),
+        ]) {
+          await database.db.insert('devices', {
+            'device_no': no,
+            'install_id': 'install-$no',
+            'prefix': prefix,
+            'is_hub': no == 0 ? 1 : 0,
+            'paired_at': now,
+            'revoked_at': revoked,
+          });
+        }
+        return true;
+      });
+      expect(await onDb(tester, sync().prefixesOfOthers), {'C', 'K'});
+
+      await pumpUsersApp(tester, database, const DeviceScreen());
+      await tester.tap(key('device-prefix'));
+      await animated(tester);
+      for (final taken in ['c', ' K ']) {
+        await tester.enterText(key('device-prefix-field'), taken);
+        await settle(tester, 2);
+        await tester.tap(key('device-prefix-save'));
+        await settle(tester, 6);
+        final shown = taken.trim().toUpperCase();
+        expect(key('device-prefix-dialog'), findsOneWidget, reason: taken);
+        expect(
+          find.text('Another device of the shop already uses $lri$shown$pdi. '
+              'Choose a different one.'),
+          findsOneWidget,
+          reason: taken,
+        );
+        expect((await identity(tester)).numberPrefix, '', reason: taken);
+      }
+
+      // Typing again takes the sentence away; a free prefix is stored.
+      await tester.enterText(key('device-prefix-field'), 'E');
+      await settle(tester, 2);
+      expect(find.textContaining('Another device'), findsNothing);
+      await tester.tap(key('device-prefix-save'));
+      await animated(tester);
+      expect(key('device-prefix-dialog'), findsNothing);
+      expect((await identity(tester)).numberPrefix, 'E');
+    });
+
     usersTest('the id is copied whole, by the tile and by its button',
         (tester) async {
       catchClipboard(tester);

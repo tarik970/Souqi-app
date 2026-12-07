@@ -7,6 +7,7 @@ import '../../domain/models/shift.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
 import 'counter_repository.dart';
+import 'device_scope.dart';
 import 'settings_repository.dart';
 
 /// The signed-in user already has an open shift on this device.
@@ -552,6 +553,16 @@ class ShiftRepository {
   /// shifts without a user. [open]: true = only open ones, false = only
   /// closed ones. An open shift comes with its floats only (see [byId] for
   /// what moved).
+  ///
+  /// [deviceNo] (app 1.4.1): only the shifts OPENED on that device (0 = the
+  /// main device); null = every device's — on the main device the whole
+  /// shop's, as they arrived from the others.
+  ///
+  /// "Newest first" is by the moment a shift was OPENED, then by id: the
+  /// shifts of another device reach this database when that device is next
+  /// in reach, hours or days after they were opened, and still belong where
+  /// their time puts them. (On one device the two orders are the same.)
+  /// [beforeId] continues below that shift in the same order.
   Future<List<Shift>> list({
     DateTime? from,
     DateTime? to,
@@ -560,6 +571,7 @@ class ShiftRepository {
     bool byClosing = false,
     int? beforeId,
     int limit = pageSize,
+    int? deviceNo,
   }) async {
     final where = <String>[];
     final args = <Object?>[];
@@ -579,15 +591,24 @@ class ShiftRepository {
     if (open != null) {
       where.add(open ? 'closed_at IS NULL' : 'closed_at IS NOT NULL');
     }
+    final device = DeviceScope.stampWhere('opened_device_id', deviceNo);
+    if (device != null) where.add(device);
     if (beforeId != null) {
-      where.add('id < ?');
-      args.add(beforeId);
+      const openedBefore = '(SELECT b.opened_at FROM shifts b WHERE b.id = ?)';
+      where.add(
+        '(opened_at < $openedBefore '
+        'OR (opened_at = $openedBefore AND id < ?))',
+      );
+      args
+        ..add(beforeId)
+        ..add(beforeId)
+        ..add(beforeId);
     }
     final rows = await _db.query(
       'shifts',
       where: where.isEmpty ? null : where.join(' AND '),
       whereArgs: args,
-      orderBy: 'id DESC',
+      orderBy: 'opened_at DESC, id DESC',
       limit: limit,
     );
     return _build(_db, rows, live: false);
@@ -976,9 +997,12 @@ class ShiftRepository {
 
   /// Over/short per user of the shifts CLOSED in [from, to), adjustments
   /// included, largest shortage first.
+  ///
+  /// [deviceNo] (app 1.4.1): only the shifts of that device; null = all.
   Future<List<UserOverShort>> overShortByUser({
     required DateTime from,
     required DateTime to,
+    int? deviceNo,
   }) async {
     final shifts = await list(
       from: from,
@@ -986,6 +1010,7 @@ class ShiftRepository {
       open: false,
       byClosing: true,
       limit: 100000,
+      deviceNo: deviceNo,
     );
     final names = <int, String?>{};
     final counts = <int, int>{};

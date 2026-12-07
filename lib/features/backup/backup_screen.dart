@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/logging/error_log.dart';
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/backup/backup_crypto.dart';
 import '../../core/backup/backup_file.dart';
@@ -151,6 +152,69 @@ class BackupDestinationSheet extends StatelessWidget {
               onTap: () => Navigator.of(context).pop(BackupDestination.folder),
             ),
           const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+/// What a CLIENT says under its automatic-backup switch (app 1.4.1):
+/// "Automatic backup runs on the main device. This device backs itself up
+/// only while it holds sales the main device has not received" — and
+/// [state], which of the two it is right now ("3 waiting — backup still
+/// on" / "all uploaded — off"; null = the switch is off, nothing to say).
+class _ClientBackupNote extends StatelessWidget {
+  const _ClientBackupNote({required this.state});
+
+  final String? state;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      key: const ValueKey('backup-client-note'),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.cloud_sync_outlined,
+            size: 20,
+            color: colors.onSecondaryContainer,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppLocalizations.of(context).clientJobsBackupNote,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSecondaryContainer,
+                  ),
+                ),
+                if (state != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      state!,
+                      key: const ValueKey('backup-client-state'),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSecondaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -578,6 +642,15 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             : l10n.debtReportFolderLabel;
     String when(DateTime at) =>
         formatReportWhen(l10n, at, now: now, locale: locale);
+    // SEVERAL DEVICES (app 1.4.1): the shop's automatic backup is the main
+    // device's. A client's own runs — exactly as it is set up here — only
+    // while the device holds work the main device has not received; the
+    // note under the switch says so, and which of the two it is right now.
+    final client = DeviceGate.isClient;
+    final jobs = client ? ref.watch(deviceJobsProvider).value : null;
+    final autoOn = auto.enabled && hasKey;
+    // Whether the next due backup is made on this device.
+    final backupRuns = jobs?.backup ?? true;
     Widget section(String title) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           child: Text(
@@ -618,15 +691,24 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               ),
             ),
             section(l10n.restoreSection),
+            // SEVERAL DEVICES: a device that shares its data with others —
+            // the main device or a client — restores nothing. Said HERE, and
+            // the button greyed, before a file is picked.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(l10n.restoreHint, style: muted),
+              child: Text(
+                DeviceGate.isPaired ? l10n.pairedNoRestore : l10n.restoreHint,
+                key: DeviceGate.isPaired
+                    ? const ValueKey('backup-restore-paired')
+                    : null,
+                style: muted,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: OutlinedButton.icon(
                 key: const ValueKey('backup-restore'),
-                onPressed: _busy ? null : _restore,
+                onPressed: _busy || DeviceGate.isPaired ? null : _restore,
                 icon: const Icon(Icons.settings_backup_restore),
                 label: Text(l10n.restoreButton),
               ),
@@ -647,18 +729,31 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: theme.colorScheme.primary),
                     ),
-                  if (auto.enabled && hasKey)
+                  // (Not on a client that holds nothing unsent: no backup
+                  // is made there at that hour.)
+                  if (autoOn && backupRuns)
                     Text(
                       l10n.debtReportNext(
                         when(nextScheduledRun(now, report.minuteOfDay)),
                       ),
+                      key: const ValueKey('backup-auto-next'),
                       style: muted,
                     ),
                 ],
               ),
-              value: auto.enabled && hasKey,
+              value: autoOn,
               onChanged: (on) => _setAuto(auto, on, hasKey),
             ),
+            if (client)
+              _ClientBackupNote(
+                // The state only where there is one: the automatic backup
+                // is switched on here, and the database has answered.
+                state: !autoOn || jobs == null
+                    ? null
+                    : jobs.backup
+                        ? l10n.clientJobsBackupWaiting(jobs.pending.shown)
+                        : l10n.clientJobsBackupDone,
+              ),
             if (auto.enabled && !hasKey)
               ListTile(
                 key: const ValueKey('backup-auto-no-key'),

@@ -92,6 +92,7 @@ class SyncStatus {
     this.hubAddress = '',
     this.lastSyncAt,
     this.waiting = 0,
+    this.pending = 0,
     this.addresses = const [],
     this.port = 0,
     this.connected = 0,
@@ -112,6 +113,12 @@ class SyncStatus {
 
   /// CLIENT: rows of the Hub that could not be written yet.
   final int waiting;
+
+  /// CLIENT (app 1.4b): what this device has made and the Hub has not
+  /// acknowledged yet — sales, payments, expenses… counted as the cashier
+  /// would count them (`PendingUploads.shown`). 0 = everything is on the
+  /// main device.
+  final int pending;
 
   /// HUB: where it listens.
   final List<String> addresses;
@@ -137,6 +144,7 @@ class SyncStatus {
     String? hubAddress,
     DateTime? lastSyncAt,
     int? waiting,
+    int? pending,
     List<String>? addresses,
     int? port,
     int? connected,
@@ -151,6 +159,7 @@ class SyncStatus {
         hubAddress: hubAddress ?? this.hubAddress,
         lastSyncAt: lastSyncAt ?? this.lastSyncAt,
         waiting: waiting ?? this.waiting,
+        pending: pending ?? this.pending,
         addresses: addresses ?? this.addresses,
         port: port ?? this.port,
         connected: connected ?? this.connected,
@@ -233,6 +242,7 @@ class HubRuntime extends SyncRuntime {
     required this.maxDevices,
     required this.shopName,
     this.notice,
+    this.onReceived,
     this.port = defaultSyncPort,
     this.now = DateTime.now,
     this.pollEvery = const Duration(seconds: 1),
@@ -248,6 +258,10 @@ class HubRuntime extends SyncRuntime {
   final Future<int> Function() maxDevices;
   final Future<String> Function() shopName;
   final HubNotice? notice;
+
+  /// Rows of another device were written into these tables (app 1.4b):
+  /// the screens showing them reload.
+  final void Function(Set<String> tables)? onReceived;
   final int port;
   final DateTime Function() now;
   final Duration pollEvery;
@@ -285,6 +299,9 @@ class HubRuntime extends SyncRuntime {
     shopName: shopName,
     approve: (request) async => await approver?.call(request) ?? false,
     onDevicesChanged: _devicesChanged,
+    onReceived: (device, result) {
+      if (result.tables.isNotEmpty) onReceived?.call(result.tables);
+    },
     now: now,
   );
 
@@ -591,9 +608,54 @@ class HubRuntime extends SyncRuntime {
     if (!_stopped) _publish();
   }
 
-  /// Removes a device from the shop and ends its connection.
-  Future<bool> revoke(int deviceNo) async {
-    final removed = await DeviceRepository(db).revoke(deviceNo, now: now());
+  /// Whether device [deviceNo] has a connection open right now.
+  bool isConnected(int deviceNo) => _sessions.keys
+      .any((session) => !session.isPairing && session.deviceNo == deviceNo);
+
+  /// BEFORE A DEVICE IS REMOVED: how much of its work has not reached this
+  /// device. One that is connected right now sends what it has by itself;
+  /// it is given a moment ([settle]) to say what it holds, and up to
+  /// [wait] to send it. The answer is what the device last said — for a
+  /// device that cannot be reached, as of the last time it was heard.
+  Future<DeviceUploads> uploadsBeforeRemoval(
+    int deviceNo, {
+    Duration settle = const Duration(seconds: 3),
+    Duration wait = const Duration(seconds: 20),
+    Duration every = const Duration(milliseconds: 300),
+  }) async {
+    final started = now();
+    while (true) {
+      final connected = isConnected(deviceNo);
+      ShopDevice? device;
+      for (final known in await DeviceRepository(db).devices()) {
+        if (known.deviceNo == deviceNo) device = known;
+      }
+      final waited = now().difference(started);
+      final pending = device?.pendingUploads;
+      final done = _stopped ||
+          device == null ||
+          !connected ||
+          waited >= wait ||
+          (waited >= settle && pending == 0 && device.waitingRows == 0);
+      if (done) {
+        return DeviceUploads(
+          connected: connected,
+          pending: pending,
+          waiting: device?.waitingRows ?? 0,
+          lastSyncAt: device?.lastSyncAt,
+          lastSeenAt: device?.lastSeenAt,
+        );
+      }
+      await Future<void>.delayed(every);
+    }
+  }
+
+  /// Removes a device from the shop and ends its connection. [unsent]:
+  /// what the owner was shown as not uploaded when they confirmed (it goes
+  /// into the audit log when it is not 0).
+  Future<bool> revoke(int deviceNo, {int? unsent}) async {
+    final removed = await DeviceRepository(db)
+        .revoke(deviceNo, now: now(), unsent: unsent);
     for (final MapEntry(key: session, value: link)
         in _sessions.entries.toList()) {
       if (session.deviceNo == deviceNo) unawaited(link.close());
@@ -640,6 +702,8 @@ class ClientRuntime extends SyncRuntime {
     this.find,
     this.port = defaultSyncPort,
     this.now = DateTime.now,
+    this.outboxPoll = const Duration(seconds: 2),
+    this.pendingEvery = const Duration(seconds: 3),
     this.retryFirst = const Duration(seconds: 2),
     this.retryMax = const Duration(seconds: 30),
     this.retryProblem = const Duration(minutes: 10),
@@ -660,6 +724,14 @@ class ClientRuntime extends SyncRuntime {
       find;
   final int port;
   final DateTime Function() now;
+
+  /// While connected: how often the session looks whether the cashier has
+  /// made something new to send up.
+  final Duration outboxPoll;
+
+  /// How often the number of unsent records is read for the status chip —
+  /// connected or not: a sale made offline shows as waiting at once.
+  final Duration pendingEvery;
   final Duration retryFirst;
   final Duration retryMax;
 
@@ -678,6 +750,30 @@ class ClientRuntime extends SyncRuntime {
   Completer<void>? _wake;
   SyncLink? _link;
   int _handshakesRefused = 0;
+  Timer? _pendingTimer;
+  int _pendingLines = -1;
+  bool _countingPending = false;
+
+  /// Reads how much is unsent and says so when it changed. Cheap when
+  /// nothing happened: one count of a small table.
+  Future<void> _refreshPending() async {
+    if (_stopped || _countingPending) return;
+    _countingPending = true;
+    try {
+      final sync = SyncRepository(db);
+      final lines = await sync.changeCount();
+      if (lines == _pendingLines) return;
+      final shown = lines == 0 ? 0 : (await sync.pendingUploads()).shown;
+      _pendingLines = lines;
+      if (!_stopped && shown != _status.pending) {
+        _set(_status.copyWith(pending: shown));
+      }
+    } on Object {
+      // The database is going away (a start-over): nothing to show.
+    } finally {
+      _countingPending = false;
+    }
+  }
 
   @override
   Future<void> start() async {
@@ -699,8 +795,11 @@ class ClientRuntime extends SyncRuntime {
             ? null
             : DateTime.fromMillisecondsSinceEpoch(last, isUtc: true).toLocal(),
         waiting: await store.pendingCount(),
+        pending: (await SyncRepository(db).pendingUploads()).shown,
       ),
     );
+    _pendingTimer =
+        Timer.periodic(pendingEvery, (_) => unawaited(_refreshPending()));
     try {
       // The shop's Wi-Fi often has no internet; Android would send this
       // app's connections through mobile data instead. Not these.
@@ -881,7 +980,12 @@ class ClientRuntime extends SyncRuntime {
         link: link,
         appVersion: appVersion,
         now: now,
+        outboxPoll: outboxPoll,
         events: ClientEvents(
+          onPushed: (rows, left) {
+            _pendingLines = -1;
+            _set(_status.copyWith(phase: SyncPhase.syncing, pending: left));
+          },
           onGreeted: (hubName, offset) {
             greeted = true;
             ShopClock.apply(offset);
@@ -897,13 +1001,17 @@ class ClientRuntime extends SyncRuntime {
             );
           },
           onApplied: _applied,
-          onCaughtUp: (waiting) => _set(
-            _status.copyWith(
-              phase: SyncPhase.upToDate,
-              waiting: waiting,
-              lastSyncAt: now(),
-            ),
-          ),
+          onCaughtUp: (waiting) {
+            _pendingLines = 0;
+            _set(
+              _status.copyWith(
+                phase: SyncPhase.upToDate,
+                waiting: waiting,
+                pending: 0,
+                lastSyncAt: now(),
+              ),
+            );
+          },
         ),
       ).run();
     } finally {
@@ -930,6 +1038,7 @@ class ClientRuntime extends SyncRuntime {
   Future<void> stop() async {
     if (_stopped) return;
     _stopped = true;
+    _pendingTimer?.cancel();
     final wake = _wake;
     if (wake != null && !wake.isCompleted) wake.complete();
     await _link?.close();
@@ -946,6 +1055,37 @@ class ClientRuntime extends SyncRuntime {
     _set(_status.copyWith(phase: SyncPhase.off));
     await _changes.close();
   }
+}
+
+/// What the Hub knows about a device's unsent work when the owner is about
+/// to remove it (`HubRuntime.uploadsBeforeRemoval`).
+class DeviceUploads {
+  const DeviceUploads({
+    required this.connected,
+    required this.pending,
+    this.waiting = 0,
+    this.lastSyncAt,
+    this.lastSeenAt,
+  });
+
+  /// The device has a connection open right now.
+  final bool connected;
+
+  /// How many records it last said it had not sent; null = it never said
+  /// (it has not connected since app 1.4.1).
+  final int? pending;
+
+  /// Rows of its own that wait on the Hub for another of its rows.
+  final int waiting;
+  final DateTime? lastSyncAt;
+  final DateTime? lastSeenAt;
+
+  /// Nothing is known to be missing: it said "nothing left" — and it is
+  /// here to have said so just now.
+  bool get isClean => connected && pending == 0 && waiting == 0;
+
+  /// What would be lost as far as the Hub knows.
+  int get known => (pending ?? 0) + waiting;
 }
 
 /// A PHONE THAT JOINS: opens the connection the Hub's code describes — the

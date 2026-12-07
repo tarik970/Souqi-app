@@ -2,8 +2,11 @@ import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
+import '../repositories/audit_repository.dart';
 import 'sync_reader.dart';
+import 'sync_rows.dart';
 import 'sync_spec.dart';
 import 'sync_store.dart';
 
@@ -69,7 +72,8 @@ class SyncApplier {
 
   final Database _db;
 
-  final Map<String, _Table> _tables = {};
+  final Map<String, SyncTable> _tables = {};
+  final Map<String, List<String>> _merge = {};
 
   Future<ApplyResult> apply(SyncBatch batch) => _db.transaction((txn) async {
         final store = SyncStore(txn);
@@ -78,7 +82,7 @@ class SyncApplier {
           return ApplyResult(accepted: false, cursor: cursor);
         }
         await txn.rawUpdate('UPDATE local_state SET paused = 1 WHERE id = 1');
-        final run = _Run(txn, _tables);
+        final run = _Run(txn, _tables, _merge);
         // The rows that wait, by table and uuid: a row that arrives
         // again takes the place of its older self.
         final waiting = <String, WireRow>{};
@@ -150,6 +154,9 @@ class SyncApplier {
         }
         await store.write(SyncStore.cursor, batch.upTo);
         await txn.rawUpdate('UPDATE local_state SET paused = 0 WHERE id = 1');
+        // With the triggers on again: these lines are this device's own
+        // and go up to the Hub like everything it writes.
+        await run.writeNotes();
         return ApplyResult(
           accepted: true,
           cursor: batch.upTo,
@@ -160,51 +167,87 @@ class SyncApplier {
       });
 }
 
-/// The columns of one table of THIS database.
-class _Table {
-  _Table(this.name, this.columns, this.notNull, this.cascade, this.references);
-
-  final String name;
-  final Set<String> columns;
-
-  /// The columns that must have a value.
-  final Set<String> notNull;
-
-  /// The link columns whose row goes when the row they point at goes
-  /// (ON DELETE CASCADE).
-  final Set<String> cascade;
-  final Map<String, String> references;
-
-  /// Whether a row can be written without [column] for a while.
-  bool canBeEmpty(String column) =>
-      !notNull.contains(column) ||
-      (SyncSpec.zeroIsNone[name]?.contains(column) ?? false);
-
-  static Future<_Table> of(DatabaseExecutor db, String name) async {
-    final info = await db.rawQuery('PRAGMA table_info("$name")');
-    final keys = await db.rawQuery('PRAGMA foreign_key_list("$name")');
-    return _Table(
-      name,
-      {for (final row in info) row['name']! as String},
-      {
-        for (final row in info)
-          if (row['notnull'] == 1) row['name']! as String,
-      },
-      {
-        for (final row in keys)
-          if ('${row['on_delete']}'.toUpperCase() == 'CASCADE')
-            row['from']! as String,
-      },
-      SyncSpec.referencesOf(name),
-    );
-  }
-}
-
 class _Run {
-  _Run(this._txn, this._tables);
+  _Run(this._txn, this._tables, this._merge);
 
   final Transaction _txn;
-  final Map<String, _Table> _tables;
+  final Map<String, SyncTable> _tables;
+  final Map<String, List<String>> _merge;
+
+  /// What the audit log must say once the batch is in: (action, table,
+  /// the row's uuid, the facts).
+  final List<(AuditAction, String, Uint8List, Map<String, Object?>)> _notes =
+      [];
+
+  /// WHAT THIS DEVICE HAS CHANGED ABOUT A ROW AND NOT SENT YET (app 1.4b;
+  /// nothing on a device that sends nothing): the columns — a bit each,
+  /// `WireRow.allColumns` for a row made here —, and whether the newest
+  /// line says the row was deleted here.
+  ///
+  /// `exact`: every line is a change that says which columns it was — so a
+  /// column can be struck from what is unsent ([_giveWay]).
+  Future<({int cols, bool deleted, bool exact})> _unsent(
+    String table,
+    Object? uuid,
+  ) async {
+    if (uuid == null) return (cols: 0, deleted: false, exact: false);
+    final lines = await _txn.rawQuery(
+      'SELECT op, cols FROM change_log WHERE tbl = ? AND row_uuid = ? '
+      'ORDER BY seq',
+      [SyncSchema.tableNo[table], uuid],
+    );
+    var cols = 0;
+    var exact = lines.isNotEmpty;
+    for (final line in lines) {
+      final mask = line['cols'] as int?;
+      if (line['op'] == SyncSchema.opUpdate && mask != null) {
+        cols |= mask;
+      } else {
+        cols |= WireRow.allColumns;
+        exact = false;
+      }
+    }
+    return (
+      cols: cols,
+      deleted: lines.isNotEmpty && lines.last['op'] == SyncSchema.opDelete,
+      exact: exact,
+    );
+  }
+
+  /// This device's unsent change of the columns [mask] of a row LOST to a
+  /// later change that came down: they are no longer among what it has to
+  /// send about the row.
+  Future<void> _giveWay(String table, Object? uuid, int mask) =>
+      _txn.rawUpdate(
+        'UPDATE change_log SET cols = cols & ? WHERE tbl = ? AND row_uuid = ? '
+        'AND op = ${SyncSchema.opUpdate} AND cols IS NOT NULL',
+        [~mask, SyncSchema.tableNo[table], uuid],
+      );
+
+  Future<void> writeNotes() async {
+    if (_notes.isEmpty) return;
+    final audit = AuditRepository(_txn);
+    for (final (action, table, uuid, details) in _notes) {
+      final rows = await _txn.rawQuery(
+        'SELECT * FROM "$table" WHERE uuid = ? LIMIT 1',
+        [uuid],
+      );
+      final name = rows.isEmpty ? null : rows.first['name'];
+      await audit.log(
+        action,
+        entityType: 'sync',
+        productId: table == 'products' && rows.isNotEmpty
+            ? rows.first['id'] as int?
+            : null,
+        productName: table == 'products' && name is String ? name : null,
+        details: {
+          'table': table,
+          'label': table != 'products' && name is String ? name : null,
+          ...details,
+        },
+      );
+    }
+  }
 
   /// uuid → this database's id, for the rows looked up in this batch.
   final Map<String, int?> _ids = {};
@@ -223,12 +266,12 @@ class _Run {
     return _ids[key] = rows.first['id']! as int;
   }
 
-  Future<_Table> _table(String name) async =>
-      _tables[name] ??= await _Table.of(_txn, name);
+  Future<SyncTable> _table(String name) async =>
+      _tables[name] ??= await SyncTable.of(_txn, name);
 
   /// The table [column] of [row] points into; null = it is not a link
   /// this version knows.
-  static String? _parentTable(_Table table, WireRow row, String column) =>
+  static String? _parentTable(SyncTable table, WireRow row, String column) =>
       column == SyncSpec.auditEntityColumn && table.name == 'audit_log'
           ? SyncSpec.auditEntityTables[row.values['entity_type']]
           : table.references[column];
@@ -357,7 +400,7 @@ class _Run {
     }
   }
 
-  Future<String?> _delete(_Table table, WireRow row) async {
+  Future<String?> _delete(SyncTable table, WireRow row) async {
     final n = await _txn.rawDelete(
       'DELETE FROM "${table.name}" WHERE uuid = ?',
       [row.uuid],
@@ -372,7 +415,7 @@ class _Run {
   }
 
   Future<String?> _upsert(
-    _Table table,
+    SyncTable table,
     WireRow row, {
     bool defer = false,
   }) async {
@@ -412,9 +455,9 @@ class _Run {
       [row.uuid],
     );
     if (local.isEmpty) {
-      // A table whose row IS its key: the row this device already has
-      // under that key is the same row.
-      final key = SyncSpec.naturalKeys[table.name];
+      // A table whose row IS its key — or that allows one row per key: the
+      // row this device already has under that key is the same row.
+      final key = SyncSpec.keyOf(table.name);
       if (key != null && key.every(incoming.containsKey)) {
         local = await _txn.rawQuery(
           'SELECT rowid AS "@rowid", * FROM "${table.name}" WHERE '
@@ -424,6 +467,11 @@ class _Run {
       }
     }
     if (local.isEmpty) {
+      // Deleted HERE, and the Hub has not heard yet: the row does not come
+      // back for the moment in between. (When the Hub will not carry the
+      // delete out, it sends the row again — after this device's line is
+      // gone.)
+      if ((await _unsent(table.name, row.uuid)).deleted) return deferred;
       await _write(
         table,
         row,
@@ -434,10 +482,81 @@ class _Run {
       return deferred;
     }
     final current = local.first;
+    // WHAT THIS DEVICE CHANGED AND HAS NOT SENT STAYS AS IT IS HERE — the
+    // Hub hears of it next. Everything else of the row is the Hub's. The
+    // row's stamps stay this device's too: it is still a row changed here.
+    //
+    // EXCEPT A COLUMN SOMEBODY ELSE CHANGED TOO, AND LATER (the Hub says
+    // which columns others changed since this device last asked): the rule
+    // is the Hub's own — the later change wins, a tie goes to the Hub — and
+    // it is applied HERE, because only here is it known that this device's
+    // change was made without having seen the other. (Sent up afterwards,
+    // it would look to the Hub like a change made in full knowledge.) The
+    // column takes what came down and is no longer something to send; the
+    // audit log says what was lost. This device's change being the later
+    // one, it stays and goes up, and the note says what it replaces.
+    final mine = await _unsent(table.name, current['uuid']);
+    final unsent = mine.cols;
+    if (unsent != 0) {
+      final columns =
+          _merge[table.name] ??= await SyncSchema.mergeColumns(_txn, table.name);
+      final theirAt = incoming['updated_at'];
+      final myAt = current['updated_at'];
+      final theirsIsLater =
+          mine.exact && theirAt is int && (myAt is! int || theirAt >= myAt);
+      final kept = <String, Object?>{};
+      final replaced = <String, Object?>{};
+      var lost = 0;
+      for (var i = 0; i < columns.length; i++) {
+        final column = columns[i];
+        final bit = 1 << SyncSchema.columnBit(i);
+        if (unsent & bit == 0 || !incoming.containsKey(column)) continue;
+        if (row.others & bit != 0 &&
+            !SyncTable.same(current[column], incoming[column])) {
+          if (theirsIsLater) {
+            replaced[column] = current[column];
+            lost |= bit;
+            continue;
+          }
+          kept[column] = incoming[column];
+        }
+        incoming.remove(column);
+      }
+      for (final column in const [
+        'row_version',
+        'updated_at',
+        'device_id',
+        'updated_by_user_id',
+      ]) {
+        incoming.remove(column);
+      }
+      if (lost != 0) await _giveWay(table.name, current['uuid'], lost);
+      if (kept.isNotEmpty || replaced.isNotEmpty) {
+        _notes.add((
+          AuditAction.syncConflict,
+          table.name,
+          row.uuid,
+          {
+            'names': [...kept.keys, ...replaced.keys].join(', '),
+            'here': 1,
+            if (kept.isNotEmpty) 'kept': kept.keys.toList(),
+            if (replaced.isNotEmpty) 'replaced': replaced.keys.toList(),
+            // What lost, for whoever wants it back.
+            'lost': {
+              for (final MapEntry(:key, :value) in kept.entries)
+                key: value is Uint8List ? SyncSchema.uuidText(value) : value,
+              for (final MapEntry(:key, :value) in replaced.entries)
+                key: value is Uint8List ? SyncSchema.uuidText(value) : value,
+            },
+          },
+        ));
+      }
+    }
+    final renamed = !SyncTable.same(current['uuid'], row.uuid);
     final diff = <String, Object?>{
       for (final MapEntry(key: column, :value) in incoming.entries)
-        if (!_same(current[column], value)) column: value,
-      if (!_same(current['uuid'], row.uuid)) 'uuid': row.uuid,
+        if (!SyncTable.same(current[column], value)) column: value,
+      if (!SyncTable.same(current['uuid'], row.uuid)) 'uuid': row.uuid,
     };
     if (diff.isEmpty) return deferred;
     await _write(
@@ -450,6 +569,14 @@ class _Run {
         whereArgs: [current['@rowid']],
       ),
     );
+    if (renamed) {
+      // The row has the Hub's uuid now: so does what this device still has
+      // to say about it.
+      await _txn.rawUpdate(
+        'UPDATE change_log SET row_uuid = ? WHERE tbl = ? AND row_uuid = ?',
+        [row.uuid, SyncSchema.tableNo[table.name], current['uuid']],
+      );
+    }
     changed++;
     touched.add(table.name);
     return deferred;
@@ -460,17 +587,36 @@ class _Run {
   /// have it — that row lets go of it (NULL; its own newest state is on its
   /// way) and the write is tried once more.
   Future<void> _write(
-    _Table table,
+    SyncTable table,
     WireRow row,
     Future<int> Function() write,
   ) async {
     try {
       await write();
     } on DatabaseException catch (error) {
-      final column = _uniqueColumn(table.name, '$error');
+      final column = SyncTable.uniqueColumn(table.name, '$error');
       if (column == null) rethrow;
       final value = column == 'uuid' ? null : _valueOf(row, column);
       if (value == null) rethrow;
+      // A row of this device's own that the Hub has not seen and that holds
+      // the value: the Hub's row was first, and the audit log says that
+      // this one lost it.
+      final holders = await _txn.rawQuery(
+        'SELECT uuid FROM "${table.name}" WHERE "$column" = ? '
+        'AND uuid IS NOT ?',
+        [value, row.uuid],
+      );
+      for (final holder in holders) {
+        final uuid = holder['uuid'];
+        if (uuid is Uint8List && (await _unsent(table.name, uuid)).cols != 0) {
+          _notes.add((
+            AuditAction.syncDuplicate,
+            table.name,
+            uuid,
+            {'names': '$column: $value', 'here': 1},
+          ));
+        }
+      }
       final freed = await _txn.rawUpdate(
         'UPDATE "${table.name}" SET "$column" = NULL '
         'WHERE "$column" = ? AND uuid IS NOT ?',
@@ -482,33 +628,4 @@ class _Run {
   }
 
   Object? _valueOf(WireRow row, String column) => row.values[column];
-
-  /// "UNIQUE constraint failed: products.barcode" → `barcode`; null for
-  /// anything else (several columns, another table, another error).
-  static String? _uniqueColumn(String table, String message) {
-    // Each column is written "table.column"; what follows the list differs
-    // between SQLite builds (" (code 2067 …)" on Android, ", constraint
-    // failed (code 2067)" on the desktop library the tests run on).
-    final match = RegExp(
-      r'UNIQUE constraint failed: (\w+\.\w+(?:, \w+\.\w+)*)',
-    ).firstMatch(message);
-    if (match == null) return null;
-    final columns = match.group(1)!.split(', ');
-    if (columns.length != 1) return null;
-    final parts = columns.single.split('.');
-    if (parts.first != table) return null;
-    return parts.last;
-  }
-
-  static bool _same(Object? a, Object? b) {
-    if (a is Uint8List && b is Uint8List) {
-      if (a.length != b.length) return false;
-      for (var i = 0; i < a.length; i++) {
-        if (a[i] != b[i]) return false;
-      }
-      return true;
-    }
-    if (a is num && b is num) return a == b;
-    return a == b;
-  }
 }

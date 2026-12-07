@@ -62,9 +62,16 @@ class ArchiveReader {
     DateTime? to,
   }) async {
     final text = query.trim();
-    final number = int.tryParse(normalizeDigits(text));
+    // "17", or with its device's prefix "B-17" (app 1.4.1).
+    final number = TypedDocumentNumber.parse(normalizeDigits(text));
     final filters = [
-      if (number != null) ArchiveFilter(from: from, to: to, invoiceNo: number),
+      if (number != null)
+        ArchiveFilter(
+          from: from,
+          to: to,
+          invoiceNo: number.seriesNo,
+          invoicePrefix: number.prefix,
+        ),
       ArchiveFilter(from: from, to: to, customerQuery: text),
       ArchiveFilter(from: from, to: to, productQuery: text),
     ];
@@ -89,12 +96,17 @@ class ArchiveReader {
     DateTime? to,
   }) async {
     final text = query.trim();
-    final number = int.tryParse(normalizeDigits(text));
+    final number = TypedDocumentNumber.parse(normalizeDigits(text));
     final filters = text.isEmpty
         ? [ArchiveFilter(from: from, to: to)]
         : [
             if (number != null)
-              ArchiveFilter(from: from, to: to, invoiceNo: number),
+              ArchiveFilter(
+                from: from,
+                to: to,
+                invoiceNo: number.seriesNo,
+                invoicePrefix: number.prefix,
+              ),
             ArchiveFilter(from: from, to: to, customerQuery: text),
             ArchiveFilter(from: from, to: to, productQuery: text),
           ];

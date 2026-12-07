@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/backup/archive_file.dart';
 import '../../core/backup/backup_crypto.dart';
@@ -563,6 +564,11 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
     final base = ref.watch(baseCurrencyProvider).value;
     final housekeeping = ref.watch(housekeepingProvider);
     final idle = !_busy && !housekeeping.busy;
+    // SEVERAL DEVICES: a device that shares its data with others — the main
+    // device or a client — archives nothing (`PairedDeviceException`). Said
+    // at the top of the page and the choices greyed, BEFORE a year is
+    // tapped; an archive file can still be opened and read.
+    final shared = DeviceGate.isPaired;
 
     String n(int value) => formatMinor(value, decimals: 0, locale: locale);
     String amount(int minor) => archiveBaseAmount(
@@ -589,6 +595,34 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Text(l10n.archiveYearIntro),
           ),
+          if (shared)
+            Card(
+              key: const ValueKey('archive-year-paired'),
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              color: theme.colorScheme.secondaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.phonelink_lock_outlined,
+                      size: 20,
+                      color: theme.colorScheme.onSecondaryContainer,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n.pairedNoArchive,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (pending != null)
             Card(
               key: const ValueKey('archive-year-pending'),
@@ -619,7 +653,7 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
                     const SizedBox(height: 8),
                     FilledButton(
                       key: const ValueKey('archive-year-continue'),
-                      onPressed: idle
+                      onPressed: idle && !shared
                           ? () => _continuePending(announce: true)
                           : null,
                       child: Text(l10n.archiveYearPendingContinue),
@@ -652,7 +686,7 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
               for (final year in list)
                 ListTile(
                   key: ValueKey('archive-year-${year.year}'),
-                  enabled: idle,
+                  enabled: idle && !shared,
                   leading: const Icon(Icons.calendar_month_outlined),
                   title: Text(
                     localizeDigits('${year.year}', locale),
@@ -675,7 +709,7 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
           ),
           ListTile(
             key: const ValueKey('archive-year-custom'),
-            enabled: idle,
+            enabled: idle && !shared,
             leading: const Icon(Icons.date_range_outlined),
             title: Text(l10n.archiveYearCustom),
             subtitle: Text(l10n.archiveYearCustomHint),

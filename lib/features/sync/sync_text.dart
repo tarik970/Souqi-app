@@ -64,9 +64,27 @@ SyncTone syncTone(SyncStatus status) {
   };
 }
 
+/// The dot of the chip: [syncTone] — except that a client which is
+/// connected and still holds work of its own is "under way", not "done":
+/// it is sending.
+SyncTone syncChipTone(SyncStatus status) {
+  final tone = syncTone(status);
+  return tone == SyncTone.good &&
+          status.role == DeviceRole.client &&
+          status.pending > 0
+      ? SyncTone.busy
+      : tone;
+}
+
 /// The few words of the chip.
+///
+/// A CLIENT THAT HOLDS WORK THE MAIN DEVICE HAS NOT GOT says how much
+/// ("3 waiting") whatever the connection does — most of all while there is
+/// none: that is the moment the seller has to know the sales are only here.
+/// The dot keeps saying how the connection is.
 String syncChipLabel(AppLocalizations l10n, SyncStatus status) {
   if (status.role == DeviceRole.hub) return l10n.syncChipHub(status.connected);
+  if (status.pending > 0) return l10n.syncUpChipWaiting(status.pending);
   return switch (syncTone(status)) {
     SyncTone.good => l10n.syncChipSynced,
     SyncTone.busy => l10n.syncChipSyncing,
@@ -165,6 +183,57 @@ String syncLastSyncedText(
             syncAgoText(l10n, at, now: now),
             formatReportWhen(l10n, at, now: now, locale: locale),
           );
+
+/// "Last complete upload 5 minutes ago (today 14:02)": when everything this
+/// phone had made was last on the main device.
+String syncLastUploadText(
+  AppLocalizations l10n,
+  DateTime at, {
+  required DateTime now,
+  required String locale,
+}) =>
+    l10n.syncUpLastUpload(
+      syncAgoText(l10n, at, now: now),
+      formatReportWhen(l10n, at, now: now, locale: locale),
+    );
+
+/// When the main device last heard anything of a device: the later of its
+/// last exchange and its last visit; null = never.
+DateTime? syncLastHeard(DateTime? syncedAt, DateTime? seenAt) =>
+    syncedAt == null || (seenAt != null && seenAt.isAfter(syncedAt))
+        ? seenAt
+        : syncedAt;
+
+/// WHAT THE OWNER IS TOLD BEFORE A DEVICE IS REMOVED that is not known to
+/// have sent everything ([uploads] is not `isClean`) — the number first:
+///
+/// - how many of its records have not reached the main device, or that
+///   this is not known (it never said), or that it had sent everything
+///   when it was last heard;
+/// - for a device that is not connected: as of when that is, and that
+///   what it sold since is not counted;
+/// - what removing a device means anyway.
+List<String> syncUnsentRemovalText(
+  AppLocalizations l10n,
+  String name,
+  DeviceUploads uploads, {
+  required DateTime now,
+}) {
+  final heard = syncLastHeard(uploads.lastSyncAt, uploads.lastSeenAt);
+  return [
+    if (uploads.pending == null)
+      l10n.syncUpRemoveUnknown(name)
+    else if (uploads.known > 0)
+      l10n.syncUpRemoveUnsent(uploads.known, name)
+    else
+      l10n.syncUpRemoveNotHere(name),
+    if (!uploads.connected)
+      heard == null
+          ? l10n.syncUpRemoveNotConnected
+          : l10n.syncUpRemoveHeard(syncAgoText(l10n, heard, now: now)),
+    l10n.syncRemoveConfirmText,
+  ];
+}
 
 /// THE SENTENCE the shop is promised on every screen that has to do with
 /// its devices, and in "About" on every phone: the same words everywhere.

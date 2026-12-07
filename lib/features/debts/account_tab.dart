@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../data/repositories/debt_repository.dart';
@@ -8,6 +9,7 @@ import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
+import '../reports/report_device.dart';
 import 'debt_actions.dart';
 import 'debt_providers.dart';
 import 'debt_text.dart';
@@ -139,6 +141,13 @@ class _AccountTabState extends ConsumerState<AccountTab> {
                   summary.balanceBaseMinor,
                   key: const ValueKey('account-balance'),
                   style: theme.textTheme.headlineSmall,
+                ),
+              // On a CLIENT of a shop (app 1.4.1) the balance is the shop's
+              // as this phone last received it, plus what it added itself.
+              if (DeviceGate.isClient)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: ReportClientNote(area: ReportArea.debtors),
                 ),
               if (summary != null && (summary.isOverdue || overLimit))
                 Padding(

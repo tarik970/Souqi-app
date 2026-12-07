@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/series_number.dart';
 import '../../core/utils/normalize.dart';
 import '../../config/features.dart';
 import '../../core/providers.dart';
@@ -44,12 +45,14 @@ class ArchiveFilterNotifier extends Notifier<ArchiveFilter> {
     );
   }
 
-  /// The invoice-number box. Non-numeric text is no filter at all.
+  /// The invoice-number box: a number as it is shown — "17", or with its
+  /// device's prefix "B-17" / "b17" (app 1.4.1). Anything else is no
+  /// filter at all.
   void setInvoiceNo(String text) {
-    final trimmed = text.trim();
+    final typed = TypedDocumentNumber.parse(normalizeDigits(text));
     state = state.copyWith(
-      invoiceNo: () =>
-          trimmed.isEmpty ? null : int.tryParse(normalizeDigits(trimmed)),
+      invoiceNo: () => typed?.seriesNo,
+      invoicePrefix: () => typed?.prefix,
     );
   }
 

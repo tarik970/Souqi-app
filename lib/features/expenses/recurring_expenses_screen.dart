@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/device_gate.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -62,14 +63,16 @@ class RecurringExpensesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.expenseRecurringTitle)),
-      // (Not on a client of a shop: the Hub's list.)
+      // (Not on a client of a shop: the main device's list — a row opens
+      // read-only, under the banner.)
       floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
         key: const ValueKey('expense-recurring-add'),
         onPressed: () => _open(context),
         icon: const Icon(Icons.add),
         label: Text(l10n.expenseRecurringAdd),
       ),
-      body: recurring.when(
+      body: HubOnlyBody(
+        child: recurring.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => LoadErrorView(error, stack),
         data: (all) => all.isEmpty
@@ -117,6 +120,7 @@ class RecurringExpensesScreen extends ConsumerWidget {
                       ].join('\n')),
                       trailing: PopupMenuButton<void>(
                         key: ValueKey('expense-recurring-menu-${item.id}'),
+                        enabled: !DeviceGate.isClient,
                         itemBuilder: (_) => [
                           PopupMenuItem<void>(
                             onTap: () => _open(context, item),
@@ -132,6 +136,7 @@ class RecurringExpensesScreen extends ConsumerWidget {
                     ),
                 ],
               ),
+        ),
       ),
     );
   }
@@ -275,7 +280,8 @@ class _RecurringExpenseFormScreenState
       body: ListView(
         key: const ValueKey('expense-recurring-form'),
         padding: const EdgeInsets.all(16),
-        children: [
+        // On a client of a shop: read-only, under the banner, no Save.
+        children: hubOnlyChildren([
           ExpenseCategoryChips(
             categories: categories,
             selectedId: _categoryId,
@@ -293,7 +299,7 @@ class _RecurringExpenseFormScreenState
             currencyLabel:
                 currency.symbol.isEmpty ? currency.code : currency.symbol,
             errorText: _amountError,
-            autofocus: widget.recurring == null,
+            autofocus: widget.recurring == null && !DeviceGate.isClient,
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() => _amountError = null),
           ),
@@ -351,16 +357,18 @@ class _RecurringExpenseFormScreenState
             value: _active,
             onChanged: (value) => setState(() => _active = value),
           ),
-          const SizedBox(height: 16),
-          FilledButton(
-            key: const ValueKey('expense-recurring-save'),
-            onPressed: _saving ? null : () => _save(currency),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(l10n.save),
+          if (!DeviceGate.isClient) ...[
+            const SizedBox(height: 16),
+            FilledButton(
+              key: const ValueKey('expense-recurring-save'),
+              onPressed: _saving ? null : () => _save(currency),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(l10n.save),
+              ),
             ),
-          ),
-        ],
+          ],
+        ]),
       ),
     );
   }

@@ -7,6 +7,7 @@ import '../../data/repositories/archive_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/debt.dart';
+import '../reports/report_device.dart';
 
 /// The period the statistics screen is showing: a preset, or a custom range.
 class StatsPeriod {
@@ -182,6 +183,8 @@ final debtStatsProvider = FutureProvider<DebtStats?>((ref) async {
         from: range.from,
         to: range.to,
         now: DateTime.now(),
+        // One device's new debt and payments; the balances stay the shop's.
+        deviceNo: ref.watch(reportDeviceProvider(ReportArea.stats)),
       );
 });
 
@@ -191,6 +194,9 @@ final statsReportProvider = FutureProvider<StatsReport>((ref) async {
   final repository = ref.watch(statsRepositoryProvider);
   final range = period.range;
   final before = range.previous;
+  // SEVERAL DEVICES (app 1.4.1): null = the whole shop; a client's own
+  // number on a client; the device chosen on the main device.
+  final device = ref.watch(reportDeviceProvider(ReportArea.stats));
 
   // Aggregate queries, all on idx_invoices_created. They are independent,
   // so they go out together. The customer and renewal ones are only asked
@@ -206,11 +212,13 @@ final statsReportProvider = FutureProvider<StatsReport>((ref) async {
       from: range.from,
       to: range.to,
       baseDecimals: base.decimalPlaces,
+      deviceNo: device,
     ),
     repository.summary(
       from: before.from,
       to: before.to,
       baseDecimals: base.decimalPlaces,
+      deviceNo: device,
     ),
     repository.topProducts(
       from: range.from,
@@ -218,6 +226,7 @@ final statsReportProvider = FutureProvider<StatsReport>((ref) async {
       baseDecimals: base.decimalPlaces,
       ranking: ProductRanking.sales,
       withPackaging: featureOn(Feature.packages),
+      deviceNo: device,
     ),
     repository.topProducts(
       from: range.from,
@@ -225,10 +234,15 @@ final statsReportProvider = FutureProvider<StatsReport>((ref) async {
       baseDecimals: base.decimalPlaces,
       ranking: ProductRanking.amount,
       withPackaging: featureOn(Feature.packages),
+      deviceNo: device,
     ),
-    repository.byCurrency(from: range.from, to: range.to),
+    repository.byCurrency(from: range.from, to: range.to, deviceNo: device),
     featureOn(Feature.accounts)
-        ? repository.renewals(from: range.from, to: range.to)
+        ? repository.renewals(
+            from: range.from,
+            to: range.to,
+            deviceNo: device,
+          )
         : Future.value(const RenewalStats(count: 0, totalBaseMinor: 0)),
     featureOn(Feature.accounts)
         ? repository.topProducts(
@@ -237,13 +251,22 @@ final statsReportProvider = FutureProvider<StatsReport>((ref) async {
             baseDecimals: base.decimalPlaces,
             ranking: ProductRanking.sales,
             renewalsOnly: true,
+            deviceNo: device,
           )
         : Future.value(const <ProductStat>[]),
     featureOn(Feature.customers)
-        ? repository.topCustomers(from: range.from, to: range.to)
+        ? repository.topCustomers(
+            from: range.from,
+            to: range.to,
+            deviceNo: device,
+          )
         : Future.value(const <CustomerStat>[]),
     featureOn(Feature.vouchers)
-        ? repository.cardSales(from: range.from, to: range.to)
+        ? repository.cardSales(
+            from: range.from,
+            to: range.to,
+            deviceNo: device,
+          )
         : Future.value(const <CardSaleStat>[]),
   ]);
 

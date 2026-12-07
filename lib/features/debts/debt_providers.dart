@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/money/money_format.dart';
@@ -8,6 +9,7 @@ import '../../core/providers.dart';
 import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
+import '../reports/report_device.dart';
 import '../security/audit_providers.dart';
 import '../security/pin_dialogs.dart';
 import '../security/pin_session.dart';
@@ -59,6 +61,22 @@ final debtorsProvider = FutureProvider<DebtorsSnapshot>((ref) {
     return DebtorsSnapshot.empty(DateTime.now());
   }
   return ref.watch(debtRepositoryProvider).debtors(now: ref.watch(clockProvider)());
+});
+
+/// SEVERAL DEVICES (app 1.4.1), on the MAIN DEVICE: the customers the
+/// debtors list is narrowed to — those with a ledger entry made on the
+/// device chosen there — or null = everybody (nothing chosen; a device on
+/// its own; a client, which shows the shop's balances as it has them).
+///
+/// It narrows WHO is listed, never what they owe: a balance is the
+/// customer's whole balance in the shop. Read again with the snapshot of
+/// the ledger ([debtorsProvider]) it narrows.
+final debtorsOfDeviceProvider = FutureProvider<Set<int>?>((ref) async {
+  if (!DeviceGate.isHub || !featureOn(Feature.debt)) return null;
+  final device = ref.watch(reportDeviceChoiceProvider(ReportArea.debtors));
+  if (device == null) return null;
+  ref.watch(debtorsProvider);
+  return ref.watch(debtRepositoryProvider).customersWithEntriesFrom(device);
 });
 
 /// Where one customer's account stands.

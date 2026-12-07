@@ -7762,7 +7762,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get hubOnlyMessage =>
-      'هذا يُغيَّر من الجهاز الرئيسي. هذا الجهاز يعرض بيانات المحل ويبيع نقداً.';
+      'هذا يُغيَّر من الجهاز الرئيسي فقط. افتحه من هناك.';
 
   @override
   String get hubOnlyCredit =>
@@ -8339,4 +8339,423 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncAddConnecting => 'هاتف يطلب الانضمام…';
+
+  @override
+  String get auditLinkRepair => 'حذف روابط قديمة في السجل (تحديث التطبيق)';
+
+  @override
+  String auditDetailLinks(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count رابط',
+      many: '$count رابطاً',
+      few: '$count روابط',
+      two: 'رابطان',
+      one: 'رابط واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubOnlyCardCodes => 'رموز البطاقات تُباع من الجهاز الرئيسي';
+
+  @override
+  String get hubOnlySettingsDetail =>
+      'الإعدادات الباهتة تخصّ المحل كله. إعدادات هذا الجهاز نفسه — الطابعة واللغة والنسخ الاحتياطي — تُغيَّر من هنا.';
+
+  @override
+  String get hubOnlyPinChoose =>
+      'رمز قفل المحل يُختار من الجهاز الرئيسي. اختَر رمزاً هناك أولاً.';
+
+  @override
+  String get hubOnlyPinForgot => 'نسيت الرمز؟ يُعاد ضبطه من الجهاز الرئيسي.';
+
+  @override
+  String get reportDeviceAll => 'كل الأجهزة';
+
+  @override
+  String reportDeviceRemoved(String device) {
+    return '$device (أُزيل)';
+  }
+
+  @override
+  String reportDeviceLine(String device) {
+    return 'الجهاز: $device';
+  }
+
+  @override
+  String get reportDeviceOwnNote =>
+      'أرقام هذا الهاتف فقط. أرقام المحل كله على الجهاز الرئيسي.';
+
+  @override
+  String get reportDeviceShiftsNote =>
+      'ورديات هذا الهاتف فقط. ورديات كل الأجهزة على الجهاز الرئيسي.';
+
+  @override
+  String get reportDeviceBalancesNote =>
+      'أرصدة المحل كله كما وصلت إلى هذا الهاتف آخر مرة من الجهاز الرئيسي.';
+
+  @override
+  String get reportDeviceDebtorsNote =>
+      'الزبائن الذين لهم قيود سُجّلت على هذا الجهاز. كل رصيد هو رصيد الزبون الكامل في المحل.';
+
+  @override
+  String get reportDeviceDebtStatsNote =>
+      'الدين الجديد والدفعات لهذا الجهاز. ما على الزبائن هو للمحل كله.';
+
+  @override
+  String get reportDeviceArchivedNote =>
+      'الأيام المؤرشفة لا تُحسب عند اختيار جهاز واحد.';
+
+  @override
+  String get auditSyncConflict => 'جهازان عدّلا الشيء نفسه';
+
+  @override
+  String get auditSyncDuplicate => 'باركود أو رمز مستخدم من قبل — لم يُحفظ';
+
+  @override
+  String get auditSyncDropped => 'لم يُحفظ: يتبع لشيء حُذف من الجهاز الرئيسي';
+
+  @override
+  String get auditSyncOverLimit => 'بيع بالدين من جهاز آخر تجاوز الحد';
+
+  @override
+  String get auditHubAbsenceExtend => 'تمديد البيع بدون الجهاز الرئيسي';
+
+  @override
+  String get auditBackupHandover =>
+      'النسخ الاحتياطي التلقائي صار على الجهاز الرئيسي';
+
+  @override
+  String get auditDeviceUnsentLost => 'جهاز خرج وعليه عمل لم يُرفع';
+
+  @override
+  String get hubOnlyNeedsHub =>
+      'هذه الفاتورة وصلت إلى الجهاز الرئيسي. لتصحيحها أو إلغائها يجب أن يكون هذا الجهاز متصلاً بالجهاز الرئيسي الآن (نفس شبكة الواي فاي).';
+
+  @override
+  String syncUpChipWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سجل بالانتظار',
+      many: '$count سجلاً بالانتظار',
+      few: '$count سجلات بالانتظار',
+      two: 'سجلان بالانتظار',
+      one: 'سجل واحد بالانتظار',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncUpWaitingToUpload(int count) {
+    return 'بانتظار الرفع إلى الجهاز الرئيسي: $count';
+  }
+
+  @override
+  String get syncUpAllOnHub => 'كل شيء موجود على الجهاز الرئيسي';
+
+  @override
+  String syncUpLastUpload(String ago, String time) {
+    return 'آخر رفع كامل $ago ($time)';
+  }
+
+  @override
+  String syncUpDevicePending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سجل بانتظار الرفع',
+      many: '$count سجلاً بانتظار الرفع',
+      few: '$count سجلات بانتظار الرفع',
+      two: 'سجلان بانتظار الرفع',
+      one: 'سجل واحد بانتظار الرفع',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUpDeviceAllUploaded => 'تم رفع كل شيء';
+
+  @override
+  String get syncUpDeviceUnknown =>
+      'لا يُعرف بعد ما لم يُرفع — حدِّث سوقي على ذلك الجهاز';
+
+  @override
+  String syncUpDeviceHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سجل وصلت ناقصة وتنتظر البقية',
+      many: '$count سجلاً وصلت ناقصة وتنتظر البقية',
+      few: '$count سجلات وصلت ناقصة وتنتظر البقية',
+      two: 'سجلان وصلا ناقصين وينتظران البقية',
+      one: 'سجل واحد وصل ناقصاً وينتظر البقية',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUpChecking => 'جارٍ التحقق مما بقي على هذا الجهاز إرساله…';
+
+  @override
+  String syncUpRemoveUnsent(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count سجل على «$name» لم تصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن تدخل في دفاتر المحل.',
+      many:
+          '$count سجلاً على «$name» لم تصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن تدخل في دفاتر المحل.',
+      few:
+          '$count سجلات على «$name» لم تصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن تدخل في دفاتر المحل.',
+      two:
+          'سجلان على «$name» لم يصلا إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن يدخلا في دفاتر المحل.',
+      one:
+          'سجل واحد على «$name» لم يصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن يدخل في دفاتر المحل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncUpRemoveHeard(String when) {
+    return 'آخر اتصال للجهاز كان $when؛ وما باعه بعد ذلك غير محسوب هنا وسيضيع أيضاً.';
+  }
+
+  @override
+  String get syncUpRemoveNotConnected =>
+      'الجهاز غير متصل الآن؛ وما باعه منذ آخر مزامنة غير محسوب هنا وسيضيع أيضاً.';
+
+  @override
+  String syncUpRemoveUnknown(String name) {
+    return 'لا يُعرف كم على «$name» من سجلات لم تصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فكل ما لم يرسله لن يدخل في دفاتر المحل.';
+  }
+
+  @override
+  String syncUpRemoveNotHere(String name) {
+    return '«$name» غير متصل الآن فلا يمكن سؤاله. في آخر اتصال له كان قد أرسل كل شيء.';
+  }
+
+  @override
+  String get syncUpLostTick =>
+      'أفهم ذلك: ما لم يصل إلى الجهاز الرئيسي يضيع على المحل.';
+
+  @override
+  String get syncUpRemoveAnyway => 'إزالة على أي حال';
+
+  @override
+  String get syncUpLeaveBlockedTitle => 'لم يصل كل شيء إلى الجهاز الرئيسي';
+
+  @override
+  String syncUpLeaveUnsent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count سجل لم تصل إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن تدخل في دفاتر المحل.',
+      many:
+          '$count سجلاً لم تصل إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن تدخل في دفاتر المحل.',
+      few:
+          '$count سجلات لم تصل إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن تدخل في دفاتر المحل.',
+      two: 'سجلان لم يصلا إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن يدخلا في دفاتر المحل.',
+      one: 'سجل واحد لم يصل إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن يدخل في دفاتر المحل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUpLeaveHow =>
+      'ضع هذا الهاتف على واي فاي المحل قرب الجهاز الرئيسي واضغط «مزامنة الآن». يمكنه المغادرة فور وصول كل شيء.';
+
+  @override
+  String get syncUpLeaveAllSent =>
+      'وصل كل شيء إلى الجهاز الرئيسي الآن. يمكن لهذا الهاتف مغادرة المحل.';
+
+  @override
+  String get syncUpLeaveAnyway => 'مغادرة على أي حال';
+
+  @override
+  String get syncUpLeavePinReason =>
+      'أدخل رمز PIN لمغادرة المحل دون رفع كل شيء.';
+
+  @override
+  String get syncUpEntryNeedsHub =>
+      'هذه الحركة وصلت إلى الجهاز الرئيسي. لعكسها يجب أن يكون هذا الجهاز متصلاً بالجهاز الرئيسي الآن (نفس شبكة الواي فاي).';
+
+  @override
+  String get hubAbsenceBlockedTitle => 'البيع متوقف على هذا الجهاز';
+
+  @override
+  String hubAbsenceBlocked(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'هذا الجهاز لم يتصل بالجهاز الرئيسي منذ $days يوم.',
+      many: 'هذا الجهاز لم يتصل بالجهاز الرئيسي منذ $days يوماً.',
+      few: 'هذا الجهاز لم يتصل بالجهاز الرئيسي منذ $days أيام.',
+      two: 'هذا الجهاز لم يتصل بالجهاز الرئيسي منذ يومين.',
+      one: 'هذا الجهاز لم يتصل بالجهاز الرئيسي منذ يوم واحد.',
+      zero: 'هذا الجهاز لم يتصل بالجهاز الرئيسي منذ مدة طويلة.',
+    );
+    return '$_temp0 صِله بشبكة الواي فاي في المحل، أو اطلب من المالك.';
+  }
+
+  @override
+  String get hubAbsenceBlockedDetail =>
+      'لا يضيع شيء: كل ما على هذا الجهاز يبقى ويمكن فتحه وطباعته ونسخه احتياطياً، وما لم يُرسَل بعد يصل إلى الجهاز الرئيسي فور اتصال الجهازين.';
+
+  @override
+  String hubAbsenceExtendAction(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'المالك: السماح بـ $days يوم إضافي',
+      many: 'المالك: السماح بـ $days يوماً إضافياً',
+      few: 'المالك: السماح بـ $days أيام إضافية',
+      two: 'المالك: السماح بيومين إضافيين',
+      one: 'المالك: السماح بيوم واحد إضافي',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubAbsenceExtendReason =>
+      'أدخل الرمز للسماح لهذا الجهاز بالبيع دون الجهاز الرئيسي.';
+
+  @override
+  String get hubAbsenceExtendConfirmTitle =>
+      'السماح لهذا الجهاز بمتابعة البيع؟';
+
+  @override
+  String hubAbsenceExtendConfirm(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'سيبيع هذا الجهاز $days يوم إضافي دون الجهاز الرئيسي.',
+      many: 'سيبيع هذا الجهاز $days يوماً إضافياً دون الجهاز الرئيسي.',
+      few: 'سيبيع هذا الجهاز $days أيام إضافية دون الجهاز الرئيسي.',
+      two: 'سيبيع هذا الجهاز يومين إضافيين دون الجهاز الرئيسي.',
+      one: 'سيبيع هذا الجهاز يوماً واحداً إضافياً دون الجهاز الرئيسي.',
+    );
+    return '$_temp0 يُكتب ذلك في سجل العمليات الحساسة.';
+  }
+
+  @override
+  String get hubAbsenceExtendConfirmYes => 'سماح';
+
+  @override
+  String hubAbsenceExtendDone(String date) {
+    return 'يمكن لهذا الجهاز البيع حتى $date.';
+  }
+
+  @override
+  String hubAbsenceCountdown(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'بقي $days يوم: صِل هذا الجهاز بالجهاز الرئيسي.',
+      many: 'بقي $days يوماً: صِل هذا الجهاز بالجهاز الرئيسي.',
+      few: 'بقيت $days أيام: صِل هذا الجهاز بالجهاز الرئيسي.',
+      two: 'بقي يومان: صِل هذا الجهاز بالجهاز الرئيسي.',
+      one: 'بقي يوم واحد: صِل هذا الجهاز بالجهاز الرئيسي.',
+      zero: 'اليوم الأخير: صِل هذا الجهاز بالجهاز الرئيسي اليوم وإلا توقف عن البيع.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubAbsenceDismiss => 'إخفاء لهذا اليوم';
+
+  @override
+  String get hubAbsenceSettingsSection => 'أجهزة المحل الأخرى';
+
+  @override
+  String get hubAbsenceSettingTitle => 'إيقاف البيع دون الجهاز الرئيسي';
+
+  @override
+  String get hubAbsenceSettingHint =>
+      'الجهاز الذي لم يتصل بالجهاز الرئيسي هذه المدة يتوقف عن البيع إلى أن يتصل من جديد. يمكن للمالك السماح بأيام إضافية على ذلك الجهاز.';
+
+  @override
+  String get creditOfflineRuleTitle => 'البيع بالدين على جهاز غير متصل';
+
+  @override
+  String get creditOfflineRuleHint =>
+      'للجهاز الذي لم يزامن مع الجهاز الرئيسي منذ أكثر من ساعة، عند البيع بالدين لزبون له حد دين.';
+
+  @override
+  String get creditOfflineRuleWarn => 'تنبيه فقط';
+
+  @override
+  String get creditOfflineRuleStrict => 'طلب موافقة مدير';
+
+  @override
+  String creditOfflineBalanceAsOf(String time) {
+    return 'الرصيد كما كان $time — هذا الجهاز غير متصل';
+  }
+
+  @override
+  String get creditOfflineBalanceUnknown =>
+      'هذا الجهاز غير متصل — قد يكون الرصيد قديماً';
+
+  @override
+  String get creditOfflineApprovalNotice =>
+      'هذا الجهاز لم يزامن منذ أكثر من ساعة. البيع بالدين لهذا الزبون يحتاج موافقة مدير.';
+
+  @override
+  String get creditOfflineApproveAndSave => 'موافقة وحفظ';
+
+  @override
+  String get creditOfflinePinReason =>
+      'أدخل الرمز للبيع بالدين وهذا الجهاز غير متصل.';
+
+  @override
+  String get creditOfflineConfirmTitle => 'البيع بالدين دون اتصال؟';
+
+  @override
+  String get auditDetailOfflineRule => 'جهاز غير متصل: تمت الموافقة';
+
+  @override
+  String auditDetailUntil(String date) {
+    return 'حتى $date';
+  }
+
+  @override
+  String get clientJobsReportNote =>
+      'تقرير الديون اليومي يُعَدّ على الجهاز الرئيسي، فعنده أرقام المحل كله. لا يعمل على هذا الجهاز.';
+
+  @override
+  String get clientJobsSummaryNote =>
+      'الملخص اليومي يصدر من الجهاز الرئيسي، فعنده أرقام المحل كله. لا يعمل على هذا الجهاز.';
+
+  @override
+  String get clientJobsRunsOnMain => 'يعمل على الجهاز الرئيسي';
+
+  @override
+  String get clientJobsBackupNote =>
+      'النسخ الاحتياطي التلقائي يعمل على الجهاز الرئيسي. هذا الجهاز ينسخ نفسه فقط ما دامت عليه مبيعات لم تصل إلى الجهاز الرئيسي.';
+
+  @override
+  String clientJobsBackupWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عملية لم تصل إلى الجهاز الرئيسي — النسخ ما زال يعمل',
+      many: '$count عملية لم تصل إلى الجهاز الرئيسي — النسخ ما زال يعمل',
+      few: '$count عمليات لم تصل إلى الجهاز الرئيسي — النسخ ما زال يعمل',
+      two: 'عمليتان لم تصلا إلى الجهاز الرئيسي — النسخ ما زال يعمل',
+      one: 'عملية واحدة لم تصل إلى الجهاز الرئيسي — النسخ ما زال يعمل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientJobsBackupDone =>
+      'كل شيء وصل إلى الجهاز الرئيسي — النسخ التلقائي متوقف هنا';
+
+  @override
+  String devicePrefixTaken(String prefix) {
+    return 'جهاز آخر في المحل يستخدم $prefix. اختر بادئة مختلفة.';
+  }
 }

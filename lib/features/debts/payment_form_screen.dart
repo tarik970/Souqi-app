@@ -13,6 +13,7 @@ import '../customers/customers_providers.dart';
 import '../sale/sale_providers.dart';
 import 'debt_providers.dart';
 import 'debt_text.dart';
+import '../hub_absence/hub_absence_gate.dart';
 import '../license/license_gate.dart';
 import '../license/license_providers.dart';
 import 'debt_widgets.dart';
@@ -173,6 +174,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         action: LicensedAction.recordDebt,
       );
     }
+    // Nor on a client that has not met the main device for too long.
+    final absent = hubAbsentScreen(ref, l10n.recordPayment);
+    if (absent != null) return absent;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.recordPayment)),

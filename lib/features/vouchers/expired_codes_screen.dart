@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
+import '../../config/device_gate.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -24,7 +26,9 @@ class ExpiredCodesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.expiredCodesTitle)),
-      body: codes.when(
+      body: HubOnlyBody(
+        text: l10n.hubOnlyCardCodes,
+        child: codes.when(
         skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),
         error: (e, stack) => LoadErrorView(e, stack),
@@ -54,6 +58,7 @@ class ExpiredCodesScreen extends ConsumerWidget {
             ],
           );
         },
+      ),
       ),
     );
   }
@@ -133,7 +138,8 @@ class _ExpiredGroup extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
             child: OutlinedButton.icon(
               key: ValueKey('expired-void-${first.productId}'),
-              onPressed: () => _voidAll(context),
+              // (Written off on the main device only.)
+              onPressed: DeviceGate.isClient ? null : () => _voidAll(context),
               icon: const Icon(Icons.block),
               label: Text(l10n.voidExpiredAction),
             ),

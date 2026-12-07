@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -1198,15 +1199,27 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               onChanged: (v) => setState(() => _requiresAccount = v),
             ),
           if (_offersCodeStock) ...[
-            SwitchListTile(
-              key: const ValueKey('product-code-stock'),
-              title: Text(l10n.soldFromCodeStock),
-              subtitle: Text(l10n.soldFromCodeStockHint),
-              value: _codeStock,
-              onChanged: (v) => setState(() => _codeStock = v),
+            // SEVERAL DEVICES (app 1.4.1): a client of a shop makes and
+            // edits products, but whether a product is a CARD sold from the
+            // code stock — and its stock warning — is the main device's
+            // (card codes live there). Greyed under the banner; the rest of
+            // the form stays this device's to change.
+            HubOnlyBanner(
+              key: const ValueKey('product-code-stock-hub-only'),
+              text: l10n.hubOnlyCardCodes,
+            ),
+            HubOnly(
+              child: SwitchListTile(
+                key: const ValueKey('product-code-stock'),
+                title: Text(l10n.soldFromCodeStock),
+                subtitle: Text(l10n.soldFromCodeStockHint),
+                value: _codeStock,
+                onChanged: (v) => setState(() => _codeStock = v),
+              ),
             ),
             if (_codeStock) ...[
-              Padding(
+              HubOnly(
+                child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: SelectAllOnFocus(
                   controller: _threshold,
@@ -1222,6 +1235,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                         _parseThreshold(v ?? '').$1 ? null : l10n.invalidNumber,
                   ),
                 ),
+              ),
               ),
               // Loading codes needs a saved product to load them for.
               if (_initial != null && _initial!.soldFromCodeStock)

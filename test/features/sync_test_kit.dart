@@ -15,10 +15,12 @@ import 'package:souqi/core/sync/pairing_code.dart';
 import 'package:souqi/core/sync/sync_keys.dart';
 import 'package:souqi/core/widgets/hub_only_notice.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/data/sync/sync_runtime.dart';
+import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/features/backup/backup_providers.dart';
 import 'package:souqi/features/customers/customers_providers.dart';
 import 'package:souqi/features/debts/report/report_providers.dart';
@@ -138,11 +140,42 @@ class FakeHub implements HubRuntime {
   }
 
   @override
-  Future<bool> revoke(int deviceNo) async {
+  Future<bool> revoke(int deviceNo, {int? unsent}) async {
     revoked.add(deviceNo);
-    final removed = await DeviceRepository(database.db).revoke(deviceNo);
+    unsentAtRemoval.add(unsent);
+    final removed = await DeviceRepository(database.db)
+        .revoke(deviceNo, unsent: unsent);
     bump();
     return removed;
+  }
+
+  /// What a device is said to still hold when the owner removes it; null =
+  /// it is here and has sent everything (the ordinary question).
+  DeviceUploads? uploads;
+
+  /// Set: the answer to "what does it still hold" waits until the test
+  /// completes this (a device that is still sending).
+  Completer<void>? sending;
+
+  /// The devices that were asked, in order.
+  final asked = <int>[];
+
+  /// What each removal was told had not been sent, in order.
+  final unsentAtRemoval = <int?>[];
+
+  @override
+  bool isConnected(int deviceNo) => (uploads?.connected) ?? true;
+
+  @override
+  Future<DeviceUploads> uploadsBeforeRemoval(
+    int deviceNo, {
+    Duration settle = const Duration(seconds: 3),
+    Duration wait = const Duration(seconds: 20),
+    Duration every = const Duration(milliseconds: 300),
+  }) async {
+    asked.add(deviceNo);
+    await sending?.future;
+    return uploads ?? const DeviceUploads(connected: true, pending: 0);
   }
 
   /// "The device list may have changed."
@@ -229,6 +262,63 @@ Future<PairGrant> admit(
       maxDevices: maxDevices,
       shopName: 'Test shop',
     );
+
+/// What device [deviceNo] "last said" to the main device [database]: how
+/// many records it had not sent ([pending]; null = it never said), when it
+/// last gave or took something ([syncAt]), and [held] rows of it that wait
+/// on the main device for the rest.
+Future<void> deviceSaid(
+  AppDatabase database,
+  int deviceNo, {
+  int? pending,
+  DateTime? syncAt,
+  int held = 0,
+}) async {
+  final store = SyncStore(database.db);
+  await store.write(
+    SyncStore.deviceKey(deviceNo, SyncStore.devicePending),
+    pending,
+  );
+  await store.write(
+    SyncStore.deviceKey(deviceNo, SyncStore.deviceSyncAt),
+    syncAt?.toUtc().millisecondsSinceEpoch,
+  );
+  for (var i = 0; i < held; i++) {
+    await store.write(
+      '${SyncStore.waitKeyPrefix(deviceNo)}${i + 1}:customers:held-$i',
+      '{}',
+    );
+  }
+}
+
+/// [records] things this client made that the main device has not got: a
+/// line each in its change log, as the triggers write them for a new
+/// customer.
+Future<void> unsentWork(AppDatabase database, int records) async {
+  for (var i = 0; i < records; i++) {
+    await database.db.insert('change_log', {
+      'tbl': SyncSchema.tableNo['customers'],
+      // One uuid per record, however many there are.
+      'row_uuid': Uint8List.fromList([
+        for (var byte = 0; byte < 16; byte++)
+          byte < 4 ? (i >> (8 * byte)) & 0xff : 100,
+      ]),
+      'op': SyncSchema.opInsert,
+      'at': syncNow.toUtc().millisecondsSinceEpoch,
+      'device_no': 2,
+    });
+  }
+}
+
+/// The main device acknowledged everything: the change log is empty, and
+/// [at] is when.
+Future<void> allSent(AppDatabase database, {DateTime? at}) async {
+  await database.db.delete('change_log');
+  await SyncStore(database.db).write(
+    SyncStore.lastPushAt,
+    (at ?? syncNow).toUtc().millisecondsSinceEpoch,
+  );
+}
 
 /// Makes [database] a phone of a shop (the way a join leaves it: the role,
 /// a shop id, its number), without a main device behind it.

@@ -14,6 +14,7 @@ import '../../domain/models/permission.dart';
 import '../users/authorize.dart';
 import '../customers/customers_providers.dart';
 import 'debt_providers.dart';
+import '../hub_absence/hub_absence_gate.dart';
 import '../license/license_gate.dart';
 import '../license/license_providers.dart';
 import 'debt_widgets.dart';
@@ -174,6 +175,9 @@ class _OpeningBalancesScreenState extends ConsumerState<OpeningBalancesScreen> {
         action: LicensedAction.recordDebt,
       );
     }
+    // Nor on a client that has not met the main device for too long.
+    final absent = hubAbsentScreen(ref, l10n.openingBalancesTitle);
+    if (absent != null) return absent;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.openingBalancesTitle)),

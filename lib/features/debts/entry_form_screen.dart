@@ -10,6 +10,7 @@ import '../users/authorize.dart';
 import '../customers/customers_providers.dart';
 import '../security/pin_dialogs.dart';
 import 'debt_providers.dart';
+import '../hub_absence/hub_absence_gate.dart';
 import '../license/license_gate.dart';
 import '../license/license_providers.dart';
 import 'debt_widgets.dart';
@@ -188,6 +189,9 @@ class _LedgerEntryFormScreenState
         action: LicensedAction.recordDebt,
       );
     }
+    // Nor on a client that has not met the main device for too long.
+    final absent = hubAbsentScreen(ref, _title(l10n));
+    if (absent != null) return absent;
 
     return Scaffold(
       appBar: AppBar(title: Text(_title(l10n))),

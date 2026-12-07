@@ -19,6 +19,8 @@ import 'audit_repository.dart';
 import 'counter_repository.dart';
 import '../db/sync_schema.dart';
 import 'debt_repository.dart';
+import 'document_prefix_repository.dart';
+import '../sync/sync_outbox.dart';
 import 'sync_repository.dart';
 import 'voucher_repository.dart';
 
@@ -332,14 +334,20 @@ class InvoiceCorrectionRepository {
     );
   }
 
-  // ---- A client of a shop (app 1.4a) ---------------------------------------
+  // ---- A client of a shop ---------------------------------------------------
 
-  /// WHAT A CLIENT MAY CORRECT: an invoice THIS DEVICE made
-  /// (`invoices.device_id` is this device's number), and only one whose
-  /// correction writes nothing but the device's own documents — a cash
-  /// sale with no entry in the ledger, no card codes and no renewal. Every
-  /// other correction is the Hub's: null = allowed (always, on a device
-  /// that is not a client), otherwise why not.
+  /// WHAT A CLIENT MAY CORRECT (app 1.4b): an invoice THIS DEVICE made (its
+  /// number is of this device's series) — on credit or for cash. Null =
+  /// allowed (always, on a device that is not a client), otherwise why not:
+  /// - another device's invoice is corrected on the Hub
+  ///   ([HubOnlyReason.otherDevice]);
+  /// - card codes and a renewal are the Hub's to undo
+  ///   ([HubOnlyReason.cardStock], [HubOnlyReason.renewal]);
+  /// - A SALE THAT HAS REACHED THE HUB is corrected only while the Hub is at
+  ///   the other end of the connection ([HubOnlyReason.needsHub]): the Hub
+  ///   may be correcting the same paper, and with the line open each hears
+  ///   of the other's change at once. A sale the Hub has not seen yet is
+  ///   this device's alone and is corrected freely, offline too.
   ///
   /// Read from the database ([db] is the correction's own transaction when
   /// it decides, the plain database when a screen asks before it offers
@@ -349,19 +357,15 @@ class InvoiceCorrectionRepository {
     Map<String, Object?> row,
     Invoice invoice,
   ) async {
-    if (await SyncRepository(db).role() != DeviceRole.client) return null;
+    final sync = SyncRepository(db);
+    final identity = await sync.identity();
+    if (identity == null || identity.role != DeviceRole.client) return null;
     final invoiceId = invoice.id!;
-    final own = await db.rawQuery(
-      'SELECT 1 FROM invoices WHERE id = ? '
-      'AND device_id = ${SyncSchema.deviceSql}',
-      [invoiceId],
-    );
-    if (own.isEmpty) return HubOnlyReason.otherDevice;
-    final ledger = await db.rawQuery(
-      'SELECT 1 FROM debt_transactions WHERE invoice_id = ? LIMIT 1',
-      [invoiceId],
-    );
-    if (ledger.isNotEmpty) return HubOnlyReason.credit;
+    final number = row['invoice_no'] as int?;
+    if (number == null ||
+        number ~/ SyncSchema.numberSpan != identity.deviceNo) {
+      return HubOnlyReason.otherDevice;
+    }
     final codes = await db.rawQuery(
       'SELECT 1 FROM voucher_codes WHERE invoice_id = ? LIMIT 1',
       [invoiceId],
@@ -369,6 +373,10 @@ class InvoiceCorrectionRepository {
     if (codes.isNotEmpty) return HubOnlyReason.cardStock;
     if (await _renewalUndo(db, row, invoice) != null) {
       return HubOnlyReason.renewal;
+    }
+    if (!await SyncOutbox.isPrivate(db, 'invoices', row['uuid']) &&
+        !await sync.hubReachable()) {
+      return HubOnlyReason.needsHub;
     }
     return null;
   }
@@ -457,8 +465,9 @@ class InvoiceCorrectionRepository {
       final loaded = await _load(txn, invoiceId);
       if (loaded == null) throw InvoiceNotFoundException(invoiceId);
       final invoice = loaded.invoice;
-      // SEVERAL DEVICES (1.4a): a client voids its own cash invoice only —
-      // decided here, in the transaction, before anything is written.
+      // SEVERAL DEVICES: a client voids its own invoice only, and one the
+      // Hub already has only with the Hub on the line — decided here, in
+      // the transaction, before anything is written.
       final hubOnly = await _clientRefusal(txn, loaded.row, invoice);
       if (hubOnly != null) throw HubOnlyException(hubOnly);
       final maxAge = await _maxAgeDays(txn);
@@ -619,15 +628,11 @@ class InvoiceCorrectionRepository {
       if (loaded == null) throw InvoiceNotFoundException(draft.invoiceId);
       final invoice = loaded.invoice;
       final invoiceId = invoice.id!;
-      // SEVERAL DEVICES (1.4a): a client takes back what it sold itself,
-      // for cash — the refund handed over, nothing onto an account (the
-      // ledger is the Hub's). Before anything is written.
+      // SEVERAL DEVICES: a client takes back what it sold itself — for
+      // cash or onto the account (app 1.4b: the ledger entry goes up with
+      // the return). Before anything is written.
       final hubOnly = await _clientRefusal(txn, loaded.row, invoice);
       if (hubOnly != null) throw HubOnlyException(hubOnly);
-      if (draft.method != RefundMethod.cash &&
-          await SyncRepository(txn).role() == DeviceRole.client) {
-        throw const HubOnlyException(HubOnlyReason.credit);
-      }
       if (invoice.isVoided) throw InvoiceVoidedException(invoice.invoiceNo);
 
       final requests = <int, ReturnLineRequest>{};
@@ -909,10 +914,11 @@ class InvoiceCorrectionRepository {
 
   /// A return document's columns and, with them, the "Device prefix" of
   /// the invoice it returns from (app 1.3.0) — a lookup by the invoice's
-  /// row id.
+  /// stored number, which the return keeps after the invoice itself is
+  /// deleted (app 1.4.1: `DocumentPrefixRepository`).
   static String _returnColumns(String table) => '$table.*, '
-      '(SELECT inv.series_prefix FROM invoices inv '
-      'WHERE inv.id = $table.invoice_id) AS invoice_series_prefix';
+      '${DocumentPrefixRepository.sql(DocumentKind.invoice, '$table.invoice_no')} '
+      'AS invoice_series_prefix';
 
   /// One return document with its lines, or null.
   Future<InvoiceReturn?> returnById(int id) async {
@@ -965,11 +971,31 @@ class InvoiceCorrectionRepository {
     // returns of invoice 12 of every device.
     final number = filter.invoiceNo;
     if (number != null) {
-      where.add('(r.invoice_no % 1000000000 = ? '
-          'OR r.return_no % 1000000000 = ?)');
+      // With a prefix ("B-12", app 1.4.1): the return B-12, and the
+      // returns of the invoice B-12.
+      final typed = filter.typedNumber!;
+      final (ofInvoice, invoiceArgs) = ArchiveRepository.prefixCondition(
+        typed,
+        prefix: DocumentPrefixRepository.sql(
+          DocumentKind.invoice,
+          'r.invoice_no',
+        ),
+        number: 'r.invoice_no',
+      );
+      final (ofReturn, returnArgs) = ArchiveRepository.prefixCondition(
+        typed,
+        prefix: 'r.series_prefix',
+        number: 'r.return_no',
+      );
+      where.add('((r.invoice_no % 1000000000 = ?'
+          '${ofInvoice == null ? '' : ' AND $ofInvoice'}) '
+          'OR (r.return_no % 1000000000 = ?'
+          '${ofReturn == null ? '' : ' AND $ofReturn'}))');
       args
         ..add(number)
-        ..add(number);
+        ..addAll(invoiceArgs)
+        ..add(number)
+        ..addAll(returnArgs);
     }
     final product = normalizeName(filter.productQuery);
     if (product.isNotEmpty) {

@@ -242,11 +242,38 @@ abstract final class SyncSchema {
   /// What a write refused by `local_state.ro_mask` fails with.
   static const String hubOnlyError = 'souqi:hub_only';
 
-  /// WHAT A CLIENT WRITES ITSELF IN APP 1.4a: its own cash sales, their
-  /// returns, and its audit lines. Every other table is the Hub's and only
-  /// read on a client ([clientReadOnlyMask]). A later phase that lets
-  /// clients write a table adds it here — no schema step.
+  /// WHAT A CLIENT WRITES ITSELF AND SENDS UP TO THE HUB (app 1.4b): its
+  /// sales and their returns, the ledger (a sale on credit, a payment), its
+  /// expenses, its own shifts and their cash, products and their prices,
+  /// customers, and its audit lines. Every other table is the Hub's and
+  /// only read on a client ([clientReadOnlyMask]): the shop's settings,
+  /// units, price levels, currencies, accounts and renewals, special
+  /// prices, users and roles, card codes, expense categories, the archive.
+  ///
+  /// App 1.4a had only the first four and the audit log. A client's
+  /// `ro_mask` is made to say what THIS version allows at every start
+  /// (`SyncRepository.adoptVersion`) — no schema step.
   static const Set<String> clientWritable = {
+    'invoices',
+    'invoice_items',
+    'invoice_returns',
+    'invoice_return_items',
+    'audit_log',
+    'debt_transactions',
+    'expenses',
+    'shifts',
+    'shift_cash',
+    'cash_movements',
+    'products',
+    'product_packages',
+    'product_level_prices',
+    'package_level_prices',
+    'customers',
+  };
+
+  /// What app 1.4a let a client write: the tables whose rows a client that
+  /// comes from 1.4.0 made itself and never sent.
+  static const Set<String> clientWritable14a = {
     'invoices',
     'invoice_items',
     'invoice_returns',

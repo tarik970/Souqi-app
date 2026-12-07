@@ -290,7 +290,12 @@ void main() {
     return (sale: sale, payment: payment, back: back, shift: shift);
   }
 
-  group('device 1, numbering without a prefix', () {
+  // A DEVICE OTHER THAN THE SHOP'S FIRST NEVER SHOWS A BARE NUMBER (app
+  // 1.4.1): two devices both have a document 1, and what tells them apart
+  // is the prefix. Device 1 was given none here (its owner emptied the
+  // box) — its numbers are read under the stand-in "D1" (`shownPrefixOf`),
+  // on every screen, paper, file name and export.
+  group('device 1 that was given no prefix: read as "D1-1", never bare', () {
     late TestShop shop;
     late Invoice sale;
     late DebtEntry payment;
@@ -308,7 +313,7 @@ void main() {
     });
     tearDown(() => shop.close());
 
-    test('stored under the device\'s block, read as "1"', () async {
+    test('stored under the device\'s block, read as "D1-1"', () async {
       expect(sale.invoiceNo, first);
       expect(sale.seriesNo, 1);
       expect(payment.receiptNo, first);
@@ -318,13 +323,19 @@ void main() {
       expect(back.invoiceNo, first, reason: 'the snapshot of its invoice');
       expect(back.invoiceSeriesNo, 1);
       expect(shift.shiftNo, first);
-      expect(shift.displayNo, '1');
+      expect(shift.displayNo, 'D1-1');
+      // Nothing was stamped: the stand-in is how the number is SHOWN.
+      expect(sale.seriesPrefix, 'D1');
+      expect(payment.seriesPrefix, 'D1');
+      expect(back.seriesPrefix, 'D1');
+      expect(back.invoiceSeriesPrefix, 'D1');
 
       // What the rows themselves hold: the stored number is the identity,
       // `series_no` is what the triggers stamped beside it.
       final invoice = (await shop.db.query('invoices')).single;
       expect(invoice['invoice_no'], first);
       expect(invoice['series_no'], 1);
+      expect(invoice['series_prefix'], isNull);
       final returned = (await shop.db.query('invoice_returns')).single;
       expect(returned['return_no'], first);
       expect(returned['invoice_no'], first);
@@ -356,15 +367,18 @@ void main() {
         tester,
         InvoiceView(invoice: sale, settings: paper, currencies: testCurrencies),
       );
-      expect(find.text(en.invoiceNoLabel('1')), findsOneWidget);
+      expect(find.text(en.invoiceNoLabel(pinned('D1-1'))), findsOneWidget);
       expectNoStoredNumber(tester);
 
       await pumpPaper(
         tester,
         ReturnView(document: back, settings: paper, currencies: testCurrencies),
       );
-      expect(find.text(en.returnNoLabel('1')), findsOneWidget);
-      expect(find.text(en.returnFromInvoice('1')), findsOneWidget);
+      expect(find.text(en.returnNoLabel(pinned('D1-1'))), findsOneWidget);
+      expect(
+        find.text(en.returnFromInvoice(pinned('D1-1'))),
+        findsOneWidget,
+      );
       expectNoStoredNumber(tester);
 
       await pumpPaper(
@@ -375,7 +389,7 @@ void main() {
           currencies: testCurrencies,
         ),
       );
-      expect(find.text(en.receiptNoLabel('1')), findsOneWidget);
+      expect(find.text(en.receiptNoLabel(pinned('D1-1'))), findsOneWidget);
       expectNoStoredNumber(tester);
     });
 
@@ -384,13 +398,13 @@ void main() {
         (fonts) => buildA4Invoice(sale, context: a4(fonts), copy: false),
       );
       expect(invoice.warnings, isEmpty);
-      expectSays(invoice.text, 'Invoice no. 1');
+      expectSays(invoice.text, 'Invoice no. D1-1');
 
       final returned = await A4Capture.of(
         (fonts) => buildA4Return(back, context: a4(fonts), copy: false),
       );
       expect(returned.warnings, isEmpty);
-      expectSays(returned.text, 'Return no. 1 From invoice 1');
+      expectSays(returned.text, 'Return no. D1-1 From invoice D1-1');
 
       final receipt = await A4Capture.of(
         (fonts) => buildA4Receipt(
@@ -400,21 +414,24 @@ void main() {
         ),
       );
       expect(receipt.warnings, isEmpty);
-      expectSays(receipt.text, 'Receipt no. 1');
+      expectSays(receipt.text, 'Receipt no. D1-1');
     });
 
     test('file names and the line that travels with a shared file', () {
       final invoice = invoiceA4Paper(sale);
-      expect(invoice.fileName, 'invoice-1');
-      expect(invoice.caption(en), 'Invoice no. 1');
+      expect(invoice.fileName, 'invoice-D1-1');
+      expect(invoice.caption(en), 'Invoice no. ${pinned('D1-1')}');
 
       final returned = returnPaper(back);
-      expect(returned.fileName, 'return-1');
-      expect(returned.caption(en), 'Return no. 1 — From invoice 1');
+      expect(returned.fileName, 'return-D1-1');
+      expect(
+        returned.caption(en),
+        'Return no. ${pinned('D1-1')} — From invoice ${pinned('D1-1')}',
+      );
 
       final receipt = receiptPaper(receiptOf(payment));
-      expect(receipt.fileName, 'receipt-1');
-      expect(receipt.caption(en), 'Receipt no. 1');
+      expect(receipt.fileName, 'receipt-D1-1');
+      expect(receipt.caption(en), 'Receipt no. ${pinned('D1-1')}');
     });
 
     test('the account\'s own words: statement lines, the ledger, a reversal',
@@ -424,14 +441,24 @@ void main() {
       final ledger = await shop.debts.ledger(shop.ahmad);
       expect(
         {for (final line in ledger) say(line.entry)},
-        {'Invoice 1', 'Receipt 1', 'Return no. 1'},
+        {
+          'Invoice ${pinned('D1-1')}',
+          'Receipt ${pinned('D1-1')}',
+          'Return no. ${pinned('D1-1')}',
+        },
       );
 
       final reversal = await shop.debts.reverse(payment.id, reason: 'typo');
       expect(reversal.reversedReceiptNo, first);
       expect(reversal.reversedReceiptSeriesNo, 1);
-      expect(say(reversal), en.entryReversalOf('Receipt 1'));
-      expect(describeReversedOriginal(en, reversal, locale: 'en'), 'Receipt 1');
+      expect(
+        say(reversal),
+        en.entryReversalOf('Receipt ${pinned('D1-1')}'),
+      );
+      expect(
+        describeReversedOriginal(en, reversal, locale: 'en'),
+        'Receipt ${pinned('D1-1')}',
+      );
 
       // The same through the statement a customer is handed.
       final statement = await shop.debts.statement(shop.ahmad);
@@ -459,6 +486,8 @@ void main() {
       for (final MapEntry(key: name, value: xml) in sheets.entries) {
         expect(xml, isNot(contains('100000000')), reason: name);
       }
+      // The receipt's and the invoice's cells: "D1-1", as text.
+      expect(sheets.values.join(), contains('>D1-1<'));
     });
 
     test('a card code says the invoice it was sold on', () async {
@@ -468,6 +497,7 @@ void main() {
       final code = (await shop.vouchers.codesOfInvoice(cards.id!)).single;
       expect(code.soldInvoiceNo, first + 1);
       expect(code.soldInvoiceSeriesNo, 2);
+      expect(code.soldInvoicePrefix, 'D1');
     });
 
     test('searching by number: "1" finds it, the stored number does not',
@@ -493,6 +523,20 @@ void main() {
         await archive.page(filter: const ArchiveFilter(invoiceNo: first)),
         isEmpty,
         reason: 'nobody types the number a document is stored under',
+      );
+      // As it is shown, "D1-1": found; under another device's prefix: not.
+      expect(
+        (await archive.page(
+          filter: const ArchiveFilter(invoiceNo: 1, invoicePrefix: 'D1'),
+        ))
+            .map((e) => e.id),
+        [sale.id],
+      );
+      expect(
+        await archive.page(
+          filter: const ArchiveFilter(invoiceNo: 1, invoicePrefix: 'B'),
+        ),
+        isEmpty,
       );
 
       // By the index made for it.
@@ -520,8 +564,8 @@ void main() {
       );
     });
 
-    testWidgets('the archive: the row reads "Invoice no. 1", typing 1 finds '
-        'it', (tester) async {
+    testWidgets('the archive: the row reads "Invoice no. D1-1", typing 1 '
+        'finds it', (tester) async {
       await db(tester, () => shop.sell([shop.tea()]));
       await pumpScreen(tester, shop, const ArchiveScreen());
 
@@ -534,14 +578,14 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(row),
-          matching: find.text(en.invoiceNoLabel('1')),
+          matching: find.text(en.invoiceNoLabel(pinned('D1-1'))),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: find.byKey(other),
-          matching: find.text(en.invoiceNoLabel('2')),
+          matching: find.text(en.invoiceNoLabel(pinned('D1-2'))),
         ),
         findsOneWidget,
       );
@@ -562,12 +606,12 @@ void main() {
 
     testWidgets('the invoice\'s own screen', (tester) async {
       await pumpScreen(tester, shop, InvoiceDetailScreen(invoiceId: sale.id!));
-      expect(find.text(en.invoiceNoLabel('1')), findsWidgets);
+      expect(find.text(en.invoiceNoLabel(pinned('D1-1'))), findsWidgets);
       expectNoStoredNumber(tester);
     });
 
-    testWidgets('sharing: the file is invoice-1.png and its line says '
-        '"Invoice no. 1"', (tester) async {
+    testWidgets('sharing: the file is invoice-D1-1.png and its line says '
+        '"Invoice no. D1-1"', (tester) async {
       final bridge = FakeNativeBridge();
       final outputDir = await db(
         tester,
@@ -606,13 +650,13 @@ void main() {
       await until(tester, () => bridge.shared.isNotEmpty);
 
       final shared = bridge.shared.single;
-      expect(shared.path, endsWith('invoice-1.png'));
-      expect(shared.text, endsWith('Invoice no. 1'));
+      expect(shared.path, endsWith('invoice-D1-1.png'));
+      expect(shared.text, endsWith('Invoice no. ${pinned('D1-1')}'));
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('the audit log keeps the stored number and reads out the '
-        'series number', (tester) async {
+        'series number with its prefix', (tester) async {
       await db(tester, () async {
         await shop.vouchers.logReprint(
           invoiceNo: sale.invoiceNo,
@@ -626,8 +670,14 @@ void main() {
       expect('${kept.single['details']}', contains('$first'));
 
       await pumpScreen(tester, shop, const AuditLogScreen());
-      expect(find.textContaining(en.invoiceNoLabel('1')), findsWidgets);
-      expect(find.textContaining(en.returnNoLabel('1')), findsWidgets);
+      expect(
+        find.textContaining(en.invoiceNoLabel(pinned('D1-1'))),
+        findsWidgets,
+      );
+      expect(
+        find.textContaining(en.returnNoLabel(pinned('D1-1'))),
+        findsWidgets,
+      );
       expectNoStoredNumber(tester);
     });
   });

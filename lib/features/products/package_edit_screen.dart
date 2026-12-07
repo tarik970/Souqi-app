@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -449,9 +450,13 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
                     padding: const EdgeInsets.only(top: 4),
                     child: IconButton(
                       key: const ValueKey('package-unit-new'),
-                      tooltip: l10n.packageUnitNew,
+                      // (Units are the main device's: on a client of a
+                      // shop a package takes one of the units there are.)
+                      tooltip: DeviceGate.isClient
+                          ? l10n.hubOnlyBanner
+                          : l10n.packageUnitNew,
                       icon: const Icon(Icons.add_circle_outline),
-                      onPressed: _newUnit,
+                      onPressed: DeviceGate.isClient ? null : _newUnit,
                     ),
                   ),
                 ],

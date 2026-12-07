@@ -63,9 +63,16 @@ class InvoiceDetailScreen extends ConsumerWidget {
           if (invoice.value != null)
             IconButton(
               key: const ValueKey('archive-delete-invoice'),
-              tooltip: l10n.delete,
+              // Invoices are deleted on the main device: greyed on a
+              // client of a shop (its long press says so), never a question
+              // that ends in a refusal.
+              tooltip: DeviceGate.isClient
+                  ? l10n.hubOnlyDeleteInvoices
+                  : l10n.delete,
               icon: const Icon(Icons.delete_outline),
-              onPressed: () => _confirmDelete(context, ref, invoice.value!),
+              onPressed: DeviceGate.isClient
+                  ? null
+                  : () => _confirmDelete(context, ref, invoice.value!),
             ),
         ],
       ),

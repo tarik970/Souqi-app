@@ -7621,7 +7621,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get hubOnlyMessage =>
-      'Bu, ana cihazdan değiştirilir. Bu cihaz dükkânın verilerini gösterir ve peşin satış yapar.';
+      'Bu yalnızca ana cihazdan değiştirilir. Oradan açın.';
 
   @override
   String get hubOnlyCredit =>
@@ -8180,4 +8180,382 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get syncAddConnecting => 'Bir telefon katılmak istiyor…';
+
+  @override
+  String get auditLinkRepair =>
+      'Kayıttaki eski bağlantılar temizlendi (uygulama güncellemesi)';
+
+  @override
+  String auditDetailLinks(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count bağlantı',
+      one: '1 bağlantı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubOnlyCardCodes => 'Kart kodları ana cihazdan satılır';
+
+  @override
+  String get hubOnlySettingsDetail =>
+      'Soluk görünen ayarlar tüm dükkâna aittir. Bu cihazın kendi ayarları — yazıcı, dil, yedekleme — buradan değiştirilir.';
+
+  @override
+  String get hubOnlyPinChoose =>
+      'Dükkânın PIN\'i ana cihazdan belirlenir. Önce orada bir PIN belirleyin.';
+
+  @override
+  String get hubOnlyPinForgot =>
+      'PIN\'i unuttunuz mu? Ana cihazdan sıfırlanır.';
+
+  @override
+  String get reportDeviceAll => 'Tüm cihazlar';
+
+  @override
+  String reportDeviceRemoved(String device) {
+    return '$device (kaldırıldı)';
+  }
+
+  @override
+  String reportDeviceLine(String device) {
+    return 'Cihaz: $device';
+  }
+
+  @override
+  String get reportDeviceOwnNote =>
+      'Yalnızca bu telefonun rakamları. Tüm dükkânın rakamları ana cihazdadır.';
+
+  @override
+  String get reportDeviceShiftsNote =>
+      'Yalnızca bu telefonun vardiyaları. Tüm cihazların vardiyaları ana cihazdadır.';
+
+  @override
+  String get reportDeviceBalancesNote =>
+      'Tüm dükkânın bakiyeleri; bu telefona ana cihazdan en son geldiği haliyle.';
+
+  @override
+  String get reportDeviceDebtorsNote =>
+      'Bu cihazda kaydı yapılan müşteriler. Her bakiye, müşterinin dükkândaki tam bakiyesidir.';
+
+  @override
+  String get reportDeviceDebtStatsNote =>
+      'Yeni borç ve ödemeler bu cihaza aittir. Müşterilerin borcu tüm dükkânındır.';
+
+  @override
+  String get reportDeviceArchivedNote =>
+      'Tek cihaz seçildiğinde arşivlenen günler sayılmaz.';
+
+  @override
+  String get auditSyncConflict => 'İki cihaz aynı şeyi değiştirdi';
+
+  @override
+  String get auditSyncDuplicate =>
+      'Barkod veya kod zaten kullanılıyor — alınmadı';
+
+  @override
+  String get auditSyncDropped =>
+      'Alınmadı: bağlı olduğu kayıt ana cihazda silinmiş';
+
+  @override
+  String get auditSyncOverLimit => 'Başka cihazdan veresiye satış limiti aştı';
+
+  @override
+  String get auditHubAbsenceExtend => 'Ana cihaz olmadan satış uzatıldı';
+
+  @override
+  String get auditBackupHandover => 'Otomatik yedekleme ana cihaza devredildi';
+
+  @override
+  String get auditDeviceUnsentLost => 'Bir cihaz, yüklenmemiş işlerle ayrıldı';
+
+  @override
+  String get hubOnlyNeedsHub =>
+      'Bu satış ana cihaza ulaştı. Düzeltmek veya iptal etmek için bu cihaz şu anda ana cihaza bağlı olmalı (aynı Wi-Fi).';
+
+  @override
+  String syncUpChipWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncUpWaitingToUpload(int count) {
+    return 'Yüklenmeyi bekleyen: $count';
+  }
+
+  @override
+  String get syncUpAllOnHub => 'Her şey ana cihazda';
+
+  @override
+  String syncUpLastUpload(String ago, String time) {
+    return 'Son tam yükleme: $ago ($time)';
+  }
+
+  @override
+  String syncUpDevicePending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kayıt yüklenmeyi bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUpDeviceAllUploaded => 'Her şey yüklendi';
+
+  @override
+  String get syncUpDeviceUnknown =>
+      'Bekleyen yükleme henüz bilinmiyor — o cihazda Souqi\'yi güncelleyin';
+
+  @override
+  String syncUpDeviceHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kayıt eksik geldi, kalanını bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUpChecking =>
+      'Bu cihazın daha göndermesi gerekenler denetleniyor…';
+
+  @override
+  String syncUpRemoveUnsent(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '«$name» cihazındaki $count kayıt ana cihaza ulaşmadı. Cihazı şimdi kaldırırsanız dükkânın defterlerinde yer almayacak.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncUpRemoveHeard(String when) {
+    return 'Cihazdan en son $when haber alındı; o zamandan sonra sattıkları burada sayılmadı ve onlar da kaybolur.';
+  }
+
+  @override
+  String get syncUpRemoveNotConnected =>
+      'Cihaz şu anda bağlı değil; son eşitlemeden sonra sattıkları burada sayılmadı ve onlar da kaybolur.';
+
+  @override
+  String syncUpRemoveUnknown(String name) {
+    return '«$name» cihazında ana cihaza ulaşmamış ne kadar kayıt olduğu bilinmiyor. Cihazı şimdi kaldırırsanız göndermedikleri dükkânın defterlerinde yer almayacak.';
+  }
+
+  @override
+  String syncUpRemoveNotHere(String name) {
+    return '«$name» şu anda bağlı değil, bu yüzden sorulamıyor. Son haber alındığında her şeyi göndermişti.';
+  }
+
+  @override
+  String get syncUpLostTick =>
+      'Anladım: ana cihaza ulaşmayanlar dükkân için kaybolur.';
+
+  @override
+  String get syncUpRemoveAnyway => 'Yine de kaldır';
+
+  @override
+  String get syncUpLeaveBlockedTitle => 'Her şey ana cihaza ulaşmadı';
+
+  @override
+  String syncUpLeaveUnsent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kayıt henüz ana cihaza ulaşmadı. Bu telefon şimdi dükkândan ayrılırsa dükkânın defterlerinde yer almayacak.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUpLeaveHow =>
+      'Bu telefonu dükkânın Wi-Fi ağına, ana cihazın yakınına getirin ve “Şimdi eşitle”ye dokunun. Her şey ulaşınca ayrılabilir.';
+
+  @override
+  String get syncUpLeaveAllSent =>
+      'Artık her şey ana cihaza ulaştı. Bu telefon dükkândan ayrılabilir.';
+
+  @override
+  String get syncUpLeaveAnyway => 'Yine de ayrıl';
+
+  @override
+  String get syncUpLeavePinReason =>
+      'Her şeyi yüklemeden dükkândan ayrılmak için PIN\'i girin.';
+
+  @override
+  String get syncUpEntryNeedsHub =>
+      'Bu kayıt ana cihaza ulaştı. Ters kayıt yapmak için bu cihaz şu anda ana cihaza bağlı olmalı (aynı Wi-Fi).';
+
+  @override
+  String get hubAbsenceBlockedTitle => 'Bu cihazda satış durduruldu';
+
+  @override
+  String hubAbsenceBlocked(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Bu cihaz $days gündür ana cihaza ulaşmadı.',
+      one: 'Bu cihaz 1 gündür ana cihaza ulaşmadı.',
+      zero: 'Bu cihaz uzun süredir ana cihaza ulaşmadı.',
+    );
+    return '$_temp0 Dükkânın Wi-Fi ağına bağlayın veya sahibine sorun.';
+  }
+
+  @override
+  String get hubAbsenceBlockedDetail =>
+      'Hiçbir şey kaybolmaz: bu cihazdaki her şey açılabilir, yazdırılabilir ve yedeklenebilir; henüz gönderilmeyenler iki cihaz bağlanır bağlanmaz ana cihaza gider.';
+
+  @override
+  String hubAbsenceExtendAction(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Sahip: $days gün daha izin ver',
+      one: 'Sahip: 1 gün daha izin ver',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubAbsenceExtendReason =>
+      'Bu cihazın ana cihaz olmadan satış yapmasına izin vermek için PIN\'i girin.';
+
+  @override
+  String get hubAbsenceExtendConfirmTitle => 'Bu cihaz satışa devam etsin mi?';
+
+  @override
+  String hubAbsenceExtendConfirm(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Bu cihaz ana cihaz olmadan $days gün daha satış yapacak.',
+      one: 'Bu cihaz ana cihaz olmadan 1 gün daha satış yapacak.',
+    );
+    return '$_temp0 Bu, işlem kaydına yazılır.';
+  }
+
+  @override
+  String get hubAbsenceExtendConfirmYes => 'İzin ver';
+
+  @override
+  String hubAbsenceExtendDone(String date) {
+    return 'Bu cihaz $date tarihine kadar satış yapabilir.';
+  }
+
+  @override
+  String hubAbsenceCountdown(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$days gün kaldı: bu cihazı ana cihaza bağlayın.',
+      one: '1 gün kaldı: bu cihazı ana cihaza bağlayın.',
+      zero: 'Son gün: bu cihazı bugün ana cihaza bağlayın, yoksa satış durur.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubAbsenceDismiss => 'Bugünlük gizle';
+
+  @override
+  String get hubAbsenceSettingsSection => 'Dükkânın diğer cihazları';
+
+  @override
+  String get hubAbsenceSettingTitle => 'Ana cihaz olmadan satışı durdur';
+
+  @override
+  String get hubAbsenceSettingHint =>
+      'Bu süre boyunca ana cihaza ulaşmayan cihaz, yeniden bağlanana kadar satışı durdurur. Sahip o cihazda ek gün verebilir.';
+
+  @override
+  String get creditOfflineRuleTitle => 'Bağlı olmayan cihazda veresiye satış';
+
+  @override
+  String get creditOfflineRuleHint =>
+      'Bir saatten uzun süredir ana cihazla eşitlenmemiş bir cihaz, limiti olan bir müşteriye veresiye sattığında.';
+
+  @override
+  String get creditOfflineRuleWarn => 'Yalnızca uyar';
+
+  @override
+  String get creditOfflineRuleStrict => 'Yönetici onayı iste';
+
+  @override
+  String creditOfflineBalanceAsOf(String time) {
+    return 'Bakiye $time itibarıyla — bu cihaz bağlı değil';
+  }
+
+  @override
+  String get creditOfflineBalanceUnknown =>
+      'Bu cihaz bağlı değil — bakiye güncel olmayabilir';
+
+  @override
+  String get creditOfflineApprovalNotice =>
+      'Bu cihaz bir saatten uzun süredir eşitlenmedi. Bu müşteriye veresiye satış için yönetici onayı gerekir.';
+
+  @override
+  String get creditOfflineApproveAndSave => 'Onayla ve kaydet';
+
+  @override
+  String get creditOfflinePinReason =>
+      'Bu cihaz bağlı değilken veresiye satış için PIN\'i girin.';
+
+  @override
+  String get creditOfflineConfirmTitle =>
+      'Bağlı değilken veresiye satılsın mı?';
+
+  @override
+  String get auditDetailOfflineRule => 'Bağlı olmayan cihaz: onaylandı';
+
+  @override
+  String auditDetailUntil(String date) {
+    return '$date tarihine kadar';
+  }
+
+  @override
+  String get clientJobsReportNote =>
+      'Günlük veresiye raporu, tüm dükkânın rakamlarına sahip olan ana cihazda hazırlanır. Bu cihazda çalışmaz.';
+
+  @override
+  String get clientJobsSummaryNote =>
+      'Günlük özet, tüm dükkânın rakamlarına sahip olan ana cihazdan gelir. Bu cihazda çalışmaz.';
+
+  @override
+  String get clientJobsRunsOnMain => 'Ana cihazda çalışır';
+
+  @override
+  String get clientJobsBackupNote =>
+      'Otomatik yedekleme ana cihazda çalışır. Bu cihaz yalnızca ana cihaza ulaşmamış satışları varken kendini yedekler.';
+
+  @override
+  String clientJobsBackupWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kayıt ana cihazı bekliyor — yedekleme hâlâ açık',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientJobsBackupDone =>
+      'Hepsi ana cihaza yüklendi — otomatik yedekleme burada kapalı';
+
+  @override
+  String devicePrefixTaken(String prefix) {
+    return 'Dükkândaki başka bir cihaz $prefix ön ekini kullanıyor. Başka bir ön ek seçin.';
+  }
 }

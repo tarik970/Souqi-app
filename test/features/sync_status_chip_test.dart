@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -345,6 +346,182 @@ void main() {
       expect(syncKey('sync-client'), findsOneWidget);
       // The chip is still there, over the page that opened.
       expect(syncKey('sync-chip'), findsOneWidget);
+    });
+
+    // ---- App 1.4b: what this phone made and the main device has not got ----
+
+    syncTest('work that waits to go up: "3 waiting" whatever the connection '
+        'does — offline too — and the dot still says how the connection is',
+        (tester) async {
+      await pump(tester, const _Page());
+      expect(label(tester), en.syncChipSynced);
+
+      for (final (status, mark) in [
+        // Connected and still holding work: it is sending.
+        (client.copyWith(pending: 3), 'sync-chip-turning'),
+        (
+          client.copyWith(phase: SyncPhase.syncing, pending: 3),
+          'sync-chip-turning',
+        ),
+        (
+          client.copyWith(phase: SyncPhase.offline, pending: 3),
+          'sync-chip-dot-waiting',
+        ),
+        (
+          client.copyWith(phase: SyncPhase.searching, pending: 3),
+          'sync-chip-dot-waiting',
+        ),
+        (
+          client.copyWith(phase: SyncPhase.off, pending: 3),
+          'sync-chip-dot-waiting',
+        ),
+        (
+          client.copyWith(
+            phase: SyncPhase.problem,
+            problem: SyncProblem.removed,
+            pending: 3,
+          ),
+          'sync-chip-dot-attention',
+        ),
+      ]) {
+        state.set(status);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(label(tester), '3 waiting', reason: '${status.phase}');
+        expect(syncKey(mark), findsOneWidget, reason: '${status.phase}');
+      }
+
+      state.set(client.copyWith(phase: SyncPhase.offline, pending: 1));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(label(tester), '1 waiting');
+
+      // Everything arrived: the chip is what it always was.
+      state.set(client.copyWith(phase: SyncPhase.offline));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(label(tester), 'Offline');
+      state.set(client);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(label(tester), 'Synced');
+      expect(syncKey('sync-chip-dot-good'), findsOneWidget);
+    });
+
+    test('the count in its three languages — Arabic with every form of its '
+        'plural', () {
+      final ar = syncTexts('ar');
+      final tr = syncTexts('tr');
+      expect(en.syncUpChipWaiting(1), '1 waiting');
+      expect(en.syncUpChipWaiting(12), '12 waiting');
+      expect(tr.syncUpChipWaiting(1), '1 bekliyor');
+      expect(tr.syncUpChipWaiting(12), '12 bekliyor');
+      expect(ar.syncUpChipWaiting(1), 'سجل واحد بالانتظار');
+      expect(ar.syncUpChipWaiting(2), 'سجلان بالانتظار');
+      expect(ar.syncUpChipWaiting(3), '3 سجلات بالانتظار');
+      expect(ar.syncUpChipWaiting(10), '10 سجلات بالانتظار');
+      expect(ar.syncUpChipWaiting(11), '11 سجلاً بالانتظار');
+      expect(ar.syncUpChipWaiting(99), '99 سجلاً بالانتظار');
+      expect(ar.syncUpChipWaiting(100), '100 سجل بالانتظار');
+      expect(ar.syncUpChipWaiting(103), '103 سجلات بالانتظار');
+      // The same care on the Devices page and in the two questions.
+      expect(ar.syncUpDevicePending(2), 'سجلان بانتظار الرفع');
+      expect(ar.syncUpDevicePending(11), '11 سجلاً بانتظار الرفع');
+      expect(ar.syncUpLeaveUnsent(2), startsWith('سجلان لم يصلا'));
+      expect(ar.syncUpRemoveUnsent(3, 'ب'), startsWith('3 سجلات على «ب»'));
+    });
+
+    for (final locale in const ['en', 'ar', 'tr']) {
+      syncTest('a long count still fits the band, offline, at the largest '
+          'font ($locale)', (tester) async {
+        state.status = client.copyWith(
+          phase: SyncPhase.offline,
+          pending: 12345,
+        );
+        await pump(tester, const _Page(), locale: locale, textScale: 1.3);
+        expect(tester.takeException(), isNull);
+        expect(label(tester), syncTexts(locale).syncUpChipWaiting(12345));
+
+        final chip = tester.getRect(syncKey('sync-chip'));
+        final page = tester.getRect(syncKey('page'));
+        expect(chip.left, greaterThanOrEqualTo(0));
+        expect(chip.right, lessThanOrEqualTo(phone.width));
+        expect(chip.bottom, lessThanOrEqualTo(page.top));
+        expect(page.top - 24, lessThanOrEqualTo(32));
+        // Nothing of the words is cut off.
+        final text = tester.renderObject<RenderParagraph>(
+          syncKey('sync-chip-label'),
+        );
+        expect(text.didExceedMaxLines, isFalse);
+      });
+    }
+
+    syncTest('the sheet says what waits to be uploaded, and when everything '
+        'was last on the main device', (tester) async {
+      await onDb(tester, () async {
+        await makeClient(database);
+        await allSent(
+          database,
+          at: syncNow.subtract(const Duration(hours: 2)),
+        );
+        await unsentWork(database, 3);
+        return true;
+      });
+      state.status = client.copyWith(
+        phase: SyncPhase.offline,
+        lastSyncAt: syncNow.subtract(const Duration(hours: 2)),
+        pending: 3,
+      );
+      await pump(tester, const _Page());
+      await tester.tap(syncKey('sync-chip'));
+      await animated(tester);
+      expect(tester.takeException(), isNull);
+
+      String uploads() =>
+          tester.widget<Text>(syncKey('sync-status-uploads')).data!;
+      String uploaded() =>
+          tester.widget<Text>(syncKey('sync-status-uploaded')).data!;
+      expect(uploads(), 'Waiting to upload: 3');
+      expect(uploaded(), 'Last complete upload 2 hours ago (today 12:30)');
+      // The line about what came DOWN stays what it was.
+      expect(
+        find.text('Last synced 2 hours ago (today 12:30)'),
+        findsOneWidget,
+      );
+
+      // The main device has everything.
+      await onDb(tester, () async {
+        await allSent(
+          database,
+          at: syncNow.subtract(const Duration(minutes: 1)),
+        );
+        return true;
+      });
+      state.set(client.copyWith(
+        lastSyncAt: syncNow.subtract(const Duration(minutes: 1)),
+      ));
+      await settle(tester);
+      expect(uploads(), 'Everything is on the main device');
+      expect(uploaded(), 'Last complete upload 1 minute ago (today 14:29)');
+    });
+
+    syncTest('"everything is on the main device" is the database\'s word: a '
+        'sync that counted nothing does not say it', (tester) async {
+      await onDb(tester, () async {
+        await makeClient(database);
+        await unsentWork(database, 2);
+        return true;
+      });
+      // The running sync says nothing of what waits (it is not running).
+      state.status = client.copyWith(phase: SyncPhase.off);
+      await pump(tester, const _Page());
+      await tester.tap(syncKey('sync-chip'));
+      await animated(tester);
+
+      expect(find.text('Waiting to upload: 2'), findsOneWidget);
+      expect(find.text(en.syncUpAllOnHub), findsNothing);
+      // Never uploaded everything yet: no time is invented.
+      expect(syncKey('sync-status-uploaded'), findsNothing);
     });
   });
 

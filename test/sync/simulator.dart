@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -14,7 +15,9 @@ import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/hub_session.dart';
 import 'package:souqi/data/sync/shop_joiner.dart';
 import 'package:souqi/data/sync/sync_applier.dart';
+import 'package:souqi/data/sync/sync_outbox.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
+import 'package:souqi/data/sync/sync_receiver.dart';
 import 'package:souqi/data/sync/sync_spec.dart';
 import 'package:souqi/data/sync/sync_store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -28,10 +31,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// sync: it is the sync, minus the network — which is why a failure found
 /// here is a failure of the app.
 ///
-/// A link can be CUT at any message ([Sim.sync]'s `cutAfter`), a device can
-/// be closed and opened again ([SimDevice.restart] — the app killed), and
-/// [canonical] says what a device holds in a form two devices can be
-/// compared in (links as uuids, never ids).
+/// A link can be CUT at any message of either side ([Sim.sync]'s `cutAfter`,
+/// `cutClientAfter`, `cutHubBefore`), a device can be closed and opened
+/// again ([SimDevice.restart] — the app killed), a device's clock can be
+/// wrong ([SimDevice.clockSkew]), and [canonical] says what a device holds
+/// in a form two devices can be compared in (links as uuids, never ids).
 class Sim {
   Sim._(this.root, this.random);
 
@@ -47,7 +51,7 @@ class Sim {
   /// What the Hub's owner answers to "add this device?".
   bool approve = true;
 
-  static const String appVersion = '1.4.0+8';
+  static const String appVersion = '1.4.1+9';
 
   /// A shop with a Hub (device 0) and no client yet.
   static Future<Sim> open({int seed = 1}) async {
@@ -61,6 +65,31 @@ class Sim {
       model: 'sim',
       random: sim.random,
     );
+    return sim;
+  }
+
+  /// A shop whose devices are database FILES made earlier — by an older
+  /// version of the app: each is copied into the simulator and opened by
+  /// this version (nothing else is done to it; `SimDevice.restart` is the
+  /// app's start).
+  static Future<Sim> adopt({
+    required File hub,
+    required Map<String, File> clients,
+    int seed = 1,
+  }) async {
+    final root = await Directory.systemTemp.createTemp('souqi-sim-');
+    final sim = Sim._(root, Random(seed));
+    Future<SimDevice> take(String name, File file) async {
+      final dir = Directory(p.join(root.path, name, 'databases'));
+      await dir.create(recursive: true);
+      await file.copy(p.join(dir.path, AppDatabase.fileName));
+      return SimDevice.open(sim, name);
+    }
+
+    sim.hub = await take('hub', hub);
+    for (final MapEntry(key: name, value: file) in clients.entries) {
+      sim.clients.add(await take(name, file));
+    }
     return sim;
   }
 
@@ -136,18 +165,34 @@ class Sim {
   /// Phones whose join failed.
   final List<SimDevice> strays = [];
 
-  /// ONE CONNECTION of [client] to the Hub: it pulls until it has
-  /// everything (then the connection is closed), or until the link is cut
-  /// — after [cutAfter] messages sent by the Hub when given. Returns what
-  /// the client applied.
-  Future<SimSync> sync(SimDevice client, {int? cutAfter}) async {
+  /// ONE CONNECTION of [client] to the Hub: it sends up what it has made,
+  /// pulls until it has everything (then the connection is closed) — or
+  /// until the link is cut: after [cutAfter] messages sent by the Hub,
+  /// after [cutClientAfter] messages sent by the client, or just BEFORE a
+  /// message of the Hub's that [cutHubBefore] says yes to (the Hub did the
+  /// work; the client never hears of it). Returns what happened.
+  Future<SimSync> sync(
+    SimDevice client, {
+    int? cutAfter,
+    int? cutClientAfter,
+    bool Function(SyncMessage message)? cutHubBefore,
+  }) async {
     final (clientEnd, hubEnd) = MemoryLink.pair();
     final result = SimSync();
-    if (cutAfter != null) {
-      hubEnd.onSend = (_) {
-        if (hubEnd.sent >= cutAfter) {
+    if (cutAfter != null || cutHubBefore != null) {
+      hubEnd.onSend = (message) {
+        if ((cutAfter != null && hubEnd.sent >= cutAfter) ||
+            (cutHubBefore != null && cutHubBefore(message))) {
           result.cut = true;
           hubEnd.cut();
+        }
+      };
+    }
+    if (cutClientAfter != null) {
+      clientEnd.onSend = (_) {
+        if (clientEnd.sent >= cutClientAfter) {
+          result.cut = true;
+          clientEnd.cut();
         }
       };
     }
@@ -165,7 +210,13 @@ class Sim {
       link: clientEnd,
       appVersion: appVersion,
       batchLimit: client.batchLimit,
+      pushLimit: client.pushLimit,
+      now: () => DateTime.now().add(client.clockSkew),
       events: ClientEvents(
+        onPushed: (rows, left) {
+          result.pushBatches++;
+          result.pushed += rows;
+        },
         onApplied: (r) {
           result.batches++;
           result.changed += r.changed;
@@ -195,19 +246,40 @@ class Sim {
     return result;
   }
 
+  /// What [client] would send to the Hub next — read, not sent.
+  Future<PushBatch> nextBatch(SimDevice client) =>
+      SyncOutbox(client.db).read(limit: client.pushLimit);
+
+  /// Hands [batch] to the Hub the way a message of [client]'s would arrive
+  /// (through JSON, as on the wire) — for a batch that arrives twice, late,
+  /// or out of order. The client is NOT told the answer.
+  Future<PushResult> deliver(SimDevice client, PushBatch batch) async =>
+      SyncReceiver(hub.db).receive(
+        (await client.identity()).deviceNo,
+        PushBatch.fromJson(
+          (jsonDecode(jsonEncode(batch.toJson())) as Map)
+              .cast<String, Object?>(),
+        ),
+      );
+
   /// [sync] again and again, each connection cut after a random number of
-  /// messages, until one gets through. A connection that makes no progress
+  /// messages (of the Hub's or of the client's), until one gets through. A connection that makes no progress
   /// at all is not repeated forever: after [patience] of them the next one
   /// is not cut.
   Future<SimSync> syncThroughCuts(SimDevice client, {int patience = 40}) async {
     final total = SimSync();
     for (var attempt = 0;; attempt++) {
+      final cut = attempt >= patience ? null : 1 + random.nextInt(6);
+      final clientSide = random.nextBool();
       final part = await sync(
         client,
-        cutAfter: attempt >= patience ? null : 1 + random.nextInt(6),
+        cutAfter: clientSide ? null : cut,
+        cutClientAfter: clientSide ? cut : null,
       );
       total.batches += part.batches;
       total.changed += part.changed;
+      total.pushed += part.pushed;
+      total.pushBatches += part.pushBatches;
       total.connections++;
       if (part.refused != null) {
         total.refused = part.refused;
@@ -228,6 +300,11 @@ class SimSync {
   int connections = 1;
   int batches = 0;
   int changed = 0;
+
+  /// Rows of the client's own the Hub acknowledged, and in how many
+  /// batches.
+  int pushed = 0;
+  int pushBatches = 0;
   int waiting = 0;
   bool caughtUp = false;
   bool cut = false;
@@ -253,6 +330,14 @@ class SimDevice {
   /// a pull has many batches to be cut between).
   int batchLimit = 7;
 
+  /// …and how many of its own it sends up at a time.
+  int pushLimit = 5;
+
+  /// How far this phone's clock is from the true time (the Hub's, in the
+  /// simulator): a connection measures it, and the stamps the phone writes
+  /// afterwards are corrected by it.
+  Duration clockSkew = Duration.zero;
+
   Database get db => database.db;
 
   static Future<SimDevice> open(Sim sim, String name) async {
@@ -267,10 +352,12 @@ class SimDevice {
     return SimDevice._(sim, name, path, database, key);
   }
 
-  /// The app is killed and started again.
+  /// The app is killed and started again (what `AppStart.load` does to the
+  /// database at a start is done here too).
   Future<void> restart() async {
     await database.close();
     database = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+    await SyncRepository(db).adoptVersion();
   }
 
   Future<void> close() async {
@@ -341,8 +428,10 @@ Future<Map<String, Map<String, Map<String, Object?>>>> canonical(
   return out;
 }
 
-/// The rows of the SHOP as a client must hold them: everything but the
-/// settings that stay on a device, and (on a client) its own documents.
+/// The rows of the SHOP as every device must hold them once it has sent
+/// and taken everything: everything but the settings that stay on a
+/// device. (App 1.4a left a client's own documents out — they stayed on
+/// it. They are the shop's now.)
 Future<Map<String, Map<String, Map<String, Object?>>>> shopRows(
   SimDevice device,
 ) async {
@@ -350,18 +439,10 @@ Future<Map<String, Map<String, Map<String, Object?>>>> shopRows(
     for (final row in await device.db.query('local_setting_keys'))
       row['key']! as String,
   };
-  final identity = await device.identity();
-  final own = '${identity.deviceNo}';
-  final isClient = identity.role == DeviceRole.client;
   return canonical(
     device.db,
-    where: (table, row) {
-      if (table == 'settings') return !local.contains(row['key']);
-      if (isClient && SyncSchema.clientWritable.contains(table)) {
-        return row['device_id'] != own;
-      }
-      return true;
-    },
+    where: (table, row) =>
+        table != 'settings' || !local.contains(row['key']),
   );
 }
 

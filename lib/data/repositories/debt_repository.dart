@@ -7,11 +7,17 @@ import '../../core/utils/due_dates.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/voucher.dart';
+import '../sync/sync_outbox.dart';
+import '../sync/sync_store.dart';
 import 'audit_repository.dart';
 import 'counter_repository.dart';
 import 'customer_repository.dart';
+import 'device_scope.dart';
+import 'settings_repository.dart';
+import 'sync_repository.dart';
 
 /// What [DebtRepository.planSale] worked out for a sale, before anything is
 /// written: the balances the invoice row snapshots and the debit to post
@@ -26,6 +32,7 @@ class SaleLedgerPlan {
     required this.dueAt,
     required this.limitBaseMinor,
     required this.overLimit,
+    this.offlineRule = false,
   });
 
   final int customerId;
@@ -42,6 +49,11 @@ class SaleLedgerPlan {
 
   /// The sale goes over the credit limit and the seller overrode it.
   final bool overLimit;
+
+  /// The sale was approved because the shop asks for an approval of credit
+  /// sales on a device that is out of touch ([CreditOffline.approvalNeeded])
+  /// — within the limit this device knows or not.
+  final bool offlineRule;
 
   int get newBalanceBaseMinor => prevBalanceBaseMinor + debtBaseMinor;
 }
@@ -490,6 +502,8 @@ class DebtRepository {
       if (rows.isEmpty) throw NotReversibleException(entryId);
       final entry = DebtEntry.fromMap(rows.first);
       if (!entry.canBeReversed) throw NotReversibleException(entryId);
+      final refusal = await _clientRefusal(txn, rows.first['uuid']);
+      if (refusal != null) throw HubOnlyException(refusal);
       final reversalId = await postReversal(txn, entry, reason: why, at: now);
       await AuditRepository(txn).log(
         AuditAction.debtReversal,
@@ -507,6 +521,38 @@ class DebtRepository {
       return reversalId;
     });
     return (await entryById(id))!;
+  }
+
+  /// A CLIENT takes back an entry the Hub already has only while the Hub is
+  /// at the other end of the connection (Q4, [HubOnlyReason.needsHub]): an
+  /// entry is cancelled once, and with the line open this device knows
+  /// whether somebody else just did. One the Hub has not seen is this
+  /// device's alone and is taken back freely, offline too. Null = allowed
+  /// (always, on a device that is not a client).
+  static Future<HubOnlyReason?> _clientRefusal(
+    DatabaseExecutor db,
+    Object? entryUuid,
+  ) async {
+    final sync = SyncRepository(db);
+    if (await sync.role() != DeviceRole.client) return null;
+    if (await SyncOutbox.isPrivate(db, 'debt_transactions', entryUuid)) {
+      return null;
+    }
+    return await sync.hubReachable() ? null : HubOnlyReason.needsHub;
+  }
+
+  /// Why this device does not reverse entry [entryId] — for a screen, before
+  /// it asks for a reason and the PIN; null = it does (always null on a
+  /// device that is not a client, and for an entry that is not there).
+  Future<HubOnlyReason?> clientRefusal(int entryId) async {
+    final rows = await _db.query(
+      'debt_transactions',
+      columns: ['uuid'],
+      where: 'id = ?',
+      whereArgs: [entryId],
+    );
+    if (rows.isEmpty) return null;
+    return _clientRefusal(_db, rows.first['uuid']);
   }
 
   /// Writes the REVERSAL of [entry] — the same amount the other way,
@@ -673,6 +719,22 @@ class DebtRepository {
         limitBaseMinor: limit,
       );
     }
+    // SEVERAL DEVICES (app 1.4.1, "require manager approval"): on a client
+    // that is out of touch, [prev] is only what THIS device knows. With the
+    // shop's strict rule, new debt of a customer who has a limit then needs
+    // the same override — whatever the numbers here say. Asked only for
+    // such a sale: a cash sale and a customer without a limit never read
+    // any of it.
+    var offlineRule = false;
+    if (limit != null && debtBase > 0) {
+      final offline = await creditOfflineOf(txn);
+      if (offline.approvalNeeded) {
+        if (!payment.overrideCreditLimit) {
+          throw CreditOfflineApprovalException(lastSyncAt: offline.lastSyncAt);
+        }
+        offlineRule = true;
+      }
+    }
     return SaleLedgerPlan(
       customerId: customerId,
       customerName: customers.first['name'] as String,
@@ -685,8 +747,45 @@ class DebtRepository {
           : null,
       limitBaseMinor: limit,
       overLimit: over,
+      offlineRule: offlineRule,
     );
   }
+
+  /// How far this device is from the shop's books right now
+  /// ([CreditOffline]): [CreditOffline.none] on a device that is not a
+  /// client and on a client that is connected to the main device.
+  ///
+  /// "Out of touch" for the strict rule = not connected right now AND the
+  /// last sync (`SyncStore.lastSyncAt`) is older than
+  /// `SettingsKeys.creditOfflineStaleMinutes` — or unknown.
+  static Future<CreditOffline> creditOfflineOf(
+    DatabaseExecutor db, {
+    DateTime? now,
+  }) async {
+    final sync = SyncRepository(db);
+    if (await sync.role() != DeviceRole.client) return CreditOffline.none;
+    final at = now ?? DateTime.now();
+    if (await sync.hubReachable(now: at)) return CreditOffline.none;
+    final last = await SyncStore(db).readInt(SyncStore.lastSyncAt);
+    final strict = await SettingsRepository(db).getString(
+          SettingsKeys.creditOfflineRule,
+        ) ==
+        SettingsKeys.creditOfflineStrict;
+    final age = at.toUtc().millisecondsSinceEpoch - last;
+    final stale = last <= 0 ||
+        age > SettingsKeys.creditOfflineStaleMinutes * 60 * 1000;
+    return CreditOffline(
+      offline: true,
+      lastSyncAt: last > 0
+          ? DateTime.fromMillisecondsSinceEpoch(last, isUtc: true)
+          : null,
+      approvalNeeded: strict && stale,
+    );
+  }
+
+  /// [creditOfflineOf] for this device — what the payment sheet shows.
+  Future<CreditOffline> creditOffline({DateTime? now}) =>
+      creditOfflineOf(_db, now: now);
 
   /// Posts what [plan] decided, once the invoice has its id and number: the
   /// DEBT entry, and the audit line of a credit-limit override.
@@ -714,7 +813,7 @@ class DebtRepository {
       createdAt: draft.createdAt,
       recordedAt: ShopClock.now(),
     );
-    if (plan.overLimit) {
+    if (plan.overLimit || plan.offlineRule) {
       await AuditRepository(txn).log(
         AuditAction.creditLimitOverride,
         entityType: 'debt_entry',
@@ -725,6 +824,10 @@ class DebtRepository {
           'balance': plan.prevBalanceBaseMinor,
           'new_balance': plan.newBalanceBaseMinor,
           'limit': plan.limitBaseMinor,
+          // The approval was asked for because this device was out of
+          // touch (the shop's "require manager approval"), over the limit
+          // it knows or not. (The log drops what is null.)
+          'offline': plan.offlineRule ? 1 : null,
         },
       );
     }
@@ -1051,15 +1154,54 @@ class DebtRepository {
       'AND NOT EXISTS (SELECT 1 FROM debt_transactions rv '
       '  WHERE rv.reverses_id = t.id)';
 
+  /// [periodQuery] for ONE DEVICE's entries (app 1.4.1): the entries that
+  /// come from that device (`DeviceScope.ledger`: the number of the entry's
+  /// receipt, return or invoice, else its stamp). Null = the whole shop:
+  /// [periodQuery] itself, character for character.
+  ///
+  /// Where an entry comes from is not in `idx_debt_created`: narrowed to
+  /// a device the query still reads the period by that index and then looks
+  /// each of its entries up in the table — a day or a month of entries,
+  /// never the whole ledger.
+  static String periodQueryFor(int? deviceNo) =>
+      '$periodQuery${DeviceScope.ledger('t', deviceNo)}';
+
+  /// The customers with at least one ledger entry from device [deviceNo]
+  /// (`DeviceScope.ledger`) — what narrows the debtors list to "that device's
+  /// customers". Their BALANCES are never narrowed: a customer owes the
+  /// shop one amount, whichever device each entry was written on.
+  ///
+  /// One pass over the ledger (no index knows the device): about 70 ms on
+  /// 200,000 entries, beside the 120 ms of the debtors snapshot it narrows
+  /// (test/data/device_reports_performance_test.dart).
+  Future<Set<int>> customersWithEntriesFrom(int deviceNo) async {
+    final rows = await _db.rawQuery(
+      'SELECT DISTINCT t.customer_id AS id FROM debt_transactions t '
+      'WHERE (${DeviceScope.ledgerOriginSql('t')}) = ?',
+      [deviceNo],
+    );
+    return {for (final row in rows) row['id']! as int};
+  }
+
   /// The debt figures for [from]..[to] (inclusive start, exclusive end),
   /// with "now" figures measured at [now].
+  ///
+  /// [deviceNo] (app 1.4.1) narrows what HAPPENED in the period — new debt,
+  /// debits, collected — to the entries that device wrote. What customers
+  /// owe (now, and when the period began), the aging and the top debtors
+  /// stay the whole shop's: a balance is never split by device.
   Future<DebtStats> stats({
     required DateTime from,
     required DateTime to,
     required DateTime now,
+    int? deviceNo,
   }) async {
     final snapshot = await debtors(now: now);
-    final period = (await _db.rawQuery(periodQuery, [_ms(from), _ms(to)])).first;
+    final period = (await _db.rawQuery(
+      periodQueryFor(deviceNo),
+      [_ms(from), _ms(to)],
+    ))
+        .first;
     // What customers owed when the period began: the positive balances of
     // everything dated before it.
     final start = await _db.rawQuery(

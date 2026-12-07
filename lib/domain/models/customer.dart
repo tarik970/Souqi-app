@@ -268,6 +268,18 @@ class SaleCustomer {
   final int? defaultProductId;
 
   bool get hasAccount => accountId != null;
+
+  /// The same customer with no card or account attached: what a client of
+  /// a shop attaches to a sale (a renewal is made on the main device).
+  SaleCustomer withoutAccount() => !hasAccount
+      ? this
+      : SaleCustomer(
+          customerId: customerId,
+          name: name,
+          phone: phone,
+          priceLevelId: priceLevelId,
+          address: address,
+        );
 }
 
 /// What a customer has bought, in the BASE currency, from the invoices that
@@ -332,7 +344,10 @@ class CustomerInvoice {
         ),
         currencyCode: row['currency_code'] as String,
         totalMinor: row['total_minor'] as int,
-        seriesPrefix: row['series_prefix'] as String?,
+        seriesPrefix: shownPrefixOf(
+          row['series_prefix'] as String?,
+          row['invoice_no'] as int?,
+        ),
         itemCount: (row['item_count'] as int?) ?? 0,
         firstItemName: row['first_item'] as String?,
         accountNumber: _blankToNull(row['account_number'] as String?),

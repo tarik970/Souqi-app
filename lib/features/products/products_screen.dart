@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../config/device_gate.dart';
 import '../../config/features.dart';
@@ -50,9 +51,12 @@ class ProductsScreen extends ConsumerWidget {
                     .read(productsFilterProvider.notifier)
                     .setShowInactive(!filter.showInactive),
               ),
+              // The bulk tools and the merge rewrite the whole catalog:
+              // the main device's, greyed on a client of a shop.
               PopupMenuItem<void>(
                 key: const ValueKey('products-bulk-price'),
-                child: Text(l10n.bulkTitle),
+                enabled: !DeviceGate.isClient,
+                child: HubOnlyMenuLabel(l10n.bulkTitle),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const BulkPriceScreen(),
@@ -64,12 +68,14 @@ class ProductsScreen extends ConsumerWidget {
               if (featureOn(Feature.profit))
                 PopupMenuItem<void>(
                   key: const ValueKey('products-bulk-cost'),
-                  child: Text(l10n.costBulkTitle),
+                  enabled: !DeviceGate.isClient,
+                  child: HubOnlyMenuLabel(l10n.costBulkTitle),
                   onTap: () => openBulkCost(Navigator.of(context)),
                 ),
               PopupMenuItem<void>(
                 key: const ValueKey('products-merge-duplicates'),
-                child: Text(l10n.mergeDuplicatesTitle),
+                enabled: !DeviceGate.isClient,
+                child: HubOnlyMenuLabel(l10n.mergeDuplicatesTitle),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const MergeDuplicatesScreen(),
@@ -153,8 +159,8 @@ class ProductsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      // The catalog is the Hub's on a client of a shop (1.4a): no "add".
-      floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
+      // (A client of a shop adds products too, since 1.4.1.)
+      floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
         onPressed: () => _openForm(context),
         icon: const Icon(Icons.add),

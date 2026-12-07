@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/format/document_number.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/on_open_and_resume.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/widgets/load_error_view.dart';
@@ -49,7 +51,8 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
       _search.text = filter.customerQuery;
     } else if (filter.invoiceNo != null) {
       _target = _SearchTarget.invoiceNo;
-      _search.text = '${filter.invoiceNo}';
+      // As it was typed: "17" or "B-17".
+      _search.text = '${filter.typedNumber}';
     } else {
       _search.text = filter.productQuery;
     }
@@ -134,8 +137,12 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                 // "Returns" filter — is narrowing the list, the action would
                 // delete something other than what is on screen, so it is
                 // simply not offered.
-                enabled: !filter.isNarrowed,
-                child: filter.isNarrowed
+                // (And never on a client of a shop: invoices are deleted on
+                // the main device — greyed here, with the reason.)
+                enabled: !filter.isNarrowed && !DeviceGate.isClient,
+                child: DeviceGate.isClient
+                    ? HubOnlyMenuLabel(l10n.archiveDeleteRange)
+                    : filter.isNarrowed
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
@@ -178,9 +185,15 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                   child: TextField(
                     key: const ValueKey('archive-search'),
                     controller: _search,
-                    keyboardType: _target == _SearchTarget.invoiceNo
+                    // A number — but in a shop with several devices a
+                    // number is typed as it is shown, "B-17": letters too.
+                    keyboardType: _target == _SearchTarget.invoiceNo &&
+                            !DeviceGate.isPaired
                         ? TextInputType.number
                         : TextInputType.text,
+                    textCapitalization: _target == _SearchTarget.invoiceNo
+                        ? TextCapitalization.characters
+                        : TextCapitalization.none,
                     decoration: InputDecoration(
                       hintText: _searchHint(l10n),
                       prefixIcon: const Icon(Icons.search),

@@ -28,9 +28,14 @@ class DailySummaryView extends StatelessWidget {
     required this.debtOn,
     this.logo,
     this.padding = const EdgeInsets.symmetric(vertical: 8),
+    this.deviceLine,
   });
 
   final DailySummary summary;
+
+  /// "Device: B · Counter 2" under the date, for ONE device's summary (app
+  /// 1.4.1); null for the whole shop's.
+  final String? deviceLine;
 
   /// The shop's paper settings (width, font size, header); their language
   /// is replaced by [language].
@@ -71,6 +76,8 @@ class DailySummaryView extends StatelessWidget {
             // One left-to-right unit even on an Arabic paper.
             textDirection: TextDirection.ltr,
           ),
+          if (deviceLine case final device?)
+            Text(device, style: style.bold, textAlign: TextAlign.center),
           style.rule,
           for (final line in lines.sales) pair(line, value: style.bold),
           for (final note in [lines.margin, lines.coverage])
@@ -117,6 +124,7 @@ LedgerPaper dailySummaryPaper(
   DailySummary summary, {
   required String language,
   required bool debtOn,
+  String? deviceLine,
 }) {
   final day = summary.day;
   String two(int v) => v.toString().padLeft(2, '0');
@@ -133,6 +141,7 @@ LedgerPaper dailySummaryPaper(
       debtOn: debtOn,
       logo: c.logo,
       padding: padding ?? const EdgeInsets.symmetric(vertical: 8),
+      deviceLine: deviceLine,
     ),
   );
 }

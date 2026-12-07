@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/load_error_view.dart';
-import '../../core/format/series_number.dart';
+import '../../core/format/document_number.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
@@ -227,6 +227,7 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.backupPasswordChange => l10n.auditBackupPasswordChange,
       AuditAction.licenseActivate => l10n.auditLicenseActivate,
       AuditAction.barcodeDedup => l10n.auditBarcodeDedup,
+      AuditAction.linkRepair => l10n.auditLinkRepair,
       AuditAction.invoiceVoid => l10n.auditInvoiceVoid,
       AuditAction.invoiceReturn => l10n.auditInvoiceReturn,
       AuditAction.voidAgeLimit => l10n.auditVoidAgeLimit,
@@ -269,6 +270,13 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.deviceRevoke => l10n.auditDeviceRevoke,
       AuditAction.deviceJoin => l10n.auditDeviceJoin,
       AuditAction.deviceLeave => l10n.auditDeviceLeave,
+      AuditAction.syncConflict => l10n.auditSyncConflict,
+      AuditAction.syncDuplicate => l10n.auditSyncDuplicate,
+      AuditAction.syncDropped => l10n.auditSyncDropped,
+      AuditAction.syncOverLimit => l10n.auditSyncOverLimit,
+      AuditAction.hubAbsenceExtend => l10n.auditHubAbsenceExtend,
+      AuditAction.backupHandover => l10n.auditBackupHandover,
+      AuditAction.deviceUnsentLost => l10n.auditDeviceUnsentLost,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -305,6 +313,7 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.backupPasswordChange => Icons.password,
       AuditAction.licenseActivate => Icons.verified_outlined,
       AuditAction.barcodeDedup => Icons.qr_code_2,
+      AuditAction.linkRepair => Icons.cleaning_services_outlined,
       AuditAction.invoiceVoid => Icons.block,
       AuditAction.invoiceReturn => Icons.assignment_return_outlined,
       AuditAction.voidAgeLimit => Icons.event_busy,
@@ -351,6 +360,13 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.deviceRevoke => Icons.link_off,
       AuditAction.deviceJoin => Icons.add_link,
       AuditAction.deviceLeave => Icons.link_off,
+      AuditAction.syncConflict => Icons.call_merge,
+      AuditAction.syncDuplicate => Icons.content_copy_outlined,
+      AuditAction.syncDropped => Icons.block,
+      AuditAction.syncOverLimit => Icons.warning_amber_outlined,
+      AuditAction.hubAbsenceExtend => Icons.more_time,
+      AuditAction.backupHandover => Icons.cloud_sync_outlined,
+      AuditAction.deviceUnsentLost => Icons.link_off,
       null => Icons.info_outline,
     };
 
@@ -368,8 +384,14 @@ class _AuditTile extends ConsumerWidget {
     String number(Object? value) =>
         formatMinor(value as int, decimals: 0, locale: locale);
     // A document number: the log keeps the one the document is stored
-    // under, a person reads the one of its device's own series.
-    String documentNo(Object? value) => number(seriesNumberOf(value as int));
+    // under, a person reads the one of its device's own series — with the
+    // prefix of that device ("B-17"; `AuditEntry.documentPrefixes`), so a
+    // line never names two papers at once. [key] is the key of the details
+    // the stored number is under.
+    String documentNo(String key) => documentNumber(
+          number(seriesNumberOf(details[key] as int)),
+          entry.documentPrefix(key),
+        );
 
     // Small facts, each its own piece: a count, the card's last digits, the
     // invoice, the reason that was typed.
@@ -386,6 +408,8 @@ class _AuditTile extends ConsumerWidget {
     final facts = <String>[
       if (entry.productName != null) entry.productName!,
       if (details['customer'] is String) details['customer'] as String,
+      // The device the main device's decision was about (app 1.4.1).
+      if (details['device_name'] is String) details['device_name'] as String,
       // An activation: the shop the license was issued to.
       if (details['shop'] is String) details['shop'] as String,
       // An expense: its category as it was called, and — below — its amount.
@@ -396,10 +420,23 @@ class _AuditTile extends ConsumerWidget {
       // An edited expense: what its amount was.
       if (details['was'] is int) l10n.auditDetailWas(amount(details['was'])),
       if (details['receipt_no'] is int)
-        l10n.receiptNoLabel(documentNo(details['receipt_no'])),
+        l10n.receiptNoLabel(documentNo('receipt_no')),
       if (details['new_balance'] is int && details['limit'] is int)
         '${l10n.newBalanceLabel}: ${amount(details['new_balance'])} · '
             '${l10n.creditLimitLabel}: ${amount(details['limit'])}',
+      // The approval was the shop's rule for a device that is out of touch
+      // (app 1.4.1), over the limit or not.
+      if (details['offline'] == 1) l10n.auditDetailOfflineRule,
+      // Until when the Owner let a device sell without the main device.
+      if (details['until'] is int)
+        l10n.auditDetailUntil(
+          shortDateFormat(locale).format(
+            DateTime.fromMillisecondsSinceEpoch(
+              details['until'] as int,
+              isUtc: true,
+            ).toLocal(),
+          ),
+        ),
       if (details['count'] is int)
         l10n.cardsCount(details['count'] as int, number(details['count'])),
       if (details['found'] is int)
@@ -409,9 +446,9 @@ class _AuditTile extends ConsumerWidget {
       if (details['serial'] is String)
         l10n.serialLabel(ltrIsolate(details['serial'] as String)),
       if (details['return_no'] is int)
-        l10n.returnNoLabel(documentNo(details['return_no'])),
+        l10n.returnNoLabel(documentNo('return_no')),
       if (details['invoice_no'] is int)
-        l10n.invoiceNoLabel(documentNo(details['invoice_no'])),
+        l10n.invoiceNoLabel(documentNo('invoice_no')),
       // The age limit of a void, as it was set (0 = none).
       if (details['days'] is int)
         details['days'] == 0
@@ -441,6 +478,12 @@ class _AuditTile extends ConsumerWidget {
         details['names'] as String,
       if (details['skipped'] is int)
         l10n.auditDetailSkipped(number(details['skipped'])),
+      // Old links an update cleared (`AuditAction.linkRepair`).
+      if (details['links'] is int)
+        l10n.auditDetailLinks(
+          details['links'] as int,
+          number(details['links']),
+        ),
       if (details['backup_at'] is int)
         l10n.auditDetailBackupDate(shortDateFormat(locale).add_jm().format(
               DateTime.fromMillisecondsSinceEpoch(

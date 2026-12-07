@@ -35,7 +35,7 @@ void main() {
   });
   tearDownAll(() => LanSockets.allowLoopbackForTests = false);
 
-  const appVersion = '1.4.0+8';
+  const appVersion = '1.4.1+9';
 
   late Directory root;
   late AppDatabase hubDb;
@@ -152,6 +152,8 @@ void main() {
       appVersion: appVersion,
       retryFirst: const Duration(milliseconds: 60),
       retryMax: const Duration(milliseconds: 200),
+      outboxPoll: const Duration(milliseconds: 100),
+      pendingEvery: const Duration(milliseconds: 100),
       find: (address, port) => Stream.value(
         HubCandidate(
           address: address ?? '127.0.0.1',
@@ -274,6 +276,99 @@ void main() {
         what: 'the client to come back');
     expect(await db.db.query('products'), hasLength(1));
   });
+
+  test('a client sells: connected, the sale is on the Hub a moment later '
+      'without anybody asking; with the Hub away it waits — the status says '
+      'how much — and goes up when the Hub is back; before a removal the Hub '
+      'knows that the device has sent everything', () async {
+    final pairing = (await hub.openPairing())!;
+    hub.approver = (_) async => true;
+    final (db, keys) = await join('Counter 2', pairing.offer);
+    final received = <String>{};
+    await hub.stop();
+    hub = HubRuntime(
+      db: hubDb.db,
+      keys: hubKeys,
+      platform: hubPlatform,
+      appVersion: appVersion,
+      factory: databaseFactoryFfi,
+      workDir: () async => Directory(p.join(root.path, 'hub', 'work')),
+      maxDevices: () async => 3,
+      shopName: () async => 'Test shop',
+      notice: const HubNotice(title: 'T', text: 'X', channelName: 'C'),
+      port: 0,
+      pollEvery: const Duration(milliseconds: 40),
+      onReceived: received.addAll,
+    );
+    running.add(hub);
+    await hub.start();
+    final client = clientRuntime(db, keys);
+    await client.start();
+    await until(
+      () => client.status.phase == SyncPhase.upToDate &&
+          client.status.pending == 0,
+      what: 'the first sync',
+    );
+    final no = (await SyncRepository(db.db).identity())!.deviceNo;
+
+    Future<int> sell(int number) async {
+      final id = await insertInvoice(db.db, invoiceNo: number);
+      await insertInvoiceItem(db.db, invoiceId: id);
+      return id;
+    }
+
+    Future<int> onHub() async => (await hubDb.db.query('invoices')).length;
+
+    // Connected: the cashier saves, and that is all the cashier does.
+    await sell(1000000001);
+    var there = 0;
+    await until(
+      () {
+        unawaited(onHub().then((n) => there = n));
+        return there == 1 && client.status.pending == 0;
+      },
+      what: 'the sale on the Hub',
+    );
+    expect(received, containsAll(['invoices', 'invoice_items']));
+    expect(await hubDb.db.query('invoice_items'), hasLength(1));
+
+    // The Hub is away: two more sales wait, and the status says so.
+    await hub.stop();
+    await until(() => client.status.phase == SyncPhase.offline,
+        what: 'the client to notice');
+    expect(await SyncRepository(db.db).hubReachable(), isFalse);
+    await sell(1000000002);
+    await sell(1000000003);
+    await until(() => client.status.pending == 2, what: '"2 waiting"');
+    expect(await onHub(), 1);
+
+    // The Hub is back: they go up by themselves, each once.
+    hub = hubRuntime();
+    await hub.start();
+    await until(
+      () {
+        unawaited(onHub().then((n) => there = n));
+        return there == 3 && client.status.pending == 0;
+      },
+      what: 'the two sales on the Hub',
+    );
+    expect(await hubDb.db.query('invoice_items'), hasLength(3));
+    expect(await SyncRepository(db.db).hubReachable(), isTrue);
+
+    // Removing it: it is connected and holds nothing the Hub does not have.
+    final uploads = await hub.uploadsBeforeRemoval(
+      no,
+      settle: const Duration(milliseconds: 200),
+      every: const Duration(milliseconds: 50),
+    );
+    expect(uploads.connected, isTrue);
+    expect(uploads.pending, 0);
+    expect(uploads.isClean, isTrue);
+    expect(await hub.revoke(no), isTrue);
+    await until(() => client.status.problem == SyncProblem.removed,
+        what: 'the removal to be noticed');
+    expect(await onHub(), 3);
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('a wrong code gets no answer and, after three tries, that caller is '
       'not answered at all for a while', () async {

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
+import '../../config/device_gate.dart';
 import '../currencies/rate_text.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -24,7 +26,9 @@ Future<void> openRatesQuickAction(
       if (currency.code != baseCode && currency.isActive) currency,
   ];
   if (others.isEmpty) return;
-  if (others.length == 1) {
+  // On a client of a shop the rates are read, not changed: always the list
+  // (under its banner), never the dialog.
+  if (others.length == 1 && !DeviceGate.isClient) {
     await showUpdateRateDialog(
       context,
       currency: others.first,
@@ -77,6 +81,7 @@ class RatesSheet extends ConsumerWidget {
               ],
             ),
           ),
+          const HubOnlyBanner(),
           Flexible(
             child: ListView.builder(
               shrinkWrap: true,
@@ -101,12 +106,16 @@ class RatesSheet extends ConsumerWidget {
                                 .format(currency.rateUpdatedAt!.toLocal()),
                           ),
                   ),
-                  trailing: const Icon(Icons.edit_outlined),
-                  onTap: () => showUpdateRateDialog(
-                    context,
-                    currency: currency,
-                    baseCode: baseCode,
-                  ),
+                  trailing: DeviceGate.isClient
+                      ? null
+                      : const Icon(Icons.edit_outlined),
+                  onTap: DeviceGate.isClient
+                      ? null
+                      : () => showUpdateRateDialog(
+                            context,
+                            currency: currency,
+                            baseCode: baseCode,
+                          ),
                 );
               },
             ),

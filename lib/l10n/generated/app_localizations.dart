@@ -12431,7 +12431,7 @@ abstract class AppLocalizations {
   /// No description provided for @hubOnlyMessage.
   ///
   /// In en, this message translates to:
-  /// **'This is changed on the main device (the Hub). This device shows the shop\'s data and sells for cash.'**
+  /// **'This is changed on the main device only. Open it there.'**
   String get hubOnlyMessage;
 
   /// No description provided for @hubOnlyCredit.
@@ -13273,6 +13273,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A phone is asking to join…'**
   String get syncAddConnecting;
+
+  /// No description provided for @auditLinkRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Old links in the log cleared (app update)'**
+  String get auditLinkRepair;
+
+  /// No description provided for @auditDetailLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 link} other{{count} links}}'**
+  String auditDetailLinks(int n, String count);
+
+  /// No description provided for @hubOnlyCardCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Card codes are sold from the main device'**
+  String get hubOnlyCardCodes;
+
+  /// No description provided for @hubOnlySettingsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The greyed settings belong to the whole shop. This device\'s own settings — printer, language, backup — are changed here.'**
+  String get hubOnlySettingsDetail;
+
+  /// No description provided for @hubOnlyPinChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'The shop\'s PIN is chosen on the main device. Set one there first.'**
+  String get hubOnlyPinChoose;
+
+  /// No description provided for @hubOnlyPinForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot the PIN? It is reset on the main device.'**
+  String get hubOnlyPinForgot;
+
+  /// No description provided for @reportDeviceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All devices'**
+  String get reportDeviceAll;
+
+  /// No description provided for @reportDeviceRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} (removed)'**
+  String reportDeviceRemoved(String device);
+
+  /// No description provided for @reportDeviceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Device: {device}'**
+  String reportDeviceLine(String device);
+
+  /// No description provided for @reportDeviceOwnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone\'s figures only. The whole shop\'s figures are on the main device.'**
+  String get reportDeviceOwnNote;
+
+  /// No description provided for @reportDeviceShiftsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone\'s shifts only. The shifts of every device are on the main device.'**
+  String get reportDeviceShiftsNote;
+
+  /// No description provided for @reportDeviceBalancesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances of the whole shop, as this phone last received them from the main device.'**
+  String get reportDeviceBalancesNote;
+
+  /// No description provided for @reportDeviceDebtorsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers with entries made on this device. Each balance is the customer\'s full balance in the shop.'**
+  String get reportDeviceDebtorsNote;
+
+  /// No description provided for @reportDeviceDebtStatsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New debt and payments are this device\'s. What customers owe is the whole shop\'s.'**
+  String get reportDeviceDebtStatsNote;
+
+  /// No description provided for @reportDeviceArchivedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived days are not counted when one device is chosen.'**
+  String get reportDeviceArchivedNote;
+
+  /// No description provided for @auditSyncConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Two devices changed the same thing'**
+  String get auditSyncConflict;
+
+  /// No description provided for @auditSyncDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode or code already in use — left out'**
+  String get auditSyncDuplicate;
+
+  /// No description provided for @auditSyncDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not kept: it belonged to something deleted on the main device'**
+  String get auditSyncDropped;
+
+  /// No description provided for @auditSyncOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit sale on another device went over the limit'**
+  String get auditSyncOverLimit;
+
+  /// No description provided for @auditHubAbsenceExtend.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling extended without the main device'**
+  String get auditHubAbsenceExtend;
+
+  /// No description provided for @auditBackupHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup handed over to the main device'**
+  String get auditBackupHandover;
+
+  /// No description provided for @auditDeviceUnsentLost.
+  ///
+  /// In en, this message translates to:
+  /// **'A device left with work that was not uploaded'**
+  String get auditDeviceUnsentLost;
+
+  /// No description provided for @hubOnlyNeedsHub.
+  ///
+  /// In en, this message translates to:
+  /// **'This sale is already on the main device. To correct or void it, this device must be connected to the main device right now (same Wi-Fi).'**
+  String get hubOnlyNeedsHub;
+
+  /// No description provided for @syncUpChipWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 waiting} other{{count} waiting}}'**
+  String syncUpChipWaiting(int count);
+
+  /// No description provided for @syncUpWaitingToUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to upload: {count}'**
+  String syncUpWaitingToUpload(int count);
+
+  /// No description provided for @syncUpAllOnHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is on the main device'**
+  String get syncUpAllOnHub;
+
+  /// No description provided for @syncUpLastUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Last complete upload {ago} ({time})'**
+  String syncUpLastUpload(String ago, String time);
+
+  /// No description provided for @syncUpDevicePending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 waiting to upload} other{{count} waiting to upload}}'**
+  String syncUpDevicePending(int count);
+
+  /// No description provided for @syncUpDeviceAllUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything uploaded'**
+  String get syncUpDeviceAllUploaded;
+
+  /// No description provided for @syncUpDeviceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploads not known yet — update Souqi on that device'**
+  String get syncUpDeviceUnknown;
+
+  /// No description provided for @syncUpDeviceHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record arrived incomplete and waits for the rest} other{{count} records arrived incomplete and wait for the rest}}'**
+  String syncUpDeviceHeld(int count);
+
+  /// No description provided for @syncUpChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking what this device still has to send…'**
+  String get syncUpChecking;
+
+  /// No description provided for @syncUpRemoveUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record on «{name}» has not reached the main device. If you remove the device now, it will not be in the shop\'s books.} other{{count} records on «{name}» have not reached the main device. If you remove the device now, they will not be in the shop\'s books.}}'**
+  String syncUpRemoveUnsent(int count, String name);
+
+  /// No description provided for @syncUpRemoveHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'The device was last heard from {when}; anything it sold since is not counted here and would be lost too.'**
+  String syncUpRemoveHeard(String when);
+
+  /// No description provided for @syncUpRemoveNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'The device is not connected now; anything it sold since it last synced is not counted here and would be lost too.'**
+  String get syncUpRemoveNotConnected;
+
+  /// No description provided for @syncUpRemoveUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not known how much on «{name}» has not reached the main device. If you remove the device now, whatever it has not sent will not be in the shop\'s books.'**
+  String syncUpRemoveUnknown(String name);
+
+  /// No description provided for @syncUpRemoveNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» is not connected now, so it cannot be asked. When it was last heard from, it had sent everything.'**
+  String syncUpRemoveNotHere(String name);
+
+  /// No description provided for @syncUpLostTick.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand: what has not reached the main device is lost to the shop.'**
+  String get syncUpLostTick;
+
+  /// No description provided for @syncUpRemoveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove anyway'**
+  String get syncUpRemoveAnyway;
+
+  /// No description provided for @syncUpLeaveBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everything is on the main device'**
+  String get syncUpLeaveBlockedTitle;
+
+  /// No description provided for @syncUpLeaveUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record has not reached the main device yet. If this phone leaves the shop now, it will not be in the shop\'s books.} other{{count} records have not reached the main device yet. If this phone leaves the shop now, they will not be in the shop\'s books.}}'**
+  String syncUpLeaveUnsent(int count);
+
+  /// No description provided for @syncUpLeaveHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring this phone onto the shop\'s Wi-Fi near the main device and tap “Sync now”. It can leave as soon as everything has arrived.'**
+  String get syncUpLeaveHow;
+
+  /// No description provided for @syncUpLeaveAllSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything has reached the main device now. This phone can leave the shop.'**
+  String get syncUpLeaveAllSent;
+
+  /// No description provided for @syncUpLeaveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave anyway'**
+  String get syncUpLeaveAnyway;
+
+  /// No description provided for @syncUpLeavePinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to leave the shop without uploading everything.'**
+  String get syncUpLeavePinReason;
+
+  /// No description provided for @syncUpEntryNeedsHub.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry is already on the main device. To reverse it, this device must be connected to the main device right now (same Wi-Fi).'**
+  String get syncUpEntryNeedsHub;
+
+  /// No description provided for @hubAbsenceBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling is stopped on this device'**
+  String get hubAbsenceBlockedTitle;
+
+  /// No description provided for @hubAbsenceBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{This device has not reached the main device for too long.} =1{This device has not reached the main device for 1 day.} other{This device has not reached the main device for {days} days.}} Connect it to the shop\'s Wi-Fi, or ask the owner.'**
+  String hubAbsenceBlocked(int n, String days);
+
+  /// No description provided for @hubAbsenceBlockedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is lost: everything on this device can still be opened, printed and backed up, and what it has not sent yet goes to the main device as soon as the two connect.'**
+  String get hubAbsenceBlockedDetail;
+
+  /// No description provided for @hubAbsenceExtendAction.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Owner: allow 1 more day} other{Owner: allow {days} more days}}'**
+  String hubAbsenceExtendAction(int n, String days);
+
+  /// No description provided for @hubAbsenceExtendReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to let this device sell without the main device.'**
+  String get hubAbsenceExtendReason;
+
+  /// No description provided for @hubAbsenceExtendConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let this device go on selling?'**
+  String get hubAbsenceExtendConfirmTitle;
+
+  /// No description provided for @hubAbsenceExtendConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{This device will sell for 1 more day without the main device.} other{This device will sell for {days} more days without the main device.}} This is written to the audit log.'**
+  String hubAbsenceExtendConfirm(int n, String days);
+
+  /// No description provided for @hubAbsenceExtendConfirmYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get hubAbsenceExtendConfirmYes;
+
+  /// No description provided for @hubAbsenceExtendDone.
+  ///
+  /// In en, this message translates to:
+  /// **'This device may sell until {date}.'**
+  String hubAbsenceExtendDone(String date);
+
+  /// No description provided for @hubAbsenceCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{Last day: connect this device to the main device today, or it stops selling.} =1{1 day left: connect this device to the main device.} other{{days} days left: connect this device to the main device.}}'**
+  String hubAbsenceCountdown(int n, String days);
+
+  /// No description provided for @hubAbsenceDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide for today'**
+  String get hubAbsenceDismiss;
+
+  /// No description provided for @hubAbsenceSettingsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'The shop\'s other devices'**
+  String get hubAbsenceSettingsSection;
+
+  /// No description provided for @hubAbsenceSettingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop selling without the main device'**
+  String get hubAbsenceSettingTitle;
+
+  /// No description provided for @hubAbsenceSettingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A device that has not reached the main device for this long stops selling until it connects again. The owner can allow more days on that device.'**
+  String get hubAbsenceSettingHint;
+
+  /// No description provided for @creditOfflineRuleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit sales on an offline device'**
+  String get creditOfflineRuleTitle;
+
+  /// No description provided for @creditOfflineRuleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a device that has not synced with the main device for over an hour, when it sells on credit to a customer who has a credit limit.'**
+  String get creditOfflineRuleHint;
+
+  /// No description provided for @creditOfflineRuleWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn only'**
+  String get creditOfflineRuleWarn;
+
+  /// No description provided for @creditOfflineRuleStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Require a manager\'s approval'**
+  String get creditOfflineRuleStrict;
+
+  /// No description provided for @creditOfflineBalanceAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance as of {time} — this device is offline'**
+  String creditOfflineBalanceAsOf(String time);
+
+  /// No description provided for @creditOfflineBalanceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline — the balance may be out of date'**
+  String get creditOfflineBalanceUnknown;
+
+  /// No description provided for @creditOfflineApprovalNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has not synced for over an hour. A sale on credit to this customer needs a manager\'s approval.'**
+  String get creditOfflineApprovalNotice;
+
+  /// No description provided for @creditOfflineApproveAndSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve and save'**
+  String get creditOfflineApproveAndSave;
+
+  /// No description provided for @creditOfflinePinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to sell on credit while this device is offline.'**
+  String get creditOfflinePinReason;
+
+  /// No description provided for @creditOfflineConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell on credit while offline?'**
+  String get creditOfflineConfirmTitle;
+
+  /// No description provided for @auditDetailOfflineRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline device: approved'**
+  String get auditDetailOfflineRule;
+
+  /// No description provided for @auditDetailUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {date}'**
+  String auditDetailUntil(String date);
+
+  /// No description provided for @clientJobsReportNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The daily debt report is made on the main device, which has the whole shop\'s figures. It does not run on this device.'**
+  String get clientJobsReportNote;
+
+  /// No description provided for @clientJobsSummaryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The daily summary comes from the main device, which has the whole shop\'s figures. It does not run on this device.'**
+  String get clientJobsSummaryNote;
+
+  /// No description provided for @clientJobsRunsOnMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on the main device'**
+  String get clientJobsRunsOnMain;
+
+  /// No description provided for @clientJobsBackupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup runs on the main device. This device backs itself up only while it holds sales the main device has not received.'**
+  String get clientJobsBackupNote;
+
+  /// No description provided for @clientJobsBackupWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 waiting for the main device — backup still on} other{{count} waiting for the main device — backup still on}}'**
+  String clientJobsBackupWaiting(int count);
+
+  /// No description provided for @clientJobsBackupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All uploaded to the main device — automatic backup is off here'**
+  String get clientJobsBackupDone;
+
+  /// No description provided for @devicePrefixTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device of the shop already uses {prefix}. Choose a different one.'**
+  String devicePrefixTaken(String prefix);
 }
 
 class _AppLocalizationsDelegate

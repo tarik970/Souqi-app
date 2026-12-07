@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/money/exchange.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -24,6 +25,9 @@ Future<bool> showUpdateRateDialog(
   // if the widget that opened the dialog is gone by the time it closes, and a
   // WidgetRef must not be touched after its widget was disposed.
   final container = ProviderScope.containerOf(context, listen: false);
+  // SEVERAL DEVICES: a rate is the main device's. The places that open this
+  // dialog do not offer it on a client; this is the net under them.
+  if (refusedOnClient(context)) return false;
   // PERMISSIONS (app 1.3.0): a rate reprices everything sold in that
   // currency — it is "manage products & prices". Whoever is in the settings
   // (where the currencies are) by right may as well.

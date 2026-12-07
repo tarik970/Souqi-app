@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/widgets/load_error_view.dart';
@@ -90,7 +92,10 @@ class _PriceLevelsScreenState extends ConsumerState<PriceLevelsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.priceLevelsTitle)),
-      body: levels.when(
+      // Price levels are the main device's on a client of a shop: listed
+      // under the banner, with nothing to switch or edit.
+      body: HubOnlyBody(
+        child: levels.when(
         skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, stack) => LoadErrorView(e, stack),
@@ -140,16 +145,19 @@ class _PriceLevelsScreenState extends ConsumerState<PriceLevelsScreen> {
                       key: ValueKey('price-level-on-${level.id}'),
                       value: level.isRetail || level.isActive,
                       // Retail is the price every product has: never off.
-                      onChanged: level.isRetail
+                      onChanged: level.isRetail || DeviceGate.isClient
                           ? null
                           : (on) => _save(level.copyWith(isActive: on)),
                     ),
-                    onTap: () => _edit(level, retailName),
+                    onTap: DeviceGate.isClient
+                        ? null
+                        : () => _edit(level, retailName),
                   ),
               ],
             ),
           );
         },
+      ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
+import '../sync/sync_store.dart';
 import 'audit_repository.dart';
 
 /// What a device is in its shop (`local_state.role`).
@@ -110,6 +111,27 @@ class ChangeLogEntry {
   /// For an update: the mask of the columns that changed
   /// (`SyncSchema.mergeColumns`); null = not known, treat as all of them.
   final int? cols;
+}
+
+/// What a client has not sent to the Hub yet.
+class PendingUploads {
+  const PendingUploads({required this.records, required this.lines});
+
+  static const PendingUploads none = PendingUploads(records: 0, lines: 0);
+
+  /// Sales, returns, payments, expenses, shifts, products, customers… — a
+  /// sale counts once, with its lines.
+  final int records;
+
+  /// Every row that waits, parts and audit lines included.
+  final int lines;
+
+  /// Everything this device made is on the Hub.
+  bool get isEmpty => lines == 0;
+
+  /// What a screen shows as "N waiting": the records — and 1 when only
+  /// parts or audit lines wait (something does).
+  int get shown => records > 0 ? records : (lines > 0 ? 1 : 0);
 }
 
 /// A number prefix that cannot be used.
@@ -283,6 +305,28 @@ class SyncRepository {
     );
   }
 
+  /// THE PREFIXES THE OTHER DEVICES OF THE SHOP NUMBER THEIR PAPERS WITH
+  /// (upper case), as this device knows them — a device that was removed
+  /// included: its papers are still in the books under it. "B-17" must be
+  /// one paper, so the Device page does not let two devices share a prefix.
+  /// (Each device chooses on its own: two that choose the same one while
+  /// they cannot see each other are not stopped.) Empty outside a shop.
+  Future<Set<String>> prefixesOfOthers() async {
+    final own = await identity();
+    if (own == null) return const {};
+    final rows = await _db.query(
+      'devices',
+      columns: ['prefix'],
+      where: 'device_no != ?',
+      whereArgs: [own.deviceNo],
+    );
+    return {
+      for (final row in rows)
+        if (((row['prefix'] as String?) ?? '').isNotEmpty)
+          (row['prefix']! as String).toUpperCase(),
+    };
+  }
+
   /// One column of `local_state` and its line in the audit log
   /// (`AuditAction.deviceIdentity`: "device_name" / "number_prefix" with
   /// what it is now, and the same key + "_before" with what it was; '' =
@@ -302,6 +346,17 @@ class SyncRepository {
       final before = (rows.first[column] as String?) ?? '';
       if (before == value) return;
       await txn.update('local_state', {column: value}, where: 'id = 1');
+      // THE SHOP'S LIST OF DEVICES SAYS THE SAME (app 1.4.1). On the main
+      // device the list is its own to write, and its row there is how the
+      // other devices know its name and its prefix. (A client's row is
+      // written by the main device, at the client's next visit.)
+      if (await SyncRepository(txn).role() == DeviceRole.hub) {
+        await txn.update(
+          'devices',
+          {column == 'device_name' ? 'name' : 'prefix': value},
+          where: 'is_hub = 1',
+        );
+      }
       await AuditRepository(txn).log(
         AuditAction.deviceIdentity,
         entityType: 'device',
@@ -356,6 +411,119 @@ class SyncRepository {
         whereArgs: [key],
       );
     }
+  }
+
+  // ---- A client's rules, and what it has not sent yet ----------------------
+
+  /// The client rules this version of the app brings: 1 = app 1.4a (a
+  /// client keeps its sales to itself), 2 = app 1.4b (it sends its work to
+  /// the Hub and may write more tables).
+  static const int clientRules = 2;
+
+  /// MAKES A CLIENT'S DATABASE FOLLOW THE RULES OF THE APP THAT IS RUNNING
+  /// — at every start (`AppStart.load`), never from the background sync.
+  /// Does nothing on a device that is not a client, and nothing when the
+  /// database already follows them.
+  ///
+  /// 1. `ro_mask` becomes what this version lets a client write
+  ///    (`SyncSchema.clientReadOnlyMask`): a client that was updated from
+  ///    1.4.0 may record a payment the moment it starts 1.4.1 — and one
+  ///    that was put back to an older build is held to that build's rules.
+  /// 2. ONCE, coming from 1.4a: a sale made there and changed afterwards
+  ///    had its two log lines folded into one that says "changed"
+  ///    ([compact] did that then). Nothing of a 1.4a client ever reached
+  ///    the Hub, so every document of its own is still only here — its
+  ///    line says "made" again, which is how this version knows.
+  Future<void> adoptVersion() {
+    Future<void> body(DatabaseExecutor db) async {
+      final rows = await db.query(
+        'local_state',
+        columns: ['role', 'ro_mask', 'device_no'],
+        where: 'id = 1',
+        limit: 1,
+      );
+      if (rows.isEmpty) return;
+      if (DeviceRole.parse(rows.first['role']) != DeviceRole.client) return;
+      final wanted = SyncSchema.clientReadOnlyMask;
+      if (rows.first['ro_mask'] != wanted) {
+        await db.update('local_state', {'ro_mask': wanted}, where: 'id = 1');
+      }
+      final store = SyncStore(db);
+      final rules = await store.readInt(SyncStore.rulesVersion, orElse: 1);
+      if (rules >= clientRules) return;
+      final device = (rows.first['device_no'] as int?) ?? 0;
+      const span = SyncSchema.numberSpan;
+      int no(String table) => SyncSchema.tableNo[table]!;
+      await db.rawUpdate(
+        'UPDATE change_log SET op = ${SyncSchema.opInsert} '
+        'WHERE op = ${SyncSchema.opUpdate} AND cols IS NULL AND ('
+        '(tbl = ${no('invoices')} AND EXISTS (SELECT 1 FROM invoices i '
+        'WHERE i.uuid = change_log.row_uuid AND i.invoice_no / $span = $device)) '
+        'OR (tbl = ${no('invoice_items')} AND EXISTS (SELECT 1 '
+        'FROM invoice_items t JOIN invoices i ON i.id = t.invoice_id '
+        'WHERE t.uuid = change_log.row_uuid AND i.invoice_no / $span = $device)) '
+        'OR (tbl = ${no('invoice_returns')} AND EXISTS (SELECT 1 '
+        'FROM invoice_returns r WHERE r.uuid = change_log.row_uuid '
+        'AND r.return_no / $span = $device)) '
+        'OR (tbl = ${no('invoice_return_items')} AND EXISTS (SELECT 1 '
+        'FROM invoice_return_items t JOIN invoice_returns r '
+        'ON r.id = t.return_id WHERE t.uuid = change_log.row_uuid '
+        'AND r.return_no / $span = $device)))',
+      );
+      await store.write(SyncStore.rulesVersion, clientRules);
+    }
+
+    final db = _db;
+    if (db is Database) return db.transaction(body);
+    return body(db);
+  }
+
+  /// How old "the Hub is here" (`SyncStore.hubLiveAt`) may be for the Hub
+  /// to count as reachable right now: the connection writes it every ten
+  /// seconds and notices a dead line within a minute.
+  static const Duration hubLiveFor = Duration(seconds: 45);
+
+  /// CLIENT: whether the Hub is at the other end of an open connection
+  /// right now, as far as this device can know. True on a device that is
+  /// not a client (it needs nobody).
+  Future<bool> hubReachable({DateTime? now}) async {
+    if (await role() != DeviceRole.client) return true;
+    final at = await SyncStore(_db).readInt(SyncStore.hubLiveAt);
+    final age = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch - at;
+    return at > 0 && age >= -hubLiveFor.inMilliseconds && age <= hubLiveFor.inMilliseconds;
+  }
+
+  /// The tables whose rows are a PART of something (the lines of a sale,
+  /// the cash of a shift, a price of a product) or only say what was done
+  /// (the audit log): not counted as "records" of their own
+  /// ([pendingUploads]).
+  static const Set<String> _partTables = {
+    'invoice_items',
+    'invoice_return_items',
+    'shift_cash',
+    'product_packages',
+    'product_level_prices',
+    'package_level_prices',
+    'audit_log',
+  };
+
+  /// WHAT THIS CLIENT HAS MADE AND THE HUB HAS NOT ACKNOWLEDGED YET. On a
+  /// client every line of the change log is exactly that: a line leaves
+  /// the log when the Hub has it. Nothing on a device that is not a client.
+  Future<PendingUploads> pendingUploads() async {
+    if (await role() != DeviceRole.client) return PendingUploads.none;
+    final lines = await changeCount();
+    if (lines == 0) return PendingUploads.none;
+    final parts = [
+      for (final table in _partTables) SyncSchema.tableNo[table]!,
+    ].join(', ');
+    final records = ((await _db.rawQuery(
+          'SELECT COUNT(*) AS n FROM (SELECT DISTINCT tbl, row_uuid '
+          'FROM change_log WHERE tbl NOT IN ($parts))',
+        ))
+            .first['n'] as int?) ??
+        0;
+    return PendingUploads(records: records, lines: lines);
   }
 
   // ---- Writing without logging -------------------------------------------
@@ -598,22 +766,34 @@ class SyncRepository {
       final key = SyncSchema.uuidText(lines[index]['row_uuid']);
       int? mask = 0;
       var last = index;
+      var made = false;
       for (var i = index;
           i < lines.length &&
               lines[i]['tbl'] == tbl &&
               SyncSchema.uuidText(lines[i]['row_uuid']) == key;
           i++) {
         last = i;
+        if (lines[i]['op'] == SyncSchema.opInsert) made = true;
         final cols = lines[i]['cols'] as int?;
         final known = lines[i]['op'] == SyncSchema.opUpdate && cols != null;
         mask = mask == null || !known ? null : mask | cols;
       }
       final survivor = lines[last];
-      if (survivor['op'] == SyncSchema.opUpdate && survivor['cols'] != mask) {
-        await _db.rawUpdate(
-          'UPDATE change_log SET cols = ? WHERE seq = ?',
-          [mask, survivor['seq']],
-        );
+      if (survivor['op'] == SyncSchema.opUpdate) {
+        // A ROW MADE AND THEN CHANGED IS STILL A ROW THAT WAS MADE: the
+        // line that stays says so (app 1.4b — on a client "a line that
+        // says made" is how a row is known never to have reached the Hub).
+        if (made) {
+          await _db.rawUpdate(
+            'UPDATE change_log SET op = ?, cols = NULL WHERE seq = ?',
+            [SyncSchema.opInsert, survivor['seq']],
+          );
+        } else if (survivor['cols'] != mask) {
+          await _db.rawUpdate(
+            'UPDATE change_log SET cols = ? WHERE seq = ?',
+            [mask, survivor['seq']],
+          );
+        }
       }
       index = last + 1;
     }

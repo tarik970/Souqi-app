@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
@@ -151,7 +152,14 @@ class SaleCustomerNotifier extends Notifier<SaleCustomer?> {
   /// [reprice] false: the sale is being SAVED with this customer (picked in
   /// the payment sheet, after the total was agreed) — it keeps the prices
   /// the seller saw.
+  ///
+  /// SEVERAL DEVICES (app 1.4.1): a customer's card or account is renewed
+  /// on the main device only. On a CLIENT the customer is attached WITHOUT
+  /// the account ([SaleCustomer.withoutAccount]) — the sale is the
+  /// customer's, it renews nothing and is never refused for it at Save. The
+  /// picker says so up front, and "Renew" is greyed.
   void attach(SaleCustomer customer, {bool reprice = true}) {
+    if (DeviceGate.isClient) customer = customer.withoutAccount();
     state = featureOn(Feature.customers) ? customer : null;
     if (state == null || !reprice || !wholesalePricingOn) return;
     repriceSale(

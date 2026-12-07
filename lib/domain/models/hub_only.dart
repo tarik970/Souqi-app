@@ -12,6 +12,8 @@
 /// A standalone device — every shop that never paired — refuses nothing.
 library;
 
+import 'hub_absence.dart';
+
 /// Why a client refused.
 enum HubOnlyReason {
   /// The sale (or its correction) writes the debt ledger: something stays
@@ -28,6 +30,12 @@ enum HubOnlyReason {
 
   /// The invoice was not made on this device: it is corrected on the Hub.
   otherDevice,
+
+  /// The sale has already reached the Hub (app 1.4.1): correcting or
+  /// voiding it — and taking back a ledger entry the Hub has — needs the
+  /// Hub at the other end of the connection right now, so that two devices
+  /// never correct the same paper behind each other's back.
+  needsHub,
 
   /// Deleting invoices (from the archive page, or the automatic "delete
   /// after N days"): a client keeps the copy the Hub sends it.
@@ -88,8 +96,13 @@ bool isHubOnlyError(Object? error) {
 
 /// Whether [error] is a refusal of this file — nothing went wrong, the
 /// device said no: a message for the seller, never a line in the error log.
+///
+/// Since app 1.4.1 also "this client has not met the main device for too
+/// long" ([HubAbsentException]): the same kind of answer.
 bool isDeviceRefusal(Object? error) =>
-    error is PairedDeviceException || isHubOnlyError(error);
+    error is PairedDeviceException ||
+    error is HubAbsentException ||
+    isHubOnlyError(error);
 
 /// The reason of a refusal ([HubOnlyReason.generic] for the database's own
 /// guard, which knows none).

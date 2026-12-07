@@ -265,17 +265,39 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
 
       DeviceGate.apply(_client);
-      expect(await authorize(context, Permission.manageProducts), isFalse);
+      // What rewrites the whole shop stays the main device's (1.4.1).
+      expect(await authorize(context, Permission.manageUsers), isFalse);
       await tester.pumpAndSettle();
       expect(find.text(en.hubOnlyMessage), findsOneWidget);
 
-      expect(await authorize(context, Permission.debtPayments), isFalse);
+      expect(await authorize(context, Permission.bulkPriceCost), isFalse);
       await tester.pumpAndSettle();
-      expect(find.text(en.hubOnlyCredit), findsOneWidget);
+      expect(find.text(en.hubOnlyMessage), findsOneWidget);
 
       expect(await authorize(context, Permission.deleteInvoices), isFalse);
       await tester.pumpAndSettle();
       expect(find.text(en.hubOnlyDeleteInvoices), findsOneWidget);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+
+      // What 1.4.0 kept from a client and 1.4.1 gives back: its work goes
+      // up to the main device.
+      for (final permission in const [
+        Permission.sellOnCredit,
+        Permission.debtPayments,
+        Permission.debtAdjust,
+        Permission.manageProducts,
+        Permission.manageCustomers,
+        Permission.expenses,
+        Permission.shifts,
+        Permission.cashInOut,
+        Permission.manageShifts,
+      ]) {
+        expect(await authorize(context, permission), isTrue,
+            reason: 'client, since 1.4.1: $permission');
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
 
       // The PIN gate in front of the debts, the expenses, the users.
       expect(

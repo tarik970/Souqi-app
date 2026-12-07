@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/utils/due_dates.dart';
@@ -296,7 +298,8 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
-          children: [
+          // On a client of a shop: read-only, under the banner, no Save.
+          children: hubOnlyChildren([
             TextFormField(
               key: const ValueKey('account-number-field'),
               controller: _number,
@@ -406,16 +409,18 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
               ),
-            const SizedBox(height: 24),
-            FilledButton(
-              key: const ValueKey('account-save'),
-              onPressed: _saving ? null : _save,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(l10n.save),
+            if (!DeviceGate.isClient) ...[
+              const SizedBox(height: 24),
+              FilledButton(
+                key: const ValueKey('account-save'),
+                onPressed: _saving ? null : _save,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(l10n.save),
+                ),
               ),
-            ),
-          ],
+            ],
+          ]),
         ),
       ),
     );

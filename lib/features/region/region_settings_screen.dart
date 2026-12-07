@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/format/region_format.dart';
 import '../../core/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -169,7 +170,9 @@ class _RegionSettingsScreenState extends ConsumerState<RegionSettingsScreen> {
       appBar: AppBar(title: Text(l10n.regionTitle)),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        children: [
+        // (The shop's country and formats: read-only, under the banner, on
+        // a client of a shop.)
+        children: hubOnlyChildren([
           SettingsSectionTitle(l10n.regionCountryLabel),
           SettingsHint(l10n.regionPresetNote),
           Padding(
@@ -227,7 +230,7 @@ class _RegionSettingsScreenState extends ConsumerState<RegionSettingsScreen> {
           ),
           SettingsHint(l10n.regionWeekStartHint),
           const SizedBox(height: 24),
-        ],
+        ]),
       ),
     );
   }

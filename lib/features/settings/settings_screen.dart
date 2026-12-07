@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/constants/settings_keys.dart';
@@ -21,6 +22,7 @@ import '../security/admin_lock.dart';
 import '../security/pin_session.dart';
 import '../security/security_settings.dart';
 import '../setup/setup_screen.dart';
+import '../hub_absence/device_rules_settings.dart';
 import '../sync/devices_screen.dart';
 import '../units/units_screen.dart';
 import '../users/users_screen.dart';
@@ -96,6 +98,16 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
+          // SEVERAL DEVICES (app 1.4.1): on a client of a shop the SHOP'S
+          // settings are changed on the main device only. They are shown
+          // greyed and do not react (`HubOnly`) — never a switch that moves
+          // and is then refused; this line at the top says so. What is this
+          // device's own (language, printer, backup, its reports, price
+          // check, "cash received") stays open.
+          HubOnlyBanner(
+            key: const ValueKey('settings-hub-only'),
+            detail: l10n.hubOnlySettingsDetail,
+          ),
           // "No backup in the last 7 days": first thing on the page.
           if (!demo) ...const [
             BackupReminderBanner(),
@@ -123,7 +135,8 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           // Country, number and date format, first day of the week.
           const RegionSettingsTile(),
-          ListTile(
+          HubOnly(
+            child: ListTile(
             leading: const Icon(Icons.store),
             title: Text(l10n.setupShopType),
             // UNDER the title and as wide as the tile, not a trailing
@@ -177,6 +190,7 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           ),
+          ),
           const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -187,7 +201,8 @@ class SettingsScreen extends ConsumerWidget {
                   ),
             ),
           ),
-          SwitchListTile(
+          HubOnly(
+            child: SwitchListTile(
             key: const ValueKey('setting-save-new-items'),
             secondary: const Icon(Icons.playlist_add),
             title: Text(l10n.settingSaveNewItems),
@@ -197,7 +212,9 @@ class SettingsScreen extends ConsumerWidget {
                 .read(saleSettingsProvider.notifier)
                 .change((s) => s.copyWith(saveNewItems: on)),
           ),
-          SwitchListTile(
+          ),
+          HubOnly(
+            child: SwitchListTile(
             key: const ValueKey('setting-update-prices'),
             secondary: const Icon(Icons.price_change_outlined),
             title: Text(l10n.settingUpdatePrices),
@@ -207,7 +224,9 @@ class SettingsScreen extends ConsumerWidget {
                 .read(saleSettingsProvider.notifier)
                 .change((s) => s.copyWith(updatePrices: on)),
           ),
-          SwitchListTile(
+          ),
+          HubOnly(
+            child: SwitchListTile(
             key: const ValueKey('setting-auto-favorites'),
             secondary: const Icon(Icons.auto_awesome_outlined),
             title: Text(l10n.settingAutoFavorites),
@@ -217,6 +236,8 @@ class SettingsScreen extends ConsumerWidget {
                 .read(saleSettingsProvider.notifier)
                 .change((s) => s.copyWith(autoFavorites: on)),
           ),
+          ),
+          // (This device's own: stays open on a client.)
           SwitchListTile(
             key: const ValueKey('setting-cash-received'),
             secondary: const Icon(Icons.payments_outlined),
@@ -265,8 +286,8 @@ class SettingsScreen extends ConsumerWidget {
                   ),
             ),
           ),
-          if (!demo) const RetentionTile(),
-          const VoidAgeLimitTile(),
+          if (!demo) const HubOnly(child: RetentionTile()),
+          const HubOnly(child: VoidAgeLimitTile()),
           // Archive old years / open an archive file (hides itself without
           // the backup feature, and in demo mode).
           const YearArchiveSettingsTile(),
@@ -281,8 +302,8 @@ class SettingsScreen extends ConsumerWidget {
                     ),
               ),
             ),
-            const DueSoonDaysTile(),
-            const ReminderTextTile(),
+            const HubOnly(child: DueSoonDaysTile()),
+            const HubOnly(child: ReminderTextTile()),
             const Divider(),
           ],
           Padding(
@@ -294,15 +315,17 @@ class SettingsScreen extends ConsumerWidget {
                   ),
             ),
           ),
-          const RecoveryMissingBanner(),
-          const PinSettingsTile(),
+          // (The shop's PIN — like its users and roles — comes from the
+          // main device.)
+          const HubOnly(child: RecoveryMissingBanner()),
+          const HubOnly(child: PinSettingsTile()),
           // Users (1.3.0): hides itself without its license feature.
           const UsersSettingsTile(),
           // In a shop with users this lock is a permission check, not a
           // switch.
-          if (!multiUser) const AdminRequirePinTile(),
+          if (!multiUser) const HubOnly(child: AdminRequirePinTile()),
           const AuditLogTile(),
-          const PinAutoLockTile(),
+          const HubOnly(child: PinAutoLockTile()),
           const Divider(),
           if (!demo && featureOn(Feature.backup)) ...[
             Padding(
@@ -327,9 +350,9 @@ class SettingsScreen extends ConsumerWidget {
                     ),
               ),
             ),
-            const DebtDueDaysTile(),
-            if (!multiUser) const DebtRequirePinTile(),
-            const DebtReminderTile(),
+            const HubOnly(child: DebtDueDaysTile()),
+            if (!multiUser) const HubOnly(child: DebtRequirePinTile()),
+            const HubOnly(child: DebtReminderTile()),
             if (!demo) const DebtReportTile(),
             const OpeningBalancesTile(),
             const Divider(),
@@ -348,6 +371,11 @@ class SettingsScreen extends ConsumerWidget {
           // Shifts & the cash drawer (1.3.0): the same — the shop's own
           // switch, and nothing at all without the feature.
           const ShiftSettingsSection(),
+          // The shop's rules for its other devices (1.4.1): how long one
+          // sells without meeting the main device, and what it does with a
+          // credit sale while it is out of touch. Nothing at all on a
+          // device that never paired.
+          const DeviceRulesSettingsSection(),
           // This device (1.3.0): its name and the prefix of its numbers —
           // only for a license with users or shifts, and not in the demo.
           const DeviceSettingsTile(),

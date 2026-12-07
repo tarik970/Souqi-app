@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/format/series_number.dart';
 import '../../core/money/exchange.dart';
 import '../../core/security/code_cipher.dart';
 import '../../core/utils/shop_clock.dart';
@@ -13,6 +14,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import 'audit_repository.dart';
+import 'document_prefix_repository.dart';
 
 /// The stock of prepaid card codes: loading batches, counting, selling inside
 /// the invoice transaction, voiding, returning, looking a card up.
@@ -462,11 +464,15 @@ class VoucherRepository {
 
   // ---- Reading codes ----------------------------------------------------
 
-  static const String _viewColumns = '''
+  /// With the PREFIX of the invoice that sold it (app 1.4.1): the code keeps
+  /// only the invoice's stored number, and outlives the invoice.
+  static final String _viewColumns = '''
     c.id, c.product_id, c.batch_id, c.code_cipher, c.serial, c.expiry_at,
     c.status, c.status_changed_at, c.status_note, c.sold_at, c.invoice_id,
     c.invoice_item_id, c.sold_invoice_no, c.sold_customer_name,
-    c.sold_account_number, p.name AS product_name''';
+    c.sold_account_number, p.name AS product_name,
+    ${DocumentPrefixRepository.sql(DocumentKind.invoice, 'c.sold_invoice_no')}
+      AS sold_invoice_prefix''';
 
   static const String _viewFrom =
       'FROM voucher_codes c JOIN products p ON p.id = c.product_id';
@@ -498,6 +504,10 @@ class VoucherRepository {
       invoiceId: row['invoice_id'] as int?,
       invoiceItemId: row['invoice_item_id'] as int?,
       soldInvoiceNo: row['sold_invoice_no'] as int?,
+      soldInvoicePrefix: shownPrefixOf(
+        row['sold_invoice_prefix'] as String?,
+        row['sold_invoice_no'] as int?,
+      ),
       soldCustomerName: row['sold_customer_name'] as String?,
       soldAccountNumber: row['sold_account_number'] as String?,
     );

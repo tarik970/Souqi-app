@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/logging/error_log.dart';
@@ -132,7 +133,8 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
             ),
         ],
       ),
-      // (Not on a client of a shop: users are added on the Hub.)
+      // (Not on a client of a shop: users, roles and PINs come from the
+      // main device — the list is read here, under the banner.)
       floatingActionButton: hasUsers && !DeviceGate.isClient
           ? FloatingActionButton.extended(
               key: const ValueKey('users-add'),
@@ -141,21 +143,23 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               label: Text(l10n.usersAdd),
             )
           : null,
-      body: users.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('$error', textAlign: TextAlign.center),
+      body: HubOnlyBody(
+        child: users.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('$error', textAlign: TextAlign.center),
+            ),
           ),
+          data: (list) => list.isEmpty
+              ? const OwnerSetupForm()
+              : _UsersList(
+                  users: list,
+                  roles: roles,
+                  onTap: (user) => _edit(user, roles),
+                ),
         ),
-        data: (list) => list.isEmpty
-            ? const OwnerSetupForm()
-            : _UsersList(
-                users: list,
-                roles: roles,
-                onTap: (user) => _edit(user, roles),
-              ),
       ),
     );
   }
@@ -316,7 +320,9 @@ class _OwnerSetupFormState extends ConsumerState<OwnerSetupForm> {
     return SingleChildScrollView(
       key: const ValueKey('users-owner-setup'),
       padding: const EdgeInsets.all(16),
-      child: Column(
+      // The first user of a shop is made on its main device.
+      child: HubOnly(
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l10n.usersOwnerIntro),
@@ -346,6 +352,7 @@ class _OwnerSetupFormState extends ConsumerState<OwnerSetupForm> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
+      ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../app.dart' show appNavigatorKeyProvider;
 import '../../core/security/pin_hash.dart';
 import '../../data/repositories/pin_repository.dart';
@@ -454,7 +455,19 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
                   child: Text(l10n.pinConfirmAction),
                 ),
               ),
-              if (user.isPrimary)
+              // (On a client of a shop the Owner's PIN is reset on the main
+              // device: said here, never a reset that is refused on Save.)
+              if (user.isPrimary && DeviceGate.isClient)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    l10n.hubOnlyPinForgot,
+                    key: const ValueKey('user-login-forgot-hub-only'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                )
+              else if (user.isPrimary)
                 TextButton(
                   key: const ValueKey('user-login-forgot'),
                   onPressed: _checking ? null : () => _forgot(user),

@@ -11,6 +11,7 @@ import '../data/repositories/currency_repository.dart';
 import '../data/repositories/customer_repository.dart';
 import '../data/repositories/debt_repository.dart';
 import '../data/repositories/expense_repository.dart';
+import '../data/repositories/hub_absence_repository.dart';
 import '../data/repositories/invoice_correction_repository.dart';
 import '../data/repositories/invoice_repository.dart';
 import '../data/repositories/pin_repository.dart';
@@ -32,6 +33,7 @@ import '../domain/models/pricing.dart';
 import '../domain/models/unit.dart';
 import 'constants/settings_keys.dart';
 import 'licensing/license_service.dart';
+import 'licensing/license_status.dart';
 import 'money/exchange.dart';
 import 'security/code_cipher.dart';
 import 'security/secure_key_store.dart';
@@ -154,6 +156,30 @@ final codeCipherProvider = Provider<CodeCipher>(
 /// cannot be built without it.
 final licenseServiceProvider = Provider<LicenseService?>((ref) => null);
 
+/// WHAT STANDS IN FRONT OF EVERY SALE, RETURN, VOID AND LEDGER ENTRY: the
+/// license (when this scope has one) and — on a client of a shop — "the
+/// main device was met recently enough" (app 1.4.1, `SellingGuard`). The
+/// time it judges by is the licensing clock, which does not follow a date
+/// that was set back; without a license service, the phone's own.
+final sellingGuardProvider = Provider<LicenseGuard>((ref) {
+  final license = ref.watch(licenseServiceProvider);
+  return SellingGuard(
+    ref.watch(databaseProvider).db,
+    license: license,
+    clock: license == null ? null : () => license.now,
+  );
+});
+
+/// The rule itself, for the screens (`HubAbsence`): read with the same
+/// clock as [sellingGuardProvider].
+final hubAbsenceRepositoryProvider = Provider<HubAbsenceRepository>((ref) {
+  final license = ref.watch(licenseServiceProvider);
+  return HubAbsenceRepository(
+    ref.watch(databaseProvider).db,
+    clock: license == null ? null : () => license.now,
+  );
+});
+
 final invoiceRepositoryProvider = Provider<InvoiceRepository>(
   (ref) => InvoiceRepository(
     ref.watch(databaseProvider).db,
@@ -162,7 +188,7 @@ final invoiceRepositoryProvider = Provider<InvoiceRepository>(
     codeCipher:
         featureOn(Feature.vouchers) ? ref.watch(codeCipherProvider) : null,
     // The license is checked again before every sale is saved.
-    guard: ref.watch(licenseServiceProvider),
+    guard: ref.watch(sellingGuardProvider),
   ),
 );
 
@@ -175,7 +201,7 @@ final invoiceCorrectionRepositoryProvider =
     ref.watch(databaseProvider).db,
     codeCipher:
         featureOn(Feature.vouchers) ? ref.watch(codeCipherProvider) : null,
-    guard: ref.watch(licenseServiceProvider),
+    guard: ref.watch(sellingGuardProvider),
   ),
 );
 
@@ -214,7 +240,7 @@ final debtRepositoryProvider = Provider<DebtRepository>(
   (ref) => DebtRepository(
     ref.watch(databaseProvider).db,
     // A new ledger entry needs the license; reading the ledger never does.
-    guard: ref.watch(licenseServiceProvider),
+    guard: ref.watch(sellingGuardProvider),
   ),
 );
 

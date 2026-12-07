@@ -91,6 +91,7 @@ class DebtEntry {
     this.reversedReceiptNo,
     this.reversedInvoiceNo,
     this.seriesPrefix,
+    this.invoiceSeriesPrefix,
     this.cashierName,
   });
 
@@ -172,6 +173,20 @@ class DebtEntry {
   /// REVERSAL the number of the entry it cancels; null = none.
   final String? seriesPrefix;
 
+  /// The prefix of [invoiceNo] where the reader looked it up (app 1.4.1:
+  /// the daily report) — the invoice's own, which for a RETURN need not be
+  /// [seriesPrefix]: the main device returns what another device sold, and
+  /// the entry is stamped with the return's prefix. Null = not looked up.
+  final String? invoiceSeriesPrefix;
+
+  /// THE PREFIX [invoiceSeriesNo] IS SHOWN WITH. A sale on credit shows its
+  /// invoice's number, so [seriesPrefix] is that invoice's. A return shows
+  /// its own number; its invoice's prefix is [invoiceSeriesPrefix], and
+  /// without it at least never a bare number of another device.
+  String? get invoicePrefix => type == DebtEntryType.saleReturn
+      ? invoiceSeriesPrefix ?? shownPrefixOf(null, invoiceNo)
+      : seriesPrefix;
+
   /// Who was signed in when the entry was written, by name — a snapshot.
   /// Null in a shop without users.
   final String? cashierName;
@@ -234,7 +249,23 @@ class DebtEntry {
           reversedType == null ? null : DebtEntryType.fromDb(reversedType),
       reversedReceiptNo: map['rv_receipt_no'] as int?,
       reversedInvoiceNo: map['rv_invoice_no'] as int?,
-      seriesPrefix: map['series_prefix'] as String?,
+      // As it is shown (`shownPrefixOf`), by the device of the number the
+      // entry shows: its receipt, its return, the invoice of a sale on
+      // credit — and for a reversal the number of the entry it cancels.
+      seriesPrefix: shownPrefixOf(
+        map['series_prefix'] as String?,
+        (map['receipt_no'] ??
+            map['return_no'] ??
+            map['invoice_no'] ??
+            map['rv_receipt_no'] ??
+            map['rv_invoice_no']) as int?,
+      ),
+      invoiceSeriesPrefix: map.containsKey('invoice_series_prefix')
+          ? shownPrefixOf(
+              map['invoice_series_prefix'] as String?,
+              map['invoice_no'] as int?,
+            )
+          : null,
       cashierName: map['cashier_name'] as String?,
     );
   }
@@ -274,7 +305,55 @@ class SalePayment {
 
   /// The seller confirmed the sale although it takes the customer over their
   /// credit limit (with the PIN when one is set). Logged.
+  ///
+  /// The same approval is what a client that is out of touch needs for a
+  /// sale on credit to a customer with a limit, when the shop asks for it
+  /// ([CreditOffline.approvalNeeded]).
   final bool overrideCreditLimit;
+}
+
+/// HOW FAR THIS DEVICE IS FROM THE SHOP'S BOOKS, for a sale that goes onto
+/// a customer's account (app 1.4.1; docs/sync-design.md §9.2, Q8). A client
+/// knows a balance as of its last sync; what the other devices sold on
+/// credit since then it cannot know.
+///
+/// Nothing of this exists on the main device or a device on its own
+/// ([none]), nor on a client that is connected right now.
+class CreditOffline {
+  const CreditOffline({
+    required this.offline,
+    this.lastSyncAt,
+    this.approvalNeeded = false,
+  });
+
+  static const CreditOffline none = CreditOffline(offline: false);
+
+  /// A client that is not connected to the main device right now: the
+  /// balances it shows are as of [lastSyncAt].
+  final bool offline;
+
+  /// When it last had everything the main device has (null = unknown).
+  final DateTime? lastSyncAt;
+
+  /// The shop's rule is "require manager approval" and this device has not
+  /// synced for over an hour: a sale on credit to a customer WHO HAS A
+  /// LIMIT needs the override of a sale over the limit. A cash sale and a
+  /// customer without a limit never do.
+  final bool approvalNeeded;
+}
+
+/// The shop asks for a manager's approval of a sale on credit to a customer
+/// with a limit while this device is out of touch
+/// ([CreditOffline.approvalNeeded]), and the sale came without one. Nothing
+/// was written.
+class CreditOfflineApprovalException implements Exception {
+  const CreditOfflineApprovalException({this.lastSyncAt});
+
+  final DateTime? lastSyncAt;
+
+  @override
+  String toString() => 'CreditOfflineApprovalException: a credit sale on a '
+      'device that last synced at $lastSyncAt needs approval';
 }
 
 /// A sale that leaves a debt (or uses a credit balance) needs a customer.

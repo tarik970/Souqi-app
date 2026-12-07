@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
-import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../core/widgets/fit_one_line.dart';
@@ -155,8 +154,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             ),
           ],
         ),
-        // Expenses are written on the Hub; a client of a shop shows them.
-        floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
+        // (A client of a shop records expenses too, since 1.4.1; the
+        // categories and the monthly list stay the main device's.)
+        floatingActionButton: FloatingActionButton.extended(
           key: const ValueKey('expense-add'),
           onPressed: () => _push(const ExpenseFormScreen()),
           icon: const Icon(Icons.add),

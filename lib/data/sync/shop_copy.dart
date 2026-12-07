@@ -233,18 +233,29 @@ abstract final class ShopCopy {
         await SyncRepository(txn).refreshLocalSettingKeys();
         // ITS OWN NUMBERS: device N numbers from N × 10⁹ + 1 and never
         // leaves its block.
+        //
+        // A DEVICE THAT COMES BACK (the same install is given its old
+        // number again) GOES ON WHERE ITS UPLOADED WORK STOPS (app 1.4b):
+        // the copy holds what this device sent to the Hub before, and a
+        // number of its block that is in there is taken.
         await txn.delete('counters');
         final base = grant.deviceNo * SyncSchema.numberSpan;
-        for (final name in const [
-          CounterRepository.invoiceNo,
-          CounterRepository.receiptNo,
-          CounterRepository.returnNo,
-          CounterRepository.shiftNo,
+        final top = base + SyncSchema.numberSpan - 1;
+        for (final (name, table, column) in const [
+          (CounterRepository.invoiceNo, 'invoices', 'invoice_no'),
+          (CounterRepository.receiptNo, 'debt_transactions', 'receipt_no'),
+          (CounterRepository.returnNo, 'invoice_returns', 'return_no'),
+          (CounterRepository.shiftNo, 'shifts', 'shift_no'),
         ]) {
+          final used = await txn.rawQuery(
+            'SELECT MAX("$column") AS n FROM "$table" '
+            'WHERE "$column" BETWEEN ? AND ?',
+            [base, top],
+          );
           await txn.insert('counters', {
             'name': name,
-            'value': base,
-            'block_end': base + SyncSchema.numberSpan - 1,
+            'value': (used.first['n'] as int?) ?? base,
+            'block_end': top,
           });
         }
         final store = SyncStore(txn);
@@ -254,6 +265,7 @@ abstract final class ShopCopy {
         await store.write(SyncStore.hubName, grant.hubName);
         await store.write(SyncStore.lastSyncAt, at);
         await store.write(SyncStore.lastSeenAt, at);
+        await store.write(SyncStore.rulesVersion, SyncRepository.clientRules);
         await txn.update('local_state', {'paused': 0}, where: 'id = 1');
         // The first line this device writes in its shop — its own row, in
         // its own change log.

@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../invoice/invoice_text.dart' show formatBasisPoints;
+import '../reports/report_device.dart';
 import '../stats/stats_providers.dart';
 import 'debt_providers.dart';
 import 'debt_widgets.dart';
@@ -62,6 +64,12 @@ class DebtStatsCard extends ConsumerWidget {
     final locale = ref.watch(appLocaleProvider).languageCode;
     final money = ref.watch(baseMoneyProvider);
     final rate = stats.collectionRateBasisPoints;
+    // ONE DEVICE's figures (app 1.4.1): what happened in the period — new
+    // debt, payments — is that device's; what customers owe is never split
+    // by device. The card says so, and leaves out the collection rate,
+    // which would divide one device's payments by the whole shop's debt.
+    final oneDevice =
+        ref.watch(reportDeviceProvider(ReportArea.stats)) != null;
 
     Widget row(String label, String value, {required String keyName}) =>
         Padding(
@@ -85,6 +93,22 @@ class DebtStatsCard extends ConsumerWidget {
         );
 
     return card([
+      // A CLIENT (its figures are always its own; the top of the screen
+      // says so): what customers owe is the shop's, as this phone last
+      // received it — said here, with when that was.
+      if (DeviceGate.isClient)
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, 6),
+          child: ReportClientNote(area: ReportArea.debtors),
+        )
+      else if (oneDevice)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          child: ReportNote(
+            l10n.reportDeviceDebtStatsNote,
+            key: const ValueKey('stats-debt-device-note'),
+          ),
+        ),
       row(
         l10n.statsOutstandingNow,
         money(stats.outstandingBaseMinor),
@@ -100,11 +124,12 @@ class DebtStatsCard extends ConsumerWidget {
         money(stats.collectedBaseMinor),
         keyName: 'stats-debt-collected',
       ),
-      row(
-        l10n.statsCollectionRate,
-        rate == null ? '—' : '${formatBasisPoints(rate, locale: locale)}%',
-        keyName: 'stats-debt-rate',
-      ),
+      if (!oneDevice)
+        row(
+          l10n.statsCollectionRate,
+          rate == null ? '—' : '${formatBasisPoints(rate, locale: locale)}%',
+          keyName: 'stats-debt-rate',
+        ),
       if (stats.outstandingBaseMinor > 0) ...[
         const Divider(height: 16),
         Padding(

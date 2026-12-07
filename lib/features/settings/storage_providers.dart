@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/logging/error_log.dart';
+import '../../core/platform/storage_space.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../core/utils/temp_files.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../data/repositories/maintenance_repository.dart';
+import '../../data/repositories/schema14_followup.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../data/repositories/year_archive_repository.dart';
 import '../year_archive/year_archive_providers.dart';
@@ -18,6 +21,14 @@ final maintenanceRepositoryProvider = Provider<MaintenanceRepository>((ref) {
   final database = ref.watch(databaseProvider);
   return MaintenanceRepository(database.db, filePath: database.path);
 });
+
+/// How much storage is free where a directory lives, in bytes; null =
+/// unknown (`freeStorageBytes`). Asked once, before the database file is
+/// rewritten after schema 14. A test puts its own figure here.
+final freeStorageBytesProvider =
+    Provider<Future<int?> Function(String directory)>(
+  (ref) => freeStorageBytes,
+);
 
 /// What Settings → About shows about storage.
 class StorageStats {
@@ -406,6 +417,42 @@ class HousekeepingController extends Notifier<HousekeepingState> {
     } on Object {
       // A locked database: the log is cut at the next launch.
     }
+    await afterSchema14();
+  }
+
+  /// WHAT SCHEMA 14 LEFT TO DO ONCE THE DATABASE IS OPEN (app 1.4.1;
+  /// `Schema14Followup`) — each once per database, most starts two one-row
+  /// reads:
+  /// - the links that point at a wrong row are cleared, on a database app
+  ///   1.4.0 had already migrated (one line in the audit log says how
+  ///   many);
+  /// - the file is rewritten, smaller, when the phone has free storage of
+  ///   at least twice the database — with the same pill as any VACUUM. With
+  ///   less room it is left to the VACUUM that follows a big delete.
+  ///
+  /// Never throws: neither may take the app down, and what could not be
+  /// decided is asked again at the next start.
+  Future<Schema14Vacuum?> afterSchema14() async {
+    final database = ref.read(databaseProvider);
+    final followup = Schema14Followup(database.db);
+    try {
+      await followup.repairLinksOnce();
+    } on Object catch (error, stack) {
+      reportError(error, stack, context: 'schema 14 links');
+    }
+    if (!ref.mounted) return null;
+    final freeBytes = ref.read(freeStorageBytesProvider);
+    final maintenance = _maintenance;
+    return followup.vacuumOnce(
+      databaseBytes: maintenance.databaseSizeBytes,
+      freeBytes: () => freeBytes(p.dirname(database.path)),
+      vacuum: () async {
+        // Another cleanup owns the database: asked again at the next start.
+        if (!ref.mounted || state.busy) return false;
+        await vacuum();
+        return true;
+      },
+    );
   }
 
   /// KEEPS THE CHANGE LOG SMALL (app 1.3.0; the groundwork of the sync):

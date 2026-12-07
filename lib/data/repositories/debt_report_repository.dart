@@ -4,6 +4,8 @@ import '../../core/constants/settings_keys.dart';
 import '../../domain/models/debt.dart';
 import '../../domain/models/debt_report.dart';
 import 'debt_repository.dart';
+import 'device_scope.dart';
+import 'document_prefix_repository.dart';
 import 'settings_repository.dart';
 import '../../core/l10n/languages.dart';
 
@@ -34,10 +36,16 @@ class DebtReportRepository {
   /// week but typed in today is part of what changed today — in the order
   /// they were written, with the customer and the reversal links the
   /// ledger screens show.
-  static const String movementsQuery =
+  ///
+  /// With the prefix of the INVOICE an entry names (app 1.4.1): a return's
+  /// entry is stamped with the return's prefix, and its invoice may be
+  /// another device's (`DebtEntry.invoicePrefix`).
+  static final String movementsQuery =
       'SELECT t.*, c.name AS customer_name, c.phone AS customer_phone, '
       'r.id AS reversed_by_id, o.type AS rv_type, '
-      'o.receipt_no AS rv_receipt_no, o.invoice_no AS rv_invoice_no '
+      'o.receipt_no AS rv_receipt_no, o.invoice_no AS rv_invoice_no, '
+      '${DocumentPrefixRepository.sql(DocumentKind.invoice, 't.invoice_no')} '
+      'AS invoice_series_prefix '
       'FROM debt_transactions t '
       'JOIN customers c ON c.id = t.customer_id '
       'LEFT JOIN debt_transactions r ON r.reverses_id = t.id '
@@ -46,10 +54,22 @@ class DebtReportRepository {
       'OR (t.recorded_at >= ? AND t.recorded_at < ?) '
       'ORDER BY t.recorded_at ASC, t.id ASC';
 
+  /// [movementsQuery] for the entries ONE DEVICE wrote (app 1.4.1); null =
+  /// every device's: [movementsQuery] itself.
+  static String movementsQueryFor(int? deviceNo) => deviceNo == null
+      ? movementsQuery
+      : movementsQuery
+          .replaceFirst('WHERE (t.created_at', 'WHERE ((t.created_at')
+          .replaceFirst(
+            'AND t.recorded_at < ?) ',
+            'AND t.recorded_at < ?))'
+                '${DeviceScope.ledger('t', deviceNo)} ',
+          );
+
   /// Every customer who has an account in the ledger, whatever its balance
   /// — zero and credit balances included.
   static const String balancesQuery =
-      'SELECT c.name, c.name_norm, c.phone, c.is_active, '
+      'SELECT c.id, c.name, c.name_norm, c.phone, c.is_active, '
       'c.credit_limit_base_minor, b.balance, b.last_payment_at '
       'FROM (SELECT t.customer_id, '
       '  SUM(t.amount_base_minor * t.direction) AS balance, '
@@ -60,7 +80,14 @@ class DebtReportRepository {
       'JOIN customers c ON c.id = b.customer_id '
       'ORDER BY c.name_norm ASC, c.id ASC';
 
-  Future<DebtReportData> build({required DateTime now}) async {
+  /// [deviceNo] (app 1.4.1, several devices in one shop): null — what the
+  /// daily job asks for — is the report of the WHOLE SHOP as this database
+  /// knows it: on the main device, every device's entries that reached it.
+  /// With a device, what MOVED today is only what that device wrote, and
+  /// the lists of customers are narrowed to those it has an entry of; what
+  /// each owes, and the totals owed, stay the whole shop's — a balance is
+  /// never split by device.
+  Future<DebtReportData> build({required DateTime now, int? deviceNo}) async {
     final settings = SettingsRepository(_db);
     final language = normalizeLanguage(
       await settings.getString(SettingsKeys.invoiceLanguage),
@@ -72,22 +99,29 @@ class DebtReportRepository {
     final dayStart = DateTime(local.year, local.month, local.day);
     final dayEnd = DateTime(local.year, local.month, local.day + 1);
 
-    final snapshot = await DebtRepository(_db).debtors(now: now);
+    final ledger = DebtRepository(_db);
+    final snapshot = await ledger.debtors(now: now);
     final today = (await _db.rawQuery(
-      DebtRepository.periodQuery,
+      DebtRepository.periodQueryFor(deviceNo),
       [_ms(dayStart), _ms(dayEnd)],
     ))
         .first;
+    // Null = everybody.
+    final theirs = deviceNo == null
+        ? null
+        : await ledger.customersWithEntriesFrom(deviceNo);
 
     final owing = [
       for (final d in snapshot.debtors)
-        if (d.balanceBaseMinor > 0) d,
+        if (d.balanceBaseMinor > 0 &&
+            (theirs == null || theirs.contains(d.customerId)))
+          d,
     ]..sort((a, b) {
         final byAmount = b.balanceBaseMinor.compareTo(a.balanceBaseMinor);
         return byAmount != 0 ? byAmount : a.nameNorm.compareTo(b.nameNorm);
       });
 
-    final movementRows = await _db.rawQuery(movementsQuery, [
+    final movementRows = await _db.rawQuery(movementsQueryFor(deviceNo), [
       _ms(dayStart),
       _ms(dayEnd),
       _ms(dayStart),
@@ -131,7 +165,8 @@ class DebtReportRepository {
       ],
       balances: [
         for (final row in balanceRows)
-          DebtReportBalance(
+          if (theirs == null || theirs.contains(row['id']))
+            DebtReportBalance(
             name: row['name'] as String,
             phone: _blankToNull(row['phone']),
             balanceBaseMinor: (row['balance'] as int?) ?? 0,

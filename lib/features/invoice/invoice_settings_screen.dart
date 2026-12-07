@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/platform/native_bridge.dart';
@@ -351,17 +352,28 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final form = ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
+        // SEVERAL DEVICES (app 1.4.1): on a client of a shop, what the
+        // invoice SAYS is the shop's — changed on the main device, greyed
+        // here (`HubOnly`); how THIS device prints and shares (output,
+        // format, printer, paper, font size, share width) stays its own.
+        HubOnlyBanner(
+          key: const ValueKey('invoice-settings-hub-only'),
+          detail: l10n.hubOnlySettingsDetail,
+        ),
         ..._outputSection(l10n, theme, s),
         ..._documentFormatSection(l10n, s),
         ..._printerSection(l10n, theme, s),
         ..._paperSection(l10n, theme, s),
-        ..._shopSection(l10n, theme, s),
-        // Document titles, legal footer, tax identity, tax display.
+        ...hubOnlyEach(_shopSection(l10n, theme, s)),
+        // Document titles, legal footer, tax identity, tax display. (The
+        // page opens on a client too — read-only, under its banner.)
         const LegalSettingsTile(),
-        const ContactNumbersSection(),
-        const PaymentQrSettingsSection(),
+        const HubOnly(child: ContactNumbersSection()),
+        const HubOnly(child: PaymentQrSettingsSection()),
         ..._contentSection(l10n, s),
-        ..._currencySection(l10n, theme, s, currencies, baseCode, appLocale),
+        ...hubOnlyEach(
+          _currencySection(l10n, theme, s, currencies, baseCode, appLocale),
+        ),
         ..._sharingSection(l10n, s),
       ],
     );
@@ -464,7 +476,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       _Hint(l10n.a4SectionHint),
       // What the A4 page adds: only while some document is A4.
       if (anyA4) ...[
-        _Padded(
+        HubOnly(
+          child: _Padded(
           child: TextField(
             key: const ValueKey('a4-notes'),
             controller: _a4Notes,
@@ -480,13 +493,16 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             onChanged: (text) => _change((s) => s.copyWith(a4Notes: text)),
           ),
         ),
-        SwitchListTile(
-          key: const ValueKey('a4-signature-lines'),
-          title: Text(l10n.a4SignatureLinesLabel),
-          subtitle: Text(l10n.a4SignatureLinesHint),
-          value: s.a4SignatureLines,
-          onChanged: (value) =>
-              _change((s) => s.copyWith(a4SignatureLines: value)),
+        ),
+        HubOnly(
+          child: SwitchListTile(
+            key: const ValueKey('a4-signature-lines'),
+            title: Text(l10n.a4SignatureLinesLabel),
+            subtitle: Text(l10n.a4SignatureLinesHint),
+            value: s.a4SignatureLines,
+            onChanged: (value) =>
+                _change((s) => s.copyWith(a4SignatureLines: value)),
+          ),
         ),
         _Padded(
           child: Align(
@@ -852,22 +868,26 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       Key? key,
       bool indent = false,
     }) {
-      return SwitchListTile(
-        key: key,
-        dense: true,
-        contentPadding: EdgeInsetsDirectional.only(
-          start: indent ? 32 : 16,
-          end: 16,
+      // (What the invoice shows is the shop's: greyed on a client.)
+      return HubOnly(
+        child: SwitchListTile(
+          key: key,
+          dense: true,
+          contentPadding: EdgeInsetsDirectional.only(
+            start: indent ? 32 : 16,
+            end: 16,
+          ),
+          title: Text(title),
+          value: value,
+          onChanged: (v) => _change((s) => apply(s, v)),
         ),
-        title: Text(title),
-        value: value,
-        onChanged: (v) => _change((s) => apply(s, v)),
       );
     }
 
     return [
       _SectionTitle(l10n.sectionContent),
-      ListTile(
+      HubOnly(
+        child: ListTile(
         title: Text(l10n.invoiceLanguageLabel),
         // Under the title, as wide as the tile: three languages do not fit
         // beside it on a phone.
@@ -880,6 +900,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           ),
         ),
       ),
+      ),
+      // (This device's own: open on a client.)
       ListTile(
         title: Text('${l10n.baseFontSizeLabel}: ${s.baseFontSize}'),
         subtitle: Slider(
@@ -1064,7 +1086,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             return true;
           },
         ),
-      _NumberField(
+      HubOnly(
+        child: _NumberField(
         key: const ValueKey('country-code'),
         label: l10n.defaultCountryCodeLabel,
         helper: l10n.defaultCountryCodeHint(s.defaultCountryCode),
@@ -1079,6 +1102,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           _change((s) => s.copyWith(defaultCountryCode: code));
           return true;
         },
+      ),
       ),
     ];
   }

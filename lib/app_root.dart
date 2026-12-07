@@ -86,6 +86,10 @@ class AppStart {
     // (`SettingsKeys.localKeys`): the table the sync triggers read is made
     // to agree at every start — it writes nothing when it already does.
     await sync.refreshLocalSettingKeys();
+    // A CLIENT follows the rules of the app that runs (app 1.4.1): what it
+    // may write, and — once, coming from 1.4.0 — that the sales it made
+    // there are still its own to send. Nothing on any other device.
+    await sync.adoptVersion();
     DeviceGate.apply(await sync.identity());
     // SHOP TIME: a client stamps what it writes with the Hub's clock from
     // its first moment, by the difference its last sync measured.

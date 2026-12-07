@@ -13,6 +13,7 @@ import '../../domain/models/pricing.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../daily_summary/daily_summary_screen.dart';
 import '../debts/debt_stats_card.dart';
+import '../reports/report_device.dart';
 import '../security/admin_lock.dart';
 import 'stats_period_bar.dart';
 import 'stats_profit_cards.dart';
@@ -55,6 +56,10 @@ class StatsScreen extends ConsumerWidget {
       body: Column(
         children: [
           const StatsPeriodBar(),
+          // SEVERAL DEVICES (app 1.4.1): the main device chooses whose
+          // figures; a client is told these are its own. Nothing at all on
+          // a device that is on its own.
+          const ReportDeviceBar(area: ReportArea.stats),
           Expanded(
             child: report.when(
               data: (data) => _Report(report: data),
@@ -128,6 +133,13 @@ class _Report extends ConsumerWidget {
                       ),
                     ],
                   ),
+                ),
+              // ONE DEVICE's figures of a period with archived days: what
+              // is kept of those days is the whole shop's — left out.
+              if (report.current.archivedLeftOut)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: ReportArchivedLeftOutNote(),
                 ),
             ],
           ),

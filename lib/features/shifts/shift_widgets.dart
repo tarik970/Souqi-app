@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/permission.dart';
@@ -17,6 +18,14 @@ import 'shift_text.dart';
 bool expectedHidden(ShiftSettings settings, UserSession session) =>
     settings.blindClose &&
     !(session.multiUser && session.allows(Permission.manageShifts));
+
+/// SEVERAL DEVICES (app 1.4.1): whether [shift] was opened on ANOTHER
+/// device while this one is a client of the shop — it is read here, and
+/// closed or corrected where it belongs. (`opened_device_id` is the
+/// device's number as text.) False on the main device and on a device that
+/// never paired.
+bool shiftOfAnotherDevice(Shift shift) =>
+    DeviceGate.isClient && shift.openedDeviceId != '${DeviceGate.deviceNo}';
 
 /// The words of the screens, in the app language.
 ShiftWords screenWords(BuildContext context, WidgetRef ref) {

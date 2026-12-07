@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/utils/normalize.dart';
@@ -21,13 +23,16 @@ enum NewCustomerPrefill { name, phone, accountNumber }
 List<NewCustomerPrefill> newCustomerOptions(String typed) {
   final text = typed.trim();
   if (text.isEmpty) return const [NewCustomerPrefill.name];
+  // (A card or account is made on the main device: a client offers the
+  // customer only.)
+  final accounts = featureOn(Feature.accounts) && !DeviceGate.isClient;
   if (looksLikePhone(text)) {
     return [
       NewCustomerPrefill.phone,
-      if (featureOn(Feature.accounts)) NewCustomerPrefill.accountNumber,
+      if (accounts) NewCustomerPrefill.accountNumber,
     ];
   }
-  final codeLike = featureOn(Feature.accounts) &&
+  final codeLike = accounts &&
       !text.contains(RegExp(r'\s')) &&
       normalizeDigits(text).contains(RegExp('[0-9]'));
   return [
@@ -127,6 +132,15 @@ class _CustomerPickerScreenState extends ConsumerState<CustomerPickerScreen> {
               onChanged: (text) => setState(() => _query = text),
             ),
           ),
+          // On a client of a shop a sale never renews a card or account:
+          // a row attaches the CUSTOMER (`SaleCustomerNotifier.attach`),
+          // and this line says so before anything is picked.
+          if (featureOn(Feature.accounts))
+            HubOnlyBanner(
+              key: const ValueKey('picker-renewal-hub-only'),
+              text: l10n.hubOnlyRenewal,
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            ),
           Expanded(
             child: _typed.isEmpty
                 ? ListView(

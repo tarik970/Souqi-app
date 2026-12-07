@@ -915,7 +915,9 @@ void main() {
 
       expect(await sync.compact(), 5);
       final lines = (await sync.changes()).skip(base.length).toList();
-      expect([for (final e in lines) e.op], ['U', 'D']);
+      // (1.4.1) A's one line still says the row was MADE here: a device that
+      // sends its work up must know a new row from a changed one.
+      expect([for (final e in lines) e.op], ['I', 'D']);
       expect(lines.last.seq, last);
       expect(await sync.floor(), 0, reason: 'nothing a reader needs was lost');
       // The tombstone is young: it stays.

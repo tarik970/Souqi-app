@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/save_guard.dart';
+import '../../core/format/document_number.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
@@ -187,10 +188,14 @@ class _LookupCard extends ConsumerWidget {
             if (result.soldInvoiceSeriesNo != null)
               line(
                 Icons.receipt_long,
-                l10n.invoiceNoLabel(formatMinor(
-                  result.soldInvoiceSeriesNo!,
-                  decimals: 0,
-                  locale: locale,
+                // "B-17": with the prefix of the device that sold it.
+                l10n.invoiceNoLabel(documentNumber(
+                  formatMinor(
+                    result.soldInvoiceSeriesNo!,
+                    decimals: 0,
+                    locale: locale,
+                  ),
+                  result.soldInvoicePrefix,
                 )),
                 key: const ValueKey('lookup-invoice-no'),
               ),

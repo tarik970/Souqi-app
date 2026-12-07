@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import 'device_scope.dart';
 import 'shift_repository.dart';
 import 'stats_repository.dart';
 
@@ -144,12 +145,18 @@ class UserReportRepository {
 
   /// [withShifts]: also the over / short of the shifts closed in the period
   /// (the caller asks only while shifts are licensed and switched on).
+  ///
+  /// [deviceNo] (app 1.4.1): only what was done ON that device — its
+  /// invoices and returns by their numbers, its shifts; a VOID counts with
+  /// the invoice it voids (`DeviceScope`). Null = every device.
   Future<UserReport> report({
     required DateTime from,
     required DateTime to,
     required int baseDecimals,
     bool withShifts = false,
+    int? deviceNo,
   }) async {
+    final ofDevice = DeviceScope.number('i.invoice_no', deviceNo);
     final range = [
       from.toUtc().millisecondsSinceEpoch,
       to.toUtc().millisecondsSinceEpoch,
@@ -162,7 +169,8 @@ class UserReportRepository {
       'COALESCE(SUM(${StatsRepository.discountBaseSql(baseDecimals)}), 0) '
       'AS discount '
       'FROM invoices i LEFT JOIN currencies c ON c.code = i.currency_code '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND i.voided_at IS NULL '
+      'WHERE i.created_at >= ? AND i.created_at < ? AND i.voided_at IS NULL'
+      '$ofDevice '
       'GROUP BY i.created_by_user_id',
       range,
     );
@@ -170,7 +178,8 @@ class UserReportRepository {
       'SELECT r.created_by_user_id AS uid, COUNT(*) AS n, '
       'COALESCE(SUM(r.refund_base_minor), 0) AS total '
       'FROM invoice_returns r '
-      'WHERE r.created_at >= ? AND r.created_at < ? '
+      'WHERE r.created_at >= ? AND r.created_at < ?'
+      '${DeviceScope.number('r.return_no', deviceNo)} '
       'GROUP BY r.created_by_user_id',
       range,
     );
@@ -180,12 +189,17 @@ class UserReportRepository {
       'SELECT i.voided_by_user_id AS uid, COUNT(*) AS n, '
       'COALESCE(SUM(i.total_base_minor), 0) AS total '
       'FROM invoices i '
-      'WHERE i.voided_at IS NOT NULL AND i.voided_at >= ? AND i.voided_at < ? '
+      'WHERE i.voided_at IS NOT NULL AND i.voided_at >= ? AND i.voided_at < ?'
+      '$ofDevice '
       'GROUP BY i.voided_by_user_id',
       range,
     );
     final overShort = withShifts
-        ? await ShiftRepository(_db).overShortByUser(from: from, to: to)
+        ? await ShiftRepository(_db).overShortByUser(
+            from: from,
+            to: to,
+            deviceNo: deviceNo,
+          )
         : const <UserOverShort>[];
 
     // 0 stands for "no user" while the lines are put together.

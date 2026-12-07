@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -49,7 +50,12 @@ class CardStockScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: overview.when(
+      // On a client of a shop the stock is read, under the line "Card codes
+      // are sold from the main device": nothing is loaded, voided or sold
+      // from here.
+      body: HubOnlyBody(
+        text: l10n.hubOnlyCardCodes,
+        child: overview.when(
         // No spinner: the counts are one small query, and a spinner would
         // keep a widget test waiting on its animation.
         loading: () => const SizedBox.shrink(),
@@ -148,6 +154,7 @@ class CardStockScreen extends ConsumerWidget {
             ],
           );
         },
+      ),
       ),
     );
   }

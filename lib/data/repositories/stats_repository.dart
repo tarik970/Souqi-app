@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import '../../core/l10n/languages.dart';
+import 'device_scope.dart';
 
 /// The headline figures of one period, all in the BASE currency.
 class PeriodStats {
@@ -13,6 +14,7 @@ class PeriodStats {
     this.returnsBaseMinor = 0,
     this.taxBaseMinor = 0,
     this.includesArchived = false,
+    this.archivedLeftOut = false,
   });
 
   /// Part of the period was ARCHIVED (app 1.2.0): its invoices were exported
@@ -21,6 +23,11 @@ class PeriodStats {
   /// a period "archived"; its tables of products and customers only know
   /// what is still in the database.
   final bool includesArchived;
+
+  /// ONE DEVICE'S figures (app 1.4.1) of a period that has archived days:
+  /// what is kept of an archived day is one sum for the whole shop, so
+  /// those days are NOT in these figures. The screens say so.
+  final bool archivedLeftOut;
 
   /// The tax (KDV / VAT) inside [netBaseMinor]: what the period's sales
   /// carried less what its returns gave back, in base currency. 0 for a
@@ -222,10 +229,15 @@ class StatsRepository {
   /// Count, total, discounts for [from] (inclusive) to [to] (exclusive).
   ///
   /// [baseDecimals] is the base currency's `decimal_places`.
+  ///
+  /// [deviceNo] (app 1.4.1): null = the whole shop; otherwise only what
+  /// that device sold and took back (`DeviceScope`) — the same in every
+  /// query of this class.
   Future<PeriodStats> summary({
     required DateTime from,
     required DateTime to,
     required int baseDecimals,
+    int? deviceNo,
   }) async {
     final rows = await _db.rawQuery(
       'SELECT COUNT(*) AS n, '
@@ -234,7 +246,8 @@ class StatsRepository {
       'COALESCE(SUM(${_toBaseSql('i.discount_minor', _pow10(baseDecimals))}), 0) '
       'AS discount '
       'FROM invoices i LEFT JOIN currencies c ON c.code = i.currency_code '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live',
+      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live'
+      '${DeviceScope.number('i.invoice_no', deviceNo)}',
       [
         from.toUtc().millisecondsSinceEpoch,
         to.toUtc().millisecondsSinceEpoch,
@@ -247,7 +260,8 @@ class StatsRepository {
     final returns = (await _db.rawQuery(
       'SELECT COUNT(*) AS n, COALESCE(SUM(r.refund_base_minor), 0) AS total, '
       'COALESCE(SUM(r.tax_base_minor), 0) AS tax '
-      'FROM invoice_returns r WHERE r.created_at >= ? AND r.created_at < ?',
+      'FROM invoice_returns r WHERE r.created_at >= ? AND r.created_at < ?'
+      '${DeviceScope.number('r.return_no', deviceNo)}',
       [
         from.toUtc().millisecondsSinceEpoch,
         to.toUtc().millisecondsSinceEpoch,
@@ -270,7 +284,11 @@ class StatsRepository {
       ],
     ))
         .first;
-    int kept(String key) => (archived[key] as int?) ?? 0;
+    // One device's figures: an archived day is one sum for the whole shop
+    // and belongs to no device — left out, and said (`archivedLeftOut`).
+    final whole = deviceNo == null;
+    final archivedDays = (archived['days'] as int?) ?? 0;
+    int kept(String key) => whole ? (archived[key] as int?) ?? 0 : 0;
     return PeriodStats(
       from: from,
       to: to,
@@ -282,7 +300,8 @@ class StatsRepository {
       taxBaseMinor: ((row['tax'] as int?) ?? 0) -
           ((returns['tax'] as int?) ?? 0) +
           kept('tax'),
-      includesArchived: kept('days') > 0,
+      includesArchived: whole && archivedDays > 0,
+      archivedLeftOut: !whole && archivedDays > 0,
     );
   }
 
@@ -294,13 +313,15 @@ class StatsRepository {
   Future<List<CurrencyTotal>> byCurrency({
     required DateTime from,
     required DateTime to,
+    int? deviceNo,
   }) async {
     final rows = await _db.rawQuery(
       'SELECT i.currency_code AS code, COUNT(*) AS n, '
       'COALESCE(SUM(i.total_minor), 0) AS total, '
       'COALESCE(SUM(i.total_base_minor), 0) AS total_base '
       'FROM invoices i '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live '
+      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live'
+      '${DeviceScope.number('i.invoice_no', deviceNo)} '
       'GROUP BY i.currency_code ORDER BY total_base DESC',
       [
         from.toUtc().millisecondsSinceEpoch,
@@ -337,6 +358,7 @@ class StatsRepository {
     int limit = topProductsLimit,
     bool renewalsOnly = false,
     bool withPackaging = false,
+    int? deviceNo,
   }) async {
     final pow = _pow10(baseDecimals);
     final amount = _toBaseSql('it.line_total_minor', pow);
@@ -372,7 +394,8 @@ class StatsRepository {
       'FROM invoice_items it '
       'JOIN invoices i ON i.id = it.invoice_id '
       'LEFT JOIN currencies c ON c.code = i.currency_code '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live '
+      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live'
+      '${DeviceScope.number('i.invoice_no', deviceNo)} '
       '${renewalsOnly ? "AND it.kind = 'SERVICE' AND $_hasAccount " : ''}'
       'UNION ALL '
       "SELECT CASE WHEN it.product_id IS NOT NULL THEN 'p' || it.product_id "
@@ -384,7 +407,9 @@ class StatsRepository {
       'JOIN invoice_returns i ON i.id = it.return_id '
       'LEFT JOIN currencies c ON c.code = i.currency_code '
       '${renewalsOnly ? 'JOIN invoices sold ON sold.id = i.invoice_id ' : ''}'
-      'WHERE i.created_at >= ? AND i.created_at < ? '
+      // Here `i` is the RETURN: the device that took the goods back.
+      'WHERE i.created_at >= ? AND i.created_at < ?'
+      '${DeviceScope.number('i.return_no', deviceNo)} '
       '${renewalsOnly ? "AND it.kind = 'SERVICE' "
           'AND sold.account_number IS NOT NULL ' : ''}'
       ') GROUP BY gkey '
@@ -456,11 +481,13 @@ class StatsRepository {
   Future<RenewalStats> renewals({
     required DateTime from,
     required DateTime to,
+    int? deviceNo,
   }) async {
     final rows = await _db.rawQuery(
       'SELECT COUNT(*) AS n, COALESCE(SUM(i.total_base_minor), 0) AS total '
       'FROM invoices i '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND $_hasAccount '
+      'WHERE i.created_at >= ? AND i.created_at < ? AND $_hasAccount'
+      '${DeviceScope.number('i.invoice_no', deviceNo)} '
       // Neither voided nor taken back by the return of its package.
       'AND $_live AND i.renewal_undone = 0 '
       'AND EXISTS (SELECT 1 FROM invoice_items it '
@@ -485,6 +512,7 @@ class StatsRepository {
     required DateTime from,
     required DateTime to,
     int limit = topProductsLimit,
+    int? deviceNo,
   }) async {
     final rows = await _db.rawQuery(
       "SELECT CASE WHEN i.customer_id IS NOT NULL THEN 'c' || i.customer_id "
@@ -493,7 +521,8 @@ class StatsRepository {
       'MAX(i.created_at) AS last_at, i.customer_name AS name, '
       'COUNT(*) AS n, COALESCE(SUM(i.total_base_minor), 0) AS total '
       'FROM invoices i '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live '
+      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live'
+      '${DeviceScope.number('i.invoice_no', deviceNo)} '
       'AND i.customer_name IS NOT NULL '
       'GROUP BY gkey ORDER BY total DESC, n DESC LIMIT ?',
       [
@@ -524,9 +553,13 @@ class StatsRepository {
   ///
   /// The price is the line's unit price — before any discount on the whole
   /// invoice, which belongs to no single card.
+  ///
+  /// [deviceNo]: the device that SOLD the code, told by the number of the
+  /// invoice that sold it (`DeviceScope.soldCode`).
   Future<List<CardSaleStat>> cardSales({
     required DateTime from,
     required DateTime to,
+    int? deviceNo,
   }) async {
     final rows = await _db.rawQuery(
       'SELECT c.product_id AS product_id, p.name AS name, COUNT(*) AS n, '
@@ -537,7 +570,8 @@ class StatsRepository {
       'THEN COALESCE(c.sold_price_base_minor, 0) - c.sold_cost_base_minor '
       'END), 0) AS profit '
       'FROM voucher_codes c JOIN products p ON p.id = c.product_id '
-      "WHERE c.status = 'SOLD' AND c.sold_at >= ? AND c.sold_at < ? "
+      "WHERE c.status = 'SOLD' AND c.sold_at >= ? AND c.sold_at < ?"
+      '${DeviceScope.soldCode('c', deviceNo)} '
       'GROUP BY c.product_id ORDER BY n DESC, revenue DESC',
       [
         from.toUtc().millisecondsSinceEpoch,

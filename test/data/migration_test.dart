@@ -519,7 +519,11 @@ void main() {
       expect((await db.query('settings',
               where: 'key = ?', whereArgs: ['shop_name']))
           .single['value'], 'Al-Baraka');
-      expect((await db.query('counters')).single['value'], 2);
+      expect(
+        (await db.query('counters', where: "name NOT LIKE 'schema14_%'"))
+            .single['value'],
+        2,
+      );
       final card = (await db.query('products',
               where: 'id = ?', whereArgs: [cardId]))
           .single;
@@ -2089,6 +2093,7 @@ void main() {
       // NOTHING WAS LOST AND NOTHING CHANGED: every table of version 9 has
       // every row it had, and every column it had holds what it held.
       final after = await dump(db);
+      dropSchema14Notes(after);
       expect(after.keys, containsAll(before.keys));
       for (final MapEntry(key: table, value: rows) in before.entries) {
         expect(after[table], hasLength(rows.length), reason: table);
@@ -2475,6 +2480,7 @@ void main() {
       // column holds what it held — except the normalized form of a name
       // (never the name itself), checked right below.
       final after = await dump(db);
+      dropSchema14Notes(after);
       expect(after.keys.toSet().containsAll(before.keys), isTrue,
           reason: 'version 11 adds no table (later versions do)');
       for (final MapEntry(key: table, value: rows) in before.entries) {
@@ -2661,6 +2667,7 @@ void main() {
       final upgraded =
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final after = await dump(upgraded.db);
+      dropSchema14Notes(after);
       for (final MapEntry(key: table, value: rows) in before.entries) {
         expect(after[table], hasLength(rows.length), reason: table);
         for (var i = 0; i < rows.length; i++) {
@@ -2934,6 +2941,7 @@ void main() {
       // NOTHING WAS LOST AND NOTHING CHANGED: every table has every row it
       // had and every column holds what it held.
       final after = await dump(db);
+      dropSchema14Notes(after);
       expect(
         after.keys.toSet(),
         {...before.keys, ...newTables, ...v13NewTables, ...v14NewTables},

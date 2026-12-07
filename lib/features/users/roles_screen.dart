@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/device_gate.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/providers.dart';
@@ -83,14 +84,16 @@ class _RolesScreenState extends ConsumerState<RolesScreen> {
     final users = ref.watch(usersListProvider).value ?? const <AppUser>[];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.usersRoles)),
-      // Roles are the Hub's on a client of a shop (1.4a): no "add".
+      // Roles are the main device's on a client of a shop: no "add", and
+      // a role opens read-only.
       floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
         key: const ValueKey('roles-add'),
         onPressed: () => _open(null),
         icon: const Icon(Icons.add),
         label: Text(l10n.roleEditAdd),
       ),
-      body: roles.when(
+      body: HubOnlyBody(
+        child: roles.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('$error')),
         data: (list) => ListView(
@@ -128,6 +131,7 @@ class _RolesScreenState extends ConsumerState<RolesScreen> {
                 onTap: () => _open(role),
               ),
           ],
+        ),
         ),
       ),
     );
@@ -299,7 +303,8 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
         child: ListView(
           key: const ValueKey('role-edit-list'),
           padding: const EdgeInsets.only(top: 16, bottom: 24),
-          children: [
+          // On a client of a shop: read-only, under the banner, no Save.
+          children: hubOnlyChildren([
             if (_isOwner)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -375,7 +380,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                   ),
                 ),
             ],
-            if (!_isOwner)
+            if (!_isOwner && !DeviceGate.isClient)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Column(
@@ -410,7 +415,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                   ],
                 ),
               ),
-          ],
+          ]),
         ),
       ),
     );

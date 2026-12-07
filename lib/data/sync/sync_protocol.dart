@@ -7,7 +7,13 @@ abstract final class SyncProtocol {
   /// Goes up when a device speaking the older version could misunderstand
   /// the newer one. Two devices with different numbers do not sync; both
   /// say "update the app".
-  static const int version = 1;
+  ///
+  /// 1 = app 1.4.0 (a client only takes). 2 = app 1.4.1: a client sends
+  /// its own work up (`push` / `pushAck`), and is not sent its own rows
+  /// back. A 1.4.0 Hub would not understand a push and a 1.4.0 client
+  /// would never upload — so the two do not talk until both are updated;
+  /// each goes on selling meanwhile, and what a client made waits on it.
+  static const int version = 2;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

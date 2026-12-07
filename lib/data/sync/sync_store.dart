@@ -42,6 +42,83 @@ class SyncStore {
   /// HUB: the port the server was last bound to.
   static const String hubPort = 'hub_port';
 
+  // ---- Client → Hub (app 1.4b) ---------------------------------------------
+
+  /// CLIENT: the line of THIS device's change log the Hub has acknowledged
+  /// everything up to. Moved only in the transaction that removes the
+  /// acknowledged lines.
+  static const String pushed = 'pushed';
+
+  /// CLIENT: which version's rules this device's database last took on
+  /// (`SyncRepository.adoptVersion`).
+  static const String rulesVersion = 'rules';
+
+  /// CLIENT: when everything this device had made was last on the Hub
+  /// (epoch ms, this device's clock).
+  static const String lastPushAt = 'last_push_at';
+
+  /// CLIENT: when this device last KNEW the Hub was at the other end of an
+  /// open connection (epoch ms, this device's clock) — written every few
+  /// seconds while connected. Recent = the Hub can be reached right now.
+  static const String hubLiveAt = 'hub_live_at';
+
+  /// CLIENT: until when the owner allowed this device to go on selling
+  /// although the Hub has not been seen for too long (epoch ms).
+  static const String absenceExtendedUntil = 'absence_until';
+
+  /// CLIENT: the automatic backup was switched off here because everything
+  /// this device made is on the Hub (1 = done; the switch is flipped once).
+  static const String backupHandedOver = 'backup_handed_over';
+
+  /// HUB: rows a client sent that cannot be written yet — each waits for a
+  /// row that has not arrived. Key: [waitPrefix] + device + ':' + line +
+  /// ':' + table + ':' + uuid.
+  static const String waitPrefix = 'wait:';
+
+  /// HUB: "the row a device knows as uuid A is the row the Hub holds as
+  /// uuid B" (`SyncSpec.sameRowKeys`). Key: [aliasPrefix] + table + ':' +
+  /// uuid A (hex); value: uuid B (hex).
+  static const String aliasPrefix = 'alias:';
+
+  /// HUB: what a device last said about itself. Key: [devicePrefix] +
+  /// device number + one of the names below.
+  static const String devicePrefix = 'dev:';
+
+  /// …how many records it had not sent yet (int).
+  static const String devicePending = ':pending';
+
+  /// …when it last sent or took something (epoch ms, the Hub's clock).
+  static const String deviceSyncAt = ':sync_at';
+
+  static String deviceKey(int deviceNo, String name) =>
+      '$devicePrefix$deviceNo$name';
+
+  static String waitKeyPrefix(int deviceNo) => '$waitPrefix$deviceNo:';
+
+  /// The keys that start with [prefix] and their values, by key.
+  Future<Map<String, Object?>> readPrefix(String prefix) async {
+    final rows = await _db.query(
+      'sync_state',
+      where: 'key >= ? AND key < ?',
+      whereArgs: [prefix, '$prefix~'],
+      orderBy: 'key ASC',
+    );
+    return {for (final row in rows) row['key']! as String: row['value']};
+  }
+
+  Future<int> countPrefix(String prefix) async => ((await _db.rawQuery(
+        'SELECT COUNT(*) AS n FROM sync_state WHERE key >= ? AND key < ?',
+        [prefix, '$prefix~'],
+      ))
+          .first['n'] as int?) ??
+      0;
+
+  Future<void> deletePrefix(String prefix) => _db.delete(
+        'sync_state',
+        where: 'key >= ? AND key < ?',
+        whereArgs: [prefix, '$prefix~'],
+      );
+
   Future<Object?> read(String key) async {
     final rows = await _db.query(
       'sync_state',

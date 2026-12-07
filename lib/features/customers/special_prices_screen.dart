@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -295,7 +297,10 @@ class _SpecialPricesScreenState extends ConsumerState<SpecialPricesScreen> {
               : '${l10n.specialPricesTitle} · ${customer.name}',
         ),
       ),
-      body: prices.when(
+      // A customer's special prices are the main device's on a client of
+      // a shop: listed under the banner, nothing to add, change or remove.
+      body: HubOnlyBody(
+        child: prices.when(
         // A change re-reads the list: keep the page, not a spinner.
         skipLoadingOnReload: true,
         skipLoadingOnRefresh: true,
@@ -322,7 +327,7 @@ class _SpecialPricesScreenState extends ConsumerState<SpecialPricesScreen> {
                 alignment: AlignmentDirectional.centerStart,
                 child: FilledButton.tonalIcon(
                   key: const ValueKey('special-price-add'),
-                  onPressed: _busy ? null : _add,
+                  onPressed: _busy || DeviceGate.isClient ? null : _add,
                   icon: const Icon(Icons.add),
                   label: Text(l10n.specialPriceAdd),
                 ),
@@ -361,13 +366,16 @@ class _SpecialPricesScreenState extends ConsumerState<SpecialPricesScreen> {
                   ),
                   tooltip: l10n.specialPriceRemove,
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: _busy ? null : () => _remove(price),
+                  onPressed: _busy || DeviceGate.isClient
+                      ? null
+                      : () => _remove(price),
                 ),
-                onTap: _busy ? null : () => _edit(price),
+                onTap: _busy || DeviceGate.isClient ? null : () => _edit(price),
               ),
               const Divider(height: 1),
             ],
           ],
+        ),
         ),
       ),
     );

@@ -27,7 +27,20 @@ class DailySummary {
     this.collectedBaseMinor = 0,
     this.topProducts = const [],
     this.shifts = const [],
+    this.deviceNo,
+    this.archivedLeftOut = false,
   });
+
+  /// SEVERAL DEVICES IN ONE SHOP (app 1.4.1): null = the summary of the
+  /// WHOLE SHOP, as this database knows it; otherwise the number of the one
+  /// device whose day this is (0 = the main device) — every figure here is
+  /// then only what that device recorded.
+  final int? deviceNo;
+
+  /// One device's summary of a day that was ARCHIVED: what the database
+  /// keeps of such a day is one sum for the whole shop, so the day's
+  /// removed invoices are not in these figures.
+  final bool archivedLeftOut;
 
   /// The local midnight that starts the day.
   final DateTime day;

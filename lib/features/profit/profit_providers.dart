@@ -8,6 +8,7 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/expense.dart';
 import '../../domain/models/profit.dart';
 import '../archive/archive_providers.dart';
+import '../reports/report_device.dart';
 import '../returns/returns_providers.dart';
 import '../stats/stats_providers.dart';
 
@@ -140,19 +141,23 @@ final profitReportProvider =
   final expenses = ref.watch(expenseRepositoryProvider);
   final range = period.range;
   final pieces = profitBuckets(range);
+  // The same device as the statistics, whose period this screen shares.
+  final device = ref.watch(reportDeviceProvider(ReportArea.stats));
 
   final results = await Future.wait<Object>([
-    profit.summary(from: range.from, to: range.to),
-    expenses.totals(from: range.from, to: range.to),
-    profit.series([
-      for (final piece in pieces.ranges) (from: piece.from, to: piece.to),
-    ]),
-    profit.byKind(from: range.from, to: range.to),
+    profit.summary(from: range.from, to: range.to, deviceNo: device),
+    expenses.totals(from: range.from, to: range.to, deviceNo: device),
+    profit.series(
+      [for (final piece in pieces.ranges) (from: piece.from, to: piece.to)],
+      deviceNo: device,
+    ),
+    profit.byKind(from: range.from, to: range.to, deviceNo: device),
     profit.byProduct(
       from: range.from,
       to: range.to,
       limit: mostProfitableLimit,
       costKnownOnly: true,
+      deviceNo: device,
     ),
   ]);
   final series = results[2] as List<ProfitFigures>;
@@ -215,6 +220,7 @@ final profitProductsProvider =
         to: range.to,
         ranking: ref.watch(profitRankingProvider),
         limit: profitTableLimit,
+        deviceNo: ref.watch(reportDeviceProvider(ReportArea.stats)),
       );
 });
 
@@ -228,6 +234,7 @@ final profitCustomersProvider =
         to: range.to,
         ranking: ref.watch(profitRankingProvider),
         limit: profitTableLimit,
+        deviceNo: ref.watch(reportDeviceProvider(ReportArea.stats)),
       );
 });
 
@@ -236,9 +243,11 @@ final profitBelowCostProvider =
     FutureProvider.autoDispose<List<BelowCostLine>>((ref) {
   _followSales(ref);
   final range = ref.watch(statsPeriodProvider).range;
-  return ref
-      .watch(profitRepositoryProvider)
-      .belowCost(from: range.from, to: range.to);
+  return ref.watch(profitRepositoryProvider).belowCost(
+        from: range.from,
+        to: range.to,
+        deviceNo: ref.watch(reportDeviceProvider(ReportArea.stats)),
+      );
 });
 
 /// THE STATISTICS SCREEN: the profit figures of the period it shows. Null
@@ -248,9 +257,11 @@ final periodProfitProvider =
   if (!featureOn(Feature.profit)) return null;
   _followSales(ref);
   final range = ref.watch(statsPeriodProvider).range;
-  return ref
-      .watch(profitRepositoryProvider)
-      .summary(from: range.from, to: range.to);
+  return ref.watch(profitRepositoryProvider).summary(
+        from: range.from,
+        to: range.to,
+        deviceNo: ref.watch(reportDeviceProvider(ReportArea.stats)),
+      );
 });
 
 /// One month of the net-profit chart.
@@ -293,13 +304,15 @@ final netProfitMonthsProvider =
       lastMonths(ref.watch(profitClockProvider)(), count: netProfitChartMonths);
   final profit = ref.watch(profitRepositoryProvider);
   final expenses = ref.watch(expenseRepositoryProvider);
+  final device = ref.watch(reportDeviceProvider(ReportArea.stats));
   final results = await Future.wait<Object>([
-    profit.series([
-      for (final month in months) (from: month.from, to: month.to),
-    ]),
+    profit.series(
+      [for (final month in months) (from: month.from, to: month.to)],
+      deviceNo: device,
+    ),
     Future.wait([
       for (final month in months)
-        expenses.totals(from: month.from, to: month.to),
+        expenses.totals(from: month.from, to: month.to, deviceNo: device),
     ]),
   ]);
   final figures = results[0] as List<ProfitFigures>;

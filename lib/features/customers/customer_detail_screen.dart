@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/format/document_number.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../config/features.dart';
@@ -392,10 +394,16 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
             l10n.accountsTitle,
             action: TextButton.icon(
               key: const ValueKey('customer-add-account'),
-              onPressed: _openAccount,
+              // Cards and accounts are the main device's: no "add" on a
+              // client, and a row opens read-only.
+              onPressed: DeviceGate.isClient ? null : _openAccount,
               icon: const Icon(Icons.add, size: 18),
               label: Text(l10n.add),
             ),
+          ),
+          HubOnlyBanner(
+            key: const ValueKey('customer-accounts-hub-only'),
+            text: l10n.hubOnlyRenewal,
           ),
           if (accounts != null && accounts.isEmpty)
             Padding(

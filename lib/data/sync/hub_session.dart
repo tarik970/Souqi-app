@@ -10,8 +10,11 @@ import '../db/sync_schema.dart';
 import '../repositories/sync_repository.dart';
 import 'device_repository.dart';
 import 'shop_copy.dart';
+import 'sync_outbox.dart';
 import 'sync_protocol.dart';
 import 'sync_reader.dart';
+import 'sync_receiver.dart';
+import 'sync_store.dart';
 
 /// What a [HubSession] needs from the app around it.
 class HubHost {
@@ -23,6 +26,7 @@ class HubHost {
     required this.shopName,
     required this.approve,
     this.onDevicesChanged,
+    this.onReceived,
     this.now = DateTime.now,
   });
 
@@ -41,6 +45,10 @@ class HubHost {
 
   /// A device was added, completed, or seen.
   final void Function()? onDevicesChanged;
+
+  /// Rows of another device were written into this database (app 1.4b):
+  /// what shows them must read again.
+  final void Function(int deviceNo, PushResult result)? onReceived;
   final DateTime Function() now;
 }
 
@@ -66,7 +74,8 @@ class HubSession {
     this.peerAddress,
     this.onPaired,
   })  : _devices = DeviceRepository(db),
-        _reader = SyncReader(db);
+        _reader = SyncReader(db),
+        _receiver = SyncReceiver(db, now: host.now);
 
   final Database db;
   final SyncLink link;
@@ -83,6 +92,7 @@ class HubSession {
 
   final DeviceRepository _devices;
   final SyncReader _reader;
+  final SyncReceiver _receiver;
 
   bool _greeted = false;
   int? _admitted;
@@ -176,6 +186,8 @@ class HubSession {
         await _hello(message.json);
       case SyncMessageType.pull:
         await _pull(message.json);
+      case SyncMessageType.push:
+        await _push(message.json);
       case SyncMessageType.ping:
         await link.send(SyncMessage.empty(SyncMessageType.pong));
       case SyncMessageType.pong:
@@ -299,14 +311,23 @@ class HubSession {
     await _devices.noteVisit(
       device,
       name: hello['name'] as String?,
+      prefix: hello['prefix'] as String?,
       appVersion: hello['app'] as String?,
       schemaVersion: hello['schema'] as int?,
       address: peerAddress,
       now: host.now(),
     );
     _greeted = true;
+    await _notePending(device, hello['pending']);
     host.onDevicesChanged?.call();
     final sync = SyncRepository(db);
+    final peer = await db.query(
+      'sync_peers',
+      columns: ['pushed_seq'],
+      where: 'device_no = ?',
+      whereArgs: [device],
+      limit: 1,
+    );
     await link.send(
       SyncMessage.json(SyncMessageType.helloOk, {
         'time': host.now().toUtc().millisecondsSinceEpoch,
@@ -315,6 +336,40 @@ class HubSession {
         'epoch': identity.epoch,
         'name': identity.deviceName,
         'app': host.appVersion,
+        // How much of the device's own log the Hub has: the device goes on
+        // from there, whatever it remembers itself (the answer to its last
+        // batch may never have arrived).
+        'pushed': peer.isEmpty ? 0 : (peer.first['pushed_seq'] as int?) ?? 0,
+      }),
+    );
+  }
+
+  /// What the device says it has not sent yet.
+  Future<void> _notePending(int device, Object? pending) async {
+    if (pending is! int) return;
+    final store = SyncStore(db);
+    final key = SyncStore.deviceKey(device, SyncStore.devicePending);
+    if (await store.read(key) != pending) await store.write(key, pending);
+  }
+
+  /// A batch of the device's own work.
+  Future<void> _push(Map<String, Object?> push) async {
+    final device = peerDeviceNo;
+    if (device == null || !_greeted) {
+      throw const SyncRefusedException(SyncRefusal.protocol);
+    }
+    // Refused (revoked) for a device removed while it was connected: what
+    // it sent before stays, nothing more is taken.
+    final result = await _receiver.receive(device, PushBatch.fromJson(push));
+    if (result.applied) {
+      host.onReceived?.call(device, result);
+      host.onDevicesChanged?.call();
+    }
+    await link.send(
+      SyncMessage.json(SyncMessageType.pushAck, {
+        'to': result.to,
+        'ok': result.applied ? 1 : 0,
+        'waiting': result.waiting,
       }),
     );
   }
@@ -337,10 +392,13 @@ class HubSession {
     final limit = pull['max'] as int?;
     // "Everything after N" also says: everything up to N is in.
     await _devices.notePulled(device, after);
+    await _notePending(device, pull['pending']);
     final SyncBatch batch;
     try {
       batch = await _reader.read(
         after: after,
+        // Not sent back what it sent itself.
+        forDevice: device,
         limit: limit == null || limit < 1 || limit > SyncReader.defaultLimit
             ? SyncReader.defaultLimit
             : limit,

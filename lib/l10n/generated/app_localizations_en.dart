@@ -7630,7 +7630,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hubOnlyMessage =>
-      'This is changed on the main device (the Hub). This device shows the shop\'s data and sells for cash.';
+      'This is changed on the main device only. Open it there.';
 
   @override
   String get hubOnlyCredit =>
@@ -8192,4 +8192,390 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncAddConnecting => 'A phone is asking to join…';
+
+  @override
+  String get auditLinkRepair => 'Old links in the log cleared (app update)';
+
+  @override
+  String auditDetailLinks(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count links',
+      one: '1 link',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubOnlyCardCodes => 'Card codes are sold from the main device';
+
+  @override
+  String get hubOnlySettingsDetail =>
+      'The greyed settings belong to the whole shop. This device\'s own settings — printer, language, backup — are changed here.';
+
+  @override
+  String get hubOnlyPinChoose =>
+      'The shop\'s PIN is chosen on the main device. Set one there first.';
+
+  @override
+  String get hubOnlyPinForgot =>
+      'Forgot the PIN? It is reset on the main device.';
+
+  @override
+  String get reportDeviceAll => 'All devices';
+
+  @override
+  String reportDeviceRemoved(String device) {
+    return '$device (removed)';
+  }
+
+  @override
+  String reportDeviceLine(String device) {
+    return 'Device: $device';
+  }
+
+  @override
+  String get reportDeviceOwnNote =>
+      'This phone\'s figures only. The whole shop\'s figures are on the main device.';
+
+  @override
+  String get reportDeviceShiftsNote =>
+      'This phone\'s shifts only. The shifts of every device are on the main device.';
+
+  @override
+  String get reportDeviceBalancesNote =>
+      'Balances of the whole shop, as this phone last received them from the main device.';
+
+  @override
+  String get reportDeviceDebtorsNote =>
+      'Customers with entries made on this device. Each balance is the customer\'s full balance in the shop.';
+
+  @override
+  String get reportDeviceDebtStatsNote =>
+      'New debt and payments are this device\'s. What customers owe is the whole shop\'s.';
+
+  @override
+  String get reportDeviceArchivedNote =>
+      'Archived days are not counted when one device is chosen.';
+
+  @override
+  String get auditSyncConflict => 'Two devices changed the same thing';
+
+  @override
+  String get auditSyncDuplicate => 'Barcode or code already in use — left out';
+
+  @override
+  String get auditSyncDropped =>
+      'Not kept: it belonged to something deleted on the main device';
+
+  @override
+  String get auditSyncOverLimit =>
+      'Credit sale on another device went over the limit';
+
+  @override
+  String get auditHubAbsenceExtend =>
+      'Selling extended without the main device';
+
+  @override
+  String get auditBackupHandover =>
+      'Automatic backup handed over to the main device';
+
+  @override
+  String get auditDeviceUnsentLost =>
+      'A device left with work that was not uploaded';
+
+  @override
+  String get hubOnlyNeedsHub =>
+      'This sale is already on the main device. To correct or void it, this device must be connected to the main device right now (same Wi-Fi).';
+
+  @override
+  String syncUpChipWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count waiting',
+      one: '1 waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncUpWaitingToUpload(int count) {
+    return 'Waiting to upload: $count';
+  }
+
+  @override
+  String get syncUpAllOnHub => 'Everything is on the main device';
+
+  @override
+  String syncUpLastUpload(String ago, String time) {
+    return 'Last complete upload $ago ($time)';
+  }
+
+  @override
+  String syncUpDevicePending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count waiting to upload',
+      one: '1 waiting to upload',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUpDeviceAllUploaded => 'Everything uploaded';
+
+  @override
+  String get syncUpDeviceUnknown =>
+      'Uploads not known yet — update Souqi on that device';
+
+  @override
+  String syncUpDeviceHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records arrived incomplete and wait for the rest',
+      one: '1 record arrived incomplete and waits for the rest',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUpChecking => 'Checking what this device still has to send…';
+
+  @override
+  String syncUpRemoveUnsent(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count records on «$name» have not reached the main device. If you remove the device now, they will not be in the shop\'s books.',
+      one:
+          '1 record on «$name» has not reached the main device. If you remove the device now, it will not be in the shop\'s books.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncUpRemoveHeard(String when) {
+    return 'The device was last heard from $when; anything it sold since is not counted here and would be lost too.';
+  }
+
+  @override
+  String get syncUpRemoveNotConnected =>
+      'The device is not connected now; anything it sold since it last synced is not counted here and would be lost too.';
+
+  @override
+  String syncUpRemoveUnknown(String name) {
+    return 'It is not known how much on «$name» has not reached the main device. If you remove the device now, whatever it has not sent will not be in the shop\'s books.';
+  }
+
+  @override
+  String syncUpRemoveNotHere(String name) {
+    return '«$name» is not connected now, so it cannot be asked. When it was last heard from, it had sent everything.';
+  }
+
+  @override
+  String get syncUpLostTick =>
+      'I understand: what has not reached the main device is lost to the shop.';
+
+  @override
+  String get syncUpRemoveAnyway => 'Remove anyway';
+
+  @override
+  String get syncUpLeaveBlockedTitle => 'Not everything is on the main device';
+
+  @override
+  String syncUpLeaveUnsent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count records have not reached the main device yet. If this phone leaves the shop now, they will not be in the shop\'s books.',
+      one: '1 record has not reached the main device yet. If this phone leaves the shop now, it will not be in the shop\'s books.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUpLeaveHow =>
+      'Bring this phone onto the shop\'s Wi-Fi near the main device and tap “Sync now”. It can leave as soon as everything has arrived.';
+
+  @override
+  String get syncUpLeaveAllSent =>
+      'Everything has reached the main device now. This phone can leave the shop.';
+
+  @override
+  String get syncUpLeaveAnyway => 'Leave anyway';
+
+  @override
+  String get syncUpLeavePinReason =>
+      'Enter the PIN to leave the shop without uploading everything.';
+
+  @override
+  String get syncUpEntryNeedsHub =>
+      'This entry is already on the main device. To reverse it, this device must be connected to the main device right now (same Wi-Fi).';
+
+  @override
+  String get hubAbsenceBlockedTitle => 'Selling is stopped on this device';
+
+  @override
+  String hubAbsenceBlocked(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'This device has not reached the main device for $days days.',
+      one: 'This device has not reached the main device for 1 day.',
+      zero: 'This device has not reached the main device for too long.',
+    );
+    return '$_temp0 Connect it to the shop\'s Wi-Fi, or ask the owner.';
+  }
+
+  @override
+  String get hubAbsenceBlockedDetail =>
+      'Nothing is lost: everything on this device can still be opened, printed and backed up, and what it has not sent yet goes to the main device as soon as the two connect.';
+
+  @override
+  String hubAbsenceExtendAction(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Owner: allow $days more days',
+      one: 'Owner: allow 1 more day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubAbsenceExtendReason =>
+      'Enter the PIN to let this device sell without the main device.';
+
+  @override
+  String get hubAbsenceExtendConfirmTitle => 'Let this device go on selling?';
+
+  @override
+  String hubAbsenceExtendConfirm(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'This device will sell for $days more days without the main device.',
+      one: 'This device will sell for 1 more day without the main device.',
+    );
+    return '$_temp0 This is written to the audit log.';
+  }
+
+  @override
+  String get hubAbsenceExtendConfirmYes => 'Allow';
+
+  @override
+  String hubAbsenceExtendDone(String date) {
+    return 'This device may sell until $date.';
+  }
+
+  @override
+  String hubAbsenceCountdown(int n, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$days days left: connect this device to the main device.',
+      one: '1 day left: connect this device to the main device.',
+      zero: 'Last day: connect this device to the main device today, or it stops selling.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubAbsenceDismiss => 'Hide for today';
+
+  @override
+  String get hubAbsenceSettingsSection => 'The shop\'s other devices';
+
+  @override
+  String get hubAbsenceSettingTitle => 'Stop selling without the main device';
+
+  @override
+  String get hubAbsenceSettingHint =>
+      'A device that has not reached the main device for this long stops selling until it connects again. The owner can allow more days on that device.';
+
+  @override
+  String get creditOfflineRuleTitle => 'Credit sales on an offline device';
+
+  @override
+  String get creditOfflineRuleHint =>
+      'For a device that has not synced with the main device for over an hour, when it sells on credit to a customer who has a credit limit.';
+
+  @override
+  String get creditOfflineRuleWarn => 'Warn only';
+
+  @override
+  String get creditOfflineRuleStrict => 'Require a manager\'s approval';
+
+  @override
+  String creditOfflineBalanceAsOf(String time) {
+    return 'Balance as of $time — this device is offline';
+  }
+
+  @override
+  String get creditOfflineBalanceUnknown =>
+      'This device is offline — the balance may be out of date';
+
+  @override
+  String get creditOfflineApprovalNotice =>
+      'This device has not synced for over an hour. A sale on credit to this customer needs a manager\'s approval.';
+
+  @override
+  String get creditOfflineApproveAndSave => 'Approve and save';
+
+  @override
+  String get creditOfflinePinReason =>
+      'Enter the PIN to sell on credit while this device is offline.';
+
+  @override
+  String get creditOfflineConfirmTitle => 'Sell on credit while offline?';
+
+  @override
+  String get auditDetailOfflineRule => 'Offline device: approved';
+
+  @override
+  String auditDetailUntil(String date) {
+    return 'until $date';
+  }
+
+  @override
+  String get clientJobsReportNote =>
+      'The daily debt report is made on the main device, which has the whole shop\'s figures. It does not run on this device.';
+
+  @override
+  String get clientJobsSummaryNote =>
+      'The daily summary comes from the main device, which has the whole shop\'s figures. It does not run on this device.';
+
+  @override
+  String get clientJobsRunsOnMain => 'Runs on the main device';
+
+  @override
+  String get clientJobsBackupNote =>
+      'Automatic backup runs on the main device. This device backs itself up only while it holds sales the main device has not received.';
+
+  @override
+  String clientJobsBackupWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count waiting for the main device — backup still on',
+      one: '1 waiting for the main device — backup still on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientJobsBackupDone =>
+      'All uploaded to the main device — automatic backup is off here';
+
+  @override
+  String devicePrefixTaken(String prefix) {
+    return 'Another device of the shop already uses $prefix. Choose a different one.';
+  }
 }

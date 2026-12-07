@@ -12,6 +12,7 @@ import '../../data/repositories/settings_repository.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../data/sync/device_repository.dart';
 import '../../data/sync/sync_runtime.dart';
+import '../../data/sync/sync_store.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_providers.dart';
 import 'sync_refresh.dart';
@@ -55,12 +56,17 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
   if (DeviceGate.isHub) {
     final l10n = lookupAppLocalizations(ref.read(appLocaleProvider));
     final license = ref.watch(licenseServiceProvider);
+    // What the other devices send up shows on the Hub's screens at once
+    // (app 1.4b): the same reload a client does for the Hub's rows.
+    final refresh = SyncRefresher(ref.container);
+    ref.onDispose(refresh.dispose);
     runtime = _LateHub(
       (version) => HubRuntime(
         db: database.db,
         keys: keys,
         platform: platform,
         appVersion: version,
+        onReceived: refresh.tablesChanged,
         factory: ref.read(databaseFactoryProvider),
         workDir: ref.read(backupWorkDirProvider),
         // Asked when a device is added: the licence of that moment.
@@ -129,6 +135,41 @@ final clientRuntimeProvider = Provider<ClientRuntime?>((ref) {
 final shopDevicesProvider = FutureProvider<List<ShopDevice>>((ref) {
   ref.watch(syncStatusProvider.select((s) => s.value?.revision ?? 0));
   return DeviceRepository(ref.watch(databaseProvider).db).devices();
+});
+
+/// What a CLIENT still holds for the main device, as its own database says.
+class SyncUploads {
+  const SyncUploads({required this.unsent, this.lastCompleteAt});
+
+  /// What this phone made and the main device has not acknowledged.
+  final PendingUploads unsent;
+
+  /// When everything this phone had made was last on the main device; null
+  /// = never yet.
+  final DateTime? lastCompleteAt;
+}
+
+/// A CLIENT'S UPLOADS (app 1.4b), read from the database — not from the
+/// running sync, which says nothing while it is not running — and read
+/// again whenever the sync says something moved.
+final syncUploadsProvider = FutureProvider.autoDispose<SyncUploads>((
+  ref,
+) async {
+  ref.watch(
+    syncStatusProvider.select((s) {
+      final status = s.value;
+      return (status?.pending, status?.phase, status?.lastSyncAt);
+    }),
+  );
+  final db = ref.watch(databaseProvider).db;
+  final unsent = await SyncRepository(db).pendingUploads();
+  final at = await SyncStore(db).readInt(SyncStore.lastPushAt);
+  return SyncUploads(
+    unsent: unsent,
+    lastCompleteAt: at > 0
+        ? DateTime.fromMillisecondsSinceEpoch(at, isUtc: true)
+        : null,
+  );
 });
 
 /// The app's version is only known after a platform call: these wrappers

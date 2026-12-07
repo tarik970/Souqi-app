@@ -645,7 +645,9 @@ void main() {
             continue;
           case 'counters':
             // The two counters that spoke of the old log's sequence went
-            // with it; every other one is where it was.
+            // with it; every other one is where it was — and one is new
+            // (app 1.4.1): the note that this file, which holds a shop, is
+            // worth a VACUUM once it is open (schema14_vacuum_test.dart).
             expect(
               after[table],
               [
@@ -653,6 +655,11 @@ void main() {
                   if (!const {'change_log_floor', 'change_log_compacted'}
                       .contains(row['name']))
                     row,
+                {
+                  'name': MigrationV14.vacuumCounter,
+                  'value': MigrationV14.vacuumDue,
+                  'block_end': null,
+                },
               ],
             );
             expect(after[table]!.map((r) => r['name']), [
@@ -660,6 +667,7 @@ void main() {
               'receipt_no',
               'return_no',
               'shift_no',
+              'schema14_vacuum',
             ]);
           default:
             expect(after[table], hasLength(rows.length), reason: table);
@@ -1196,8 +1204,12 @@ void main() {
           where: 'id = ?', whereArgs: [sold]);
       await old.update('voucher_codes', {'sold_customer_id': ahmad + 70},
           where: 'id = ?', whereArgs: [lostCode]);
+      // Written AFTER the rows they are about, as a real line is: since app
+      // 1.4.1 a link to a row that was made after the line was written is
+      // not believed either (test/data/soft_link_repair_test.dart).
+      final written = DateTime.now().millisecondsSinceEpoch + 60000;
       Future<int> line(Map<String, Object?> values) => old.insert(
-          'audit_log', {'created_at': 1772600000000, 'action': 'X', ...values});
+          'audit_log', {'created_at': written, 'action': 'X', ...values});
       final kept = await line(
           {'product_id': tea, 'entity_type': 'customer', 'entity_id': ahmad});
       final lost = await line({

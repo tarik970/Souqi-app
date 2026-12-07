@@ -42,13 +42,26 @@ void main() {
   setUp(() async => sim = await Sim.open());
   tearDown(() => sim.close());
 
-  /// Invariant 1 for [client].
+  /// Invariant 1 for [client]. What the client MADE and has not sent yet
+  /// (the line that says it joined, until its first connection) is still
+  /// its own: the Hub cannot have it.
   Future<void> expectConverged(SimDevice client, {String? reason}) async {
     final hub = await shopRows(sim.hub);
     final mine = await shopRows(client);
+    final unsent = <String>{
+      for (final line in await client.db.rawQuery(
+        'SELECT DISTINCT tbl, row_uuid FROM change_log '
+        'WHERE op = ${SyncSchema.opInsert}',
+      ))
+        '${SyncSchema.tableOf(line['tbl']! as int)}:'
+            '${SyncSchema.uuidText(line['row_uuid'])}',
+    };
     for (final table in SyncSchema.tables) {
       expect(
-        mine[table]!.keys.toSet(),
+        mine[table]!
+            .keys
+            .where((uuid) => !unsent.contains('$table:$uuid'))
+            .toSet(),
         hub[table]!.keys.toSet(),
         reason: '${reason ?? ''} $table: the same rows',
       );
@@ -721,8 +734,9 @@ void main() {
     setUp(() async => client = await sim.join('Counter 2'));
 
     test('sells while the Hub is away: its invoice is its own — its number '
-        'from its own block, its series number 1 — stays on it, and what '
-        'the Hub changed meanwhile arrives without touching it', () async {
+        'from its own block, its series number 1 —, its log keeps it '
+        'whatever is tidied, and at the next connection it goes up to the '
+        'Hub while what the Hub changed comes down (app 1.4b)', () async {
       final tea = await insertProduct(sim.hub.db, name: 'Tea');
       expect((await sim.sync(client)).caughtUp, isTrue);
 
@@ -745,6 +759,14 @@ void main() {
       expect(sold['series_prefix'], 'B');
       expect(sold['device_id'], '1');
 
+      // The client's log holds its sale — and compacting never drops it.
+      final sync = SyncRepository(client.db);
+      await sync.compact(keepFor: Duration.zero, maxLines: 1);
+      expect(
+        (await sync.changes()).map((e) => e.table),
+        containsAll(['invoices', 'invoice_items']),
+      );
+
       await sim.hub.db.update('products', {'price_minor': 7777},
           where: 'id = ?', whereArgs: [tea]);
       await insertInvoice(sim.hub.db, invoiceNo: 1);
@@ -753,15 +775,17 @@ void main() {
 
       expect((await client.db.query('products')).single['price_minor'], 7777);
       expect(await client.db.query('invoices'), hasLength(2));
-      // The Hub does not have the client's sale (app 1.4a).
-      expect(await sim.hub.db.query('invoices'), hasLength(1));
-      // The client's log holds its sale — and compacting never drops it.
-      final sync = SyncRepository(client.db);
-      await sync.compact(keepFor: Duration.zero, maxLines: 1);
-      expect(
-        (await sync.changes()).map((e) => e.table),
-        containsAll(['invoices', 'invoice_items']),
-      );
+      // The Hub has the client's sale, as it was made (app 1.4b)…
+      final onHub = (await sim.hub.db
+              .query('invoices', where: 'uuid = ?', whereArgs: [sold['uuid']]))
+          .single;
+      expect(onHub['invoice_no'], 1000000001);
+      expect(onHub['series_no'], 1);
+      expect(onHub['series_prefix'], 'B');
+      expect(onHub['device_id'], '1');
+      expect(await sim.hub.db.query('invoices'), hasLength(2));
+      // …and the client has let go of the lines the Hub acknowledged.
+      expect(await sync.changes(), isEmpty);
     });
 
     test('may not change what is the Hub\'s — the database itself says no — '
@@ -771,30 +795,53 @@ void main() {
       Matcher hubOnly() => throwsA(isA<DatabaseException>().having(
           (e) => '$e', 'message', contains(SyncSchema.hubOnlyError)));
 
-      await expectLater(insertProduct(client.db, name: 'Mine'), hubOnly());
+      // The main device's alone (app 1.4b): units, categories, currencies,
+      // users and roles, card codes, the shop's settings.
+      await expectLater(insertUnit(client.db), hubOnly());
       await expectLater(
-        client.db.update('products', {'price_minor': 1}),
+        client.db.insert(
+            'expense_categories', {'name': 'Mine', 'created_at': 1}),
         hubOnly(),
       );
-      await expectLater(client.db.delete('products'), hubOnly());
-      await expectLater(insertCustomer(client.db), hubOnly());
+      await expectLater(
+        client.db.update('currencies', {'rate_num': 5}),
+        hubOnly(),
+      );
+      await expectLater(client.db.insert('roles', {'name': 'Mine'}), hubOnly());
+      await expectLater(
+        client.db.insert('voucher_batches',
+            {'product_id': 1, 'created_at': 1, 'code_count': 1}),
+        hubOnly(),
+      );
       await expectLater(
         client.db.insert(
             'settings', {'key': 'shop_name', 'value': 'x', 'updated_at': 1}),
         hubOnly(),
       );
-      // Its own: a printer, a language, a sale, an audit line.
+      // Nothing of the Hub's was changed by the attempts.
+      await expectConverged(client);
+      // Its own: a printer, a sale, an audit line — and, since 1.4b, the
+      // catalog, customers and the ledger.
       await client.db.insert('settings',
           {'key': SettingsKeys.printerName, 'value': 'x', 'updated_at': 1});
       await insertInvoice(client.db, invoiceNo: 1000000001);
       await client.db
           .insert('audit_log', {'created_at': 1, 'action': 'ZZ'});
-      // And nothing of the Hub's was changed by the attempts.
-      await expectConverged(client);
+      await insertProduct(client.db, name: 'Mine');
+      await client.db.update('products', {'price_minor': 1});
+      final customer = await insertCustomer(client.db);
+      await client.db.insert('debt_transactions', {
+        'customer_id': customer,
+        'type': 'MANUAL_DEBT',
+        'direction': 1,
+        'amount_base_minor': 100,
+        'created_at': 1,
+        'recorded_at': 1,
+      });
     });
 
-    test('behind the Hub\'s log: told so, and nothing of its own is '
-        'touched', () async {
+    test('behind the Hub\'s log: its own work goes up FIRST, then it is '
+        'told so — and nothing of its own is touched', () async {
       await insertInvoice(client.db, invoiceNo: 1000000001);
       for (var i = 0; i < 5; i++) {
         await insertProduct(sim.hub.db, name: 'P$i');
@@ -810,6 +857,10 @@ void main() {
       expect(result.refused, SyncRefusal.behind);
       expect(await client.db.query('invoices'), hasLength(1));
       expect(await client.db.query('products'), isEmpty);
+      // The sale was not held back by it: the Hub has it, and the client
+      // has nothing left to send — it can take a fresh copy of the shop.
+      expect(await sim.hub.db.query('invoices'), hasLength(1));
+      expect((await SyncRepository(client.db).pendingUploads()).isEmpty, isTrue);
     });
   });
 
@@ -902,6 +953,9 @@ void main() {
         (await DeviceRepository(b.db).devices()).map((d) => d.name),
         ['Main', 'Front desk', 'Counter 3'],
       );
+      // What B sent up on its visit (the line that says it joined) reaches
+      // A at A's next.
+      expect((await sim.sync(a)).caughtUp, isTrue);
       await expectConverged(a);
       await expectConverged(b);
     });
@@ -986,10 +1040,14 @@ void main() {
       );
       expect((await sim.sync(b)).caughtUp, isTrue);
       await expectConverged(b);
-      // Both say "everything after head" at their next visit; then the
-      // lines can go, and both still converge afterwards.
-      expect((await sim.sync(a)).caughtUp, isTrue);
-      expect((await sim.sync(b)).caughtUp, isTrue);
+      // Both say "everything after head" at their next visit (one more for
+      // what each sent up itself at its first: the line that says it
+      // joined is news to the other); then the lines can go, and both
+      // still converge afterwards.
+      for (var visit = 0; visit < 2; visit++) {
+        expect((await sim.sync(a)).caughtUp, isTrue);
+        expect((await sim.sync(b)).caughtUp, isTrue);
+      }
       await sync.compact();
       expect(await sync.changeCount(), 0);
       await insertProduct(sim.hub.db, name: 'After');

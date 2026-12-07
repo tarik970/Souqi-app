@@ -5,7 +5,9 @@ import '../../core/format/document_number.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../domain/models/debt.dart';
+import '../../domain/models/hub_only.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../archive/invoice_detail_screen.dart';
 import '../customers/contact_actions.dart';
@@ -152,6 +154,28 @@ class _ReverseEntryDialogState extends State<ReverseEntryDialog> {
   }
 }
 
+/// A client does not reverse an entry: said in the ledger's own words —
+/// "this ENTRY is already on the main device…" where the general sentence
+/// of that refusal speaks of a sale.
+void _sayReversalRefused(
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+  HubOnlyException refusal,
+) {
+  if (!messenger.mounted) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          refusal.reason == HubOnlyReason.needsHub
+              ? l10n.syncUpEntryNeedsHub
+              : deviceRefusalText(l10n, refusal),
+        ),
+      ),
+    );
+}
+
 /// Reverses [entry]: the reason, then the PIN, then the REVERSAL entry and
 /// its line in the audit log (one transaction). Returns whether it was done.
 Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
@@ -164,6 +188,15 @@ Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
   final money = container.read(baseMoneyProvider);
   // A reversal is a new ledger entry: not without a license.
   if (!licenseAllows(context, LicensedAction.recordDebt)) return false;
+  // A counter of a shop, about an entry the main device already has, with
+  // the main device out of reach: said now, before a reason and a PIN.
+  final refusal =
+      await container.read(debtRepositoryProvider).clientRefusal(entry.id);
+  if (!context.mounted) return false;
+  if (refusal != null) {
+    _sayReversalRefused(messenger, l10n, HubOnlyException(refusal));
+    return false;
+  }
   final reason = await showDialog<String>(
     context: context,
     builder: (_) => ClosesWithDebtSession(
@@ -180,6 +213,10 @@ Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
   } on NotReversibleException {
     // Reversed from another screen meanwhile: the list reloads and shows it.
     refreshDebtData(container);
+    return false;
+  } on HubOnlyException catch (refusal) {
+    // The main device went out of reach between the question and the PIN.
+    _sayReversalRefused(messenger, l10n, refusal);
     return false;
   }
   refreshDebtData(container);

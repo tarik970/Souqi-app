@@ -466,7 +466,10 @@ class Shift {
     return Shift(
       id: row['id'] as int,
       shiftNo: row['shift_no'] as int,
-      seriesPrefix: row['series_prefix'] as String?,
+      seriesPrefix: shownPrefixOf(
+        row['series_prefix'] as String?,
+        row['shift_no'] as int?,
+      ),
       userId: row['user_id'] as int?,
       userName: row['user_name'] as String?,
       openedDeviceId: row['opened_device_id'] as String,

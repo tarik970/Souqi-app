@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' show Locale;
 
+import '../../../core/format/document_number.dart';
 import '../../../core/reports/xlsx_writer.dart';
 import '../../../domain/models/debt.dart';
 import '../../../domain/models/debt_report.dart';
@@ -115,10 +116,10 @@ Uint8List buildDebtReportXlsx(DebtReportData data) {
       XlsxText(describeEntry(l10n, e, locale: data.language)),
       e.isDebit ? money(e.amountBaseMinor) : null,
       e.isDebit ? null : money(e.amountBaseMinor),
-      // The numbers the papers carry (each in its device's own series); the
-      // "Entry" column beside them says the same number with its prefix.
-      e.receiptSeriesNo == null ? null : XlsxInt(e.receiptSeriesNo!),
-      e.invoiceSeriesNo == null ? null : XlsxInt(e.invoiceSeriesNo!),
+      // The numbers the papers carry, each with the prefix of ITS device
+      // ("B-17"); a number that has none stays a number in its cell.
+      _numberCell(e.receiptSeriesNo, e.seriesPrefix),
+      _numberCell(e.invoiceSeriesNo, e.invoicePrefix),
       e.paymentMethod == null
           ? null
           : XlsxText(paymentMethodLabel(l10n, e.paymentMethod!)),
@@ -162,3 +163,13 @@ Uint8List buildDebtReportXlsx(DebtReportData data) {
     dateFormat: spreadsheetDateFormat(data.language),
   ).encode();
 }
+
+/// A receipt or invoice number in its cell (app 1.4.1): [seriesNo] with the
+/// [prefix] of its device as plain text ("B-17" — no direction marks in a
+/// cell), or — a document that has none — the number itself, as a number.
+/// Empty without a number.
+XlsxCell? _numberCell(int? seriesNo, String? prefix) => seriesNo == null
+    ? null
+    : prefix == null || prefix.isEmpty
+        ? XlsxInt(seriesNo)
+        : XlsxText(documentFileNumber(seriesNo, prefix));

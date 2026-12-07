@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/money/exchange.dart';
 import '../../core/money/money_format.dart';
@@ -146,7 +148,8 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
-          children: [
+          // On a client of a shop: read-only, under the banner, no Save.
+          children: hubOnlyChildren([
             if (_isNew) ...[
               TextFormField(
                 controller: _code,
@@ -262,15 +265,17 @@ class _CurrencyFormScreenState extends ConsumerState<CurrencyFormScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(l10n.save),
+            if (!DeviceGate.isClient) ...[
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(l10n.save),
+                ),
               ),
-            ),
-          ],
+            ],
+          ]),
         ),
       ),
     );

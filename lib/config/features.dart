@@ -152,10 +152,14 @@ abstract final class FeatureGate {
   static int _switchedOn = 0;
 
   /// What THIS DEVICE does not have, whatever the license and the shop's
-  /// switches say (app 1.4a, several devices in one shop): cash-drawer
-  /// shifts are kept on the Hub, so a CLIENT has none — no shift to open,
-  /// no question at the sale, no switch in its settings. The debt ledger
-  /// and the customers stay on: a client shows them, read-only.
+  /// switches say (several devices in one shop).
+  ///
+  /// App 1.4.0 kept cash-drawer shifts on the Hub, so a CLIENT had none.
+  /// SINCE APP 1.4.1 A CLIENT HAS ITS OWN SHIFTS (it opens, counts and
+  /// closes them, and they go up to the main device with the rest of its
+  /// work): nothing is switched off for a client any more, and this mask
+  /// is empty on every device. The switch stays for the next feature that
+  /// only the main device has.
   ///
   /// Set by `DeviceGate.apply` (lib/config/device_gate.dart) and by nothing
   /// else; [reset] leaves it alone — `DeviceGate.reset` clears it.
@@ -164,7 +168,10 @@ abstract final class FeatureGate {
   /// Puts the device's role in force: [client] = this device is a client
   /// of a shop. Only `DeviceGate` calls this.
   static void applyDevice({required bool client}) =>
-      _notOnThisDevice = client ? Feature.shifts.bit : 0;
+      _notOnThisDevice = client ? _notOnAClient : 0;
+
+  /// The features a client of a shop does not have: none since app 1.4.1.
+  static const int _notOnAClient = 0;
 
   /// The mask in force.
   static int get mask => _licensed;

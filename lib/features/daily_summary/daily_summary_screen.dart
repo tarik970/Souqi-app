@@ -13,6 +13,7 @@ import '../debts/debt_output.dart';
 import '../debts/report/report_providers.dart';
 import '../invoice/invoice_providers.dart';
 import '../invoice/output_messages.dart';
+import '../reports/report_device.dart';
 import '../security/admin_lock.dart';
 import 'daily_summary_paper.dart';
 import 'daily_summary_providers.dart';
@@ -114,6 +115,16 @@ class _DailySummaryScreenState extends ConsumerState<DailySummaryScreen> {
     final debtOn = featureOn(Feature.debt);
     setState(() => _sharing = true);
     try {
+      // ONE device's summary says whose it is (app 1.4.1).
+      String? deviceLine;
+      if (summary.deviceNo != null) {
+        try {
+          deviceLine = await container
+              .read(reportDeviceLineProvider(ReportArea.dailySummary).future);
+        } on Object {
+          // The summary goes without the line.
+        }
+      }
       switch (how) {
         case _Share.text:
           var shop = '';
@@ -130,11 +141,17 @@ class _DailySummaryScreenState extends ConsumerState<DailySummaryScreen> {
                   language: language,
                   debtOn: debtOn,
                   shopName: shop,
+                  deviceLine: deviceLine,
                 ),
               );
         case _Share.image:
           await container.read(ledgerPaperOutputProvider).shareImage(
-                dailySummaryPaper(summary, language: language, debtOn: debtOn),
+                dailySummaryPaper(
+                  summary,
+                  language: language,
+                  debtOn: debtOn,
+                  deviceLine: deviceLine,
+                ),
               );
       }
     } on OutputException catch (error) {
@@ -214,6 +231,12 @@ class _DailySummaryScreenState extends ConsumerState<DailySummaryScreen> {
                 ],
               ),
             ),
+            // SEVERAL DEVICES (app 1.4.1): whose day — chosen on the main
+            // device; a client is told it is its own.
+            const ReportDeviceBar(
+              area: ReportArea.dailySummary,
+              padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
+            ),
             Expanded(
               child: summary.when(
                 data: (data) => RefreshIndicator(
@@ -272,6 +295,11 @@ class DailySummaryBody extends ConsumerWidget {
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
+          ),
+        if (summary.archivedLeftOut)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: ReportArchivedLeftOutNote(),
           ),
         _Block(
           keyName: 'daily-summary-sales',

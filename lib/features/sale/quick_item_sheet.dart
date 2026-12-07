@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../config/device_gate.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/numeric_input.dart';
@@ -220,17 +219,15 @@ class _QuickItemSheetState extends ConsumerState<QuickItemSheet> {
               ),
             ),
             const SizedBox(height: 4),
-            // Not on a client of a shop (1.4a): the catalog is the Hub's,
-            // the item is sold as a line.
-            if (!DeviceGate.isClient)
-              CheckboxListTile(
-                value: _saveAsProduct,
-                onChanged: (value) =>
-                    setState(() => _saveAsProduct = value ?? false),
-                title: Text(l10n.saveAsProduct),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-              ),
+            // (On a client of a shop too, since 1.4.1.)
+            CheckboxListTile(
+              value: _saveAsProduct,
+              onChanged: (value) =>
+                  setState(() => _saveAsProduct = value ?? false),
+              title: Text(l10n.saveAsProduct),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
             const SizedBox(height: 8),
             Row(
               children: [

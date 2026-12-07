@@ -10249,9 +10249,9 @@ const Map<String, List<String>> translationTable = {
     'Bu cihaz dükkândan ayrıldı',
   ],
   'hubOnlyMessage': [
-    'هذا يُغيَّر من الجهاز الرئيسي. هذا الجهاز يعرض بيانات المحل ويبيع نقداً.',
-    'This is changed on the main device (the Hub). This device shows the shop\'s data and sells for cash.',
-    'Bu, ana cihazdan değiştirilir. Bu cihaz dükkânın verilerini gösterir ve peşin satış yapar.',
+    'هذا يُغيَّر من الجهاز الرئيسي فقط. افتحه من هناك.',
+    'This is changed on the main device only. Open it there.',
+    'Bu yalnızca ana cihazdan değiştirilir. Oradan açın.',
   ],
   'hubOnlyCredit': [
     'الديون تُسجَّل على الجهاز الرئيسي: البيع بالدين أو بدفعة جزئية أو ردّ المبلغ إلى الحساب يتم من هناك. هذا الجهاز يبيع نقداً بالكامل.',
@@ -10952,5 +10952,400 @@ const Map<String, List<String>> translationTable = {
     'هاتف يطلب الانضمام…',
     'A phone is asking to join…',
     'Bir telefon katılmak istiyor…',
+  ],
+  'auditLinkRepair': [
+    'حذف روابط قديمة في السجل (تحديث التطبيق)',
+    'Old links in the log cleared (app update)',
+    'Kayıttaki eski bağlantılar temizlendi (uygulama güncellemesi)',
+  ],
+  'auditDetailLinks': [
+    '{n, plural, =1{رابط واحد} =2{رابطان} few{{count} روابط} many{{count} رابطاً} other{{count} رابط}}',
+    '{n, plural, =1{1 link} other{{count} links}}',
+    '{n, plural, =1{1 bağlantı} other{{count} bağlantı}}',
+  ],
+  'hubOnlyCardCodes': [
+    'رموز البطاقات تُباع من الجهاز الرئيسي',
+    'Card codes are sold from the main device',
+    'Kart kodları ana cihazdan satılır',
+  ],
+  'hubOnlySettingsDetail': [
+    'الإعدادات الباهتة تخصّ المحل كله. إعدادات هذا الجهاز نفسه — الطابعة واللغة والنسخ الاحتياطي — تُغيَّر من هنا.',
+    'The greyed settings belong to the whole shop. This device\'s own settings — printer, language, backup — are changed here.',
+    'Soluk görünen ayarlar tüm dükkâna aittir. Bu cihazın kendi ayarları — yazıcı, dil, yedekleme — buradan değiştirilir.',
+  ],
+  'hubOnlyPinChoose': [
+    'رمز قفل المحل يُختار من الجهاز الرئيسي. اختَر رمزاً هناك أولاً.',
+    'The shop\'s PIN is chosen on the main device. Set one there first.',
+    'Dükkânın PIN\'i ana cihazdan belirlenir. Önce orada bir PIN belirleyin.',
+  ],
+  'hubOnlyPinForgot': [
+    'نسيت الرمز؟ يُعاد ضبطه من الجهاز الرئيسي.',
+    'Forgot the PIN? It is reset on the main device.',
+    'PIN\'i unuttunuz mu? Ana cihazdan sıfırlanır.',
+  ],
+  'reportDeviceAll': [
+    'كل الأجهزة',
+    'All devices',
+    'Tüm cihazlar',
+  ],
+  'reportDeviceRemoved': [
+    '{device} (أُزيل)',
+    '{device} (removed)',
+    '{device} (kaldırıldı)',
+  ],
+  'reportDeviceLine': [
+    'الجهاز: {device}',
+    'Device: {device}',
+    'Cihaz: {device}',
+  ],
+  'reportDeviceOwnNote': [
+    'أرقام هذا الهاتف فقط. أرقام المحل كله على الجهاز الرئيسي.',
+    'This phone\'s figures only. The whole shop\'s figures are on the main device.',
+    'Yalnızca bu telefonun rakamları. Tüm dükkânın rakamları ana cihazdadır.',
+  ],
+  'reportDeviceShiftsNote': [
+    'ورديات هذا الهاتف فقط. ورديات كل الأجهزة على الجهاز الرئيسي.',
+    'This phone\'s shifts only. The shifts of every device are on the main device.',
+    'Yalnızca bu telefonun vardiyaları. Tüm cihazların vardiyaları ana cihazdadır.',
+  ],
+  'reportDeviceBalancesNote': [
+    'أرصدة المحل كله كما وصلت إلى هذا الهاتف آخر مرة من الجهاز الرئيسي.',
+    'Balances of the whole shop, as this phone last received them from the main device.',
+    'Tüm dükkânın bakiyeleri; bu telefona ana cihazdan en son geldiği haliyle.',
+  ],
+  'reportDeviceDebtorsNote': [
+    'الزبائن الذين لهم قيود سُجّلت على هذا الجهاز. كل رصيد هو رصيد الزبون الكامل في المحل.',
+    'Customers with entries made on this device. Each balance is the customer\'s full balance in the shop.',
+    'Bu cihazda kaydı yapılan müşteriler. Her bakiye, müşterinin dükkândaki tam bakiyesidir.',
+  ],
+  'reportDeviceDebtStatsNote': [
+    'الدين الجديد والدفعات لهذا الجهاز. ما على الزبائن هو للمحل كله.',
+    'New debt and payments are this device\'s. What customers owe is the whole shop\'s.',
+    'Yeni borç ve ödemeler bu cihaza aittir. Müşterilerin borcu tüm dükkânındır.',
+  ],
+  'reportDeviceArchivedNote': [
+    'الأيام المؤرشفة لا تُحسب عند اختيار جهاز واحد.',
+    'Archived days are not counted when one device is chosen.',
+    'Tek cihaz seçildiğinde arşivlenen günler sayılmaz.',
+  ],
+  'auditSyncConflict': [
+    'جهازان عدّلا الشيء نفسه',
+    'Two devices changed the same thing',
+    'İki cihaz aynı şeyi değiştirdi',
+  ],
+  'auditSyncDuplicate': [
+    'باركود أو رمز مستخدم من قبل — لم يُحفظ',
+    'Barcode or code already in use — left out',
+    'Barkod veya kod zaten kullanılıyor — alınmadı',
+  ],
+  'auditSyncDropped': [
+    'لم يُحفظ: يتبع لشيء حُذف من الجهاز الرئيسي',
+    'Not kept: it belonged to something deleted on the main device',
+    'Alınmadı: bağlı olduğu kayıt ana cihazda silinmiş',
+  ],
+  'auditSyncOverLimit': [
+    'بيع بالدين من جهاز آخر تجاوز الحد',
+    'Credit sale on another device went over the limit',
+    'Başka cihazdan veresiye satış limiti aştı',
+  ],
+  'auditHubAbsenceExtend': [
+    'تمديد البيع بدون الجهاز الرئيسي',
+    'Selling extended without the main device',
+    'Ana cihaz olmadan satış uzatıldı',
+  ],
+  'auditBackupHandover': [
+    'النسخ الاحتياطي التلقائي صار على الجهاز الرئيسي',
+    'Automatic backup handed over to the main device',
+    'Otomatik yedekleme ana cihaza devredildi',
+  ],
+  'auditDeviceUnsentLost': [
+    'جهاز خرج وعليه عمل لم يُرفع',
+    'A device left with work that was not uploaded',
+    'Bir cihaz, yüklenmemiş işlerle ayrıldı',
+  ],
+  'hubOnlyNeedsHub': [
+    'هذه الفاتورة وصلت إلى الجهاز الرئيسي. لتصحيحها أو إلغائها يجب أن يكون هذا الجهاز متصلاً بالجهاز الرئيسي الآن (نفس شبكة الواي فاي).',
+    'This sale is already on the main device. To correct or void it, this device must be connected to the main device right now (same Wi-Fi).',
+    'Bu satış ana cihaza ulaştı. Düzeltmek veya iptal etmek için bu cihaz şu anda ana cihaza bağlı olmalı (aynı Wi-Fi).',
+  ],
+  'syncUpChipWaiting': [
+    '{count, plural, =1{سجل واحد بالانتظار} =2{سجلان بالانتظار} few{{count} سجلات بالانتظار} many{{count} سجلاً بالانتظار} other{{count} سجل بالانتظار}}',
+    '{count, plural, =1{1 waiting} other{{count} waiting}}',
+    '{count, plural, other{{count} bekliyor}}',
+  ],
+  'syncUpWaitingToUpload': [
+    'بانتظار الرفع إلى الجهاز الرئيسي: {count}',
+    'Waiting to upload: {count}',
+    'Yüklenmeyi bekleyen: {count}',
+  ],
+  'syncUpAllOnHub': [
+    'كل شيء موجود على الجهاز الرئيسي',
+    'Everything is on the main device',
+    'Her şey ana cihazda',
+  ],
+  'syncUpLastUpload': [
+    'آخر رفع كامل {ago} ({time})',
+    'Last complete upload {ago} ({time})',
+    'Son tam yükleme: {ago} ({time})',
+  ],
+  'syncUpDevicePending': [
+    '{count, plural, =1{سجل واحد بانتظار الرفع} =2{سجلان بانتظار الرفع} few{{count} سجلات بانتظار الرفع} many{{count} سجلاً بانتظار الرفع} other{{count} سجل بانتظار الرفع}}',
+    '{count, plural, =1{1 waiting to upload} other{{count} waiting to upload}}',
+    '{count, plural, other{{count} kayıt yüklenmeyi bekliyor}}',
+  ],
+  'syncUpDeviceAllUploaded': [
+    'تم رفع كل شيء',
+    'Everything uploaded',
+    'Her şey yüklendi',
+  ],
+  'syncUpDeviceUnknown': [
+    'لا يُعرف بعد ما لم يُرفع — حدِّث سوقي على ذلك الجهاز',
+    'Uploads not known yet — update Souqi on that device',
+    'Bekleyen yükleme henüz bilinmiyor — o cihazda Souqi\'yi güncelleyin',
+  ],
+  'syncUpDeviceHeld': [
+    '{count, plural, =1{سجل واحد وصل ناقصاً وينتظر البقية} =2{سجلان وصلا ناقصين وينتظران البقية} few{{count} سجلات وصلت ناقصة وتنتظر البقية} many{{count} سجلاً وصلت ناقصة وتنتظر البقية} other{{count} سجل وصلت ناقصة وتنتظر البقية}}',
+    '{count, plural, =1{1 record arrived incomplete and waits for the rest} other{{count} records arrived incomplete and wait for the rest}}',
+    '{count, plural, other{{count} kayıt eksik geldi, kalanını bekliyor}}',
+  ],
+  'syncUpChecking': [
+    'جارٍ التحقق مما بقي على هذا الجهاز إرساله…',
+    'Checking what this device still has to send…',
+    'Bu cihazın daha göndermesi gerekenler denetleniyor…',
+  ],
+  'syncUpRemoveUnsent': [
+    '{count, plural, =1{سجل واحد على «{name}» لم يصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن يدخل في دفاتر المحل.} =2{سجلان على «{name}» لم يصلا إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن يدخلا في دفاتر المحل.} few{{count} سجلات على «{name}» لم تصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن تدخل في دفاتر المحل.} many{{count} سجلاً على «{name}» لم تصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن تدخل في دفاتر المحل.} other{{count} سجل على «{name}» لم تصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فلن تدخل في دفاتر المحل.}}',
+    '{count, plural, =1{1 record on «{name}» has not reached the main device. If you remove the device now, it will not be in the shop\'s books.} other{{count} records on «{name}» have not reached the main device. If you remove the device now, they will not be in the shop\'s books.}}',
+    '{count, plural, other{«{name}» cihazındaki {count} kayıt ana cihaza ulaşmadı. Cihazı şimdi kaldırırsanız dükkânın defterlerinde yer almayacak.}}',
+  ],
+  'syncUpRemoveHeard': [
+    'آخر اتصال للجهاز كان {when}؛ وما باعه بعد ذلك غير محسوب هنا وسيضيع أيضاً.',
+    'The device was last heard from {when}; anything it sold since is not counted here and would be lost too.',
+    'Cihazdan en son {when} haber alındı; o zamandan sonra sattıkları burada sayılmadı ve onlar da kaybolur.',
+  ],
+  'syncUpRemoveNotConnected': [
+    'الجهاز غير متصل الآن؛ وما باعه منذ آخر مزامنة غير محسوب هنا وسيضيع أيضاً.',
+    'The device is not connected now; anything it sold since it last synced is not counted here and would be lost too.',
+    'Cihaz şu anda bağlı değil; son eşitlemeden sonra sattıkları burada sayılmadı ve onlar da kaybolur.',
+  ],
+  'syncUpRemoveUnknown': [
+    'لا يُعرف كم على «{name}» من سجلات لم تصل إلى الجهاز الرئيسي. إذا أزلت الجهاز الآن فكل ما لم يرسله لن يدخل في دفاتر المحل.',
+    'It is not known how much on «{name}» has not reached the main device. If you remove the device now, whatever it has not sent will not be in the shop\'s books.',
+    '«{name}» cihazında ana cihaza ulaşmamış ne kadar kayıt olduğu bilinmiyor. Cihazı şimdi kaldırırsanız göndermedikleri dükkânın defterlerinde yer almayacak.',
+  ],
+  'syncUpRemoveNotHere': [
+    '«{name}» غير متصل الآن فلا يمكن سؤاله. في آخر اتصال له كان قد أرسل كل شيء.',
+    '«{name}» is not connected now, so it cannot be asked. When it was last heard from, it had sent everything.',
+    '«{name}» şu anda bağlı değil, bu yüzden sorulamıyor. Son haber alındığında her şeyi göndermişti.',
+  ],
+  'syncUpLostTick': [
+    'أفهم ذلك: ما لم يصل إلى الجهاز الرئيسي يضيع على المحل.',
+    'I understand: what has not reached the main device is lost to the shop.',
+    'Anladım: ana cihaza ulaşmayanlar dükkân için kaybolur.',
+  ],
+  'syncUpRemoveAnyway': [
+    'إزالة على أي حال',
+    'Remove anyway',
+    'Yine de kaldır',
+  ],
+  'syncUpLeaveBlockedTitle': [
+    'لم يصل كل شيء إلى الجهاز الرئيسي',
+    'Not everything is on the main device',
+    'Her şey ana cihaza ulaşmadı',
+  ],
+  'syncUpLeaveUnsent': [
+    '{count, plural, =1{سجل واحد لم يصل إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن يدخل في دفاتر المحل.} =2{سجلان لم يصلا إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن يدخلا في دفاتر المحل.} few{{count} سجلات لم تصل إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن تدخل في دفاتر المحل.} many{{count} سجلاً لم تصل إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن تدخل في دفاتر المحل.} other{{count} سجل لم تصل إلى الجهاز الرئيسي بعد. إذا غادر هذا الهاتف المحل الآن فلن تدخل في دفاتر المحل.}}',
+    '{count, plural, =1{1 record has not reached the main device yet. If this phone leaves the shop now, it will not be in the shop\'s books.} other{{count} records have not reached the main device yet. If this phone leaves the shop now, they will not be in the shop\'s books.}}',
+    '{count, plural, other{{count} kayıt henüz ana cihaza ulaşmadı. Bu telefon şimdi dükkândan ayrılırsa dükkânın defterlerinde yer almayacak.}}',
+  ],
+  'syncUpLeaveHow': [
+    'ضع هذا الهاتف على واي فاي المحل قرب الجهاز الرئيسي واضغط «مزامنة الآن». يمكنه المغادرة فور وصول كل شيء.',
+    'Bring this phone onto the shop\'s Wi-Fi near the main device and tap “Sync now”. It can leave as soon as everything has arrived.',
+    'Bu telefonu dükkânın Wi-Fi ağına, ana cihazın yakınına getirin ve “Şimdi eşitle”ye dokunun. Her şey ulaşınca ayrılabilir.',
+  ],
+  'syncUpLeaveAllSent': [
+    'وصل كل شيء إلى الجهاز الرئيسي الآن. يمكن لهذا الهاتف مغادرة المحل.',
+    'Everything has reached the main device now. This phone can leave the shop.',
+    'Artık her şey ana cihaza ulaştı. Bu telefon dükkândan ayrılabilir.',
+  ],
+  'syncUpLeaveAnyway': [
+    'مغادرة على أي حال',
+    'Leave anyway',
+    'Yine de ayrıl',
+  ],
+  'syncUpLeavePinReason': [
+    'أدخل رمز PIN لمغادرة المحل دون رفع كل شيء.',
+    'Enter the PIN to leave the shop without uploading everything.',
+    'Her şeyi yüklemeden dükkândan ayrılmak için PIN\'i girin.',
+  ],
+  'syncUpEntryNeedsHub': [
+    'هذه الحركة وصلت إلى الجهاز الرئيسي. لعكسها يجب أن يكون هذا الجهاز متصلاً بالجهاز الرئيسي الآن (نفس شبكة الواي فاي).',
+    'This entry is already on the main device. To reverse it, this device must be connected to the main device right now (same Wi-Fi).',
+    'Bu kayıt ana cihaza ulaştı. Ters kayıt yapmak için bu cihaz şu anda ana cihaza bağlı olmalı (aynı Wi-Fi).',
+  ],
+  'hubAbsenceBlockedTitle': [
+    'البيع متوقف على هذا الجهاز',
+    'Selling is stopped on this device',
+    'Bu cihazda satış durduruldu',
+  ],
+  'hubAbsenceBlocked': [
+    '{n, plural, =0{هذا الجهاز لم يتصل بالجهاز الرئيسي منذ مدة طويلة.} =1{هذا الجهاز لم يتصل بالجهاز الرئيسي منذ يوم واحد.} =2{هذا الجهاز لم يتصل بالجهاز الرئيسي منذ يومين.} few{هذا الجهاز لم يتصل بالجهاز الرئيسي منذ {days} أيام.} many{هذا الجهاز لم يتصل بالجهاز الرئيسي منذ {days} يوماً.} other{هذا الجهاز لم يتصل بالجهاز الرئيسي منذ {days} يوم.}} صِله بشبكة الواي فاي في المحل، أو اطلب من المالك.',
+    '{n, plural, =0{This device has not reached the main device for too long.} =1{This device has not reached the main device for 1 day.} other{This device has not reached the main device for {days} days.}} Connect it to the shop\'s Wi-Fi, or ask the owner.',
+    '{n, plural, =0{Bu cihaz uzun süredir ana cihaza ulaşmadı.} =1{Bu cihaz 1 gündür ana cihaza ulaşmadı.} other{Bu cihaz {days} gündür ana cihaza ulaşmadı.}} Dükkânın Wi-Fi ağına bağlayın veya sahibine sorun.',
+  ],
+  'hubAbsenceBlockedDetail': [
+    'لا يضيع شيء: كل ما على هذا الجهاز يبقى ويمكن فتحه وطباعته ونسخه احتياطياً، وما لم يُرسَل بعد يصل إلى الجهاز الرئيسي فور اتصال الجهازين.',
+    'Nothing is lost: everything on this device can still be opened, printed and backed up, and what it has not sent yet goes to the main device as soon as the two connect.',
+    'Hiçbir şey kaybolmaz: bu cihazdaki her şey açılabilir, yazdırılabilir ve yedeklenebilir; henüz gönderilmeyenler iki cihaz bağlanır bağlanmaz ana cihaza gider.',
+  ],
+  'hubAbsenceExtendAction': [
+    '{n, plural, =1{المالك: السماح بيوم واحد إضافي} =2{المالك: السماح بيومين إضافيين} few{المالك: السماح بـ {days} أيام إضافية} many{المالك: السماح بـ {days} يوماً إضافياً} other{المالك: السماح بـ {days} يوم إضافي}}',
+    '{n, plural, =1{Owner: allow 1 more day} other{Owner: allow {days} more days}}',
+    '{n, plural, =1{Sahip: 1 gün daha izin ver} other{Sahip: {days} gün daha izin ver}}',
+  ],
+  'hubAbsenceExtendReason': [
+    'أدخل الرمز للسماح لهذا الجهاز بالبيع دون الجهاز الرئيسي.',
+    'Enter the PIN to let this device sell without the main device.',
+    'Bu cihazın ana cihaz olmadan satış yapmasına izin vermek için PIN\'i girin.',
+  ],
+  'hubAbsenceExtendConfirmTitle': [
+    'السماح لهذا الجهاز بمتابعة البيع؟',
+    'Let this device go on selling?',
+    'Bu cihaz satışa devam etsin mi?',
+  ],
+  'hubAbsenceExtendConfirm': [
+    '{n, plural, =1{سيبيع هذا الجهاز يوماً واحداً إضافياً دون الجهاز الرئيسي.} =2{سيبيع هذا الجهاز يومين إضافيين دون الجهاز الرئيسي.} few{سيبيع هذا الجهاز {days} أيام إضافية دون الجهاز الرئيسي.} many{سيبيع هذا الجهاز {days} يوماً إضافياً دون الجهاز الرئيسي.} other{سيبيع هذا الجهاز {days} يوم إضافي دون الجهاز الرئيسي.}} يُكتب ذلك في سجل العمليات الحساسة.',
+    '{n, plural, =1{This device will sell for 1 more day without the main device.} other{This device will sell for {days} more days without the main device.}} This is written to the audit log.',
+    '{n, plural, =1{Bu cihaz ana cihaz olmadan 1 gün daha satış yapacak.} other{Bu cihaz ana cihaz olmadan {days} gün daha satış yapacak.}} Bu, işlem kaydına yazılır.',
+  ],
+  'hubAbsenceExtendConfirmYes': [
+    'سماح',
+    'Allow',
+    'İzin ver',
+  ],
+  'hubAbsenceExtendDone': [
+    'يمكن لهذا الجهاز البيع حتى {date}.',
+    'This device may sell until {date}.',
+    'Bu cihaz {date} tarihine kadar satış yapabilir.',
+  ],
+  'hubAbsenceCountdown': [
+    '{n, plural, =0{اليوم الأخير: صِل هذا الجهاز بالجهاز الرئيسي اليوم وإلا توقف عن البيع.} =1{بقي يوم واحد: صِل هذا الجهاز بالجهاز الرئيسي.} =2{بقي يومان: صِل هذا الجهاز بالجهاز الرئيسي.} few{بقيت {days} أيام: صِل هذا الجهاز بالجهاز الرئيسي.} many{بقي {days} يوماً: صِل هذا الجهاز بالجهاز الرئيسي.} other{بقي {days} يوم: صِل هذا الجهاز بالجهاز الرئيسي.}}',
+    '{n, plural, =0{Last day: connect this device to the main device today, or it stops selling.} =1{1 day left: connect this device to the main device.} other{{days} days left: connect this device to the main device.}}',
+    '{n, plural, =0{Son gün: bu cihazı bugün ana cihaza bağlayın, yoksa satış durur.} =1{1 gün kaldı: bu cihazı ana cihaza bağlayın.} other{{days} gün kaldı: bu cihazı ana cihaza bağlayın.}}',
+  ],
+  'hubAbsenceDismiss': [
+    'إخفاء لهذا اليوم',
+    'Hide for today',
+    'Bugünlük gizle',
+  ],
+  'hubAbsenceSettingsSection': [
+    'أجهزة المحل الأخرى',
+    'The shop\'s other devices',
+    'Dükkânın diğer cihazları',
+  ],
+  'hubAbsenceSettingTitle': [
+    'إيقاف البيع دون الجهاز الرئيسي',
+    'Stop selling without the main device',
+    'Ana cihaz olmadan satışı durdur',
+  ],
+  'hubAbsenceSettingHint': [
+    'الجهاز الذي لم يتصل بالجهاز الرئيسي هذه المدة يتوقف عن البيع إلى أن يتصل من جديد. يمكن للمالك السماح بأيام إضافية على ذلك الجهاز.',
+    'A device that has not reached the main device for this long stops selling until it connects again. The owner can allow more days on that device.',
+    'Bu süre boyunca ana cihaza ulaşmayan cihaz, yeniden bağlanana kadar satışı durdurur. Sahip o cihazda ek gün verebilir.',
+  ],
+  'creditOfflineRuleTitle': [
+    'البيع بالدين على جهاز غير متصل',
+    'Credit sales on an offline device',
+    'Bağlı olmayan cihazda veresiye satış',
+  ],
+  'creditOfflineRuleHint': [
+    'للجهاز الذي لم يزامن مع الجهاز الرئيسي منذ أكثر من ساعة، عند البيع بالدين لزبون له حد دين.',
+    'For a device that has not synced with the main device for over an hour, when it sells on credit to a customer who has a credit limit.',
+    'Bir saatten uzun süredir ana cihazla eşitlenmemiş bir cihaz, limiti olan bir müşteriye veresiye sattığında.',
+  ],
+  'creditOfflineRuleWarn': [
+    'تنبيه فقط',
+    'Warn only',
+    'Yalnızca uyar',
+  ],
+  'creditOfflineRuleStrict': [
+    'طلب موافقة مدير',
+    'Require a manager\'s approval',
+    'Yönetici onayı iste',
+  ],
+  'creditOfflineBalanceAsOf': [
+    'الرصيد كما كان {time} — هذا الجهاز غير متصل',
+    'Balance as of {time} — this device is offline',
+    'Bakiye {time} itibarıyla — bu cihaz bağlı değil',
+  ],
+  'creditOfflineBalanceUnknown': [
+    'هذا الجهاز غير متصل — قد يكون الرصيد قديماً',
+    'This device is offline — the balance may be out of date',
+    'Bu cihaz bağlı değil — bakiye güncel olmayabilir',
+  ],
+  'creditOfflineApprovalNotice': [
+    'هذا الجهاز لم يزامن منذ أكثر من ساعة. البيع بالدين لهذا الزبون يحتاج موافقة مدير.',
+    'This device has not synced for over an hour. A sale on credit to this customer needs a manager\'s approval.',
+    'Bu cihaz bir saatten uzun süredir eşitlenmedi. Bu müşteriye veresiye satış için yönetici onayı gerekir.',
+  ],
+  'creditOfflineApproveAndSave': [
+    'موافقة وحفظ',
+    'Approve and save',
+    'Onayla ve kaydet',
+  ],
+  'creditOfflinePinReason': [
+    'أدخل الرمز للبيع بالدين وهذا الجهاز غير متصل.',
+    'Enter the PIN to sell on credit while this device is offline.',
+    'Bu cihaz bağlı değilken veresiye satış için PIN\'i girin.',
+  ],
+  'creditOfflineConfirmTitle': [
+    'البيع بالدين دون اتصال؟',
+    'Sell on credit while offline?',
+    'Bağlı değilken veresiye satılsın mı?',
+  ],
+  'auditDetailOfflineRule': [
+    'جهاز غير متصل: تمت الموافقة',
+    'Offline device: approved',
+    'Bağlı olmayan cihaz: onaylandı',
+  ],
+  'auditDetailUntil': [
+    'حتى {date}',
+    'until {date}',
+    '{date} tarihine kadar',
+  ],
+  'clientJobsReportNote': [
+    'تقرير الديون اليومي يُعَدّ على الجهاز الرئيسي، فعنده أرقام المحل كله. لا يعمل على هذا الجهاز.',
+    'The daily debt report is made on the main device, which has the whole shop\'s figures. It does not run on this device.',
+    'Günlük veresiye raporu, tüm dükkânın rakamlarına sahip olan ana cihazda hazırlanır. Bu cihazda çalışmaz.',
+  ],
+  'clientJobsSummaryNote': [
+    'الملخص اليومي يصدر من الجهاز الرئيسي، فعنده أرقام المحل كله. لا يعمل على هذا الجهاز.',
+    'The daily summary comes from the main device, which has the whole shop\'s figures. It does not run on this device.',
+    'Günlük özet, tüm dükkânın rakamlarına sahip olan ana cihazdan gelir. Bu cihazda çalışmaz.',
+  ],
+  'clientJobsRunsOnMain': [
+    'يعمل على الجهاز الرئيسي',
+    'Runs on the main device',
+    'Ana cihazda çalışır',
+  ],
+  'clientJobsBackupNote': [
+    'النسخ الاحتياطي التلقائي يعمل على الجهاز الرئيسي. هذا الجهاز ينسخ نفسه فقط ما دامت عليه مبيعات لم تصل إلى الجهاز الرئيسي.',
+    'Automatic backup runs on the main device. This device backs itself up only while it holds sales the main device has not received.',
+    'Otomatik yedekleme ana cihazda çalışır. Bu cihaz yalnızca ana cihaza ulaşmamış satışları varken kendini yedekler.',
+  ],
+  'clientJobsBackupWaiting': [
+    '{count, plural, =1{عملية واحدة لم تصل إلى الجهاز الرئيسي — النسخ ما زال يعمل} =2{عمليتان لم تصلا إلى الجهاز الرئيسي — النسخ ما زال يعمل} few{{count} عمليات لم تصل إلى الجهاز الرئيسي — النسخ ما زال يعمل} many{{count} عملية لم تصل إلى الجهاز الرئيسي — النسخ ما زال يعمل} other{{count} عملية لم تصل إلى الجهاز الرئيسي — النسخ ما زال يعمل}}',
+    '{count, plural, =1{1 waiting for the main device — backup still on} other{{count} waiting for the main device — backup still on}}',
+    '{count, plural, other{{count} kayıt ana cihazı bekliyor — yedekleme hâlâ açık}}',
+  ],
+  'clientJobsBackupDone': [
+    'كل شيء وصل إلى الجهاز الرئيسي — النسخ التلقائي متوقف هنا',
+    'All uploaded to the main device — automatic backup is off here',
+    'Hepsi ana cihaza yüklendi — otomatik yedekleme burada kapalı',
+  ],
+  'devicePrefixTaken': [
+    'جهاز آخر في المحل يستخدم {prefix}. اختر بادئة مختلفة.',
+    'Another device of the shop already uses {prefix}. Choose a different one.',
+    'Dükkândaki başka bir cihaz {prefix} ön ekini kullanıyor. Başka bir ön ek seçin.',
   ],
 };

@@ -160,9 +160,11 @@ void main() {
         {for (final line in left) line.rowUuid: line.seq},
         lastOf,
       );
-      // An insert among the folded lines: "all the columns" (no mask).
+      // An insert among the folded lines: the line that stays still says
+      // "made here" (app 1.4.1 — that is how a client knows a row never
+      // reached the Hub), and with it "all the columns" (no mask).
       final lineA = (await linesOf(uuidA)).single;
-      expect(lineA.op, 'U');
+      expect(lineA.op, 'I');
       expect(lineA.cols, isNull);
       // Updates only: the OR of their masks.
       final lineC = (await linesOf(uuidC)).single;

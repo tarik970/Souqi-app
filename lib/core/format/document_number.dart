@@ -21,6 +21,18 @@ export 'series_number.dart';
 /// to right: inside an Arabic line the bidi algorithm would otherwise put
 /// the digits before the letter. The prefix itself is never translated into
 /// other digits — "K2" is a name, not a quantity.
+///
+/// WHOSE PREFIX (app 1.4.1). [prefix] is the DOCUMENT'S — the one the device
+/// that made it stamped on it (`Invoice.seriesPrefix`,
+/// `InvoiceReturn.invoiceSeriesPrefix`, `VoucherCodeView.soldInvoicePrefix`,
+/// `AuditEntry.documentPrefix`, …), never this device's own setting: B's
+/// invoice 17 reads "B-17" on B, on the main device and on every other
+/// device of the shop. The models already answer through `shownPrefixOf`,
+/// which keeps the bare number for the shop's first device alone; where
+/// only a stored number is at hand, `DocumentPrefixRepository` finds the
+/// prefix. EVERY number a person reads goes through here —
+/// test/core/format/document_prefix_guard_test.dart reads the code for one
+/// that does not.
 String documentNumber(String number, String? prefix) =>
     prefix == null || prefix.isEmpty
         ? number

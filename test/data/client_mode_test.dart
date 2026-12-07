@@ -19,7 +19,9 @@ import 'package:souqi/data/repositories/invoice_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/repositories/year_archive_repository.dart';
+import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/cart.dart';
+import 'package:souqi/domain/models/debt.dart';
 import 'package:souqi/domain/models/hub_only.dart';
 import 'package:souqi/domain/models/invoice.dart';
 import 'package:souqi/domain/models/invoice_return.dart';
@@ -32,7 +34,9 @@ import 'db_test_utils.dart';
 import 'profit_test_kit.dart' show returnOfLine;
 
 /// "THIS DEVICE IS A CLIENT" (app 1.4a): a read copy of the shop plus its
-/// own cash sales. What the app does so that a client never runs into the
+/// own cash sales — and, since app 1.4.1, its own credit sales, products,
+/// prices and refunds onto an account, which go up to the main device (the
+/// tests below say which is which). What the app does so that a client never runs into the
 /// database's own guard (`souqi:hub_only`) — and that a standalone device,
 /// every shop that never paired, does exactly what it always did.
 ///
@@ -229,25 +233,36 @@ void main() {
       expect(await hubState(), before);
     });
 
-    test('a typed item stays a line: no product is made', () async {
+    // WHAT A SALE DOES TO THE CATALOG is a client's own to write since app
+    // 1.4.1 (1.4.0 left the typed item a line and the price alone): the
+    // rows go up to the main device with the sale.
+    test('a typed item becomes a product with its barcode, as on any device '
+        '— the new row is on its way to the main device', () async {
       await makeClient();
       final before = await hubState();
+      final seq = await head();
       final products = await shop.count('products');
 
       final saved = await shop.invoices.save(
         draftOf([typed('Bag', barcode: '6281000000017')], updatePrices: true),
       );
 
-      expect(await shop.count('products'), products);
-      expect(saved.items.single.productId, isNull);
+      expect(await shop.count('products'), products + 1);
+      final bag = await product(saved.items.single.productId!);
+      expect(bag['name'], 'Bag');
+      expect(bag['barcode'], '6281000000017');
       final line = (await db().query('invoice_items')).single;
-      expect(line['product_id'], isNull);
-      expect(line['product_name'], 'Bag');
+      expect(line['product_id'], bag['id']);
+      expect(await touchedSince(seq), contains('products'));
+      expect(
+        await touchedSince(seq),
+        everyElement(isIn(SyncSchema.clientWritable)),
+      );
       expect(await hubState(), before);
     });
 
-    test('a typed item with the name of a product is pointed at it — the '
-        'product is not reactivated, re-priced or given the barcode',
+    test('a typed item with the name of a product that was switched off is '
+        'pointed at it, and the product comes back — as on any device',
         () async {
       await db().update(
         'products',
@@ -257,30 +272,37 @@ void main() {
       );
       await makeClient();
       final before = await hubState();
+      final products = await shop.count('products');
 
-      final saved = await shop.invoices.save(
-        draftOf([typed('Tea', barcode: '6281000000024')], updatePrices: true),
-      );
+      final saved = await shop.invoices.save(draftOf([typed('Tea')]));
 
       expect(saved.items.single.productId, shop.teaId);
-      final tea = await product(shop.teaId);
-      expect(tea['is_active'], 0);
-      expect(tea['barcode'], isNull);
-      expect(tea['price_minor'], 1000);
+      expect(await shop.count('products'), products);
+      expect((await product(shop.teaId))['is_active'], 1);
       expect(await hubState(), before);
     });
 
-    test('a price changed at the sale is this sale\'s: nothing is written '
-        'back to the product', () async {
+    test('a price changed at the sale is written back to the product, with '
+        'the shop\'s setting on — as on any device', () async {
       await makeClient();
       final before = await hubState();
+      final seq = await head();
 
       final saved =
           await shop.invoices.save(draftOf([repriced()], updatePrices: true));
 
       expect(saved.items.single.unitPriceMinor, 9000);
-      expect((await product(shop.sugarId))['price_minor'], 1000);
+      expect((await product(shop.sugarId))['price_minor'], 9000);
+      expect(await touchedSince(seq), contains('products'));
       expect(await hubState(), before);
+    });
+
+    test('without the shop\'s setting a changed price is this sale\'s alone',
+        () async {
+      await makeClient();
+      final saved = await shop.invoices.save(draftOf([repriced()]));
+      expect(saved.items.single.unitPriceMinor, 9000);
+      expect((await product(shop.sugarId))['price_minor'], 1000);
     });
 
     Future<void> expectNothingWritten(
@@ -299,18 +321,43 @@ void main() {
       expect(await hubState(), before);
     }
 
-    test('on credit — something stays unpaid — is refused with the reason, '
-        'and nothing is written', () async {
+    test('on credit — something stays unpaid — is saved with its entry on '
+        'the ledger (1.4.1; 1.4.0 refused it); without a customer it is '
+        'refused as on any device', () async {
       await makeClient();
-      await expectNothingWritten(
-        () => shop.sell([shop.sugar()], customer: true, paid: 3000),
-        HubOnlyReason.credit,
+      final before = await hubState();
+      final seq = await head();
+
+      final saved =
+          await shop.sell([shop.sugar()], customer: true, paid: 3000);
+
+      expect(saved.invoiceNo, SyncSchema.numberSpan + 1);
+      expect(saved.paidMinor, 3000);
+      final entry = (await db().query('debt_transactions')).single;
+      expect(entry['customer_id'], shop.ahmad);
+      expect(entry['type'], 'DEBT');
+      expect(entry['amount_base_minor'], 5000);
+      expect(
+        await touchedSince(seq),
+        containsAll(['invoices', 'invoice_items', 'debt_transactions']),
       );
-      // Without a customer too: the reason is the device, not the customer.
-      await expectNothingWritten(
-        () => shop.sell([shop.sugar()], paid: 0),
-        HubOnlyReason.credit,
+      expect(
+        await touchedSince(seq),
+        everyElement(isIn(SyncSchema.clientWritable)),
       );
+      expect(await hubState(), before);
+
+      // Without a customer nothing can go onto an account: the reason is
+      // the sale, not the device — and nothing more is written.
+      final number = await counter('invoice_no');
+      final after = await head();
+      await expectLater(
+        shop.sell([shop.sugar()], paid: 0),
+        throwsA(isA<DebtCustomerRequiredException>()),
+      );
+      expect(await shop.count('invoices'), 1);
+      expect(await counter('invoice_no'), number);
+      expect(await head(), after);
     });
 
     test('a renewal of a customer\'s account is refused, the account is as '
@@ -456,31 +503,44 @@ void main() {
       expect(await hubState(), before);
     });
 
-    test('a refund onto the account is the Hub\'s, also for its own invoice',
-        () async {
+    test('a refund onto the account of its own invoice is a client\'s too '
+        '(1.4.1; 1.4.0 left it to the Hub): off the debt, or kept as '
+        'credit', () async {
       await makeClient();
-      final own = await shop.sell([shop.sugar()], customer: true);
+      // Two of sugar, nothing paid: the customer owes for both.
+      final own =
+          await shop.sell([shop.sugar(qty: 2000)], customer: true, paid: 0);
       final before = await hubState();
+      final seq = await head();
       for (final method in const [RefundMethod.debt, RefundMethod.credit]) {
-        await expectLater(
-          shop.corrections.saveReturn(
-            ReturnDraft(
-              invoiceId: own.id!,
-              lines: [
-                ReturnLineRequest(
-                  invoiceItemId: own.items.single.id!,
-                  qtyThousandths: 1000,
-                ),
-              ],
-              method: method,
-            ),
-            now: TestShop.saleTime,
+        final ledger = await shop.count('debt_transactions');
+        final saved = await shop.corrections.saveReturn(
+          ReturnDraft(
+            invoiceId: own.id!,
+            lines: [
+              ReturnLineRequest(
+                invoiceItemId: own.items.single.id!,
+                qtyThousandths: 1000,
+              ),
+            ],
+            method: method,
           ),
-          refuses(HubOnlyReason.credit),
+          now: TestShop.saleTime,
+        );
+        expect(saved.refundMinor, 8000, reason: '$method');
+        // On the customer's ledger, by an entry this device made.
+        expect(
+          await shop.count('debt_transactions'),
+          greaterThan(ledger),
+          reason: '$method',
         );
       }
-      expect(await shop.count('invoice_returns'), 0);
-      expect(await counter('return_no'), SyncSchema.numberSpan);
+      expect(await shop.count('invoice_returns'), 2);
+      expect(await counter('return_no'), SyncSchema.numberSpan + 2);
+      expect(
+        await touchedSince(seq),
+        everyElement(isIn(SyncSchema.clientWritable)),
+      );
       expect(await hubState(), before);
     });
 
@@ -516,23 +576,24 @@ void main() {
       expect(await hubState(), before);
     });
 
-    test('the reason says what the Hub is needed for: a debt, card codes, '
-        'a renewal', () async {
+    test('the reason says what the Hub is needed for: card codes, a renewal '
+        '— and, since 1.4.1, a sale on credit only once the Hub has it and '
+        'is out of reach', () async {
       await shop.loadCodes('1111222233334444');
-      final onCredit = await shop.sell([shop.sugar()], customer: true, paid: 0);
       final withCard = await shop.sell([shop.card()]);
       final renewal =
           await shop.sell([shop.package()], withAccount: true, paid: 35000);
       await makeClient();
-      // Had this device made them (it cannot, in 1.4a): still the Hub's.
+      // Had this device made them (it cannot): still the Hub's to undo.
+      // "This device's" is read from the number's series (numbers well
+      // above the ones this client is about to give out).
       await db().execute('UPDATE local_state SET paused = 1');
-      await db().update('invoices', {'device_id': '1'});
+      await db().rawUpdate(
+        'UPDATE invoices SET invoice_no = invoice_no + ?, device_id = ?',
+        [SyncSchema.numberSpan + 500, '1'],
+      );
       await db().execute('UPDATE local_state SET paused = 0');
 
-      expect(
-        await shop.corrections.clientRefusal(onCredit.id!),
-        HubOnlyReason.credit,
-      );
       expect(
         await shop.corrections.clientRefusal(withCard.id!),
         HubOnlyReason.cardStock,
@@ -540,11 +601,6 @@ void main() {
       expect(
         await shop.corrections.clientRefusal(renewal.id!),
         HubOnlyReason.renewal,
-      );
-      await expectLater(
-        shop.corrections
-            .voidInvoice(onCredit.id!, reason: 'x', now: TestShop.saleTime),
-        refuses(HubOnlyReason.credit),
       );
       await expectLater(
         shop.corrections
@@ -557,6 +613,35 @@ void main() {
         refuses(HubOnlyReason.renewal),
       );
       expect(await shop.codeStatuses(), ['SOLD']);
+
+      // A sale on credit is this device's own to correct (1.4.0: the
+      // Hub's) while the Hub has not seen it — offline too…
+      final onCredit = await shop.sell([shop.sugar()], customer: true, paid: 0);
+      expect(await shop.corrections.clientRefusal(onCredit.id!), isNull);
+      // …and once the Hub has it (everything was sent), only while the Hub
+      // is at the other end of the connection.
+      await db().delete('change_log');
+      expect(
+        await shop.corrections.clientRefusal(onCredit.id!),
+        HubOnlyReason.needsHub,
+      );
+      await expectLater(
+        shop.corrections
+            .voidInvoice(onCredit.id!, reason: 'x', now: TestShop.saleTime),
+        refuses(HubOnlyReason.needsHub),
+      );
+      expect((await shop.invoices.getById(onCredit.id!))!.isVoided, isFalse);
+      await SyncStore(db()).write(
+        SyncStore.hubLiveAt,
+        DateTime.now().toUtc().millisecondsSinceEpoch,
+      );
+      expect(await shop.corrections.clientRefusal(onCredit.id!), isNull);
+      final ledger = await shop.count('debt_transactions');
+      final voided = await shop.corrections
+          .voidInvoice(onCredit.id!, reason: 'x', now: TestShop.saleTime);
+      expect(voided.isVoided, isTrue);
+      // The debt was taken back on the ledger, by this device.
+      expect(await shop.count('debt_transactions'), greaterThan(ledger));
     });
 
     test('on a standalone device and on the Hub every invoice is corrected '
@@ -663,9 +748,12 @@ void main() {
     test('what the database itself refuses is recognised as "Hub only"',
         () async {
       await makeClient();
+      // A product is a client's own to write since 1.4.1…
+      await insertProduct(db(), name: 'Salt');
+      // …a unit is still the main device's.
       Object? caught;
       try {
-        await insertProduct(db(), name: 'Salt');
+        await insertUnit(db());
       } on DatabaseException catch (error) {
         caught = error;
       }
@@ -822,8 +910,9 @@ void main() {
 
   group('what the app does without being asked, on a client', () {
     test('a start reads what this device is, refreshes the local setting '
-        'keys and changes nothing of the shop\'s — shifts are off, the '
-        'ledger and the customers are not', () async {
+        'keys and changes nothing of the shop\'s — shifts, the ledger and '
+        'the customers are all on (a client has its own shifts since '
+        '1.4.1)', () async {
       // The shop uses shifts and deletes old invoices (the Hub's settings).
       final settings = SettingsRepository(db());
       await settings.setBool(SettingsKeys.shiftsEnabled, true);
@@ -849,8 +938,8 @@ void main() {
       expect(DeviceGate.isHub, isFalse);
       expect(DeviceGate.deviceNo, 1);
       expect(start.license.status.canSell, isTrue);
-      expect(featureOn(Feature.shifts), isFalse);
-      expect(FeatureGate.isAvailable(Feature.shifts), isFalse);
+      expect(featureOn(Feature.shifts), isTrue);
+      expect(FeatureGate.isAvailable(Feature.shifts), isTrue);
       expect(featureOn(Feature.debt), isTrue);
       expect(featureOn(Feature.customers), isTrue);
       expect(
@@ -865,7 +954,7 @@ void main() {
       expect(await hubState(), before);
       expect(await head(), seq);
 
-      // The same shop on a device that is not a client: shifts are on.
+      // The same shop on the main device: shifts are on there too.
       await setRole(db(), 'H');
       await AppStart.load(
         shop.database,

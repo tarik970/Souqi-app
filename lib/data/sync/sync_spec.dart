@@ -149,6 +149,45 @@ abstract final class SyncSpec {
   /// Tables whose `id` is the same on every device and travels as it is.
   static const Set<String> sharedIdTables = {'price_levels'};
 
+  /// TABLES THAT ALLOW ONE ROW PER KEY WITHOUT THE KEY BEING THE ROW'S
+  /// NAME (a product has one package per unit — `UNIQUE (product_id,
+  /// unit_id)`): two devices that both added "box" to one product made two
+  /// rows the database will not hold side by side. The one that reached
+  /// the Hub first stays; the other device's row BECOMES it (it takes that
+  /// uuid, and what points at it follows). Unlike [naturalKeys] other rows
+  /// point at these, so the Hub remembers which uuid stood for which
+  /// (`SyncStore.aliasPrefix`).
+  static const Map<String, List<String>> sameRowKeys = {
+    'product_packages': ['product_id', 'unit_id'],
+  };
+
+  /// The key that makes two rows of [table] the same row; null = only the
+  /// uuid does.
+  static List<String>? keyOf(String table) =>
+      naturalKeys[table] ?? sameRowKeys[table];
+
+  /// WHAT A CLIENT MAY DELETE (app 1.4b): what it may also make and that
+  /// the app deletes at all — a product nothing was sold of, a package, a
+  /// price of a level, an expense. A delete of anything else that arrives
+  /// from a client is not carried out: the row is sent back to it.
+  /// (Documents are voided, never deleted, on a client; the ledger and the
+  /// shifts are never deleted anywhere.)
+  static const Set<String> clientDeletable = {
+    'products',
+    'product_packages',
+    'product_level_prices',
+    'package_level_prices',
+    'expenses',
+  };
+
+  /// ROWS THAT ARE WRITTEN ONCE AND NEVER CHANGED: a row of these that the
+  /// Hub already has is not written again, whatever arrives.
+  static const Set<String> writtenOnce = {
+    'debt_transactions',
+    'cash_movements',
+    'audit_log',
+  };
+
   /// The references of [table], the common ones included.
   static Map<String, String> referencesOf(String table) => {
         ...commonReferences,
@@ -185,7 +224,12 @@ class WireRow {
     this.deleted = false,
     this.values = const {},
     this.parents = const {},
+    this.cols = allColumns,
+    this.others = 0,
   });
+
+  /// "Every column" as a mask.
+  static const int allColumns = -1;
 
   factory WireRow.fromJson(Map<String, Object?> json) {
     final table = SyncSchema.tableOf(json['t']! as int);
@@ -209,6 +253,8 @@ class WireRow {
             in ((json['p'] as Map?) ?? const {}).entries)
           key as String: value as String?,
       },
+      cols: (json['c'] as int?) ?? allColumns,
+      others: (json['h'] as int?) ?? 0,
     );
   }
 
@@ -228,7 +274,36 @@ class WireRow {
   /// row.
   final Map<String, String?> parents;
 
+  /// ON ITS WAY UP (a client's row for the Hub): the columns the client
+  /// changed since the Hub last had the row — a bit per column
+  /// (`SyncSchema.mergeColumns`); [allColumns] = all of them (a new row, or
+  /// not known).
+  final int cols;
+
+  /// ON ITS WAY DOWN (the Hub's row for a client): the columns OTHER
+  /// devices changed since this client last had the row. Only looked at
+  /// when the client has changed the row itself and not sent that yet.
+  final int others;
+
   String get uuidHex => SyncSchema.uuidText(uuid);
+
+  /// The same row with other [seq], [cols], [others] or [parents].
+  WireRow copy({
+    int? seq,
+    int? cols,
+    int? others,
+    Map<String, String?>? parents,
+  }) =>
+      WireRow(
+        table: table,
+        uuid: uuid,
+        seq: seq ?? this.seq,
+        deleted: deleted,
+        values: values,
+        parents: parents ?? this.parents,
+        cols: cols ?? this.cols,
+        others: others ?? this.others,
+      );
 
   Map<String, Object?> toJson() => {
         't': SyncSchema.tableNo[table],
@@ -241,5 +316,7 @@ class WireRow {
               key: SyncSpec.encodeValue(value),
           },
         if (!deleted && parents.isNotEmpty) 'p': parents,
+        if (cols != allColumns) 'c': cols,
+        if (others != 0) 'h': others,
       };
 }

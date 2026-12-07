@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../core/widgets/load_error_view.dart';
@@ -208,10 +209,21 @@ class _Detail extends ConsumerWidget {
             ],
           ),
         const SizedBox(height: 8),
+        // SEVERAL DEVICES (app 1.4.1): a client opens, counts and corrects
+        // ITS OWN shifts. One opened on another device is read here; it is
+        // closed on that device and corrected on the main device — said
+        // above the greyed button, never after the cash was counted.
+        if (shiftOfAnotherDevice(shift))
+          const HubOnlyBanner(
+            key: ValueKey('shift-detail-hub-only'),
+            margin: EdgeInsets.only(bottom: 8),
+          ),
         if (open)
           FilledButton.icon(
             key: const ValueKey('shift-detail-close'),
-            onPressed: () => closeShiftFlow(context, shift),
+            onPressed: shiftOfAnotherDevice(shift)
+                ? null
+                : () => closeShiftFlow(context, shift),
             icon: const Icon(Icons.lock_outline),
             label: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -221,11 +233,13 @@ class _Detail extends ConsumerWidget {
         else ...[
           OutlinedButton.icon(
             key: const ValueKey('shift-detail-adjust'),
-            onPressed: () => cashMovementFlow(
-              context,
-              shift: shift,
-              kind: CashMovementKind.adjustment,
-            ),
+            onPressed: shiftOfAnotherDevice(shift)
+                ? null
+                : () => cashMovementFlow(
+                      context,
+                      shift: shift,
+                      kind: CashMovementKind.adjustment,
+                    ),
             icon: const Icon(Icons.tune),
             label: Text(l10n.shiftAdjustAction),
           ),

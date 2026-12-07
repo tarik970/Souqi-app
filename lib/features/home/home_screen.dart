@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/money/money_format.dart';
@@ -21,6 +20,7 @@ import '../debts/debtors_screen.dart';
 import '../expenses/expense_providers.dart';
 import '../expenses/expense_reminder.dart';
 import '../expenses/expenses_screen.dart';
+import '../hub_absence/hub_absence_gate.dart';
 import '../license/license_gate.dart';
 import '../price_check/price_check_screen.dart';
 import '../price_check/price_lookup.dart';
@@ -312,15 +312,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         // The trial that is running, or "not activated": nothing once a
         // license is in place.
         const LicenseBanner(),
+        // SEVERAL DEVICES (1.4.1): the countdown of a client that will stop
+        // selling unless it meets the main device, and — once it has — that
+        // it did. No height on every other device and every other day.
+        const HubAbsenceBanner(),
         // The shift of whoever is signed in (1.3.0): no height at all while
         // shifts are off.
         const HomeShiftCard(),
         // The monthly expenses whose day has come (nothing is drawn while
         // none is due). A shop that keeps its figures behind the PIN sees
         // only how many, and records them on the Expenses screen.
-        // (Not on a client of a shop, 1.4a: expenses are recorded on the
-        // Hub, and a reminder of what this device cannot do helps nobody.)
-        if (featureOn(Feature.profit) && !DeviceGate.isClient)
+        // (Not on a client of a shop: the monthly expenses are the main
+        // device's list, and the reminder to record one is its job — two
+        // devices reminded of the same rent would record it twice.)
+        if (featureOn(Feature.profit))
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: ExpenseDueCard(

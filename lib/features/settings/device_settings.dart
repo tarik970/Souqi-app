@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../config/features.dart';
 import '../../core/format/document_number.dart';
 import '../../core/providers.dart';
+import '../../core/utils/bidi.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -88,9 +89,17 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
 
   Future<void> _editPrefix(DeviceIdentity identity) async {
     final sync = ref.read(syncRepositoryProvider);
+    // "B-17" is one paper: what the other devices of the shop number
+    // theirs with cannot be chosen here.
+    final taken = await sync.prefixesOfOthers();
+    if (!mounted) return;
     final prefix = await showDialog<String>(
       context: context,
-      builder: (_) => DevicePrefixDialog(initial: identity.numberPrefix),
+      builder: (_) => DevicePrefixDialog(
+        initial: identity.numberPrefix,
+        deviceNo: identity.deviceNo,
+        taken: taken,
+      ),
     );
     if (prefix == null || prefix == identity.numberPrefix) return;
     // The dialog only hands back what `normalizePrefix` accepts.
@@ -133,12 +142,19 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                     key: const ValueKey('device-prefix'),
                     leading: const Icon(Icons.tag),
                     title: Text(l10n.devicePrefix),
+                    // As its numbers are really shown: a device other
+                    // than the shop's first never shows a bare number
+                    // (`shownPrefixOf`), with or without a prefix here.
                     subtitle: Text(
-                      identity.numberPrefix.isEmpty
-                          ? l10n.devicePrefixNone
-                          : l10n.devicePrefixExample(
-                              documentNumber('123', identity.numberPrefix),
-                            ),
+                      switch (_shownPrefix(
+                        identity.numberPrefix,
+                        identity.deviceNo,
+                      )) {
+                        null => l10n.devicePrefixNone,
+                        final prefix => l10n.devicePrefixExample(
+                            documentNumber('123', prefix),
+                          ),
+                      },
                     ),
                     trailing: const Icon(Icons.edit_outlined),
                     onTap: () => _editPrefix(identity),
@@ -177,6 +193,11 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
     );
   }
 }
+
+/// The prefix the numbers of device [deviceNo] are shown with while its own
+/// "Device prefix" is [prefix] ('' = none); null = none at all.
+String? _shownPrefix(String prefix, int deviceNo) =>
+    shownPrefixOf(prefix, deviceNo * deviceNumberSpan);
 
 /// Asks for the device's name. Pops the text as typed (trimmed), '' = no
 /// name; null when it is dismissed.
@@ -257,9 +278,23 @@ class _DeviceNameDialogState extends State<DeviceNameDialog> {
 /// '' = none) — only ever what [SyncRepository.normalizePrefix] accepts —
 /// or null when it is dismissed.
 class DevicePrefixDialog extends StatefulWidget {
-  const DevicePrefixDialog({super.key, required this.initial});
+  const DevicePrefixDialog({
+    super.key,
+    required this.initial,
+    this.deviceNo = 0,
+    this.taken = const {},
+  });
 
   final String initial;
+
+  /// The prefixes of the shop's other devices (upper case): none of them
+  /// can be this device's.
+  final Set<String> taken;
+
+  /// This device's number in its shop: the example under the box shows
+  /// what a number looks like — for a device other than the shop's first
+  /// never bare, also with the box empty (`shownPrefixOf`).
+  final int deviceNo;
 
   @override
   State<DevicePrefixDialog> createState() => _DevicePrefixDialogState();
@@ -269,6 +304,9 @@ class _DevicePrefixDialogState extends State<DevicePrefixDialog> {
   late final TextEditingController _prefix =
       TextEditingController(text: widget.initial);
   bool _invalid = false;
+
+  /// The prefix that was refused because another device has it.
+  String? _taken;
 
   @override
   void dispose() {
@@ -289,6 +327,10 @@ class _DevicePrefixDialogState extends State<DevicePrefixDialog> {
     final prefix = _normalized;
     if (prefix == null) {
       setState(() => _invalid = true);
+      return;
+    }
+    if (widget.taken.contains(prefix)) {
+      setState(() => _taken = prefix);
       return;
     }
     Navigator.of(context).pop(prefix);
@@ -321,18 +363,31 @@ class _DevicePrefixDialogState extends State<DevicePrefixDialog> {
             decoration: InputDecoration(
               hintText: 'B',
               border: const OutlineInputBorder(),
-              errorText: _invalid ? l10n.devicePrefixInvalid : null,
+              errorText: _invalid
+                  ? l10n.devicePrefixInvalid
+                  : switch (_taken) {
+                      null => null,
+                      // A prefix is Latin whatever the language around it.
+                      final taken => l10n.devicePrefixTaken(ltrIsolate(taken)),
+                    },
               errorMaxLines: 3,
             ),
-            onChanged: (_) => setState(() => _invalid = false),
+            onChanged: (_) => setState(() {
+              _invalid = false;
+              _taken = null;
+            }),
             onSubmitted: (_) => _save(),
           ),
           const SizedBox(height: 8),
           Text(
             key: const ValueKey('device-prefix-preview'),
-            prefix == null || prefix.isEmpty
-                ? l10n.devicePrefixNone
-                : l10n.devicePrefixExample(documentNumber('123', prefix)),
+            switch (prefix == null
+                ? null
+                : _shownPrefix(prefix, widget.deviceNo)) {
+              null => l10n.devicePrefixNone,
+              final shown =>
+                l10n.devicePrefixExample(documentNumber('123', shown)),
+            },
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 8),

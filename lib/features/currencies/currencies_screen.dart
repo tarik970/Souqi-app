@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'rate_text.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/device_gate.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/money/money_format.dart';
@@ -24,18 +25,21 @@ class CurrenciesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.currenciesTitle)),
-      body: currencies.when(
-        data: (items) => ListView.builder(
-          itemCount: items.length,
-          itemBuilder: (context, index) => _CurrencyTile(
-            currency: items[index],
-            baseCode: baseCode,
+      body: HubOnlyBody(
+        child: currencies.when(
+          data: (items) => ListView.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) => _CurrencyTile(
+              currency: items[index],
+              baseCode: baseCode,
+            ),
           ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, stack) => LoadErrorView(e, stack),
         ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, stack) => LoadErrorView(e, stack),
       ),
-      // Currencies are the Hub's on a client of a shop (1.4a): nothing to add.
+      // Currencies and their rates are the main device's on a client of a
+      // shop: nothing to add.
       floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
         heroTag: null,
         onPressed: () => Navigator.of(context).push(
@@ -108,7 +112,18 @@ class _CurrencyTile extends ConsumerWidget {
       subtitle:
           subtitleLines.isEmpty ? null : Text(subtitleLines.join('\n')),
       isThreeLine: subtitleLines.length > 1,
-      trailing: PopupMenuButton<void>(
+      // A client only looks: the form opens read-only, and there is no menu
+      // of things it could not do.
+      onTap: !DeviceGate.isClient
+          ? null
+          : () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CurrencyFormScreen(currency: currency),
+                ),
+              ),
+      trailing: DeviceGate.isClient
+          ? null
+          : PopupMenuButton<void>(
         itemBuilder: (context) => [
           if (!_isBase)
             PopupMenuItem<void>(

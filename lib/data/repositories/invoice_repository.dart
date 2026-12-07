@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/format/series_number.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/security/code_cipher.dart';
 import '../../domain/models/debt.dart';
@@ -72,11 +73,12 @@ class InvoiceRepository {
     await guard?.ensureCanSell();
     final saved = await _db.transaction((txn) async {
       final products = ProductRepository(txn);
-      // SEVERAL DEVICES (app 1.4a): what this device is, read HERE — in the
+      // SEVERAL DEVICES: what this device is, read HERE — in the
       // transaction, from the database, never from a static the background
-      // engine does not have. A client sells for cash and writes its own
-      // invoice, nothing else ([_clientMaySell]); every other device sells
-      // exactly as before.
+      // engine does not have. A client sells like every other device (app
+      // 1.4b: on credit too, and what the sale does to the catalog is its
+      // own to write) — except a renewal and card codes, which are the
+      // Hub's ([_clientMaySell]).
       final client = await SyncRepository(txn).role() == DeviceRole.client;
       if (client) await _clientMaySell(txn, products, draft, payment);
       // Before anything is written: the checks that can refuse the sale.
@@ -155,13 +157,8 @@ class InvoiceRepository {
         if (productId == null && item.productId != null) {
           // Sold as what it was; nothing to create or update.
         } else if (productId == null && item.saveAsProduct) {
-          // On a client the typed item is a LINE: no product is made, and
-          // one that has the name is only pointed at — never reactivated,
-          // re-priced or given a barcode. The catalog is the Hub's.
-          productId = client
-              ? (await products.findByName(item.productName))?.id
-              : await _productForTypedItem(txn, products, item);
-        } else if (productId != null && item.updateProductPrice && !client) {
+          productId = await _productForTypedItem(txn, products, item);
+        } else if (productId != null && item.updateProductPrice) {
           await _rememberPrice(txn, products, productId, item);
         }
         // The cost snapshot, read here — inside the transaction — like the
@@ -226,7 +223,10 @@ class InvoiceRepository {
         id: id,
         invoiceNo: invoiceNo,
         items: saved,
-        seriesPrefix: stamped.first['series_prefix'] as String?,
+        seriesPrefix: shownPrefixOf(
+          stamped.first['series_prefix'] as String?,
+          invoiceNo,
+        ),
         cashierName: stamped.first['cashier_name'] as String?,
       );
     });
@@ -235,31 +235,25 @@ class InvoiceRepository {
     return saved;
   }
 
-  /// WHAT A CLIENT MAY SELL (app 1.4a): a cash sale, paid in full, that
-  /// writes nothing but its own invoice. Asked first in the transaction —
-  /// BEFORE the number is drawn or anything is written — and it refuses,
-  /// with the reason, every sale that would write what only the Hub writes:
-  /// - the debt ledger ([HubOnlyReason.credit]): something stays unpaid, or
-  ///   a credit balance is used. (A sale PAID IN FULL to a named customer
-  ///   posts no ledger entry — `DebtRepository.postSale` — and is fine.)
+  /// WHAT A CLIENT MAY SELL (app 1.4b): everything but what only the Hub
+  /// writes. Asked first in the transaction — BEFORE the number is drawn or
+  /// anything is written — and it refuses, with the reason:
   /// - a customer's account ([HubOnlyReason.renewal]): the sale would move
   ///   its renewal dates;
   /// - the card stock ([HubOnlyReason.cardStock]): a line whose product is
   ///   sold from code stock would take codes.
   ///
   /// What a sale does to the catalog — a product made from a typed item, a
-  /// price written back — is not refused: on a client [save] simply does
-  /// not do it.
+  /// price written back — a client does like any device since 1.4b; the
+  /// rows go up to the Hub with the sale.
   Future<void> _clientMaySell(
     Transaction txn,
     ProductRepository products,
     Invoice draft,
     SalePayment? payment,
   ) async {
-    if (payment != null &&
-        (payment.paidMinor < draft.totalMinor || payment.creditUsedMinor > 0)) {
-      throw const HubOnlyException(HubOnlyReason.credit);
-    }
+    // ON CREDIT, PARTLY PAID, WITH A CREDIT BALANCE: a client's own to
+    // write since 1.4b — the ledger entry goes up to the Hub with the sale.
     if (draft.renewsAccount) {
       throw const HubOnlyException(HubOnlyReason.renewal);
     }

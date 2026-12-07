@@ -14,6 +14,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/profit.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../archive/invoice_detail_screen.dart';
+import '../reports/report_device.dart';
 import '../security/admin_lock.dart';
 import '../stats/stats_period_bar.dart';
 import '../stats/stats_providers.dart';
@@ -63,6 +64,12 @@ class ProfitScreen extends ConsumerWidget {
         body: Column(
           children: [
             const StatsPeriodBar(keyPrefix: 'profit-period'),
+            // The same device as the statistics (app 1.4.1): chosen on the
+            // main device, a client's own on a client.
+            const ReportDeviceBar(
+              area: ReportArea.stats,
+              padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+            ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
@@ -281,6 +288,12 @@ class _Overview extends ConsumerWidget {
                         key: const ValueKey('profit-archived'),
                         icon: Icons.inventory_2_outlined,
                         text: l10n.profitArchivedNote,
+                      ),
+                    if (figures.archivedLeftOut)
+                      ProfitNote(
+                        key: const ValueKey('report-archived-left-out'),
+                        icon: Icons.inventory_2_outlined,
+                        text: l10n.reportDeviceArchivedNote,
                       ),
                   ],
                 ),

@@ -292,6 +292,16 @@ Future<Map<String, List<Map<String, Object?>>>> dumpDatabase(
   };
 }
 
+/// Takes out of a [dumpDatabase] of a database of TODAY what schema 14
+/// leaves among the local `counters` for the housekeeping (app 1.4.1: "this
+/// file is worth a VACUUM once it is open", `MigrationV14.vacuumCounter`) —
+/// a note of the app's own, not a row the shop had: a test that says "every
+/// table has the rows it had before the upgrade" compares without it.
+/// test/data/schema14_vacuum_test.dart is about the note itself.
+void dropSchema14Notes(Map<String, List<Map<String, Object?>>> dump) =>
+    dump['counters']
+        ?.removeWhere((row) => '${row['name']}'.startsWith('schema14_'));
+
 /// name → sql of every table, index and trigger of [database].
 Future<Map<String, String?>> schemaOf(Database database) async => {
       for (final row in await database.rawQuery(

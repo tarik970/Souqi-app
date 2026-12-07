@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -69,7 +70,10 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
 
   Customer? get _initial => widget.customer;
 
-  bool get _withAccount => _initial == null && featureOn(Feature.accounts);
+  /// (Not on a client of a shop: a card or account is made on the main
+  /// device — the customer is made here, the card there.)
+  bool get _withAccount =>
+      _initial == null && featureOn(Feature.accounts) && !DeviceGate.isClient;
 
   @override
   void initState() {

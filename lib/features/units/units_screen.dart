@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/device_gate.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/unit_repository.dart';
@@ -18,10 +19,13 @@ class UnitsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final locale = ref.watch(appLocaleProvider).languageCode;
     final units = ref.watch(unitsProvider);
+    // Units are the main device's on a client: listed, never changed here.
+    final locked = DeviceGate.isClient;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.unitsTitle)),
-      body: units.when(
+      body: HubOnlyBody(
+        child: units.when(
         data: (items) => ListView.builder(
           itemCount: items.length,
           itemBuilder: (context, index) {
@@ -38,12 +42,16 @@ class UnitsScreen extends ConsumerWidget {
                         IconButton(
                           icon: const Icon(Icons.edit),
                           tooltip: l10n.edit,
-                          onPressed: () => _showForm(context, ref, unit),
+                          onPressed: locked
+                              ? null
+                              : () => _showForm(context, ref, unit),
                         ),
                         IconButton(
                           icon: const Icon(Icons.delete_outline),
                           tooltip: l10n.delete,
-                          onPressed: () => _delete(context, ref, unit),
+                          onPressed: locked
+                              ? null
+                              : () => _delete(context, ref, unit),
                         ),
                       ],
                     ),
@@ -53,8 +61,9 @@ class UnitsScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, stack) => LoadErrorView(e, stack),
       ),
-      // Units are the Hub's on a client of a shop (1.4a): no "add".
-      floatingActionButton: DeviceGate.isClient ? null : FloatingActionButton.extended(
+      ),
+      // Units are the main device's on a client of a shop: no "add".
+      floatingActionButton: locked ? null : FloatingActionButton.extended(
         heroTag: null,
         onPressed: () => _showForm(context, ref, null),
         icon: const Icon(Icons.add),

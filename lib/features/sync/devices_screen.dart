@@ -288,6 +288,10 @@ class _HubBody extends ConsumerStatefulWidget {
 class _HubBodyState extends ConsumerState<_HubBody> {
   bool _busy = false;
 
+  /// The device that is being asked what it still has to send — the step
+  /// in front of removing it; null = none.
+  int? _checking;
+
   String _nameOf(AppLocalizations l10n, ShopDevice device) =>
       device.name.trim().isEmpty ? l10n.syncDeviceNoName : device.name.trim();
 
@@ -298,32 +302,84 @@ class _HubBodyState extends ConsumerState<_HubBody> {
     if (mounted) ref.invalidate(shopDevicesProvider);
   }
 
+  /// REMOVING A DEVICE (app 1.4b). What it has not sent would never be in
+  /// the shop's books, so the question comes second:
+  ///
+  /// 1. The device is asked what it still holds — one that is connected is
+  ///    given the time to send it (the row shows "Checking…" meanwhile).
+  /// 2. It is here and has sent everything: the ordinary question.
+  ///    Anything else — records left, a device that cannot be reached, one
+  ///    that never said — the question with THE NUMBER in it, and a tick in
+  ///    front of its red button ([SyncUnsentDialog]).
+  ///
+  /// The number the owner saw goes into the audit log with the removal.
   Future<void> _remove(ShopDevice device) async {
     final l10n = AppLocalizations.of(context);
     final name = _nameOf(l10n, device);
-    // Read before the dialog: nothing is asked of `ref` after an await.
+    // Read before the first await: nothing is asked of `ref` after one.
     // (Asked anew: the running sync is only there a moment after the app
     // started.)
     final hub = ref.refresh(hubRuntimeProvider);
     final db = ref.read(databaseProvider).db;
+    final clock = ref.read(clockProvider);
+    setState(() => _checking = device.deviceNo);
+    final uploads = await runSave<DeviceUploads>(
+      context,
+      () async {
+        if (hub != null) return hub.uploadsBeforeRemoval(device.deviceNo);
+        // No running sync to ask (the sharing did not start): what the
+        // device last said, as of then.
+        var last = device;
+        for (final known in await DeviceRepository(db).devices()) {
+          if (known.deviceNo == device.deviceNo) last = known;
+        }
+        return DeviceUploads(
+          connected: false,
+          pending: last.pendingUploads,
+          waiting: last.waitingRows,
+          lastSyncAt: last.lastSyncAt,
+          lastSeenAt: last.lastSeenAt,
+        );
+      },
+      what: 'device uploads',
+    );
+    if (!mounted) return;
+    setState(() => _checking = null);
+    if (uploads == null) return;
     final yes = await showDialog<bool>(
       context: context,
-      builder: (_) => SyncConfirmDialog(
-        key: const ValueKey('sync-remove-dialog'),
-        title: l10n.syncRemoveConfirmTitle(name),
-        message: l10n.syncRemoveConfirmText,
-        confirm: l10n.syncRemoveConfirm,
-        danger: true,
-      ),
+      builder: (_) => uploads.isClean
+          ? SyncConfirmDialog(
+              key: const ValueKey('sync-remove-dialog'),
+              title: l10n.syncRemoveConfirmTitle(name),
+              message: l10n.syncRemoveConfirmText,
+              confirm: l10n.syncRemoveConfirm,
+              danger: true,
+            )
+          : SyncUnsentDialog(
+              key: const ValueKey('sync-remove-unsent-dialog'),
+              title: l10n.syncRemoveConfirmTitle(name),
+              paragraphs: syncUnsentRemovalText(
+                l10n,
+                name,
+                uploads,
+                now: clock(),
+              ),
+              confirm: l10n.syncUpRemoveAnyway,
+            ),
     );
     if (yes != true || !mounted) return;
+    // What the device last said it had not sent (null = it never said).
+    // The rows of it that wait on this device are counted by the removal
+    // itself.
+    final unsent = uploads.pending;
     // The running sync also ends the device's connection; without one
     // (the sharing did not start) the list alone is changed.
     final removed = await runSave<bool>(
       context,
       () => hub != null
-          ? hub.revoke(device.deviceNo)
-          : DeviceRepository(db).revoke(device.deviceNo),
+          ? hub.revoke(device.deviceNo, unsent: unsent)
+          : DeviceRepository(db).revoke(device.deviceNo, unsent: unsent),
       what: 'remove device',
     );
     if (removed == null || !mounted) return;
@@ -392,6 +448,8 @@ class _HubBodyState extends ConsumerState<_HubBody> {
     final reachable =
         status.phase == SyncPhase.upToDate && status.addresses.isNotEmpty;
     final now = ref.watch(clockProvider)();
+    final locale = ref.watch(appLocaleProvider).languageCode;
+    final idle = !_busy && _checking == null;
     final hint = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -413,7 +471,7 @@ class _HubBodyState extends ConsumerState<_HubBody> {
         const SizedBox(height: 8),
         FilledButton.icon(
           key: const ValueKey('sync-add-device'),
-          onPressed: full || !reachable || _busy ? null : _add,
+          onPressed: full || !reachable || !idle ? null : _add,
           icon: const Icon(Icons.add),
           label: Text(l10n.syncAddDevice),
         ),
@@ -441,7 +499,9 @@ class _HubBodyState extends ConsumerState<_HubBody> {
             name: _nameOf(l10n, device),
             isThis: device.deviceNo == widget.identity.deviceNo,
             now: now,
-            onRemove: device.isActive && !device.isHub && !_busy
+            locale: locale,
+            checking: _checking == device.deviceNo,
+            onRemove: device.isActive && !device.isHub && idle
                 ? () => _remove(device)
                 : null,
           ),
@@ -476,7 +536,7 @@ class _HubBodyState extends ConsumerState<_HubBody> {
           button: OutlinedButton.icon(
             key: const ValueKey('sync-stop-sharing'),
             style: _dangerStyle(context),
-            onPressed: _busy ? null : _stop,
+            onPressed: idle ? _stop : null,
             icon: const Icon(Icons.link_off),
             label: Text(l10n.syncStopSharing),
           ),
@@ -495,6 +555,8 @@ class _DeviceRow extends StatelessWidget {
     required this.name,
     required this.isThis,
     required this.now,
+    required this.locale,
+    required this.checking,
     required this.onRemove,
   });
 
@@ -503,8 +565,15 @@ class _DeviceRow extends StatelessWidget {
   final bool isThis;
   final DateTime now;
 
+  /// The app's language, for the clock time of the last sync.
+  final String locale;
+
+  /// It is being asked what it still has to send (the owner tapped
+  /// "Remove"): the row says so where its button was.
+  final bool checking;
+
   /// Null where the device cannot be removed (the main device itself, a
-  /// device that was removed already).
+  /// device that was removed already) or not right now.
   final VoidCallback? onRemove;
 
   @override
@@ -523,6 +592,9 @@ class _DeviceRow extends StatelessWidget {
       if (device.model.isNotEmpty) device.model,
     ];
     final seen = device.lastSeenAt;
+    final synced = device.lastSyncAt;
+    final pending = device.pendingUploads;
+    final amber = syncToneColor(context, SyncTone.waiting);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -560,14 +632,93 @@ class _DeviceRow extends StatelessWidget {
                 Text(facts.join(' · '), style: muted),
                 // The main device does not visit itself; a removed device
                 // no longer comes.
-                if (!device.isHub && !removed)
+                if (!device.isHub && !removed) ...[
+                  // When it last gave or took something — its last visit
+                  // for a device that has not said since app 1.4b.
                   Text(
-                    seen == null
-                        ? l10n.syncNeverSeen
-                        : l10n.syncLastSeen(syncAgoText(l10n, seen, now: now)),
+                    synced != null
+                        ? syncLastSyncedText(
+                            l10n,
+                            synced,
+                            now: now,
+                            locale: locale,
+                          )
+                        : seen == null
+                            ? l10n.syncNeverSeen
+                            : l10n.syncLastSeen(
+                                syncAgoText(l10n, seen, now: now),
+                              ),
+                    key: ValueKey('sync-device-last-${device.deviceNo}'),
                     style: muted,
                   ),
-                if (onRemove != null)
+                  // WHAT IT STILL HOLDS FOR THIS DEVICE, as it last said.
+                  // A device that never came says nothing yet: "Not seen
+                  // yet" above is all there is to know.
+                  if (pending != null || synced != null || seen != null)
+                    Text(
+                      pending == null
+                          ? l10n.syncUpDeviceUnknown
+                          : pending > 0
+                              ? l10n.syncUpDevicePending(pending)
+                              : l10n.syncUpDeviceAllUploaded,
+                      key: ValueKey('sync-device-uploads-${device.deviceNo}'),
+                      style: pending != null && pending > 0
+                          ? muted?.copyWith(
+                              color: amber,
+                              fontWeight: FontWeight.w600,
+                            )
+                          : muted,
+                    ),
+                  // Rows of it that arrived before the rows they belong to.
+                  if (device.waitingRows > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              top: 1,
+                              end: 4,
+                            ),
+                            child: Icon(
+                              Icons.warning_amber_rounded,
+                              size: 16,
+                              color: amber,
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              l10n.syncUpDeviceHeld(device.waitingRows),
+                              key: ValueKey(
+                                'sync-device-held-${device.deviceNo}',
+                              ),
+                              style: muted?.copyWith(color: amber),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                if (checking)
+                  Padding(
+                    key: ValueKey('sync-remove-checking-${device.deviceNo}'),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(l10n.syncUpChecking, style: muted),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (onRemove != null)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(
@@ -645,36 +796,87 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
     _say(context, l10n.syncStateSearching);
   }
 
+  /// LEAVING THE SHOP (app 1.4b). What this phone made and the main device
+  /// has not got would never reach the shop once it has left — so:
+  ///
+  /// - nothing unsent: the ordinary question, as before;
+  /// - something unsent: [SyncLeaveBlockedDialog] — the number, "Sync now",
+  ///   counted again as the sync moves. Leaving all the same is the
+  ///   Owner's decision alone: a tick there, then the gate of every
+  ///   Owner-only action here (the PIN; in a shop with users the Owner, or
+  ///   an Owner's PIN), and the audit log gets the number.
+  ///
+  /// The database counts once more inside the leave itself: a sale made
+  /// between the question and the answer brings the dialog back.
   Future<void> _leave() async {
     final l10n = AppLocalizations.of(context);
     final database = ref.read(databaseProvider);
     final restart = ref.read(appRestartProvider);
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (_) => SyncConfirmDialog(
-        key: const ValueKey('sync-leave-dialog'),
-        title: l10n.syncLeaveConfirmTitle,
-        message: l10n.syncLeaveConfirmText,
-        confirm: l10n.syncLeaveConfirm,
-        danger: true,
-      ),
+    var unsent = await runSave<PendingUploads>(
+      context,
+      () => SyncRepository(database.db).pendingUploads(),
+      what: 'leave shop',
     );
-    if (yes != true || !mounted) return;
-    setState(() => _busy = true);
-    try {
-      final done = await runSave<bool>(
-        context,
-        () async {
-          await DeviceRepository(database.db).leaveShop();
-          return true;
-        },
-        what: 'leave shop',
-      );
-      if (done != true) return;
-      await restart(database, null);
-      if (mounted) ref.invalidate(deviceIdentityProvider);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    while (unsent != null) {
+      if (!mounted) return;
+      final blocked = unsent;
+      final bool force;
+      if (blocked.isEmpty) {
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (_) => SyncConfirmDialog(
+            key: const ValueKey('sync-leave-dialog'),
+            title: l10n.syncLeaveConfirmTitle,
+            message: l10n.syncLeaveConfirmText,
+            confirm: l10n.syncLeaveConfirm,
+            danger: true,
+          ),
+        );
+        if (yes != true || !mounted) return;
+        force = false;
+      } else {
+        final choice = await showDialog<SyncLeaveChoice>(
+          context: context,
+          builder: (_) => SyncLeaveBlockedDialog(
+            key: const ValueKey('sync-leave-blocked-dialog'),
+            unsent: blocked,
+          ),
+        );
+        if (choice == null || !mounted) return;
+        force = choice == SyncLeaveChoice.leaveAnyway;
+        if (force &&
+            !await requirePinIfSet(
+              context,
+              reason: l10n.syncUpLeavePinReason,
+            )) {
+          return;
+        }
+        if (!mounted) return;
+      }
+      setState(() => _busy = true);
+      try {
+        // "None" = it left; anything else is what stood in the way.
+        unsent = await runSave<PendingUploads>(
+          context,
+          () async {
+            try {
+              await DeviceRepository(database.db)
+                  .leaveShop(evenWithUnsent: force);
+              return PendingUploads.none;
+            } on UnsentWorkException catch (stillThere) {
+              return stillThere.unsent;
+            }
+          },
+          what: 'leave shop',
+        );
+        if (unsent != null && unsent.isEmpty) {
+          await restart(database, null);
+          if (mounted) ref.invalidate(deviceIdentityProvider);
+          return;
+        }
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
     }
   }
 

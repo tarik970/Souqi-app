@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/money/exchange.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -15,6 +16,7 @@ import '../debts/debt_providers.dart';
 import '../debts/debt_text.dart';
 import '../debts/debt_widgets.dart';
 import '../security/pin_dialogs.dart';
+import 'credit_offline.dart';
 
 /// How the seller says the sale was paid.
 enum PayMode {
@@ -245,9 +247,26 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
     if (math.needsCustomer && !balanceLoaded) return;
 
     var override = false;
-    if (math.overLimit) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    // SEVERAL DEVICES (1.4.1, "require manager approval"): this device is
+    // out of touch and the shop wants a manager to allow new debt of a
+    // customer who has a limit. Read from this device's own database — a
+    // sale that goes onto an account waits for it as it waits for the
+    // balance; the cash sale never gets here.
+    var offlineApproval = false;
+    if (_approvalCouldApply(math)) {
+      setState(() => _confirming = true);
+      try {
+        offlineApproval =
+            (await container.read(creditOfflineProvider.future)).approvalNeeded;
+      } on Object {
+        // Not known: the repository decides when the sale is saved.
+      }
+      if (!mounted) return;
+      setState(() => _confirming = false);
+    }
+    if (math.overLimit || offlineApproval) {
       final navigator = Navigator.of(context);
-      final container = ProviderScope.containerOf(context, listen: false);
       setState(() => _confirming = true);
       // With a PIN set, the PIN; without one, a plain confirmation. Either
       // way the override is written to the audit log with the sale.
@@ -255,7 +274,13 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       if (!mounted) return;
       final bool ok;
       if (pinSet) {
-        ok = await requirePin(context, reason: l10n.pinReasonCreditLimit, permission: Permission.manageCustomers);
+        ok = await requirePin(
+          context,
+          reason: math.overLimit
+              ? l10n.pinReasonCreditLimit
+              : l10n.creditOfflinePinReason,
+          permission: Permission.manageCustomers,
+        );
       } else {
         ok =
             await showDialog<bool>(
@@ -263,8 +288,16 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
               builder: (context) => AlertDialog(
                 key: const ValueKey('credit-limit-confirm'),
                 scrollable: true,
-                title: Text(l10n.creditLimitConfirmTitle),
-                content: Text(_limitText(l10n, math)),
+                title: Text(
+                  math.overLimit
+                      ? l10n.creditLimitConfirmTitle
+                      : l10n.creditOfflineConfirmTitle,
+                ),
+                content: Text(
+                  math.overLimit
+                      ? _limitText(l10n, math)
+                      : l10n.creditOfflineApprovalNotice,
+                ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(false),
@@ -273,7 +306,11 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
                   FilledButton(
                     key: const ValueKey('credit-limit-confirm-yes'),
                     onPressed: () => Navigator.of(context).pop(true),
-                    child: Text(l10n.overrideAndSave),
+                    child: Text(
+                      math.overLimit
+                          ? l10n.overrideAndSave
+                          : l10n.creditOfflineApproveAndSave,
+                    ),
                   ),
                 ],
               ),
@@ -293,6 +330,15 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       ),
     );
   }
+
+  /// Whether the offline rule could ask for an approval of this payment at
+  /// all: something goes onto the account of a customer who has a limit.
+  /// (False on every device that is not a client: the rule is read from the
+  /// database only when this is true.)
+  bool _approvalCouldApply(PaymentMath math) =>
+      DeviceGate.isClient &&
+      math.limitBaseMinor != null &&
+      math.chargedBaseMinor > 0;
 
   String _limitText(AppLocalizations l10n, PaymentMath math) {
     final base = ref.read(baseMoneyProvider);
@@ -341,6 +387,16 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
     final dueDate = _dueDate ?? nextDueAfter(DateTime.now(), dueDays);
     final showCustomer = customer != null || _mode != PayMode.full;
     final blocked = math.needsCustomer && customer != null && !balanceLoaded;
+    // SEVERAL DEVICES (1.4.1): a client that is not connected says how old
+    // the balance it shows is — and, with the shop's strict rule, that new
+    // debt of this customer needs a manager. Nothing on any other device.
+    final offline = DeviceGate.isClient
+        ? ref.watch(creditOfflineProvider).value ?? CreditOffline.none
+        : CreditOffline.none;
+    final offlineApproval = offline.approvalNeeded &&
+        balanceLoaded &&
+        !math.overLimit &&
+        _approvalCouldApply(math);
 
     String modeLabel(PayMode mode) => switch (mode) {
       PayMode.full => l10n.payFull,
@@ -407,6 +463,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
                 limit: record?.creditLimitBaseMinor,
                 onPick: _pickCustomer,
               ),
+              if (customer != null) CreditOfflineLine(offline: offline),
             ],
             if (math.creditAvailableMinor > 0)
               CheckboxListTile(
@@ -540,6 +597,25 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
                 ),
               ),
             ],
+            if (offlineApproval) ...[
+              const SizedBox(height: 8),
+              DecoratedBox(
+                key: const ValueKey('pay-offline-approval'),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    l10n.creditOfflineApprovalNotice,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onTertiaryContainer,
+                    ),
+                  ),
+                ),
+              ),
+            ],
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -562,7 +638,9 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
                 child: Text(
                   math.overLimit && balanceLoaded
                       ? l10n.overrideAndSave
-                      : l10n.save,
+                      : offlineApproval
+                          ? l10n.creditOfflineApproveAndSave
+                          : l10n.save,
                   textAlign: TextAlign.center,
                 ),
               ),

@@ -403,6 +403,7 @@ void main() {
       ]);
 
       final after = await dump(db);
+      dropSchema14Notes(after);
       expect(
         after.keys.toSet(),
         {...before.keys, ...v13NewTables, ...v14NewTables},

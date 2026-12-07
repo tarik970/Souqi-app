@@ -6,6 +6,7 @@ import '../../core/utils/shop_clock.dart';
 import '../../domain/models/expense.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
+import 'device_scope.dart';
 
 /// The currency of an expense has no exchange rate yet: its amount in the
 /// base currency cannot be worked out. The form asks for the rate first.
@@ -210,14 +211,21 @@ class ExpenseRepository {
 
   /// The expenses of a period, the newest first. [from] inclusive, [to]
   /// exclusive.
+  ///
+  /// [deviceNo] (app 1.4.1), here and in [totals] and [byCategory]: only
+  /// the expenses of that device — the device that wrote the row LAST
+  /// (`DeviceScope`); null = every device's.
   Future<List<Expense>> list({
     DateTime? from,
     DateTime? to,
     int? categoryId,
     int limit = 500,
+    int? deviceNo,
   }) async {
     final where = <String>[];
     final args = <Object?>[];
+    final device = DeviceScope.stampWhere('e.device_id', deviceNo);
+    if (device != null) where.add(device);
     if (from != null) {
       where.add('e.spent_at >= ?');
       args.add(from.toUtc().millisecondsSinceEpoch);
@@ -328,12 +336,14 @@ class ExpenseRepository {
   Future<ExpenseTotals> totals({
     required DateTime from,
     required DateTime to,
+    int? deviceNo,
   }) async {
     final row = (await _db.rawQuery(
       'SELECT COUNT(*) AS n, COALESCE(SUM(amount_base_minor), 0) AS total, '
       'COALESCE(SUM(CASE WHEN from_drawer = 1 THEN amount_base_minor '
       'ELSE 0 END), 0) AS drawer '
-      'FROM expenses WHERE spent_at >= ? AND spent_at < ?',
+      'FROM expenses WHERE spent_at >= ? AND spent_at < ?'
+      '${DeviceScope.stamp('device_id', deviceNo)}',
       [from.toUtc().millisecondsSinceEpoch, to.toUtc().millisecondsSinceEpoch],
     ))
         .first;
@@ -348,12 +358,14 @@ class ExpenseRepository {
   Future<List<ExpenseCategoryTotal>> byCategory({
     required DateTime from,
     required DateTime to,
+    int? deviceNo,
   }) async {
     final rows = await _db.rawQuery(
       'SELECT c.id AS id, c.preset_key AS preset_key, c.name AS name, '
       'COUNT(*) AS n, COALESCE(SUM(e.amount_base_minor), 0) AS total '
       'FROM expenses e JOIN expense_categories c ON c.id = e.category_id '
-      'WHERE e.spent_at >= ? AND e.spent_at < ? '
+      'WHERE e.spent_at >= ? AND e.spent_at < ?'
+      '${DeviceScope.stamp('e.device_id', deviceNo)} '
       'GROUP BY c.id ORDER BY total DESC, c.sort_order ASC',
       [from.toUtc().millisecondsSinceEpoch, to.toUtc().millisecondsSinceEpoch],
     );

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import '../../data/repositories/sync_repository.dart';
 import '../../data/sync/sync_runtime.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
+import 'sync_providers.dart';
 import 'sync_text.dart';
 
 /// WHERE THE SYNC STANDS, in words: the body of the status card on the
@@ -15,7 +17,9 @@ import 'sync_text.dart';
 /// always say the same.
 ///
 /// A client: the main device's name and address, the state (or the problem
-/// with its way out), when it last had everything, and what still waits.
+/// with its way out), when it last had everything, what still waits — and
+/// what it still holds for the main device ("Waiting to upload: 3" or
+/// "Everything is on the main device", with when that was last so).
 /// The main device: where it listens (or that it has no Wi-Fi) and how
 /// many devices are connected now.
 ///
@@ -106,6 +110,47 @@ class _SyncStatusViewState extends ConsumerState<SyncStatusView> {
           Text(
             l10n.syncWaitingRows(status.waiting),
             key: const ValueKey('sync-status-waiting'),
+            style: muted,
+          ),
+        );
+      }
+      // WHAT THIS PHONE STILL HOLDS FOR THE MAIN DEVICE (app 1.4b): the
+      // larger of what the running sync last counted and what the database
+      // says. "Everything is there" is only said on the database's word —
+      // a sync that is not running counts nothing.
+      final uploads = ref.watch(syncUploadsProvider).value;
+      final unsent = math.max(status.pending, uploads?.unsent.shown ?? 0);
+      if (unsent > 0) {
+        lines.add(
+          Text(
+            l10n.syncUpWaitingToUpload(unsent),
+            key: const ValueKey('sync-status-uploads'),
+            style: muted?.copyWith(
+              color: syncToneColor(context, SyncTone.waiting),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+      } else if (uploads != null) {
+        lines.add(
+          Text(
+            l10n.syncUpAllOnHub,
+            key: const ValueKey('sync-status-uploads'),
+            style: muted,
+          ),
+        );
+      }
+      final uploaded = uploads?.lastCompleteAt;
+      if (uploaded != null) {
+        lines.add(
+          Text(
+            syncLastUploadText(
+              l10n,
+              uploaded,
+              now: ref.watch(clockProvider)(),
+              locale: ref.watch(appLocaleProvider).languageCode,
+            ),
+            key: const ValueKey('sync-status-uploaded'),
             style: muted,
           ),
         );

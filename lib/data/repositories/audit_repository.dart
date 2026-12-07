@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/voucher.dart';
+import 'document_prefix_repository.dart';
 
 /// The log of sensitive actions: revealing a code, reprinting an invoice
 /// that carries codes, voiding, returning to stock, loading and exporting.
@@ -88,7 +89,37 @@ class AuditRepository {
       'ORDER BY a.id DESC LIMIT ?',
       [...args, limit],
     );
-    return rows.map(_entry).toList();
+    return _withPrefixes(rows.map(_entry).toList());
+  }
+
+  /// The same lines, each with the prefixes of the documents it names
+  /// (`AuditEntry.documentPrefixes`): the log keeps a document's stored
+  /// number, a person reads "B-17". One lookup per kind of document for
+  /// the whole page.
+  Future<List<AuditEntry>> _withPrefixes(List<AuditEntry> entries) async {
+    final numbers = {
+      for (final kind in DocumentKind.values)
+        kind: {
+          for (final entry in entries)
+            if (entry.details[kind.auditKey] case final int number) number,
+        },
+    };
+    if (numbers.values.every((set) => set.isEmpty)) return entries;
+    final prefixes = await DocumentPrefixRepository(_db).resolve(
+      invoices: numbers[DocumentKind.invoice]!,
+      returns: numbers[DocumentKind.saleReturn]!,
+      receipts: numbers[DocumentKind.receipt]!,
+      shifts: numbers[DocumentKind.shift]!,
+    );
+    return [
+      for (final entry in entries)
+        entry.withDocumentPrefixes({
+          for (final kind in DocumentKind.values)
+            if (entry.details[kind.auditKey] case final int number)
+              if (prefixes.of(kind, number) case final String prefix)
+                kind.auditKey: prefix,
+        }),
+    ];
   }
 
   static AuditEntry _entry(Map<String, Object?> row) {

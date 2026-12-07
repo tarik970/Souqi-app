@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/providers.dart';
 import '../../core/security/pin_hash.dart';
@@ -287,12 +289,14 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          children: [
+          // On a client of a shop: read-only, under the banner, and without
+          // Save, "New PIN" or "Remove" — users come from the main device.
+          children: hubOnlyChildren([
             TextField(
               key: const ValueKey('user-form-name'),
               controller: _name,
               enabled: !_saving,
-              autofocus: _isNew,
+              autofocus: _isNew && !DeviceGate.isClient,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
@@ -417,13 +421,15 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                 counterText: '',
               ),
             ),
-            const SizedBox(height: 20),
-            FilledButton(
-              key: const ValueKey('user-form-save'),
-              onPressed: _saving ? null : _save,
-              child: Text(l10n.save),
-            ),
-            if (!_isNew && !_isPrimary) ...[
+            if (!DeviceGate.isClient) ...[
+              const SizedBox(height: 20),
+              FilledButton(
+                key: const ValueKey('user-form-save'),
+                onPressed: _saving ? null : _save,
+                child: Text(l10n.save),
+              ),
+            ],
+            if (!DeviceGate.isClient && !_isNew && !_isPrimary) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 key: const ValueKey('user-form-new-pin'),
@@ -442,7 +448,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                 label: Text(l10n.userFormRemove),
               ),
             ],
-          ],
+          ]),
         ),
       ),
     );

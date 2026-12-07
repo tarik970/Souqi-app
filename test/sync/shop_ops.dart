@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:souqi/core/constants/settings_keys.dart';
+import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
@@ -13,21 +14,38 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// the database allows (and attempts at some it refuses), chosen by a
 /// seeded generator so that a failing run can be run again.
 ///
+/// ON A CLIENT ([client]; app 1.4b) the steps are what the app lets a
+/// counter do: sell (for cash and on credit), void and return its own
+/// sales, take payments, record expenses, run its shift, add products and
+/// customers and change prices. What only the main device does (deleting
+/// invoices, users, roles, units, card codes, the shop's settings) is left
+/// to the Hub.
+///
 /// The steps write through plain SQL and, where the app's own rules make
 /// the order of writes matter (a shift and its cash), through the app's
 /// repositories.
 class ShopOps {
-  ShopOps(this.db, this.random);
+  ShopOps(this.db, this.random, {this.client = false, this.name = ''});
 
   final Database db;
   final Random random;
+
+  /// The device is a client of the shop.
+  final bool client;
+
+  /// For the tags of what it makes (two devices never make the same name).
+  final String name;
+
+  /// The uuids (text) of the invoices a step here deleted.
+  final Set<String> deletedInvoices = {};
 
   int _serial = 0;
 
   /// What each step did, for the failure message of a chaos run.
   final List<String> journal = [];
 
-  String _tag() => '${_serial++}-${random.nextInt(1 << 20).toRadixString(36)}';
+  String _tag() =>
+      '$name${_serial++}-${random.nextInt(1 << 20).toRadixString(36)}';
 
   int _now() => DateTime.now().toUtc().millisecondsSinceEpoch;
 
@@ -68,11 +86,40 @@ class ShopOps {
     ('audit', 3, audit),
   ];
 
+  /// What a counter does.
+  late final List<(String, int, Future<void> Function())> _clientSteps = [
+    ('product+', 6, addProduct),
+    ('product~', 9, editProduct),
+    ('product same code', 3, addProductWithCommonCode),
+    ('product codes swap', 2, swapCodes),
+    ('product- (unused)', 2, deleteUnusedProduct),
+    ('package+', 3, addPackage),
+    ('level price', 5, levelPrice),
+    ('customer+', 4, addCustomer),
+    ('customer~', 4, editCustomer),
+    ('invoice+', 14, addInvoice),
+    ('own invoice void', 3, voidOwnInvoice),
+    ('own return+', 3, addOwnReturn),
+    ('payment', 6, payment),
+    ('expense', 4, clientExpense),
+    ('local setting', 2, localSetting),
+    ('sign in', 3, signIn),
+    ('shift', 8, shift),
+    ('audit', 3, audit),
+  ];
+
   /// One random step.
   Future<void> step() async {
-    final total = _steps.fold<int>(0, (sum, s) => sum + s.$2);
+    final steps = client
+        ? _clientSteps
+        : [
+            ..._steps,
+            ('payment', 4, payment),
+            ('product same code', 2, addProductWithCommonCode),
+          ];
+    final total = steps.fold<int>(0, (sum, s) => sum + s.$2);
     var roll = random.nextInt(total);
-    for (final (name, weight, run) in _steps) {
+    for (final (name, weight, run) in steps) {
       if (roll < weight) {
         try {
           await run();
@@ -106,6 +153,45 @@ class ShopOps {
       'created_at': now,
       'updated_at': now,
     });
+  }
+
+  /// A code out of a handful: sooner or later two devices give the same
+  /// one to two products while they cannot see each other.
+  Future<void> addProductWithCommonCode() async {
+    final tag = _tag();
+    final now = _now();
+    final n = random.nextInt(6);
+    await db.insert('products', {
+      'name': 'Common $tag',
+      'name_norm': 'common $tag',
+      'code': random.nextBool() ? 'DUP$n' : null,
+      'barcode': random.nextBool() ? '99000$n' : null,
+      'kind': 'GOODS',
+      'price_minor': 100 * (1 + random.nextInt(500)),
+      'currency_code': 'SYP',
+      'created_at': now,
+      'updated_at': now,
+    });
+  }
+
+  /// What the app does with "delete" (`ProductRepository.delete`): a
+  /// product with a history is switched off, any other is deleted.
+  Future<void> deleteUnusedProduct() async {
+    final id = await _pick('products');
+    if (id == null) return;
+    final used = await db.rawQuery(
+      'SELECT EXISTS(SELECT 1 FROM invoice_items WHERE product_id = ? '
+      'UNION ALL SELECT 1 FROM voucher_batches WHERE product_id = ? '
+      'UNION ALL SELECT 1 FROM customer_accounts '
+      'WHERE default_product_id = ?) AS used',
+      [id, id, id],
+    );
+    if (used.first['used'] == 1) {
+      await db.update('products', {'is_active': 0},
+          where: 'id = ?', whereArgs: [id]);
+    } else {
+      await db.delete('products', where: 'id = ?', whereArgs: [id]);
+    }
   }
 
   Future<void> editProduct() async {
@@ -332,32 +418,82 @@ class ShopOps {
   Future<void> voidInvoice() async {
     final id = await _pick('invoices', where: 'voided_at IS NULL');
     if (id == null) return;
-    await db.transaction((txn) async {
-      await txn.update(
-        'invoices',
-        {'voided_at': _now(), 'void_reason': 'mistake ${_tag()}'},
-        where: 'id = ?',
-        whereArgs: [id],
-      );
-      await txn.insert('audit_log', {
-        'created_at': _now(),
-        'action': 'INVOICE_VOID',
-        'entity_type': 'invoice',
-        'entity_id': id,
-      });
-    });
+    await _void(id);
   }
 
   Future<void> deleteInvoice() async {
     final id = await _pick('invoices');
     if (id == null) return;
+    final uuid =
+        (await db.query('invoices', columns: ['uuid'], where: 'id = ?', whereArgs: [id]))
+            .first['uuid'];
     await db.delete('invoices', where: 'id = ?', whereArgs: [id]);
+    deletedInvoices.add(SyncSchema.uuidText(uuid));
   }
 
-  Future<void> addReturn() async {
+  /// This device's number in its shop.
+  Future<int> _deviceNo() async =>
+      ((await db.query('local_state', columns: ['device_no'])).first['device_no']
+          as int?) ??
+      0;
+
+  /// Which invoices are this device's own (by their number).
+  Future<String> _ownInvoices() async =>
+      'invoice_no / ${SyncSchema.numberSpan} = ${await _deviceNo()}';
+
+  Future<void> voidOwnInvoice() async {
+    final id = await _pick(
+      'invoices',
+      where: 'voided_at IS NULL AND ${await _ownInvoices()}',
+    );
+    if (id == null) return;
+    await _void(id);
+  }
+
+  Future<void> _void(int id) => db.transaction((txn) async {
+        await txn.update(
+          'invoices',
+          {'voided_at': _now(), 'void_reason': 'mistake ${_tag()}'},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        await txn.insert('audit_log', {
+          'created_at': _now(),
+          'action': 'INVOICE_VOID',
+          'entity_type': 'invoice',
+          'entity_id': id,
+        });
+      });
+
+  Future<void> addOwnReturn() async => _return(await _ownInvoices());
+
+  /// A customer pays something off: a receipt with this device's number.
+  Future<void> payment() async {
+    final customer = await _pick('customers');
+    if (customer == null) return;
+    await db.transaction((txn) async {
+      final no = await _next(txn, 'receipt_no');
+      await txn.insert('debt_transactions', {
+        'customer_id': customer,
+        'type': 'PAYMENT',
+        'direction': -1,
+        'amount_base_minor': 100 * (1 + random.nextInt(40)),
+        'payment_method': 'CASH',
+        'receipt_no': no,
+        'created_at': _now(),
+        'recorded_at': _now(),
+      });
+    });
+  }
+
+  Future<void> addReturn() => _return(null);
+
+  Future<void> _return(String? whichInvoices) async {
     final item = await db.rawQuery(
       'SELECT i.id AS item, i.invoice_id, v.invoice_no FROM invoice_items i '
-      'JOIN invoices v ON v.id = i.invoice_id ORDER BY i.id',
+      'JOIN invoices v ON v.id = i.invoice_id '
+      '${whichInvoices == null ? '' : 'WHERE ${whichInvoices.replaceAll('invoice_no', 'v.invoice_no')}'} '
+      'ORDER BY i.id',
     );
     if (item.isEmpty) return;
     final line = item[random.nextInt(item.length)];
@@ -423,6 +559,40 @@ class ShopOps {
         });
     }
   }
+
+  /// A counter's expenses: in the categories the shop has.
+  Future<void> clientExpense() async {
+    switch (random.nextInt(4)) {
+      case 0:
+        final id = await _pick('expenses');
+        if (id == null) return;
+        await db.update('expenses', {'note': 'note ${_tag()}'},
+            where: 'id = ?', whereArgs: [id]);
+      case 1:
+        final id = await _pick('expenses');
+        if (id == null) return;
+        await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
+      default:
+        final category = await _pick('expense_categories');
+        if (category == null) return;
+        final now = _now();
+        await db.insert('expenses', {
+          'category_id': category,
+          'amount_minor': 300,
+          'currency_code': 'SYP',
+          'rate_num': 1,
+          'rate_den': 1,
+          'amount_base_minor': 300,
+          'spent_at': now,
+          'created_at': now,
+          'updated_at': now,
+        });
+    }
+  }
+
+  /// A setting of THIS DEVICE: must never reach another one.
+  Future<void> localSetting() => SettingsRepository(db)
+      .setString(SettingsKeys.printerName, 'Printer ${_tag()}');
 
   // ---- The shop itself ---------------------------------------------------
 

@@ -60,7 +60,10 @@ class ArchiveEntry {
         totalBaseMinor: row['total_base_minor'] as int,
         customerName: row['customer_name'] as String?,
         itemCount: (row['item_count'] as int?) ?? 0,
-        seriesPrefix: row['series_prefix'] as String?,
+        seriesPrefix: shownPrefixOf(
+          row['series_prefix'] as String?,
+          row['invoice_no'] as int?,
+        ),
       );
 
   /// Where the next page starts. Paging by this pair instead of an OFFSET
@@ -97,6 +100,7 @@ class ArchiveFilter {
     this.from,
     this.to,
     this.invoiceNo,
+    this.invoicePrefix,
     this.productQuery = '',
     this.customerQuery = '',
     this.preset = ArchivePeriod.all,
@@ -114,6 +118,17 @@ class ArchiveFilter {
   /// "123" finds invoice 123 of EVERY device of the shop ("123" and
   /// "B-123"), each listed with its prefix.
   final int? invoiceNo;
+
+  /// The prefix typed in front of [invoiceNo] (app 1.4.1), upper case:
+  /// "B-123" finds invoice 123 of the device whose numbers read "B-…"
+  /// and nobody else's. Null = none was typed. Without [invoiceNo] it
+  /// means nothing.
+  final String? invoicePrefix;
+
+  /// The typed number as `TypedDocumentNumber`, or null.
+  TypedDocumentNumber? get typedNumber => invoiceNo == null
+      ? null
+      : TypedDocumentNumber(invoiceNo!, invoicePrefix);
 
   /// Matched against the invoice items' normalized name snapshots.
   final String productQuery;
@@ -154,6 +169,7 @@ class ArchiveFilter {
     DateTime? Function()? from,
     DateTime? Function()? to,
     int? Function()? invoiceNo,
+    String? Function()? invoicePrefix,
     String? productQuery,
     String? customerQuery,
     ArchivePeriod? preset,
@@ -163,6 +179,8 @@ class ArchiveFilter {
         from: from != null ? from() : this.from,
         to: to != null ? to() : this.to,
         invoiceNo: invoiceNo != null ? invoiceNo() : this.invoiceNo,
+        invoicePrefix:
+            invoicePrefix != null ? invoicePrefix() : this.invoicePrefix,
         productQuery: productQuery ?? this.productQuery,
         customerQuery: customerQuery ?? this.customerQuery,
         preset: preset ?? this.preset,
@@ -175,6 +193,7 @@ class ArchiveFilter {
       other.from == from &&
       other.to == to &&
       other.invoiceNo == invoiceNo &&
+      other.invoicePrefix == invoicePrefix &&
       other.productQuery == productQuery &&
       other.customerQuery == customerQuery &&
       other.preset == preset &&
@@ -185,6 +204,7 @@ class ArchiveFilter {
         from,
         to,
         invoiceNo,
+        invoicePrefix,
         productQuery,
         customerQuery,
         preset,
@@ -454,6 +474,17 @@ class ArchiveRepository {
       // may both have an invoice 123, and both are found.
       where.add('i.series_no = ?');
       args.add(invoiceNo);
+      // "B-123": of the device whose numbers are shown with that prefix
+      // only.
+      final (sql, prefixArgs) = prefixCondition(
+        filter.typedNumber!,
+        prefix: 'i.series_prefix',
+        number: 'i.invoice_no',
+      );
+      if (sql != null) {
+        where.add(sql);
+        args.addAll(prefixArgs);
+      }
     }
     switch (filter.status) {
       case ArchiveStatus.all:
@@ -512,4 +543,27 @@ class ArchiveRepository {
       .replaceAll('!', '!!')
       .replaceAll('%', '!%')
       .replaceAll('_', '!_');
+
+  /// THE PREFIX HALF OF A SEARCH BY NUMBER (app 1.4.1): the condition that
+  /// a document — its stamped prefix is the SQL [prefix], its stored number
+  /// the SQL [number] — is SHOWN with the prefix that was [typed]: its own,
+  /// or the stand-in of a device that stamped none ("D2", `shownPrefixOf`).
+  /// (null, nothing) when no prefix was typed: the number alone finds it on
+  /// every device.
+  static (String?, List<Object?>) prefixCondition(
+    TypedDocumentNumber typed, {
+    required String prefix,
+    required String number,
+  }) {
+    final wanted = typed.prefix;
+    if (wanted == null) return (null, const []);
+    final device = typed.fallbackDevice;
+    return device == null
+        ? ('UPPER($prefix) = ?', [wanted])
+        : (
+            "(UPPER($prefix) = ? OR (IFNULL($prefix, '') = '' "
+                'AND $number / $deviceNumberSpan = ?))',
+            [wanted, device],
+          );
+  }
 }

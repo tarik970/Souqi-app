@@ -750,7 +750,12 @@ class Invoice {
         map['tax_breakdown'] as String?,
       ),
       taxBaseMinor: (map['tax_base_minor'] as int?) ?? 0,
-      seriesPrefix: map['series_prefix'] as String?,
+      // As it is shown: a device other than the shop's first never shows a
+      // bare number (`shownPrefixOf`).
+      seriesPrefix: shownPrefixOf(
+        map['series_prefix'] as String?,
+        map['invoice_no'] as int?,
+      ),
       cashierName: map['cashier_name'] as String?,
     );
   }

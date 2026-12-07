@@ -44,10 +44,28 @@ void main() {
     'user_repository.dart': (1, 'user PIN lock-out timers'),
     // This device's own log: its identity's `created_at`, the stamps of
     // rows it fills in after a restore, and the cut-off of the change log
-    // (the log is compared with what this device itself wrote down).
+    // (the log is compared with what this device itself wrote down). And
+    // "was the main device heard from in the last seconds" (`hubReachable`,
+    // app 1.4.1): the stamp it is compared with is this device's own too
+    // (`ClientSession` writes it), and shop time moving must not make the
+    // main device look near or far.
     'sync_repository.dart': (
-      5,
-      'device identity, restore fill-in, change-log compaction',
+      6,
+      'device identity, restore fill-in, change-log compaction, '
+          'whether the main device is connected right now',
+    ),
+    // "Is this client out of touch with the shop's books" (the offline
+    // credit rule, app 1.4.1): how long ago THIS device last synced — the
+    // stamp it is compared with is the one the connection wrote on this
+    // device's own clock (`SyncStore.lastSyncAt`).
+    'debt_repository.dart': (1, 'how long ago this device last synced'),
+    // "Days since the main device was met" (app 1.4.1): the stamps are this
+    // device's own, and the app hands in the licensing clock — the device
+    // clock is only what a caller without one falls back to.
+    'hub_absence_repository.dart': (
+      1,
+      'days since the main device was met (fallback; the app hands in '
+          'the licensing clock)',
     ),
   };
 

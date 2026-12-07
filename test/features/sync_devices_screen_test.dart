@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -10,6 +12,8 @@ import 'package:souqi/config/features.dart';
 import 'package:souqi/core/providers.dart';
 import 'package:souqi/core/sync/sync_platform.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/repositories/pin_repository.dart';
+import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/sync_runtime.dart';
@@ -337,6 +341,9 @@ void main() {
       expect(inRow(counter2, 'Prefix B'), findsOneWidget);
       expect(inRow(counter2, 'Samsung SM-A145F'), findsOneWidget);
       expect(inRow(counter2, 'Last seen 5 minutes ago'), findsOneWidget);
+      // It came, but never said what it still holds (an older Souqi).
+      expect(inRow(counter2, en.syncUpDeviceUnknown), findsOneWidget);
+      expect(en.syncUpDeviceUnknown, contains('update Souqi'));
       expect(inRow(counter2, en.syncThisDevice), findsNothing);
       expect(syncKey('sync-remove-$counter2'), findsOneWidget);
       // The removed one: said so, and nothing more to remove.
@@ -408,6 +415,263 @@ void main() {
       );
     });
 
+    // ---- App 1.4b: what a device still holds ------------------------------
+
+    Finder row(int deviceNo, String text) => find.descendant(
+          of: syncKey('sync-device-$deviceNo'),
+          matching: find.text(text),
+        );
+
+    /// The lines of the audit log that say work was lost, as (device, count).
+    Future<List<(Object?, Object?)>> lost(WidgetTester tester) => onDb(
+          tester,
+          () async => [
+            for (final line in await database.db.query(
+              'audit_log',
+              where: 'action = ?',
+              whereArgs: ['DEVICE_UNSENT_LOST'],
+            ))
+              (
+                (jsonDecode(line['details']! as String) as Map)['device_no'],
+                (jsonDecode(line['details']! as String) as Map)['count'],
+              ),
+          ],
+        );
+
+    syncTest('every device says when it last synced and what it still has '
+        'to upload — and the list follows the sync', (tester) async {
+      await onDb(tester, () async {
+        await deviceSaid(
+          database,
+          counter2,
+          pending: 3,
+          syncAt: syncNow.subtract(const Duration(minutes: 7)),
+        );
+        return true;
+      });
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running([licenseFor(5)]));
+
+      expect(
+        row(counter2, 'Last synced 7 minutes ago (today 14:23)'),
+        findsOneWidget,
+      );
+      expect(row(counter2, '3 waiting to upload'), findsOneWidget);
+      expect(syncKey('sync-device-held-$counter2'), findsNothing);
+      // The main device does not upload to itself.
+      final own = await identity(tester);
+      expect(syncKey('sync-device-uploads-${own.deviceNo}'), findsNothing);
+      expect(syncKey('sync-device-last-${own.deviceNo}'), findsNothing);
+
+      // It sent everything — but two rows of it arrived before the rows
+      // they belong to.
+      await onDb(tester, () async {
+        await deviceSaid(
+          database,
+          counter2,
+          pending: 0,
+          syncAt: syncNow.subtract(const Duration(minutes: 1)),
+          held: 2,
+        );
+        return true;
+      });
+      hub.bump();
+      await settle(tester);
+      expect(
+        row(counter2, 'Last synced 1 minute ago (today 14:29)'),
+        findsOneWidget,
+      );
+      expect(row(counter2, 'Everything uploaded'), findsOneWidget);
+      expect(
+        row(counter2, '2 records arrived incomplete and wait for the rest'),
+        findsOneWidget,
+      );
+
+      // One record left.
+      await onDb(tester, () async {
+        await deviceSaid(database, counter2, pending: 1, syncAt: syncNow);
+        return true;
+      });
+      hub.bump();
+      await settle(tester);
+      expect(row(counter2, '1 waiting to upload'), findsOneWidget);
+    });
+
+    syncTest('a device that never came says nothing about uploads',
+        (tester) async {
+      final fresh = await onDb(
+        tester,
+        () async => (await admit(
+          database,
+          pairRequest(installId: 'install-fresh', name: 'Fresh'),
+        ))
+            .deviceNo,
+      );
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running([licenseFor(5)]));
+      expect(row(fresh, en.syncNeverSeen), findsOneWidget);
+      expect(syncKey('sync-device-uploads-$fresh'), findsNothing);
+    });
+
+    syncTest('removing a device: it is asked first what it still holds — '
+        'the row says "Checking…" while a connected device sends',
+        (tester) async {
+      hub.sending = Completer<void>();
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running([licenseFor(5)]));
+
+      await reach(tester, syncKey('sync-remove-$counter2'));
+      await tester.tap(syncKey('sync-remove-$counter2'));
+      await settle(tester);
+      expect(hub.asked, [counter2]);
+      expect(syncKey('sync-remove-checking-$counter2'), findsOneWidget);
+      expect(find.text(en.syncUpChecking), findsOneWidget);
+      // Nothing is asked of the owner yet, and nothing else can be started.
+      expect(syncKey('sync-remove-dialog'), findsNothing);
+      expect(syncKey('sync-remove-unsent-dialog'), findsNothing);
+      expect(syncKey('sync-remove-$counter2'), findsNothing);
+      expect(
+        tester.widget<FilledButton>(syncKey('sync-add-device')).onPressed,
+        isNull,
+      );
+      expect(hub.revoked, isEmpty);
+
+      // It sent everything: the ordinary question.
+      hub.sending!.complete();
+      await animated(tester);
+      expect(syncKey('sync-remove-checking-$counter2'), findsNothing);
+      expect(syncKey('sync-remove-dialog'), findsOneWidget);
+      await tap(tester, 'sync-confirm-cancel');
+      expect(syncKey('sync-remove-$counter2'), findsOneWidget);
+      expect(hub.revoked, isEmpty);
+    });
+
+    syncTest('removing a device that still holds work: the number first, a '
+        'tick in front of the red button — and the audit log keeps the '
+        'number', (tester) async {
+      hub.uploads = const DeviceUploads(connected: true, pending: 3);
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running([licenseFor(2)]));
+
+      await tap(tester, 'sync-remove-$counter2');
+      expect(syncKey('sync-remove-dialog'), findsNothing);
+      expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
+      expect(
+        tester.widget<Text>(syncKey('sync-unsent-count')).data,
+        '3 records on «Counter 2» have not reached the main device. If you '
+        'remove the device now, they will not be in the shop\'s books.',
+      );
+      // It is connected: nothing about "as of".
+      expect(find.textContaining('last heard'), findsNothing);
+      expect(find.text(en.syncRemoveConfirmText), findsOneWidget);
+
+      // The red button is dead until the owner ticked "I understand".
+      FilledButton yes() =>
+          tester.widget<FilledButton>(syncKey('sync-unsent-yes'));
+      expect(yes().onPressed, isNull);
+      await tester.tap(syncKey('sync-unsent-yes'), warnIfMissed: false);
+      await animated(tester);
+      expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
+      expect(hub.revoked, isEmpty);
+
+      // Cancel removes nothing.
+      await tap(tester, 'sync-unsent-cancel');
+      expect(hub.revoked, isEmpty);
+      expect(await lost(tester), isEmpty);
+
+      await tap(tester, 'sync-remove-$counter2');
+      // A tick does not carry over from the dialog before.
+      expect(yes().onPressed, isNull);
+      await tap(tester, 'sync-unsent-tick');
+      expect(yes().onPressed, isNotNull);
+      await tap(tester, 'sync-unsent-yes');
+      await settle(tester, 20);
+
+      expect(hub.revoked, [counter2]);
+      expect(hub.unsentAtRemoval, [3]);
+      expect(await lost(tester), [(counter2, 3)]);
+      expect(find.text(en.syncRemovedDone('Counter 2')), findsOneWidget);
+      final removed =
+          (await devices(tester)).firstWhere((d) => d.deviceNo == counter2);
+      expect(removed.isActive, isFalse);
+    });
+
+    syncTest('a device that cannot be reached: the number as of when it was '
+        'last heard, rows that wait on the main device counted in',
+        (tester) async {
+      await onDb(tester, () async {
+        await deviceSaid(database, counter2, pending: 2, held: 1);
+        return true;
+      });
+      hub.uploads = DeviceUploads(
+        connected: false,
+        pending: 2,
+        waiting: 1,
+        lastSeenAt: syncNow.subtract(const Duration(minutes: 5)),
+      );
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running([licenseFor(2)]));
+
+      await tap(tester, 'sync-remove-$counter2');
+      expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
+      expect(
+        find.text(en.syncUpRemoveUnsent(3, 'Counter 2')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('The device was last heard from 5 minutes ago; anything '
+            'it sold since is not counted here and would be lost too.'),
+        findsOneWidget,
+      );
+
+      await tap(tester, 'sync-unsent-tick');
+      await tap(tester, 'sync-unsent-yes');
+      await settle(tester, 20);
+      // What the device said; its waiting rows are counted by the removal.
+      expect(hub.unsentAtRemoval, [2]);
+      expect(await lost(tester), [(counter2, 3)]);
+    });
+
+    syncTest('a device that never said what it holds: "it is not known how '
+        'much", and no number is invented', (tester) async {
+      hub.uploads = const DeviceUploads(connected: true, pending: null);
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running([licenseFor(2)]));
+
+      await tap(tester, 'sync-remove-$counter2');
+      expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
+      expect(
+        tester.widget<Text>(syncKey('sync-unsent-count')).data,
+        en.syncUpRemoveUnknown('Counter 2'),
+      );
+      expect(en.syncUpRemoveUnknown('Counter 2'),
+          startsWith('It is not known how much'));
+
+      await tap(tester, 'sync-unsent-tick');
+      await tap(tester, 'sync-unsent-yes');
+      await settle(tester, 20);
+      expect(hub.unsentAtRemoval, [null]);
+      expect(await lost(tester), isEmpty);
+    });
+
+    syncTest('a device that had sent everything but is not here to say so '
+        'now: still asked, with when it was last heard', (tester) async {
+      hub.uploads = DeviceUploads(
+        connected: false,
+        pending: 0,
+        lastSyncAt: syncNow.subtract(const Duration(days: 3)),
+        lastSeenAt: syncNow.subtract(const Duration(days: 4)),
+      );
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running([licenseFor(2)]));
+
+      await tap(tester, 'sync-remove-$counter2');
+      expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
+      expect(find.text(en.syncUpRemoveNotHere('Counter 2')), findsOneWidget);
+      // The later of the two times it was heard.
+      expect(find.text(en.syncUpRemoveHeard('3 days ago')), findsOneWidget);
+    });
+
     syncTest('removing a device: asked with what it means; then it is out '
         'of the shop, its seat is free and the list says "Removed"',
         (tester) async {
@@ -415,6 +679,9 @@ void main() {
           overrides: running([licenseFor(2)]));
 
       await tap(tester, 'sync-remove-$counter2');
+      // It is here and has sent everything: the ordinary question.
+      expect(hub.asked, [counter2]);
+      expect(syncKey('sync-remove-unsent-dialog'), findsNothing);
       expect(syncKey('sync-remove-dialog'), findsOneWidget);
       expect(find.text(en.syncRemoveConfirmTitle('Counter 2')), findsOneWidget);
       expect(find.text(en.syncRemoveConfirmText), findsOneWidget);
@@ -427,6 +694,8 @@ void main() {
       await settle(tester, 20);
 
       expect(hub.revoked, [counter2]);
+      expect(hub.unsentAtRemoval, [0]);
+      expect(await lost(tester), isEmpty);
       final removed =
           (await devices(tester)).firstWhere((d) => d.deviceNo == counter2);
       expect(removed.isActive, isFalse);
@@ -448,15 +717,36 @@ void main() {
     });
 
     syncTest('removing a device while the sync is not running changes the '
-        'list all the same', (tester) async {
+        'list all the same — after the question about what it last said',
+        (tester) async {
+      await onDb(tester, () async {
+        await deviceSaid(
+          database,
+          counter2,
+          pending: 4,
+          syncAt: syncNow.subtract(const Duration(hours: 2)),
+        );
+        return true;
+      });
       await pumpSync(tester, database, const DevicesScreen(),
           overrides: shell());
       await tap(tester, 'sync-remove-$counter2');
-      await tap(tester, 'sync-confirm-yes');
+      // Nobody to ask: what it last said, as of then.
+      expect(syncKey('sync-remove-dialog'), findsNothing);
+      expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
+      expect(
+        find.text(en.syncUpRemoveUnsent(4, 'Counter 2')),
+        findsOneWidget,
+      );
+      // Heard five minutes ago (its last visit is later than its last sync).
+      expect(find.text(en.syncUpRemoveHeard('5 minutes ago')), findsOneWidget);
+      await tap(tester, 'sync-unsent-tick');
+      await tap(tester, 'sync-unsent-yes');
       await settle(tester, 20);
       final removed =
           (await devices(tester)).firstWhere((d) => d.deviceNo == counter2);
       expect(removed.isActive, isFalse);
+      expect(await lost(tester), [(counter2, 4)]);
     });
 
     syncTest('"Stop sharing" is refused while another device is in the '
@@ -531,6 +821,9 @@ void main() {
         findsOneWidget,
       );
       expect(syncKey('sync-status-waiting'), findsNothing);
+      // Nothing of this phone waits to go up (the database says so).
+      expect(find.text('Everything is on the main device'), findsOneWidget);
+      expect(syncKey('sync-status-uploaded'), findsNothing);
 
       await tap(tester, 'sync-now');
       expect(client.syncNows, 1);
@@ -658,6 +951,233 @@ void main() {
       expect(identical(restarts.single.$1, database), isTrue);
       expect(restarts.single.$2, isNull);
       expect(syncKey('sync-alone'), findsOneWidget);
+    });
+
+    // ---- App 1.4b: work the main device has not got ------------------------
+
+    /// The numbers the audit log holds of work that was lost.
+    Future<List<Object?>> lost(WidgetTester tester) => onDb(
+          tester,
+          () async => [
+            for (final line in await database.db.query(
+              'audit_log',
+              where: 'action = ?',
+              whereArgs: ['DEVICE_UNSENT_LOST'],
+            ))
+              (jsonDecode(line['details']! as String) as Map)['count'],
+          ],
+        );
+
+    String unsentText(WidgetTester tester) =>
+        tester.widget<Text>(syncKey('sync-leave-unsent')).data!;
+
+    syncTest('the card says what waits to be uploaded — also while the main '
+        'device cannot be reached', (tester) async {
+      await onDb(tester, () async {
+        await unsentWork(database, 3);
+        return true;
+      });
+      state.status = synced.copyWith(phase: SyncPhase.offline, pending: 3);
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running());
+      expect(find.text('Waiting to upload: 3'), findsOneWidget);
+      expect(find.text(en.syncUpAllOnHub), findsNothing);
+      // The line about what came down is still there.
+      expect(syncKey('sync-status-last'), findsOneWidget);
+    });
+
+    syncTest('leaving with work the main device has not got is blocked: the '
+        'number, "Sync now", counted again as the sync moves — and an '
+        'ordinary leave once everything arrived', (tester) async {
+      await onDb(tester, () async {
+        await unsentWork(database, 3);
+        return true;
+      });
+      state.status = synced.copyWith(phase: SyncPhase.offline, pending: 3);
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running());
+
+      await tap(tester, 'sync-leave');
+      expect(syncKey('sync-leave-dialog'), findsNothing);
+      expect(syncKey('sync-leave-blocked-dialog'), findsOneWidget);
+      expect(find.text(en.syncUpLeaveBlockedTitle), findsOneWidget);
+      expect(
+        unsentText(tester),
+        '3 records have not reached the main device yet. If this phone '
+        'leaves the shop now, they will not be in the shop\'s books.',
+      );
+      expect(find.text(en.syncUpLeaveHow), findsOneWidget);
+      // How the sync is doing, so that "Sync now" is not tapped in vain.
+      expect(
+        tester.widget<Text>(syncKey('sync-leave-state')).data,
+        en.syncStateOffline,
+      );
+      // No way through without the tick.
+      expect(
+        tester.widget<FilledButton>(syncKey('sync-leave-anyway')).onPressed,
+        isNull,
+      );
+      await tester.tap(syncKey('sync-leave-anyway'), warnIfMissed: false);
+      await animated(tester);
+      expect(syncKey('sync-leave-blocked-dialog'), findsOneWidget);
+
+      // "Sync now" asks the running sync, and the phone stays in its shop.
+      await tap(tester, 'sync-leave-sync-now');
+      expect(client.syncNows, 1);
+      expect(syncKey('sync-leave-blocked-dialog'), findsOneWidget);
+      expect((await identity(tester)).role, DeviceRole.client);
+
+      // One record went up: counted again, in the database.
+      await onDb(tester, () async {
+        await database.db.rawDelete(
+          'DELETE FROM change_log WHERE seq = '
+          '(SELECT MIN(seq) FROM change_log)',
+        );
+        return true;
+      });
+      state.set(synced.copyWith(phase: SyncPhase.syncing, pending: 2));
+      await settle(tester);
+      expect(unsentText(tester), en.syncUpLeaveUnsent(2));
+      expect(
+        tester.widget<Text>(syncKey('sync-leave-state')).data,
+        en.syncStateSyncing,
+      );
+
+      // Everything arrived: the ordinary question, in the same dialog.
+      await onDb(tester, () async {
+        await allSent(database);
+        return true;
+      });
+      state.set(synced);
+      await settle(tester);
+      expect(syncKey('sync-leave-all-sent'), findsOneWidget);
+      expect(find.text(en.syncUpLeaveAllSent), findsOneWidget);
+      expect(find.text(en.syncLeaveConfirmText), findsOneWidget);
+      expect(syncKey('sync-leave-anyway'), findsNothing);
+      expect(syncKey('sync-unsent-tick'), findsNothing);
+      expect(restarts, isEmpty);
+
+      await tap(tester, 'sync-leave-yes');
+      await settle(tester, 30);
+      expect((await identity(tester)).role, DeviceRole.standalone);
+      expect(restarts, hasLength(1));
+      // Nothing was lost, so nothing says so.
+      expect(await lost(tester), isEmpty);
+    });
+
+    syncTest('leaving all the same is the Owner\'s decision: a tick, then '
+        'the PIN — and the audit log keeps the number', (tester) async {
+      await onDb(tester, () async {
+        await PinRepository(SettingsRepository(database.db)).set('2580');
+        // The PIN itself reached the main device long ago; three records
+        // made since did not.
+        await allSent(database);
+        await unsentWork(database, 3);
+        return true;
+      });
+      // Removed on the main device: nothing of it will ever go up.
+      state.status = synced.copyWith(
+        phase: SyncPhase.problem,
+        problem: SyncProblem.removed,
+        pending: 3,
+      );
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running());
+
+      Future<void> leaveAnyway() async {
+        await tap(tester, 'sync-leave');
+        expect(syncKey('sync-leave-blocked-dialog'), findsOneWidget);
+        await tap(tester, 'sync-unsent-tick');
+        await tap(tester, 'sync-leave-anyway');
+        await until(
+          tester,
+          () => syncShown('pin-entry-dialog'),
+          what: 'the PIN',
+        );
+        await animated(tester);
+      }
+
+      await leaveAnyway();
+      expect(find.text(en.syncUpLeavePinReason), findsOneWidget);
+      // Nothing happened yet.
+      expect((await identity(tester)).role, DeviceRole.client);
+
+      // Whoever holds the phone does not know the PIN: it stays in its shop.
+      await tester.tap(
+        find.descendant(
+          of: syncKey('pin-entry-dialog'),
+          matching: find.text(en.cancel),
+        ),
+      );
+      await animated(tester);
+      expect((await identity(tester)).role, DeviceRole.client);
+      expect(restarts, isEmpty);
+      expect(await lost(tester), isEmpty);
+      expect(
+        await onDb(
+          tester,
+          () async => (await SyncRepository(database.db).pendingUploads())
+              .records,
+        ),
+        3,
+      );
+
+      // The Owner.
+      await leaveAnyway();
+      await tester.enterText(syncKey('pin-entry-field'), '2580');
+      await tester.tap(syncKey('pin-entry-ok'));
+      await until(tester, () => restarts.isNotEmpty, what: 'the leave');
+
+      expect((await identity(tester)).role, DeviceRole.standalone);
+      expect(restarts, hasLength(1));
+      expect(await lost(tester), [3]);
+      expect(syncKey('sync-alone'), findsOneWidget);
+    });
+
+    syncTest('a shop without a PIN: the tick is asked all the same, and the '
+        'number is kept', (tester) async {
+      await onDb(tester, () async {
+        await unsentWork(database, 2);
+        return true;
+      });
+      state.status = synced.copyWith(phase: SyncPhase.offline, pending: 2);
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running());
+
+      await tap(tester, 'sync-leave');
+      await tap(tester, 'sync-unsent-tick');
+      await tap(tester, 'sync-leave-anyway');
+      await until(tester, () => restarts.isNotEmpty, what: 'the leave');
+
+      expect(syncShown('pin-entry-dialog'), isFalse);
+      expect((await identity(tester)).role, DeviceRole.standalone);
+      expect(await lost(tester), [2]);
+    });
+
+    syncTest('something made between the question and the answer: the '
+        'phone does not leave, and the count is in front of the owner',
+        (tester) async {
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running());
+
+      await tap(tester, 'sync-leave');
+      expect(syncKey('sync-leave-dialog'), findsOneWidget);
+      // A sale at the counter while the question is open.
+      await onDb(tester, () async {
+        await unsentWork(database, 1);
+        return true;
+      });
+      await tap(tester, 'sync-confirm-yes');
+      await animated(tester);
+
+      expect(syncKey('sync-leave-blocked-dialog'), findsOneWidget);
+      expect(unsentText(tester), en.syncUpLeaveUnsent(1));
+      expect(unsentText(tester), startsWith('1 record has not reached'));
+      expect((await identity(tester)).role, DeviceRole.client);
+      expect(restarts, isEmpty);
+      await tap(tester, 'sync-leave-cancel');
+      expect(syncKey('sync-leave-blocked-dialog'), findsNothing);
+      expect((await identity(tester)).role, DeviceRole.client);
     });
   });
 

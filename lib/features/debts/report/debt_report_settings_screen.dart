@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../config/device_gate.dart';
 import '../../../config/features.dart';
 import '../../../core/platform/native_bridge.dart';
 import '../../../core/providers.dart';
+import '../../../core/widgets/main_device_job.dart';
 import '../../../domain/models/voucher.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../customers/customers_providers.dart';
@@ -79,14 +81,18 @@ class DebtReportTile extends ConsumerWidget {
       leading: const Icon(Icons.summarize_outlined),
       title: Text(l10n.debtReportTitle),
       subtitle: Text(
-        !on
-            ? l10n.debtReportOff
-            : debtReportStatusLine(
-                l10n,
-                status ?? const DebtReportStatus(),
-                now: now,
-                locale: locale,
-              ),
+        // SEVERAL DEVICES (app 1.4.1): a client makes no report — whatever
+        // its own switch holds.
+        DeviceGate.isClient
+            ? l10n.clientJobsRunsOnMain
+            : !on
+                ? l10n.debtReportOff
+                : debtReportStatusLine(
+                    l10n,
+                    status ?? const DebtReportStatus(),
+                    now: now,
+                    locale: locale,
+                  ),
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => Navigator.of(context).push(
@@ -417,12 +423,20 @@ class _DebtReportSettingsScreenState
           ),
         );
 
+    // SEVERAL DEVICES (app 1.4.1): the daily report is made on the main
+    // device, which has the whole shop's figures. On a client the page says
+    // so at its top and everything on it is greyed — the switch shown OFF,
+    // whatever it holds: the stored value is not touched and counts again
+    // the day this device is on its own (`DeviceJobs`).
+    final client = DeviceGate.isClient;
+    final enabled = !client && s.enabled;
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.debtReportTitle)),
       body: ListView(
         key: const ValueKey('debt-report-settings'),
         padding: const EdgeInsets.only(bottom: 24),
-        children: [
+        children: mainDeviceJobs(l10n.clientJobsReportNote, [
           SwitchListTile(
             key: const ValueKey('debt-report-enabled'),
             secondary: const Icon(Icons.summarize_outlined),
@@ -430,20 +444,31 @@ class _DebtReportSettingsScreenState
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.debtReportIntro),
-                const SizedBox(height: 4),
-                Text(
-                  debtReportStatusLine(l10n, status, now: now, locale: locale),
-                  key: const ValueKey('debt-report-status'),
-                  style: status.outcome == ReportOutcome.ok
-                      ? theme.textTheme.bodyMedium
-                          ?.copyWith(color: theme.colorScheme.primary)
-                      : status.outcome == null
-                          ? null
-                          : theme.textTheme.bodyMedium
-                              ?.copyWith(color: theme.colorScheme.error),
-                ),
-                if (s.enabled)
+                // (A client: where it runs — not the intro, and not a "last
+                // report" from the days this device was on its own.)
+                if (client)
+                  Text(l10n.clientJobsRunsOnMain)
+                else ...[
+                  Text(l10n.debtReportIntro),
+                  const SizedBox(height: 4),
+                  Text(
+                    debtReportStatusLine(
+                      l10n,
+                      status,
+                      now: now,
+                      locale: locale,
+                    ),
+                    key: const ValueKey('debt-report-status'),
+                    style: status.outcome == ReportOutcome.ok
+                        ? theme.textTheme.bodyMedium
+                            ?.copyWith(color: theme.colorScheme.primary)
+                        : status.outcome == null
+                            ? null
+                            : theme.textTheme.bodyMedium
+                                ?.copyWith(color: theme.colorScheme.error),
+                  ),
+                ],
+                if (enabled)
                   Text(
                     l10n.debtReportNext(formatReportWhen(
                       l10n,
@@ -455,7 +480,7 @@ class _DebtReportSettingsScreenState
                   ),
               ],
             ),
-            value: s.enabled,
+            value: enabled,
             onChanged: (on) => _setEnabled(s, on),
           ),
           ListTile(
@@ -584,7 +609,7 @@ class _DebtReportSettingsScreenState
             value: s.notify,
             onChanged: (on) => _setNotify(s, on),
           ),
-          if (s.enabled && !notificationsOn)
+          if (enabled && !notificationsOn)
             ListTile(
               key: const ValueKey('debt-report-notifications-blocked'),
               leading: Icon(
@@ -600,7 +625,7 @@ class _DebtReportSettingsScreenState
                 ),
               ),
             ),
-          if (s.enabled)
+          if (enabled)
             ListTile(
               key: const ValueKey('debt-report-battery'),
               leading: Icon(
@@ -635,6 +660,8 @@ class _DebtReportSettingsScreenState
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: FilledButton.icon(
               key: const ValueKey('debt-report-run-now'),
+              // (Greyed on a client like the rest of the page — and the job
+              // itself makes no report there, by hand or by schedule.)
               onPressed: running ? null : _runNow,
               icon: running
                   ? const SizedBox(
@@ -648,7 +675,7 @@ class _DebtReportSettingsScreenState
               ),
             ),
           ),
-        ],
+        ]),
       ),
     );
   }

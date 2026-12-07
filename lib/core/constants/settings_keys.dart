@@ -403,6 +403,20 @@ abstract final class SettingsKeys {
   static const int syncHubAbsenceDaysMin = 7;
   static const int syncHubAbsenceDaysMax = 60;
 
+  /// What a CLIENT that is out of touch does with a sale ON CREDIT to a
+  /// customer who has a credit limit (app 1.4.1; docs/sync-design.md §9.2,
+  /// "Decisions" Q8) — it only knows the balance as of its last sync:
+  /// [creditOfflineWarn] (default: the limit is checked against the balance
+  /// this device knows, and the payment sheet says how old that is) or
+  /// [creditOfflineStrict] ("require manager approval": once the last sync
+  /// is older than [creditOfflineStaleMinutes], such a sale needs the same
+  /// override as a sale over the limit). The shop's choice: one value for
+  /// all its devices, changed on the main device.
+  static const creditOfflineRule = 'credit_offline_rule';
+  static const String creditOfflineWarn = 'WARN';
+  static const String creditOfflineStrict = 'STRICT';
+  static const int creditOfflineStaleMinutes = 60;
+
   /// Settings that belong to the DEVICE, not to the shop's data: a backup
   /// does not carry them and a restore does not replace them.
   static const List<String> deviceBoundKeys = [licenseCode];
@@ -636,6 +650,7 @@ abstract final class SettingsKeys {
     shiftNoShiftRule: 'PROMPT',
     cashDenominations: '',
     syncHubAbsenceDays: '30',
+    creditOfflineRule: creditOfflineWarn,
   };
 }
 

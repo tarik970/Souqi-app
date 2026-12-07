@@ -334,12 +334,18 @@ class ProfitFigures {
     this.coveredNetBaseMinor = 0,
     this.cogsBaseMinor = 0,
     this.includesArchived = false,
+    this.archivedLeftOut = false,
   });
 
   /// Part of it comes from ARCHIVED days: invoices that were exported to an
   /// archive file and removed, of which the database keeps the sums per day.
   /// The screens mark such a figure "archived". Not part of equality.
   final bool includesArchived;
+
+  /// ONE DEVICE'S figures (app 1.4.1) of a period that has archived days:
+  /// what is kept of an archived day is one sum for the whole shop, so
+  /// those days are NOT in these figures. Not part of equality.
+  final bool archivedLeftOut;
 
   static const ProfitFigures zero = ProfitFigures();
 
@@ -386,6 +392,7 @@ class ProfitFigures {
         coveredNetBaseMinor: coveredNetBaseMinor + other.coveredNetBaseMinor,
         cogsBaseMinor: cogsBaseMinor + other.cogsBaseMinor,
         includesArchived: includesArchived || other.includesArchived,
+        archivedLeftOut: archivedLeftOut || other.archivedLeftOut,
       );
 
   /// NET PROFIT: this gross profit less [expensesBaseMinor], the expenses

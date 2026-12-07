@@ -17,6 +17,7 @@ import 'package:souqi/core/licensing/license_status.dart';
 import 'package:souqi/core/providers.dart';
 import 'package:souqi/core/security/code_cipher.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/repositories/schema14_followup.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/domain/models/cart.dart';
 import 'package:souqi/domain/models/currency.dart';
@@ -834,6 +835,18 @@ void main() {
       'shop\'s own data, and the file it left is deleted first',
       (tester) async {
     final service = await startService(tester);
+    // The shop has been opened before: what a database is asked ONCE after
+    // schema 14 (`Schema14Followup`, app 1.4.1) is settled, so the start
+    // below has nothing of its own to write.
+    await pumped(tester, () async {
+      final followup = Schema14Followup(real.db);
+      await followup.repairLinksOnce();
+      await followup.vacuumOnce(
+        databaseBytes: () async => 0,
+        freeBytes: () async => null,
+        vacuum: () async => false,
+      );
+    });
     final before = await snapshot(tester);
 
     // What a killed app leaves: the demo file, and sqlite's files beside it.

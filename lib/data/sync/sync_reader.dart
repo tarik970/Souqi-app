@@ -6,7 +6,7 @@ import '../db/sync_schema.dart';
 import '../repositories/sync_repository.dart';
 import 'sync_spec.dart';
 
-/// A piece of the Hub's change log, as rows.
+/// A piece of a device's change log, as rows.
 class SyncBatch {
   const SyncBatch({
     required this.from,
@@ -59,6 +59,68 @@ class SyncLogCutException implements Exception {
   String toString() => 'SyncLogCutException(after: $after, floor: $floor)';
 }
 
+/// The lines of the log about one row, as [SyncLines.of] found them.
+class RowLines {
+  /// Whether one of them says the row was MADE.
+  bool made = false;
+
+  /// The columns the lines say changed (`WireRow.allColumns` when one of
+  /// them does not say which).
+  int cols = 0;
+
+  /// The same for the lines NOT written for [SyncLines.of]'s `device`.
+  int others = 0;
+
+  /// Every line was written for that device.
+  bool allOwn = true;
+}
+
+/// Reads the lines of a change log about given rows.
+abstract final class SyncLines {
+  static String key(Object? tbl, Object? uuid) =>
+      '$tbl:${SyncSchema.uuidText(uuid)}';
+
+  /// For each row of [lines] (rows of `change_log` with `tbl` and
+  /// `row_uuid`): what ALL its lines after [after] say together. [device]:
+  /// whose lines are "its own".
+  static Future<Map<String, RowLines>> of(
+    DatabaseExecutor db,
+    List<Map<String, Object?>> lines, {
+    required int after,
+    int? device,
+  }) async {
+    final out = <String, RowLines>{};
+    for (var i = 0; i < lines.length; i += 100) {
+      final part =
+          lines.sublist(i, i + 100 > lines.length ? lines.length : i + 100);
+      final rows = await db.rawQuery(
+        'SELECT tbl, row_uuid, op, cols, device_no FROM change_log '
+        'WHERE seq > ? AND '
+        '(${List.filled(part.length, '(tbl = ? AND row_uuid = ?)').join(' OR ')})',
+        [
+          after,
+          for (final line in part) ...[line['tbl'], line['row_uuid']],
+        ],
+      );
+      for (final row in rows) {
+        final entry = out[key(row['tbl'], row['row_uuid'])] ??= RowLines();
+        final op = row['op'];
+        final cols = row['cols'] as int?;
+        final mask = op == SyncSchema.opUpdate && cols != null
+            ? cols
+            : WireRow.allColumns;
+        if (op == SyncSchema.opInsert) entry.made = true;
+        entry.cols |= mask;
+        if (device == null || row['device_no'] != device) {
+          entry.allOwn = false;
+          entry.others |= mask;
+        }
+      }
+    }
+    return out;
+  }
+}
+
 /// READS THE CHANGE LOG AS ROWS FOR ANOTHER DEVICE (the Hub's side of a
 /// pull).
 ///
@@ -74,6 +136,14 @@ class SyncLogCutException implements Exception {
 /// log, every row arrives in a state the rows before it allow. (A row that
 /// changes again later has a new newest line and travels again.)
 ///
+/// WHAT A DEVICE SENT ITSELF IS NOT SENT BACK TO IT (app 1.4b). A line of
+/// the Hub's log carries the number of the device the change came from; a
+/// row all of whose lines since the reader's position are the reader's own
+/// is, on the Hub, exactly what that device sent — the Hub writes such a
+/// line under the device's number only then (`SyncReceiver`). A row with a
+/// line of anybody else's travels, and says which columns the others
+/// changed ([WireRow.others]).
+///
 /// One batch is read in ONE transaction: the lines and the rows are of the
 /// same moment.
 class SyncReader {
@@ -85,11 +155,16 @@ class SyncReader {
   /// holds its database for long.
   static const int defaultLimit = 400;
 
-  final Map<String, _TableSql> _sql = {};
+  final Map<String, SyncRowSql> _sql = {};
 
   /// The rows changed after line [after], oldest first, at most [limit].
-  /// Throws [SyncLogCutException] when lines after [after] were cut.
-  Future<SyncBatch> read({required int after, int limit = defaultLimit}) =>
+  /// [forDevice]: the device that asks. Throws [SyncLogCutException] when
+  /// lines after [after] were cut.
+  Future<SyncBatch> read({
+    required int after,
+    int limit = defaultLimit,
+    int? forDevice,
+  }) =>
       _db.transaction((txn) async {
         final floorRows = await txn.query(
           'counters',
@@ -114,37 +189,20 @@ class SyncReader {
           [after, limit],
         );
         final upTo = lines.length < limit ? head : lines.last['seq']! as int;
-
-        // The rows, table by table (one query per table of the batch).
-        final wanted = <String, List<Uint8List>>{};
-        for (final line in lines) {
-          if (line['op'] == SyncSchema.opDelete) continue;
-          final table = SyncSchema.tableOf(line['tbl']! as int);
-          if (table == null) continue;
-          (wanted[table] ??= []).add(line['row_uuid']! as Uint8List);
-        }
-        final found = <String, WireRow>{};
-        for (final MapEntry(key: table, value: uuids) in wanted.entries) {
-          final sql = _sql[table] ??= await _TableSql.of(txn, table);
-          for (var i = 0; i < uuids.length; i += 200) {
-            final part = uuids.sublist(
-              i,
-              i + 200 > uuids.length ? uuids.length : i + 200,
-            );
-            final rows = await txn.rawQuery(
-              '${sql.select} WHERE t.uuid IN '
-              '(${List.filled(part.length, '?').join(', ')})',
-              part,
-            );
-            for (final row in rows) {
-              final wire = sql.toWire(row);
-              found['$table:${wire.uuidHex}'] = wire;
-            }
-          }
-        }
+        final about = forDevice == null
+            ? const <String, RowLines>{}
+            : await SyncLines.of(txn, lines, after: after, device: forDevice);
+        final wanted = [
+          for (final line in lines)
+            if (!(about[SyncLines.key(line['tbl'], line['row_uuid'])]
+                    ?.allOwn ??
+                false))
+              line,
+        ];
+        final found = await rowsOf(txn, wanted, _sql);
 
         final out = <WireRow>[];
-        for (final line in lines) {
+        for (final line in wanted) {
           final table = SyncSchema.tableOf(line['tbl']! as int);
           if (table == null) continue;
           final uuid = line['row_uuid']! as Uint8List;
@@ -156,25 +214,59 @@ class SyncReader {
           // No row: it went with its parent (no tombstone of its own — the
           // parent's says it all) or while the triggers stood still.
           final row = found['$table:${SyncSchema.uuidText(uuid)}'];
-          if (row != null) out.add(row.at(seq));
+          if (row == null) continue;
+          out.add(
+            row.copy(
+              seq: seq,
+              others: about[SyncLines.key(line['tbl'], uuid)]?.others ?? 0,
+            ),
+          );
         }
         return SyncBatch(from: after, upTo: upTo, head: head, rows: out);
       });
-}
 
-extension on WireRow {
-  WireRow at(int seq) => WireRow(
-        table: table,
-        uuid: uuid,
-        seq: seq,
-        values: values,
-        parents: parents,
-      );
+  /// The rows the [lines] of a change log are about, as they are now: by
+  /// `table:uuid`. A line that says "deleted", or whose row is gone, has
+  /// none.
+  static Future<Map<String, WireRow>> rowsOf(
+    DatabaseExecutor db,
+    List<Map<String, Object?>> lines,
+    Map<String, SyncRowSql> cache,
+  ) async {
+    // Table by table (one query per table and 200 rows).
+    final wanted = <String, List<Uint8List>>{};
+    for (final line in lines) {
+      if (line['op'] == SyncSchema.opDelete) continue;
+      final table = SyncSchema.tableOf(line['tbl']! as int);
+      if (table == null) continue;
+      (wanted[table] ??= []).add(line['row_uuid']! as Uint8List);
+    }
+    final found = <String, WireRow>{};
+    for (final MapEntry(key: table, value: uuids) in wanted.entries) {
+      final sql = cache[table] ??= await SyncRowSql.of(db, table);
+      for (var i = 0; i < uuids.length; i += 200) {
+        final part = uuids.sublist(
+          i,
+          i + 200 > uuids.length ? uuids.length : i + 200,
+        );
+        final rows = await db.rawQuery(
+          '${sql.select} WHERE t.uuid IN '
+          '(${List.filled(part.length, '?').join(', ')})',
+          part,
+        );
+        for (final row in rows) {
+          final wire = sql.toWire(row);
+          found['$table:${wire.uuidHex}'] = wire;
+        }
+      }
+    }
+    return found;
+  }
 }
 
 /// How the rows of one table are read for the wire.
-class _TableSql {
-  _TableSql(this.table, this.select, this.plain, this.links);
+class SyncRowSql {
+  SyncRowSql(this.table, this.select, this.plain, this.links);
 
   final String table;
 
@@ -185,7 +277,7 @@ class _TableSql {
   final List<String> plain;
   final List<String> links;
 
-  static Future<_TableSql> of(DatabaseExecutor db, String table) async {
+  static Future<SyncRowSql> of(DatabaseExecutor db, String table) async {
     final columns = [
       for (final row in await db.rawQuery('PRAGMA table_info("$table")'))
         row['name']! as String,
@@ -216,7 +308,7 @@ class _TableSql {
         terms.add('t."$column"');
       }
     }
-    return _TableSql(
+    return SyncRowSql(
       table,
       'SELECT t.uuid AS "@uuid", ${terms.join(', ')} FROM "$table" t',
       plain,

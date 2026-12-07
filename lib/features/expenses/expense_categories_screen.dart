@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/load_error_view.dart';
@@ -151,7 +152,8 @@ class ExpenseCategoriesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.expenseCategoriesTitle)),
-      // (Not on a client of a shop: the Hub's list.)
+      // (Not on a client of a shop: the main device's list — read here,
+      // under the banner, with nothing to switch, rename or delete.)
       floatingActionButton: categories.hasValue && !DeviceGate.isClient
           ? FloatingActionButton.extended(
               key: const ValueKey('expense-category-add'),
@@ -160,7 +162,8 @@ class ExpenseCategoriesScreen extends ConsumerWidget {
               label: Text(l10n.expenseCategoryAdd),
             )
           : null,
-      body: categories.when(
+      body: HubOnlyBody(
+        child: categories.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => LoadErrorView(error, stack),
         data: (all) => ListView(
@@ -181,11 +184,13 @@ class ExpenseCategoriesScreen extends ConsumerWidget {
                     Switch(
                       key: ValueKey('expense-category-active-${category.id}'),
                       value: category.isActive,
-                      onChanged: (value) =>
-                          _setActive(context, category, value),
+                      onChanged: DeviceGate.isClient
+                          ? null
+                          : (value) => _setActive(context, category, value),
                     ),
                     PopupMenuButton<void>(
                       key: ValueKey('expense-category-menu-${category.id}'),
+                      enabled: !DeviceGate.isClient,
                       itemBuilder: (_) => [
                         PopupMenuItem<void>(
                           key: const ValueKey('expense-category-rename'),
@@ -203,6 +208,7 @@ class ExpenseCategoriesScreen extends ConsumerWidget {
                 ),
               ),
           ],
+        ),
         ),
       ),
     );

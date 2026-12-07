@@ -57,11 +57,13 @@ bool userMay(BuildContext context, Permission permission) =>
 /// user's own maximum decides, and only a manager whose maximum covers it
 /// can allow it (`Permission.discount` is implied).
 ///
-/// SEVERAL DEVICES (app 1.4a): on a CLIENT of a shop, what some
-/// permissions allow is changed on the Hub only ([_hubOnlyOnClient]) —
-/// whoever is signed in, and no manager's PIN makes it otherwise. It is
-/// said here, in front of the action, in plain words, and the answer is
-/// false; the repositories and the database refuse the same underneath.
+/// SEVERAL DEVICES: on a CLIENT of a shop, what a few permissions allow is
+/// changed on the main device only ([_hubOnlyOnClient]) — whoever is
+/// signed in, and no manager's PIN makes it otherwise. The screens show
+/// those things greyed under "Changed on the main device only" BEFORE
+/// anybody tries (`HubOnly`); this check is the net under them: it says so
+/// in plain words and answers false, and the repositories and the database
+/// refuse the same underneath.
 /// [opensAScreen] = this check stands in front of a SCREEN (the PIN gates
 /// of `requirePin`), not of a change: a client still looks at the debts,
 /// the expenses, the users — so nothing is refused there.
@@ -115,23 +117,21 @@ Future<Approval?> authorizeBy(
   );
 }
 
-/// What a CLIENT never does in app 1.4a, whatever the user's role says —
-/// the permission, and what the seller is told. (Selling, a discount, a
-/// price typed at the sale, a return or a void of the device's own cash
-/// invoice, the statistics, the archive, a backup, this device's settings
-/// are not here: a client does those.)
+/// What a CLIENT never does, whatever the user's role says — the
+/// permission, and what the seller is told.
+///
+/// APP 1.4.1: a client's work goes up to the main device, so most of what
+/// 1.4.0 kept from it is a client's again, by the same permissions as on
+/// any device — selling on credit, taking and correcting debt payments,
+/// products and their prices, customers, expenses, its own shifts and
+/// their cash (closing another USER's shift of this device and a cash
+/// adjustment are `manageShifts`: a client's too). What is left here is
+/// what rewrites the whole shop: deleting invoices, the bulk price and cost
+/// tools, users and roles. The screens do not offer these on a client at
+/// all (`HubOnly`, `HubOnlyBanner`); this map is the net under them.
 const Map<Permission, HubOnlyReason> _hubOnlyOnClient = {
-  Permission.sellOnCredit: HubOnlyReason.credit,
-  Permission.debtPayments: HubOnlyReason.credit,
-  Permission.debtAdjust: HubOnlyReason.credit,
   Permission.deleteInvoices: HubOnlyReason.deleteInvoices,
-  Permission.manageProducts: HubOnlyReason.generic,
   Permission.bulkPriceCost: HubOnlyReason.generic,
-  Permission.manageCustomers: HubOnlyReason.generic,
-  Permission.expenses: HubOnlyReason.generic,
-  Permission.shifts: HubOnlyReason.generic,
-  Permission.cashInOut: HubOnlyReason.generic,
-  Permission.manageShifts: HubOnlyReason.generic,
   Permission.manageUsers: HubOnlyReason.generic,
 };
 

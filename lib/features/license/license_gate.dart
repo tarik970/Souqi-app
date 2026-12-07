@@ -5,6 +5,7 @@ import '../../core/licensing/license_status.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../hub_absence/hub_absence_gate.dart';
 import 'license_providers.dart';
 import 'license_screen.dart';
 import 'license_text.dart';
@@ -291,7 +292,16 @@ class LicenseNeededDialog extends ConsumerWidget {
 /// something the license does not allow.
 bool licenseAllows(BuildContext context, LicensedAction action) {
   final container = ProviderScope.containerOf(context, listen: false);
-  if (container.read(licenseProvider).allows(action)) return true;
-  showLicenseNeeded(context, action);
-  return false;
+  if (!container.read(licenseProvider).allows(action)) {
+    showLicenseNeeded(context, action);
+    return false;
+  }
+  // SEVERAL DEVICES (app 1.4.1): a client that has not met the main device
+  // for longer than the shop allows is treated like an expired license —
+  // it does not sell, take back or write the ledger (it still prints). The
+  // same buttons, the same place; the message is its own.
+  if (action != LicensedAction.print && hubAbsenceBlocks(context)) {
+    return false;
+  }
+  return true;
 }

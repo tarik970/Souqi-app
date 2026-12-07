@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/save_guard.dart';
@@ -80,6 +81,10 @@ class _ExpenseDueCardState extends ConsumerState<ExpenseDueCard> {
 
   @override
   Widget build(BuildContext context) {
+    // The monthly expenses are the main device's list, and reminding to
+    // record one is its job: two devices reminded of the same rent would
+    // record it twice. A client of a shop shows no reminder.
+    if (DeviceGate.isClient) return const SizedBox.shrink();
     final dues = ref.watch(dueRecurringProvider).value ?? const [];
     if (dues.isEmpty) return const SizedBox.shrink();
 

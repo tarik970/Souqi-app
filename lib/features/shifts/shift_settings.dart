@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/money/money_format.dart';
@@ -97,25 +99,33 @@ class _ShiftSettingsSectionState extends ConsumerState<ShiftSettingsSection> {
             ),
           ),
         ),
-        SwitchListTile(
-          key: const ValueKey('setting-shifts'),
-          secondary: const Icon(Icons.point_of_sale_outlined),
-          title: Text(l10n.shiftSettingsUse),
-          subtitle: Text(l10n.shiftSettingsUseHint),
-          value: stored,
-          onChanged: _busy ? null : _setFeature,
+        // (The shop's own choices: greyed on a client of a shop — a client
+        // opens and closes its own shifts by them.)
+        HubOnly(
+          child: SwitchListTile(
+            key: const ValueKey('setting-shifts'),
+            secondary: const Icon(Icons.point_of_sale_outlined),
+            title: Text(l10n.shiftSettingsUse),
+            subtitle: Text(l10n.shiftSettingsUseHint),
+            value: stored,
+            onChanged: _busy ? null : _setFeature,
+          ),
         ),
         if (settings != null) ...[
-          SwitchListTile(
-            key: const ValueKey('setting-shift-blind'),
-            secondary: const Icon(Icons.visibility_off_outlined),
-            title: Text(l10n.shiftSettingsBlind),
-            subtitle: Text(l10n.shiftSettingsBlindHint),
-            value: settings.blindClose,
-            onChanged: (value) =>
-                ref.read(shiftSettingsProvider.notifier).setBlindClose(value),
+          HubOnly(
+            child: SwitchListTile(
+              key: const ValueKey('setting-shift-blind'),
+              secondary: const Icon(Icons.visibility_off_outlined),
+              title: Text(l10n.shiftSettingsBlind),
+              subtitle: Text(l10n.shiftSettingsBlindHint),
+              value: settings.blindClose,
+              onChanged: (value) => ref
+                  .read(shiftSettingsProvider.notifier)
+                  .setBlindClose(value),
+            ),
           ),
-          ListTile(
+          HubOnly(
+            child: ListTile(
             leading: const Icon(Icons.rule),
             title: Text(l10n.shiftSettingsNoShift),
             // UNDER the title and as wide as the tile (see the shop type):
@@ -144,6 +154,7 @@ class _ShiftSettingsSectionState extends ConsumerState<ShiftSettingsSection> {
                 ref.read(shiftSettingsProvider.notifier).setNoShiftRule(rule);
               },
             ),
+          ),
           ),
           ListTile(
             key: const ValueKey('setting-shift-denominations'),
@@ -188,7 +199,8 @@ class ShiftDenominationsScreen extends ConsumerWidget {
             key: const ValueKey('denominations-reset'),
             tooltip: l10n.shiftDenominationsReset,
             icon: const Icon(Icons.restart_alt),
-            onPressed: notifier.resetDenominations,
+            // (The shop's list: read on a client of a shop.)
+            onPressed: DeviceGate.isClient ? null : notifier.resetDenominations,
           ),
         ],
       ),
@@ -197,7 +209,7 @@ class ShiftDenominationsScreen extends ConsumerWidget {
           : ListView(
               key: const ValueKey('denominations-list'),
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-              children: [
+              children: hubOnlyChildren([
                 for (final currency in currencies)
                   Card(
                     key: ValueKey('denominations-${currency.code}'),
@@ -275,7 +287,7 @@ class ShiftDenominationsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-              ],
+              ]),
             ),
     );
   }

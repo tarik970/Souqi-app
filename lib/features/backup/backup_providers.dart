@@ -10,7 +10,9 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../data/backup/backup_service.dart';
 import '../customers/customers_providers.dart';
+import '../debts/report/device_jobs.dart';
 import '../debts/report/report_providers.dart';
+import '../sync/sync_providers.dart';
 import 'auto_backup.dart';
 
 /// The app's own folder for a backup's temporary files: the snapshot being
@@ -100,12 +102,19 @@ const Duration backupReminderAfter = Duration(days: 7);
 /// True when the shop has something worth keeping and no backup is newer
 /// than [backupReminderAfter].
 final backupReminderProvider = FutureProvider<bool>((ref) async {
+  // (A client's answer moves with what waits for the main device.)
+  ref.watch(syncStatusProvider.select((status) => status.value?.pending ?? 0));
   final db = ref.watch(databaseProvider).db;
   final rows = await db.rawQuery(
     'SELECT EXISTS(SELECT 1 FROM invoices) OR EXISTS(SELECT 1 FROM products) '
     'OR EXISTS(SELECT 1 FROM customers) AS has_data',
   );
   if (rows.first['has_data'] != 1) return false;
+  // SEVERAL DEVICES (app 1.4.1): a client whose work is all on the main
+  // device makes no backup of its own any more — the main device's covers
+  // the shop, and there is nothing to remind it of. While it holds sales
+  // the main device has not received, the reminder is as true as ever.
+  if ((await DeviceJobs.read(db)).backupHandedOver) return false;
   final last = await ref.watch(lastBackupAtProvider.future);
   if (last == null) return true;
   final now = ref.watch(clockProvider)();

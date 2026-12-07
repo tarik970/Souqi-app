@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/widgets/hub_only_notice.dart';
 import '../../config/device_gate.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/money/money_format.dart';
@@ -63,7 +64,8 @@ class ProductStockScreen extends ConsumerWidget {
           ),
         ],
       ),
-      // Card codes are loaded on the Hub only (1.4a): a client loads none.
+      // Card codes are loaded on the main device only: a client loads
+      // none, and sees why at the top of the page.
       floatingActionButton: stock == null || DeviceGate.isClient
           ? null
           : FloatingActionButton.extended(
@@ -79,7 +81,9 @@ class ProductStockScreen extends ConsumerWidget {
             ),
       body: stock == null || batches == null
           ? const SizedBox.shrink()
-          : ListView(
+          : HubOnlyBody(
+              text: l10n.hubOnlyCardCodes,
+              child: ListView(
               // Room under the last batch for the floating button.
               padding: const EdgeInsets.fromLTRB(0, 12, 0, 96),
               children: [
@@ -129,6 +133,7 @@ class ProductStockScreen extends ConsumerWidget {
                 for (final batch in batches)
                   _BatchTile(batch: batch, productName: stock.product.name),
               ],
+            ),
             ),
     );
   }
@@ -297,15 +302,18 @@ class _BatchTile extends ConsumerWidget {
               value: _BatchAction.codes,
               child: Text(l10n.batchShowCodes),
             ),
+            // (A batch is changed and deleted on the main device.)
             PopupMenuItem(
               key: const ValueKey('batch-action-expiry'),
               value: _BatchAction.expiry,
-              child: Text(l10n.batchChangeExpiry),
+              enabled: !DeviceGate.isClient,
+              child: HubOnlyMenuLabel(l10n.batchChangeExpiry),
             ),
             PopupMenuItem(
               key: const ValueKey('batch-action-delete'),
               value: _BatchAction.delete,
-              child: Text(l10n.batchDelete),
+              enabled: !DeviceGate.isClient,
+              child: HubOnlyMenuLabel(l10n.batchDelete),
             ),
           ],
         ),

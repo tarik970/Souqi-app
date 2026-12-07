@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/format/series_number.dart';
 import '../../domain/models/profit.dart';
+import 'device_scope.dart';
 
 /// One row of "profit per product / per customer / per kind".
 class ProfitRow {
@@ -149,10 +150,19 @@ class ProfitRepository {
       'WHERE x.return_id = r.id) END';
 
   /// The profit figures of [from] (inclusive) to [to] (exclusive).
+  ///
+  /// [deviceNo] (app 1.4.1): null = the whole shop; otherwise what that
+  /// device sold and took back (`DeviceScope`) — a sale by its invoice
+  /// number, a return by the RETURN's — the same in every query here. The
+  /// archived days of the period belong to no device and are then left out
+  /// (`ProfitFigures.archivedLeftOut`).
   Future<ProfitFigures> summary({
     required DateTime from,
     required DateTime to,
+    int? deviceNo,
   }) async {
+    final sale = DeviceScope.number('i.invoice_no', deviceNo);
+    final back = DeviceScope.number('r.return_no', deviceNo);
     final range = [
       from.toUtc().millisecondsSinceEpoch,
       to.toUtc().millisecondsSinceEpoch,
@@ -163,9 +173,10 @@ class ProfitRepository {
       // in it, with or without a snapshot) and what the returns took back.
       '(SELECT COALESCE(SUM(i.total_base_minor - i.tax_base_minor), 0) '
       'FROM invoices i '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live) AS sold, '
+      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live$sale) '
+      'AS sold, '
       '(SELECT COALESCE(SUM($returnNetSql), 0) FROM invoice_returns r '
-      'WHERE r.created_at >= ? AND r.created_at < ?) AS returned, '
+      'WHERE r.created_at >= ? AND r.created_at < ?$back) AS returned, '
       // The archived days of the period.
       '(SELECT COUNT(*) FROM archived_days d '
       'WHERE d.day_start >= ? AND d.day_start < ?) AS archived_days, '
@@ -186,7 +197,7 @@ class ProfitRepository {
       'SELECT COALESCE(SUM(it.net_base_minor), 0) AS covered, '
       'COALESCE(SUM(it.cost_base_minor), 0) AS cogs '
       'FROM invoices i JOIN invoice_items it ON it.invoice_id = i.id '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live '
+      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live$sale '
       'AND it.cost_base_minor IS NOT NULL AND it.net_base_minor IS NOT NULL',
       range,
     ))
@@ -196,32 +207,41 @@ class ProfitRepository {
       'COALESCE(SUM(it.cost_base_minor), 0) AS cogs '
       'FROM invoice_returns r '
       'JOIN invoice_return_items it ON it.return_id = r.id '
-      'WHERE r.created_at >= ? AND r.created_at < ? '
+      'WHERE r.created_at >= ? AND r.created_at < ?$back '
       'AND it.cost_base_minor IS NOT NULL AND it.net_base_minor IS NOT NULL',
       range,
     ))
         .first;
     int n(Map<String, Object?> from, String key) => (from[key] as int?) ?? 0;
+    // One device's figures: an archived day is one sum for the whole shop.
+    final whole = deviceNo == null;
+    int kept(String key) => whole ? n(row, key) : 0;
     return ProfitFigures(
       netSalesBaseMinor:
-          n(row, 'sold') - n(row, 'returned') + n(row, 'archived_net'),
+          n(row, 'sold') - n(row, 'returned') + kept('archived_net'),
       coveredNetBaseMinor: n(sold, 'covered') -
           n(returned, 'covered') +
-          n(row, 'archived_covered'),
+          kept('archived_covered'),
       cogsBaseMinor:
-          n(sold, 'cogs') - n(returned, 'cogs') + n(row, 'archived_cogs'),
-      includesArchived: n(row, 'archived_days') > 0,
+          n(sold, 'cogs') - n(returned, 'cogs') + kept('archived_cogs'),
+      includesArchived: whole && n(row, 'archived_days') > 0,
+      archivedLeftOut: !whole && n(row, 'archived_days') > 0,
     );
   }
 
   /// The figures of several periods at once — the days of a week, the months
   /// of a year — in the order given. Each is one indexed range read.
   Future<List<ProfitFigures>> series(
-    List<({DateTime from, DateTime to})> periods,
-  ) async =>
+    List<({DateTime from, DateTime to})> periods, {
+    int? deviceNo,
+  }) async =>
       [
         for (final period in periods)
-          await summary(from: period.from, to: period.to),
+          await summary(
+            from: period.from,
+            to: period.to,
+            deviceNo: deviceNo,
+          ),
       ];
 
   /// SQL: one row per sold line and one (negative) per returned line of the
@@ -236,6 +256,7 @@ class ProfitRepository {
     required String returnName,
     String saleWhere = '',
     String returnWhere = '',
+    int? deviceNo,
   }) =>
       'SELECT $saleKey AS gkey, $saleEntity AS entity_id, '
       'i.created_at AS last_at, $saleName AS name, 1 AS sales, '
@@ -245,7 +266,8 @@ class ProfitRepository {
       'ELSE 0 END AS covered, '
       'COALESCE(it.cost_base_minor, 0) AS cogs '
       'FROM invoices i JOIN invoice_items it ON it.invoice_id = i.id '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live '
+      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live'
+      '${DeviceScope.number('i.invoice_no', deviceNo)} '
       'AND it.net_base_minor IS NOT NULL $saleWhere '
       'UNION ALL '
       'SELECT $returnKey, $returnEntity, 0, $returnName, 0, '
@@ -256,7 +278,9 @@ class ProfitRepository {
       '-COALESCE(it.cost_base_minor, 0) '
       'FROM invoice_returns i '
       'JOIN invoice_return_items it ON it.return_id = i.id '
-      'WHERE i.created_at >= ? AND i.created_at < ? '
+      // Here `i` is the RETURN: the device that took the goods back.
+      'WHERE i.created_at >= ? AND i.created_at < ?'
+      '${DeviceScope.number('i.return_no', deviceNo)} '
       'AND it.net_base_minor IS NOT NULL $returnWhere';
 
   static String _order(ProfitRanking ranking) => switch (ranking) {
@@ -326,6 +350,7 @@ class ProfitRepository {
     ProfitRanking ranking = ProfitRanking.profit,
     int limit = 100,
     bool costKnownOnly = false,
+    int? deviceNo,
   }) =>
       _grouped(
         _lines(
@@ -335,6 +360,7 @@ class ProfitRepository {
           returnKey: _productKey,
           returnEntity: 'it.product_id',
           returnName: 'it.product_name',
+          deviceNo: deviceNo,
         ),
         from: from,
         to: to,
@@ -354,9 +380,11 @@ class ProfitRepository {
     required DateTime to,
     ProfitRanking ranking = ProfitRanking.profit,
     int limit = 100,
+    int? deviceNo,
   }) =>
       _grouped(
         _lines(
+          deviceNo: deviceNo,
           saleKey: _customerKey,
           saleEntity: 'i.customer_id',
           saleName: 'i.customer_name',
@@ -377,9 +405,11 @@ class ProfitRepository {
   Future<List<ProfitRow>> byKind({
     required DateTime from,
     required DateTime to,
+    int? deviceNo,
   }) =>
       _grouped(
         _lines(
+          deviceNo: deviceNo,
           saleKey: 'it.kind',
           saleEntity: 'NULL',
           saleName: 'it.kind',
@@ -400,6 +430,7 @@ class ProfitRepository {
     required DateTime from,
     required DateTime to,
     int limit = 200,
+    int? deviceNo,
   }) async {
     final rows = await _db.rawQuery(
       'SELECT i.id AS invoice_id, i.invoice_no AS invoice_no, '
@@ -409,7 +440,8 @@ class ProfitRepository {
       'it.unit_name AS unit_name, it.net_base_minor AS net, '
       'it.cost_base_minor AS cost '
       'FROM invoices i JOIN invoice_items it ON it.invoice_id = i.id '
-      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live '
+      'WHERE i.created_at >= ? AND i.created_at < ? AND $_live'
+      '${DeviceScope.number('i.invoice_no', deviceNo)} '
       'AND it.cost_base_minor IS NOT NULL AND it.net_base_minor IS NOT NULL '
       'AND it.net_base_minor < it.cost_base_minor '
       'AND COALESCE((SELECT SUM(rt.qty_thousandths) '
@@ -428,7 +460,10 @@ class ProfitRepository {
         BelowCostLine(
           invoiceId: row['invoice_id'] as int,
           invoiceNo: row['invoice_no'] as int,
-          seriesPrefix: row['series_prefix'] as String?,
+          seriesPrefix: shownPrefixOf(
+            row['series_prefix'] as String?,
+            row['invoice_no'] as int?,
+          ),
           soldAt: DateTime.fromMillisecondsSinceEpoch(
             row['created_at'] as int,
             isUtc: true,

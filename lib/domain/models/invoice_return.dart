@@ -783,8 +783,17 @@ class InvoiceReturn {
         codesVoided: (map['codes_voided'] as int?) ?? 0,
         codesRestocked: (map['codes_restocked'] as int?) ?? 0,
         items: items,
-        seriesPrefix: map['series_prefix'] as String?,
-        invoiceSeriesPrefix: map['invoice_series_prefix'] as String?,
+        // As they are shown (`shownPrefixOf`): each with the prefix of ITS
+        // device — the return's and the invoice's need not be the same
+        // one (the main device returns what another device sold).
+        seriesPrefix: shownPrefixOf(
+          map['series_prefix'] as String?,
+          map['return_no'] as int?,
+        ),
+        invoiceSeriesPrefix: shownPrefixOf(
+          map['invoice_series_prefix'] as String?,
+          map['invoice_no'] as int?,
+        ),
         cashierName: map['cashier_name'] as String?,
       );
 }

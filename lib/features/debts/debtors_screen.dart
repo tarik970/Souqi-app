@@ -8,6 +8,7 @@ import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customer_detail_screen.dart';
 import '../customers/customers_providers.dart';
+import '../reports/report_device.dart';
 import 'debt_actions.dart';
 import 'debt_providers.dart';
 import 'debt_widgets.dart';
@@ -148,6 +149,10 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
     final locale = ref.watch(appLocaleProvider).languageCode;
     final snapshot = ref.watch(debtorsProvider);
     final countryCode = ref.watch(defaultCountryCodeProvider).value ?? '963';
+    // The main device chose one device (app 1.4.1): only the customers
+    // with entries made there — each with their whole balance. Null =
+    // everybody.
+    final ofDevice = ref.watch(debtorsOfDeviceProvider).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -173,7 +178,16 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
           skipLoadingOnRefresh: true,
           loading: () => const SizedBox.shrink(),
           error: (e, stack) => LoadErrorView(e, stack),
-          data: (data) {
+          data: (all) {
+            final data = ofDevice == null
+                ? all
+                : DebtorsSnapshot(
+                    at: all.at,
+                    debtors: [
+                      for (final debtor in all.debtors)
+                        if (ofDevice.contains(debtor.customerId)) debtor,
+                    ],
+                  );
             final debtors = arrangeDebtors(
               data,
               sort: _sort,
@@ -220,7 +234,7 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
                             : Padding(
                                 padding: const EdgeInsets.all(32),
                                 child: Text(
-                                  data.debtors.isEmpty
+                                  all.debtors.isEmpty
                                       ? l10n.debtorsEmpty
                                       : l10n.debtorsNoMatch,
                                   key: const ValueKey('debtors-empty'),
@@ -259,6 +273,13 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // SEVERAL DEVICES (app 1.4.1): the main device narrows the list to
+        // one device's customers; a client is told the balances are the
+        // shop's, as it last received them. Scrolls away with the summary.
+        const ReportDeviceBar(
+          area: ReportArea.debtors,
+          padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Column(

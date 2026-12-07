@@ -132,7 +132,7 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final tone = syncTone(status);
+    final tone = syncChipTone(status);
     final attention = tone == SyncTone.attention;
     final radius = BorderRadius.circular(12);
     // A chip stays a chip: its words grow with the phone's text size only

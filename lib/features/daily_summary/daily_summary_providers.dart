@@ -4,6 +4,7 @@ import '../../config/features.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/daily_summary_repository.dart';
 import '../../domain/models/daily_summary.dart';
+import '../reports/report_device.dart';
 import 'daily_summary_settings.dart';
 
 class DailySummarySettingsNotifier
@@ -32,6 +33,9 @@ final dailySummaryRepositoryProvider = Provider<DailySummaryRepository>(
 
 /// The summary of one local day (the midnight that starts it), read again
 /// every time its screen opens.
+///
+/// SEVERAL DEVICES (app 1.4.1): the whole shop's on the main device, or the
+/// one device chosen there; a client's own day on a client.
 final dailySummaryProvider =
     FutureProvider.autoDispose.family<DailySummary, DateTime>(
   (ref, day) => ref
@@ -40,5 +44,6 @@ final dailySummaryProvider =
         day,
         withProfit: featureOn(Feature.profit),
         withShifts: featureOn(Feature.shifts),
+        deviceNo: ref.watch(reportDeviceProvider(ReportArea.dailySummary)),
       ),
 );

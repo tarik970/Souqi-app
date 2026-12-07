@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/hub_only_notice.dart';
+import '../../config/device_gate.dart';
+import '../../core/format/document_number.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -67,8 +70,12 @@ class CodeTile extends ConsumerWidget {
       if (code.soldAt != null)
         l10n.lookupSoldOn(dates.format(code.soldAt!.toLocal())),
       if (code.soldInvoiceSeriesNo != null)
+        // "B-17": with the prefix of the device that sold it.
         l10n.invoiceNoLabel(
-          formatMinor(code.soldInvoiceSeriesNo!, decimals: 0, locale: locale),
+          documentNumber(
+            formatMinor(code.soldInvoiceSeriesNo!, decimals: 0, locale: locale),
+            code.soldInvoicePrefix,
+          ),
         ),
       if (code.soldCustomerName != null && code.soldCustomerName!.isNotEmpty)
         code.soldCustomerName!,
@@ -132,17 +139,21 @@ class CodeTile extends ConsumerWidget {
               value: _CodeAction.reveal,
               child: Text(l10n.codeReveal),
             ),
+          // (Voided and returned to stock on the main device only: shown,
+          // greyed, on a client.)
           if (code.status != VoucherStatus.voided)
             PopupMenuItem(
               key: const ValueKey('code-action-void'),
               value: _CodeAction.voidIt,
-              child: Text(l10n.codeVoid),
+              enabled: !DeviceGate.isClient,
+              child: HubOnlyMenuLabel(l10n.codeVoid),
             ),
           if (code.status != VoucherStatus.available)
             PopupMenuItem(
               key: const ValueKey('code-action-return'),
               value: _CodeAction.returnIt,
-              child: Text(l10n.codeReturn),
+              enabled: !DeviceGate.isClient,
+              child: HubOnlyMenuLabel(l10n.codeReturn),
             ),
         ],
       ),

@@ -1,14 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../data/repositories/shift_repository.dart';
+import '../../data/sync/device_repository.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/shift.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
+import '../reports/report_device.dart';
+import '../sync/sync_providers.dart';
 import '../users/user_session.dart';
 import 'shift_detail_screen.dart';
 import 'shift_providers.dart';
@@ -24,6 +28,10 @@ enum ShiftPeriod { all, today, thisWeek, thisMonth, custom }
 ///
 /// A page of [ShiftRepository.pageSize] at a time; "Show more" continues
 /// below the last one.
+///
+/// SEVERAL DEVICES IN ONE SHOP (app 1.4.1): the MAIN DEVICE lists the
+/// shifts of every device — each row says whose — and can narrow the list
+/// to one device; a CLIENT lists its own and says where the others are.
 class ShiftListScreen extends ConsumerStatefulWidget {
   const ShiftListScreen({super.key});
 
@@ -102,6 +110,8 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
             userId: filter.userId,
             open: filter.open,
             beforeId: beforeId,
+            // Null = every device (the main device, a device on its own).
+            deviceNo: ref.read(reportDeviceProvider(ReportArea.shifts)),
           );
       if (!mounted || generation != _generation) return;
       setState(() {
@@ -144,7 +154,15 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
     final session = ref.watch(userSessionProvider);
     // Anything about a shift changed (closed, corrected): asked again.
     ref.listen(shiftRevisionProvider, (_, _) => _reload());
+    // Another device was chosen on the main device: asked again.
+    ref.listen(reportDeviceProvider(ReportArea.shifts), (_, _) => _reload());
     final pickUser = session.multiUser && _seesAll;
+    // The main device of a shop with other devices says on every row
+    // whose shift it is.
+    final devices = DeviceGate.isHub
+        ? ref.watch(shopDevicesProvider).value ?? const []
+        : const <ShopDevice>[];
+    final tellDevice = devices.length > 1;
 
     Widget chip(String key, String label, bool selected, VoidCallback tap) =>
         Padding(
@@ -232,6 +250,10 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
                 },
               ),
             ),
+          const ReportDeviceBar(
+            area: ReportArea.shifts,
+            padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+          ),
           const SizedBox(height: 4),
           Expanded(
             child: _error != null
@@ -277,6 +299,19 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                if (tellDevice)
+                                  Text(
+                                    reportDeviceLabelOf(
+                                      l10n,
+                                      devices,
+                                      int.tryParse(shift.openedDeviceId) ?? 0,
+                                    ),
+                                    key: ValueKey(
+                                      'shift-row-device-${shift.id}',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 Text(
                                   closedAt == null
                                       ? from

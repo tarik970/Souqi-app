@@ -248,12 +248,17 @@ class SummaryLines {
 
 /// THE SUMMARY AS TEXT, for the share sheet (WhatsApp): the shop, the date
 /// and every line of the screen. The owner sends it; the app never does.
+///
+/// [deviceLine] (app 1.4.1): "Device: B · Counter 2" for the summary of ONE
+/// device (`reportDeviceLineProvider`) — whoever receives it must not take
+/// one counter's day for the shop's. Null for the whole shop's.
 String dailySummaryText(
   AppLocalizations l10n,
   DailySummary summary, {
   required String language,
   required bool debtOn,
   String shopName = '',
+  String? deviceLine,
 }) {
   final lines = SummaryLines(l10n, summary, language: language, debtOn: debtOn);
   String line(SummaryLine l) => '${l.label}: ${l.value}';
@@ -262,6 +267,7 @@ String dailySummaryText(
   final out = <String>[
     shop.isEmpty ? l10n.dailySummaryTitle : '$shop — ${l10n.dailySummaryTitle}',
     paperDate(summary.day, language: language),
+    ?deviceLine,
     '',
     ...lines.sales.map(line),
     ?lines.margin,

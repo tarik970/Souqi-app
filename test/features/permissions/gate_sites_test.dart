@@ -143,6 +143,9 @@ void main() {
     // ---- The Owner's alone ------------------------------------------------
     // Changing the shop PIN; opening the audit log.
     'security/security_settings.dart': ['requirePin:-', 'requirePin:-'],
+    // The shop's devices: opening "Devices & sync", and leaving a shop
+    // while the main device has not got everything (app 1.4b).
+    'sync/devices_screen.dart': ['requirePinIfSet:-', 'requirePinIfSet:-'],
   };
 
   final gate = RegExp(

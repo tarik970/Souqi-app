@@ -178,6 +178,194 @@ not listed here was answered **"as recommended"**.
   promoting the Hub, restoring a backup or archiving a year while paired
   (both refuse with an explanation: remove the other devices first).
 
+### What building 1.4b settled (differences from the text below)
+
+App 1.4.1, schema still 14: nothing in 1.4b needed a new table or column.
+
+- **Protocol version 2; 1.4.0 and 1.4.1 do not talk to each other.** A
+  1.4.0 Hub would not understand an upload and a 1.4.0 client would be sent
+  its own rows back, so the hello is refused with `version` in both
+  directions (the Noise prologue is unchanged, so the refusal is delivered
+  and shown as "update the app on both devices"). Both keep selling;
+  nothing is lost; the client's sales go up at the first session after both
+  are updated.
+- **A client's outbox is its `change_log`** — no second queue (instead of
+  §4.3's separate "outbox"). Whatever a client writes leaves a line as it
+  always did; the lines are what is still owed to the Hub. A batch
+  (`SyncOutbox.read`) is "every row whose newest line is in `(from, upTo]`,
+  as the row is now", with the columns the client changed (`cols`; "made
+  here" = all). The Hub (`SyncReceiver.receive`) takes a batch in ONE
+  transaction and only when `from` is exactly what it last acknowledged for
+  that device (`sync_peers.pushed_seq`); anything else — a batch twice, an
+  old batch, a batch after a lost acknowledgement — changes nothing and is
+  answered with the Hub's position, which the client realigns to. So an
+  upload is idempotent twice over: by position, and by uuid.
+- **Acknowledged = gone from the client's log.** `SyncOutbox.acknowledge`
+  deletes the lines the Hub has confirmed (never a row that changed again
+  meanwhile). That IS the compaction of a client's log; the periodic
+  compaction never drops a line that was not acknowledged and keeps the
+  "made here" mark of a row (`op = 1`), which is how a device knows a row
+  is still its own alone (`SyncOutbox.isPrivate`).
+- **A paper goes up whole, and nothing goes up before what it points at.**
+  With the rows of a batch (100 log lines) ride along, as they are now:
+  the parts of every paper in it that have not gone up (the items and the
+  ledger entry of a sale or a return, the cash of a shift), and every row
+  MADE ON THIS DEVICE that one of them points at (the product typed in at
+  the till and priced again in the evening, the customer, the shift the
+  sale was rung up in) — with its parts. Their own turn would come later
+  (a row travels at its newest line); they go now, the batch stays in the
+  order of the log, and the acknowledgement strikes their lines too.
+  Without this the Hub could hold a sale without its lines — or keep a
+  whole day's sales waiting for a shift that was closed in the evening —
+  until a later batch. (Stretching the batch to that later line instead
+  was tried first: one open shift then made the whole backlog one batch.)
+- **The Hub does not echo.** What the Hub stored exactly as a device sent
+  it is logged under THAT device's number, and the reader skips, for a
+  device, rows all of whose newer lines are its own. What the Hub changed
+  on the way in (a merge, a parked duplicate, a clamped stamp) is logged
+  under the Hub's number and does go back.
+- **Merge is per column, by `updated_at`, the Hub wins a tie** (§6.2 as
+  written), with one addition: **a stamp from the future is cut back** to
+  the Hub's clock + 5 minutes when it arrives, so a phone with a wrong
+  clock (shop time not measured yet) cannot win every argument for hours.
+  Each lost column is one `SYNC_CONFLICT` audit line (table, row, what was
+  kept, what was lost, the device). **The same rule is applied on the
+  client when the Hub's change comes DOWN onto a column the client changed
+  and has not sent**: only there is it known that the client's change was
+  made without having seen the other one (sent up afterwards it would look
+  like a change made in full knowledge, and win). The later stamp wins on
+  the spot; a column that lost is struck from what the client still has to
+  send, and the client's own audit log — which travels up — says what was
+  lost.
+- **Two devices, one new thing.** The same barcode or code on two new
+  products: the second keeps the product and loses the code
+  (`SYNC_DUPLICATE`). The same package of a product or the same level
+  price (rows whose key is their parent — `SyncSpec.keyOf`): one row; the
+  later uuid is remembered as an alias of the first (`alias:` keys) and the
+  client is told to rename its row.
+- **What a client may delete** is what it may make and the app deletes at
+  all (`SyncSpec.clientDeletable`): an unused product, a package, a level
+  price, an expense. A product somebody sold meanwhile is switched off
+  instead. Any other delete from a client is not carried out and the row is
+  sent back — **whole**: on the client the delete took along the rows that
+  live with the row (a product's packages, their prices, a customer's
+  special price) and emptied the links to it (an audit line's product),
+  none of which left a line anywhere. So after the row the Hub says again
+  every row that points at it and is not on its way to that device anyway
+  (`SyncReceiver._sayAgainWhatPointsAt`; found by chaos seeds 1036, 1049
+  and 1055, where the product came back alone).
+- **A row whose parent is not on the Hub yet waits on the Hub** (`wait:`
+  keys in `sync_state`, retried in every later batch of that device). A
+  parent the Hub deleted meanwhile: the link is cleared where the row can
+  live without it, otherwise the row is not taken (`SYNC_DROPPED`, with
+  what it was). A sale is never dropped: its product link is cleared and
+  the line keeps the name and price it was sold at.
+- **Ledger entries, cash movements and audit lines are written once**
+  (`SyncSpec.writtenOnce`): one the Hub has is never written again.
+- **Credit on a client (Q8)**: a client sells on credit against the
+  balance it knows. When the uploads of several devices put a customer
+  over the limit, nothing is refused after the fact — the Hub writes
+  `SYNC_OVER_LIMIT` (customer, limit, balance, device) for the owner.
+- **Correcting what the Hub already has (Q4) — no leases yet.** A client
+  voids, returns or reverses only what IT made (by number block). While
+  the Hub has not seen the paper, freely and offline. Once it has, only
+  while the Hub is at the other end of the connection
+  (`SyncRepository.hubReachable`: heard within 45 s; cleared the moment a
+  session ends) — otherwise `HubOnlyReason.needsHub`, said before any
+  dialog opens. Another device's paper is corrected on the Hub. The lease
+  of §6.3 is still 1.4c; until then two devices reversing the same ledger
+  entry in the same seconds leaves the later reversal waiting on the Hub.
+- **Coming from 1.4.0** (`SyncRepository.adoptVersion`, at every start):
+  the client's `ro_mask` is made to say what this version allows, and the
+  log lines 1.4.0's compaction had folded to "changed" for the sales the
+  device made itself are marked "made here" again (once; `rules = 2`), so
+  they upload in full. Proven on databases written by 1.4.0+8 itself
+  (`test/fixtures/sync_1_4_0`).
+- **A session** is: hello (cursor, what was pushed, how much waits) →
+  push everything → pull everything → again if something was sold
+  meanwhile → idle, woken by the Hub's "there is news" or by local work
+  (the outbox is looked at every 2 s). The sale itself never touches the
+  network: it writes its rows and its log lines in its own transaction and
+  is done.
+- **Removing a device** (`HubRuntime.uploadsBeforeRemoval`): a device that
+  is connected is given up to 20 s to finish uploading first; for one that
+  is not, the Hub knows how many rows it last said were waiting and the
+  owner confirms; what is given up is written down (`DEVICE_UNSENT_LOST`).
+  **Leaving a shop** on a client with unsent work throws
+  `UnsentWorkException` until it uploads or the owner confirms.
+- **Whose a row is, for a report** (`device_scope.dart`): an invoice by its
+  number block (`invoice_no ÷ 10⁹`; a void counts with its invoice), a
+  return by `return_no`, a ledger entry by its receipt, return or invoice
+  number and only then by `device_id`, a card sale by the invoice it was
+  sold on, a shift by `opened_device_id`, an expense by `device_id` (the
+  LAST writer: an expense edited on the Hub counts as the Hub's). The Hub's
+  reports cover all devices with a filter per device (removed devices stay
+  selectable); balances are always the shop's; archived days carry no
+  device and are left out under a filter. A client shows its own figures
+  and says where the shop's are.
+- **A number is never shown bare where two devices could be confused**: the
+  prefix stamped on the document, else the same device's nearest other
+  document's, else the device's current one (`devices.prefix`, which a
+  device now reports at every hello and the main device writes for itself
+  the moment it changes), else `D<device number>` — "D2-17". Device 0
+  without a prefix stays as printed. Nothing is written for it. **One
+  prefix, one device (D8):** the Device page refuses a prefix another
+  device of the shop uses or used (`SyncRepository.prefixesOfOthers`; a
+  removed device's papers still carry its prefix). Each device checks what
+  it knows: two that pick the same letter while they cannot see each other
+  are not stopped — the Devices page shows both, and the reports' device
+  filter still tells their papers apart (by number block, not by prefix).
+- **The jobs** (§12.1): the daily debt report and the daily summary run on
+  the Hub only — on a client never, whether scheduled, caught up at start
+  or asked for by hand; its stored switches are left alone (they apply
+  again when it leaves the shop) and its pages say "runs on the main
+  device" (`device_jobs.dart`, read from the database at every run). A
+  client's automatic backup runs as configured WHILE IT HOLDS WORK THE HUB
+  HAS NOT ACKNOWLEDGED; the first due backup with nothing unsent is skipped
+  and the hand-over is written down once (`backup_handover.dart`:
+  `SyncStore.backupHandedOver` + `BACKUP_HANDOVER` in the audit log, which
+  goes up like any line). New unsent work switches the backup on again.
+  Manual backup stays on every device.
+- **What only the main device changes is greyed before it is touched**
+  (the 1.4a review): a setting, a switch or a whole form that is the Hub's
+  is shown disabled under the banner "Changed on the main device only" —
+  it never moves and is refused afterwards; forms open read-only with no
+  Save (`hub_only_notice.dart`, `DeviceGate`). The two things that are
+  still said at the tap are a return or a void of a paper the Hub already
+  has while the Hub is out of reach (Q4: it depends on the moment, not on
+  the device).
+- **Q8 and Q13 came forward into 1.4b.** *Credit on a device that is out of
+  touch* (`credit_offline_rule`, a shop setting on the Hub): `WARN` (the
+  default) adds one line to the payment sheet — "balance as of <last
+  sync>, this device is offline" — and asks nothing; `STRICT` asks for the
+  same approval as going over the limit (shop PIN / a manager with
+  `manageCustomers` / a plain confirmation in a shop without a PIN) when
+  the device is not connected, its last sync is older than 60 minutes or
+  unknown, something goes on the account and the customer has a limit; the
+  override line in the audit log says `offline: 1`. A cash sale is never
+  asked. *Stop selling without the main device* (`sync_hub_absence_days`,
+  7–60, default 30; `hub_absence_repository.dart`, `SellingGuard`): "last
+  met" is the newest of the last greeting, the last rows taken and the end
+  of the last connection; past the limit sales, returns, voids and ledger
+  entries stop (reading and printing do not), with a countdown on Home and
+  the sale screen from three days before. The Owner allows the device to go
+  on for the limit again, on the device, with the PIN
+  (`HUB_ABSENCE_EXTEND`: days, until, by whom); the first meeting with the
+  Hub ends the extension. The clock is the licence's (a date set back does
+  not help).
+- **Two repairs ride with the update, without a schema step**
+  (`Schema14Followup`): links that point at a WRONG row in a database that
+  was at version 13 or was brought to 14 by 1.4.0 (`soft_link_repair.dart`:
+  a link stays only when its row exists and the log itself proves it is
+  the right one; otherwise it is cleared and one `LINK_REPAIR` line says
+  how many), and one VACUUM after the migration when free storage is at
+  least twice the file (`counters.schema14_vacuum`).
+- **Still Hub-only after 1.4b** (1.4c–d as planned): selling card codes,
+  customer accounts and renewals, units, currencies and rates, price
+  levels, expense categories, users and roles, shop settings; correcting
+  another device's paper; the review list; moving or promoting the Hub;
+  restore and archive while paired.
+
 ---
 
 ## 0. The design on one page
