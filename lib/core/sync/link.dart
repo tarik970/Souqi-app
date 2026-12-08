@@ -86,6 +86,16 @@ abstract final class SyncMessageType {
   // ---- Client → Hub (app 1.4b and later; reserved) ----
   static const int push = 40;
   static const int pushAck = 41;
+
+  // ---- Questions a client asks its Hub (app 1.4.2) ----
+  /// Client → Hub: one question (JSON: `id`, `what`, and what it needs) —
+  /// the secrets of the card codes it was handed, a number prefix, the
+  /// right to correct a paper the Hub already has.
+  static const int ask = 50;
+
+  /// Hub → client: the answer to the question with that `id` (JSON: `ok`,
+  /// and what was asked for or `why` not).
+  static const int answer = 51;
 }
 
 /// One message of the protocol: a kind and its payload. The payload is

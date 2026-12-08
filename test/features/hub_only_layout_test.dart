@@ -252,16 +252,18 @@ void main() {
           'row fit', (tester) async {
         final id = await onDb(tester, card);
         await pumpPhone(tester, const SaleScreen(), locale: locale);
-        expect(key('favorite-hub-only-$id'), findsOneWidget);
+        // (App 1.4.2: a counter sells the cards it was handed — the card
+        // is a button like any other, with this device's count on it.)
+        expect(key('favorite-stock-$id'), findsOneWidget);
 
-        await tester.tap(key('favorite-hub-only-$id'), warnIfMissed: false);
+        await tester.tap(key('favorite-stock-$id'), warnIfMissed: false);
         await animated(tester);
         expect(tester.takeException(), isNull, reason: 'the line is said');
 
         await tester.enterText(key('sale-search-field'), 'بطاقة');
         await animated(tester);
         await keyboard(tester, up: true);
-        onScreen(tester, key('search-row-hub-only-$id'));
+        onScreen(tester, key('search-row-detail-$id'));
         await keyboard(tester, up: false);
       });
 

@@ -22,6 +22,7 @@ import '../security/pin_dialogs.dart';
 import 'add_batch_screen.dart';
 import 'card_stock_screen.dart';
 import 'code_widgets.dart';
+import 'lease_widgets.dart';
 import 'voucher_providers.dart';
 import '../../core/format/region_format.dart';
 
@@ -99,6 +100,11 @@ class ProductStockScreen extends ConsumerWidget {
                     labels: l10n,
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: LeaseHereLine(productId: productId),
+                ),
+                LeaseDevicesCard(productId: productId),
                 if (stock.needsAttention)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

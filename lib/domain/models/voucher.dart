@@ -534,7 +534,31 @@ enum AuditAction {
   /// the shop, or was removed, with work that had not been uploaded.
   hubAbsenceExtend('HUB_ABSENCE_EXTEND'),
   backupHandover('BACKUP_HANDOVER'),
-  deviceUnsentLost('DEVICE_UNSENT_LOST');
+  deviceUnsentLost('DEVICE_UNSENT_LOST'),
+
+  /// CARD CODES ON SEVERAL DEVICES (app 1.4.2): the main device handed a
+  /// device codes to sell, a device gave unsold codes back, the owner took
+  /// a device's cards back (or gives it cards again); a device was removed
+  /// while it held codes — they are frozen —, and what the owner decided
+  /// about them (released to the main device, or kept frozen); a removed
+  /// device came back and said what it had sold; a code turned out to have
+  /// been sold on two devices.
+  codeLease('CODE_LEASE'),
+  codeLeaseReturn('CODE_LEASE_RETURN'),
+  codeLeaseRecall('CODE_LEASE_RECALL'),
+  codeLeaseFrozen('CODE_LEASE_FROZEN'),
+  codeLeaseRelease('CODE_LEASE_RELEASE'),
+  codeLeaseKeep('CODE_LEASE_KEEP'),
+  codeLateSale('CODE_LATE_SALE'),
+  codeSoldTwice('CODE_SOLD_TWICE'),
+
+  /// MORE OF WHAT THE MAIN DEVICE DECIDED (app 1.4.2): a device deleted a
+  /// product that had been sold elsewhere — it was switched off instead; a
+  /// device sold a product the main device had deleted — the sale stands
+  /// without it; and what the owner answered to a line of the review list.
+  syncProductKept('SYNC_PRODUCT_KEPT'),
+  syncSoldDeleted('SYNC_SOLD_DELETED'),
+  reviewDecision('REVIEW_DECISION');
 
   const AuditAction(this.db);
 

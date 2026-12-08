@@ -1,0 +1,384 @@
+import 'dart:typed_data';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../domain/models/voucher.dart';
+import '../db/sync_schema.dart';
+import '../repositories/audit_repository.dart';
+import '../repositories/document_prefix_repository.dart';
+import 'code_leases.dart';
+import 'sync_spec.dart';
+import 'sync_store.dart';
+
+/// What "restore" did.
+enum ReviewRestore {
+  /// Done: the other value is back (and travels to every device).
+  done,
+
+  /// The row the line is about is not there any more.
+  gone,
+
+  /// The database refused (the value is taken by yet another row…).
+  refused,
+
+  /// This line has nothing to put back.
+  notPossible,
+}
+
+/// THE OWNER'S REVIEW LIST ON THE MAIN DEVICE (app 1.4.2,
+/// docs/sync-design.md §6.6): everything the merge decided on its own that
+/// the owner may want to look at.
+///
+/// NOTHING NEW IS STORED ABOUT WHAT HAPPENED: every item IS a line of the
+/// audit log — the one the merge wrote when it decided (`SyncReceiver`), or
+/// the one a device wrote and sent up (an extension of "stop selling", a
+/// conflict it settled itself). The list only remembers WHICH lines the
+/// owner has not answered: one key per line in the Hub's own `sync_state`
+/// (`rev:<id of the line>`). An answer removes the key and writes its own
+/// line ([AuditAction.reviewDecision]) — the history stays in the log.
+///
+/// KEEP = "seen, leave it as the merge decided". RESTORE = put back what
+/// lost — an ordinary change made on the main device, which travels to
+/// every device like any other. Not every kind has something to restore
+/// ([canRestore]).
+class ReviewList {
+  ReviewList(this._db);
+
+  final Database _db;
+
+  static const String prefix = 'rev:';
+
+  /// The lines the list shows.
+  static const Set<AuditAction> kinds = {
+    AuditAction.syncConflict,
+    AuditAction.syncDuplicate,
+    AuditAction.syncOverLimit,
+    AuditAction.syncProductKept,
+    AuditAction.syncSoldDeleted,
+    AuditAction.hubAbsenceExtend,
+    AuditAction.codeLeaseFrozen,
+    AuditAction.codeSoldTwice,
+  };
+
+  static final Set<String> _kindNames = {for (final kind in kinds) kind.db};
+
+  static bool isKind(Object? action) => _kindNames.contains(action);
+
+  static String _key(int line) => '$prefix${line.toString().padLeft(12, '0')}';
+
+  /// Puts the audit line [line] on the list — on the main device only.
+  static Future<void> open(DatabaseExecutor db, int line) async {
+    final role = await db.query(
+      'local_state',
+      columns: ['role'],
+      where: 'id = 1',
+      limit: 1,
+    );
+    if (role.isEmpty || role.first['role'] != 'H') return;
+    await SyncStore(db).write(_key(line), 1);
+  }
+
+  /// How many lines wait for the owner (the badge).
+  Future<int> count() => SyncStore(_db).countPrefix(prefix);
+
+  /// The lines that wait, newest first. A line that is gone from the log
+  /// (deleted with its day) is taken off the list here.
+  Future<List<AuditEntry>> items() async {
+    final keys = await SyncStore(_db).readPrefix(prefix);
+    final ids = [
+      for (final key in keys.keys)
+        if (int.tryParse(key.substring(prefix.length)) case final int id) id,
+    ];
+    final lines = await AuditRepository(_db).byIds(ids);
+    final found = {for (final line in lines) line.id};
+    for (final id in ids) {
+      if (!found.contains(id)) await SyncStore(_db).write(_key(id), null);
+    }
+    if (lines.isEmpty) return const [];
+    // WHICH DEVICE: the line says so when the main device wrote it about
+    // another device's work; a line a device wrote itself is that device's
+    // (its stamp).
+    final names = <int, String>{
+      for (final row in await _db.query('devices', columns: ['device_no', 'name']))
+        row['device_no']! as int: (row['name'] as String?) ?? '',
+    };
+    final stamps = <int, int?>{};
+    for (var i = 0; i < lines.length; i += 400) {
+      final part = lines.sublist(
+        i,
+        i + 400 > lines.length ? lines.length : i + 400,
+      );
+      for (final row in await _db.rawQuery(
+        'SELECT id, device_id FROM audit_log '
+        'WHERE id IN (${List.filled(part.length, '?').join(', ')})',
+        [for (final line in part) line.id],
+      )) {
+        stamps[row['id']! as int] = int.tryParse('${row['device_id']}');
+      }
+    }
+    final prefixes = DocumentPrefixRepository(_db);
+    final out = <AuditEntry>[];
+    for (final line in lines.reversed) {
+      final stamp = stamps[line.id];
+      final other = line.details['other_invoice_no'];
+      final extra = <String, Object?>{
+        if (line.details['device'] is! int && stamp != null) ...{
+          'device': stamp,
+          if ((names[stamp] ?? '').isNotEmpty) 'device_name': names[stamp],
+        },
+        // The second invoice of a card that was sold twice, as it is read.
+        if (other is int)
+          'other_invoice_prefix':
+              await prefixes.of(DocumentKind.invoice, other),
+        ...await _moneyOf(line),
+      };
+      out.add(
+        extra.isEmpty
+            ? line
+            : AuditEntry(
+                id: line.id,
+                createdAt: line.createdAt,
+                action: line.action,
+                productId: line.productId,
+                productName: line.productName,
+                userId: line.userId,
+                userName: line.userName,
+                documentPrefixes: line.documentPrefixes,
+                details: {...line.details, ...extra},
+              ),
+      );
+    }
+    return out;
+  }
+
+  /// A product's price or cost that lost: the currency it is in, so that a
+  /// screen can write the amount (`price_currency`, `cost_currency`).
+  Future<Map<String, Object?>> _moneyOf(AuditEntry line) async {
+    final lost = line.details['lost'];
+    final row = line.details['row'];
+    if (line.action != AuditAction.syncConflict.db ||
+        line.details['table'] != 'products' ||
+        lost is! Map ||
+        row is! String ||
+        !(lost.containsKey('price_minor') || lost.containsKey('cost_minor'))) {
+      return const {};
+    }
+    final rows = await _db.query(
+      'products',
+      columns: ['currency_code', 'cost_currency_code'],
+      where: 'uuid = ?',
+      whereArgs: [SyncSchema.uuidFromText(row)],
+      limit: 1,
+    );
+    if (rows.isEmpty) return const {};
+    return {
+      'price_currency': lost['currency_code'] ?? rows.first['currency_code'],
+      'cost_currency':
+          lost['cost_currency_code'] ?? rows.first['cost_currency_code'],
+    };
+  }
+
+  /// The line that asks about the codes frozen with device [deviceNo], when
+  /// the owner has not answered it yet.
+  Future<AuditEntry?> frozenQuestion(int deviceNo) async {
+    for (final line in await items()) {
+      if (line.action == AuditAction.codeLeaseFrozen.db &&
+          line.details['device'] == deviceNo) {
+        return line;
+      }
+    }
+    return null;
+  }
+
+  /// Whether [line] has something to put back.
+  static bool canRestore(AuditEntry line) {
+    final details = line.details;
+    return switch (AuditAction.fromDb(line.action)) {
+      AuditAction.syncConflict =>
+        details['row'] is String && details['lost'] is Map,
+      AuditAction.syncDuplicate => details['row'] is String &&
+          details['column'] is String &&
+          details['value'] != null,
+      AuditAction.syncProductKept => line.productId != null,
+      AuditAction.codeLeaseFrozen => details['device'] is int,
+      _ => false,
+    };
+  }
+
+  /// THE OWNER'S ANSWER "leave it": the line leaves the list.
+  Future<void> keep(AuditEntry line, {String? approvedBy}) async {
+    if (AuditAction.fromDb(line.action) == AuditAction.codeLeaseFrozen) {
+      // "They stay frozen" is a decision about cards: it has its own line.
+      final device = line.details['device'];
+      if (device is int) {
+        await CodeLeases(_db).keepFrozen(device, approvedBy: approvedBy);
+      }
+    }
+    await _db.transaction(
+      (txn) => _decided(txn, line, 'keep', approvedBy: approvedBy),
+    );
+  }
+
+  /// THE OWNER'S ANSWER "put it back". Throws nothing: the result says
+  /// what happened, and the line leaves the list only when it is [done] or
+  /// the row is [gone].
+  Future<ReviewRestore> restore(AuditEntry line, {String? approvedBy}) async {
+    if (!canRestore(line)) return ReviewRestore.notPossible;
+    final action = AuditAction.fromDb(line.action);
+    if (action == AuditAction.codeLeaseFrozen) {
+      // The frozen codes are the main device's again.
+      await CodeLeases(_db).releaseFrozen(
+        line.details['device']! as int,
+        approvedBy: approvedBy,
+      );
+      await _db.transaction((txn) => _decided(txn, line, 'restore'));
+      return ReviewRestore.done;
+    }
+    try {
+      return await _db.transaction((txn) async {
+        final result = switch (action) {
+          AuditAction.syncConflict => await _restoreValues(txn, line),
+          AuditAction.syncDuplicate => await _restoreUnique(txn, line),
+          AuditAction.syncProductKept => await _switchOn(txn, line),
+          _ => ReviewRestore.notPossible,
+        };
+        if (result == ReviewRestore.done || result == ReviewRestore.gone) {
+          await _decided(
+            txn,
+            line,
+            result == ReviewRestore.done ? 'restore' : 'gone',
+            approvedBy: approvedBy,
+          );
+        }
+        return result;
+      });
+    } on DatabaseException {
+      return ReviewRestore.refused;
+    }
+  }
+
+  static Future<void> _decided(
+    Transaction txn,
+    AuditEntry line,
+    String decision, {
+    String? approvedBy,
+  }) async {
+    await SyncStore(txn).write(_key(line.id), null);
+    await AuditRepository(txn).log(
+      AuditAction.reviewDecision,
+      productId: line.productId,
+      productName: line.productName,
+      entityType: 'review',
+      details: {
+        'about': line.action,
+        'decision': decision,
+        'line': line.id,
+        'device': line.details['device'],
+        'device_name': line.details['device_name'],
+        'label': line.details['label'] ?? line.details['customer'],
+        'names': line.details['names'],
+        'approved_by': approvedBy,
+      },
+    );
+  }
+
+  static Future<Set<String>> _columns(Transaction txn, String table) async => {
+        for (final row in await txn.rawQuery('PRAGMA table_info("$table")'))
+          row['name']! as String,
+      };
+
+  static Future<Map<String, Object?>?> _row(
+    Transaction txn,
+    String table,
+    Object? uuidHex,
+  ) async {
+    final uuid = SyncSchema.uuidFromText(uuidHex as String?);
+    if (uuid == null || !SyncSchema.tables.contains(table)) return null;
+    final rows = await txn.rawQuery(
+      'SELECT rowid AS "@rowid", * FROM "$table" WHERE uuid = ? LIMIT 1',
+      [uuid],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  /// A conflict: every value that lost is written back.
+  static Future<ReviewRestore> _restoreValues(
+    Transaction txn,
+    AuditEntry line,
+  ) async {
+    final table = line.details['table'];
+    if (table is! String) return ReviewRestore.notPossible;
+    final row = await _row(txn, table, line.details['row']);
+    if (row == null) return ReviewRestore.gone;
+    final columns = await _columns(txn, table);
+    final links = SyncSpec.referencesOf(table);
+    final here = line.details['here'] == 1;
+    final values = <String, Object?>{};
+    for (final MapEntry(:key, :value)
+        in (line.details['lost']! as Map).entries) {
+      final column = '$key';
+      if (!columns.contains(column) ||
+          SyncSchema.bookkeepingColumns.contains(column) ||
+          column == 'id' ||
+          column == 'uuid') {
+        continue;
+      }
+      // A link written down on another device is that device's own row id:
+      // it means nothing here.
+      if (here && links.containsKey(column)) continue;
+      if (row[column] is Uint8List) continue;
+      values[column] = value;
+    }
+    if (values.isEmpty) return ReviewRestore.notPossible;
+    await txn.update(
+      table,
+      values,
+      where: 'rowid = ?',
+      whereArgs: [row['@rowid']],
+    );
+    return ReviewRestore.done;
+  }
+
+  /// A value two rows wanted (a barcode): the row that went without takes
+  /// it, the row that holds it lets go.
+  static Future<ReviewRestore> _restoreUnique(
+    Transaction txn,
+    AuditEntry line,
+  ) async {
+    final table = line.details['table'];
+    final column = line.details['column'];
+    final value = line.details['value'];
+    if (table is! String || column is! String) return ReviewRestore.notPossible;
+    final row = await _row(txn, table, line.details['row']);
+    if (row == null) return ReviewRestore.gone;
+    if (!(await _columns(txn, table)).contains(column)) {
+      return ReviewRestore.notPossible;
+    }
+    await txn.rawUpdate(
+      'UPDATE "$table" SET "$column" = NULL '
+      'WHERE "$column" = ? AND rowid != ?',
+      [value, row['@rowid']],
+    );
+    await txn.update(
+      table,
+      {column: value},
+      where: 'rowid = ?',
+      whereArgs: [row['@rowid']],
+    );
+    return ReviewRestore.done;
+  }
+
+  /// A product that was switched off instead of deleted is on sale again.
+  static Future<ReviewRestore> _switchOn(
+    Transaction txn,
+    AuditEntry line,
+  ) async {
+    final changed = await txn.update(
+      'products',
+      {'is_active': 1},
+      where: 'id = ?',
+      whereArgs: [line.productId],
+    );
+    return changed == 0 ? ReviewRestore.gone : ReviewRestore.done;
+  }
+}

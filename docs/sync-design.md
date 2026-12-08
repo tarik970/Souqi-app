@@ -1,9 +1,9 @@
 # Souqi 1.4 — multi-device sync in one shop (design)
 
 Status: **APPROVED by the owner on 2026-12-06 with the answers in
-"Decisions" below. Phase 1.4a is built (app 1.4.0+8, schema 14); 1.4b–1.4d
-are not started.** Where "Decisions" and a later section disagree,
-"Decisions" is right.
+"Decisions" below. Phases 1.4a (app 1.4.0+8), 1.4b (1.4.1+9) and 1.4c
+(1.4.2+10) are built, all on schema 14; 1.4d is not started.** Where
+"Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
 `deleted_rows` tombstones, per-device number prefix).
@@ -365,6 +365,179 @@ App 1.4.1, schema still 14: nothing in 1.4b needed a new table or column.
   levels, expense categories, users and roles, shop settings; correcting
   another device's paper; the review list; moving or promoting the Hub;
   restore and archive while paired.
+
+### What building 1.4c settled (differences from the text below)
+
+App 1.4.2, schema still 14: nothing in 1.4c needed a new table or column.
+Everything new that a device must remember is a key in its own `sync_state`
+(never synced): `lease:<uuid>`, `hold:<N>`, `rel:<uuid>`, `claim:<kind>:<uuid>`,
+`sure:<N>`, `twin:<uuid>`, `rev:<audit id>`, `absence_hidden`.
+
+- **Protocol version 3; 1.4.1 and 1.4.2 do not talk to each other.** A 1.4.1
+  client would be handed card codes it cannot sell and would number its
+  papers with a prefix it chose itself; a 1.4.1 Hub knows no questions. The
+  hello and a pairing request are refused with `version` in both directions,
+  shown as "update the app on both devices". Both keep selling; a client's
+  work goes up at the first session after both are updated.
+- **Questions (`ask` 50 / `answer` 51)** ride on the open session after the
+  push and the pull: `codes` (the secrets of the codes a device was handed),
+  `prefix`, `claim` / `release`, `hold`. A question is never needed to SELL:
+  the sale button asks nobody.
+- **Card codes: leased blocks (§8.3), `CodeLeases`.**
+  - *Whose a code is* is the one column that always existed,
+    `voucher_codes.reserved_device_id` (a device number as text; `x<N>` =
+    frozen with removed device N). It is changed only on the Hub, in the
+    Hub's own transaction, and travels down like any row. A client sells a
+    code only when the row says it is its own AND it holds the code's secret
+    under its own key (`lease:<uuid>` in `sync_state`, encrypted with the
+    device's Keystore key — the Hub's ciphertext in the row means nothing to
+    a client, §8.5). The database refuses a sale by anyone else
+    (`trg_voucher_sold_owner`). So a code has exactly one owner at any time
+    and "sold twice" needs two owners, which the Hub never makes.
+  - *Size*: the shop setting `code_lease_size` (0–200, default 10; 0 = cards
+    are sold on the Hub only), per product. *Refill*: at every greeting,
+    push and pull of a device the Hub tops it up to the size when it holds
+    fewer than half — oldest expiry first, never an expired code, never more
+    than the Hub has. Two devices selling the last codes each sell only
+    their own: the one that runs out says "no cards left on this device".
+  - *The hand-over in two steps*: the row comes down with the pull; the
+    secret is asked for (`codes`) and stored. A device removed, cut off or
+    restarted between the two holds a row it cannot sell — nothing is lost
+    and nothing is sold twice; the next session asks again (`missing()`).
+  - *A sale goes up as a row change* (status, invoice link, `sold_invoice_no`)
+    with its invoice in the same batch ("a paper goes up whole"). The Hub
+    takes it only from the code's owner; from anyone else it is noted
+    (`CODE_LATE_SALE` / `CODE_SOLD_TWICE`) and never overwrites a sale.
+  - *Return*: unsold codes go back when the Owner takes them
+    (`hold:<N>` on the Hub → `recall` with every answer → the device destroys
+    its secrets and hands the rows back in ITS OWN transaction, then
+    uploads), when a device is removed while it can be reached (the same,
+    waited for up to 20 s), and when a device leaves the shop (it asks for
+    the hold itself, value 2, and gives back before it leaves). A return
+    whose upload is lost leaves the codes "with the device" on the Hub's
+    books: nobody sells them. "Cards again" (the Owner's, or a device that
+    stays after all) changes no row of any table, so a session that stays
+    open looks for it at every pull (`HubSession._wasHeld`) — the
+    simulator opens a connection per sync and could not have seen that it
+    was missing; `sync_runtime_test.dart` holds one open over real
+    sockets and did.
+  - *A lost device (Q6)*: removing a device that could not be reached
+    FREEZES what it held (`x<N>`) and puts one question on the review list.
+    The Owner releases them to the Hub or keeps them frozen — a plain
+    question, then the PIN (with users: the Owner, or a manager's PIN), and
+    an audit line (`CODE_LEASE_RELEASE` / `CODE_LEASE_KEEP`). A removed
+    device that comes back is refused, but its greeting carries the list of
+    the codes it sold (`sold`): the Hub records them as sold on its invoice
+    numbers. **A released code is sold on the Hub only** (`rel:<uuid>`,
+    never leased again), so the one way a card can be sold twice — released
+    too early, sold by the Hub AND by the lost phone — always ends at the
+    Hub, which finds it and says so (`CODE_SOLD_TWICE`, on the review list).
+  - *Stopping the Hub* takes every unsold code back, frozen ones included;
+    the question says how many and what that risks.
+  - *Not built*: correcting a card sale on a client (void / return of an
+    invoice with codes stays the Hub's: `HubOnlyReason.cardStock`); loading,
+    voiding and expiring codes on a client; handing a chosen number of cards
+    to one device by hand; sharing in proportion to sales. A removed device's
+    unsent SALES are not uploaded — only the fact that its codes are sold.
+- **Number prefixes are the Hub's to give** (review of 1.4b). The Hub's
+  `devices.prefix` is the truth. `agreePrefix` at every greeting tells a
+  device its prefix (a device from 1.4.1 that had chosen one keeps it only if
+  no device of the shop uses or used it). A client changes its prefix only
+  over the open session (`prefix` question); the Hub refuses one that any
+  device — active or removed — uses or used (`document_prefixes` and
+  `devices`). Offline the page says "connect to the main device". Two
+  devices can therefore never hold the same prefix while apart.
+- **An entry of the ledger is cancelled once (§6.3, §9.3), `CorrectionClaims`.**
+  - A client reverses an entry the Hub has NOT seen freely, offline
+    (`SyncOutbox.isPrivate`). One the Hub has it reverses only with the Hub's
+    yes, asked over the open session just before (`claim`); the Hub gives
+    the entry to one device at a time (`claim:debt:<uuid>` = device number)
+    and its own owner is refused meanwhile (`HubOnlyReason.beingCorrected`).
+    The second device is told at once who is at it, or that it is done.
+  - **No clock.** A claim ends when its reversal arrives, when the device
+    lets go, when the device's next greeting no longer lists it (the app was
+    killed with the dialog open), or when the device is removed.
+  - **The lost answer.** A device uploads an entry, the Hub takes it, the
+    answer is lost: the maker still thinks the entry its own and may reverse
+    it offline. So the Hub gives nobody else an entry whose maker may not
+    know (`sure:<N>` = the device's upload position at its last PULL, which
+    it only sends after every upload was answered; `pushed_seq > sure` =
+    "may not know"). The refusal names the device. It ends at the maker's
+    next pull, or when the maker is removed.
+  - **The last net.** Ledger rows are never deleted and never edited, their
+    uuid included, on any device (triggers), so two reversals of one entry
+    could not be repaired by deleting one. If they ever met all the same
+    (two voids of one credit invoice at the same moment): the Hub keeps the
+    first and drops the second with a tombstone and `SYNC_DROPPED`; the
+    device whose reversal lost keeps its own row STANDING IN for the Hub's
+    (`twin:<uuid>` → local id; its log line is removed, the tombstone is a
+    no-op, links to the Hub's row resolve to it). One reversal on every
+    device, equal balances, nothing waiting — but that one row has another
+    uuid, note and time on that device.
+  - *Not built*: correction leases for void / return ("corrections
+    anywhere"). A client still voids or returns only its own papers, the
+    Hub's only while connected; another device's paper is corrected on the
+    Hub.
+- **An expense stays its maker's** (review of 1.4b). All that says which
+  device recorded an expense is the row's stamp (`device_id`), and an edit
+  moves the stamp to the editing device — so `ExpenseRepository.update`
+  puts it back in the same transaction (a change of the stamp alone is no
+  new version and no new log line; it travels with the edit's own line).
+  Under the device filter the expense stays with the device that made it,
+  on every device. Who edited it is in the audit log: `EXPENSE_EDIT` is
+  stamped with the editing device and user and says `recorded_on`.
+- **"Hide for today" survives a restart** (review of 1.4b): the day a
+  countdown line was put away for (`deadline:daysLeft`) is kept in
+  `sync_state.absence_hidden`. The next day, or after a new deadline, the
+  line is back; a device that has stopped is never hidden.
+- **The review list (§6.6), `ReviewList`.** Nothing new is stored about what
+  happened: an item IS the audit line the merge wrote (`SYNC_CONFLICT` with
+  the values that lost, `SYNC_DUPLICATE`, `SYNC_OVER_LIMIT`,
+  `SYNC_PRODUCT_KEPT`, `SYNC_SOLD_DELETED`, `HUB_ABSENCE_EXTEND`,
+  `CODE_LEASE_FROZEN`, `CODE_SOLD_TWICE`); the list only remembers which
+  lines the Owner has not answered (`rev:<id>` on the Hub). *Keep* removes
+  the key; *Restore* is an ordinary change on the Hub that travels like any
+  other (the lost values written back; the barcode given to the row that
+  went without; the kept product switched on again; the frozen codes
+  released). Both write `REVIEW_DECISION`. A line deleted with its day
+  leaves the list. Home shows the count on the Hub.
+  - *A product deleted on one device and sold on another*: the sale stands.
+    Deleted on the Hub, sold on a client → the line keeps its name and
+    price, the product stays gone (`SYNC_SOLD_DELETED`). Deleted on a
+    client, sold elsewhere → the Hub keeps the product, switched off
+    (`SYNC_PRODUCT_KEPT`), and one tap puts it on sale again.
+  - *Not built*: restoring a deleted product by re-creating it; customer
+    merge (Q12) — two customers with one phone are still only two rows.
+- **A tombstone lives as long as any line of the log speaks of its row**
+  (a fault of 1.4b that the longer chaos run of 1.4c found, seed 2034).
+  When a device uploads a change to a row the Hub deleted, the delete
+  stands and the Hub says it again — a NEW line, the OLD tombstone. The
+  Hub's tidying dropped tombstones by their age ("older than the oldest
+  line left"), so that one went while the device had still not read the
+  delete (its connections kept ending before the news, and a row travels
+  at its newest line only). Its next upload of the row was then taken as
+  a new row: a product back on every device, its packages only on the
+  device that never lost it. Now a tombstone goes only when no line of
+  the log names its row (`SyncRepository._dropTombstonesBeforeOldestLine`,
+  the same rule a client's outbox always had).
+- **Per-device card counts** on the Hub's card stock screens
+  (`CodeLeases.perDevice`): handed over, sold, left, frozen — a sale is the
+  device's by its invoice number, like every report by device.
+- **Still Hub-only after 1.4c** (as before, and listed so nobody looks for
+  them): loading / voiding / expiring card codes and correcting a card
+  sale; customer accounts and renewals; units, currencies and rates, price
+  levels, expense categories; users and roles; shop settings; correcting
+  another device's paper; moving or promoting the Hub; restore and archive
+  while paired (1.4d).
+- **Simulator**: `test/sync/sim_cards.dart` (every card ever loaded, who
+  handed it to a customer, on which invoice — and the two laws:
+  `expectOneOwner`, `expectNeverTwice`), `test/sync/lease_chaos_test.dart`
+  (leases, refill under load, sell-out of the last codes on several
+  devices, removal mid-lease, a lost device that keeps selling, lost
+  answers, Hub restarts, recall, size changes), `code_lease_test.dart`,
+  `sync_14c_test.dart`; over real sockets, on one connection that stays
+  open (refill after a sale, the questions, recall and "cards again",
+  the hello and the pairing of a 1.4.1 app): `sync_runtime_test.dart`.
 
 ---
 

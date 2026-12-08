@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,8 @@ import '../../core/licensing/license_status.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/hub_only_notice.dart';
+import '../../data/sync/correction_claims.dart';
+import '../../data/sync/sync_runtime.dart' show ClaimAnswer, ClaimResult;
 import '../../domain/models/debt.dart';
 import '../../domain/models/hub_only.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -15,6 +19,7 @@ import '../invoice/invoice_providers.dart';
 import '../license/license_gate.dart';
 import '../returns/return_screen.dart';
 import '../security/pin_dialogs.dart';
+import '../sync/sync_providers.dart' show clientRuntimeProvider;
 import 'debt_providers.dart';
 import 'debt_text.dart';
 import 'debt_widgets.dart';
@@ -176,6 +181,13 @@ void _sayReversalRefused(
     );
 }
 
+void _say(ScaffoldMessengerState messenger, String message) {
+  if (!messenger.mounted) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
 /// Reverses [entry]: the reason, then the PIN, then the REVERSAL entry and
 /// its line in the audit log (one transaction). Returns whether it was done.
 Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
@@ -197,6 +209,52 @@ Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
     _sayReversalRefused(messenger, l10n, HubOnlyException(refusal));
     return false;
   }
+  // AN ENTRY IS CANCELLED ONCE (app 1.4.2). A counter asks the main device
+  // for an entry it already has: yes — and from then on nobody else is at
+  // it; "Counter 2 is cancelling it right now"; or "it is cancelled
+  // already". Asked before the reason and the PIN, so nobody types for
+  // nothing; let go of again when the cashier stops half-way.
+  final debts = container.read(debtRepositoryProvider);
+  final claimed = await debts.needsClaim(entry.id);
+  if (!context.mounted) return false;
+  final client = claimed == null ? null : container.read(clientRuntimeProvider);
+  if (claimed != null) {
+    final answer = client == null
+        ? const ClaimAnswer(ClaimResult.unreachable)
+        : await client.claim(CorrectionClaims.debt, claimed);
+    switch (answer.result) {
+      case ClaimResult.granted:
+        break;
+      case ClaimResult.held:
+        _say(
+          messenger,
+          answer.by.isEmpty
+              ? l10n.reverseHeldElsewhere
+              : l10n.reverseHeldBy(answer.by),
+        );
+        return false;
+      case ClaimResult.done:
+        // The list is behind: it reloads and shows the entry as cancelled.
+        refreshDebtData(container);
+        _say(messenger, l10n.reverseAlreadyDone);
+        return false;
+      case ClaimResult.unreachable:
+        _sayReversalRefused(
+          messenger,
+          l10n,
+          const HubOnlyException(HubOnlyReason.needsHub),
+        );
+        return false;
+    }
+    if (!context.mounted) {
+      unawaited(client?.release(CorrectionClaims.debt, claimed));
+      return false;
+    }
+  }
+  Future<void> letGo() async {
+    if (claimed != null) await client?.release(CorrectionClaims.debt, claimed);
+  }
+
   final reason = await showDialog<String>(
     context: context,
     builder: (_) => ClosesWithDebtSession(
@@ -206,15 +264,23 @@ Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
       ),
     ),
   );
-  if (reason == null || !context.mounted) return false;
-  if (!await requirePin(context, reason: l10n.pinReasonReverse, permission: Permission.debtAdjust)) return false;
+  if (reason == null || !context.mounted) {
+    await letGo();
+    return false;
+  }
+  if (!await requirePin(context, reason: l10n.pinReasonReverse, permission: Permission.debtAdjust)) {
+    await letGo();
+    return false;
+  }
   try {
-    await container.read(debtRepositoryProvider).reverse(entry.id, reason: reason);
+    await debts.reverse(entry.id, reason: reason);
   } on NotReversibleException {
     // Reversed from another screen meanwhile: the list reloads and shows it.
+    await letGo();
     refreshDebtData(container);
     return false;
   } on HubOnlyException catch (refusal) {
+    await letGo();
     // The main device went out of reach between the question and the PIN.
     _sayReversalRefused(messenger, l10n, refusal);
     return false;

@@ -2995,6 +2995,30 @@ void main() {
       shown: find.byKey(const ValueKey('sync-remove-dialog')),
       button: find.byKey(const ValueKey('sync-confirm-cancel')),
     ),
+    // The card codes across devices (app 1.4.2): the three questions of
+    // the card stock screen and the review list (the screens that ask them
+    // are in review_and_leases_test.dart).
+    for (final (name, key, danger) in const [
+      ('take a device\'s cards back', 'lease-takeback-dialog', false),
+      ('release the frozen cards', 'lease-release-dialog', true),
+      ('keep the cards frozen', 'lease-keep-dialog', false),
+    ])
+      Closable(
+        'card codes: $name — the question',
+        home: host((context) => showDialog<bool>(
+              context: context,
+              builder: (_) => SyncConfirmDialog(
+                key: ValueKey(key),
+                title: 'Release the frozen cards?',
+                message: 'They become cards of this device again.',
+                confirm: 'Release to this device',
+                danger: danger,
+              ),
+            )),
+        open: openHost,
+        shown: find.byKey(ValueKey(key)),
+        button: find.byKey(const ValueKey('sync-confirm-cancel')),
+      ),
     Closable(
       'leave the shop: not everything is on the main device',
       home: const DevicesScreen(),

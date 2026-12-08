@@ -1,0 +1,610 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:souqi/core/constants/settings_keys.dart';
+import 'package:souqi/core/sync/link.dart';
+import 'package:souqi/data/repositories/settings_repository.dart';
+import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/data/sync/code_leases.dart';
+import 'package:souqi/data/sync/device_repository.dart';
+import 'package:souqi/data/sync/review_list.dart';
+import 'package:souqi/data/sync/sync_protocol.dart';
+import 'package:souqi/domain/models/voucher.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'shop_ops.dart';
+import 'sim_cards.dart';
+import 'simulator.dart';
+
+/// CHAOS WITH CARD CODES: LEASED BLOCKS UNDER EVERYTHING THAT CAN GO WRONG
+/// (app 1.4.2).
+///
+/// A shop of up to four devices sells prepaid cards all day — every sale
+/// through the app's own sale, on a device that is not connected to
+/// anything — while the main device loads new cards, hands blocks out and
+/// refills them at whatever connection there happens to be. Meanwhile, at
+/// random: connections are cut after any message of either side, the Hub
+/// takes an upload and dies before it can say so, the answer that carries a
+/// block's secrets is lost, apps are killed and started, logs are tidied,
+/// the owner takes a counter's cards back and gives it cards again, changes
+/// the size of a block, one product has only a handful of cards for
+/// everybody (the devices sell the LAST codes against each other), a device
+/// is removed after giving its block back, and ANOTHER IS LOST with its
+/// block — it goes on selling, the owner keeps its codes frozen or releases
+/// them (too early, now and then), and one day the phone turns up again.
+///
+/// The test keeps its own list, outside every database, of each card that
+/// was handed to a customer and by whom. WHAT MUST HOLD:
+///  1. NO CARD IS EVER HANDED OUT TWICE — but for the one risk the owner is
+///     warned of and takes with a PIN (codes of a lost phone released before
+///     it came back): and each such card is FOUND and shown to him.
+///  2. AT ANY MOMENT, synced or not, no two devices can sell the same card.
+///  3. Every card is accounted for: loaded = sold + with the Hub + with a
+///     device + frozen. None vanishes, none appears.
+///  4. Every device ends with the same shop, nothing left to send, nothing
+///     waiting — and when the shop sells out, every single card loaded has
+///     been sold exactly once.
+///
+/// By default a few seeds. A long run:
+///   `set SOUQI_CHAOS=100` (seeds), `set SOUQI_CHAOS_FROM=1000` (first one).
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  final seeds = int.tryParse(Platform.environment['SOUQI_CHAOS'] ?? '') ?? 3;
+  final from =
+      int.tryParse(Platform.environment['SOUQI_CHAOS_FROM'] ?? '') ?? 500;
+
+  for (var seed = from; seed < from + seeds; seed++) {
+    test('cards, seed $seed', () async {
+      final sim = await Sim.open(seed: seed);
+      addTearDown(sim.close);
+      await _LeaseChaos(sim, Random(seed)).run();
+    }, timeout: const Timeout(Duration(minutes: 15)));
+  }
+}
+
+/// A device that was removed without being reached.
+class _Lost {
+  _Lost(this.no);
+
+  final int no;
+
+  /// The owner said its codes are the Hub's again.
+  bool released = false;
+
+  /// The owner decided (either way).
+  bool decided = false;
+
+  /// The phone turned up and spoke to the Hub.
+  bool back = false;
+
+  /// The cards it handed out after it was removed.
+  final Set<String> soldAway = {};
+}
+
+class _LeaseChaos {
+  _LeaseChaos(this.sim, this.random) {
+    ops[sim.hub] = ShopOps(sim.hub.db, random, name: 'h');
+  }
+
+  final Sim sim;
+  final Random random;
+  late final SimCards cards = SimCards(sim);
+
+  /// The card products (uuids).
+  final List<String> products = [];
+
+  /// Everything else a shop does meanwhile (no card step: the cards of
+  /// this test are all in [cards]' list).
+  final Map<SimDevice, ShopOps> ops = {};
+
+  final List<String> story = [];
+
+  /// Removed after giving their blocks back.
+  final Set<SimDevice> gone = {};
+
+  /// Removed without being reached.
+  final Map<SimDevice, _Lost> lost = {};
+
+  /// The cards each device handed out.
+  final Map<SimDevice, Set<String>> soldBy = {};
+
+  int sales = 0;
+  int refused = 0;
+  int size = 4;
+
+  /// The largest size a block has had (a smaller size takes nothing back).
+  int _largest = 0;
+
+  Database get hub => sim.hub.db;
+
+  List<SimDevice> get active => [
+        for (final c in sim.clients)
+          if (!gone.contains(c) && !lost.containsKey(c)) c,
+      ];
+
+  Future<void> run() async {
+    try {
+      await _run();
+    } on Object {
+      final tail = story.length > 90 ? story.sublist(story.length - 90) : story;
+      printOnFailure(tail.join('\n'));
+      rethrow;
+    }
+  }
+
+  Future<void> _run() async {
+    await _works(sim.hub, 12);
+    // One product with plenty, one the shop is always short of, one between.
+    products
+      ..add(await cards.product('Card 1000'))
+      ..add(await cards.product('Card 5000'))
+      ..add(await cards.product('Card 250'));
+    await cards.load(products[0], 60 + random.nextInt(60));
+    await cards.load(products[1], 3 + random.nextInt(7));
+    await cards.load(products[2], 15 + random.nextInt(25));
+    await _setSize(2 + random.nextInt(7));
+    await _join('Counter 2');
+
+    final rounds = 12 + random.nextInt(6);
+    final joinThirdAt = 1 + random.nextInt(3);
+    final removeAt = 4 + random.nextInt(3);
+    final loseAt = 6 + random.nextInt(3);
+    final decideAt = loseAt + 1 + random.nextInt(3);
+    final backAt = loseAt + 1 + random.nextInt(4);
+    for (var round = 0; round < rounds; round++) {
+      story.add('--- round $round');
+      if (round == joinThirdAt) await _join('Counter 3');
+      if (round == removeAt) await _removeOneThatIsReached();
+      if (round == loseAt) await _loseOne();
+      if (round == decideAt) await _ownerDecides();
+      if (round == backAt) await _lostOnesComeBack();
+      final steps = 5 + random.nextInt(7);
+      for (var i = 0; i < steps; i++) {
+        await _something();
+        if (random.nextInt(4) == 0) await _expectOwners('round $round');
+      }
+      if (random.nextInt(3) == 0) await _allConverge('round $round');
+    }
+    await _allConverge('the end of the day');
+    await _lostOnesComeBack();
+    await _ownerDecides(release: true);
+    await _sellOut();
+
+    expect(sales, greaterThan(20), reason: 'the day was a day');
+    if (Platform.environment['SOUQI_CHAOS_STATS'] == '1') {
+      // ignore: avoid_print
+      print('lease chaos: ${cards.loaded.length} cards, $sales sales, '
+          '$refused sales refused for want of cards, '
+          '${cards.soldTwice.length} sold twice (released too early), '
+          'grants ${(await _audit(AuditAction.codeLease)).length}, '
+          'returns ${(await _audit(AuditAction.codeLeaseReturn)).length}, '
+          'late ${(await _audit(AuditAction.codeLateSale)).length}');
+    }
+  }
+
+  // ---- What happens ---------------------------------------------------------
+
+  Future<void> _something() async {
+    final client = active[random.nextInt(active.length)];
+    final product = products[random.nextInt(products.length)];
+    // A phone that is lost goes on selling, more often than not.
+    for (final MapEntry(key: device, value: state) in lost.entries) {
+      if (state.back || random.nextInt(3) != 0) continue;
+      await _sells(device, product, 1 + random.nextInt(2));
+    }
+    switch (random.nextInt(34)) {
+      case 0 || 1:
+        await _works(sim.hub, 1 + random.nextInt(10));
+      case 2 || 3:
+        await _works(client, 1 + random.nextInt(6));
+      case 4 || 5:
+        // Never so many of the short product that it stops being short.
+        final count = product == products[1]
+            ? 1 + random.nextInt(4)
+            : 3 + random.nextInt(28);
+        if (cards.loaded.length > 700) return;
+        story.add('hub: loads $count cards');
+        await cards.load(product, count);
+      case 6 || 7:
+        await _sells(sim.hub, product, 1 + random.nextInt(3));
+      case 8 || 9 || 10 || 11 || 12 || 13:
+        await _sells(client, product, 1 + random.nextInt(3));
+      case 14:
+        // Everything it holds of one product, card by card.
+        story.add('${client.name}: sells out what it holds');
+        while (await _sells(client, product, 1, quiet: true) > 0) {}
+      case 15 || 16 || 17:
+        story.add('${client.name}: one connection');
+        final result = await sim.sync(client);
+        expect(result.refused, isNull, reason: client.name);
+      case 18 || 19:
+        final cut = 1 + random.nextInt(6);
+        story.add('${client.name}: a connection cut after $cut from the Hub');
+        await sim.sync(client, cutAfter: cut);
+      case 20:
+        final cut = 1 + random.nextInt(6);
+        story.add('${client.name}: a connection cut after $cut of its own');
+        await sim.sync(client, cutClientAfter: cut);
+      case 21:
+        story.add('${client.name}: the answer to an upload is lost');
+        await sim.sync(
+          client,
+          cutHubBefore: (m) => m.type == SyncMessageType.pushAck,
+        );
+        if (random.nextBool()) await _restart(sim.hub);
+      case 22:
+        // The block arrived, its secrets did not.
+        story.add('${client.name}: the secrets of its block are lost');
+        await sim.sync(
+          client,
+          cutHubBefore: (m) => m.type == SyncMessageType.answer,
+        );
+      case 23:
+        await _restart(client);
+      case 24:
+        await _restart(sim.hub);
+      case 25:
+        final no = (await client.identity()).deviceNo;
+        final held = await CodeLeases.isHeld(hub, no);
+        story.add(held
+            ? 'owner: gives ${client.name} cards again'
+            : 'owner: takes the cards of ${client.name} back');
+        await CodeLeases(hub).setHold(no, on: !held);
+      case 26:
+        await _setSize(random.nextInt(9));
+      case 27:
+        // A phone that is lost goes on selling.
+        final away = [
+          for (final MapEntry(:key, :value) in lost.entries)
+            if (!value.back) key,
+        ];
+        if (away.isEmpty) {
+          await _sells(client, product, 1);
+        } else {
+          final device = away[random.nextInt(away.length)];
+          await _sells(device, product, 1 + random.nextInt(2));
+        }
+      case 28:
+        story.add('logs are tidied');
+        await SyncRepository(hub).compact();
+        await SyncRepository(client.db).compact();
+      case 29 || 30:
+        await _sells(sim.hub, products[1], 1);
+      case 31 || 32 || 33:
+        // The main device sells what it has — a released code among it.
+        await _sells(sim.hub, product, 1 + random.nextInt(4));
+    }
+  }
+
+  /// A sale of [qty] cards — the app's own, with no connection. How many
+  /// cards were sold (all or none).
+  Future<int> _sells(
+    SimDevice device,
+    String product,
+    int qty, {
+    bool quiet = false,
+  }) async {
+    if (await SimCards.idOf(device, product) == null) return 0;
+    final before = cards.handedOut.length;
+    List<String> sold;
+    try {
+      sold = await cards.sell(device, product, qty: qty);
+    } on Exception catch (error) {
+      // Too few cards on this device: nothing was sold, nothing was taken.
+      expect('$error', isNot(contains('unreadable')), reason: device.name);
+      refused++;
+      if (!quiet) story.add('${device.name}: $qty cards — not enough here');
+      expect(cards.handedOut.length, before);
+      return 0;
+    }
+    sales++;
+    soldBy.putIfAbsent(device, () => {}).addAll(sold);
+    lost[device]?.soldAway.addAll(sold);
+    if (!quiet) story.add('${device.name}: sells $qty cards');
+    return sold.length;
+  }
+
+  Future<void> _setSize(int to) async {
+    size = to;
+    if (to > _largest) _largest = to;
+    story.add('owner: a block is $to cards');
+    await SettingsRepository(hub).setString(SettingsKeys.codeLeaseSize, '$to');
+  }
+
+  Future<void> _restart(SimDevice device) async {
+    story.add('${device.name}: killed and started');
+    final before = ops[device]!;
+    await device.restart();
+    ops[device] = ShopOps(
+      device.db,
+      random,
+      client: before.client,
+      name: before.name,
+    )..deletedInvoices.addAll(before.deletedInvoices);
+  }
+
+  Future<void> _works(SimDevice device, int steps) async {
+    final work = ops[device]!;
+    final from = work.journal.length;
+    for (var i = 0; i < steps; i++) {
+      await work.step();
+    }
+    story.add('${device.name}: ${work.journal.sublist(from).join(' | ')}');
+  }
+
+  Future<void> _join(String name) async {
+    story.add('$name joins');
+    final device = await sim.join(name);
+    ops[device] = ShopOps(
+      device.db,
+      random,
+      client: true,
+      name: 'c${sim.clients.length}x',
+    );
+    // A phone that has just joined holds no card it can sell.
+    expect(await cards.sellable(device), isEmpty, reason: name);
+  }
+
+  // ---- Devices that go ------------------------------------------------------
+
+  /// THE OWNER REMOVES A DEVICE THAT CAN BE REACHED: it is asked for its
+  /// block first, gives it back (through cut connections), and only then
+  /// goes. Nothing is frozen, nothing is left on the phone.
+  Future<void> _removeOneThatIsReached() async {
+    if (active.length < 2) return;
+    final device = active[random.nextInt(active.length)];
+    final no = (await device.identity()).deviceNo;
+    story.add('${device.name} is removed, after giving its cards back');
+    await CodeLeases(hub).setHold(no, on: true);
+    final result = await sim.syncThroughCuts(device);
+    expect(result.caughtUp, isTrue, reason: device.name);
+    expect(await CodeLeases.heldBy(hub, no), 0,
+        reason: '${device.name} gave every unsold code back');
+    expect(await DeviceRepository(hub).revoke(no, unsent: 0), isTrue);
+    expect(await CodeLeases.frozenWith(hub, no), 0);
+    gone.add(device);
+    expect(await cards.sellable(device), isEmpty,
+        reason: 'a removed phone that gave its block back sells no card');
+    await _join('Counter ${sim.clients.length + 2}');
+  }
+
+  /// A DEVICE IS LOST (stolen, broken, gone home): the owner removes it
+  /// without its knowing — sometimes in the middle of a connection. What
+  /// it held is frozen.
+  Future<void> _loseOne() async {
+    if (active.length < 2) return;
+    final device = active[random.nextInt(active.length)];
+    final no = (await device.identity()).deviceNo;
+    if (random.nextBool()) {
+      await sim.sync(device, cutAfter: 1 + random.nextInt(6));
+    }
+    final held = await CodeLeases.heldBy(hub, no);
+    story.add('${device.name} is LOST with $held codes');
+    expect(await DeviceRepository(hub).revoke(no, unsent: 0), isTrue);
+    expect(await CodeLeases.frozenWith(hub, no), held);
+    expect(await CodeLeases.heldBy(hub, no), 0);
+    // What the phone sold and never got to upload is as unknown to the
+    // main device as what it sells from now on: those cards are among the
+    // frozen ones, and releasing them is the same risk (seed 1045).
+    final books = await cards.soldOnTheBooks();
+    lost[device] = _Lost(no)
+      ..soldAway.addAll(
+        (soldBy[device] ?? const <String>{}).difference(books),
+      );
+    final open =(await ReviewList(hub).items())
+        .where((i) => i.action == AuditAction.codeLeaseFrozen.db)
+        .where((i) => i.details['device'] == no);
+    expect(open, hasLength(held == 0 ? 0 : 1),
+        reason: 'the owner is asked about the frozen codes');
+  }
+
+  /// THE OWNER DECIDES about the frozen codes of every lost device he has
+  /// not decided about: from the review list — keep them frozen, or
+  /// ([release], or by chance) say they are the Hub's again.
+  Future<void> _ownerDecides({bool release = false}) async {
+    for (final MapEntry(key: device, value: state) in lost.entries) {
+      if (state.released) continue;
+      if (state.decided && !release) continue;
+      final frozen = await CodeLeases.frozenWith(hub, state.no);
+      final items = (await ReviewList(hub).items())
+          .where((i) => i.action == AuditAction.codeLeaseFrozen.db)
+          .where((i) => i.details['device'] == state.no)
+          .toList();
+      final free = release || random.nextBool();
+      story.add('owner: the $frozen codes of ${device.name} '
+          '${free ? 'are RELEASED' : 'stay frozen'}'
+          '${state.back ? '' : ' (the phone is still away)'}');
+      if (free) {
+        if (items.isEmpty) {
+          await CodeLeases(hub).releaseFrozen(state.no, approvedBy: 'Owner');
+        } else {
+          expect(ReviewList.canRestore(items.single), isTrue);
+          expect(
+            await ReviewList(hub).restore(items.single, approvedBy: 'Owner'),
+            ReviewRestore.done,
+          );
+        }
+        expect(await CodeLeases.frozenWith(hub, state.no), 0);
+        state.released = true;
+      } else if (items.isNotEmpty) {
+        await ReviewList(hub).keep(items.single, approvedBy: 'Owner');
+        expect(await CodeLeases.frozenWith(hub, state.no), frozen);
+      }
+      state.decided = true;
+    }
+  }
+
+  /// THE LOST PHONES TURN UP: the Hub refuses them — and learns from their
+  /// greeting which codes they sold meanwhile.
+  Future<void> _lostOnesComeBack() async {
+    for (final MapEntry(key: device, value: state) in lost.entries) {
+      if (state.back) continue;
+      story.add('${device.name} turns up again, having sold '
+          '${state.soldAway.length} cards meanwhile');
+      // Its first try may die on the way.
+      if (random.nextBool()) await sim.sync(device, cutAfter: 1);
+      final result = await sim.sync(device);
+      expect(result.refused, SyncRefusal.revoked);
+      state.back = true;
+      final books = await cards.soldOnTheBooks();
+      expect(
+        (soldBy[device] ?? const <String>{}).difference(books),
+        isEmpty,
+        reason: 'every card ${device.name} handed out is sold on the books',
+      );
+    }
+    if (lost.values.every((s) => s.back)) await _expectTwiceIsKnown();
+  }
+
+  /// Once every lost phone has spoken: a card handed out twice is one the
+  /// owner released too early — sold by the lost phone AND by the main
+  /// device — and each is in the audit log and was put before the owner.
+  Future<void> _expectTwiceIsKnown() async {
+    final twice = cards.soldTwice;
+    final away = {for (final state in lost.values) ...state.soldAway};
+    for (final MapEntry(key: card, value: who) in twice.entries) {
+      expect(who, hasLength(2), reason: '$card: $who');
+      expect(away, contains(card), reason: '$card was sold twice: $who');
+      expect(who.where((w) => w.startsWith('${sim.hub.name} ')), hasLength(1),
+          reason: 'a released code is sold on the main device only: $who');
+    }
+    expect(await _audit(AuditAction.codeSoldTwice), hasLength(twice.length),
+        reason: 'every card that was sold twice is known');
+  }
+
+  Future<List<Map<String, Object?>>> _audit(AuditAction action) => hub.query(
+        'audit_log',
+        where: 'action = ?',
+        whereArgs: [action.db],
+      );
+
+  // ---- What must hold -------------------------------------------------------
+
+  /// AT ANY MOMENT, whatever has or has not been synced: no card can be
+  /// sold on two devices, and no card that was handed out can be sold.
+  ///
+  /// THE ONE EXCEPTION is the risk the owner took with his PIN: the codes
+  /// of a lost phone that he released while it was still away can be sold
+  /// by the main device and by that phone — and by nobody else.
+  Future<void> _expectOwners(String when) async {
+    final owner = <String, String>{};
+    final risked = <String>{};
+    for (final MapEntry(key: device, value: state) in lost.entries) {
+      if (!state.released) continue;
+      // What a phone that is still away may sell on, or has sold.
+      risked
+        ..addAll(state.soldAway)
+        ..addAll(state.back ? const <String>{} : await cards.sellable(device));
+    }
+    for (final device in [
+      sim.hub,
+      ...active,
+      ...gone,
+      for (final MapEntry(:key, :value) in lost.entries)
+        if (!value.released) key,
+    ]) {
+      for (final card in await cards.sellable(device)) {
+        expect(owner[card], isNull,
+            reason: '$when: $card can be sold on ${owner[card]} '
+                'AND on ${device.name}');
+        owner[card] = device.name;
+        if (cards.handedOut.containsKey(card)) {
+          expect(device == sim.hub && risked.contains(card), isTrue,
+              reason: '$when: $card was sold (${cards.handedOut[card]}) and '
+                  'can be sold again on ${device.name}');
+        }
+        if (risked.contains(card)) {
+          expect(device, sim.hub,
+              reason: '$when: a released code went to ${device.name}');
+        }
+      }
+    }
+  }
+
+  Future<void> _allConverge(String when) async {
+    story.add('everybody catches up ($when)');
+    await settleShop(sim, active, cuts: true, when: when);
+    await _expectOwners(when);
+    // Every card is somewhere.
+    final census = await cards.census();
+    expect(census.values.fold<int>(0, (a, b) => a + b), cards.loaded.length,
+        reason: '$when: $census');
+    expect(census['void'], isNull);
+    for (final client in active) {
+      final no = (await client.identity()).deviceNo;
+      // What the Hub says the device holds is what the device can sell.
+      expect(await CodeLeases(client.db).missing(), isEmpty,
+          reason: '$when: ${client.name} holds the secret of every code');
+      expect(
+        await CodeLeases(client.db).sellableHere(),
+        await CodeLeases.heldBy(hub, no),
+        reason: '$when: ${client.name}',
+      );
+      if (await CodeLeases.isHeld(hub, no)) {
+        expect(await CodeLeases.heldBy(hub, no), 0,
+            reason: '$when: ${client.name} gave its cards back');
+      }
+      expect(
+        await CodeLeases.heldBy(hub, no),
+        lessThanOrEqualTo(_largest * products.length),
+        reason: '$when: ${client.name} holds no more than its blocks',
+      );
+    }
+    for (final device in gone) {
+      final no = (await device.identity()).deviceNo;
+      expect(await CodeLeases.heldBy(hub, no), 0);
+      expect(await CodeLeases.frozenWith(hub, no), 0);
+    }
+    // Every sale of a device that is still in the shop is on the books.
+    final books = await cards.soldOnTheBooks();
+    for (final device in [sim.hub, ...active, ...gone]) {
+      expect(
+        (soldBy[device] ?? const <String>{}).difference(books),
+        isEmpty,
+        reason: '$when: every card ${device.name} sold is sold on the books',
+      );
+    }
+    final known = {for (final sold in soldBy.values) ...sold};
+    expect(books.difference(known), isEmpty,
+        reason: '$when: no card is "sold" that nobody sold');
+  }
+
+  /// THE SHOP SELLS OUT: everybody sells whatever it holds, syncs, gets
+  /// what is left, sells that — until no card is left anywhere. Then every
+  /// card that was ever loaded has been sold: exactly once (or is one of
+  /// the cards the owner knows were sold twice).
+  Future<void> _sellOut() async {
+    story.add('--- the shop sells out');
+    for (final client in active) {
+      await CodeLeases(hub)
+          .setHold((await client.identity()).deviceNo, on: false);
+    }
+    if (size == 0) await _setSize(3);
+    for (var round = 0;; round++) {
+      await _allConverge('selling out, round $round');
+      var sold = 0;
+      for (final device in [sim.hub, ...active]) {
+        for (final product in products) {
+          while (await _sells(device, product, 1, quiet: true) > 0) {
+            sold++;
+          }
+        }
+      }
+      story.add('selling out: $sold cards in round $round');
+      if (sold == 0) break;
+      expect(round, lessThan(60), reason: 'the stock runs out');
+    }
+    final census = await cards.census();
+    expect(census, {'sold': cards.loaded.length},
+        reason: 'every card of the shop is sold');
+    expect(cards.handedOut.keys.toSet(), cards.loaded,
+        reason: 'every card was handed to a customer');
+    expect(await cards.soldOnTheBooks(), cards.loaded);
+    await _expectTwiceIsKnown();
+    for (final MapEntry(key: card, value: who) in cards.handedOut.entries) {
+      expect(who.length, lessThanOrEqualTo(2), reason: card);
+    }
+  }
+}

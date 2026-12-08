@@ -6,8 +6,10 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
+import '../sync/correction_claims.dart';
 import '../sync/sync_store.dart';
 import 'audit_repository.dart';
+import 'document_prefix_repository.dart';
 
 /// What a device is in its shop (`local_state.role`).
 enum DeviceRole {
@@ -146,6 +148,26 @@ class InvalidNumberPrefixException implements Exception {
 
 /// THIS DEVICE and the CHANGE LOG. See `SyncSchema` for the columns and the
 /// triggers that fill them, and lib/data/sync/ for what reads the log.
+/// The prefix is used — now or on papers already made — by another device
+/// of the shop.
+class PrefixTakenException implements Exception {
+  const PrefixTakenException(this.prefix);
+
+  final String prefix;
+
+  @override
+  String toString() => 'PrefixTakenException($prefix)';
+}
+
+/// A client changes its number prefix only by asking the main device,
+/// which it can only while connected.
+class PrefixNeedsHubException implements Exception {
+  const PrefixNeedsHubException();
+
+  @override
+  String toString() => 'PrefixNeedsHubException';
+}
+
 class SyncRepository {
   SyncRepository(this._db);
 
@@ -298,11 +320,56 @@ class SyncRepository {
 
   /// Sets the "Device prefix". Numbers already given keep the prefix (or
   /// none) they were given with. Audited like [setDeviceName].
-  Future<void> setNumberPrefix(String prefix) async {
-    await _setIdentity(
-      column: 'number_prefix',
-      value: normalizePrefix(prefix),
+  ///
+  /// IN A SHOP WITH SEVERAL DEVICES THE PREFIX IS THE MAIN DEVICE'S TO GIVE
+  /// (app 1.4.2): "B-17" must be one paper, so two devices never number
+  /// with the same prefix — also not two that cannot see each other.
+  /// - On the MAIN DEVICE: throws [PrefixTakenException] for a prefix
+  ///   another device of the shop uses or used.
+  /// - On a CLIENT: throws [PrefixNeedsHubException] unless [granted] —
+  ///   the main device has just said yes to exactly this prefix, or told
+  ///   this device which one it has (`ClientSession`). The app asks the
+  ///   main device first (`ClientRuntime.changePrefix`), which it can only
+  ///   while connected.
+  Future<void> setNumberPrefix(String prefix, {bool granted = false}) async {
+    final value = normalizePrefix(prefix);
+    final identity = await this.identity();
+    if (identity != null && identity.numberPrefix != value) {
+      if (identity.role == DeviceRole.client && !granted) {
+        throw const PrefixNeedsHubException();
+      }
+      if (identity.role == DeviceRole.hub &&
+          await prefixUsedByOthers(value, identity.deviceNo)) {
+        throw PrefixTakenException(value);
+      }
+    }
+    await _setIdentity(column: 'number_prefix', value: value);
+  }
+
+  /// Whether a device of the shop OTHER than [deviceNo] numbers its papers
+  /// with [prefix] now (the shop's list of devices, removed ones included)
+  /// or ever did (a paper stamped with it from another device's block of
+  /// numbers). '' is no prefix and is nobody's. Asked when a prefix
+  /// changes — rare enough for a walk through the papers.
+  Future<bool> prefixUsedByOthers(String prefix, int deviceNo) async {
+    if (prefix.isEmpty) return false;
+    final listed = await _db.rawQuery(
+      "SELECT 1 FROM devices WHERE device_no != ? "
+      "AND UPPER(COALESCE(prefix, '')) = ? LIMIT 1",
+      [deviceNo, prefix],
     );
+    if (listed.isNotEmpty) return true;
+    const span = SyncSchema.numberSpan;
+    for (final kind in DocumentKind.values) {
+      final stamped = await _db.rawQuery(
+        'SELECT 1 FROM ${kind.table} WHERE series_prefix = ? '
+        'AND ${kind.column} IS NOT NULL '
+        'AND (${kind.column} < ? OR ${kind.column} >= ?) LIMIT 1',
+        [prefix, deviceNo * span, (deviceNo + 1) * span],
+      );
+      if (stamped.isNotEmpty) return true;
+    }
+    return false;
   }
 
   /// THE PREFIXES THE OTHER DEVICES OF THE SHOP NUMBER THEIR PAPERS WITH
@@ -417,8 +484,9 @@ class SyncRepository {
 
   /// The client rules this version of the app brings: 1 = app 1.4a (a
   /// client keeps its sales to itself), 2 = app 1.4b (it sends its work to
-  /// the Hub and may write more tables).
-  static const int clientRules = 2;
+  /// the Hub and may write more tables), 3 = app 1.4.2 (it sells the card
+  /// codes it was handed: a client writes card codes too).
+  static const int clientRules = 3;
 
   /// MAKES A CLIENT'S DATABASE FOLLOW THE RULES OF THE APP THAT IS RUNNING
   /// — at every start (`AppStart.load`), never from the background sync.
@@ -449,8 +517,17 @@ class SyncRepository {
         await db.update('local_state', {'ro_mask': wanted}, where: 'id = 1');
       }
       final store = SyncStore(db);
+      // No correction is under way when the app starts: whatever this
+      // device had asked the main device for (app 1.4.2) it lets go of —
+      // the main device hears so at the next greeting.
+      await CorrectionClaims.clear(db);
       final rules = await store.readInt(SyncStore.rulesVersion, orElse: 1);
       if (rules >= clientRules) return;
+      if (rules >= 2) {
+        // From 1.4b: nothing to repair, only the rules are newer.
+        await store.write(SyncStore.rulesVersion, clientRules);
+        return;
+      }
       final device = (rows.first['device_no'] as int?) ?? 0;
       const span = SyncSchema.numberSpan;
       int no(String table) => SyncSchema.tableNo[table]!;
@@ -505,6 +582,8 @@ class SyncRepository {
     'product_level_prices',
     'package_level_prices',
     'audit_log',
+    // A sold card is part of its sale; codes given back are no record.
+    'voucher_codes',
   };
 
   /// WHAT THIS CLIENT HAS MADE AND THE HUB HAS NOT ACKNOWLEDGED YET. On a
@@ -826,7 +905,7 @@ class SyncRepository {
       cut = agedSeq;
     }
     await _db.rawDelete(
-      'DELETE FROM deleted_rows WHERE deleted_at < ?',
+      'DELETE FROM deleted_rows WHERE deleted_at < ? AND $_noLineLeft',
       [cutoff],
     );
     final count = await changeCount();
@@ -851,6 +930,15 @@ class SyncRepository {
 
   /// A tombstone is needed as long as its line is in the log, and no
   /// longer.
+  ///
+  /// "ITS LINE" IS LOOKED FOR, NOT GUESSED FROM THE TOMBSTONE'S AGE (app
+  /// 1.4.2): the Hub SAYS A DELETE AGAIN — a new line, the old tombstone —
+  /// when a device uploads a change to a row the Hub deleted
+  /// (`SyncReceiver`). Judged by its age, that tombstone went at the next
+  /// tidying while the device had still not heard of the delete; its next
+  /// upload of the row was then taken as a NEW row, without the parts the
+  /// delete had taken along on the Hub (chaos seed 2034: a product back on
+  /// every device, its packages only on the one that never lost it).
   Future<void> _dropTombstonesBeforeOldestLine() async {
     final oldest = await _db.rawQuery('SELECT MIN(at) AS at FROM change_log');
     final oldestAt = oldest.first['at'] as int?;
@@ -858,11 +946,16 @@ class SyncRepository {
       await _db.delete('deleted_rows');
     } else {
       await _db.rawDelete(
-        'DELETE FROM deleted_rows WHERE deleted_at < ?',
+        'DELETE FROM deleted_rows WHERE deleted_at < ? AND $_noLineLeft',
         [oldestAt],
       );
     }
   }
+
+  /// No line of the log speaks of the tombstone's row any more (answered
+  /// from the log's index on table, row and position).
+  static const String _noLineLeft = 'NOT EXISTS (SELECT 1 FROM change_log c '
+      'WHERE c.tbl = deleted_rows.tbl AND c.row_uuid = deleted_rows.row_uuid)';
 
   Future<void> _raiseFloor(int cut) async {
     if (cut > 0 && cut > await floor()) {

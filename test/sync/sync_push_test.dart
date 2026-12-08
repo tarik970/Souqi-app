@@ -8,6 +8,7 @@ import 'package:souqi/data/repositories/invoice_correction_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/client_session.dart';
+import 'package:souqi/data/sync/correction_claims.dart';
 import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/hub_session.dart';
 import 'package:souqi/data/sync/sync_applier.dart';
@@ -1151,6 +1152,77 @@ void main() {
       expect((dropped['details']! as Map)['table'], 'product_level_prices');
       expect(((dropped['details']! as Map)['row']! as Map)['price_minor'], 700);
     });
+
+    test('the Hub deleted a product a counter goes on changing, and the '
+        'counter does not hear of it for a long time — its connections end '
+        'before the news, the Hub tidies its log meanwhile: the delete '
+        'still stands, the product does not come back without its parts',
+        () async {
+      // (Chaos seed 2034: the tombstone was dropped by its age although
+      // the delete had been said again; the counter's next upload of the
+      // product was taken as a new product — on every device, with its
+      // package only on the counter that never lost it.)
+      final unit = await insertUnit(hub());
+      final rice = await insertProduct(hub(), name: 'Rice');
+      await hub().insert('product_packages', {
+        'product_id': rice,
+        'unit_id': unit,
+        'factor_thousandths': 12000,
+        'price_minor': 11000,
+        'round_price': 0,
+        'sort_order': 0,
+        'created_at': now(),
+      });
+      await settle();
+      final here = await idOn(c2.db, 'products', hub(), rice);
+      Future<void> rename(String name) => c2.db.update(
+            'products',
+            {'name': name},
+            where: 'id = ?',
+            whereArgs: [here],
+          );
+
+      await rename('Rice 1');
+      await hub().delete('products', where: 'id = ?', whereArgs: [rice]);
+      for (final name in ['Tea', 'Salt', 'Oil']) {
+        await insertProduct(hub(), name: name);
+      }
+      await settle([c3]);
+      // Counter 2's upload arrives — the Hub says the delete again, AFTER
+      // the three new products in its log — and the connection ends when
+      // the counter has taken the first two of them: it has pulled past
+      // the first word of the delete without ever reading a delete.
+      c2.batchLimit = 2;
+      var answers = 0;
+      await sim.sync(
+        c2,
+        cutHubBefore: (m) => m.type == SyncMessageType.rows && ++answers > 1,
+      );
+      expect(await c2.db.query('products'), hasLength(3),
+          reason: 'Rice and two of the new ones: it has not heard yet');
+      // The Hub tidies its log: the first word of the delete goes with
+      // everything every device has pulled.
+      await SyncRepository(hub()).compact();
+      // The counter changes the product again, and connects for good.
+      await rename('Rice 2');
+      c2.batchLimit = 7;
+
+      await settle();
+      for (final device in [sim.hub, c2, c3]) {
+        expect(
+          [for (final row in await device.db.query('products')) row['name']]
+            ..sort(),
+          ['Oil', 'Salt', 'Tea'],
+          reason: '${device.name}: what the Hub deleted is not made anew by '
+              'a late change',
+        );
+        expect(await device.db.query('product_packages'), isEmpty,
+            reason: device.name);
+      }
+      // Once everybody knows, the tombstone has done its work.
+      await SyncRepository(hub()).compact();
+      expect(await hub().query('deleted_rows'), isEmpty);
+    });
   });
 
   group('money owed', () {
@@ -1261,8 +1333,9 @@ void main() {
       }
     });
 
-    test('a payment the Hub has is taken back only with the Hub there; one '
-        'it has not seen, at once', () async {
+    test('a payment the Hub has is taken back only with the Hub there — '
+        'and, since app 1.4.2, with its yes; one it has not seen, at once',
+        () async {
       final ahmad = await insertCustomer(hub());
       await settle();
       final here = await idOn(c2.db, 'customers', hub(), ahmad);
@@ -1285,6 +1358,31 @@ void main() {
         throwsA(isA<HubOnlyException>()
             .having((e) => e.reason, 'reason', HubOnlyReason.needsHub)),
       );
+      // The Hub is there, and has not been asked: still no (app 1.4.2 —
+      // another device may be cancelling the same entry right now).
+      await SyncStore(c2.db).write(SyncStore.hubLiveAt, now());
+      await expectLater(
+        debts.reverse(sent.id, reason: 'x'),
+        throwsA(isA<HubOnlyException>()),
+      );
+      // Asked over the connection, as `ClientRuntime.claim` does: yes.
+      final entry = SyncSchema.uuidText(
+        (await c2.db.query(
+          'debt_transactions',
+          columns: ['uuid'],
+          where: 'id = ?',
+          whereArgs: [sent.id],
+        ))
+            .single['uuid'],
+      );
+      final answer = await sim.ask(
+        c2,
+        'claim',
+        {'kind': CorrectionClaims.debt, 'uuid': entry},
+        true,
+      );
+      expect(answer, containsPair('ok', 1));
+      await CorrectionClaims.take(c2.db, CorrectionClaims.debt, entry);
       await SyncStore(c2.db).write(SyncStore.hubLiveAt, now());
       await debts.reverse(sent.id, reason: 'wrong customer');
       await settle();
@@ -1375,11 +1473,18 @@ void main() {
       }
     });
 
-    test('a device that changes its number prefix says so at its next '
-        'connection, and the Hub tells everybody: a paper that carries no '
-        'prefix of its own is shown with the right one on every device',
-        () async {
-      await SyncRepository(c2.db).setNumberPrefix('K');
+    test('the number prefix of a device is known to everybody: it asks the '
+        'Hub for it (app 1.4.2 — on its own it changes nothing), and the '
+        'Hub tells every device; a paper that carries no prefix of its own '
+        'is shown with the right one on every device', () async {
+      await expectLater(
+        SyncRepository(c2.db).setNumberPrefix('K'),
+        throwsA(isA<PrefixNeedsHubException>()),
+      );
+      final granted = await sim.ask(c2, 'prefix', {'prefix': 'K'});
+      expect(granted, containsPair('ok', 1));
+      await SyncRepository(c2.db)
+          .setNumberPrefix(granted!['prefix']! as String, granted: true);
       await settle();
       for (final db in [hub(), c2.db, c3.db]) {
         expect(

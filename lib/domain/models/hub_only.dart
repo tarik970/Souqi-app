@@ -37,6 +37,11 @@ enum HubOnlyReason {
   /// never correct the same paper behind each other's back.
   needsHub,
 
+  /// Another device of the shop is correcting this very paper right now
+  /// (app 1.4.2): it asked the main device first, and until its correction
+  /// has arrived nobody else — the main device included — corrects it.
+  beingCorrected,
+
   /// Deleting invoices (from the archive page, or the automatic "delete
   /// after N days"): a client keeps the copy the Hub sends it.
   deleteInvoices,

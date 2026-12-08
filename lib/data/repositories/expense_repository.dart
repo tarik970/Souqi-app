@@ -287,6 +287,32 @@ class ExpenseRepository {
           where: 'id = ?',
           whereArgs: [id],
         );
+        // AN EXPENSE STAYS ITS MAKER'S (app 1.4.2). The row's stamp
+        // (`device_id`) is all that says which device recorded an expense,
+        // and the edit above has just moved it to this device — a report
+        // "by device" would count Counter 2's expense with whoever
+        // corrected it. It is put back: a change of the stamp alone is no
+        // change of the row (no version, no line in the log — the stamp
+        // travels with the edit's own line). WHO EDITED is what the audit
+        // log is for: its line below is stamped with this device and says
+        // whose expense it was.
+        final maker = old['device_id'];
+        final stamped = await txn.query(
+          'expenses',
+          columns: ['device_id'],
+          where: 'id = ?',
+          whereArgs: [id],
+          limit: 1,
+        );
+        final editor = stamped.isEmpty ? null : stamped.first['device_id'];
+        if (maker != null && editor != maker) {
+          await txn.update(
+            'expenses',
+            {'device_id': maker},
+            where: 'id = ?',
+            whereArgs: [id],
+          );
+        }
         final wasBase = old['amount_base_minor'] as int;
         final nowBase = (amount['amount_base_minor'] as int?) ?? wasBase;
         await AuditRepository(txn).log(
@@ -297,6 +323,9 @@ class ExpenseRepository {
             'category': categoryLabel,
             'amount': nowBase,
             if (nowBase != wasBase) 'was': wasBase,
+            // Another device's expense, corrected here.
+            if (maker != null && editor != maker)
+              'recorded_on': int.tryParse('$maker'),
           },
           at: at,
         );

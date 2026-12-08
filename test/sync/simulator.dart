@@ -51,7 +51,7 @@ class Sim {
   /// What the Hub's owner answers to "add this device?".
   bool approve = true;
 
-  static const String appVersion = '1.4.1+9';
+  static const String appVersion = '1.4.2+10';
 
   /// A shop with a Hub (device 0) and no client yet.
   static Future<Sim> open({int seed = 1}) async {
@@ -111,6 +111,9 @@ class Sim {
         maxDevices: () async => maxDevices,
         shopName: () async => 'Sim shop',
         approve: (request) async => approve,
+        // The Hub's own key for card codes (app 1.4.2): what it tells a
+        // device the secrets of its codes with.
+        codeCipher: hub.cipher,
       );
 
   /// A new phone (standalone, with whatever [before] writes into it) joins
@@ -171,12 +174,22 @@ class Sim {
   /// after [cutClientAfter] messages sent by the client, or just BEFORE a
   /// message of the Hub's that [cutHubBefore] says yes to (the Hub did the
   /// work; the client never hears of it). Returns what happened.
+  ///
+  /// [asks]: questions the client asks the Hub once it has everything (app
+  /// 1.4.2: its number prefix, the right to correct a paper) — each one's
+  /// `answer` completes before this returns, with an error when the link
+  /// was cut first.
   Future<SimSync> sync(
     SimDevice client, {
     int? cutAfter,
     int? cutClientAfter,
     bool Function(SyncMessage message)? cutHubBefore,
+    List<SyncAsk> asks = const [],
   }) async {
+    for (final ask in asks) {
+      // An answer nobody waits for must not fail the test by itself.
+      ask.answer.ignore();
+    }
     final (clientEnd, hubEnd) = MemoryLink.pair();
     final result = SimSync();
     if (cutAfter != null || cutHubBefore != null) {
@@ -211,6 +224,8 @@ class Sim {
       appVersion: appVersion,
       batchLimit: client.batchLimit,
       pushLimit: client.pushLimit,
+      codeCipher: client.cipher,
+      asks: asks,
       now: () => DateTime.now().add(client.clockSkew),
       events: ClientEvents(
         onPushed: (rows, left) {
@@ -261,6 +276,24 @@ class Sim {
               .cast<String, Object?>(),
         ),
       );
+
+  /// One connection on which [client] asks the Hub [what] (see
+  /// `SyncAsk`). The answer; null when the Hub could not be asked (the
+  /// device was refused, the link ended).
+  Future<Map<String, Object?>?> ask(
+    SimDevice client,
+    String what, [
+    Map<String, Object?> payload = const {},
+    bool pullAfter = false,
+  ]) async {
+    final question = SyncAsk(what, payload, pullAfter);
+    await sync(client, asks: [question]);
+    try {
+      return await question.answer;
+    } on Object {
+      return null;
+    }
+  }
 
   /// [sync] again and again, each connection cut after a random number of
   /// messages (of the Hub's or of the client's), until one gets through. A connection that makes no progress
@@ -325,6 +358,9 @@ class SimDevice {
   AppDatabase database;
   final Uint8List publicKey;
   final InMemoryKeyStore keys = InMemoryKeyStore();
+
+  /// This phone's own key for card codes — no two phones share one.
+  late final CodeCipher cipher = CodeCipher(keys);
 
   /// How many rows this device asks for at a time (small in tests, so that
   /// a pull has many batches to be cut between).

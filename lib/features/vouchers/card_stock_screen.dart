@@ -10,6 +10,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../security/pin_dialogs.dart';
 import 'code_lookup_screen.dart';
 import 'expired_codes_screen.dart';
+import 'lease_widgets.dart';
 import 'product_stock_screen.dart';
 import 'voucher_providers.dart';
 
@@ -50,9 +51,9 @@ class CardStockScreen extends ConsumerWidget {
           ),
         ],
       ),
-      // On a client of a shop the stock is read, under the line "Card codes
-      // are sold from the main device": nothing is loaded, voided or sold
-      // from here.
+      // On a client of a shop the stock is read: nothing is loaded or voided
+      // from here. It sells the cards the main device handed it (app 1.4.2)
+      // — the line under each product says how many those are.
       body: HubOnlyBody(
         text: l10n.hubOnlyCardCodes,
         child: overview.when(
@@ -149,6 +150,8 @@ class CardStockScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+              // What each device of the shop holds (the main device only).
+              const LeaseDevicesCard(),
               const SizedBox(height: 8),
               for (final stock in stocks) _StockCard(stock: stock),
             ],
@@ -214,6 +217,7 @@ class _StockCard extends ConsumerWidget {
                 highlightAvailable: stock.needsAttention,
                 labels: l10n,
               ),
+              LeaseHereLine(productId: product.id!),
             ],
           ),
         ),

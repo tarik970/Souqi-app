@@ -8,6 +8,8 @@ import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/sync_repository.dart';
+import 'correction_claims.dart';
+import 'review_list.dart';
 import 'sync_outbox.dart';
 import 'sync_protocol.dart';
 import 'sync_reader.dart';
@@ -518,8 +520,22 @@ class _Receive {
         return _drop(table, row, parent);
       }
       incoming[column] = none;
+      if (table.name == 'invoice_items' && column == 'product_id') {
+        // SOLD ON THE DEVICE, DELETED HERE: the sale stands without the
+        // product (the line keeps its own name and price) — and the owner
+        // is told, once per line.
+        _soldDeleted[row.uuidHex] = _Note(
+          AuditAction.syncSoldDeleted,
+          'invoice_items',
+          row.uuid,
+          {'names': incoming['product_name']},
+        );
+      }
     }
 
+    if (table.name == 'voucher_codes') {
+      return _code(table, row, incoming, await _find(table, row));
+    }
     var local = await _find(table, row);
     if (local == null) {
       // The same thing under another uuid: it IS that row.
@@ -567,6 +583,16 @@ class _Receive {
         break;
       } on DatabaseException catch (error) {
         final column = SyncTable.uniqueColumn(table.name, '$error');
+        if (table.name == 'debt_transactions' && column == 'reverses_id') {
+          // THE ENTRY WAS CANCELLED ALREADY (by another device, in the
+          // same moments): an entry is cancelled once. This second
+          // reversal is not kept — the device is told to drop its copy,
+          // gets the one that stands, and the audit log says so. Never
+          // left waiting. (A device asks the Hub before it cancels an
+          // entry the Hub has — `CorrectionClaims` — so this is the net
+          // under that, not the rule.)
+          return _drop(table, row, 'debt_transactions');
+        }
         if (column == null ||
             column == 'uuid' ||
             attempt > 3 ||
@@ -577,6 +603,8 @@ class _Receive {
         notes.add(
           _Note(AuditAction.syncDuplicate, table.name, row.uuid, {
             'names': '$column: ${values[column]}',
+            'column': column,
+            'value': _plain(values[column]),
           }),
         );
         values[column] = null;
@@ -590,12 +618,148 @@ class _Receive {
       SyncSchema.opInsert,
       asSent: await _asSent(table, row),
     );
-    if (table.name == 'debt_transactions' && incoming['direction'] == 1) {
-      final customer = incoming['customer_id'];
-      if (customer is int) _owing.add(customer);
+    if (table.name == 'debt_transactions') {
+      if (incoming['direction'] == 1) {
+        final customer = incoming['customer_id'];
+        if (customer is int) _owing.add(customer);
+      }
+      // The correction a device had asked for has arrived.
+      final reversed = row.parents['reverses_id'];
+      if (reversed != null) {
+        await CorrectionClaims.done(txn, CorrectionClaims.debt, reversed);
+      }
+    } else if (table.name == 'audit_log' &&
+        ReviewList.isKind(incoming['action'])) {
+      // What a device decided or allowed on its own and the owner may want
+      // to see (it extended "stop selling", it settled a conflict).
+      final line = await txn.rawQuery(
+        'SELECT id FROM audit_log WHERE uuid = ? LIMIT 1',
+        [row.uuid],
+      );
+      if (line.isNotEmpty) await ReviewList.open(txn, line.first['id']! as int);
+    } else if (table.name == 'invoice_items') {
+      final note = _soldDeleted.remove(row.uuidHex);
+      if (note != null) notes.add(note);
     }
     return null;
   }
+
+  // ---- Card codes ----------------------------------------------------------
+
+  /// What a sale writes on a code.
+  static const List<String> _saleColumns = [
+    'status',
+    'status_changed_at',
+    'status_note',
+    'sold_at',
+    'invoice_id',
+    'invoice_item_id',
+    'sold_invoice_no',
+    'sold_customer_id',
+    'sold_customer_name',
+    'sold_account_number',
+    'sold_price_base_minor',
+    'sold_cost_base_minor',
+  ];
+
+  /// A CARD CODE FROM A DEVICE (app 1.4.2). A code has one owner
+  /// (`reserved_device_id`) and the Hub's row says who:
+  ///
+  /// - THE SENDER OWNS IT: what it changed is taken like any other row's
+  ///   (it sold the code; it gave it back — the only owner it may name
+  ///   besides itself is the Hub).
+  /// - THE SENDER DOES NOT OWN IT, AND SAYS IT SOLD IT. A card that was
+  ///   handed to a customer is gone, whatever the books said: while the
+  ///   Hub's row is still unsold the sale is taken (and noted); when the
+  ///   code was sold elsewhere meanwhile, it was SOLD TWICE — the Hub's row
+  ///   stands, the device gets it back, and the owner finds it in the
+  ///   review list.
+  /// - ANYTHING ELSE from a device that does not own the code is not
+  ///   taken: it gets the Hub's row back.
+  /// A device never MAKES a code.
+  Future<String?> _code(
+    SyncTable table,
+    WireRow row,
+    Map<String, Object?> incoming,
+    Map<String, Object?>? local,
+  ) async {
+    if (local == null) return _notYours(table, row);
+    final uuid = local['uuid']! as Uint8List;
+    final owner = local['reserved_device_id'];
+    final sender = '$device';
+    if (owner == sender) {
+      final to = incoming['reserved_device_id'];
+      if (incoming.containsKey('reserved_device_id') &&
+          to != sender &&
+          to != '$hubNo') {
+        incoming.remove('reserved_device_id');
+      }
+      return _merge(table, row, incoming, local);
+    }
+    if (incoming['status'] == 'SOLD') {
+      if (local['status'] == 'AVAILABLE') {
+        final columns = await _mergeColumns(table.name);
+        final values = <String, Object?>{
+          for (final column in _saleColumns)
+            if (incoming.containsKey(column)) column: incoming[column],
+          'reserved_device_id': sender,
+        };
+        var mask = 0;
+        for (final column in values.keys) {
+          final index = columns.indexOf(column);
+          if (index >= 0) mask |= 1 << SyncSchema.columnBit(index);
+        }
+        await txn.update(
+          table.name,
+          {
+            ...values,
+            'row_version': max(
+                  (local['row_version'] as int?) ?? 0,
+                  (incoming['row_version'] as int?) ?? 0,
+                ) +
+                1,
+            'updated_at': nowMs,
+            'device_id': '$hubNo',
+          },
+          where: 'rowid = ?',
+          whereArgs: [local['@rowid']],
+        );
+        written++;
+        touched.add(table.name);
+        await _line(
+          table.name,
+          uuid,
+          SyncSchema.opUpdate,
+          cols: mask,
+          asSent: false,
+        );
+        notes.add(
+          _Note(AuditAction.codeLateSale, table.name, uuid, {
+            'count': 1,
+            'invoice_no': incoming['sold_invoice_no'],
+            'was_with': owner,
+          }),
+        );
+        return null;
+      }
+      if (local['status'] == 'SOLD' &&
+          local['sold_invoice_no'] != incoming['sold_invoice_no']) {
+        notes.add(
+          _Note(AuditAction.codeSoldTwice, table.name, uuid, {
+            'invoice_no': local['sold_invoice_no'],
+            'other_invoice_no': incoming['sold_invoice_no'],
+          }),
+        );
+      }
+    }
+    await _line(table.name, uuid, SyncSchema.opUpdate, asSent: false);
+    returned++;
+    return null;
+  }
+
+  /// Lines sold on the device whose product the Hub had deleted, until the
+  /// line is in ([_insert]) — a row that waits is tried more than once.
+  final Map<String, _Note> _soldDeleted = {};
 
   Future<List<String>> _mergeColumns(String table) async =>
       merge[table] ??= await SyncSchema.mergeColumns(txn, table);
@@ -669,7 +833,10 @@ class _Receive {
             ) +
             1;
         book['updated_at'] = max(hubAt, sentAt);
-        book['device_id'] = '$hubNo';
+        // (An expense stays its maker's: its stamp is all that says which
+        // device recorded it — `ExpenseRepository.update`.)
+        book['device_id'] =
+            table.name == 'expenses' ? local['device_id'] : '$hubNo';
         if (incoming.containsKey('updated_by_user_id')) {
           book['updated_by_user_id'] = incoming['updated_by_user_id'];
         }
@@ -692,6 +859,8 @@ class _Receive {
           notes.add(
             _Note(AuditAction.syncDuplicate, table.name, uuid, {
               'names': '$column: ${diff[column]}',
+              'column': column,
+              'value': _plain(diff[column]),
             }),
           );
           final index = columns.indexOf(column);
@@ -804,6 +973,9 @@ class _Receive {
         touched.add(table.name);
         returned++;
         await _sayAgainWhatPointsAt(table.name, local['id']);
+        // DELETED ON THE DEVICE, SOLD ELSEWHERE: the owner may want it on
+        // sale again, or is glad to know why it is still there.
+        notes.add(_Note(AuditAction.syncProductKept, table.name, uuid, {}));
         return null;
       }
       return back();
@@ -977,6 +1149,7 @@ class _Receive {
     'expenses': 'expense',
     'shifts': 'shift',
     'invoice_returns': 'return',
+    'voucher_codes': 'code',
   };
 
   Future<void> writeNotes() async {
@@ -995,6 +1168,7 @@ class _Receive {
       final type = _entityTypes[note.table];
       int? id;
       String? name;
+      int? productId;
       final uuid = note.uuid;
       if (uuid != null) {
         final table = await _table(note.table);
@@ -1008,27 +1182,49 @@ class _Receive {
           if (table.columns.contains('name')) {
             name = rows.first['name'] as String?;
           }
+          if (note.table == 'products') {
+            productId = id;
+          } else if (note.table == 'voucher_codes' ||
+              note.table == 'invoice_items') {
+            // A card code, a line of a sale: named by its product.
+            productId = rows.first['product_id'] as int?;
+            if (productId != null) {
+              final product = await txn.query(
+                'products',
+                columns: ['name'],
+                where: 'id = ?',
+                whereArgs: [productId],
+                limit: 1,
+              );
+              name = product.isEmpty ? null : product.first['name'] as String?;
+            }
+          }
         }
       }
-      await audit.log(
+      final line = await audit.log(
         note.action,
         entityType: type ?? 'sync',
         entityId: id,
-        productId: note.table == 'products' ? id : null,
-        productName: note.table == 'products' ? name : null,
+        productId: productId,
+        productName: productId == null ? null : name,
         details: {
           'table': note.table,
+          // Which row, for whoever puts the other value back
+          // (`ReviewList`).
+          'row': uuid == null ? null : SyncSchema.uuidText(uuid),
           'device': device,
           'device_name':
               deviceName == null || deviceName.isEmpty ? null : deviceName,
           // A customer's name is shown from its own key.
-          'label': note.table == 'products' ||
-                  note.details.containsKey('customer')
+          'label': productId != null || note.details.containsKey('customer')
               ? null
               : name,
           ...note.details,
         },
       );
+      if (ReviewList.kinds.contains(note.action)) {
+        await ReviewList.open(txn, line);
+      }
     }
   }
 }

@@ -1,11 +1,14 @@
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:souqi/core/constants/settings_keys.dart';
+import 'package:souqi/core/security/code_cipher.dart';
+import 'package:souqi/core/vouchers/code_import.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/data/repositories/voucher_repository.dart';
+import 'package:souqi/data/sync/code_leases.dart';
 import 'package:souqi/domain/models/shift.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -17,15 +20,24 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// ON A CLIENT ([client]; app 1.4b) the steps are what the app lets a
 /// counter do: sell (for cash and on credit), void and return its own
 /// sales, take payments, record expenses, run its shift, add products and
-/// customers and change prices. What only the main device does (deleting
-/// invoices, users, roles, units, card codes, the shop's settings) is left
-/// to the Hub.
+/// customers and change prices — and (app 1.4.2) sell the card codes it was
+/// handed. What only the main device does (deleting invoices, users, roles,
+/// units, loading card codes, the shop's settings) is left to the Hub.
 ///
 /// The steps write through plain SQL and, where the app's own rules make
 /// the order of writes matter (a shift and its cash), through the app's
 /// repositories.
 class ShopOps {
-  ShopOps(this.db, this.random, {this.client = false, this.name = ''});
+  ShopOps(
+    this.db,
+    this.random, {
+    this.client = false,
+    this.name = '',
+    this.cipher,
+  });
+
+  /// The device's own key for card codes; without one it leaves cards alone.
+  final CodeCipher? cipher;
 
   final Database db;
   final Random random;
@@ -105,6 +117,7 @@ class ShopOps {
     ('local setting', 2, localSetting),
     ('sign in', 3, signIn),
     ('shift', 8, shift),
+    ('card sale', 4, cards),
     ('audit', 3, audit),
   ];
 
@@ -700,41 +713,61 @@ class ShopOps {
     }
   }
 
+  /// CARD CODES (app 1.4.2), with the device's own key ([cipher]; without
+  /// one this step does nothing). The main device loads real codes through
+  /// the app's own import and sells its own; a counter sells what it was
+  /// handed and holds the secret of — nothing else is its to sell, and the
+  /// database would say so.
   Future<void> cards() async {
-    final product = await _pick('products');
-    if (product == null) return;
-    if (random.nextBool()) {
-      final batch = await db.insert('voucher_batches', {
-        'product_id': product,
-        'created_at': _now(),
-        'code_count': 3,
-      });
-      for (var i = 0; i < 3; i++) {
-        await db.insert('voucher_codes', {
-          'product_id': product,
-          'batch_id': batch,
-          'code_cipher': Uint8List.fromList(
-            List<int>.generate(24, (_) => random.nextInt(256)),
-          ),
-          'code_hash': 'h${_tag()}',
-          'created_at': _now(),
-        });
-      }
-    } else {
-      final code = await _pick('voucher_codes', where: "status != 'SOLD'");
-      if (code == null) return;
+    final cipher = this.cipher;
+    if (cipher == null) return;
+    if (!client && random.nextBool()) {
+      final product = await _pick('products', where: "kind = 'SERVICE'");
+      if (product == null) return;
       await db.update(
-        'voucher_codes',
-        {
-          'status': 'SOLD',
-          'sold_at': _now(),
-          'status_changed_at': _now(),
-          'invoice_id': await _pick('invoices'),
-        },
-        where: 'id = ?',
-        whereArgs: [code],
+        'products',
+        {'sold_from_code_stock': 1},
+        where: 'id = ? AND sold_from_code_stock = 0',
+        whereArgs: [product],
       );
+      final codes = [
+        for (var i = 3 + random.nextInt(6); i > 0; i--)
+          'K${_tag().toUpperCase().replaceAll('-', 'X')}'
+              '${random.nextInt(1 << 30).toRadixString(36).toUpperCase()}',
+      ];
+      await VoucherRepository(db, cipher).addBatch(
+        productId: product,
+        parsed: parseCodeList(codes.join('\n'), columns: CodeColumns.codeOnly),
+      );
+      return;
     }
+    final me = await _deviceNo();
+    final own = await db.rawQuery(
+      "SELECT c.id FROM voucher_codes c WHERE c.status = 'AVAILABLE' "
+      'AND c.reserved_device_id = ?'
+      '${client ? ' AND ${CodeLeases.hasCipherSql}' : ''} ORDER BY c.id',
+      ['$me'],
+    );
+    if (own.isEmpty) return;
+    final code = own[random.nextInt(own.length)]['id']! as int;
+    final invoice = await _pick('invoices', where: await _ownInvoices());
+    final number = invoice == null
+        ? null
+        : (await db.query('invoices',
+                columns: ['invoice_no'], where: 'id = ?', whereArgs: [invoice]))
+            .first['invoice_no'];
+    await db.update(
+      'voucher_codes',
+      {
+        'status': 'SOLD',
+        'sold_at': _now(),
+        'status_changed_at': _now(),
+        'invoice_id': invoice,
+        'sold_invoice_no': number,
+      },
+      where: 'id = ?',
+      whereArgs: [code],
+    );
   }
 
   Future<void> currencyRate() async {

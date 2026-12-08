@@ -58,6 +58,11 @@ class SyncRefresher {
     _timer?.cancel();
   }
 
+  /// At once, without the quiet wait: after a change made on this very
+  /// device that touches [tables] (the owner's answer on the review list).
+  static void now(ProviderContainer container, Set<String> tables) =>
+      _refresh(container, tables);
+
   /// Marks stale what shows rows of [tables].
   static void _refresh(ProviderContainer container, Set<String> tables) {
     bool any(Set<String> of) => tables.any(of.contains);
@@ -79,7 +84,11 @@ class SyncRefresher {
     // Documents, customers, the ledger, cards — and whatever counts them.
     // Any table that is not one of the small groups counts — also a table
     // a later version adds: here the most is reloaded.
-    if (tables.any(_isBooks)) refreshAfterCorrection(container);
+    if (tables.any(_isBooks)) {
+      refreshAfterCorrection(container);
+      // What the merge decided about them may be new on the review list.
+      refreshReview(container);
+    }
     if (tables.contains('expenses')) refreshExpenseData(container);
     if (any(_shifts)) refreshShiftData(container);
     if (any(_people)) {

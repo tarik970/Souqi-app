@@ -254,28 +254,10 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     }
   }
 
-  /// "Card codes are sold from the main device" (a client of a shop).
-  void _sayCardCodesAreTheMainDevices() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).hubOnlyCardCodes),
-        ),
-      );
-  }
-
   Future<void> _tapProduct(Product product) async {
     final sheet = wholesalePricingOn ? await _sheetPricing(product.id) : null;
     if (!mounted) return;
     final draft = await _lineFor(product, sheet: sheet);
-    if (!mounted) return;
-    // (The rows and buttons of such a card are greyed on a client; this is
-    // the net for a path that reaches here all the same.)
-    if (draft.codeStock && DeviceGate.isClient) {
-      _sayCardCodesAreTheMainDevices();
-      return;
-    }
     if (!mounted) return;
     final line = await showQuantitySheet(context, line: draft, pricing: sheet);
     if (line == null || !mounted) return;
@@ -399,15 +381,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final line = await _lineFor(product);
     if (!mounted) return;
-    // SEVERAL DEVICES (app 1.4.1): card codes are sold from the main
-    // device. A scanned or typed code of such a card says so at once —
-    // nothing goes into the cart to be refused at Save.
-    if (line.codeStock && DeviceGate.isClient) {
-      _sayCardCodesAreTheMainDevices();
-      return;
-    }
     // No sheet on this path, so the stock check the sheet makes for a
-    // card product is made here: one more must still be in stock.
+    // card product is made here: one more must still be in stock — on a
+    // device of a shop (app 1.4.2): among the cards THIS device holds.
     if (line.codeStock) {
       final locale = _locale;
       final stock = await ref.read(voucherAvailabilityProvider.future);
@@ -422,8 +398,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
             SnackBar(
               content: Text(
                 have == 0
-                    ? l10n.stockOutWarning(product.name)
-                    : l10n.codeStockShort(
+                    ? cardStockOutText(l10n, product.name)
+                    : cardStockShortText(
+                        l10n,
                         product.name,
                         formatMinor(wanted, decimals: 0, locale: locale),
                         formatMinor(have, decimals: 0, locale: locale),
@@ -1039,8 +1016,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         SnackBar(
           content: Text(
             e.available == 0
-                ? l10n.stockOutWarning(e.productName)
-                : l10n.codeStockShort(
+                ? cardStockOutText(l10n, e.productName)
+                : cardStockShortText(
+                    l10n,
                     e.productName,
                     number(e.requested),
                     number(e.available),
@@ -1513,13 +1491,10 @@ class _FavoritesBar extends ConsumerWidget {
               product.kind == ProductKind.service &&
               product.soldFromCodeStock;
           final have = stock?[product.id] ?? 0;
-          // Card codes are sold from the main device: on a client of a
-          // shop the button of a card is greyed (a tap on it says why).
-          final notHere = isCard && DeviceGate.isClient;
           final button = SizedBox(
             width: 132,
             child: FilledButton.tonal(
-              onPressed: notHere ? null : () => onTap(product),
+              onPressed: () => onTap(product),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
@@ -1553,18 +1528,6 @@ class _FavoritesBar extends ConsumerWidget {
               ),
             ),
           );
-          if (notHere) {
-            return GestureDetector(
-              key: ValueKey('favorite-hub-only-${product.id}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(content: Text(l10n.hubOnlyCardCodes)),
-                ),
-              child: button,
-            );
-          }
           if (!isCard || stock == null) return button;
           // The stock of a card product, as a count in the corner of its
           // button: inside the button's own box, so the fixed-height bar
@@ -1801,17 +1764,6 @@ class _SearchResults extends ConsumerWidget {
                 product.kind == ProductKind.service &&
                 product.soldFromCodeStock;
             final have = stock?[product.id] ?? 0;
-            // Card codes are sold from the main device: on a client of a
-            // shop the row of a card is greyed and says so.
-            if (isCard && DeviceGate.isClient) {
-              return ListTile(
-                key: ValueKey('search-row-hub-only-${product.id}'),
-                enabled: false,
-                leading: const Icon(Icons.sim_card),
-                title: Text(product.name),
-                subtitle: Text(l10n.hubOnlyCardCodes),
-              );
-            }
             return ListTile(
               leading: Icon(
                 product.kind == ProductKind.goods
@@ -1835,7 +1787,7 @@ class _SearchResults extends ConsumerWidget {
                         if (product.code != null) '#${product.code}',
                         if (isCard && stock != null)
                           have == 0
-                              ? l10n.stockOut
+                              ? cardStockOutHint(l10n)
                               : l10n.stockCount(
                                   formatMinor(
                                     have,
@@ -1922,7 +1874,7 @@ class _CartList extends ConsumerWidget {
           line.codeStock &&
           line.productId == shortage.productId) {
         return shortage.available == 0
-            ? l10n.stockOut
+            ? cardStockOutHint(l10n)
             : l10n.codeStockOnly(
                 formatMinor(shortage.available, decimals: 0, locale: locale),
               );
@@ -2495,8 +2447,9 @@ class _TotalsPanel extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     codeShortage!.available == 0
-                        ? l10n.stockOutWarning(codeShortage!.name)
-                        : l10n.codeStockShort(
+                        ? cardStockOutText(l10n, codeShortage!.name)
+                        : cardStockShortText(
+                            l10n,
                             codeShortage!.name,
                             formatMinor(
                               codeShortage!.wanted,

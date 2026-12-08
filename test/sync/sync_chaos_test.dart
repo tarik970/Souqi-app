@@ -66,7 +66,8 @@ void main() {
 
 class _Chaos {
   _Chaos(this.sim, this.random) {
-    ops[sim.hub] = ShopOps(sim.hub.db, random, name: 'h');
+    ops[sim.hub] =
+        ShopOps(sim.hub.db, random, name: 'h', cipher: sim.hub.cipher);
   }
 
   final Sim sim;
@@ -118,7 +119,69 @@ class _Chaos {
   final Map<String, Map<String, List<String>>> _seen = {};
   final Map<String, Set<String>> _had = {};
 
+  /// `set SOUQI_CHAOS_WATCH=products:name_norm=product h16-ciw1` (with
+  /// the trace on): after every step, what each device knows about the
+  /// rows of that table with that value — the row's version, its lines in
+  /// the log, its tombstone, how far the devices have pulled — put into
+  /// the story whenever it changed. A row's uuid is new in every run, so a
+  /// row is named by something the seed decides.
+  static final String? _watch = Platform.environment['SOUQI_CHAOS_WATCH'];
+  final Map<String, String> _watched = {};
+
+  Future<void> _traceWatched() async {
+    final watch = _watch;
+    if (watch == null) return;
+    final [table, rest] = watch.split(':');
+    final [column, value] = rest.split('=');
+    final number = SyncSchema.tableNo[table];
+    final uuids = <String>{};
+    for (final device in [sim.hub, ...sim.clients]) {
+      for (final row in await device.db.rawQuery(
+        'SELECT lower(hex(uuid)) AS u FROM "$table" WHERE "$column" = ?',
+        [value],
+      )) {
+        uuids.add(row['u']! as String);
+      }
+    }
+    for (final device in [sim.hub, ...sim.clients]) {
+      final db = device.db;
+      final parts = <String>[];
+      for (final uuid in uuids) {
+        final rows = await db.rawQuery(
+          'SELECT row_version, updated_at FROM "$table" '
+          'WHERE lower(hex(uuid)) = ?',
+          [uuid],
+        );
+        parts.add(rows.isEmpty ? 'no row' : 'row ${rows.first}');
+        for (final line in await db.rawQuery(
+          'SELECT seq, op, device_no, cols FROM change_log '
+          'WHERE tbl = ? AND lower(hex(row_uuid)) = ? ORDER BY seq',
+          [number, uuid],
+        )) {
+          parts.add('line $line');
+        }
+        for (final gone in await db.rawQuery(
+          'SELECT row_version, device_no FROM deleted_rows '
+          'WHERE tbl = ? AND lower(hex(row_uuid)) = ?',
+          [number, uuid],
+        )) {
+          parts.add('tombstone $gone');
+        }
+      }
+      parts.add('head ${await SyncRepository(db).head()}');
+      parts.add('cursor ${await device.cursor()}');
+      parts.add(
+        'peers ${await db.rawQuery('SELECT device_no, pulled_seq, pushed_seq FROM sync_peers')}',
+      );
+      final now = parts.join(' · ');
+      if (_watched[device.name] == now) continue;
+      _watched[device.name] = now;
+      story.add('      [watch] ${device.name}: $now');
+    }
+  }
+
   Future<void> _traceRows() async {
+    await _traceWatched();
     for (final device in [sim.hub, ...active]) {
       final now = <String>{};
       for (final table in SyncSchema.tables) {
@@ -143,9 +206,16 @@ class _Chaos {
   /// Everything the devices know about one row — for the story of a
   /// failure: the row, its lines in each log, its tombstone, and (with the
   /// trace on) when it came and went.
-  Future<List<String>> _explain(String table, String uuid) async {
+  Future<List<String>> _explain(
+    String table,
+    String uuid, {
+    bool parents = true,
+  }) async {
     final out = <String>['WHERE IS $table $uuid?'];
     final number = SyncSchema.tableNo[table];
+    // The rows it points at, as the devices that have it know them: a row
+    // that is missing somewhere usually went with its parent.
+    final pointsAt = <String>{};
     for (final device in [sim.hub, ...active]) {
       final db = device.db;
       final rows = await db.rawQuery(
@@ -156,6 +226,20 @@ class _Chaos {
           for (final MapEntry(:key, :value) in rows.first.entries)
             if (value != null && key != 'uuid') key: value,
         }}');
+      if (parents && rows.isNotEmpty) {
+        for (final MapEntry(key: column, value: parent)
+            in (SyncSpec.references[table] ?? const <String, String>{})
+                .entries) {
+          final id = rows.first[column];
+          if (id == null) continue;
+          for (final row in await db.rawQuery(
+            'SELECT uuid FROM "$parent" WHERE id = ?',
+            [id],
+          )) {
+            pointsAt.add('$parent ${SyncSchema.uuidText(row['uuid'])}');
+          }
+        }
+      }
       for (final line in await db.rawQuery(
         'SELECT seq, op, device_no, cols, at FROM change_log '
         'WHERE tbl = ? AND lower(hex(row_uuid)) = ? ORDER BY seq',
@@ -182,6 +266,10 @@ class _Chaos {
       for (final event in _seen[device.name]?['$table:$uuid'] ?? const []) {
         out.add('    $event');
       }
+    }
+    for (final parent in pointsAt) {
+      final [parentTable, parentUuid] = parent.split(' ');
+      out.addAll(await _explain(parentTable, parentUuid, parents: false));
     }
     return out;
   }
@@ -332,6 +420,7 @@ class _Chaos {
       random,
       client: before.client,
       name: before.name,
+      cipher: before.cipher,
     )..deletedInvoices.addAll(before.deletedInvoices);
   }
 
@@ -353,6 +442,7 @@ class _Chaos {
       random,
       client: true,
       name: 'c${sim.clients.length}x',
+      cipher: device.cipher,
     );
   }
 

@@ -269,6 +269,10 @@ abstract final class SyncSchema {
     'product_level_prices',
     'package_level_prices',
     'customers',
+    // App 1.4.2: a client marks the card codes it was handed as sold, and
+    // gives unsold ones back. (Loading codes stays the Hub's: a batch is
+    // not a client's to write, and the Hub takes no new code from one.)
+    'voucher_codes',
   };
 
   /// What app 1.4a let a client write: the tables whose rows a client that

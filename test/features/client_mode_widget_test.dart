@@ -341,6 +341,9 @@ void main() {
       final texts = [for (final r in refusals) deviceRefusalText(l10n, r)];
       expect(texts.toSet(), hasLength(refusals.length), reason: code);
       for (final reason in HubOnlyReason.values) {
+        // (1.4.2) The one refusal that is not the main device's doing:
+        // another counter holds the entry.
+        if (reason == HubOnlyReason.beingCorrected) continue;
         expect(
           deviceRefusalText(l10n, HubOnlyException(reason)).toLowerCase(),
           contains(hub),

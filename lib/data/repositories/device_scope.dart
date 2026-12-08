@@ -25,9 +25,11 @@ import '../../core/format/series_number.dart';
 ///   after its sale (a correction on the main device), and stays its
 ///   seller's.
 /// - a SHIFT: `opened_device_id`. A cash movement goes with its shift.
-/// - an EXPENSE: its `device_id` stamp, there is nothing else — an expense
-///   recorded on one device and corrected on the main device counts with
-///   the main device from then on.
+/// - an EXPENSE: its `device_id` stamp, there is nothing else — which is
+///   why an edit puts the stamp back to the device that recorded the
+///   expense (`ExpenseRepository.update`, app 1.4.2): corrected on the main
+///   device, it still counts with the device that made it, and the audit
+///   log says who corrected it.
 ///
 /// What the database keeps of ARCHIVED days (`archived_days`) is a sum per
 /// day without a device: a report narrowed to one device leaves those days

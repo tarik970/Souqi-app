@@ -11,10 +11,13 @@ import '../../core/sync/sync_platform.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../data/sync/device_repository.dart';
+import '../../data/sync/review_list.dart';
 import '../../data/sync/sync_runtime.dart';
 import '../../data/sync/sync_store.dart';
+import '../../domain/models/voucher.dart' show AuditEntry;
 import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_providers.dart';
+import '../settings/device_settings.dart' as device_page;
 import 'sync_refresh.dart';
 
 /// The Android side of the sync (network info, mDNS, the Hub's
@@ -66,6 +69,9 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
         keys: keys,
         platform: platform,
         appVersion: version,
+        // The main device's own key for card codes (app 1.4.2): with it it
+        // tells a device the secrets of the codes it hands it.
+        codeCipher: ref.read(codeCipherProvider),
         onReceived: refresh.tablesChanged,
         factory: ref.read(databaseFactoryProvider),
         workDir: ref.read(backupWorkDirProvider),
@@ -91,7 +97,18 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
         keys: keys,
         platform: platform,
         appVersion: version,
+        codeCipher: ref.read(codeCipherProvider),
         onApplied: refresh.tablesChanged,
+        // The main device gave this device another number prefix.
+        onIdentity: () {
+          try {
+            container
+              ..invalidate(deviceIdentityProvider)
+              ..invalidate(device_page.deviceIdentityProvider);
+          } on Object {
+            // The scope is going away.
+          }
+        },
       ),
       appVersion,
     );
@@ -117,6 +134,26 @@ final syncStatusProvider = StreamProvider<SyncStatus>((ref) async* {
   yield runtime.status;
   yield* runtime.changes;
 });
+
+/// MAIN DEVICE: how many lines of the review list wait for the owner (the
+/// badge). 0 on every other device.
+final reviewCountProvider = FutureProvider<int>((ref) {
+  if (!DeviceGate.isHub) return 0;
+  return ReviewList(ref.watch(databaseProvider).db).count();
+});
+
+/// MAIN DEVICE: the lines that wait, newest first.
+final reviewItemsProvider = FutureProvider<List<AuditEntry>>((ref) {
+  if (!DeviceGate.isHub) return const <AuditEntry>[];
+  return ReviewList(ref.watch(databaseProvider).db).items();
+});
+
+/// After a line was answered, or new ones may have come.
+void refreshReview(ProviderContainer container) {
+  container
+    ..invalidate(reviewCountProvider)
+    ..invalidate(reviewItemsProvider);
+}
 
 /// The Hub's runtime, where this device is the Hub and it runs.
 final hubRuntimeProvider = Provider<HubRuntime?>((ref) {

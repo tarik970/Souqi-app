@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/security/code_cipher.dart';
 import '../../core/sync/byte_pipe.dart';
 import '../../core/sync/discovery.dart';
 import '../../core/sync/lan.dart';
@@ -18,9 +19,12 @@ import '../../core/utils/shop_clock.dart';
 import '../db/sync_schema.dart';
 import '../repositories/sync_repository.dart';
 import 'client_session.dart';
+import 'code_leases.dart';
+import 'correction_claims.dart';
 import 'device_repository.dart';
 import 'hub_session.dart';
 import 'sync_applier.dart';
+import 'sync_outbox.dart';
 import 'sync_protocol.dart';
 import 'sync_store.dart';
 
@@ -243,6 +247,7 @@ class HubRuntime extends SyncRuntime {
     required this.shopName,
     this.notice,
     this.onReceived,
+    this.codeCipher,
     this.port = defaultSyncPort,
     this.now = DateTime.now,
     this.pollEvery = const Duration(seconds: 1),
@@ -262,6 +267,10 @@ class HubRuntime extends SyncRuntime {
   /// Rows of another device were written into these tables (app 1.4b):
   /// the screens showing them reload.
   final void Function(Set<String> tables)? onReceived;
+
+  /// The key of this device's card codes (app 1.4.2): what a device that
+  /// was handed codes is told their secrets with.
+  final CodeCipher? codeCipher;
   final int port;
   final DateTime Function() now;
   final Duration pollEvery;
@@ -302,6 +311,7 @@ class HubRuntime extends SyncRuntime {
     onReceived: (device, result) {
       if (result.tables.isNotEmpty) onReceived?.call(result.tables);
     },
+    codeCipher: codeCipher,
     now: now,
   );
 
@@ -617,6 +627,13 @@ class HubRuntime extends SyncRuntime {
   /// it is given a moment ([settle]) to say what it holds, and up to
   /// [wait] to send it. The answer is what the device last said — for a
   /// device that cannot be reached, as of the last time it was heard.
+  ///
+  /// ITS CARD CODES (app 1.4.2): a device that is connected is asked to
+  /// give back the codes it has not sold ([CodeLeases.setHold]) and the
+  /// wait covers that too; [DeviceUploads.codes] says how many it still
+  /// holds at the end — those are frozen when it is removed. The caller
+  /// that does NOT go on to remove the device gives it cards again
+  /// ([keepDevice]).
   Future<DeviceUploads> uploadsBeforeRemoval(
     int deviceNo, {
     Duration settle = const Duration(seconds: 3),
@@ -624,6 +641,12 @@ class HubRuntime extends SyncRuntime {
     Duration every = const Duration(milliseconds: 300),
   }) async {
     final started = now();
+    final leases = CodeLeases(db);
+    final wasHeld = await CodeLeases.isHeld(db, deviceNo);
+    if (isConnected(deviceNo) && await CodeLeases.heldBy(db, deviceNo) > 0) {
+      await leases.setHold(deviceNo, on: true);
+      if (!wasHeld) _heldForRemoval.add(deviceNo);
+    }
     while (true) {
       final connected = isConnected(deviceNo);
       ShopDevice? device;
@@ -632,11 +655,15 @@ class HubRuntime extends SyncRuntime {
       }
       final waited = now().difference(started);
       final pending = device?.pendingUploads;
+      final codes = await CodeLeases.heldBy(db, deviceNo);
       final done = _stopped ||
           device == null ||
           !connected ||
           waited >= wait ||
-          (waited >= settle && pending == 0 && device.waitingRows == 0);
+          (waited >= settle &&
+              pending == 0 &&
+              device.waitingRows == 0 &&
+              codes == 0);
       if (done) {
         return DeviceUploads(
           connected: connected,
@@ -644,9 +671,22 @@ class HubRuntime extends SyncRuntime {
           waiting: device?.waitingRows ?? 0,
           lastSyncAt: device?.lastSyncAt,
           lastSeenAt: device?.lastSeenAt,
+          codes: codes,
         );
       }
       await Future<void>.delayed(every);
+    }
+  }
+
+  /// The devices whose cards were taken back only because they were about
+  /// to be removed.
+  final Set<int> _heldForRemoval = {};
+
+  /// The owner did not remove device [deviceNo] after all: it is handed
+  /// card codes again (unless they had been taken back before).
+  Future<void> keepDevice(int deviceNo) async {
+    if (_heldForRemoval.remove(deviceNo)) {
+      await CodeLeases(db).setHold(deviceNo, on: false);
     }
   }
 
@@ -654,6 +694,7 @@ class HubRuntime extends SyncRuntime {
   /// what the owner was shown as not uploaded when they confirmed (it goes
   /// into the audit log when it is not 0).
   Future<bool> revoke(int deviceNo, {int? unsent}) async {
+    _heldForRemoval.remove(deviceNo);
     final removed = await DeviceRepository(db)
         .revoke(deviceNo, now: now(), unsent: unsent);
     for (final MapEntry(key: session, value: link)
@@ -699,6 +740,8 @@ class ClientRuntime extends SyncRuntime {
     required this.platform,
     required this.appVersion,
     this.onApplied,
+    this.codeCipher,
+    this.onIdentity,
     this.find,
     this.port = defaultSyncPort,
     this.now = DateTime.now,
@@ -717,6 +760,13 @@ class ClientRuntime extends SyncRuntime {
 
   /// Rows of these tables were written: the screens showing them reload.
   final void Function(Set<String> tables)? onApplied;
+
+  /// THIS device's key for card codes (app 1.4.2): what the codes it is
+  /// handed are kept under.
+  final CodeCipher? codeCipher;
+
+  /// The main device gave this device another number prefix.
+  final void Function()? onIdentity;
 
   /// Where the Hub may be, instead of [HubDiscovery] — for tests, which
   /// have no Wi-Fi to search.
@@ -749,7 +799,119 @@ class ClientRuntime extends SyncRuntime {
   Future<void>? _loop;
   Completer<void>? _wake;
   SyncLink? _link;
+  ClientSession? _session0;
   int _handshakesRefused = 0;
+
+  // ---- Questions to the main device (app 1.4.2) ----------------------------
+
+  /// A connection to the main device is open right now: it can be asked.
+  bool get isConnected => _session0 != null && !_stopped;
+
+  /// Asks the main device [what] over the open connection. Null when there
+  /// is none, when it ends first, or when no answer comes within [wait] —
+  /// "the main device cannot be reached right now".
+  Future<Map<String, Object?>?> _ask(
+    String what,
+    Map<String, Object?> payload, {
+    bool pullAfter = false,
+    Duration wait = const Duration(seconds: 15),
+  }) async {
+    final session = _session0;
+    if (session == null || _stopped) return null;
+    final question = SyncAsk(what, payload, pullAfter);
+    session.ask(question);
+    try {
+      return await question.answer.timeout(wait);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// THIS DEVICE ASKS FOR THE NUMBER PREFIX [prefix] — the main device
+  /// gives it unless another device uses or used it — and numbers with it
+  /// from the moment the answer is here. Throws
+  /// [InvalidNumberPrefixException] for what is no prefix.
+  Future<PrefixAnswer> changePrefix(String prefix) async {
+    final wanted = SyncRepository.normalizePrefix(prefix);
+    final answer = await _ask('prefix', {'prefix': wanted});
+    if (answer == null) return PrefixAnswer.unreachable;
+    if (answer['ok'] != 1) return PrefixAnswer.taken;
+    final granted = answer['prefix'];
+    await SyncRepository(db).setNumberPrefix(
+      granted is String ? granted : wanted,
+      granted: true,
+    );
+    onIdentity?.call();
+    return PrefixAnswer.done;
+  }
+
+  /// THIS DEVICE ASKS TO CORRECT a paper the main device already has
+  /// ([kind] and the paper's [uuid], see `CorrectionClaims`). With a yes it
+  /// holds the newest state of the paper and the right to correct it —
+  /// until the correction is made, or [release].
+  Future<ClaimAnswer> claim(String kind, String uuid) async {
+    final answer = await _ask(
+      'claim',
+      {'kind': kind, 'uuid': uuid},
+      pullAfter: true,
+    );
+    if (answer == null) return const ClaimAnswer(ClaimResult.unreachable);
+    if (answer['ok'] == 1) {
+      await CorrectionClaims.take(db, kind, uuid);
+      return const ClaimAnswer(ClaimResult.granted);
+    }
+    return switch (answer['why']) {
+      'held' => ClaimAnswer(ClaimResult.held, by: '${answer['by'] ?? ''}'),
+      'done' => const ClaimAnswer(ClaimResult.done),
+      'gone' => const ClaimAnswer(ClaimResult.done),
+      _ => const ClaimAnswer(ClaimResult.unreachable),
+    };
+  }
+
+  /// The correction was not made after all: the paper is free again (here
+  /// at once; the main device is told when it can be).
+  Future<void> release(String kind, String uuid) async {
+    if (!await CorrectionClaims.holds(db, kind, uuid)) return;
+    await CorrectionClaims.done(db, kind, uuid);
+    unawaited(_ask('release', {'kind': kind, 'uuid': uuid}));
+  }
+
+  /// THIS DEVICE IS ABOUT TO LEAVE THE SHOP: it gives back the card codes
+  /// it has not sold — when the main device can be told. It asks to be
+  /// handed no more, gives everything back, and waits (up to [wait]) until
+  /// that has gone up. Returns how many codes it gave back; 0 when the main
+  /// device cannot be reached: the codes then stay this device's on the
+  /// shop's books, nobody sells them, and the owner decides about them when
+  /// he removes the device there.
+  Future<int> returnCodes({
+    Duration wait = const Duration(seconds: 8),
+    Duration every = const Duration(milliseconds: 200),
+  }) async {
+    if (await CodeLeases(db).sellableHere() == 0 &&
+        (await CodeLeases(db).missing()).isEmpty) {
+      return 0;
+    }
+    final held = await _ask('hold', {'on': 1}, wait: wait);
+    if (held == null || held['ok'] != 1) return 0;
+    final returned = await CodeLeases(db).giveBack();
+    if (returned > 0) {
+      onApplied?.call(const {'voucher_codes'});
+      syncNow();
+      final until = now().add(wait);
+      while (!_stopped &&
+          now().isBefore(until) &&
+          !await SyncOutbox(db).isEmpty) {
+        await Future<void>.delayed(every);
+      }
+    }
+    return returned;
+  }
+
+  /// It did not leave after all: the main device may hand it cards again.
+  Future<void> keepCodes() async {
+    await _ask('hold', {'on': 0});
+  }
+
   Timer? _pendingTimer;
   int _pendingLines = -1;
   bool _countingPending = false;
@@ -975,13 +1137,16 @@ class ClientRuntime extends SyncRuntime {
     await store.write(SyncStore.hubAddress, address);
     var greeted = false;
     try {
-      await ClientSession(
+      final session = _session0 = ClientSession(
         db: db,
         link: link,
         appVersion: appVersion,
         now: now,
         outboxPoll: outboxPoll,
+        codeCipher: codeCipher,
         events: ClientEvents(
+          onIdentity: onIdentity,
+          onCodes: () => onApplied?.call(const {'voucher_codes'}),
           onPushed: (rows, left) {
             _pendingLines = -1;
             _set(_status.copyWith(phase: SyncPhase.syncing, pending: left));
@@ -1013,9 +1178,11 @@ class ClientRuntime extends SyncRuntime {
             );
           },
         ),
-      ).run();
+      );
+      await session.run();
     } finally {
       _link = null;
+      _session0 = null;
     }
     return greeted;
   }
@@ -1057,6 +1224,42 @@ class ClientRuntime extends SyncRuntime {
   }
 }
 
+/// What the main device answered to "may I number with this prefix?".
+enum PrefixAnswer {
+  /// Yes: this device numbers with it now.
+  done,
+
+  /// Another device of the shop uses or used it.
+  taken,
+
+  /// The main device cannot be asked right now.
+  unreachable,
+}
+
+enum ClaimResult {
+  /// Yes: this device corrects the paper.
+  granted,
+
+  /// Another device is correcting it right now.
+  held,
+
+  /// It has been corrected already (this device has the correction now).
+  done,
+
+  /// The main device cannot be asked right now.
+  unreachable,
+}
+
+/// What the main device answered to "may I correct this paper?".
+class ClaimAnswer {
+  const ClaimAnswer(this.result, {this.by = ''});
+
+  final ClaimResult result;
+
+  /// The name of the device that is at it ([ClaimResult.held]).
+  final String by;
+}
+
 /// What the Hub knows about a device's unsent work when the owner is about
 /// to remove it (`HubRuntime.uploadsBeforeRemoval`).
 class DeviceUploads {
@@ -1066,7 +1269,12 @@ class DeviceUploads {
     this.waiting = 0,
     this.lastSyncAt,
     this.lastSeenAt,
+    this.codes = 0,
   });
+
+  /// Unsold card codes the device still holds, by the Hub's books (app
+  /// 1.4.2): frozen when it is removed now.
+  final int codes;
 
   /// The device has a connection open right now.
   final bool connected;

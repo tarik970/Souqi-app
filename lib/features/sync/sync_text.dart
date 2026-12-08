@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/money/money_format.dart';
 import '../../core/sync/pairing_code.dart' show defaultSyncPort;
 import '../../data/repositories/sync_repository.dart';
 import '../../data/sync/sync_runtime.dart';
@@ -221,7 +222,11 @@ List<String> syncUnsentRemovalText(
 }) {
   final heard = syncLastHeard(uploads.lastSyncAt, uploads.lastSeenAt);
   return [
-    if (uploads.pending == null)
+    // (A device that has sent everything and is here is asked about only
+    // because of the cards it still holds.)
+    if (uploads.isClean)
+      ...const <String>[]
+    else if (uploads.pending == null)
       l10n.syncUpRemoveUnknown(name)
     else if (uploads.known > 0)
       l10n.syncUpRemoveUnsent(uploads.known, name)
@@ -231,6 +236,12 @@ List<String> syncUnsentRemovalText(
       heard == null
           ? l10n.syncUpRemoveNotConnected
           : l10n.syncUpRemoveHeard(syncAgoText(l10n, heard, now: now)),
+    // ITS CARD CODES (app 1.4.2): what it has not given back is frozen.
+    if (uploads.codes > 0)
+      l10n.syncRemoveCodesText(
+        formatMinor(uploads.codes, decimals: 0, locale: l10n.localeName),
+        name,
+      ),
     l10n.syncRemoveConfirmText,
   ];
 }

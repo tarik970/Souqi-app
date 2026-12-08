@@ -10264,9 +10264,9 @@ const Map<String, List<String>> translationTable = {
     'Müşterinin kartı veya hesabı ana cihazdan yenilenir; yenilemenin geri alınması da oradan yapılır.',
   ],
   'hubOnlyCardStock': [
-    'رموز البطاقات محفوظة على الجهاز الرئيسي: تحميل بطاقات المخزون وبيعها وإرجاعها يتم من هناك.',
-    'Card codes are kept on the main device: cards from stock are loaded, sold and returned there.',
-    'Kart kodları ana cihazda tutulur: stoktaki kartlar oradan yüklenir, satılır ve iade alınır.',
+    'مخزون البطاقات يُدار من الجهاز الرئيسي: تحميل الرموز وإلغاؤها وإرجاعها إلى المخزون يتم من هناك.',
+    'Card stock is managed on the main device: codes are loaded, voided and returned to stock there.',
+    'Kart stoğu ana cihazda yönetilir: kodlar orada yüklenir, iptal edilir ve stoğa iade edilir.',
   ],
   'hubOnlyOtherDevice': [
     'هذه الفاتورة صدرت من جهاز آخر. إلغاؤها أو إرجاع أصنافها يتم من الجهاز الرئيسي.',
@@ -10964,9 +10964,9 @@ const Map<String, List<String>> translationTable = {
     '{n, plural, =1{1 bağlantı} other{{count} bağlantı}}',
   ],
   'hubOnlyCardCodes': [
-    'رموز البطاقات تُباع من الجهاز الرئيسي',
-    'Card codes are sold from the main device',
-    'Kart kodları ana cihazdan satılır',
+    'هذا الجهاز يبيع البطاقات التي يسلّمها له الجهاز الرئيسي. تحميل المخزون وإدارته من الجهاز الرئيسي.',
+    'This device sells the cards the main device hands it. Stock is loaded and managed on the main device.',
+    'Bu cihaz, ana cihazın verdiği kartları satar. Stok ana cihazda yüklenir ve yönetilir.',
   ],
   'hubOnlySettingsDetail': [
     'الإعدادات الباهتة تخصّ المحل كله. إعدادات هذا الجهاز نفسه — الطابعة واللغة والنسخ الاحتياطي — تُغيَّر من هنا.',
@@ -11344,8 +11344,458 @@ const Map<String, List<String>> translationTable = {
     'Hepsi ana cihaza yüklendi — otomatik yedekleme burada kapalı',
   ],
   'devicePrefixTaken': [
-    'جهاز آخر في المحل يستخدم {prefix}. اختر بادئة مختلفة.',
-    'Another device of the shop already uses {prefix}. Choose a different one.',
-    'Dükkândaki başka bir cihaz {prefix} ön ekini kullanıyor. Başka bir ön ek seçin.',
+    'جهاز في المحل يستخدم {prefix} أو استخدمها من قبل. اختر بادئة مختلفة.',
+    'A device of the shop uses or has used {prefix}. Choose a different one.',
+    'Dükkânın bir cihazı {prefix} ön ekini kullanıyor veya daha önce kullandı. Başka bir ön ek seçin.',
+  ],
+  'leaseNoneHere': [
+    '{name}: لم تبقَ بطاقات على هذا الجهاز. تصله بطاقات جديدة عند اتصاله بالجهاز الرئيسي.',
+    '{name}: no cards left on this device. More come when it reaches the main device.',
+    '{name}: bu cihazda kart kalmadı. Ana cihaza bağlanınca yenileri gelir.',
+  ],
+  'leaseShortHere': [
+    '«{name}»: المطلوب {wanted} وعلى هذا الجهاز {available}',
+    '"{name}": {wanted} wanted, {available} on this device',
+    '"{name}": istenen {wanted}, bu cihazda {available}',
+  ],
+  'leaseNoneHereShort': [
+    'لا بطاقات على هذا الجهاز',
+    'None on this device',
+    'Bu cihazda yok',
+  ],
+  'leaseHere': [
+    'على هذا الجهاز: {count}',
+    'On this device: {count}',
+    'Bu cihazda: {count}',
+  ],
+  'hubOnlyBeingCorrected': [
+    'جهاز آخر في المحل لم ينتهِ من هذه الحركة بعد. حاول مجدداً بعد أن يتصل ذلك الجهاز.',
+    'Another device of the shop is not finished with this entry. Try again once that device has connected.',
+    'Dükkânın başka bir cihazı bu kayıtla işini bitirmedi. O cihaz bağlandıktan sonra tekrar deneyin.',
+  ],
+  'auditCodeLease': [
+    'تسليم بطاقات لجهاز',
+    'Cards handed to a device',
+    'Cihaza kart verildi',
+  ],
+  'auditCodeLeaseReturn': [
+    'إعادة بطاقات من جهاز',
+    'Cards returned by a device',
+    'Cihaz kartları geri verdi',
+  ],
+  'auditCodeLeaseRecall': [
+    'إيقاف أو استئناف تسليم البطاقات لجهاز',
+    'Handing cards to a device stopped or resumed',
+    'Cihaza kart verme durduruldu veya sürdürüldü',
+  ],
+  'auditCodeLeaseFrozen': [
+    'تجميد بطاقات مع جهاز أُزيل',
+    'Cards frozen with a removed device',
+    'Kaldırılan cihazdaki kartlar donduruldu',
+  ],
+  'auditCodeLeaseRelease': [
+    'تحرير البطاقات المجمّدة إلى الجهاز الرئيسي',
+    'Frozen cards released to the main device',
+    'Dondurulan kartlar ana cihaza bırakıldı',
+  ],
+  'auditCodeLeaseKeep': [
+    'إبقاء البطاقات مجمّدة',
+    'Frozen cards kept frozen',
+    'Dondurulan kartlar öyle bırakıldı',
+  ],
+  'auditCodeLateSale': [
+    'تسجيل مبيعات بطاقات لجهاز أُزيل',
+    'Card sales of a removed device recorded',
+    'Kaldırılan cihazın kart satışları kaydedildi',
+  ],
+  'auditCodeSoldTwice': [
+    'بطاقة بيعت مرتين',
+    'A card was sold twice',
+    'Bir kart iki kez satıldı',
+  ],
+  'auditSyncProductKept': [
+    'الإبقاء على منتج محذوف: بيع على جهاز آخر',
+    'Deleted product kept: sold on another device',
+    'Silinen ürün tutuldu: başka cihazda satılmış',
+  ],
+  'auditSyncSoldDeleted': [
+    'بيع منتج محذوف على الجهاز الرئيسي',
+    'Sale of a product deleted on the main device',
+    'Ana cihazda silinen ürünün satışı',
+  ],
+  'auditReviewDecision': [
+    'قائمة المراجعة: قرار',
+    'Review list: decision',
+    'İnceleme listesi: karar',
+  ],
+  'devicePrefixNeedsHub': [
+    'البادئة يمنحها الجهاز الرئيسي. صِل هذا الجهاز بالجهاز الرئيسي ثم غيّرها.',
+    'The main device gives the prefix. Connect this device to the main device, then change it.',
+    'Ön eki ana cihaz verir. Bu cihazı ana cihaza bağlayın, sonra değiştirin.',
+  ],
+  'reverseHeldElsewhere': [
+    'جهاز آخر لم ينتهِ من هذه الحركة بعد. حاول مجدداً بعد أن يتصل بالجهاز الرئيسي.',
+    'Another device is not finished with this entry. Try again once it has connected to the main device.',
+    'Başka bir cihaz bu kayıtla işini bitirmedi. Ana cihaza bağlandıktan sonra tekrar deneyin.',
+  ],
+  'reverseHeldBy': [
+    '«{name}» لم ينتهِ من هذه الحركة بعد. حاول مجدداً بعد أن يتصل بالجهاز الرئيسي.',
+    '«{name}» is not finished with this entry. Try again once it has connected to the main device.',
+    '«{name}» bu kayıtla işini bitirmedi. Ana cihaza bağlandıktan sonra tekrar deneyin.',
+  ],
+  'reverseAlreadyDone': [
+    'هذه الحركة عُكست من قبل على جهاز آخر.',
+    'This entry was already reversed on another device.',
+    'Bu kayda başka bir cihazda zaten ters kayıt yapıldı.',
+  ],
+  'syncStopCodesText': [
+    'بطاقات مجمّدة مع أجهزة أُزيلت: {count}. تعود بطاقاتٍ لهذا الهاتف. إذا كان أحد تلك الأجهزة ما زال يبيع فستُباع البطاقة نفسها مرتين.',
+    'Cards frozen with removed devices: {count}. They become cards of this phone again. If one of those devices is still selling, the same card would be sold twice.',
+    'Kaldırılan cihazlarda dondurulan kartlar: {count}. Yeniden bu telefonun kartları olur. O cihazlardan biri hâlâ satış yapıyorsa aynı kart iki kez satılır.',
+  ],
+  'syncRemoveCodesText': [
+    'بطاقات غير مباعة ما زالت مع «{name}»: {count}. تُجمَّد — لا يبيعها أحد — حتى تقرر بشأنها من مخزون البطاقات.',
+    'Unsold cards «{name}» still holds: {count}. They are frozen — nobody sells them — until you decide about them in Card stock.',
+    '«{name}» cihazında kalan satılmamış kartlar: {count}. Siz Kart stoğu ekranında karar verene kadar dondurulur; kimse satamaz.',
+  ],
+  'reviewFieldName': [
+    'الاسم',
+    'Name',
+    'Ad',
+  ],
+  'reviewFieldPrice': [
+    'السعر',
+    'Price',
+    'Fiyat',
+  ],
+  'reviewFieldCost': [
+    'التكلفة',
+    'Cost',
+    'Maliyet',
+  ],
+  'reviewFieldLimit': [
+    'حد الدين',
+    'Credit limit',
+    'Veresiye limiti',
+  ],
+  'reviewFieldBarcode': [
+    'الباركود',
+    'Barcode',
+    'Barkod',
+  ],
+  'reviewFieldCode': [
+    'الرمز',
+    'Code',
+    'Kod',
+  ],
+  'reviewFieldPhone': [
+    'الهاتف',
+    'Phone',
+    'Telefon',
+  ],
+  'reviewFieldOther': [
+    'تفاصيل أخرى',
+    'other details',
+    'diğer ayrıntılar',
+  ],
+  'reviewListSeparator': [
+    '، ',
+    ', ',
+    ', ',
+  ],
+  'reviewNameless': [
+    '(بلا اسم)',
+    '(no name)',
+    '(adsız)',
+  ],
+  'reviewConflictTitle': [
+    '«{label}» عُدّل على جهازين',
+    '«{label}» was changed on two devices',
+    '«{label}» iki cihazda değiştirildi',
+  ],
+  'reviewConflictText': [
+    'اعتُمد التعديل الأحدث. ما خسر: {fields}.',
+    'The later change was kept. What lost: {fields}.',
+    'Sonraki değişiklik tutuldu. Kaybeden: {fields}.',
+  ],
+  'reviewConflictRestore': [
+    'أعد ما خسر',
+    'Put back what lost',
+    'Kaybedeni geri koy',
+  ],
+  'reviewDuplicateTitle': [
+    '«{label}» حُفظ من دون قيمة',
+    '«{label}» was saved without a value',
+    '«{label}» bir değer olmadan kaydedildi',
+  ],
+  'reviewDuplicateText': [
+    '{field} {value} مستخدم في سجل آخر، فحُفظ هذا من دونه.',
+    '{field} {value} is already used by another one, so this one went without it.',
+    '{field} {value} başka bir kayıtta kullanılıyor; bu kayıt onsuz kaydedildi.',
+  ],
+  'reviewDuplicateRestore': [
+    'أعطه لهذا',
+    'Give it to this one',
+    'Buna ver',
+  ],
+  'reviewOverLimitTitle': [
+    '«{customer}» تجاوز حد الدين',
+    '«{customer}» is over the credit limit',
+    '«{customer}» veresiye limitini aştı',
+  ],
+  'reviewOverLimitText': [
+    'اجتمعت مبيعات بالدين من أكثر من جهاز. الرصيد: {balance} · الحد: {limit}',
+    'Credit sales from more than one device added up. Balance: {balance} · Limit: {limit}',
+    'Birden fazla cihazdan yapılan veresiye satışlar toplandı. Bakiye: {balance} · Limit: {limit}',
+  ],
+  'reviewProductKeptTitle': [
+    '«{name}» حُذف هنا وبيع على جهاز آخر',
+    '«{name}» was deleted here and sold on another device',
+    '«{name}» burada silindi, başka cihazda satıldı',
+  ],
+  'reviewProductKeptText': [
+    'أُبقي المنتج كي يبقى البيع صحيحاً، وأُوقف بيعه.',
+    'The product was kept so that the sale stands, and switched off.',
+    'Satış geçerli kalsın diye ürün tutuldu ve satışa kapatıldı.',
+  ],
+  'reviewProductKeptRestore': [
+    'أعده إلى البيع',
+    'Put it on sale again',
+    'Yeniden satışa aç',
+  ],
+  'reviewSoldDeletedTitle': [
+    '«{name}» بيع بعد حذفه',
+    '«{name}» was sold after it was deleted',
+    '«{name}» silindikten sonra satıldı',
+  ],
+  'reviewSoldDeletedText': [
+    'البيع قائم. المنتج لم يعد في قائمة المنتجات.',
+    'The sale stands. The product is no longer in the catalog.',
+    'Satış geçerli. Ürün artık ürün listesinde değil.',
+  ],
+  'reviewExtendTitle': [
+    '«{name}» واصل البيع من دون الجهاز الرئيسي',
+    '«{name}» kept selling without the main device',
+    '«{name}» ana cihaz olmadan satmaya devam etti',
+  ],
+  'reviewExtendText': [
+    'سُمح له بالبيع حتى {date}.',
+    'It was allowed to sell until {date}.',
+    '{date} tarihine kadar satmasına izin verildi.',
+  ],
+  'reviewApprovedBy': [
+    'بموافقة {name}.',
+    'Approved by {name}.',
+    'Onaylayan: {name}.',
+  ],
+  'reviewFrozenTitle': [
+    'بطاقات مجمّدة مع «{name}»',
+    'Cards frozen with «{name}»',
+    '«{name}» cihazında dondurulan kartlar',
+  ],
+  'leaseFrozenText': [
+    'أُزيل قبل التمكن من الوصول إليه. البطاقات التي كانت معه: {count}. جُمّدت لأنه ربما باع بعضها.',
+    'It was removed before it could be reached. Cards it held: {count}. They are frozen because it may have sold some of them.',
+    'Cihaza ulaşılamadan kaldırıldı. Elindeki kartlar: {count}. Bazılarını satmış olabileceği için donduruldu.',
+  ],
+  'leaseRelease': [
+    'حرّرها إلى هذا الجهاز',
+    'Release to this device',
+    'Bu cihaza bırak',
+  ],
+  'leaseKeepFrozen': [
+    'أبقِها مجمّدة',
+    'Keep frozen',
+    'Dondurulmuş kalsın',
+  ],
+  'reviewTwiceTitle': [
+    'بطاقة من «{name}» بيعت مرتين',
+    'A card of «{name}» was sold twice',
+    '«{name}» ürününün bir kartı iki kez satıldı',
+  ],
+  'reviewTwiceText': [
+    'الفاتورتان {first} و{second}. البيع الأول هو المثبت في الدفاتر؛ سوِّ الثاني مع الزبون.',
+    'Invoices {first} and {second}. The first sale stands in the books; settle the second with the customer.',
+    'Fişler: {first} ve {second}. Defterlerde ilk satış geçerlidir; ikincisini müşteriyle çözün.',
+  ],
+  'leaseReleaseTitle': [
+    'تحرير البطاقات المجمّدة؟',
+    'Release the frozen cards?',
+    'Dondurulan kartlar bırakılsın mı?',
+  ],
+  'leaseKeepTitle': [
+    'إبقاء البطاقات مجمّدة؟',
+    'Keep the cards frozen?',
+    'Kartlar dondurulmuş kalsın mı?',
+  ],
+  'leaseReleaseText': [
+    'تعود بطاقاتٍ لهذا الجهاز ويمكن بيعها. إذا كان «{name}» قد باع بعضها وهو بعيد فستُباع تلك البطاقات مرتين — يخبرك التطبيق إذا عاد ذلك الجهاز للاتصال. حرّرها فقط إذا ضاع الجهاز نهائياً أو أُعيد ضبطه.',
+    'They become cards of this device again and can be sold. If «{name}» sold some of them while it was away, those cards would be sold twice — the app tells you if that device is heard from again. Release them only if the device is lost for good or was reset.',
+    'Yeniden bu cihazın kartları olur ve satılabilir. «{name}» uzaktayken bazılarını sattıysa o kartlar iki kez satılmış olur — o cihazdan yeniden haber alınırsa uygulama size bildirir. Yalnızca cihaz tamamen kaybolduysa veya sıfırlandıysa bırakın.',
+  ],
+  'leaseKeepText': [
+    'لا يبيعها أحد. إذا عاد «{name}» للاتصال تُسجَّل البطاقات التي باعها مباعةً. يمكنك تحرير الباقي لاحقاً من مخزون البطاقات.',
+    'Nobody sells them. If «{name}» is heard from again, the cards it sold are recorded as sold. You can release the rest later from Card stock.',
+    'Kimse satamaz. «{name}» cihazından yeniden haber alınırsa sattığı kartlar satılmış olarak kaydedilir. Kalanları sonra Kart stoğu ekranından bırakabilirsiniz.',
+  ],
+  'leasePinReason': [
+    'أدخل الرمز لاتخاذ قرار بشأن البطاقات المجمّدة.',
+    'Enter the PIN to decide about the frozen cards.',
+    'Dondurulan kartlar hakkında karar vermek için PIN\'i girin.',
+  ],
+  'leaseReleasedSnack': [
+    'عادت البطاقات إلى مخزون هذا الجهاز',
+    'The cards are back in this device\'s stock',
+    'Kartlar bu cihazın stoğuna döndü',
+  ],
+  'leaseKeptSnack': [
+    'البطاقات تبقى مجمّدة',
+    'The cards stay frozen',
+    'Kartlar dondurulmuş kalıyor',
+  ],
+  'reviewTitle': [
+    'للمراجعة',
+    'To review',
+    'İncelenecekler',
+  ],
+  'reviewHomeText': [
+    'ما قرره التطبيق عند التقاء عمل الأجهزة',
+    'What the app decided when the devices\' work met',
+    'Cihazların işleri birleşirken uygulamanın verdiği kararlar',
+  ],
+  'reviewEmpty': [
+    'لا شيء للمراجعة.\n\nعندما يعدّل جهازان الشيء نفسه يظهر هنا ما قرره التطبيق.',
+    'Nothing to review.\n\nWhen two devices change the same thing, what the app decided is listed here.',
+    'İncelenecek bir şey yok.\n\nİki cihaz aynı şeyi değiştirdiğinde uygulamanın verdiği karar burada listelenir.',
+  ],
+  'reviewIntro': [
+    'ما قرره التطبيق وحده عند التقاء عمل الأجهزة. أبقِه كما هو، أو أعد ما خسر.',
+    'What the app decided on its own when the devices\' work met. Keep it as it is, or put back what lost.',
+    'Cihazların işleri birleşirken uygulamanın kendi başına verdiği kararlar. Olduğu gibi bırakın veya kaybedeni geri koyun.',
+  ],
+  'reviewKeptSnack': [
+    'أُبقي كما هو',
+    'Kept as it is',
+    'Olduğu gibi bırakıldı',
+  ],
+  'reviewRestoredSnack': [
+    'أُعيد. يصل إلى كل الأجهزة.',
+    'Put back. It goes to every device.',
+    'Geri konuldu. Bütün cihazlara gider.',
+  ],
+  'reviewGoneSnack': [
+    'لم يعد موجوداً. أُزيل من القائمة.',
+    'It is not there any more. Removed from the list.',
+    'Artık yok. Listeden çıkarıldı.',
+  ],
+  'reviewRefusedSnack': [
+    'تعذّرت الإعادة: القيمة مستخدمة في مكان آخر.',
+    'Could not be put back: the value is in use elsewhere.',
+    'Geri konulamadı: değer başka bir yerde kullanılıyor.',
+  ],
+  'reviewDeviceLine': [
+    'الجهاز: {name}',
+    'Device: {name}',
+    'Cihaz: {name}',
+  ],
+  'reviewSeen': [
+    'حسناً',
+    'OK',
+    'Tamam',
+  ],
+  'reviewKeep': [
+    'أبقِه',
+    'Keep',
+    'Böyle kalsın',
+  ],
+  'leaseTakeBackTitle': [
+    'سحب البطاقات من «{name}»؟',
+    'Take the cards back from «{name}»?',
+    '«{name}» cihazından kartlar geri alınsın mı?',
+  ],
+  'leaseTakeBackText': [
+    'تعود البطاقات التي لم يبعها إلى هذا الجهاز عند اتصاله القادم، ولا يُسلَّم غيرها حتى تسلّمه بطاقات من جديد. وإلى أن يتصل يستطيع بيع ما معه.',
+    'The cards it has not sold return to this device the next time it connects, and it is handed no more until you give it cards again. Until it connects it can still sell the ones it holds.',
+    'Satmadığı kartlar bir sonraki bağlantısında bu cihaza döner ve siz yeniden kart verene kadar yenisi verilmez. Bağlanana kadar elindekileri satmaya devam edebilir.',
+  ],
+  'leaseTakeBack': [
+    'اسحب بطاقاته',
+    'Take its cards back',
+    'Kartlarını geri al',
+  ],
+  'leaseTakeBackSnack': [
+    'تعود بطاقاته غير المباعة عند اتصاله',
+    'Its unsold cards come back when it connects',
+    'Satılmamış kartları bağlandığında geri gelir',
+  ],
+  'leaseGiveAgainSnack': [
+    'يُسلَّم بطاقات من جديد عند اتصاله',
+    'It is handed cards again when it connects',
+    'Bağlandığında yeniden kart verilir',
+  ],
+  'leaseDevicesTitle': [
+    'البطاقات على كل جهاز',
+    'Cards on each device',
+    'Her cihazdaki kartlar',
+  ],
+  'leaseThisDevice': [
+    'هذا الجهاز (الرئيسي)',
+    'This device (main)',
+    'Bu cihaz (ana)',
+  ],
+  'leaseRemovedTag': [
+    'أُزيل',
+    'removed',
+    'kaldırıldı',
+  ],
+  'leaseCountsHub': [
+    'المباع: {sold} · المتبقي: {free}',
+    'Sold: {sold} · Left: {free}',
+    'Satılan: {sold} · Kalan: {free}',
+  ],
+  'leaseCounts': [
+    'المسلَّم: {leased} · المباع: {sold} · المتبقي: {free}',
+    'Handed over: {leased} · Sold: {sold} · Left: {free}',
+    'Verilen: {leased} · Satılan: {sold} · Kalan: {free}',
+  ],
+  'leaseFrozenCount': [
+    'مجمّدة: {count}',
+    'Frozen: {count}',
+    'Dondurulan: {count}',
+  ],
+  'leaseHeldNote': [
+    'سُحبت بطاقاته — لا يُسلَّم أي بطاقة',
+    'Cards taken back — it is handed none',
+    'Kartları geri alındı — yenisi verilmiyor',
+  ],
+  'leaseGiveAgain': [
+    'سلّمه بطاقات من جديد',
+    'Give it cards again',
+    'Yeniden kart ver',
+  ],
+  'leaseSizeNone': [
+    'لا تُسلَّم بطاقات للأجهزة الأخرى',
+    'No cards are handed to the other devices',
+    'Diğer cihazlara kart verilmiyor',
+  ],
+  'leaseSizeLabel': [
+    'عدد البطاقات المسلَّمة كل مرة، لكل منتج: {count}',
+    'Cards handed at a time, per product: {count}',
+    'Ürün başına bir seferde verilen kart: {count}',
+  ],
+  'leaseSizeChange': [
+    'غيّر العدد',
+    'Change how many',
+    'Sayıyı değiştir',
+  ],
+  'leaseSizeOptionNone': [
+    'لا شيء',
+    'None',
+    'Hiç',
+  ],
+  'leaseSizeHint': [
+    'الجهاز المتصل يستلم المزيد عندما يبيع نصف ما معه. ويبيع ما معه من دون شبكة.',
+    'A connected device gets more when it has sold half. It sells the cards it holds without the network.',
+    'Bağlı bir cihaz, elindekilerin yarısını sattığında yenilerini alır. Elindeki kartları ağ olmadan satar.',
   ],
 };

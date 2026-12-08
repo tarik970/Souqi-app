@@ -249,6 +249,57 @@ void main() {
       });
     }
 
+    hubOnlyTest('"Hide for today" is remembered by the device (app 1.4.2): '
+        'the app is closed and opened again — still hidden that day, back '
+        'the next; never once the device has stopped', (tester) async {
+      Future<ProviderContainer> open(HubAbsence rule) async {
+        final container = await pumpAs(
+          tester,
+          shop.database,
+          As.client,
+          const Scaffold(body: Column(children: [HubAbsenceBanner()])),
+          overrides: fixedRule,
+        );
+        container.read(_absence.notifier).set(rule);
+        await settle(tester, 8);
+        return container;
+      }
+
+      await open(countdown(2));
+      await until(tester, () => shown('hub-absence-countdown'),
+          what: 'the line is there');
+      await tester.tap(key('hub-absence-dismiss'));
+      await settle(tester, 8);
+      expect(shown('hub-absence-countdown'), isFalse);
+      expect(
+        await onDb(
+          tester,
+          () async => await SyncStore(db()).readString('absence_hidden') ?? '',
+        ),
+        isNotEmpty,
+        reason: 'written down on the device',
+      );
+
+      // The app is closed and opened again, the same day: nothing of the
+      // first run is left but what the device wrote down.
+      await open(countdown(2));
+      expect(shown('hub-absence-countdown'), isFalse);
+
+      // The next day one day fewer is left: the line is back.
+      await open(countdown(1));
+      await until(tester, () => shown('hub-absence-countdown'),
+          what: 'back the next day');
+
+      // Hidden on the last day, then the device stops: that is never hidden.
+      await tester.tap(key('hub-absence-dismiss'));
+      await settle(tester, 8);
+      final container = await open(countdown(1));
+      expect(shown('hub-absence-countdown'), isFalse);
+      container.read(_absence.notifier).set(stopped());
+      await until(tester, () => shown('hub-absent-banner'),
+          what: 'a stopped device says so');
+    });
+
     hubOnlyTest('no line at all on the main device and on a device on its '
         'own — whatever the rule would say', (tester) async {
       for (final device in const [As.hub, As.standalone]) {

@@ -4,10 +4,13 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/security/code_cipher.dart';
 import '../../core/sync/link.dart';
 import '../db/app_database.dart';
 import '../db/sync_schema.dart';
 import '../repositories/sync_repository.dart';
+import 'code_leases.dart';
+import 'correction_claims.dart';
 import 'device_repository.dart';
 import 'shop_copy.dart';
 import 'sync_outbox.dart';
@@ -27,6 +30,7 @@ class HubHost {
     required this.approve,
     this.onDevicesChanged,
     this.onReceived,
+    this.codeCipher,
     this.now = DateTime.now,
   });
 
@@ -49,6 +53,12 @@ class HubHost {
   /// Rows of another device were written into this database (app 1.4b):
   /// what shows them must read again.
   final void Function(int deviceNo, PushResult result)? onReceived;
+
+  /// The key the Hub's card codes are encrypted with (app 1.4.2): a device
+  /// that was handed codes asks for their secrets, and only the Hub can
+  /// read them. Null: this Hub hands out no secrets (no code is sold on
+  /// another device).
+  final CodeCipher? codeCipher;
   final DateTime Function() now;
 }
 
@@ -75,6 +85,7 @@ class HubSession {
     this.onPaired,
   })  : _devices = DeviceRepository(db),
         _reader = SyncReader(db),
+        _leases = CodeLeases(db),
         _receiver = SyncReceiver(db, now: host.now);
 
   final Database db;
@@ -92,7 +103,17 @@ class HubSession {
 
   final DeviceRepository _devices;
   final SyncReader _reader;
+  final CodeLeases _leases;
   final SyncReceiver _receiver;
+
+  /// The line of the Hub's log up to which this session has looked whether
+  /// the device needs card codes ([_topUp]).
+  int _leasesSeenAt = -1;
+
+  /// Whether the device was held (asked to give its cards back) when this
+  /// session last looked: "cards again" is no row of any table, so it is
+  /// seen here — on a connection that stays open for hours, too.
+  bool? _wasHeld;
 
   bool _greeted = false;
   int? _admitted;
@@ -188,6 +209,8 @@ class HubSession {
         await _pull(message.json);
       case SyncMessageType.push:
         await _push(message.json);
+      case SyncMessageType.ask:
+        await _ask(message.json);
       case SyncMessageType.ping:
         await link.send(SyncMessage.empty(SyncMessageType.pong));
       case SyncMessageType.pong:
@@ -306,19 +329,34 @@ class HubSession {
       throw const SyncRefusedException(SyncRefusal.unknownDevice);
     }
     if (rows.first['revoked_at'] != null) {
+      // A device that was removed still says which card codes it sold and
+      // never uploaded: the shop must know they are gone, whatever the
+      // owner decided about the rest of what it held.
+      final sold = hello['sold'];
+      if (sold is List && sold.isNotEmpty) {
+        final late = await _leases.reportSold(device, sold);
+        if (late.recorded > 0 || late.twice > 0) host.onDevicesChanged?.call();
+      }
       throw const SyncRefusedException(SyncRefusal.revoked);
     }
     await _devices.noteVisit(
       device,
       name: hello['name'] as String?,
-      prefix: hello['prefix'] as String?,
       appVersion: hello['app'] as String?,
       schemaVersion: hello['schema'] as int?,
       address: peerAddress,
       now: host.now(),
     );
+    // THE PREFIX IS THE HUB'S TO GIVE (app 1.4.2): the device numbers its
+    // papers with what the answer says.
+    final prefix =
+        await _devices.agreePrefix(device, hello['prefix'] as String?);
+    // What it was correcting and no longer is, is free again.
+    final claims = hello['claims'];
+    await CorrectionClaims.keepOnly(db, device, claims is List ? claims : const []);
     _greeted = true;
     await _notePending(device, hello['pending']);
+    await _topUp(device, force: true);
     host.onDevicesChanged?.call();
     final sync = SyncRepository(db);
     final peer = await db.query(
@@ -340,6 +378,117 @@ class HubSession {
         // from there, whatever it remembers itself (the answer to its last
         // batch may never have arrived).
         'pushed': peer.isEmpty ? 0 : (peer.first['pushed_seq'] as int?) ?? 0,
+        'prefix': prefix,
+        if (await CodeLeases.isHeld(db, device)) 'recall': 1,
+      }),
+    );
+  }
+
+  /// Hands the device card codes when it is short of them — at its
+  /// greeting, after its own work arrived (it may have sold some), and
+  /// before a pull when something that matters to it happened on the Hub
+  /// since this session last looked (codes loaded or sold, a setting, a
+  /// device). What it is handed goes down with the very next rows.
+  Future<void> _topUp(int device, {bool force = false}) async {
+    final head = await SyncRepository(db).head();
+    // The owner gave this device cards again (or it did not leave after
+    // all): that changes no row of the tables below.
+    final held = await CodeLeases.isHeld(db, device);
+    final givenAgain = _wasHeld == true && !held;
+    _wasHeld = held;
+    if (!force && !givenAgain) {
+      if (head == _leasesSeenAt) return;
+      final news = await db.rawQuery(
+        'SELECT 1 FROM change_log WHERE seq > ? AND tbl IN (?, ?, ?, ?, ?) '
+        'LIMIT 1',
+        [
+          _leasesSeenAt,
+          SyncSchema.tableNo['voucher_codes'],
+          SyncSchema.tableNo['voucher_batches'],
+          SyncSchema.tableNo['products'],
+          SyncSchema.tableNo['settings'],
+          SyncSchema.tableNo['devices'],
+        ],
+      );
+      if (news.isEmpty) {
+        _leasesSeenAt = head;
+        return;
+      }
+    }
+    await _leases.topUp(device, now: host.now());
+    _leasesSeenAt = await SyncRepository(db).head();
+  }
+
+  // ---- Questions ---------------------------------------------------------
+
+  /// One question of the device's, answered from the database. A question
+  /// this version does not know is answered "unknown", not refused: a
+  /// newer app may ask more.
+  Future<void> _ask(Map<String, Object?> ask) async {
+    final device = peerDeviceNo;
+    if (device == null || !_greeted) {
+      throw const SyncRefusedException(SyncRefusal.protocol);
+    }
+    final active = await db.query(
+      'devices',
+      columns: ['id'],
+      where: 'device_no = ? AND revoked_at IS NULL',
+      whereArgs: [device],
+      limit: 1,
+    );
+    if (active.isEmpty) throw const SyncRefusedException(SyncRefusal.revoked);
+    final Map<String, Object?> answer;
+    switch (ask['what']) {
+      case 'codes':
+        final cipher = host.codeCipher;
+        final wanted = ask['codes'];
+        answer = {
+          'ok': 1,
+          'codes': cipher == null || wanted is! List
+              ? const <String, String>{}
+              : await _leases.secrets(
+                  device,
+                  [for (final uuid in wanted) if (uuid is String) uuid],
+                  cipher,
+                ),
+        };
+      case 'prefix':
+        final granted =
+            await _devices.changePrefix(device, '${ask['prefix'] ?? ''}');
+        answer = granted == null
+            ? {'ok': 0, 'why': 'taken'}
+            : {'ok': 1, 'prefix': granted};
+        if (granted != null) host.onDevicesChanged?.call();
+      case 'claim':
+        answer = await CorrectionClaims.grant(
+          db,
+          device,
+          '${ask['kind']}',
+          '${ask['uuid']}',
+        );
+      case 'hold':
+        // The device is about to leave the shop (or did not, after all):
+        // it gives its cards back and is handed none meanwhile.
+        await _leases.setHold(device, on: ask['on'] == 1, byDevice: true);
+        answer = {'ok': 1};
+      case 'release':
+        await CorrectionClaims.release(
+          db,
+          device,
+          '${ask['kind']}',
+          '${ask['uuid']}',
+        );
+        answer = {'ok': 1};
+      default:
+        answer = {'ok': 0, 'why': 'unknown'};
+    }
+    await link.send(
+      SyncMessage.json(SyncMessageType.answer, {
+        'id': ask['id'],
+        // Where the Hub's log is now: the device takes everything up to
+        // here before it acts on the answer.
+        'head': await SyncRepository(db).head(),
+        ...answer,
       }),
     );
   }
@@ -362,6 +511,10 @@ class HubSession {
     // it sent before stays, nothing more is taken.
     final result = await _receiver.receive(device, PushBatch.fromJson(push));
     if (result.applied) {
+      if (result.tables.contains('voucher_codes') ||
+          result.tables.contains('invoices')) {
+        await _topUp(device, force: true);
+      }
       host.onReceived?.call(device, result);
       host.onDevicesChanged?.call();
     }
@@ -392,7 +545,11 @@ class HubSession {
     final limit = pull['max'] as int?;
     // "Everything after N" also says: everything up to N is in.
     await _devices.notePulled(device, after);
+    // It asks for news only when everything it sent was answered: from
+    // here on it knows what of its work this device has.
+    await CorrectionClaims.noteSure(db, device);
     await _notePending(device, pull['pending']);
+    await _topUp(device);
     final SyncBatch batch;
     try {
       batch = await _reader.read(
@@ -407,6 +564,13 @@ class HubSession {
       throw SyncRefusedException(SyncRefusal.behind, {'floor': cut.floor});
     }
     _notified = batch.head;
-    await link.send(SyncMessage.json(SyncMessageType.rows, batch.toJson()));
+    await link.send(
+      SyncMessage.json(SyncMessageType.rows, {
+        ...batch.toJson(),
+        // The owner took this device's cards back: it returns what it has
+        // not sold (said with every answer until it is given cards again).
+        if (await CodeLeases.isHeld(db, device)) 'recall': 1,
+      }),
+    );
   }
 }

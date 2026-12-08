@@ -417,6 +417,13 @@ abstract final class SettingsKeys {
   static const String creditOfflineStrict = 'STRICT';
   static const int creditOfflineStaleMinutes = 60;
 
+  /// CARD CODES ON THE OTHER DEVICES (app 1.4.2; docs/sync-design.md §8):
+  /// how many codes of one card product the main device hands each device
+  /// to sell on its own (1–200, default 10; refilled when the device holds
+  /// fewer than half). 0 = none: cards are sold on the main device only.
+  /// The shop's choice, changed on the main device.
+  static const codeLeaseSize = 'code_lease_size';
+
   /// Settings that belong to the DEVICE, not to the shop's data: a backup
   /// does not carry them and a restore does not replace them.
   static const List<String> deviceBoundKeys = [licenseCode];
@@ -651,6 +658,7 @@ abstract final class SettingsKeys {
     cashDenominations: '',
     syncHubAbsenceDays: '30',
     creditOfflineRule: creditOfflineWarn,
+    codeLeaseSize: '10',
   };
 }
 

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:souqi/core/money/exchange.dart';
 import 'package:souqi/core/security/code_cipher.dart';
 import 'package:souqi/core/sync/byte_pipe.dart';
 import 'package:souqi/core/sync/discovery.dart';
@@ -11,13 +12,24 @@ import 'package:souqi/core/sync/noise_link.dart';
 import 'package:souqi/core/sync/pairing_code.dart';
 import 'package:souqi/core/sync/sync_keys.dart';
 import 'package:souqi/core/sync/sync_platform.dart';
+import 'package:souqi/core/vouchers/code_import.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/db/sync_schema.dart';
+import 'package:souqi/data/repositories/debt_repository.dart';
+import 'package:souqi/data/repositories/invoice_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/data/repositories/voucher_repository.dart';
 import 'package:souqi/data/sync/client_session.dart';
+import 'package:souqi/data/sync/code_leases.dart';
+import 'package:souqi/data/sync/correction_claims.dart';
 import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/shop_joiner.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/data/sync/sync_runtime.dart';
+import 'package:souqi/domain/models/cart.dart';
+import 'package:souqi/domain/models/currency.dart';
+import 'package:souqi/domain/models/invoice.dart';
+import 'package:souqi/domain/models/product.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/sync/fake_sync_platform.dart';
@@ -35,7 +47,7 @@ void main() {
   });
   tearDownAll(() => LanSockets.allowLoopbackForTests = false);
 
-  const appVersion = '1.4.1+9';
+  const appVersion = '1.4.2+10';
 
   late Directory root;
   late AppDatabase hubDb;
@@ -59,7 +71,7 @@ void main() {
   FakeSyncPlatform loopback() => FakeSyncPlatform()
     ..info = const LanNetworkInfo(wifi: true, addresses: ['127.0.0.1']);
 
-  HubRuntime hubRuntime({int maxDevices = 3}) {
+  HubRuntime hubRuntime({int maxDevices = 3, CodeCipher? cipher}) {
     final runtime = HubRuntime(
       db: hubDb.db,
       keys: hubKeys,
@@ -70,6 +82,7 @@ void main() {
       maxDevices: () async => maxDevices,
       shopName: () async => 'Test shop',
       notice: const HubNotice(title: 'T', text: 'X', channelName: 'C'),
+      codeCipher: cipher,
       port: 0,
       pollEvery: const Duration(milliseconds: 40),
     );
@@ -114,8 +127,9 @@ void main() {
   /// A phone joins with the Hub's open code, as the join screen does.
   Future<(AppDatabase, MemorySyncKeyStore)> join(
     String name,
-    PairingOffer offer,
-  ) async {
+    PairingOffer offer, {
+    int protocol = SyncProtocol.version,
+  }) async {
     final phone = await device(name);
     await SyncRepository(phone.db).setDeviceName(name);
     final keys = MemorySyncKeyStore();
@@ -135,6 +149,7 @@ void main() {
         appVersion: appVersion,
         schemaVersion: AppDatabase.schemaVersion,
         model: 'test',
+        protocol: protocol,
       ),
       hubAddress: '127.0.0.1:${offer.port}',
       backupName: 'souqi-backup-test.souqi',
@@ -144,12 +159,17 @@ void main() {
     return (joined.database, keys);
   }
 
-  ClientRuntime clientRuntime(AppDatabase db, MemorySyncKeyStore keys) {
+  ClientRuntime clientRuntime(
+    AppDatabase db,
+    MemorySyncKeyStore keys, {
+    CodeCipher? cipher,
+  }) {
     final runtime = ClientRuntime(
       db: db.db,
       keys: keys,
       platform: FakeSyncPlatform(),
       appVersion: appVersion,
+      codeCipher: cipher,
       retryFirst: const Duration(milliseconds: 60),
       retryMax: const Duration(milliseconds: 200),
       outboxPoll: const Duration(milliseconds: 100),
@@ -436,4 +456,255 @@ void main() {
     await until(() => pairing.added != null, what: 'the code to say so');
     expect(pairing.added, isFalse);
   });
+  test('app 1.4.1 asks to join (protocol 2): "update the app" — it is not '
+      'added, it keeps its data, and the code is still good', () async {
+    final pairing = (await hub.openPairing())!;
+    hub.approver = (_) async => true;
+    await expectLater(
+      join('Counter 2', pairing.offer, protocol: 2),
+      throwsA(
+        isA<SyncRefusedException>()
+            .having((e) => e.reason, 'reason', SyncRefusal.version),
+      ),
+    );
+    expect(await DeviceRepository.activeCount(hubDb.db), 1);
+    expect(await hubDb.db.query('devices', where: 'is_hub = 0'), isEmpty);
+  });
+
+  test('the questions of app 1.4.2 over the open connection: a counter asks '
+      'for a number prefix, for the right to cancel a payment the main '
+      'device has, and gives its cards back before it leaves — and offline '
+      'each of them says "not now" instead of waiting', () async {
+    final hubCipher = CodeCipher(InMemoryKeyStore());
+    await hub.stop();
+    hub = hubRuntime(cipher: hubCipher);
+    await hub.start();
+    final ahmad = await insertCustomer(hubDb.db);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final card = await hubDb.db.insert('products', {
+      'name': 'Card 5000',
+      'name_norm': 'card 5000',
+      'kind': 'SERVICE',
+      'price_minor': 5000,
+      'currency_code': 'SYP',
+      'sold_from_code_stock': 1,
+      'created_at': now,
+      'updated_at': now,
+    });
+    final report = await VoucherRepository(hubDb.db, hubCipher).addBatch(
+      productId: card,
+      parsed: parseCodeList(
+        [for (var i = 0; i < 30; i++) 'RUNTIME${1000 + i}'].join('\n'),
+        columns: CodeColumns.codeOnly,
+      ),
+    );
+    expect(report.added, 30);
+
+    final pairing = (await hub.openPairing())!;
+    hub.approver = (_) async => true;
+    final (db, keys) = await join('Counter 2', pairing.offer);
+    final clientCipher = CodeCipher(InMemoryKeyStore());
+    final client = clientRuntime(db, keys, cipher: clientCipher);
+    await client.start();
+    final no = (await SyncRepository(db.db).identity())!.deviceNo;
+    final leases = CodeLeases(db.db);
+
+    // The block arrives by itself, secrets included: nobody asked.
+    var mine = 0;
+    await until(
+      () {
+        unawaited(leases.sellableHere().then((n) => mine = n));
+        return mine == 10 && client.isConnected;
+      },
+      what: 'the block of cards',
+    );
+    expect(await CodeLeases.heldBy(hubDb.db, no), 10);
+
+    // ---- Refill while connected ----
+    // The counter sells six of its ten with the app's own sale. Nobody
+    // asks for anything: the sale goes up, the main device sees that the
+    // block is under half and fills it — over the connection that is open.
+    final saved = await InvoiceRepository(db.db, codeCipher: clientCipher).save(
+      Invoice.fromCart(
+        cart: const Cart().add(
+          CartLine(
+            productId: (await db.db.query('products')).single['id']! as int,
+            name: 'Card 5000',
+            kind: ProductKind.service,
+            unitPriceMinor: 5000,
+            priceCurrencyCode: 'SYP',
+            qtyThousandths: 6000,
+            codeStock: true,
+          ),
+        ),
+        ctx: CurrencyContext.of(
+          [
+            Currency(
+              code: 'SYP',
+              nameAr: 'SYP',
+              nameEn: 'SYP',
+              decimalPlaces: 0,
+              rate: RateFraction.one,
+              rateUpdatedAt: DateTime.utc(2026),
+            ),
+          ],
+          baseCode: 'SYP',
+        ),
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
+    final printed = await VoucherRepository(db.db, clientCipher)
+        .printableCodes(saved.id!);
+    expect(printed.map((code) => code.code).toSet(), hasLength(6));
+    expect(printed.every((code) => code.code!.startsWith('RUNTIME')), isTrue,
+        reason: 'the cards the customer is handed are the ones loaded');
+    var soldThere = 0;
+    mine = 0;
+    await until(
+      () {
+        unawaited(leases.sellableHere().then((n) => mine = n));
+        unawaited(
+          hubDb.db
+              .query('voucher_codes', where: "status = 'SOLD'")
+              .then((rows) => soldThere = rows.length),
+        );
+        return mine == 10 && soldThere == 6;
+      },
+      what: 'the sale on the main device and the block filled again',
+    );
+    expect(await CodeLeases.heldBy(hubDb.db, no), 10);
+    expect(await CodeLeases.heldBy(hubDb.db, 0), 14);
+
+    // ---- The number prefix ----
+    await SyncRepository(hubDb.db).setNumberPrefix('M');
+    expect(await client.changePrefix('M'), PrefixAnswer.taken);
+    expect(await client.changePrefix('k'), PrefixAnswer.done);
+    expect((await SyncRepository(db.db).identity())!.numberPrefix, 'K');
+    expect(
+      (await hubDb.db.query('devices', where: 'device_no = ?', whereArgs: [no]))
+          .single['prefix'],
+      'K',
+    );
+
+    // ---- A payment the main device has ----
+    final here = (await db.db.query('customers')).single['id']! as int;
+    expect(here, isNotNull);
+    final paid = await DebtRepository(db.db).recordPayment(
+      customerId: here,
+      amountMinor: 1000,
+      currencyCode: 'SYP',
+      currencyDecimals: 0,
+      baseCode: 'SYP',
+      baseDecimals: 0,
+    );
+    final uuid = SyncSchema.uuidText(
+      (await db.db.query(
+        'debt_transactions',
+        where: 'id = ?',
+        whereArgs: [paid.id],
+      ))
+          .single['uuid'],
+    );
+    var there = 0;
+    await until(
+      () {
+        unawaited(
+          hubDb.db.query('debt_transactions').then((r) => there = r.length),
+        );
+        return there == 1 && client.status.pending == 0;
+      },
+      what: 'the payment on the main device',
+    );
+    expect(ahmad, isNotNull);
+    final answer = await client.claim(CorrectionClaims.debt, uuid);
+    expect(answer.result, ClaimResult.granted);
+    expect(await CorrectionClaims.holder(hubDb.db, CorrectionClaims.debt, uuid),
+        no);
+    expect(await CorrectionClaims.busy(hubDb.db, uuid), isTrue,
+        reason: 'the main device leaves the entry alone meanwhile');
+    // The cashier closes the dialog: the entry is free again, there too.
+    await client.release(CorrectionClaims.debt, uuid);
+    expect(await CorrectionClaims.holds(db.db, CorrectionClaims.debt, uuid),
+        isFalse);
+    int? holder = no;
+    await until(
+      () {
+        unawaited(
+          CorrectionClaims.holder(hubDb.db, CorrectionClaims.debt, uuid)
+              .then((h) => holder = h),
+        );
+        return holder == null;
+      },
+      what: 'the main device to let go',
+    );
+
+    // ---- Leaving: the cards go back first ----
+    expect(
+      await client.returnCodes(every: const Duration(milliseconds: 40)),
+      10,
+    );
+    expect(await leases.sellableHere(), 0);
+    var held = 10;
+    await until(
+      () {
+        unawaited(CodeLeases.heldBy(hubDb.db, no).then((n) => held = n));
+        return held == 0;
+      },
+      what: 'the cards back on the main device',
+    );
+    expect(await CodeLeases.heldBy(hubDb.db, 0), 24);
+    expect(await CodeLeases.isHeld(hubDb.db, no), isTrue,
+        reason: 'and it is handed no more while it is leaving');
+    // It stays after all: cards again.
+    await client.keepCodes();
+    client.syncNow();
+    mine = 0;
+    await until(
+      () {
+        unawaited(leases.sellableHere().then((n) => mine = n));
+        return mine == 10;
+      },
+      what: 'a block again',
+    );
+
+    // ---- The OWNER takes them back and gives them again ----
+    // Over the same open connection: nobody reconnects, nothing is loaded
+    // or sold meanwhile — "cards again" is no row of any table.
+    await CodeLeases(hubDb.db).setHold(no, on: true);
+    await until(
+      () {
+        unawaited(leases.sellableHere().then((n) => mine = n));
+        return mine == 0;
+      },
+      what: 'the owner to get the cards back',
+    );
+    await until(
+      () {
+        unawaited(CodeLeases.heldBy(hubDb.db, no).then((n) => held = n));
+        return held == 0;
+      },
+      what: 'the cards on the main device',
+    );
+    await CodeLeases(hubDb.db).setHold(no, on: false);
+    await until(
+      () {
+        unawaited(leases.sellableHere().then((n) => mine = n));
+        return mine == 10;
+      },
+      what: 'cards again from the owner',
+    );
+
+    // ---- The main device is away: every question says so at once ----
+    await hub.stop();
+    await until(() => !client.isConnected, what: 'the client to notice');
+    expect(await client.changePrefix('Z'), PrefixAnswer.unreachable);
+    expect((await SyncRepository(db.db).identity())!.numberPrefix, 'K');
+    expect(
+      (await client.claim(CorrectionClaims.debt, uuid)).result,
+      ClaimResult.unreachable,
+    );
+    expect(await client.returnCodes(), 0);
+    expect(await leases.sellableHere(), 10,
+        reason: 'what cannot be given back stays sellable here');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

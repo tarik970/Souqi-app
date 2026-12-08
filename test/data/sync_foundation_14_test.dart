@@ -9,6 +9,8 @@ import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
+import 'package:souqi/data/sync/code_leases.dart';
+import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/hub_only.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -1411,8 +1413,21 @@ void main() {
       // The Hub (device 0): a code nobody owns is nobody's to sell.
       await setState({'role': 'H'});
       expect(await sellable(), [zeros]);
-      // A client, device 2.
+      // A client, device 2. Since app 1.4.2 the row alone is not enough:
+      // the row's ciphertext is the Hub's, so a counter sells a code only
+      // when it also holds the code's secret under its own key.
       await setState({'role': 'C', 'device_no': 2});
+      expect(await sellable(), isEmpty,
+          reason: 'handed the row, not yet its secret');
+      await SyncStore(db).write(
+        CodeLeases.cipherKey((await rowOf('voucher_codes', twos))['uuid']),
+        Uint8List.fromList([1, 2, 3]),
+      );
+      // …and a secret alone sells nothing either (a code taken back).
+      await SyncStore(db).write(
+        CodeLeases.cipherKey((await rowOf('voucher_codes', sevens))['uuid']),
+        Uint8List.fromList([1, 2, 3]),
+      );
       expect(await sellable(), [twos]);
       // Standalone again as device 2 (a restored backup of device 2).
       await setState({'role': 'S', 'device_no': 2});

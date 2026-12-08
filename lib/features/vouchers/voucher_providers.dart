@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/providers.dart';
+import '../../data/sync/code_leases.dart';
 import '../../domain/models/voucher.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../security/audit_providers.dart';
 import '../stats/stats_providers.dart';
 
@@ -16,6 +19,44 @@ final voucherAvailabilityProvider = FutureProvider<Map<int, int>>((ref) {
   if (!featureOn(Feature.vouchers)) return const <int, int>{};
   return ref.watch(voucherRepositoryProvider).availableByProduct();
 });
+
+/// WHAT A DEVICE SAYS WHEN IT HAS NO CARD TO SELL. On a counter of a shop
+/// (app 1.4.2) "out of stock" would be wrong — the shop may have plenty:
+/// this device has sold the block it was handed, and gets the next one the
+/// moment it reaches the main device.
+String cardStockOutText(AppLocalizations l10n, String name) =>
+    DeviceGate.isClient ? l10n.leaseNoneHere(name) : l10n.stockOutWarning(name);
+
+/// "… 3 wanted, 2 in stock" — on a counter: "… 2 on this device".
+String cardStockShortText(
+  AppLocalizations l10n,
+  String name,
+  String wanted,
+  String available,
+) =>
+    DeviceGate.isClient
+        ? l10n.leaseShortHere(name, wanted, available)
+        : l10n.codeStockShort(name, wanted, available);
+
+/// The short form, under a product's name.
+String cardStockOutHint(AppLocalizations l10n) =>
+    DeviceGate.isClient ? l10n.leaseNoneHereShort : l10n.stockOut;
+
+/// MAIN DEVICE: what each device of the shop holds of the card stock
+/// (`null` = of every product). Empty in a shop of one device.
+final deviceCodesProvider =
+    FutureProvider.family<List<DeviceCodes>, int?>((ref, productId) {
+  if (!featureOn(Feature.vouchers) || !DeviceGate.isHub) {
+    return const <DeviceCodes>[];
+  }
+  return CodeLeases(ref.watch(databaseProvider).db)
+      .perDevice(productId: productId);
+});
+
+/// How many codes of a product a device is handed at a time.
+final codeLeaseSizeProvider = FutureProvider<int>(
+  (ref) => CodeLeases.size(ref.watch(databaseProvider).db),
+);
 
 /// Every card product with its available / sold / void / expired counts.
 final stockOverviewProvider = FutureProvider<List<ProductStock>>(
@@ -76,6 +117,7 @@ void refreshVoucherData(ProviderContainer container) {
     ..invalidate(voucherAvailabilityProvider)
     ..invalidate(stockOverviewProvider)
     ..invalidate(lowStockCountProvider)
+    ..invalidate(deviceCodesProvider)
     ..invalidate(productBatchesProvider)
     ..invalidate(batchCodesProvider)
     ..invalidate(expiredCodesProvider)

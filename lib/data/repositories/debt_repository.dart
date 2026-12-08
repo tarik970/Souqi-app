@@ -10,6 +10,8 @@ import '../../domain/models/debt.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/voucher.dart';
+import '../db/sync_schema.dart';
+import '../sync/correction_claims.dart';
 import '../sync/sync_outbox.dart';
 import '../sync/sync_store.dart';
 import 'audit_repository.dart';
@@ -502,9 +504,19 @@ class DebtRepository {
       if (rows.isEmpty) throw NotReversibleException(entryId);
       final entry = DebtEntry.fromMap(rows.first);
       if (!entry.canBeReversed) throw NotReversibleException(entryId);
-      final refusal = await _clientRefusal(txn, rows.first['uuid']);
+      final refusal = await _clientRefusal(
+        txn,
+        rows.first['uuid'],
+        deciding: true,
+      );
       if (refusal != null) throw HubOnlyException(refusal);
       final reversalId = await postReversal(txn, entry, reason: why, at: now);
+      // The right to cancel it has done its work (a device of a shop).
+      await CorrectionClaims.done(
+        txn,
+        CorrectionClaims.debt,
+        rows.first['uuid'],
+      );
       await AuditRepository(txn).log(
         AuditAction.debtReversal,
         entityType: 'debt_entry',
@@ -523,22 +535,57 @@ class DebtRepository {
     return (await entryById(id))!;
   }
 
-  /// A CLIENT takes back an entry the Hub already has only while the Hub is
-  /// at the other end of the connection (Q4, [HubOnlyReason.needsHub]): an
-  /// entry is cancelled once, and with the line open this device knows
-  /// whether somebody else just did. One the Hub has not seen is this
-  /// device's alone and is taken back freely, offline too. Null = allowed
-  /// (always, on a device that is not a client).
+  /// AN ENTRY IS CANCELLED ONCE, IN A SHOP WITH SEVERAL DEVICES TOO (app
+  /// 1.4.2, `CorrectionClaims`).
+  /// - A CLIENT takes back an entry the Hub has not seen freely, offline
+  ///   too: it is this device's alone. One the Hub already has it takes
+  ///   back only with the Hub's yes — asked for over the open connection
+  ///   just before ([needsClaim]; the screen does that) — so that two
+  ///   devices never cancel the same entry: without it,
+  ///   [HubOnlyReason.needsHub]. A screen that asks BEFORE it has the yes
+  ///   (not [deciding]) is only told whether the Hub can be asked at all.
+  /// - THE HUB does not take back an entry a device is cancelling right
+  ///   now ([HubOnlyReason.beingCorrected]).
+  /// Null = allowed (always, on a device on its own).
   static Future<HubOnlyReason?> _clientRefusal(
     DatabaseExecutor db,
-    Object? entryUuid,
-  ) async {
+    Object? entryUuid, {
+    bool deciding = false,
+  }) async {
     final sync = SyncRepository(db);
-    if (await sync.role() != DeviceRole.client) return null;
+    final role = await sync.role();
+    if (role == DeviceRole.standalone) return null;
+    if (role == DeviceRole.hub) {
+      return await CorrectionClaims.busy(db, entryUuid)
+          ? HubOnlyReason.beingCorrected
+          : null;
+    }
     if (await SyncOutbox.isPrivate(db, 'debt_transactions', entryUuid)) {
       return null;
     }
+    if (deciding) {
+      return await CorrectionClaims.holds(db, CorrectionClaims.debt, entryUuid)
+          ? null
+          : HubOnlyReason.needsHub;
+    }
     return await sync.hubReachable() ? null : HubOnlyReason.needsHub;
+  }
+
+  /// CLIENT: the uuid (text) of entry [entryId] when cancelling it needs
+  /// the Hub's yes first — the Hub already has it; null when it does not
+  /// (this device's own unsent entry, a device that is not a client).
+  Future<String?> needsClaim(int entryId) async {
+    if (await SyncRepository(_db).role() != DeviceRole.client) return null;
+    final rows = await _db.query(
+      'debt_transactions',
+      columns: ['uuid'],
+      where: 'id = ?',
+      whereArgs: [entryId],
+    );
+    if (rows.isEmpty) return null;
+    final uuid = rows.first['uuid'];
+    if (await SyncOutbox.isPrivate(_db, 'debt_transactions', uuid)) return null;
+    return SyncSchema.uuidText(uuid);
   }
 
   /// Why this device does not reverse entry [entryId] — for a screen, before

@@ -7642,7 +7642,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hubOnlyCardStock =>
-      'Card codes are kept on the main device: cards from stock are loaded, sold and returned there.';
+      'Card stock is managed on the main device: codes are loaded, voided and returned to stock there.';
 
   @override
   String get hubOnlyOtherDevice =>
@@ -8208,7 +8208,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get hubOnlyCardCodes => 'Card codes are sold from the main device';
+  String get hubOnlyCardCodes =>
+      'This device sells the cards the main device hands it. Stock is loaded and managed on the main device.';
 
   @override
   String get hubOnlySettingsDetail =>
@@ -8576,6 +8577,353 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String devicePrefixTaken(String prefix) {
-    return 'Another device of the shop already uses $prefix. Choose a different one.';
+    return 'A device of the shop uses or has used $prefix. Choose a different one.';
   }
+
+  @override
+  String leaseNoneHere(String name) {
+    return '$name: no cards left on this device. More come when it reaches the main device.';
+  }
+
+  @override
+  String leaseShortHere(String name, String wanted, String available) {
+    return '\"$name\": $wanted wanted, $available on this device';
+  }
+
+  @override
+  String get leaseNoneHereShort => 'None on this device';
+
+  @override
+  String leaseHere(String count) {
+    return 'On this device: $count';
+  }
+
+  @override
+  String get hubOnlyBeingCorrected =>
+      'Another device of the shop is not finished with this entry. Try again once that device has connected.';
+
+  @override
+  String get auditCodeLease => 'Cards handed to a device';
+
+  @override
+  String get auditCodeLeaseReturn => 'Cards returned by a device';
+
+  @override
+  String get auditCodeLeaseRecall =>
+      'Handing cards to a device stopped or resumed';
+
+  @override
+  String get auditCodeLeaseFrozen => 'Cards frozen with a removed device';
+
+  @override
+  String get auditCodeLeaseRelease =>
+      'Frozen cards released to the main device';
+
+  @override
+  String get auditCodeLeaseKeep => 'Frozen cards kept frozen';
+
+  @override
+  String get auditCodeLateSale => 'Card sales of a removed device recorded';
+
+  @override
+  String get auditCodeSoldTwice => 'A card was sold twice';
+
+  @override
+  String get auditSyncProductKept =>
+      'Deleted product kept: sold on another device';
+
+  @override
+  String get auditSyncSoldDeleted =>
+      'Sale of a product deleted on the main device';
+
+  @override
+  String get auditReviewDecision => 'Review list: decision';
+
+  @override
+  String get devicePrefixNeedsHub =>
+      'The main device gives the prefix. Connect this device to the main device, then change it.';
+
+  @override
+  String get reverseHeldElsewhere =>
+      'Another device is not finished with this entry. Try again once it has connected to the main device.';
+
+  @override
+  String reverseHeldBy(String name) {
+    return '«$name» is not finished with this entry. Try again once it has connected to the main device.';
+  }
+
+  @override
+  String get reverseAlreadyDone =>
+      'This entry was already reversed on another device.';
+
+  @override
+  String syncStopCodesText(String count) {
+    return 'Cards frozen with removed devices: $count. They become cards of this phone again. If one of those devices is still selling, the same card would be sold twice.';
+  }
+
+  @override
+  String syncRemoveCodesText(String count, String name) {
+    return 'Unsold cards «$name» still holds: $count. They are frozen — nobody sells them — until you decide about them in Card stock.';
+  }
+
+  @override
+  String get reviewFieldName => 'Name';
+
+  @override
+  String get reviewFieldPrice => 'Price';
+
+  @override
+  String get reviewFieldCost => 'Cost';
+
+  @override
+  String get reviewFieldLimit => 'Credit limit';
+
+  @override
+  String get reviewFieldBarcode => 'Barcode';
+
+  @override
+  String get reviewFieldCode => 'Code';
+
+  @override
+  String get reviewFieldPhone => 'Phone';
+
+  @override
+  String get reviewFieldOther => 'other details';
+
+  @override
+  String get reviewListSeparator => ', ';
+
+  @override
+  String get reviewNameless => '(no name)';
+
+  @override
+  String reviewConflictTitle(String label) {
+    return '«$label» was changed on two devices';
+  }
+
+  @override
+  String reviewConflictText(String fields) {
+    return 'The later change was kept. What lost: $fields.';
+  }
+
+  @override
+  String get reviewConflictRestore => 'Put back what lost';
+
+  @override
+  String reviewDuplicateTitle(String label) {
+    return '«$label» was saved without a value';
+  }
+
+  @override
+  String reviewDuplicateText(String field, String value) {
+    return '$field $value is already used by another one, so this one went without it.';
+  }
+
+  @override
+  String get reviewDuplicateRestore => 'Give it to this one';
+
+  @override
+  String reviewOverLimitTitle(String customer) {
+    return '«$customer» is over the credit limit';
+  }
+
+  @override
+  String reviewOverLimitText(String balance, String limit) {
+    return 'Credit sales from more than one device added up. Balance: $balance · Limit: $limit';
+  }
+
+  @override
+  String reviewProductKeptTitle(String name) {
+    return '«$name» was deleted here and sold on another device';
+  }
+
+  @override
+  String get reviewProductKeptText =>
+      'The product was kept so that the sale stands, and switched off.';
+
+  @override
+  String get reviewProductKeptRestore => 'Put it on sale again';
+
+  @override
+  String reviewSoldDeletedTitle(String name) {
+    return '«$name» was sold after it was deleted';
+  }
+
+  @override
+  String get reviewSoldDeletedText =>
+      'The sale stands. The product is no longer in the catalog.';
+
+  @override
+  String reviewExtendTitle(String name) {
+    return '«$name» kept selling without the main device';
+  }
+
+  @override
+  String reviewExtendText(String date) {
+    return 'It was allowed to sell until $date.';
+  }
+
+  @override
+  String reviewApprovedBy(String name) {
+    return 'Approved by $name.';
+  }
+
+  @override
+  String reviewFrozenTitle(String name) {
+    return 'Cards frozen with «$name»';
+  }
+
+  @override
+  String leaseFrozenText(String count) {
+    return 'It was removed before it could be reached. Cards it held: $count. They are frozen because it may have sold some of them.';
+  }
+
+  @override
+  String get leaseRelease => 'Release to this device';
+
+  @override
+  String get leaseKeepFrozen => 'Keep frozen';
+
+  @override
+  String reviewTwiceTitle(String name) {
+    return 'A card of «$name» was sold twice';
+  }
+
+  @override
+  String reviewTwiceText(String first, String second) {
+    return 'Invoices $first and $second. The first sale stands in the books; settle the second with the customer.';
+  }
+
+  @override
+  String get leaseReleaseTitle => 'Release the frozen cards?';
+
+  @override
+  String get leaseKeepTitle => 'Keep the cards frozen?';
+
+  @override
+  String leaseReleaseText(String name) {
+    return 'They become cards of this device again and can be sold. If «$name» sold some of them while it was away, those cards would be sold twice — the app tells you if that device is heard from again. Release them only if the device is lost for good or was reset.';
+  }
+
+  @override
+  String leaseKeepText(String name) {
+    return 'Nobody sells them. If «$name» is heard from again, the cards it sold are recorded as sold. You can release the rest later from Card stock.';
+  }
+
+  @override
+  String get leasePinReason =>
+      'Enter the PIN to decide about the frozen cards.';
+
+  @override
+  String get leaseReleasedSnack => 'The cards are back in this device\'s stock';
+
+  @override
+  String get leaseKeptSnack => 'The cards stay frozen';
+
+  @override
+  String get reviewTitle => 'To review';
+
+  @override
+  String get reviewHomeText =>
+      'What the app decided when the devices\' work met';
+
+  @override
+  String get reviewEmpty =>
+      'Nothing to review.\n\nWhen two devices change the same thing, what the app decided is listed here.';
+
+  @override
+  String get reviewIntro =>
+      'What the app decided on its own when the devices\' work met. Keep it as it is, or put back what lost.';
+
+  @override
+  String get reviewKeptSnack => 'Kept as it is';
+
+  @override
+  String get reviewRestoredSnack => 'Put back. It goes to every device.';
+
+  @override
+  String get reviewGoneSnack =>
+      'It is not there any more. Removed from the list.';
+
+  @override
+  String get reviewRefusedSnack =>
+      'Could not be put back: the value is in use elsewhere.';
+
+  @override
+  String reviewDeviceLine(String name) {
+    return 'Device: $name';
+  }
+
+  @override
+  String get reviewSeen => 'OK';
+
+  @override
+  String get reviewKeep => 'Keep';
+
+  @override
+  String leaseTakeBackTitle(String name) {
+    return 'Take the cards back from «$name»?';
+  }
+
+  @override
+  String get leaseTakeBackText =>
+      'The cards it has not sold return to this device the next time it connects, and it is handed no more until you give it cards again. Until it connects it can still sell the ones it holds.';
+
+  @override
+  String get leaseTakeBack => 'Take its cards back';
+
+  @override
+  String get leaseTakeBackSnack =>
+      'Its unsold cards come back when it connects';
+
+  @override
+  String get leaseGiveAgainSnack => 'It is handed cards again when it connects';
+
+  @override
+  String get leaseDevicesTitle => 'Cards on each device';
+
+  @override
+  String get leaseThisDevice => 'This device (main)';
+
+  @override
+  String get leaseRemovedTag => 'removed';
+
+  @override
+  String leaseCountsHub(String sold, String free) {
+    return 'Sold: $sold · Left: $free';
+  }
+
+  @override
+  String leaseCounts(String leased, String sold, String free) {
+    return 'Handed over: $leased · Sold: $sold · Left: $free';
+  }
+
+  @override
+  String leaseFrozenCount(String count) {
+    return 'Frozen: $count';
+  }
+
+  @override
+  String get leaseHeldNote => 'Cards taken back — it is handed none';
+
+  @override
+  String get leaseGiveAgain => 'Give it cards again';
+
+  @override
+  String get leaseSizeNone => 'No cards are handed to the other devices';
+
+  @override
+  String leaseSizeLabel(String count) {
+    return 'Cards handed at a time, per product: $count';
+  }
+
+  @override
+  String get leaseSizeChange => 'Change how many';
+
+  @override
+  String get leaseSizeOptionNone => 'None';
+
+  @override
+  String get leaseSizeHint =>
+      'A connected device gets more when it has sold half. It sells the cards it holds without the network.';
 }

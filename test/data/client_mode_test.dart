@@ -25,6 +25,7 @@ import 'package:souqi/domain/models/debt.dart';
 import 'package:souqi/domain/models/hub_only.dart';
 import 'package:souqi/domain/models/invoice.dart';
 import 'package:souqi/domain/models/invoice_return.dart';
+import 'package:souqi/domain/models/voucher.dart';
 import 'package:souqi/features/settings/storage_providers.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -307,12 +308,13 @@ void main() {
 
     Future<void> expectNothingWritten(
       Future<void> Function() action,
-      HubOnlyReason reason,
-    ) async {
+      HubOnlyReason? reason, {
+      Matcher? throwing,
+    }) async {
       final before = await hubState();
       final seq = await head();
       final number = await counter('invoice_no');
-      await expectLater(action(), refuses(reason));
+      await expectLater(action(), throwing ?? refuses(reason!));
       expect(await shop.count('invoices'), 0);
       expect(await shop.count('invoice_items'), 0);
       expect(await shop.count('audit_log'), isZero);
@@ -372,15 +374,21 @@ void main() {
       expect(account.nextDueAt!.toLocal(), TestShop.accountDue);
     });
 
-    test('a card from the code stock is refused, the codes stay in stock',
-        () async {
+    test('a card from the code stock is refused while this counter was '
+        'handed none of the codes, and they stay in stock (1.4.2: it sells '
+        'the codes of its own block; 1.4.1 refused every card)', () async {
       await shop.loadCodes('1111222233334444\n5555666677778888');
       await makeClient();
       // The audit line of loading the codes was written on the Hub.
       await db().delete('audit_log');
       await expectNothingWritten(
         () => shop.sell([shop.card()]),
-        HubOnlyReason.cardStock,
+        null,
+        throwing: throwsA(
+          isA<InsufficientCodeStockException>()
+              .having((e) => e.requested, 'requested', 1)
+              .having((e) => e.available, 'available', 0),
+        ),
       );
       expect(await shop.codeStatuses(), ['AVAILABLE', 'AVAILABLE']);
     });

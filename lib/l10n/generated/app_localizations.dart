@@ -12449,7 +12449,7 @@ abstract class AppLocalizations {
   /// No description provided for @hubOnlyCardStock.
   ///
   /// In en, this message translates to:
-  /// **'Card codes are kept on the main device: cards from stock are loaded, sold and returned there.'**
+  /// **'Card stock is managed on the main device: codes are loaded, voided and returned to stock there.'**
   String get hubOnlyCardStock;
 
   /// No description provided for @hubOnlyOtherDevice.
@@ -13289,7 +13289,7 @@ abstract class AppLocalizations {
   /// No description provided for @hubOnlyCardCodes.
   ///
   /// In en, this message translates to:
-  /// **'Card codes are sold from the main device'**
+  /// **'This device sells the cards the main device hands it. Stock is loaded and managed on the main device.'**
   String get hubOnlyCardCodes;
 
   /// No description provided for @hubOnlySettingsDetail.
@@ -13745,8 +13745,548 @@ abstract class AppLocalizations {
   /// No description provided for @devicePrefixTaken.
   ///
   /// In en, this message translates to:
-  /// **'Another device of the shop already uses {prefix}. Choose a different one.'**
+  /// **'A device of the shop uses or has used {prefix}. Choose a different one.'**
   String devicePrefixTaken(String prefix);
+
+  /// No description provided for @leaseNoneHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: no cards left on this device. More come when it reaches the main device.'**
+  String leaseNoneHere(String name);
+
+  /// No description provided for @leaseShortHere.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\": {wanted} wanted, {available} on this device'**
+  String leaseShortHere(String name, String wanted, String available);
+
+  /// No description provided for @leaseNoneHereShort.
+  ///
+  /// In en, this message translates to:
+  /// **'None on this device'**
+  String get leaseNoneHereShort;
+
+  /// No description provided for @leaseHere.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device: {count}'**
+  String leaseHere(String count);
+
+  /// No description provided for @hubOnlyBeingCorrected.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device of the shop is not finished with this entry. Try again once that device has connected.'**
+  String get hubOnlyBeingCorrected;
+
+  /// No description provided for @auditCodeLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards handed to a device'**
+  String get auditCodeLease;
+
+  /// No description provided for @auditCodeLeaseReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards returned by a device'**
+  String get auditCodeLeaseReturn;
+
+  /// No description provided for @auditCodeLeaseRecall.
+  ///
+  /// In en, this message translates to:
+  /// **'Handing cards to a device stopped or resumed'**
+  String get auditCodeLeaseRecall;
+
+  /// No description provided for @auditCodeLeaseFrozen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards frozen with a removed device'**
+  String get auditCodeLeaseFrozen;
+
+  /// No description provided for @auditCodeLeaseRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Frozen cards released to the main device'**
+  String get auditCodeLeaseRelease;
+
+  /// No description provided for @auditCodeLeaseKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Frozen cards kept frozen'**
+  String get auditCodeLeaseKeep;
+
+  /// No description provided for @auditCodeLateSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Card sales of a removed device recorded'**
+  String get auditCodeLateSale;
+
+  /// No description provided for @auditCodeSoldTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'A card was sold twice'**
+  String get auditCodeSoldTwice;
+
+  /// No description provided for @auditSyncProductKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted product kept: sold on another device'**
+  String get auditSyncProductKept;
+
+  /// No description provided for @auditSyncSoldDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale of a product deleted on the main device'**
+  String get auditSyncSoldDeleted;
+
+  /// No description provided for @auditReviewDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Review list: decision'**
+  String get auditReviewDecision;
+
+  /// No description provided for @devicePrefixNeedsHub.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device gives the prefix. Connect this device to the main device, then change it.'**
+  String get devicePrefixNeedsHub;
+
+  /// No description provided for @reverseHeldElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device is not finished with this entry. Try again once it has connected to the main device.'**
+  String get reverseHeldElsewhere;
+
+  /// No description provided for @reverseHeldBy.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» is not finished with this entry. Try again once it has connected to the main device.'**
+  String reverseHeldBy(String name);
+
+  /// No description provided for @reverseAlreadyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry was already reversed on another device.'**
+  String get reverseAlreadyDone;
+
+  /// No description provided for @syncStopCodesText.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards frozen with removed devices: {count}. They become cards of this phone again. If one of those devices is still selling, the same card would be sold twice.'**
+  String syncStopCodesText(String count);
+
+  /// No description provided for @syncRemoveCodesText.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsold cards «{name}» still holds: {count}. They are frozen — nobody sells them — until you decide about them in Card stock.'**
+  String syncRemoveCodesText(String count, String name);
+
+  /// No description provided for @reviewFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get reviewFieldName;
+
+  /// No description provided for @reviewFieldPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get reviewFieldPrice;
+
+  /// No description provided for @reviewFieldCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get reviewFieldCost;
+
+  /// No description provided for @reviewFieldLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit limit'**
+  String get reviewFieldLimit;
+
+  /// No description provided for @reviewFieldBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get reviewFieldBarcode;
+
+  /// No description provided for @reviewFieldCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get reviewFieldCode;
+
+  /// No description provided for @reviewFieldPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get reviewFieldPhone;
+
+  /// No description provided for @reviewFieldOther.
+  ///
+  /// In en, this message translates to:
+  /// **'other details'**
+  String get reviewFieldOther;
+
+  /// No description provided for @reviewListSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get reviewListSeparator;
+
+  /// No description provided for @reviewNameless.
+  ///
+  /// In en, this message translates to:
+  /// **'(no name)'**
+  String get reviewNameless;
+
+  /// No description provided for @reviewConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{label}» was changed on two devices'**
+  String reviewConflictTitle(String label);
+
+  /// No description provided for @reviewConflictText.
+  ///
+  /// In en, this message translates to:
+  /// **'The later change was kept. What lost: {fields}.'**
+  String reviewConflictText(String fields);
+
+  /// No description provided for @reviewConflictRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back what lost'**
+  String get reviewConflictRestore;
+
+  /// No description provided for @reviewDuplicateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{label}» was saved without a value'**
+  String reviewDuplicateTitle(String label);
+
+  /// No description provided for @reviewDuplicateText.
+  ///
+  /// In en, this message translates to:
+  /// **'{field} {value} is already used by another one, so this one went without it.'**
+  String reviewDuplicateText(String field, String value);
+
+  /// No description provided for @reviewDuplicateRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it to this one'**
+  String get reviewDuplicateRestore;
+
+  /// No description provided for @reviewOverLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{customer}» is over the credit limit'**
+  String reviewOverLimitTitle(String customer);
+
+  /// No description provided for @reviewOverLimitText.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit sales from more than one device added up. Balance: {balance} · Limit: {limit}'**
+  String reviewOverLimitText(String balance, String limit);
+
+  /// No description provided for @reviewProductKeptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was deleted here and sold on another device'**
+  String reviewProductKeptTitle(String name);
+
+  /// No description provided for @reviewProductKeptText.
+  ///
+  /// In en, this message translates to:
+  /// **'The product was kept so that the sale stands, and switched off.'**
+  String get reviewProductKeptText;
+
+  /// No description provided for @reviewProductKeptRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Put it on sale again'**
+  String get reviewProductKeptRestore;
+
+  /// No description provided for @reviewSoldDeletedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was sold after it was deleted'**
+  String reviewSoldDeletedTitle(String name);
+
+  /// No description provided for @reviewSoldDeletedText.
+  ///
+  /// In en, this message translates to:
+  /// **'The sale stands. The product is no longer in the catalog.'**
+  String get reviewSoldDeletedText;
+
+  /// No description provided for @reviewExtendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» kept selling without the main device'**
+  String reviewExtendTitle(String name);
+
+  /// No description provided for @reviewExtendText.
+  ///
+  /// In en, this message translates to:
+  /// **'It was allowed to sell until {date}.'**
+  String reviewExtendText(String date);
+
+  /// No description provided for @reviewApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by {name}.'**
+  String reviewApprovedBy(String name);
+
+  /// No description provided for @reviewFrozenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards frozen with «{name}»'**
+  String reviewFrozenTitle(String name);
+
+  /// No description provided for @leaseFrozenText.
+  ///
+  /// In en, this message translates to:
+  /// **'It was removed before it could be reached. Cards it held: {count}. They are frozen because it may have sold some of them.'**
+  String leaseFrozenText(String count);
+
+  /// No description provided for @leaseRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to this device'**
+  String get leaseRelease;
+
+  /// No description provided for @leaseKeepFrozen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep frozen'**
+  String get leaseKeepFrozen;
+
+  /// No description provided for @reviewTwiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A card of «{name}» was sold twice'**
+  String reviewTwiceTitle(String name);
+
+  /// No description provided for @reviewTwiceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices {first} and {second}. The first sale stands in the books; settle the second with the customer.'**
+  String reviewTwiceText(String first, String second);
+
+  /// No description provided for @leaseReleaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Release the frozen cards?'**
+  String get leaseReleaseTitle;
+
+  /// No description provided for @leaseKeepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the cards frozen?'**
+  String get leaseKeepTitle;
+
+  /// No description provided for @leaseReleaseText.
+  ///
+  /// In en, this message translates to:
+  /// **'They become cards of this device again and can be sold. If «{name}» sold some of them while it was away, those cards would be sold twice — the app tells you if that device is heard from again. Release them only if the device is lost for good or was reset.'**
+  String leaseReleaseText(String name);
+
+  /// No description provided for @leaseKeepText.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody sells them. If «{name}» is heard from again, the cards it sold are recorded as sold. You can release the rest later from Card stock.'**
+  String leaseKeepText(String name);
+
+  /// No description provided for @leasePinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to decide about the frozen cards.'**
+  String get leasePinReason;
+
+  /// No description provided for @leaseReleasedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'The cards are back in this device\'s stock'**
+  String get leaseReleasedSnack;
+
+  /// No description provided for @leaseKeptSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'The cards stay frozen'**
+  String get leaseKeptSnack;
+
+  /// No description provided for @reviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get reviewTitle;
+
+  /// No description provided for @reviewHomeText.
+  ///
+  /// In en, this message translates to:
+  /// **'What the app decided when the devices\' work met'**
+  String get reviewHomeText;
+
+  /// No description provided for @reviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to review.\n\nWhen two devices change the same thing, what the app decided is listed here.'**
+  String get reviewEmpty;
+
+  /// No description provided for @reviewIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What the app decided on its own when the devices\' work met. Keep it as it is, or put back what lost.'**
+  String get reviewIntro;
+
+  /// No description provided for @reviewKeptSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept as it is'**
+  String get reviewKeptSnack;
+
+  /// No description provided for @reviewRestoredSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back. It goes to every device.'**
+  String get reviewRestoredSnack;
+
+  /// No description provided for @reviewGoneSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not there any more. Removed from the list.'**
+  String get reviewGoneSnack;
+
+  /// No description provided for @reviewRefusedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be put back: the value is in use elsewhere.'**
+  String get reviewRefusedSnack;
+
+  /// No description provided for @reviewDeviceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Device: {name}'**
+  String reviewDeviceLine(String name);
+
+  /// No description provided for @reviewSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get reviewSeen;
+
+  /// No description provided for @reviewKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get reviewKeep;
+
+  /// No description provided for @leaseTakeBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the cards back from «{name}»?'**
+  String leaseTakeBackTitle(String name);
+
+  /// No description provided for @leaseTakeBackText.
+  ///
+  /// In en, this message translates to:
+  /// **'The cards it has not sold return to this device the next time it connects, and it is handed no more until you give it cards again. Until it connects it can still sell the ones it holds.'**
+  String get leaseTakeBackText;
+
+  /// No description provided for @leaseTakeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Take its cards back'**
+  String get leaseTakeBack;
+
+  /// No description provided for @leaseTakeBackSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Its unsold cards come back when it connects'**
+  String get leaseTakeBackSnack;
+
+  /// No description provided for @leaseGiveAgainSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'It is handed cards again when it connects'**
+  String get leaseGiveAgainSnack;
+
+  /// No description provided for @leaseDevicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards on each device'**
+  String get leaseDevicesTitle;
+
+  /// No description provided for @leaseThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device (main)'**
+  String get leaseThisDevice;
+
+  /// No description provided for @leaseRemovedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'removed'**
+  String get leaseRemovedTag;
+
+  /// No description provided for @leaseCountsHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold: {sold} · Left: {free}'**
+  String leaseCountsHub(String sold, String free);
+
+  /// No description provided for @leaseCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over: {leased} · Sold: {sold} · Left: {free}'**
+  String leaseCounts(String leased, String sold, String free);
+
+  /// No description provided for @leaseFrozenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Frozen: {count}'**
+  String leaseFrozenCount(String count);
+
+  /// No description provided for @leaseHeldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards taken back — it is handed none'**
+  String get leaseHeldNote;
+
+  /// No description provided for @leaseGiveAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it cards again'**
+  String get leaseGiveAgain;
+
+  /// No description provided for @leaseSizeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No cards are handed to the other devices'**
+  String get leaseSizeNone;
+
+  /// No description provided for @leaseSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards handed at a time, per product: {count}'**
+  String leaseSizeLabel(String count);
+
+  /// No description provided for @leaseSizeChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change how many'**
+  String get leaseSizeChange;
+
+  /// No description provided for @leaseSizeOptionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get leaseSizeOptionNone;
+
+  /// No description provided for @leaseSizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A connected device gets more when it has sold half. It sells the cards it holds without the network.'**
+  String get leaseSizeHint;
 }
 
 class _AppLocalizationsDelegate

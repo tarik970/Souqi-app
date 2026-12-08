@@ -18,6 +18,7 @@ import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/device_repository.dart';
+import 'package:souqi/data/sync/correction_claims.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/data/sync/sync_runtime.dart';
 import 'package:souqi/data/sync/sync_store.dart';
@@ -163,6 +164,13 @@ class FakeHub implements HubRuntime {
   /// What each removal was told had not been sent, in order.
   final unsentAtRemoval = <int?>[];
 
+  /// The devices the owner decided to keep after all (app 1.4.2: they are
+  /// handed card codes again), in order.
+  final kept = <int>[];
+
+  @override
+  Future<void> keepDevice(int deviceNo) async => kept.add(deviceNo);
+
   @override
   bool isConnected(int deviceNo) => (uploads?.connected) ?? true;
 
@@ -202,6 +210,71 @@ class FakeClient implements ClientRuntime {
 
   @override
   void syncNow() => syncNows++;
+
+  // ---- The questions of app 1.4.2 ----
+
+  /// Whether the main device can be asked right now.
+  bool connected = true;
+
+  @override
+  bool get isConnected => connected;
+
+  /// What the main device says to "may I number with …?"; the prefixes
+  /// that were asked for, in order.
+  PrefixAnswer prefixAnswer = PrefixAnswer.done;
+  final prefixesAsked = <String>[];
+
+  /// Set: what a granted prefix is written into (the device's own
+  /// database, as the real runtime does).
+  AppDatabase? database;
+
+  @override
+  Future<PrefixAnswer> changePrefix(String prefix) async {
+    prefixesAsked.add(prefix);
+    if (!connected) return PrefixAnswer.unreachable;
+    if (prefixAnswer == PrefixAnswer.done) {
+      await SyncRepository(database!.db).setNumberPrefix(prefix, granted: true);
+    }
+    return prefixAnswer;
+  }
+
+  /// What the main device says to "may I correct this paper?"; what was
+  /// asked and what was let go, as `kind:uuid`.
+  ClaimAnswer claimAnswer = const ClaimAnswer(ClaimResult.granted);
+  final claimed = <String>[];
+  final released = <String>[];
+
+  @override
+  Future<ClaimAnswer> claim(String kind, String uuid) async {
+    claimed.add('$kind:$uuid');
+    if (!connected) return const ClaimAnswer(ClaimResult.unreachable);
+    if (claimAnswer.result == ClaimResult.granted && database != null) {
+      await CorrectionClaims.take(database!.db, kind, uuid);
+    }
+    return claimAnswer;
+  }
+
+  @override
+  Future<void> release(String kind, String uuid) async {
+    released.add('$kind:$uuid');
+    if (database != null) await CorrectionClaims.done(database!.db, kind, uuid);
+  }
+
+  /// How often the device gave its cards back / said it stays.
+  int returns = 0;
+  int keeps = 0;
+
+  @override
+  Future<int> returnCodes({
+    Duration wait = const Duration(seconds: 8),
+    Duration every = const Duration(milliseconds: 200),
+  }) async {
+    returns++;
+    return 0;
+  }
+
+  @override
+  Future<void> keepCodes() async => keeps++;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

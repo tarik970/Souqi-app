@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +17,7 @@ import 'package:souqi/data/repositories/product_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
+import 'package:souqi/data/sync/code_leases.dart';
 import 'package:souqi/domain/models/customer.dart';
 import 'package:souqi/features/archive/archive_screen.dart';
 import 'package:souqi/features/archive/invoice_detail_screen.dart';
@@ -31,6 +34,7 @@ import 'package:souqi/features/sale/sale_screen.dart';
 import 'package:souqi/features/security/pin_dialogs.dart';
 import 'package:souqi/features/settings/settings_screen.dart';
 import 'package:souqi/features/shifts/shift_detail_screen.dart';
+import 'package:souqi/features/vouchers/voucher_providers.dart';
 import 'package:souqi/features/year_archive/year_archive_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -709,10 +713,48 @@ void main() {
           return id;
         });
 
-    hubOnlyTest('on a client: a card is greyed in the favorites and in the '
-        'search, and says "Card codes are sold from the main device" — '
-        'nothing is put in the cart', (tester) async {
+    /// What the main device's hand-over leaves on a counter (app 1.4.2):
+    /// the database is a client's, [mine] of the two codes are its own and
+    /// their secrets are kept under this device's own key.
+    Future<void> counterWith(WidgetTester tester, int mine) => onDb(
+          tester,
+          () async {
+            final codes = await database.db.query('voucher_codes', orderBy: 'id');
+            await database.db.update('voucher_codes', {'reserved_device_id': '0'});
+            for (final code in codes.take(mine)) {
+              await database.db.update(
+                'voucher_codes',
+                {'reserved_device_id': '${clientDevice.deviceNo}'},
+                where: 'id = ?',
+                whereArgs: [code['id']],
+              );
+            }
+            await database.db.update(
+              'local_state',
+              {
+                'role': 'C',
+                'shop_id': Uint8List.fromList(List<int>.filled(16, 9)),
+                'device_no': clientDevice.deviceNo,
+              },
+              where: 'id = 1',
+            );
+            final kept = await CodeLeases(database.db).store(
+              {
+                for (final code in codes.take(mine))
+                  SyncSchema.uuidText(code['uuid']): '1111222233334444',
+              },
+              CodeCipher(keys),
+            );
+            expect(kept, mine);
+            return true;
+          },
+        );
+
+    hubOnlyTest('on a client: the cards it was handed are sold like '
+        'anything else — the count is what THIS device holds',
+        (tester) async {
       final card = await cardInStock(tester);
+      await counterWith(tester, 1);
       final container = await pumpAs(
         tester,
         database,
@@ -722,29 +764,94 @@ void main() {
         keyStore: keys,
       );
 
-      final favorite = find.descendant(
-        of: key('favorite-hub-only-$card'),
-        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      // Nothing is greyed, nothing says "the main device's".
+      expect(find.text(en.hubOnlyCardCodes), findsNothing);
+      expect(
+        find.descendant(
+          of: key('favorite-stock-$card'),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+        reason: 'one of the two cards of the shop is on this device',
       );
-      expect(tester.widget<ButtonStyleButton>(favorite).onPressed, isNull);
-      await tester.tap(key('favorite-hub-only-$card'), warnIfMissed: false);
+      await tester.enterText(key('sale-search-field'), 'card');
       await animated(tester);
-      expect(find.text(en.hubOnlyCardCodes), findsOneWidget);
-      expect(container.read(cartProvider).lines, isEmpty);
-      // Not the refusal that used to come after the tap.
-      expect(find.text(en.hubOnlyCardStock), findsNothing);
-      expect(find.text(en.hubOnlyMessage), findsNothing);
+      expect(find.textContaining('In stock: 1'), findsOneWidget);
+      await tester.tap(key('search-row-detail-$card'));
+      await animated(tester);
+      // The quantity sheet counts what this device holds, too: one goes
+      // into the sale, two do not.
+      final add = find.widgetWithText(FilledButton, en.addToCart);
+      expect(tester.widget<Text>(key('qty-stock')).data, 'In stock: 1');
+      await tester.tap(key('qty-preset-2000'));
+      await settle(tester);
+      expect(tester.widget<Text>(key('qty-stock')).data, 'Only 1 in stock');
+      expect(tester.widget<FilledButton>(add).onPressed, isNull);
+      await tester.tap(key('qty-preset-1000'));
+      await settle(tester);
+      await tester.tap(add);
+      await animated(tester);
+      expect(container.read(cartProvider).lines, hasLength(1));
+      expect(container.read(cartProvider).codeStockQuantities[card], 1);
+      // With that one in the sale, there is none left to add.
+      await tester.enterText(key('sale-search-field'), 'card');
+      await animated(tester);
+      await tester.tap(key('search-row-detail-$card'));
+      await animated(tester);
+      expect(
+        tester.widget<Text>(key('qty-stock')).data,
+        en.leaseNoneHereShort,
+      );
+      expect(tester.widget<FilledButton>(add).onPressed, isNull);
+      // What a scan or a Save that comes too late says, on a counter.
+      expect(
+        cardStockShortText(en, 'Card 5000', '2', '1'),
+        en.leaseShortHere('Card 5000', '2', '1'),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    hubOnlyTest('on a client that holds none: "no cards left on this '
+        'device" — not "out of stock", the shop has them', (tester) async {
+      final card = await cardInStock(tester);
+      await counterWith(tester, 0);
+      final container = await pumpAs(
+        tester,
+        database,
+        As.client,
+        const SaleScreen(),
+        size: phoneTall,
+        keyStore: keys,
+      );
 
       await tester.enterText(key('sale-search-field'), 'card');
       await animated(tester);
-      final row = tester.widget<ListTile>(key('search-row-hub-only-$card'));
-      expect(row.enabled, isFalse);
       expect(
-        find.descendant(
-          of: key('search-row-hub-only-$card'),
-          matching: find.text(en.hubOnlyCardCodes),
-        ),
-        findsOneWidget,
+        tester.widget<Text>(key('search-row-detail-$card')).data,
+        contains(en.leaseNoneHereShort),
+      );
+      await tester.tap(key('search-row-detail-$card'));
+      await animated(tester);
+      // The sheet opens, says the same and adds nothing.
+      expect(
+        tester.widget<Text>(key('qty-stock')).data,
+        en.leaseNoneHereShort,
+      );
+      expect(find.text('Out of stock'), findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, en.addToCart),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(container.read(cartProvider).lines, isEmpty);
+      // What a scan of its barcode says, on a counter.
+      expect(cardStockOutText(en, 'Card 5000'), en.leaseNoneHere('Card 5000'));
+      expect(
+        cardStockOutText(en, 'Card 5000'),
+        isNot(en.stockOutWarning('Card 5000')),
       );
       expect(tester.takeException(), isNull);
     });
@@ -761,13 +868,11 @@ void main() {
           size: phoneTall,
           keyStore: keys,
         );
-        expect(key('favorite-hub-only-$card'), findsNothing);
         expect(key('favorite-stock-$card'), findsOneWidget);
         expect(find.text(en.hubOnlyCardCodes), findsNothing);
 
         await tester.enterText(key('sale-search-field'), 'card');
         await animated(tester);
-        expect(key('search-row-hub-only-$card'), findsNothing);
         expect(find.textContaining('In stock: 2'), findsOneWidget);
       });
     }

@@ -13,6 +13,7 @@ import '../../domain/models/invoice.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
+import '../sync/code_leases.dart';
 import 'audit_repository.dart';
 import 'document_prefix_repository.dart';
 
@@ -53,18 +54,40 @@ class VoucherRepository {
   ///   on every row and every code can be sold here, as it always could.
   /// - IN A SHOP WITH SEVERAL DEVICES A CODE HAS EXACTLY ONE OWNER and only
   ///   the owner sells it — an unreserved code is nobody's there, never
-  ///   "anybody's". (Until per-device leases exist the Hub owns them all:
-  ///   becoming the Hub reserves every code to it, see `DeviceRepository`.)
+  ///   "anybody's". Becoming the Hub reserves every code to it
+  ///   (`DeviceRepository`); from app 1.4.2 the Hub hands blocks of codes
+  ///   to the other devices (`CodeLeases`), and A CLIENT SELLS A CODE ONLY
+  ///   WHEN IT ALSO HOLDS ITS SECRET under its own key — the row's
+  ///   ciphertext is the Hub's and means nothing to it.
   ///   The database refuses a sale by anyone else too
   ///   (`trg_voucher_sold_owner`).
-  /// (The stock COUNTS do not look at it: they are answered from an index
-  /// this column is not in; a client shows the shop's stock and sells none
-  /// of it.)
+  /// (The stock COUNTS of the stock screens do not look at it: they show
+  /// the shop's stock. What THIS device can sell is [availableByProduct].)
   static const String notReservedElsewhere = '(CASE WHEN '
       '${SyncSchema.pairedSql} '
-      'THEN c.reserved_device_id = ${SyncSchema.deviceSql} '
+      'THEN (c.reserved_device_id = ${SyncSchema.deviceSql} '
+      "AND ((SELECT role FROM local_state WHERE id = 1) != 'C' "
+      'OR ${CodeLeases.hasCipherSql})) '
       'ELSE (c.reserved_device_id IS NULL '
       'OR c.reserved_device_id = ${SyncSchema.deviceSql}) END)';
+
+  Future<String> _role() async {
+    final rows = await _db.query(
+      'local_state',
+      columns: ['role'],
+      where: 'id = 1',
+      limit: 1,
+    );
+    return rows.isEmpty ? 'S' : (rows.first['role'] as String?) ?? 'S';
+  }
+
+  /// Voiding, returning to stock, expiry and batches are the main
+  /// device's: it owns the stock. Throws on a client.
+  Future<void> _hubOnly() async {
+    if (await _role() == 'C') {
+      throw const HubOnlyException(HubOnlyReason.cardStock);
+    }
+  }
 
   static const String _countsSql = '''
     SUM(CASE WHEN c.status = 'AVAILABLE'
@@ -78,12 +101,23 @@ class VoucherRepository {
 
   // ---- Counting ---------------------------------------------------------
 
-  /// How many codes each product can sell right now. Products with none are
-  /// absent from the map.
+  /// How many codes of each product THIS DEVICE can sell right now.
+  /// Products with none are absent from the map.
+  ///
+  /// In a shop of one device that is every unsold code (answered from the
+  /// index alone, as it always was). In a shop with several devices it is
+  /// what this device owns — the Hub's pool on the Hub, on another device
+  /// the codes it was handed.
   Future<Map<int, int>> availableByProduct({DateTime? now}) async {
+    final paired = await _role() != 'S';
     final rows = await _db.rawQuery(
-      'SELECT product_id, COUNT(*) AS n FROM voucher_codes '
-      'WHERE $_sellable GROUP BY product_id',
+      paired
+          ? 'SELECT c.product_id, COUNT(*) AS n FROM voucher_codes c '
+              "WHERE c.status = 'AVAILABLE' "
+              'AND (c.expiry_at IS NULL OR c.expiry_at > ?) '
+              'AND $notReservedElsewhere GROUP BY c.product_id'
+          : 'SELECT product_id, COUNT(*) AS n FROM voucher_codes '
+              'WHERE $_sellable GROUP BY product_id',
       [_ms(now ?? ShopClock.now())],
     );
     return {
@@ -384,7 +418,8 @@ class VoucherRepository {
 
     final picked = await txn.rawQuery(
       '''
-      SELECT c.id, c.code_cipher, b.cost_per_card_minor, b.cost_currency_code
+      SELECT c.id, ${CodeLeases.cipherSql} AS code_cipher,
+             b.cost_per_card_minor, b.cost_currency_code
         FROM voucher_codes c
         JOIN voucher_batches b ON b.id = c.batch_id
        WHERE c.product_id = ?
@@ -467,7 +502,8 @@ class VoucherRepository {
   /// With the PREFIX of the invoice that sold it (app 1.4.1): the code keeps
   /// only the invoice's stored number, and outlives the invoice.
   static final String _viewColumns = '''
-    c.id, c.product_id, c.batch_id, c.code_cipher, c.serial, c.expiry_at,
+    c.id, c.product_id, c.batch_id, ${CodeLeases.cipherSql} AS code_cipher,
+    c.serial, c.expiry_at, c.reserved_device_id,
     c.status, c.status_changed_at, c.status_note, c.sold_at, c.invoice_id,
     c.invoice_item_id, c.sold_invoice_no, c.sold_customer_name,
     c.sold_account_number, p.name AS product_name,
@@ -551,7 +587,8 @@ class VoucherRepository {
   /// again, and one returned to stock is no longer on the invoice at all.
   Future<List<InvoiceCode>> printableCodes(int invoiceId) async {
     final rows = await _db.rawQuery(
-      'SELECT c.id, c.invoice_item_id, c.code_cipher, c.serial, c.expiry_at, '
+      'SELECT c.id, c.invoice_item_id, ${CodeLeases.cipherSql} AS code_cipher, '
+      'c.serial, c.expiry_at, '
       'COALESCE(it.product_name, p.name) AS product_name '
       'FROM voucher_codes c '
       'JOIN products p ON p.id = c.product_id '
@@ -661,6 +698,7 @@ class VoucherRepository {
     required String reason,
     DateTime? now,
   }) async {
+    await _hubOnly();
     final at = now ?? ShopClock.now();
     return _db.transaction(
       (txn) => changeStatusIn(
@@ -718,6 +756,21 @@ class VoucherRepository {
     final row = rows.first;
     final from = VoucherStatus.fromDb(row['status'] as String);
     if (from == to) return false;
+    // SEVERAL DEVICES (app 1.4.2). An UNSOLD code that another device
+    // holds is that device's to sell — it may be selling it this minute —
+    // and is not voided over its head: the owner takes the cards back
+    // first. And a code that goes BACK INTO STOCK goes into this device's
+    // (the main device's) stock, whoever sold it.
+    final local = await txn.rawQuery(
+      'SELECT device_no, role FROM local_state WHERE id = 1',
+    );
+    final paired = local.isNotEmpty && local.first['role'] != 'S';
+    final here = local.isEmpty ? '0' : '${local.first['device_no'] ?? 0}';
+    if (paired &&
+        from == VoucherStatus.available &&
+        row['reserved_device_id'] != here) {
+      throw const CodeElsewhereException();
+    }
     var tail = '';
     if (cipher != null) {
       try {
@@ -745,6 +798,7 @@ class VoucherRepository {
         'sold_price_base_minor': null,
         'sold_cost_base_minor': null,
       });
+      if (paired) values['reserved_device_id'] = here;
     }
     await txn.update(
       'voucher_codes',
@@ -779,13 +833,19 @@ class VoucherRepository {
     required String reason,
     DateTime? now,
   }) async {
+    await _hubOnly();
     final at = now ?? ShopClock.now();
+    // In a shop with several devices: the main device's own. (A device
+    // gives its expired codes back by itself at its next sync.)
+    final own = await _role() == 'S'
+        ? ''
+        : ' AND reserved_device_id = ${SyncSchema.deviceSql}';
     return _db.transaction((txn) async {
       final changed = await txn.rawUpdate(
         'UPDATE voucher_codes SET status = ?, status_changed_at = ?, '
         'status_note = ? '
         "WHERE product_id = ? AND status = 'AVAILABLE' "
-        'AND expiry_at IS NOT NULL AND expiry_at <= ?'
+        'AND expiry_at IS NOT NULL AND expiry_at <= ?$own'
         '${batchId == null ? '' : ' AND batch_id = ?'}',
         [
           VoucherStatus.voided.db,
@@ -814,6 +874,7 @@ class VoucherRepository {
   /// typed wrong, or the provider extended the cards. Logged, because it can
   /// put expired cards back on sale.
   Future<int> setBatchExpiry(int batchId, DateTime? expiryAt) async {
+    await _hubOnly();
     return _db.transaction((txn) async {
       final batch = await txn.query(
         'voucher_batches',
@@ -864,7 +925,12 @@ class VoucherRepository {
   /// record of who got which card and are never deleted. (A code voided
   /// after a sale keeps its sale snapshot and blocks the delete the same
   /// way.)
+  ///
+  /// Throws [CodeElsewhereException] while a code of the batch is with
+  /// another device (app 1.4.2): that device may be selling it.
   Future<int?> deleteUnsoldBatch(int batchId) async {
+    await _hubOnly();
+    final paired = await _role() != 'S';
     return _db.transaction((txn) async {
       final batch = await txn.query(
         'voucher_batches',
@@ -873,6 +939,15 @@ class VoucherRepository {
         limit: 1,
       );
       if (batch.isEmpty) return 0;
+      if (paired) {
+        final elsewhere = await txn.rawQuery(
+          'SELECT 1 FROM voucher_codes WHERE batch_id = ? '
+          "AND status = 'AVAILABLE' "
+          'AND reserved_device_id IS NOT ${SyncSchema.deviceSql} LIMIT 1',
+          [batchId],
+        );
+        if (elsewhere.isNotEmpty) throw const CodeElsewhereException();
+      }
       final sold = Sqflite.firstIntValue(await txn.rawQuery(
         'SELECT COUNT(*) FROM voucher_codes '
         "WHERE batch_id = ? AND (status = 'SOLD' OR sold_at IS NOT NULL)",
@@ -910,7 +985,8 @@ class VoucherRepository {
     int? batchId,
   }) async {
     final rows = await _db.rawQuery(
-      'SELECT c.code_cipher, c.serial FROM voucher_codes c '
+      'SELECT ${CodeLeases.cipherSql} AS code_cipher, c.serial '
+      'FROM voucher_codes c '
       "WHERE c.product_id = ? AND c.status = 'AVAILABLE'"
       '${batchId == null ? '' : ' AND c.batch_id = ?'} '
       'ORDER BY c.batch_id, c.id',
@@ -953,6 +1029,17 @@ class VoucherRepository {
         entityType: 'invoice',
         details: {'invoice_no': invoiceNo, 'count': codeCount, 'output': output},
       );
+}
+
+/// The card code is with another device of the shop (it was handed to it
+/// to sell, or was with it when it was removed): it is not voided or
+/// deleted here until that device has given it back, or the owner has
+/// released it (app 1.4.2).
+class CodeElsewhereException implements Exception {
+  const CodeElsewhereException();
+
+  @override
+  String toString() => 'CodeElsewhereException';
 }
 
 /// The result of [VoucherRepository.exportAvailable]. Deliberately without a

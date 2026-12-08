@@ -7,7 +7,9 @@ import '../../core/format/document_number.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
 import '../../data/repositories/sync_repository.dart';
+import '../../data/sync/sync_runtime.dart' show PrefixAnswer;
 import '../../l10n/generated/app_localizations.dart';
+import '../sync/sync_providers.dart' show clientRuntimeProvider;
 
 /// SETTINGS → "THIS DEVICE" (app 1.3.0): what this phone is called, the
 /// prefix of the numbers it gives, and its id.
@@ -87,10 +89,24 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
     if (mounted) ref.invalidate(deviceIdentityProvider);
   }
 
+  /// THE PREFIX IS THE MAIN DEVICE'S TO GIVE in a shop with several
+  /// devices (app 1.4.2): "B-17" must be one paper, also between two
+  /// devices that cannot see each other. A counter therefore changes its
+  /// prefix only while it is connected — the main device says yes, or that
+  /// another device uses or used it; the main device itself is refused the
+  /// same by its own list and its own books.
   Future<void> _editPrefix(DeviceIdentity identity) async {
+    final l10n = AppLocalizations.of(context);
     final sync = ref.read(syncRepositoryProvider);
-    // "B-17" is one paper: what the other devices of the shop number
-    // theirs with cannot be chosen here.
+    final isClient = identity.role == DeviceRole.client;
+    // Asked anew: the running sync is only there a moment after the app
+    // started.
+    final client = isClient ? ref.refresh(clientRuntimeProvider) : null;
+    if (isClient && (client == null || !client.isConnected)) {
+      _say(l10n.devicePrefixNeedsHub);
+      return;
+    }
+    // What the other devices number theirs with cannot be chosen here.
     final taken = await sync.prefixesOfOthers();
     if (!mounted) return;
     final prefix = await showDialog<String>(
@@ -103,7 +119,27 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
     );
     if (prefix == null || prefix == identity.numberPrefix) return;
     // The dialog only hands back what `normalizePrefix` accepts.
-    await sync.setNumberPrefix(prefix);
+    if (client != null) {
+      final answer = await client.changePrefix(prefix);
+      if (!mounted) return;
+      switch (answer) {
+        case PrefixAnswer.done:
+          break;
+        case PrefixAnswer.taken:
+          _say(l10n.devicePrefixTaken(ltrIsolate(prefix)));
+          return;
+        case PrefixAnswer.unreachable:
+          _say(l10n.devicePrefixNeedsHub);
+          return;
+      }
+    } else {
+      try {
+        await sync.setNumberPrefix(prefix);
+      } on PrefixTakenException {
+        if (mounted) _say(l10n.devicePrefixTaken(ltrIsolate(prefix)));
+        return;
+      }
+    }
     if (mounted) ref.invalidate(deviceIdentityProvider);
   }
 

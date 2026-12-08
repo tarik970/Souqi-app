@@ -8,6 +8,8 @@ import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/sync_repository.dart';
+import 'code_leases.dart';
+import 'correction_claims.dart';
 import 'sync_protocol.dart';
 import 'sync_receiver.dart';
 import 'sync_store.dart';
@@ -390,6 +392,11 @@ class DeviceRepository {
           entityType: 'device',
           details: {'device_no': deviceNo, 'name': row.first['name']},
         );
+        // THE CARD CODES IT HOLDS ARE FROZEN (app 1.4.2): the phone may go
+        // on selling them, so nobody else does until the owner decides —
+        // and whatever it was correcting is free again.
+        await CodeLeases.freeze(txn, deviceNo);
+        await CorrectionClaims.dropAll(txn, deviceNo);
         final waiting = await SyncReceiver.waitingCount(txn, deviceNo);
         await SyncReceiver.forget(txn, deviceNo);
         final lost = (unsent ?? 0) + waiting;
@@ -415,12 +422,119 @@ class DeviceRepository {
         if (identity.role != DeviceRole.hub) {
           throw WrongDeviceRoleException(identity.role);
         }
-        await _standalone(txn);
+        // EVERY UNSOLD CARD CODE IS THIS DEVICE'S AGAIN (app 1.4.2) — also
+        // the ones other devices hold or held: there is no shop left to
+        // give them back to. (The screen says so first: a device that goes
+        // on selling its codes sells them a second time.)
+        final codes = ((await txn.rawQuery(
+              'SELECT COUNT(*) AS n FROM voucher_codes '
+              "WHERE status = 'AVAILABLE' AND reserved_device_id IS NOT ?",
+              ['${identity.deviceNo}'],
+            ))
+                .first['n'] as int?) ??
+            0;
+        await _standalone(txn, codesTo: identity.deviceNo);
         await AuditRepository(txn).log(
           AuditAction.deviceHub,
           entityType: 'device',
-          details: {'on': 0},
+          details: {'on': 0, if (codes > 0) 'codes': codes},
         );
+      });
+
+  /// HUB: how many unsold card codes other devices hold (or held when they
+  /// were removed) — what [stopBeingHub] would take back.
+  Future<int> codesElsewhere() async {
+    final identity = await SyncRepository(_db).identity();
+    if (identity == null || identity.role != DeviceRole.hub) return 0;
+    return ((await _db.rawQuery(
+          'SELECT COUNT(*) AS n FROM voucher_codes '
+          "WHERE status = 'AVAILABLE' AND reserved_device_id IS NOT ?",
+          ['${identity.deviceNo}'],
+        ))
+            .first['n'] as int?) ??
+        0;
+  }
+
+  // ---- Number prefixes (app 1.4.2: the Hub gives them) ---------------------
+
+  /// HUB, at a device's greeting: the prefix device [deviceNo] numbers its
+  /// papers with from now on. The Hub's list is the truth; what the device
+  /// says it uses ([reported]) is taken into the list only when no other
+  /// device uses or used it (a device that comes from app 1.4.1, where
+  /// each chose on its own) — otherwise the device is told the list's.
+  Future<String> agreePrefix(int deviceNo, String? reported) =>
+      _db.transaction((txn) async {
+        final rows = await txn.query(
+          'devices',
+          columns: ['prefix'],
+          where: 'device_no = ?',
+          whereArgs: [deviceNo],
+          limit: 1,
+        );
+        final listed =
+            rows.isEmpty ? '' : (rows.first['prefix'] as String?) ?? '';
+        if (reported == null || reported == listed) return listed;
+        final String wanted;
+        try {
+          wanted = SyncRepository.normalizePrefix(reported);
+        } on InvalidNumberPrefixException {
+          return listed;
+        }
+        if (wanted == listed) return listed;
+        if (await SyncRepository(txn).prefixUsedByOthers(wanted, deviceNo)) {
+          return listed;
+        }
+        await txn.update(
+          'devices',
+          {'prefix': wanted},
+          where: 'device_no = ?',
+          whereArgs: [deviceNo],
+        );
+        return wanted;
+      });
+
+  /// HUB: device [deviceNo] asks to number its papers with [wanted]. Null
+  /// when another device of the shop uses or used it (or it is no prefix
+  /// at all); otherwise the prefix as it is now in the shop's list — the
+  /// device takes it from the answer.
+  Future<String?> changePrefix(int deviceNo, String wanted) =>
+      _db.transaction((txn) async {
+        final String prefix;
+        try {
+          prefix = SyncRepository.normalizePrefix(wanted);
+        } on InvalidNumberPrefixException {
+          return null;
+        }
+        final rows = await txn.query(
+          'devices',
+          columns: ['prefix', 'name'],
+          where: 'device_no = ? AND is_hub = 0 AND revoked_at IS NULL',
+          whereArgs: [deviceNo],
+          limit: 1,
+        );
+        if (rows.isEmpty) return null;
+        final before = (rows.first['prefix'] as String?) ?? '';
+        if (before == prefix) return prefix;
+        if (await SyncRepository(txn).prefixUsedByOthers(prefix, deviceNo)) {
+          return null;
+        }
+        await txn.update(
+          'devices',
+          {'prefix': prefix},
+          where: 'device_no = ?',
+          whereArgs: [deviceNo],
+        );
+        await AuditRepository(txn).log(
+          AuditAction.deviceIdentity,
+          entityType: 'device',
+          details: {
+            'number_prefix': prefix,
+            'number_prefix_before': before,
+            'device_no': deviceNo,
+            'name': rows.first['name'],
+          },
+        );
+        return prefix;
       });
 
   // ---- A client ----------------------------------------------------------
@@ -528,7 +642,7 @@ class DeviceRepository {
 
   /// Back to a shop of one device. The rows of `devices` were this shop's
   /// and go (with the triggers standing still: nobody is left to tell).
-  static Future<void> _standalone(Transaction txn) async {
+  static Future<void> _standalone(Transaction txn, {int? codesTo}) async {
     await txn.update(
       'local_state',
       {
@@ -540,6 +654,13 @@ class DeviceRepository {
       },
       where: 'id = 1',
     );
+    if (codesTo != null) {
+      await txn.rawUpdate(
+        'UPDATE voucher_codes SET reserved_device_id = ? '
+        "WHERE status = 'AVAILABLE' AND reserved_device_id IS NOT ?",
+        ['$codesTo', '$codesTo'],
+      );
+    }
     await txn.delete('devices');
     await txn.delete('sync_peers');
     await SyncStore(txn).clear();

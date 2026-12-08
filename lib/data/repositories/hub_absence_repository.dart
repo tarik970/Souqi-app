@@ -36,6 +36,25 @@ class HubAbsenceRepository {
   /// first meeting AFTER it, whatever the shop's limit is by then.
   static const String grantedAtKey = 'absence_granted_at';
 
+  /// THE SHOP DAY FOR WHICH THE WARNING WAS PUT AWAY ("Hide for today"),
+  /// kept on this device (app 1.4.2) so that it stays away when the app is
+  /// closed and opened again — until the next shop day, when it is back.
+  static const String hiddenDayKey = 'absence_hidden';
+
+  /// THE DAY A COUNTDOWN LINE STANDS FOR, as it is remembered: the
+  /// deadline it counts down to and how many days are left. The next day
+  /// one day fewer is left, and a device that met the main device (or was
+  /// allowed more days) has another deadline: either way the line is back.
+  static String dayOf(HubAbsence absence) =>
+      '${absence.deadline?.millisecondsSinceEpoch}:${absence.daysLeft}';
+
+  /// The shop day the warning was hidden for; null = never, or forgotten.
+  Future<String?> hiddenDay() => SyncStore(_db).readString(hiddenDayKey);
+
+  /// "Hide for today": the warning stays away for the shop day [day].
+  Future<void> hideForDay(String day) =>
+      SyncStore(_db).write(hiddenDayKey, day);
+
   /// The shop's limit in days (7–60, default 30).
   Future<int> limitDays() async {
     final days = await SettingsRepository(_db).getInt(

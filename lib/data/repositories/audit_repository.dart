@@ -25,7 +25,8 @@ class AuditRepository {
   /// Rows the screen loads at once.
   static const int pageSize = 200;
 
-  Future<void> log(
+  /// Returns the id of the line.
+  Future<int> log(
     AuditAction action, {
     int? productId,
     String? productName,
@@ -38,7 +39,7 @@ class AuditRepository {
       for (final entry in details.entries)
         if (entry.value != null) entry.key: entry.value,
     };
-    await _db.insert('audit_log', {
+    return _db.insert('audit_log', {
       'created_at': (at ?? ShopClock.now()).toUtc().millisecondsSinceEpoch,
       'action': action.db,
       'entity_type': entityType,
@@ -89,6 +90,28 @@ class AuditRepository {
       'ORDER BY a.id DESC LIMIT ?',
       [...args, limit],
     );
+    return _withPrefixes(rows.map(_entry).toList());
+  }
+
+  /// The lines with these ids, oldest first (the owner's review list reads
+  /// the lines it is about).
+  Future<List<AuditEntry>> byIds(List<int> ids) async {
+    if (ids.isEmpty) return const [];
+    final rows = <Map<String, Object?>>[];
+    for (var i = 0; i < ids.length; i += 400) {
+      final part = ids.sublist(i, i + 400 > ids.length ? ids.length : i + 400);
+      rows.addAll(
+        await _db.rawQuery(
+          'SELECT a.id, a.created_at, a.action, a.details, a.product_id, '
+          'a.product_name, a.created_by_user_id AS user_id, '
+          'u.name AS user_name '
+          'FROM audit_log a LEFT JOIN users u ON u.id = a.created_by_user_id '
+          'WHERE a.id IN (${List.filled(part.length, '?').join(', ')}) '
+          'ORDER BY a.id',
+          part,
+        ),
+      );
+    }
     return _withPrefixes(rows.map(_entry).toList());
   }
 

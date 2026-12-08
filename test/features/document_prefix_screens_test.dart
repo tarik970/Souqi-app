@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:souqi/app.dart';
@@ -18,6 +19,7 @@ import 'package:souqi/features/archive/archive_screen.dart';
 import 'package:souqi/features/invoice/invoice_providers.dart';
 import 'package:souqi/features/security/audit_log_screen.dart';
 import 'package:souqi/features/settings/device_settings.dart';
+import 'package:souqi/features/sync/sync_providers.dart';
 import 'package:souqi/features/vouchers/code_lookup_screen.dart';
 import 'package:souqi/features/vouchers/product_stock_screen.dart';
 import 'package:souqi/l10n/generated/app_localizations.dart';
@@ -25,6 +27,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/correction_test_kit.dart';
 import 'invoice_test_utils.dart';
+import 'sync_test_kit.dart' show FakeClient;
 
 /// "B-17", NEVER A BARE 17 — on the three screens of the 1.4.0 review: the
 /// card-code list, the code lookup and the audit log (app 1.4.1).
@@ -96,7 +99,9 @@ void main() {
         await db.insert('counters', {'name': name, 'value': base});
       }
     }
-    await SyncRepository(db).setNumberPrefix(prefix);
+    // `granted`: on a counter the prefix is the main device's to give
+    // (1.4.2); here it has said yes.
+    await SyncRepository(db).setNumberPrefix(prefix, granted: true);
     if (role == 'C') {
       await db.update(
         'local_state',
@@ -175,6 +180,7 @@ void main() {
     WidgetTester tester,
     Widget home, {
     String locale = 'en',
+    List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = const Size(1200, 2600);
     tester.view.devicePixelRatio = 2;
@@ -186,6 +192,7 @@ void main() {
           appLocaleProvider.overrideWith(() => AppLocaleNotifier(Locale(locale))),
           nativeBridgeProvider.overrideWithValue(FakeNativeBridge()),
           secretKeyStoreProvider.overrideWithValue(shop.keyStore),
+          ...overrides,
         ],
         child: MaterialApp(
           locale: Locale(locale),
@@ -434,7 +441,16 @@ void main() {
         await becomeDevice(2, role: 'C');
         return true;
       });
-      await pumpScreen(tester, const DeviceScreen());
+      // (1.4.2) A counter changes its prefix only with the main device at
+      // the other end: it is connected here.
+      await pumpScreen(
+        tester,
+        const DeviceScreen(),
+        overrides: [
+          clientRuntimeProvider
+              .overrideWithValue(FakeClient()..database = shop.database),
+        ],
+      );
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('device-prefix')),

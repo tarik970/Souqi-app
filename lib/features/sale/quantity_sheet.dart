@@ -674,7 +674,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               cardsLeft == 0
-                  ? l10n.stockOut
+                  ? cardStockOutHint(l10n)
                   : overStock
                   ? l10n.codeStockOnly(
                       formatMinor(cardsLeft, decimals: 0, locale: locale),

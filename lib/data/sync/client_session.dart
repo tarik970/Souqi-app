@@ -3,10 +3,13 @@ import 'dart:io';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/security/code_cipher.dart';
 import '../../core/sync/link.dart';
 import '../db/app_database.dart';
 import '../db/sync_schema.dart';
 import '../repositories/sync_repository.dart';
+import 'code_leases.dart';
+import 'correction_claims.dart';
 import 'shop_copy.dart';
 import 'sync_applier.dart';
 import 'sync_outbox.dart';
@@ -38,12 +41,22 @@ class _Inbox {
     }
   }
 
-  /// The next message, or null when none arrives within [wait] — it then
-  /// stays for the next call of this or of [next].
-  Future<SyncMessage?> nextWithin(Duration wait) async {
+  /// The next message, or null when none arrives within [wait] (null = no
+  /// limit) or before [orWhen] completes — it then stays for the next call
+  /// of this or of [next].
+  Future<SyncMessage?> nextWithin(Duration? wait, {Future<void>? orWhen}) async {
     final reading = _reading ??= _read()..ignore();
     final timer = Completer<SyncMessage?>();
-    final clock = Timer(wait, () => timer.complete(null));
+    final clock = wait == null
+        ? null
+        : Timer(wait, () {
+            if (!timer.isCompleted) timer.complete(null);
+          });
+    unawaited(
+      orWhen?.then((_) {
+        if (!timer.isCompleted) timer.complete(null);
+      }),
+    );
     try {
       final message = await Future.any<SyncMessage?>([reading, timer.future]);
       if (message != null) _reading = null;
@@ -53,7 +66,8 @@ class _Inbox {
       _reading = null;
       rethrow;
     } finally {
-      clock.cancel();
+      clock?.cancel();
+      if (!timer.isCompleted) timer.complete(null);
     }
   }
 
@@ -170,6 +184,26 @@ class JoinSession {
   }
 }
 
+/// A QUESTION A DEVICE ASKS ITS HUB over an open connection (app 1.4.2):
+/// [what] ("prefix", "claim", "release") with what it needs. Handed to a
+/// running [ClientSession] ([ClientSession.ask]); [answer] completes with
+/// what the Hub said (`ok` 1 or 0 and `why`), or with an error when the
+/// connection ended first — nothing is asked again on its own.
+class SyncAsk {
+  SyncAsk(this.what, [this.payload = const {}, this.pullAfter = false]);
+
+  final String what;
+  final Map<String, Object?> payload;
+
+  /// Before the answer is handed over, this device takes everything the
+  /// Hub has: whoever asked acts on the newest state.
+  final bool pullAfter;
+
+  final Completer<Map<String, Object?>> _done = Completer();
+
+  Future<Map<String, Object?>> get answer => _done.future;
+}
+
 /// What a [ClientSession] tells the app while it runs.
 class ClientEvents {
   const ClientEvents({
@@ -177,7 +211,16 @@ class ClientEvents {
     this.onApplied,
     this.onPushed,
     this.onCaughtUp,
+    this.onIdentity,
+    this.onCodes,
   });
+
+  /// The Hub gave this device another number prefix than it had.
+  final void Function()? onIdentity;
+
+  /// Card codes were handed to this device, or it gave some back: what
+  /// shows how many it can sell must read again.
+  final void Function()? onCodes;
 
   /// The Hub accepted this device ([hubName], and the Hub's clock minus
   /// this device's in milliseconds).
@@ -226,9 +269,14 @@ class ClientSession {
     this.batchLimit = SyncReader.defaultLimit,
     this.pushLimit = SyncOutbox.defaultLimit,
     this.outboxPoll,
+    this.codeCipher,
+    List<SyncAsk> asks = const [],
     this.now = DateTime.now,
   })  : _applier = SyncApplier(db),
-        _outbox = SyncOutbox(db);
+        _outbox = SyncOutbox(db),
+        _leases = CodeLeases(db) {
+    _asks.addAll(asks);
+  }
 
   final Database db;
   final SyncLink link;
@@ -243,10 +291,39 @@ class ClientSession {
   /// something new to send. Null: only the Hub's word wakes the session (a
   /// test that drives every step itself).
   final Duration? outboxPoll;
+
+  /// THIS device's key for card codes (app 1.4.2): the codes it is handed
+  /// are kept encrypted with it. Null: it takes no secrets, and so sells
+  /// no cards.
+  final CodeCipher? codeCipher;
   final DateTime Function() now;
 
   final SyncApplier _applier;
   final SyncOutbox _outbox;
+  final CodeLeases _leases;
+
+  /// The questions that wait for the next quiet moment of the connection.
+  final List<SyncAsk> _asks = [];
+  Completer<void>? _wake;
+  int _askId = 0;
+  bool _ended = false;
+
+  /// Codes asked for and not given (they are not this device's on the
+  /// Hub's books): not asked for again on this connection.
+  final Set<String> _notGiven = {};
+
+  /// ASKS THE HUB [question] at the next quiet moment (after this device's
+  /// work is up and the Hub's is down). When the connection has ended, or
+  /// ends first, the question's answer completes with [SyncLinkClosed].
+  void ask(SyncAsk question) {
+    if (_ended) {
+      question._done.completeError(const SyncLinkClosed('ended'));
+      return;
+    }
+    _asks.add(question);
+    final wake = _wake;
+    if (wake != null && !wake.isCompleted) wake.complete();
+  }
 
   /// A clock that differs from the Hub's by less than this is left alone
   /// (the measurement itself is not better than that).
@@ -282,6 +359,12 @@ class ClientSession {
           'cursor': await store.readInt(SyncStore.cursor),
           'pushed': await store.readInt(SyncStore.pushed),
           'pending': (await sync.pendingUploads()).shown,
+          // The card codes this device sold and the Hub has not heard of:
+          // a device that was removed meanwhile is told so and nothing
+          // else — but the shop still learns which of its codes are gone.
+          'sold': await _leases.soldUnsent(),
+          // What this device is still correcting (`CorrectionClaims`).
+          'claims': await CorrectionClaims.held(db),
         }),
       );
       final ok = (await inbox.expect(SyncMessageType.helloOk)).json;
@@ -291,6 +374,17 @@ class ClientSession {
       await _live(force: true);
       final hubName = ok['name'] as String?;
       if (hubName != null) await store.write(SyncStore.hubName, hubName);
+      // THE NUMBER PREFIX IS THE HUB'S TO GIVE (app 1.4.2): this device
+      // numbers its papers with what the Hub's list says.
+      final prefix = ok['prefix'];
+      if (prefix is String && prefix != identity.numberPrefix) {
+        try {
+          await sync.setNumberPrefix(prefix, granted: true);
+          events.onIdentity?.call();
+        } on InvalidNumberPrefixException {
+          // Not a prefix: this device keeps its own.
+        }
+      }
       events.onGreeted?.call(hubName ?? '', offset);
       // Where the Hub is in THIS device's log — it knows better than this
       // device does (its answer to the last batch may have been lost).
@@ -299,45 +393,39 @@ class ClientSession {
         await _outbox.acknowledge(hubHas, now: now());
       }
 
-      var head = (ok['head'] as int?) ?? 0;
+      _head = (ok['head'] as int?) ?? 0;
+      _recall = ok['recall'] == 1;
+      // The first round looks at this device's card codes whatever came
+      // down: it may have been handed some while it was away.
+      _codesTouched = true;
       while (true) {
         // UP: everything this device has made…
         await _pushAll(inbox, sync);
         // …DOWN: until this device has everything…
-        var waiting = 0;
-        while (true) {
-          final cursor = await store.readInt(SyncStore.cursor);
-          await link.send(
-            SyncMessage.json(SyncMessageType.pull, {
-              'after': cursor,
-              'max': batchLimit,
-              'pending': (await sync.pendingUploads()).shown,
-            }),
-          );
-          final batch = SyncBatch.fromJson((await _rows(inbox)).json);
-          final result = await _applier.apply(batch);
-          head = batch.head;
-          await _live();
-          if (result.accepted) {
-            await store.write(
-              SyncStore.lastSyncAt,
-              now().toUtc().millisecondsSinceEpoch,
-            );
-            events.onApplied?.call(result);
-            waiting = result.waiting;
-          }
-          if (batch.reachesHead && result.accepted) break;
-        }
+        final waiting = await _pullAll(inbox, sync, store);
+        // …THE CARD CODES (app 1.4.2): give back what the owner asked for,
+        // take the secrets of what this device was handed…
+        await _cards(inbox);
+        // …and whatever the app wants to ask the Hub.
+        await _answerAsks(inbox, sync, store);
         // Something was made meanwhile (a sale during the exchange, a note
         // of this very exchange for the audit log): up with it first.
         if (!await _outbox.isEmpty) continue;
+        if (_asks.isNotEmpty) continue;
         events.onCaughtUp?.call(waiting);
         // …then wait: for the Hub's word, or for work of this device's own.
-        head = await _waitForWork(inbox, head);
+        _head = await _waitForWork(inbox, _head);
       }
     } on SyncLinkClosed {
       // The connection dropped; the caller connects again.
     } finally {
+      _ended = true;
+      for (final question in _asks) {
+        if (!question._done.isCompleted) {
+          question._done.completeError(const SyncLinkClosed('ended'));
+        }
+      }
+      _asks.clear();
       await inbox.cancel();
       await link.close();
       // The Hub is not at the other end any more — said at once, not when
@@ -358,6 +446,138 @@ class ClientSession {
       }
     }
   }
+
+  int _head = 0;
+
+  /// The Hub said: the owner takes this device's cards back.
+  bool _recall = false;
+
+  /// Rows of card codes came down (or this is the first round).
+  bool _codesTouched = false;
+
+  /// Pulls until this device has everything the Hub has. Returns how many
+  /// rows could not be applied yet.
+  Future<int> _pullAll(_Inbox inbox, SyncRepository sync, SyncStore store) async {
+    var waiting = 0;
+    while (true) {
+      final cursor = await store.readInt(SyncStore.cursor);
+      await link.send(
+        SyncMessage.json(SyncMessageType.pull, {
+          'after': cursor,
+          'max': batchLimit,
+          'pending': (await sync.pendingUploads()).shown,
+        }),
+      );
+      final json = (await _rows(inbox)).json;
+      final batch = SyncBatch.fromJson(json);
+      _recall = json['recall'] == 1;
+      final result = await _applier.apply(batch);
+      _head = batch.head;
+      await _live();
+      if (result.accepted) {
+        await store.write(
+          SyncStore.lastSyncAt,
+          now().toUtc().millisecondsSinceEpoch,
+        );
+        if (result.tables.contains('voucher_codes')) _codesTouched = true;
+        events.onApplied?.call(result);
+        waiting = result.waiting;
+      }
+      if (batch.reachesHead && result.accepted) return waiting;
+    }
+  }
+
+  /// THIS DEVICE'S CARD CODES, once it has everything the Hub has:
+  /// - the owner took its cards back: every unsold code goes back (this
+  ///   device's own change — it travels up with the next round);
+  /// - codes past their expiry go back the same way (nobody sells them
+  ///   here, and on the Hub the owner can deal with them);
+  /// - for the codes it was handed and holds no secret of, it asks the Hub
+  ///   and keeps each under its own key.
+  /// Nothing of this is in the way of a sale: a sale takes what is here.
+  Future<void> _cards(_Inbox inbox) async {
+    if (_recall) {
+      if (await _leases.giveBack() > 0) events.onCodes?.call();
+      _codesTouched = false;
+      return;
+    }
+    if (!_codesTouched) return;
+    _codesTouched = false;
+    var changed = await _leases.giveBack(onlyExpired: true, now: now()) > 0;
+    final cipher = codeCipher;
+    if (cipher != null) {
+      while (true) {
+        final missing = [
+          for (final uuid in await _leases.missing())
+            if (!_notGiven.contains(uuid)) uuid,
+        ];
+        if (missing.isEmpty) break;
+        final answer = await _ask(inbox, 'codes', {'codes': missing});
+        final given = <String, String>{
+          if (answer['codes'] case final Map codes)
+            for (final MapEntry(:key, :value) in codes.entries)
+              if (value is String) '$key': value,
+        };
+        if (await _leases.store(given, cipher) > 0) changed = true;
+        _notGiven.addAll(missing.where((uuid) => !given.containsKey(uuid)));
+        if (missing.length < CodeLeases.maxAsk) break;
+      }
+    }
+    if (changed) events.onCodes?.call();
+  }
+
+  /// Asks the Hub every question that waits, one at a time.
+  Future<void> _answerAsks(
+    _Inbox inbox,
+    SyncRepository sync,
+    SyncStore store,
+  ) async {
+    while (_asks.isNotEmpty) {
+      final question = _asks.first;
+      try {
+        final answer = await _ask(inbox, question.what, question.payload);
+        if (question.pullAfter) await _pullAll(inbox, sync, store);
+        _asks.remove(question);
+        question._done.complete(answer);
+      } on Object catch (error) {
+        _asks.remove(question);
+        if (!question._done.isCompleted) question._done.completeError(error);
+        rethrow;
+      }
+    }
+  }
+
+  /// One question and its answer.
+  Future<Map<String, Object?>> _ask(
+    _Inbox inbox,
+    String what,
+    Map<String, Object?> payload,
+  ) async {
+    final id = ++_askId;
+    await link.send(
+      SyncMessage.json(SyncMessageType.ask, {'id': id, 'what': what, ...payload}),
+    );
+    while (true) {
+      final message = await inbox.next();
+      // A "there is more" that crossed the question: the round that
+      // follows every question pulls anyway.
+      if (message.type == SyncMessageType.notify) {
+        final head = (message.json['head'] as int?) ?? 0;
+        if (head > _head) _newsAt = head;
+        continue;
+      }
+      if (message.type != SyncMessageType.answer) {
+        throw const SyncRefusedException(SyncRefusal.protocol);
+      }
+      if (message.json['id'] == id) {
+        await _live();
+        return message.json;
+      }
+    }
+  }
+
+  /// A head the Hub announced while a question was being answered.
+  int _newsAt = 0;
 
   /// Sends this device's unsent rows until the Hub has them all.
   Future<void> _pushAll(_Inbox inbox, SyncRepository sync) async {
@@ -412,14 +632,23 @@ class ClientSession {
   /// Returns when there is something to do: the Hub's log has grown past
   /// [head] (the new head is returned), or this device has made something.
   Future<int> _waitForWork(_Inbox inbox, int head) async {
+    // Announced while a question was being answered.
+    if (_newsAt > head) return _newsAt;
     while (true) {
+      if (_asks.isNotEmpty) return head;
       final poll = outboxPoll;
-      final message =
-          poll == null ? await inbox.next() : await inbox.nextWithin(poll);
+      final wake = _wake = Completer<void>();
+      final SyncMessage? message;
+      try {
+        message = await inbox.nextWithin(poll, orWhen: wake.future);
+      } finally {
+        _wake = null;
+      }
       if (message == null) {
         // Nothing from the Hub: is there work of this device's own?
         if (link.isClosed) throw const SyncLinkClosed('closed');
         await _live();
+        if (_asks.isNotEmpty) return head;
         if (!await _outbox.isEmpty) return head;
         continue;
       }

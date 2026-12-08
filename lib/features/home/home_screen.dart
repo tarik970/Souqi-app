@@ -31,6 +31,7 @@ import '../settings/settings_screen.dart';
 import '../shifts/home_shift_card.dart';
 import '../setup/setup_screen.dart';
 import '../stats/stats_screen.dart';
+import '../sync/review_list_screen.dart';
 import '../users/user_switch_button.dart';
 import '../vouchers/card_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
@@ -316,6 +317,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         // selling unless it meets the main device, and — once it has — that
         // it did. No height on every other device and every other day.
         const HubAbsenceBanner(),
+        // THE MAIN DEVICE (1.4.2): what the merge of the devices' work
+        // decided on its own and the owner has not looked at. No height
+        // while nothing waits. Behind the same door as the settings.
+        HomeReviewCard(
+          onOpen: () async {
+            if (ref.read(adminRequirePinProvider).value != false) {
+              if (!await requireAdminAccess(
+                    context,
+                    permission: Permission.settings,
+                  ) ||
+                  !mounted) {
+                return;
+              }
+            }
+            _push((_) => const ReviewListScreen());
+          },
+        ),
         // The shift of whoever is signed in (1.3.0): no height at all while
         // shifts are off.
         const HomeShiftCard(),

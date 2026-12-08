@@ -242,6 +242,8 @@ class _Run {
         productName: table == 'products' && name is String ? name : null,
         details: {
           'table': table,
+          // Which row, for the owner's review list on the main device.
+          'row': SyncSchema.uuidText(uuid),
           'label': table != 'products' && name is String ? name : null,
           ...details,
         },
@@ -254,6 +256,10 @@ class _Run {
   int changed = 0;
   final Set<String> touched = {};
 
+  /// `sync_state`: the uuid of the Hub's reversal → the id of this device's own
+  /// reversal of the same entry, which stands in for it ([_upsert]).
+  static const String twinPrefix = 'twin:';
+
   Future<int?> _idOf(String table, String uuidHex) async {
     final key = '$table:$uuidHex';
     final known = _ids[key];
@@ -262,7 +268,12 @@ class _Run {
       'SELECT id FROM "$table" WHERE uuid = ? LIMIT 1',
       [SyncSchema.uuidFromText(uuidHex)],
     );
-    if (rows.isEmpty) return null;
+    if (rows.isEmpty) {
+      if (table != 'debt_transactions') return null;
+      // The reversal of this device's own that stands in for it.
+      final twin = await SyncStore(_txn).read('$twinPrefix$uuidHex');
+      return twin is int ? _ids[key] = twin : null;
+    }
     return _ids[key] = rows.first['id']! as int;
   }
 
@@ -401,6 +412,15 @@ class _Run {
   }
 
   Future<String?> _delete(SyncTable table, WireRow row) async {
+    if (table.name == 'debt_transactions') {
+      // A LEDGER ENTRY IS NEVER DELETED, on no device (a rule of the
+      // database itself). The only such word the Hub ever sends is "your
+      // second reversal of this entry does not stand" — and this device's
+      // reversal stays where it is, standing in for the Hub's ([_upsert],
+      // which also wrote the audit line). Nothing waits for what can
+      // never happen.
+      return null;
+    }
     final n = await _txn.rawDelete(
       'DELETE FROM "${table.name}" WHERE uuid = ?',
       [row.uuid],
@@ -464,6 +484,48 @@ class _Run {
           '${key.map((c) => '"$c" = ?').join(' AND ')} LIMIT 1',
           [for (final c in key) incoming[c]],
         );
+      }
+    }
+    // THE LAST NET UNDER "ONE REVERSAL PER ENTRY" (app 1.4.2). It cannot
+    // happen (`CorrectionClaims`) — and if it ever did: this device made a
+    // reversal of an entry of which the Hub holds another one. A ledger
+    // entry is never deleted and never edited — its uuid neither — on no
+    // device (rules of the database itself), so this device's own cannot
+    // go, cannot be renamed, and the Hub's cannot come in beside it. They
+    // say the same thing — the entry is cancelled, by the same amount — so
+    // this device's row STANDS IN for the Hub's: it is not sent (the Hub
+    // would not keep it), whatever points at the Hub's row points at it
+    // here ([twinPrefix], [_idOf]), and the audit log says so. One
+    // reversal on every device, every balance the same, nothing waiting.
+    if (local.isEmpty &&
+        table.name == 'debt_transactions' &&
+        incoming['reverses_id'] != null) {
+      final mine = await _txn.rawQuery(
+        'SELECT id, uuid FROM debt_transactions WHERE reverses_id = ? LIMIT 1',
+        [incoming['reverses_id']],
+      );
+      if (mine.isNotEmpty) {
+        final store = SyncStore(_txn);
+        final key = '$twinPrefix${SyncSchema.uuidText(row.uuid)}';
+        if (await store.read(key) == null) {
+          await store.write(key, mine.first['id']);
+          await _txn.delete(
+            'change_log',
+            where: 'tbl = ? AND row_uuid = ?',
+            whereArgs: [SyncSchema.tableNo[table.name], mine.first['uuid']],
+          );
+          _ids.clear();
+          final own = mine.first['uuid'];
+          if (own is Uint8List) {
+            _notes.add((
+              AuditAction.syncDropped,
+              table.name,
+              own,
+              {'names': 'reverses_id', 'here': 1},
+            ));
+          }
+        }
+        return null;
       }
     }
     if (local.isEmpty) {

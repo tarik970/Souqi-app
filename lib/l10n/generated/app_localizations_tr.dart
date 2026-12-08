@@ -7633,7 +7633,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get hubOnlyCardStock =>
-      'Kart kodları ana cihazda tutulur: stoktaki kartlar oradan yüklenir, satılır ve iade alınır.';
+      'Kart stoğu ana cihazda yönetilir: kodlar orada yüklenir, iptal edilir ve stoğa iade edilir.';
 
   @override
   String get hubOnlyOtherDevice =>
@@ -8197,7 +8197,8 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get hubOnlyCardCodes => 'Kart kodları ana cihazdan satılır';
+  String get hubOnlyCardCodes =>
+      'Bu cihaz, ana cihazın verdiği kartları satar. Stok ana cihazda yüklenir ve yönetilir.';
 
   @override
   String get hubOnlySettingsDetail =>
@@ -8556,6 +8557,351 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String devicePrefixTaken(String prefix) {
-    return 'Dükkândaki başka bir cihaz $prefix ön ekini kullanıyor. Başka bir ön ek seçin.';
+    return 'Dükkânın bir cihazı $prefix ön ekini kullanıyor veya daha önce kullandı. Başka bir ön ek seçin.';
   }
+
+  @override
+  String leaseNoneHere(String name) {
+    return '$name: bu cihazda kart kalmadı. Ana cihaza bağlanınca yenileri gelir.';
+  }
+
+  @override
+  String leaseShortHere(String name, String wanted, String available) {
+    return '\"$name\": istenen $wanted, bu cihazda $available';
+  }
+
+  @override
+  String get leaseNoneHereShort => 'Bu cihazda yok';
+
+  @override
+  String leaseHere(String count) {
+    return 'Bu cihazda: $count';
+  }
+
+  @override
+  String get hubOnlyBeingCorrected =>
+      'Dükkânın başka bir cihazı bu kayıtla işini bitirmedi. O cihaz bağlandıktan sonra tekrar deneyin.';
+
+  @override
+  String get auditCodeLease => 'Cihaza kart verildi';
+
+  @override
+  String get auditCodeLeaseReturn => 'Cihaz kartları geri verdi';
+
+  @override
+  String get auditCodeLeaseRecall =>
+      'Cihaza kart verme durduruldu veya sürdürüldü';
+
+  @override
+  String get auditCodeLeaseFrozen => 'Kaldırılan cihazdaki kartlar donduruldu';
+
+  @override
+  String get auditCodeLeaseRelease => 'Dondurulan kartlar ana cihaza bırakıldı';
+
+  @override
+  String get auditCodeLeaseKeep => 'Dondurulan kartlar öyle bırakıldı';
+
+  @override
+  String get auditCodeLateSale =>
+      'Kaldırılan cihazın kart satışları kaydedildi';
+
+  @override
+  String get auditCodeSoldTwice => 'Bir kart iki kez satıldı';
+
+  @override
+  String get auditSyncProductKept =>
+      'Silinen ürün tutuldu: başka cihazda satılmış';
+
+  @override
+  String get auditSyncSoldDeleted => 'Ana cihazda silinen ürünün satışı';
+
+  @override
+  String get auditReviewDecision => 'İnceleme listesi: karar';
+
+  @override
+  String get devicePrefixNeedsHub =>
+      'Ön eki ana cihaz verir. Bu cihazı ana cihaza bağlayın, sonra değiştirin.';
+
+  @override
+  String get reverseHeldElsewhere =>
+      'Başka bir cihaz bu kayıtla işini bitirmedi. Ana cihaza bağlandıktan sonra tekrar deneyin.';
+
+  @override
+  String reverseHeldBy(String name) {
+    return '«$name» bu kayıtla işini bitirmedi. Ana cihaza bağlandıktan sonra tekrar deneyin.';
+  }
+
+  @override
+  String get reverseAlreadyDone =>
+      'Bu kayda başka bir cihazda zaten ters kayıt yapıldı.';
+
+  @override
+  String syncStopCodesText(String count) {
+    return 'Kaldırılan cihazlarda dondurulan kartlar: $count. Yeniden bu telefonun kartları olur. O cihazlardan biri hâlâ satış yapıyorsa aynı kart iki kez satılır.';
+  }
+
+  @override
+  String syncRemoveCodesText(String count, String name) {
+    return '«$name» cihazında kalan satılmamış kartlar: $count. Siz Kart stoğu ekranında karar verene kadar dondurulur; kimse satamaz.';
+  }
+
+  @override
+  String get reviewFieldName => 'Ad';
+
+  @override
+  String get reviewFieldPrice => 'Fiyat';
+
+  @override
+  String get reviewFieldCost => 'Maliyet';
+
+  @override
+  String get reviewFieldLimit => 'Veresiye limiti';
+
+  @override
+  String get reviewFieldBarcode => 'Barkod';
+
+  @override
+  String get reviewFieldCode => 'Kod';
+
+  @override
+  String get reviewFieldPhone => 'Telefon';
+
+  @override
+  String get reviewFieldOther => 'diğer ayrıntılar';
+
+  @override
+  String get reviewListSeparator => ', ';
+
+  @override
+  String get reviewNameless => '(adsız)';
+
+  @override
+  String reviewConflictTitle(String label) {
+    return '«$label» iki cihazda değiştirildi';
+  }
+
+  @override
+  String reviewConflictText(String fields) {
+    return 'Sonraki değişiklik tutuldu. Kaybeden: $fields.';
+  }
+
+  @override
+  String get reviewConflictRestore => 'Kaybedeni geri koy';
+
+  @override
+  String reviewDuplicateTitle(String label) {
+    return '«$label» bir değer olmadan kaydedildi';
+  }
+
+  @override
+  String reviewDuplicateText(String field, String value) {
+    return '$field $value başka bir kayıtta kullanılıyor; bu kayıt onsuz kaydedildi.';
+  }
+
+  @override
+  String get reviewDuplicateRestore => 'Buna ver';
+
+  @override
+  String reviewOverLimitTitle(String customer) {
+    return '«$customer» veresiye limitini aştı';
+  }
+
+  @override
+  String reviewOverLimitText(String balance, String limit) {
+    return 'Birden fazla cihazdan yapılan veresiye satışlar toplandı. Bakiye: $balance · Limit: $limit';
+  }
+
+  @override
+  String reviewProductKeptTitle(String name) {
+    return '«$name» burada silindi, başka cihazda satıldı';
+  }
+
+  @override
+  String get reviewProductKeptText =>
+      'Satış geçerli kalsın diye ürün tutuldu ve satışa kapatıldı.';
+
+  @override
+  String get reviewProductKeptRestore => 'Yeniden satışa aç';
+
+  @override
+  String reviewSoldDeletedTitle(String name) {
+    return '«$name» silindikten sonra satıldı';
+  }
+
+  @override
+  String get reviewSoldDeletedText =>
+      'Satış geçerli. Ürün artık ürün listesinde değil.';
+
+  @override
+  String reviewExtendTitle(String name) {
+    return '«$name» ana cihaz olmadan satmaya devam etti';
+  }
+
+  @override
+  String reviewExtendText(String date) {
+    return '$date tarihine kadar satmasına izin verildi.';
+  }
+
+  @override
+  String reviewApprovedBy(String name) {
+    return 'Onaylayan: $name.';
+  }
+
+  @override
+  String reviewFrozenTitle(String name) {
+    return '«$name» cihazında dondurulan kartlar';
+  }
+
+  @override
+  String leaseFrozenText(String count) {
+    return 'Cihaza ulaşılamadan kaldırıldı. Elindeki kartlar: $count. Bazılarını satmış olabileceği için donduruldu.';
+  }
+
+  @override
+  String get leaseRelease => 'Bu cihaza bırak';
+
+  @override
+  String get leaseKeepFrozen => 'Dondurulmuş kalsın';
+
+  @override
+  String reviewTwiceTitle(String name) {
+    return '«$name» ürününün bir kartı iki kez satıldı';
+  }
+
+  @override
+  String reviewTwiceText(String first, String second) {
+    return 'Fişler: $first ve $second. Defterlerde ilk satış geçerlidir; ikincisini müşteriyle çözün.';
+  }
+
+  @override
+  String get leaseReleaseTitle => 'Dondurulan kartlar bırakılsın mı?';
+
+  @override
+  String get leaseKeepTitle => 'Kartlar dondurulmuş kalsın mı?';
+
+  @override
+  String leaseReleaseText(String name) {
+    return 'Yeniden bu cihazın kartları olur ve satılabilir. «$name» uzaktayken bazılarını sattıysa o kartlar iki kez satılmış olur — o cihazdan yeniden haber alınırsa uygulama size bildirir. Yalnızca cihaz tamamen kaybolduysa veya sıfırlandıysa bırakın.';
+  }
+
+  @override
+  String leaseKeepText(String name) {
+    return 'Kimse satamaz. «$name» cihazından yeniden haber alınırsa sattığı kartlar satılmış olarak kaydedilir. Kalanları sonra Kart stoğu ekranından bırakabilirsiniz.';
+  }
+
+  @override
+  String get leasePinReason =>
+      'Dondurulan kartlar hakkında karar vermek için PIN\'i girin.';
+
+  @override
+  String get leaseReleasedSnack => 'Kartlar bu cihazın stoğuna döndü';
+
+  @override
+  String get leaseKeptSnack => 'Kartlar dondurulmuş kalıyor';
+
+  @override
+  String get reviewTitle => 'İncelenecekler';
+
+  @override
+  String get reviewHomeText =>
+      'Cihazların işleri birleşirken uygulamanın verdiği kararlar';
+
+  @override
+  String get reviewEmpty =>
+      'İncelenecek bir şey yok.\n\nİki cihaz aynı şeyi değiştirdiğinde uygulamanın verdiği karar burada listelenir.';
+
+  @override
+  String get reviewIntro =>
+      'Cihazların işleri birleşirken uygulamanın kendi başına verdiği kararlar. Olduğu gibi bırakın veya kaybedeni geri koyun.';
+
+  @override
+  String get reviewKeptSnack => 'Olduğu gibi bırakıldı';
+
+  @override
+  String get reviewRestoredSnack => 'Geri konuldu. Bütün cihazlara gider.';
+
+  @override
+  String get reviewGoneSnack => 'Artık yok. Listeden çıkarıldı.';
+
+  @override
+  String get reviewRefusedSnack =>
+      'Geri konulamadı: değer başka bir yerde kullanılıyor.';
+
+  @override
+  String reviewDeviceLine(String name) {
+    return 'Cihaz: $name';
+  }
+
+  @override
+  String get reviewSeen => 'Tamam';
+
+  @override
+  String get reviewKeep => 'Böyle kalsın';
+
+  @override
+  String leaseTakeBackTitle(String name) {
+    return '«$name» cihazından kartlar geri alınsın mı?';
+  }
+
+  @override
+  String get leaseTakeBackText =>
+      'Satmadığı kartlar bir sonraki bağlantısında bu cihaza döner ve siz yeniden kart verene kadar yenisi verilmez. Bağlanana kadar elindekileri satmaya devam edebilir.';
+
+  @override
+  String get leaseTakeBack => 'Kartlarını geri al';
+
+  @override
+  String get leaseTakeBackSnack =>
+      'Satılmamış kartları bağlandığında geri gelir';
+
+  @override
+  String get leaseGiveAgainSnack => 'Bağlandığında yeniden kart verilir';
+
+  @override
+  String get leaseDevicesTitle => 'Her cihazdaki kartlar';
+
+  @override
+  String get leaseThisDevice => 'Bu cihaz (ana)';
+
+  @override
+  String get leaseRemovedTag => 'kaldırıldı';
+
+  @override
+  String leaseCountsHub(String sold, String free) {
+    return 'Satılan: $sold · Kalan: $free';
+  }
+
+  @override
+  String leaseCounts(String leased, String sold, String free) {
+    return 'Verilen: $leased · Satılan: $sold · Kalan: $free';
+  }
+
+  @override
+  String leaseFrozenCount(String count) {
+    return 'Dondurulan: $count';
+  }
+
+  @override
+  String get leaseHeldNote => 'Kartları geri alındı — yenisi verilmiyor';
+
+  @override
+  String get leaseGiveAgain => 'Yeniden kart ver';
+
+  @override
+  String get leaseSizeNone => 'Diğer cihazlara kart verilmiyor';
+
+  @override
+  String leaseSizeLabel(String count) {
+    return 'Ürün başına bir seferde verilen kart: $count';
+  }
+
+  @override
+  String get leaseSizeChange => 'Sayıyı değiştir';
+
+  @override
+  String get leaseSizeOptionNone => 'Hiç';
+
+  @override
+  String get leaseSizeHint =>
+      'Bağlı bir cihaz, elindekilerin yarısını sattığında yenilerini alır. Elindeki kartları ağ olmadan satar.';
 }

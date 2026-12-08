@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/logging/error_log.dart';
+import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/save_guard.dart';
+import '../../data/db/app_database.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../data/sync/device_repository.dart';
 import '../../data/sync/sync_runtime.dart';
@@ -13,6 +18,7 @@ import '../license/license_providers.dart';
 import '../security/pin_dialogs.dart';
 import 'add_device_screen.dart';
 import 'join_shop_screen.dart';
+import 'review_list_screen.dart';
 import 'sync_dialogs.dart';
 import 'sync_providers.dart';
 import 'sync_status_view.dart';
@@ -343,12 +349,16 @@ class _HubBodyState extends ConsumerState<_HubBody> {
       },
       what: 'device uploads',
     );
-    if (!mounted) return;
+    if (!mounted) {
+      // The page is gone: nobody is asked, so the device stays.
+      unawaited(hub?.keepDevice(device.deviceNo));
+      return;
+    }
     setState(() => _checking = null);
     if (uploads == null) return;
     final yes = await showDialog<bool>(
       context: context,
-      builder: (_) => uploads.isClean
+      builder: (_) => uploads.isClean && uploads.codes == 0
           ? SyncConfirmDialog(
               key: const ValueKey('sync-remove-dialog'),
               title: l10n.syncRemoveConfirmTitle(name),
@@ -368,7 +378,17 @@ class _HubBodyState extends ConsumerState<_HubBody> {
               confirm: l10n.syncUpRemoveAnyway,
             ),
     );
-    if (yes != true || !mounted) return;
+    if (yes != true) {
+      // It stays: it is handed cards again (they were asked back only
+      // because it was about to go).
+      try {
+        await hub?.keepDevice(device.deviceNo);
+      } on Object catch (error, stack) {
+        reportError(error, stack, context: 'keep device');
+      }
+      return;
+    }
+    if (!mounted) return;
     // What the device last said it had not sent (null = it never said).
     // The rows of it that wait on this device are counted by the removal
     // itself.
@@ -393,6 +413,9 @@ class _HubBodyState extends ConsumerState<_HubBody> {
     final restart = ref.read(appRestartProvider);
     // Asked of the database at this moment, not of the list on screen.
     final others = await DeviceRepository.activeCount(database.db) - 1;
+    // Card codes frozen with devices that were removed: stopping takes
+    // them back, whatever became of them out there.
+    final frozen = await DeviceRepository(database.db).codesElsewhere();
     if (!mounted) return;
     if (others > 0) {
       // Every other phone would be cut off without a word: each is removed
@@ -412,7 +435,10 @@ class _HubBodyState extends ConsumerState<_HubBody> {
       builder: (_) => SyncConfirmDialog(
         key: const ValueKey('sync-stop-dialog'),
         title: l10n.syncStopConfirmTitle,
-        message: l10n.syncStopConfirmText,
+        message: frozen > 0
+            ? '${l10n.syncStopConfirmText}\n\n'
+                '${l10n.syncStopCodesText(formatMinor(frozen, decimals: 0, locale: l10n.localeName))}'
+            : l10n.syncStopConfirmText,
         confirm: l10n.syncStopSharing,
         danger: true,
       ),
@@ -461,6 +487,12 @@ class _HubBodyState extends ConsumerState<_HubBody> {
         _Panel(
           key: const ValueKey('sync-status-card'),
           child: SyncStatusView(status: status),
+        ),
+        // What the merge decided on its own and the owner has not looked
+        // at (no height while nothing waits).
+        HomeReviewCard(
+          padding: const EdgeInsets.only(top: 12),
+          onOpen: () => openReviewList(context),
         ),
         const SizedBox(height: 16),
         Text(
@@ -812,13 +844,42 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
     final l10n = AppLocalizations.of(context);
     final database = ref.read(databaseProvider);
     final restart = ref.read(appRestartProvider);
+    // THE CARDS THIS DEVICE HAS NOT SOLD GO BACK FIRST (app 1.4.2), when
+    // the main device can be told — asked once the owner has said "leave".
+    final client = ref.read(clientRuntimeProvider);
+    var returned = false;
+    var left = false;
+    try {
+      left = await _leaveAfter(
+        l10n,
+        database,
+        restart,
+        giveBack: () async {
+          if (returned) return;
+          returned = true;
+          await client?.returnCodes();
+        },
+      );
+    } finally {
+      // It did not leave after all: it may be handed cards again.
+      if (returned && !left) unawaited(client?.keepCodes());
+    }
+  }
+
+  /// True when this device has left the shop.
+  Future<bool> _leaveAfter(
+    AppLocalizations l10n,
+    AppDatabase database,
+    Future<void> Function(AppDatabase, AppRestartNotice?) restart, {
+    required Future<void> Function() giveBack,
+  }) async {
     var unsent = await runSave<PendingUploads>(
       context,
       () => SyncRepository(database.db).pendingUploads(),
       what: 'leave shop',
     );
     while (unsent != null) {
-      if (!mounted) return;
+      if (!mounted) return false;
       final blocked = unsent;
       final bool force;
       if (blocked.isEmpty) {
@@ -832,7 +893,7 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
             danger: true,
           ),
         );
-        if (yes != true || !mounted) return;
+        if (yes != true || !mounted) return false;
         force = false;
       } else {
         final choice = await showDialog<SyncLeaveChoice>(
@@ -842,19 +903,21 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
             unsent: blocked,
           ),
         );
-        if (choice == null || !mounted) return;
+        if (choice == null || !mounted) return false;
         force = choice == SyncLeaveChoice.leaveAnyway;
         if (force &&
             !await requirePinIfSet(
               context,
               reason: l10n.syncUpLeavePinReason,
             )) {
-          return;
+          return false;
         }
-        if (!mounted) return;
+        if (!mounted) return false;
       }
       setState(() => _busy = true);
       try {
+        await giveBack();
+        if (!mounted) return false;
         // "None" = it left; anything else is what stood in the way.
         unsent = await runSave<PendingUploads>(
           context,
@@ -872,12 +935,13 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
         if (unsent != null && unsent.isEmpty) {
           await restart(database, null);
           if (mounted) ref.invalidate(deviceIdentityProvider);
-          return;
+          return true;
         }
       } finally {
         if (mounted) setState(() => _busy = false);
       }
     }
+    return false;
   }
 
   @override

@@ -13,7 +13,14 @@ abstract final class SyncProtocol {
   /// back. A 1.4.0 Hub would not understand a push and a 1.4.0 client
   /// would never upload — so the two do not talk until both are updated;
   /// each goes on selling meanwhile, and what a client made waits on it.
-  static const int version = 2;
+  ///
+  /// 3 = app 1.4.2: a client sells card codes the Hub handed it, asks the
+  /// Hub for their secrets, for its number prefix and before it corrects a
+  /// paper the Hub has (`ask` / `answer`), and sends changes of card codes
+  /// up. A 1.4.1 Hub would refuse those rows and a 1.4.1 client would not
+  /// know its prefix is the Hub's to give — the two do not talk until both
+  /// are updated ("update the app" on both).
+  static const int version = 3;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

@@ -74,7 +74,9 @@ void main() {
         await db().insert('counters', {'name': name, 'value': base});
       }
     }
-    await SyncRepository(db()).setNumberPrefix(prefix);
+    // `granted`: on a counter the prefix is the main device's to give
+    // (1.4.2); here it has said yes.
+    await SyncRepository(db()).setNumberPrefix(prefix, granted: true);
     if (role == 'C') {
       await db().update(
         'local_state',

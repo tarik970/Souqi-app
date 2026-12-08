@@ -30,6 +30,7 @@ String deviceRefusalText(AppLocalizations l10n, Object? refusal) {
     HubOnlyReason.cardStock => l10n.hubOnlyCardStock,
     HubOnlyReason.otherDevice => l10n.hubOnlyOtherDevice,
     HubOnlyReason.needsHub => l10n.hubOnlyNeedsHub,
+    HubOnlyReason.beingCorrected => l10n.hubOnlyBeingCorrected,
     HubOnlyReason.deleteInvoices => l10n.hubOnlyDeleteInvoices,
     HubOnlyReason.generic => l10n.hubOnlyMessage,
   };

@@ -294,7 +294,7 @@ void main() {
         final shown = taken.trim().toUpperCase();
         expect(key('device-prefix-dialog'), findsOneWidget, reason: taken);
         expect(
-          find.text('Another device of the shop already uses $lri$shown$pdi. '
+          find.text('A device of the shop uses or has used $lri$shown$pdi. '
               'Choose a different one.'),
           findsOneWidget,
           reason: taken,
@@ -305,7 +305,7 @@ void main() {
       // Typing again takes the sentence away; a free prefix is stored.
       await tester.enterText(key('device-prefix-field'), 'E');
       await settle(tester, 2);
-      expect(find.textContaining('Another device'), findsNothing);
+      expect(find.textContaining('uses or has used'), findsNothing);
       await tester.tap(key('device-prefix-save'));
       await animated(tester);
       expect(key('device-prefix-dialog'), findsNothing);

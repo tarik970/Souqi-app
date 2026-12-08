@@ -9,6 +9,7 @@ import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/customer.dart';
 import 'package:souqi/domain/models/debt.dart';
 import 'package:souqi/features/debts/debt_actions.dart';
+import 'package:souqi/features/sync/sync_providers.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
@@ -74,10 +75,19 @@ void main() {
   syncTest('an entry the main device has, with the main device out of '
       'reach: said at once — no reason, no PIN — and asked as ever once the '
       'main device is there', (tester) async {
-    await pumpSync(tester, database, _Host(entry));
+    // (1.4.2) The connection the counter asks the main device over: "may I
+    // cancel this entry?" — asked only once the main device is there.
+    final client = FakeClient()..database = database;
+    await pumpSync(
+      tester,
+      database,
+      _Host(entry),
+      overrides: [clientRuntimeProvider.overrideWithValue(client)],
+    );
 
     await reverse(tester);
     expect(find.text(en.syncUpEntryNeedsHub), findsOneWidget);
+    expect(client.claimed, isEmpty);
     expect(
       en.syncUpEntryNeedsHub,
       'This entry is already on the main device. To reverse it, this device '
@@ -97,6 +107,8 @@ void main() {
       return true;
     });
     await reverse(tester);
+    await settle(tester, 8);
+    expect(client.claimed, hasLength(1));
     expect(syncKey('reverse-entry-dialog'), findsOneWidget);
   });
 

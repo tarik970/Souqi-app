@@ -7774,7 +7774,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get hubOnlyCardStock =>
-      'رموز البطاقات محفوظة على الجهاز الرئيسي: تحميل بطاقات المخزون وبيعها وإرجاعها يتم من هناك.';
+      'مخزون البطاقات يُدار من الجهاز الرئيسي: تحميل الرموز وإلغاؤها وإرجاعها إلى المخزون يتم من هناك.';
 
   @override
   String get hubOnlyOtherDevice =>
@@ -8358,7 +8358,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get hubOnlyCardCodes => 'رموز البطاقات تُباع من الجهاز الرئيسي';
+  String get hubOnlyCardCodes =>
+      'هذا الجهاز يبيع البطاقات التي يسلّمها له الجهاز الرئيسي. تحميل المخزون وإدارته من الجهاز الرئيسي.';
 
   @override
   String get hubOnlySettingsDetail =>
@@ -8756,6 +8757,345 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String devicePrefixTaken(String prefix) {
-    return 'جهاز آخر في المحل يستخدم $prefix. اختر بادئة مختلفة.';
+    return 'جهاز في المحل يستخدم $prefix أو استخدمها من قبل. اختر بادئة مختلفة.';
   }
+
+  @override
+  String leaseNoneHere(String name) {
+    return '$name: لم تبقَ بطاقات على هذا الجهاز. تصله بطاقات جديدة عند اتصاله بالجهاز الرئيسي.';
+  }
+
+  @override
+  String leaseShortHere(String name, String wanted, String available) {
+    return '«$name»: المطلوب $wanted وعلى هذا الجهاز $available';
+  }
+
+  @override
+  String get leaseNoneHereShort => 'لا بطاقات على هذا الجهاز';
+
+  @override
+  String leaseHere(String count) {
+    return 'على هذا الجهاز: $count';
+  }
+
+  @override
+  String get hubOnlyBeingCorrected =>
+      'جهاز آخر في المحل لم ينتهِ من هذه الحركة بعد. حاول مجدداً بعد أن يتصل ذلك الجهاز.';
+
+  @override
+  String get auditCodeLease => 'تسليم بطاقات لجهاز';
+
+  @override
+  String get auditCodeLeaseReturn => 'إعادة بطاقات من جهاز';
+
+  @override
+  String get auditCodeLeaseRecall => 'إيقاف أو استئناف تسليم البطاقات لجهاز';
+
+  @override
+  String get auditCodeLeaseFrozen => 'تجميد بطاقات مع جهاز أُزيل';
+
+  @override
+  String get auditCodeLeaseRelease =>
+      'تحرير البطاقات المجمّدة إلى الجهاز الرئيسي';
+
+  @override
+  String get auditCodeLeaseKeep => 'إبقاء البطاقات مجمّدة';
+
+  @override
+  String get auditCodeLateSale => 'تسجيل مبيعات بطاقات لجهاز أُزيل';
+
+  @override
+  String get auditCodeSoldTwice => 'بطاقة بيعت مرتين';
+
+  @override
+  String get auditSyncProductKept => 'الإبقاء على منتج محذوف: بيع على جهاز آخر';
+
+  @override
+  String get auditSyncSoldDeleted => 'بيع منتج محذوف على الجهاز الرئيسي';
+
+  @override
+  String get auditReviewDecision => 'قائمة المراجعة: قرار';
+
+  @override
+  String get devicePrefixNeedsHub =>
+      'البادئة يمنحها الجهاز الرئيسي. صِل هذا الجهاز بالجهاز الرئيسي ثم غيّرها.';
+
+  @override
+  String get reverseHeldElsewhere =>
+      'جهاز آخر لم ينتهِ من هذه الحركة بعد. حاول مجدداً بعد أن يتصل بالجهاز الرئيسي.';
+
+  @override
+  String reverseHeldBy(String name) {
+    return '«$name» لم ينتهِ من هذه الحركة بعد. حاول مجدداً بعد أن يتصل بالجهاز الرئيسي.';
+  }
+
+  @override
+  String get reverseAlreadyDone => 'هذه الحركة عُكست من قبل على جهاز آخر.';
+
+  @override
+  String syncStopCodesText(String count) {
+    return 'بطاقات مجمّدة مع أجهزة أُزيلت: $count. تعود بطاقاتٍ لهذا الهاتف. إذا كان أحد تلك الأجهزة ما زال يبيع فستُباع البطاقة نفسها مرتين.';
+  }
+
+  @override
+  String syncRemoveCodesText(String count, String name) {
+    return 'بطاقات غير مباعة ما زالت مع «$name»: $count. تُجمَّد — لا يبيعها أحد — حتى تقرر بشأنها من مخزون البطاقات.';
+  }
+
+  @override
+  String get reviewFieldName => 'الاسم';
+
+  @override
+  String get reviewFieldPrice => 'السعر';
+
+  @override
+  String get reviewFieldCost => 'التكلفة';
+
+  @override
+  String get reviewFieldLimit => 'حد الدين';
+
+  @override
+  String get reviewFieldBarcode => 'الباركود';
+
+  @override
+  String get reviewFieldCode => 'الرمز';
+
+  @override
+  String get reviewFieldPhone => 'الهاتف';
+
+  @override
+  String get reviewFieldOther => 'تفاصيل أخرى';
+
+  @override
+  String get reviewListSeparator => '، ';
+
+  @override
+  String get reviewNameless => '(بلا اسم)';
+
+  @override
+  String reviewConflictTitle(String label) {
+    return '«$label» عُدّل على جهازين';
+  }
+
+  @override
+  String reviewConflictText(String fields) {
+    return 'اعتُمد التعديل الأحدث. ما خسر: $fields.';
+  }
+
+  @override
+  String get reviewConflictRestore => 'أعد ما خسر';
+
+  @override
+  String reviewDuplicateTitle(String label) {
+    return '«$label» حُفظ من دون قيمة';
+  }
+
+  @override
+  String reviewDuplicateText(String field, String value) {
+    return '$field $value مستخدم في سجل آخر، فحُفظ هذا من دونه.';
+  }
+
+  @override
+  String get reviewDuplicateRestore => 'أعطه لهذا';
+
+  @override
+  String reviewOverLimitTitle(String customer) {
+    return '«$customer» تجاوز حد الدين';
+  }
+
+  @override
+  String reviewOverLimitText(String balance, String limit) {
+    return 'اجتمعت مبيعات بالدين من أكثر من جهاز. الرصيد: $balance · الحد: $limit';
+  }
+
+  @override
+  String reviewProductKeptTitle(String name) {
+    return '«$name» حُذف هنا وبيع على جهاز آخر';
+  }
+
+  @override
+  String get reviewProductKeptText =>
+      'أُبقي المنتج كي يبقى البيع صحيحاً، وأُوقف بيعه.';
+
+  @override
+  String get reviewProductKeptRestore => 'أعده إلى البيع';
+
+  @override
+  String reviewSoldDeletedTitle(String name) {
+    return '«$name» بيع بعد حذفه';
+  }
+
+  @override
+  String get reviewSoldDeletedText =>
+      'البيع قائم. المنتج لم يعد في قائمة المنتجات.';
+
+  @override
+  String reviewExtendTitle(String name) {
+    return '«$name» واصل البيع من دون الجهاز الرئيسي';
+  }
+
+  @override
+  String reviewExtendText(String date) {
+    return 'سُمح له بالبيع حتى $date.';
+  }
+
+  @override
+  String reviewApprovedBy(String name) {
+    return 'بموافقة $name.';
+  }
+
+  @override
+  String reviewFrozenTitle(String name) {
+    return 'بطاقات مجمّدة مع «$name»';
+  }
+
+  @override
+  String leaseFrozenText(String count) {
+    return 'أُزيل قبل التمكن من الوصول إليه. البطاقات التي كانت معه: $count. جُمّدت لأنه ربما باع بعضها.';
+  }
+
+  @override
+  String get leaseRelease => 'حرّرها إلى هذا الجهاز';
+
+  @override
+  String get leaseKeepFrozen => 'أبقِها مجمّدة';
+
+  @override
+  String reviewTwiceTitle(String name) {
+    return 'بطاقة من «$name» بيعت مرتين';
+  }
+
+  @override
+  String reviewTwiceText(String first, String second) {
+    return 'الفاتورتان $first و$second. البيع الأول هو المثبت في الدفاتر؛ سوِّ الثاني مع الزبون.';
+  }
+
+  @override
+  String get leaseReleaseTitle => 'تحرير البطاقات المجمّدة؟';
+
+  @override
+  String get leaseKeepTitle => 'إبقاء البطاقات مجمّدة؟';
+
+  @override
+  String leaseReleaseText(String name) {
+    return 'تعود بطاقاتٍ لهذا الجهاز ويمكن بيعها. إذا كان «$name» قد باع بعضها وهو بعيد فستُباع تلك البطاقات مرتين — يخبرك التطبيق إذا عاد ذلك الجهاز للاتصال. حرّرها فقط إذا ضاع الجهاز نهائياً أو أُعيد ضبطه.';
+  }
+
+  @override
+  String leaseKeepText(String name) {
+    return 'لا يبيعها أحد. إذا عاد «$name» للاتصال تُسجَّل البطاقات التي باعها مباعةً. يمكنك تحرير الباقي لاحقاً من مخزون البطاقات.';
+  }
+
+  @override
+  String get leasePinReason => 'أدخل الرمز لاتخاذ قرار بشأن البطاقات المجمّدة.';
+
+  @override
+  String get leaseReleasedSnack => 'عادت البطاقات إلى مخزون هذا الجهاز';
+
+  @override
+  String get leaseKeptSnack => 'البطاقات تبقى مجمّدة';
+
+  @override
+  String get reviewTitle => 'للمراجعة';
+
+  @override
+  String get reviewHomeText => 'ما قرره التطبيق عند التقاء عمل الأجهزة';
+
+  @override
+  String get reviewEmpty =>
+      'لا شيء للمراجعة.\n\nعندما يعدّل جهازان الشيء نفسه يظهر هنا ما قرره التطبيق.';
+
+  @override
+  String get reviewIntro =>
+      'ما قرره التطبيق وحده عند التقاء عمل الأجهزة. أبقِه كما هو، أو أعد ما خسر.';
+
+  @override
+  String get reviewKeptSnack => 'أُبقي كما هو';
+
+  @override
+  String get reviewRestoredSnack => 'أُعيد. يصل إلى كل الأجهزة.';
+
+  @override
+  String get reviewGoneSnack => 'لم يعد موجوداً. أُزيل من القائمة.';
+
+  @override
+  String get reviewRefusedSnack =>
+      'تعذّرت الإعادة: القيمة مستخدمة في مكان آخر.';
+
+  @override
+  String reviewDeviceLine(String name) {
+    return 'الجهاز: $name';
+  }
+
+  @override
+  String get reviewSeen => 'حسناً';
+
+  @override
+  String get reviewKeep => 'أبقِه';
+
+  @override
+  String leaseTakeBackTitle(String name) {
+    return 'سحب البطاقات من «$name»؟';
+  }
+
+  @override
+  String get leaseTakeBackText =>
+      'تعود البطاقات التي لم يبعها إلى هذا الجهاز عند اتصاله القادم، ولا يُسلَّم غيرها حتى تسلّمه بطاقات من جديد. وإلى أن يتصل يستطيع بيع ما معه.';
+
+  @override
+  String get leaseTakeBack => 'اسحب بطاقاته';
+
+  @override
+  String get leaseTakeBackSnack => 'تعود بطاقاته غير المباعة عند اتصاله';
+
+  @override
+  String get leaseGiveAgainSnack => 'يُسلَّم بطاقات من جديد عند اتصاله';
+
+  @override
+  String get leaseDevicesTitle => 'البطاقات على كل جهاز';
+
+  @override
+  String get leaseThisDevice => 'هذا الجهاز (الرئيسي)';
+
+  @override
+  String get leaseRemovedTag => 'أُزيل';
+
+  @override
+  String leaseCountsHub(String sold, String free) {
+    return 'المباع: $sold · المتبقي: $free';
+  }
+
+  @override
+  String leaseCounts(String leased, String sold, String free) {
+    return 'المسلَّم: $leased · المباع: $sold · المتبقي: $free';
+  }
+
+  @override
+  String leaseFrozenCount(String count) {
+    return 'مجمّدة: $count';
+  }
+
+  @override
+  String get leaseHeldNote => 'سُحبت بطاقاته — لا يُسلَّم أي بطاقة';
+
+  @override
+  String get leaseGiveAgain => 'سلّمه بطاقات من جديد';
+
+  @override
+  String get leaseSizeNone => 'لا تُسلَّم بطاقات للأجهزة الأخرى';
+
+  @override
+  String leaseSizeLabel(String count) {
+    return 'عدد البطاقات المسلَّمة كل مرة، لكل منتج: $count';
+  }
+
+  @override
+  String get leaseSizeChange => 'غيّر العدد';
+
+  @override
+  String get leaseSizeOptionNone => 'لا شيء';
+
+  @override
+  String get leaseSizeHint =>
+      'الجهاز المتصل يستلم المزيد عندما يبيع نصف ما معه. ويبيع ما معه من دون شبكة.';
 }

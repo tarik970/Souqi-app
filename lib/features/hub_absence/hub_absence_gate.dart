@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/device_gate.dart';
 import '../../core/format/region_format.dart';
+import '../../core/logging/error_log.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
+import '../../data/repositories/hub_absence_repository.dart';
 import '../../domain/models/hub_absence.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../security/audit_providers.dart';
@@ -45,22 +49,29 @@ final hubAbsenceProvider = FutureProvider<HubAbsence>((ref) async {
   return ref.watch(hubAbsenceRepositoryProvider).status();
 });
 
-/// Which countdown line was closed: the day it stood for. Another day (or
-/// another deadline) and the line is back — it can be put away for a day
-/// at most, and never once the device has stopped. Not kept across a
-/// restart of the app: a line that comes back is the lesser evil.
+/// "HIDE FOR TODAY": the shop day the countdown line was put away for. The
+/// next day the line is back — it can be put away for a day at most, and
+/// never once the device has stopped.
+///
+/// KEPT ON THE DEVICE (app 1.4.2, `HubAbsenceRepository.hideForDay`): the
+/// line stays away when the app is closed and opened again the same day.
+/// This holds the answer of this run of the app, so that the line goes at
+/// the tap; [hubAbsenceHiddenDayProvider] reads what was stored before.
 class HubAbsenceDismissed extends Notifier<String?> {
   @override
   String? build() => null;
 
-  void dismiss(HubAbsence absence) => state = _dayKey(absence);
+  void dismiss(String day) => state = day;
 }
 
 final hubAbsenceDismissedProvider =
     NotifierProvider<HubAbsenceDismissed, String?>(HubAbsenceDismissed.new);
 
-String _dayKey(HubAbsence absence) =>
-    '${absence.deadline?.millisecondsSinceEpoch}:${absence.daysLeft}';
+/// The shop day the line was hidden for, as the device remembers it.
+final hubAbsenceHiddenDayProvider = FutureProvider<String?>((ref) async {
+  if (!DeviceGate.isClient) return null;
+  return ref.watch(hubAbsenceRepositoryProvider).hiddenDay();
+});
 
 String _number(int value, String locale) =>
     formatMinor(value, decimals: 0, locale: locale);
@@ -418,9 +429,16 @@ class _HubAbsenceBannerState extends ConsumerState<HubAbsenceBanner>
     if (absence == null || !absence.applies) return const SizedBox.shrink();
     final blocked = absence.blocked;
     if (!blocked && !absence.warns) return const SizedBox.shrink();
-    if (!blocked &&
-        ref.watch(hubAbsenceDismissedProvider) == _dayKey(absence)) {
-      return const SizedBox.shrink();
+    if (!blocked) {
+      final stored = ref.watch(hubAbsenceHiddenDayProvider);
+      // Not before the device has said whether it was hidden: a line that
+      // shows for a moment and goes is worse than one that comes a moment
+      // later.
+      if (stored.isLoading) return const SizedBox.shrink();
+      final hidden = ref.watch(hubAbsenceDismissedProvider) ?? stored.value;
+      if (hidden == HubAbsenceRepository.dayOf(absence)) {
+        return const SizedBox.shrink();
+      }
     }
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
@@ -478,9 +496,24 @@ class _HubAbsenceBannerState extends ConsumerState<HubAbsenceBanner>
                     tooltip: l10n.hubAbsenceDismiss,
                     visualDensity: VisualDensity.compact,
                     icon: Icon(Icons.close, size: 20, color: foreground),
-                    onPressed: () => ref
-                        .read(hubAbsenceDismissedProvider.notifier)
-                        .dismiss(absence),
+                    onPressed: () {
+                      final rules = ref.read(hubAbsenceRepositoryProvider);
+                      final day = HubAbsenceRepository.dayOf(absence);
+                      ref
+                          .read(hubAbsenceDismissedProvider.notifier)
+                          .dismiss(day);
+                      // Remembered on the device: still hidden after the
+                      // app was closed and opened again today.
+                      unawaited(
+                        rules.hideForDay(day).catchError(
+                              (Object error, StackTrace stack) => reportError(
+                                error,
+                                stack,
+                                context: 'hide stop-selling warning',
+                              ),
+                            ),
+                      );
+                    },
                   ),
               ],
             ),

@@ -239,9 +239,13 @@ class InvoiceRepository {
   /// writes. Asked first in the transaction — BEFORE the number is drawn or
   /// anything is written — and it refuses, with the reason:
   /// - a customer's account ([HubOnlyReason.renewal]): the sale would move
-  ///   its renewal dates;
-  /// - the card stock ([HubOnlyReason.cardStock]): a line whose product is
-  ///   sold from code stock would take codes.
+  ///   its renewal dates.
+  ///
+  /// CARD CODES (app 1.4.2): a client sells the codes the Hub handed it
+  /// (`CodeLeases`) — from its own database, without asking anybody; a
+  /// sale that wants more cards than this device holds fails like one that
+  /// wants more than the shop has (`InsufficientCodeStockException`), and
+  /// the screen says "connect to the main device".
   ///
   /// What a sale does to the catalog — a product made from a typed item, a
   /// price written back — a client does like any device since 1.4b; the
@@ -256,28 +260,6 @@ class InvoiceRepository {
     // write since 1.4b — the ledger entry goes up to the Hub with the sale.
     if (draft.renewsAccount) {
       throw const HubOnlyException(HubOnlyReason.renewal);
-    }
-    // Card codes are only taken while the feature is on (a cipher).
-    if (codeCipher == null) return;
-    for (final item in draft.items) {
-      // The product the line will point at — as [save] works it out below.
-      var productId = item.productId;
-      if (productId == null && item.saveAsProduct) {
-        productId = (await products.findByName(item.productName))?.id;
-      }
-      if (productId == null) continue;
-      final rows = await txn.query(
-        'products',
-        columns: ['kind', 'sold_from_code_stock'],
-        where: 'id = ?',
-        whereArgs: [productId],
-        limit: 1,
-      );
-      if (rows.isNotEmpty &&
-          rows.first['kind'] == ProductKind.service.db &&
-          rows.first['sold_from_code_stock'] == 1) {
-        throw const HubOnlyException(HubOnlyReason.cardStock);
-      }
     }
   }
 

@@ -260,6 +260,9 @@ class SyncOutbox {
   static const List<(String, String, String)> _parts = [
     ('invoices', 'invoice_items', 'invoice_id'),
     ('invoices', 'debt_transactions', 'invoice_id'),
+    // A card code sold on the invoice (app 1.4.2): the sale and the cards
+    // it handed out arrive together.
+    ('invoices', 'voucher_codes', 'invoice_id'),
     ('invoice_returns', 'invoice_return_items', 'return_id'),
     ('invoice_returns', 'debt_transactions', 'return_id'),
     ('shifts', 'shift_cash', 'shift_id'),
@@ -292,7 +295,9 @@ class SyncOutbox {
           await db.rawQuery(
             'SELECT c.seq, c.tbl, c.row_uuid, c.op FROM "$part" t '
             'CROSS JOIN change_log c ON c.tbl = ? AND c.row_uuid = t.uuid '
-            'WHERE t."$column" IN (SELECT p.id FROM "$paper" p WHERE p.uuid '
+            // (IS NOT NULL: lets a partial index on the link be used.)
+            'WHERE t."$column" IS NOT NULL '
+            'AND t."$column" IN (SELECT p.id FROM "$paper" p WHERE p.uuid '
             'IN (${List.filled(some.length, '?').join(', ')})) '
             'AND c.seq > ? AND c.op != ${SyncSchema.opDelete} '
             'AND NOT EXISTS (SELECT 1 FROM change_log n WHERE n.tbl = c.tbl '

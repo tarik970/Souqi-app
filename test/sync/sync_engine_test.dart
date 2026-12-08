@@ -912,6 +912,11 @@ void main() {
       expect(older.details['app'], Sim.appVersion,
           reason: 'the Hub says which version it runs');
       expect((await hello({...good(), 'v': 99}))!.reason, SyncRefusal.version);
+      // App 1.4.1 (protocol 2) at a 1.4.2 Hub: "update the app", not an
+      // error — and the Hub says which version it runs.
+      final previous = await hello({...good(), 'v': 2, 'app': '1.4.1+9'});
+      expect(previous!.reason, SyncRefusal.version);
+      expect(previous.details['app'], Sim.appVersion);
       expect(
         (await hello({...good(), 'shop': '00' * 16}))!.reason,
         SyncRefusal.wrongShop,
