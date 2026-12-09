@@ -2,8 +2,10 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/licensing/license_status.dart';
+import '../../domain/models/device_removed.dart';
 import '../../domain/models/hub_absence.dart';
 import '../../domain/models/voucher.dart';
+import '../sync/hand_in.dart';
 import '../sync/sync_store.dart';
 import 'audit_repository.dart';
 import 'settings_repository.dart';
@@ -72,6 +74,7 @@ class HubAbsenceRepository {
   /// What the rule says now. [HubAbsence.none] on a device that is not a
   /// client.
   Future<HubAbsence> status() async {
+    _removed = false;
     final identity = await SyncRepository(_db).identity();
     if (identity == null || identity.role != DeviceRole.client) {
       return HubAbsence.none;
@@ -82,17 +85,24 @@ class HubAbsenceRepository {
       for (final row in await _db.query(
         'sync_state',
         columns: ['key', 'value'],
-        where: 'key IN (?, ?, ?, ?, ?)',
+        where: 'key IN (?, ?, ?, ?, ?, ?)',
         whereArgs: const [
           SyncStore.lastSeenAt,
           SyncStore.lastSyncAt,
           SyncStore.hubLiveAt,
           SyncStore.absenceExtendedUntil,
           grantedAtKey,
+          RemovedDevice.key,
         ],
       ))
         if (row['value'] is int) row['key']! as String: row['value']! as int,
     };
+    // REMOVED FROM THE SHOP (app 1.4.3): this rule is not what stops it —
+    // [ensurePresent] says what does.
+    if ((known[RemovedDevice.key] ?? 0) != 0) {
+      _removed = true;
+      return HubAbsence.none;
+    }
     var seen = 0;
     for (final key in const [
       SyncStore.lastSeenAt,
@@ -137,9 +147,16 @@ class HubAbsenceRepository {
     );
   }
 
-  /// Throws [HubAbsentException] when this device has stopped selling.
+  /// What the last [status] found: this device was removed from its shop.
+  bool _removed = false;
+
+  /// Throws [HubAbsentException] when this device has stopped selling —
+  /// and [DeviceRemovedException] when it was removed from its shop (app
+  /// 1.4.3: it sells nothing more, whatever the day; found with the same
+  /// one read).
   Future<void> ensurePresent() async {
     final absence = await status();
+    if (_removed) throw const DeviceRemovedException();
     if (absence.blocked) throw HubAbsentException(absence);
   }
 

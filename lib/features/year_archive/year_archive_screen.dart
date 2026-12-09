@@ -32,6 +32,7 @@ import '../security/pin_dialogs.dart';
 import '../settings/storage_providers.dart';
 import '../stats/stats_providers.dart';
 import '../users/authorize.dart';
+import 'archive_sync_widgets.dart';
 import 'archive_viewer_screen.dart';
 import 'year_archive_dialogs.dart';
 import 'year_archive_providers.dart';
@@ -181,12 +182,12 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
     final repository = container.read(yearArchiveRepositoryProvider);
     final clock = container.read(clockProvider);
 
-    // 0. SEVERAL DEVICES (1.4.0): a device that shares its data with others
-    // — the Hub or a client — archives nothing (the repository refuses,
-    // `PairedDeviceException`). Said before a file is made.
-    if ((await SyncRepository(container.read(databaseProvider).db).role())
-        .isPaired) {
-      await _message(l10n.archiveYearTitle, l10n.pairedNoArchive);
+    // 0. SEVERAL DEVICES (1.4.3): a counter archives nothing itself (the
+    // repository refuses, `PairedDeviceException`) — it follows the main
+    // device's archive. Said before a file is made.
+    if (await SyncRepository(container.read(databaseProvider).db).role() ==
+        DeviceRole.client) {
+      await _message(l10n.archiveYearTitle, l10n.archCounterNotice);
       return;
     }
 
@@ -200,6 +201,18 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
         _refusalText(l10n, refusal, boundary: boundary, locale: locale),
       );
       return;
+    }
+    // 1b. THE MAIN DEVICE OF SEVERAL (1.4.3): the devices that may still
+    // hold sales of the period are named, and the owner decides.
+    final behind = await repository.devicesBehind(to);
+    if (behind.isNotEmpty) {
+      if (!mounted) return;
+      final anyway = await showDialog<bool>(
+        context: context,
+        builder: (_) =>
+            ArchiveDevicesBehindDialog(year: label, devices: behind),
+      );
+      if (anyway != true || !mounted) return;
     }
     final facts = await repository.facts(from, to);
     final base = await container.read(baseCurrencyProvider.future);
@@ -297,7 +310,13 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
       if (!outcome.complete) {
         await _message(
           l10n.archiveYearTitle,
-          outcome.refused ? l10n.housekeepingBusy : l10n.archiveYearRemoveFailed,
+          outcome.refused
+              ? l10n.housekeepingBusy
+              // Left alone for a device that is correcting them (1.4.3).
+              : outcome.error == null && outcome.remaining > 0
+                  ? l10n.archWaitsCorrection(
+                      localizeDigits('${outcome.remaining}', locale))
+                  : l10n.archiveYearRemoveFailed,
         );
         return;
       }
@@ -432,12 +451,11 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
     final run =
         await container.read(yearArchiveRepositoryProvider).pendingRun();
     if (run == null || !mounted || _busy) return;
-    // A run left half way on a device that has since become part of a shop
-    // with several devices stays where it is (1.4.0): nothing is removed
-    // while the data is shared.
-    if ((await SyncRepository(container.read(databaseProvider).db).role())
-        .isPaired) {
-      if (announce) await _message(l10n.archiveYearTitle, l10n.pairedNoArchive);
+    // A COUNTER does not go on with the main device's run (1.4.3): it
+    // follows a finished one by itself (`followArchive`).
+    if (await SyncRepository(container.read(databaseProvider).db).role() ==
+        DeviceRole.client) {
+      if (announce) await _message(l10n.archiveYearTitle, l10n.archCounterNotice);
       return;
     }
     if (!mounted || _busy) return;
@@ -459,7 +477,12 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
               )
             : outcome.refused
                 ? l10n.housekeepingBusy
-                : l10n.archiveYearRemoveFailed,
+                : outcome.error == null && outcome.remaining > 0
+                    ? l10n.archWaitsCorrection(localizeDigits(
+                        '${outcome.remaining}',
+                        container.read(appLocaleProvider).languageCode,
+                      ))
+                    : l10n.archiveYearRemoveFailed,
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -564,11 +587,12 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
     final base = ref.watch(baseCurrencyProvider).value;
     final housekeeping = ref.watch(housekeepingProvider);
     final idle = !_busy && !housekeeping.busy;
-    // SEVERAL DEVICES: a device that shares its data with others — the main
-    // device or a client — archives nothing (`PairedDeviceException`). Said
+    // SEVERAL DEVICES (1.4.3): a COUNTER archives nothing itself
+    // (`PairedDeviceException`) — it follows the main device's archive. Said
     // at the top of the page and the choices greyed, BEFORE a year is
-    // tapped; an archive file can still be opened and read.
-    final shared = DeviceGate.isPaired;
+    // tapped; an archive file can still be opened and read. The main device
+    // archives as a device on its own does.
+    final shared = DeviceGate.isClient;
 
     String n(int value) => formatMinor(value, decimals: 0, locale: locale);
     String amount(int minor) => archiveBaseAmount(
@@ -613,7 +637,7 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        l10n.pairedNoArchive,
+                        l10n.archCounterNotice,
                         style: TextStyle(
                           color: theme.colorScheme.onSecondaryContainer,
                         ),

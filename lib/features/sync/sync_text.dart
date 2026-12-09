@@ -99,7 +99,6 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) =>
     switch (problem) {
       SyncProblem.removed => l10n.syncProblemRemoved,
       SyncProblem.notKnown => l10n.syncProblemNotKnown,
-      SyncProblem.behind => l10n.syncProblemBehind,
       SyncProblem.updateNeeded => l10n.syncProblemUpdate,
     };
 
@@ -116,6 +115,9 @@ String syncClientStateText(AppLocalizations l10n, SyncStatus status) {
     SyncPhase.off => l10n.syncNotRunning,
     SyncPhase.searching => l10n.syncStateSearching,
     SyncPhase.connecting => l10n.syncStateConnecting,
+    // Comparing everything with the main device (app 1.4.3): also after
+    // being away longer than the main device keeps its log.
+    SyncPhase.syncing when status.checking => l10n.reconStateChecking,
     SyncPhase.syncing => l10n.syncStateSyncing,
     SyncPhase.upToDate => l10n.syncStateUpToDate,
     // "Problem" without a reason should not happen; it is not reachable
@@ -224,25 +226,28 @@ List<String> syncUnsentRemovalText(
   return [
     // (A device that has sent everything and is here is asked about only
     // because of the cards it still holds.)
+    // (Since app 1.4.3 nothing of it is lost: a removed device hands in
+    // what it has not sent the next time it reaches the main device —
+    // `hand_in.dart`. The words say so.)
     if (uploads.isClean)
       ...const <String>[]
     else if (uploads.pending == null)
-      l10n.syncUpRemoveUnknown(name)
+      l10n.handinRemoveUnknown(name)
     else if (uploads.known > 0)
-      l10n.syncUpRemoveUnsent(uploads.known, name)
+      l10n.handinRemoveUnsent(uploads.known, name)
     else
       l10n.syncUpRemoveNotHere(name),
     if (!uploads.connected)
       heard == null
-          ? l10n.syncUpRemoveNotConnected
-          : l10n.syncUpRemoveHeard(syncAgoText(l10n, heard, now: now)),
+          ? l10n.handinRemoveNotConnected
+          : l10n.handinRemoveHeard(syncAgoText(l10n, heard, now: now)),
     // ITS CARD CODES (app 1.4.2): what it has not given back is frozen.
     if (uploads.codes > 0)
       l10n.syncRemoveCodesText(
         formatMinor(uploads.codes, decimals: 0, locale: l10n.localeName),
         name,
       ),
-    l10n.syncRemoveConfirmText,
+    l10n.handinRemoveText,
   ];
 }
 

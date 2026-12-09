@@ -10,6 +10,10 @@ import '../db/sync_schema.dart';
 import '../repositories/sync_repository.dart';
 import 'code_leases.dart';
 import 'correction_claims.dart';
+import 'diagnostics.dart';
+import 'hand_in.dart';
+import 'hub_change.dart';
+import 'reconcile.dart';
 import 'shop_copy.dart';
 import 'sync_applier.dart';
 import 'sync_outbox.dart';
@@ -22,6 +26,10 @@ class _Inbox {
   _Inbox(SyncLink link) : _iterator = StreamIterator(link.messages);
 
   final StreamIterator<SyncMessage> _iterator;
+
+  /// Handed every `echoBack` (the connection check's answer, app 1.4.3):
+  /// it belongs to no step of the exchange, so no step ever sees it.
+  void Function(SyncMessage message)? onEcho;
 
   /// The read that is under way, or done and not taken yet. ONE AT A TIME:
   /// a caller that stopped waiting ([nextWithin]) leaves it for the next
@@ -83,6 +91,9 @@ class _Inbox {
       final message = _iterator.current;
       switch (message.type) {
         case SyncMessageType.ping || SyncMessageType.pong:
+          continue;
+        case SyncMessageType.echoBack:
+          onEcho?.call(message);
           continue;
         case SyncMessageType.refused || SyncMessageType.pairRefuse:
           final json = message.json;
@@ -213,7 +224,30 @@ class ClientEvents {
     this.onCaughtUp,
     this.onIdentity,
     this.onCodes,
+    this.onHandedIn,
+    this.onReconciling,
+    this.onReconciled,
+    this.onPromoted,
   });
+
+  /// THIS DEVICE COMPARES EVERYTHING IT HOLDS WITH THE MAIN DEVICE (app
+  /// 1.4.3, `reconcile.dart`): true when it begins, false when it is over —
+  /// done, or cut (it then starts again at the next connection). The device
+  /// sells all the while.
+  final void Function(bool running)? onReconciling;
+
+  /// …and what it did, when it got through.
+  final void Function(ReconcileResult result)? onReconciled;
+
+  /// THE MAIN DEVICE WAS MOVED TO THIS DEVICE (app 1.4.3,
+  /// `hub_change.dart`): it is the main device now, and the session ends —
+  /// the app starts again as the main device.
+  final void Function()? onPromoted;
+
+  /// THIS DEVICE WAS REMOVED FROM THE SHOP, and the main device has just
+  /// said that it has everything this device had not sent (app 1.4.3). The
+  /// session ends as "removed" right after.
+  final void Function()? onHandedIn;
 
   /// The Hub gave this device another number prefix than it had.
   final void Function()? onIdentity;
@@ -325,6 +359,82 @@ class ClientSession {
     if (wake != null && !wake.isCompleted) wake.complete();
   }
 
+  /// The main device said at its greeting that this device must RECONCILE
+  /// (app 1.4.3, `reconcile.dart`): its position is one in another log (the
+  /// main device changed, or was restored), or one the log no longer
+  /// reaches. Done right after this device's own work is up, before
+  /// anything is pulled.
+  bool _mustReconcile = false;
+
+  /// Somebody asked for [checkEverything] and it has not run yet.
+  Completer<ReconcileResult>? _check;
+
+  /// "CHECK EVERYTHING AGAINST THE MAIN DEVICE": at the next quiet moment
+  /// this device compares every row it holds with the main device's and
+  /// takes what differs (the rules of a same-epoch reconcile — the main
+  /// device is the truth, nothing this device has not sent is touched).
+  /// Completes with what it did, or with [SyncLinkClosed] when the
+  /// connection ended first.
+  Future<ReconcileResult> checkEverything() {
+    if (_ended) return Future.error(const SyncLinkClosed('ended'));
+    final check = _check ??= Completer<ReconcileResult>()..future.ignore();
+    final wake = _wake;
+    if (wake != null && !wake.isCompleted) wake.complete();
+    return check.future;
+  }
+
+  /// Runs the reconcile that is due — the main device's, or the one asked
+  /// for here.
+  Future<void> _reconcileIfDue(_Inbox inbox) async {
+    final asked = _check;
+    if (!_mustReconcile && asked == null) return;
+    events.onReconciling?.call(true);
+    try {
+      final result = await ReconcileClient(
+        db: db,
+        exchange: (request) => _reconExchange(inbox, request),
+        check: !_mustReconcile,
+        rowLimit: pushLimit,
+      ).run();
+      _mustReconcile = false;
+      // Card codes may have come down with it.
+      _codesTouched = true;
+      await SyncStore(db).write(
+        SyncStore.lastSyncAt,
+        now().toUtc().millisecondsSinceEpoch,
+      );
+      events.onReconciled?.call(result);
+      if (asked != null) {
+        _check = null;
+        asked.complete(result);
+      }
+    } finally {
+      events.onReconciling?.call(false);
+    }
+  }
+
+  /// One step of a reconcile and its answer.
+  Future<Map<String, Object?>> _reconExchange(
+    _Inbox inbox,
+    Map<String, Object?> request,
+  ) async {
+    await link.send(SyncMessage.json(SyncMessageType.recon, request));
+    while (true) {
+      final message = await inbox.next();
+      // A "there is more" that crossed the question: pulled afterwards.
+      if (message.type == SyncMessageType.notify) {
+        final head = (message.json['head'] as int?) ?? 0;
+        if (head > _head) _newsAt = head;
+        continue;
+      }
+      if (message.type != SyncMessageType.reconAnswer) {
+        throw const SyncRefusedException(SyncRefusal.protocol);
+      }
+      await _live();
+      return message.json;
+    }
+  }
+
   /// A clock that differs from the Hub's by less than this is left alone
   /// (the measurement itself is not better than that).
   static const int clockTolerance = 2000;
@@ -336,11 +446,16 @@ class ClientSession {
 
   int _liveAt = 0;
 
+  /// "ARE YOU THERE?" (app 1.4.3, the connection check): open from the
+  /// Hub's greeting to the end of the connection. Asked beside the
+  /// exchange — it waits for nothing and nothing waits for it.
+  final SyncEchoes echoes = SyncEchoes();
+
   /// Runs until the link ends. Throws [SyncRefusedException] when the Hub
   /// will not talk to this device; ends normally ([SyncLinkClosed] is
   /// swallowed) when the connection drops.
   Future<void> run() async {
-    final inbox = _Inbox(link);
+    final inbox = _Inbox(link)..onEcho = echoes.answered;
     try {
       final sync = SyncRepository(db);
       final identity = await sync.identity();
@@ -356,6 +471,9 @@ class ClientSession {
           'prefix': identity.numberPrefix,
           'app': appVersion,
           'schema': AppDatabase.schemaVersion,
+          // Which main device this device follows (app 1.4.3): `cursor` is
+          // a position in THAT device's log.
+          'epoch': identity.epoch,
           'cursor': await store.readInt(SyncStore.cursor),
           'pushed': await store.readInt(SyncStore.pushed),
           'pending': (await sync.pendingUploads()).shown,
@@ -368,12 +486,45 @@ class ClientSession {
         }),
       );
       final ok = (await inbox.expect(SyncMessageType.helloOk)).json;
+      if (ok['handin'] == 1) {
+        // THIS DEVICE WAS REMOVED FROM THE SHOP (app 1.4.3, `hand_in.dart`):
+        // it stops writing, hands in everything it never sent — the upload
+        // of every other day — and asks to be retired. Nothing comes down.
+        await RemovedDevice.handIn(
+          db,
+          hubHas: ok['pushed'],
+          pushAll: () => _pushAll(inbox, sync),
+          retire: (with_) => _ask(inbox, 'retire', with_),
+          now: now,
+        );
+        events.onHandedIn?.call();
+        throw const SyncRefusedException(
+          SyncRefusal.revoked,
+          {'handed_in': 1},
+        );
+      }
+      // AN OLD MAIN DEVICE (app 1.4.3): this device follows a newer one and
+      // takes nothing from this one. (It refuses first — it was told this
+      // device's epoch; this is the second lock.)
+      final hubEpoch = ok['epoch'];
+      if (hubEpoch is int && hubEpoch < identity.epoch) {
+        throw SyncRefusedException(SyncRefusal.stale, {'epoch': hubEpoch});
+      }
+      if (hubEpoch is int) _hubEpoch = hubEpoch;
+      _mustReconcile = ok['reconcile'] == 1;
+      // Greeted as a device of the shop — also one that believed it had
+      // been removed (it was added again in place): it writes again.
+      if (await RemovedDevice.welcomed(db)) events.onIdentity?.call();
       final offset = await _setClock(ok['time'] as int?);
       final seenAt = now().toUtc().millisecondsSinceEpoch;
       await store.write(SyncStore.lastSeenAt, seenAt);
       await _live(force: true);
       final hubName = ok['name'] as String?;
       if (hubName != null) await store.write(SyncStore.hubName, hubName);
+      // Which app the Hub has (for "Check the connection"), and from here
+      // on it can be asked whether it is there.
+      await SyncSkew.noteHub(db, ok);
+      echoes.open(link);
       // THE NUMBER PREFIX IS THE HUB'S TO GIVE (app 1.4.2): this device
       // numbers its papers with what the Hub's list says.
       final prefix = ok['prefix'];
@@ -401,31 +552,67 @@ class ClientSession {
       while (true) {
         // UP: everything this device has made…
         await _pushAll(inbox, sync);
+        // …EVERYTHING COMPARED, when this device's position means nothing
+        // in the main device's log (or somebody asked for it)…
+        await _reconcileIfDue(inbox);
         // …DOWN: until this device has everything…
         final waiting = await _pullAll(inbox, sync, store);
         // …THE CARD CODES (app 1.4.2): give back what the owner asked for,
         // take the secrets of what this device was handed…
         await _cards(inbox);
+        // …THE MAIN DEVICE CHANGES (app 1.4.3): it is being moved here, and
+        // this device has everything — it takes over; or this device WAS
+        // the main device and hands its card key over now that it has
+        // reconciled with the new one.
+        if (_moveDue) await _takeOver(inbox);
+        await _handOverIfDue(inbox);
         // …and whatever the app wants to ask the Hub.
         await _answerAsks(inbox, sync, store);
         // Something was made meanwhile (a sale during the exchange, a note
         // of this very exchange for the audit log): up with it first.
         if (!await _outbox.isEmpty) continue;
-        if (_asks.isNotEmpty) continue;
+        if (_asks.isNotEmpty || _check != null) continue;
         events.onCaughtUp?.call(waiting);
         // …then wait: for the Hub's word, or for work of this device's own.
         _head = await _waitForWork(inbox, _head);
       }
+    } on SyncRefusedException catch (refusal) {
+      // THE MAIN DEVICE MOVED (app 1.4.3): it says so, over this device's
+      // own session, and names the device it moved to — this device follows
+      // that one from now on.
+      if (refusal.reason == SyncRefusal.stale) {
+        await HubChange.followTold(db, refusal.details);
+      }
+      if (refusal.reason != SyncRefusal.revoked ||
+          refusal.details['handed_in'] == 1) {
+        rethrow;
+      }
+      // REFUSED AS REMOVED (app 1.4.3): from this moment this device's
+      // database takes no write for the shop — and the refusal goes on with
+      // what it means here: `handed_in` (the main device has everything and
+      // has retired this device), `unsent` (retired, and records are still
+      // only here — nothing is dropped), or neither (the next connection
+      // hands in).
+      throw SyncRefusedException(
+        SyncRefusal.revoked,
+        await RemovedDevice.refused(db, refusal.details, now: now),
+      );
     } on SyncLinkClosed {
       // The connection dropped; the caller connects again.
     } finally {
       _ended = true;
+      echoes.close();
       for (final question in _asks) {
         if (!question._done.isCompleted) {
           question._done.completeError(const SyncLinkClosed('ended'));
         }
       }
       _asks.clear();
+      final check = _check;
+      _check = null;
+      if (check != null && !check.isCompleted) {
+        check.completeError(const SyncLinkClosed('ended'));
+      }
       await inbox.cancel();
       await link.close();
       // The Hub is not at the other end any more — said at once, not when
@@ -471,6 +658,7 @@ class ClientSession {
       final json = (await _rows(inbox)).json;
       final batch = SyncBatch.fromJson(json);
       _recall = json['recall'] == 1;
+      if (json['move'] == 1) _moveDue = true;
       final result = await _applier.apply(batch);
       _head = batch.head;
       await _live();
@@ -525,6 +713,54 @@ class ClientSession {
     }
     if (changed) events.onCodes?.call();
   }
+
+  /// The main device said it is being moved to this device (app 1.4.3).
+  bool _moveDue = false;
+
+  /// THE MAIN DEVICE IS MOVED HERE (app 1.4.3, `hub_change.dart`): this
+  /// device has sent and taken everything; it asks for what is the main
+  /// device's alone, makes itself the main device (`HubChange.takeOver`),
+  /// tells the old one — and the session is over.
+  Future<void> _takeOver(_Inbox inbox) async {
+    _moveDue = false;
+    final cipher = codeCipher;
+    if (cipher == null) return;
+    final answer = await _ask(inbox, 'handover', const {});
+    if (answer['ok'] != 1) return;
+    final epoch = await HubChange.takeOver(db, cipher, answer, now: now());
+    events.onPromoted?.call();
+    try {
+      await _ask(inbox, 'moved', {
+        'epoch': epoch,
+        // Where it will listen: the devices told to follow go there.
+        'port': await HubChange.listenPort(db),
+      });
+    } on Object {
+      // It learns it from this device's first greeting as the main device.
+    }
+    throw const SyncLinkClosed('promoted');
+  }
+
+  /// THIS DEVICE WAS THE MAIN DEVICE (app 1.4.3): once it has reconciled
+  /// with the new one, it hands over its card key, pool and main-device
+  /// state (`HubChange.receiveHandOver` there).
+  Future<void> _handOverIfDue(_Inbox inbox) async {
+    final cipher = codeCipher;
+    if (cipher == null || _mustReconcile) return;
+    final store = SyncStore(db);
+    if (await store.read(HubChange.handOverKey) == null) return;
+    final identity = await SyncRepository(db).identity();
+    if (identity == null || identity.epoch != _hubEpoch) return;
+    final answer = await _ask(
+      inbox,
+      'givekey',
+      await HubChange.handOverPayload(db, cipher),
+    );
+    if (answer['ok'] == 1) await HubChange.handedOver(db);
+  }
+
+  /// The main device's epoch, as its greeting said.
+  int _hubEpoch = -1;
 
   /// Asks the Hub every question that waits, one at a time.
   Future<void> _answerAsks(
@@ -635,7 +871,7 @@ class ClientSession {
     // Announced while a question was being answered.
     if (_newsAt > head) return _newsAt;
     while (true) {
-      if (_asks.isNotEmpty) return head;
+      if (_asks.isNotEmpty || _check != null) return head;
       final poll = outboxPoll;
       final wake = _wake = Completer<void>();
       final SyncMessage? message;
@@ -648,7 +884,7 @@ class ClientSession {
         // Nothing from the Hub: is there work of this device's own?
         if (link.isClosed) throw const SyncLinkClosed('closed');
         await _live();
-        if (_asks.isNotEmpty) return head;
+        if (_asks.isNotEmpty || _check != null) return head;
         if (!await _outbox.isEmpty) return head;
         continue;
       }

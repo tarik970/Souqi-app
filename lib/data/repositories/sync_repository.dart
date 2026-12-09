@@ -7,6 +7,8 @@ import '../../core/constants/settings_keys.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../sync/correction_claims.dart';
+import '../sync/hand_in.dart';
+import '../sync/product_revival.dart';
 import '../sync/sync_store.dart';
 import 'audit_repository.dart';
 import 'document_prefix_repository.dart';
@@ -353,19 +355,28 @@ class SyncRepository {
   /// changes — rare enough for a walk through the papers.
   Future<bool> prefixUsedByOthers(String prefix, int deviceNo) async {
     if (prefix.isEmpty) return false;
+    // A NEW PHONE THAT REPLACED A DEVICE (app 1.4.3, `repl:<new>` = the old
+    // number) shares that device's prefix: its numbers go on above the old
+    // device's.
+    final replaced = await SyncStore(_db).read('repl:$deviceNo');
+    final shared = <int>[deviceNo, if (replaced is int) replaced];
     final listed = await _db.rawQuery(
-      "SELECT 1 FROM devices WHERE device_no != ? "
+      'SELECT 1 FROM devices WHERE device_no NOT IN '
+      '(${List.filled(shared.length, '?').join(', ')}) '
       "AND UPPER(COALESCE(prefix, '')) = ? LIMIT 1",
-      [deviceNo, prefix],
+      [...shared, prefix],
     );
     if (listed.isNotEmpty) return true;
     const span = SyncSchema.numberSpan;
     for (final kind in DocumentKind.values) {
+      final outside = [
+        for (final no in shared)
+          '(${kind.column} < ${no * span} OR ${kind.column} >= ${(no + 1) * span})',
+      ].join(' AND ');
       final stamped = await _db.rawQuery(
         'SELECT 1 FROM ${kind.table} WHERE series_prefix = ? '
-        'AND ${kind.column} IS NOT NULL '
-        'AND (${kind.column} < ? OR ${kind.column} >= ?) LIMIT 1',
-        [prefix, deviceNo * span, (deviceNo + 1) * span],
+        'AND ${kind.column} IS NOT NULL AND $outside LIMIT 1',
+        [prefix],
       );
       if (stamped.isNotEmpty) return true;
     }
@@ -512,7 +523,12 @@ class SyncRepository {
       );
       if (rows.isEmpty) return;
       if (DeviceRole.parse(rows.first['role']) != DeviceRole.client) return;
-      final wanted = SyncSchema.clientReadOnlyMask;
+      // A device that was REMOVED from its shop (app 1.4.3) writes nothing
+      // for it any more: every table stays shut, at every start, until it
+      // leaves the shop (`RemovedDevice`).
+      final wanted = await RemovedDevice.isRemoved(db)
+          ? RemovedDevice.readOnlyMask
+          : SyncSchema.clientReadOnlyMask;
       if (rows.first['ro_mask'] != wanted) {
         await db.update('local_state', {'ro_mask': wanted}, where: 'id = 1');
       }
@@ -964,7 +980,9 @@ class SyncRepository {
   }
 
   /// The Hub: what every device of the shop has pulled goes at once; the
-  /// rest only at the bounds.
+  /// rest only at the bounds. A REMOVED DEVICE THAT HAS NOT HANDED IN is
+  /// one of "every device" (app 1.4.3, `HandInDesk.holding`): the deletes
+  /// it never heard of stay until it has.
   Future<int> _compactHub({
     required DateTime? now,
     required Duration keepFor,
@@ -973,9 +991,11 @@ class SyncRepository {
     final peers = await _db.rawQuery(
       'SELECT MIN(pulled_seq) AS seq, COUNT(*) AS n FROM sync_peers',
     );
-    final everyone = (peers.first['n'] as int? ?? 0) == 0
+    var everyone = (peers.first['n'] as int? ?? 0) == 0
         ? await head()
         : (peers.first['seq'] as int?) ?? 0;
+    final held = await HandInDesk.holding(_db);
+    if (held != null && held < everyone) everyone = held;
     var removed = 0;
     if (everyone > 0) {
       removed += await _db.rawDelete(
@@ -988,6 +1008,9 @@ class SyncRepository {
       }
     }
     removed += await _cutOld(now: now, keepFor: keepFor, maxLines: maxLines);
+    // What deleted products were, where every device has heard of the
+    // delete (app 1.4.3): gone with their tombstones.
+    await ProductRevival.tidy(_db);
     return removed;
   }
 

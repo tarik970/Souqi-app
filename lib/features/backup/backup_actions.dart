@@ -11,6 +11,7 @@ import '../../data/db/app_database.dart';
 import '../customers/customers_providers.dart';
 import '../debts/report/report_providers.dart';
 import '../security/audit_providers.dart';
+import '../sync/sync_providers.dart' show syncRuntimeProvider;
 import 'backup_providers.dart';
 
 /// The daily job (in the app or in the background engine) holds the run
@@ -94,7 +95,16 @@ Future<void> restoreBackup(
       restored = await service.restore(
         backup,
         live: live,
-        closeLive: live.close,
+        closeLive: () async {
+          // THE MAIN DEVICE OF A SHOP (1.4.3): nobody is served from the
+          // file while it is swapped; the start that follows serves again.
+          try {
+            await container.read(syncRuntimeProvider)?.stop();
+          } on Object {
+            // Nothing runs in this scope.
+          }
+          await live.close();
+        },
         fault: fault,
       );
     } on RestoreFailedException<AppDatabase> catch (e) {

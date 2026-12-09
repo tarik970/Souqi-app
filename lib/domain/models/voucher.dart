@@ -558,7 +558,53 @@ enum AuditAction {
   /// without it; and what the owner answered to a line of the review list.
   syncProductKept('SYNC_PRODUCT_KEPT'),
   syncSoldDeleted('SYNC_SOLD_DELETED'),
-  reviewDecision('REVIEW_DECISION');
+  reviewDecision('REVIEW_DECISION'),
+
+  /// A REMOVED DEVICE CAME BACK (app 1.4.3): one line per document it handed
+  /// in (a sale, a return, a void, a payment, a ledger entry, an expense, a
+  /// shift, a card sale) — each is on the owner's review list —, and one
+  /// line when it had handed in everything and was retired for good.
+  syncHandedIn('SYNC_HANDED_IN'),
+  deviceHandIn('DEVICE_HAND_IN'),
+
+  /// CUSTOMERS ACROSS DEVICES (app 1.4.3): two devices made the same
+  /// customer while apart (on the review list); the owner merged two
+  /// customers into one, or took a merge back.
+  syncCustomerTwin('SYNC_CUSTOMER_TWIN'),
+  customerMerge('CUSTOMER_MERGE'),
+  customerMergeUndo('CUSTOMER_MERGE_UNDO'),
+
+  /// Two devices renewed the same account while apart: both sales stand,
+  /// the account was extended twice (on the review list).
+  syncDoubleRenewal('SYNC_DOUBLE_RENEWAL'),
+
+  /// A product that had been deleted was made again: the sales that had
+  /// lost their link to it point at it again.
+  productRelinked('PRODUCT_RELINKED'),
+
+  /// The owner handed a device a number of cards by hand.
+  codeLeaseHand('CODE_LEASE_HAND'),
+
+  /// THE MAIN DEVICE CHANGES (app 1.4.3): it was moved to another device,
+  /// a device was made the main device because the old one is gone, a
+  /// device was replaced by a new phone, a device compared everything it
+  /// holds with the main device after such a change, the key of the old
+  /// main device's card codes was brought in from a backup, the main
+  /// device was restored from a backup while other devices are in the shop.
+  hubMove('HUB_MOVE'),
+  hubPromote('HUB_PROMOTE'),
+  deviceReplace('DEVICE_REPLACE'),
+  syncReconcile('SYNC_RECONCILE'),
+  codeKeyImport('CODE_KEY_IMPORT'),
+  hubRestore('HUB_RESTORE'),
+
+  /// The unsold cards of an old main device whose key is lost were written
+  /// off (app 1.4.3).
+  codeWriteOff('CODE_WRITE_OFF'),
+
+  /// A sale dated inside a year that was already archived arrived from a
+  /// device (on the review list).
+  syncLateSale('SYNC_LATE_SALE');
 
   const AuditAction(this.db);
 

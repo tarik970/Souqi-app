@@ -359,24 +359,34 @@ void main() {
       });
     }
 
-    testWidgets('released from the review list: a plain question first, '
-        'then the cards are the main device\'s again — with an audit line',
-        (tester) async {
+    testWidgets('released from the review list: a plain question first — '
+        '"Keep frozen" chosen, the risk said — then the cards are the main '
+        'device\'s again, with an audit line', (tester) async {
       final id = await frozen(tester);
       await pumpSync(tester, database, const ReviewListScreen());
       expect(find.text(en.reviewFrozenTitle('Counter 2')), findsOneWidget);
       expect(find.text(en.leaseFrozenText('10')), findsOneWidget);
-      expect(find.text(en.leaseKeepFrozen), findsOneWidget);
+      // One button (app 1.4.3): the question decides.
+      expect(find.text(en.handinFrozenDecide), findsOneWidget);
+      expect(syncKey('review-restore-$id'), findsNothing);
 
-      await tap(tester, 'review-restore-$id');
-      expect(syncKey('lease-release-dialog'), findsOneWidget);
-      expect(find.text(en.leaseReleaseText('Counter 2')), findsOneWidget);
+      await tap(tester, 'review-keep-$id');
+      expect(syncKey('lease-frozen-dialog'), findsOneWidget);
+      expect(find.text(en.handinFrozenRisk(10, 'Counter 2')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: syncKey('lease-frozen-yes'),
+          matching: find.text(en.leaseKeepFrozen),
+        ),
+        findsOneWidget,
+      );
       // "Cancel" changes nothing.
-      await tap(tester, 'sync-confirm-cancel');
+      await tap(tester, 'lease-frozen-cancel');
       expect(await onDb(tester, () => CodeLeases.frozenWith(db(), 1)), 10);
 
-      await tap(tester, 'review-restore-$id');
-      await tap(tester, 'sync-confirm-yes');
+      await tap(tester, 'review-keep-$id');
+      await tap(tester, 'lease-frozen-release');
+      await tap(tester, 'lease-frozen-yes');
       expect(await onDb(tester, () => CodeLeases.frozenWith(db(), 1)), 0);
       expect(find.text(en.leaseReleasedSnack), findsOneWidget);
       expect(syncKey('review-empty'), findsOneWidget);
@@ -393,8 +403,8 @@ void main() {
       await pumpSync(tester, database, const ReviewListScreen());
 
       await tap(tester, 'review-keep-$id');
-      expect(syncKey('lease-keep-dialog'), findsOneWidget);
-      await tap(tester, 'sync-confirm-yes');
+      expect(syncKey('lease-frozen-dialog'), findsOneWidget);
+      await tap(tester, 'lease-frozen-yes');
       // The PIN is asked; walking away decides nothing.
       expect(find.text(en.leasePinReason), findsOneWidget);
       await tester.tap(find.text(en.cancel).last);
@@ -409,7 +419,8 @@ void main() {
       final id = await frozen(tester);
       await pumpSync(tester, database, const ReviewListScreen());
       await tap(tester, 'review-keep-$id');
-      await tap(tester, 'sync-confirm-yes');
+      // "Keep frozen" is what is chosen.
+      await tap(tester, 'lease-frozen-yes');
       expect(find.text(en.leaseKeptSnack), findsOneWidget);
       expect(await audit(tester, AuditAction.codeLeaseKeep), hasLength(1));
       expect(await onDb(tester, () => CodeLeases.frozenWith(db(), 1)), 10);
@@ -417,8 +428,9 @@ void main() {
       await pumpSync(tester, database, const CardStockScreen());
       expect(textOf(tester, 'lease-frozen-1'), en.leaseFrozenCount('10'));
       await tap(tester, 'lease-release-1');
-      expect(syncKey('lease-release-dialog'), findsOneWidget);
-      await tap(tester, 'sync-confirm-yes');
+      expect(syncKey('lease-frozen-dialog'), findsOneWidget);
+      await tap(tester, 'lease-frozen-release');
+      await tap(tester, 'lease-frozen-yes');
       expect(await onDb(tester, () => CodeLeases.frozenWith(db(), 1)), 0);
       // Nothing is frozen any more: the removed device leaves the card.
       expect(syncKey('lease-frozen-1'), findsNothing);
@@ -646,9 +658,9 @@ void main() {
         await pump(const CardStockScreen());
         await tester.tap(syncKey('lease-release-1'));
         await animated(tester);
-        expect(syncKey('lease-release-dialog'), findsOneWidget);
+        expect(syncKey('lease-frozen-dialog'), findsOneWidget);
         expect(tester.takeException(), isNull, reason: '$locale: release');
-        await tester.tap(syncKey('sync-confirm-cancel'));
+        await tester.tap(syncKey('lease-frozen-cancel'));
         await animated(tester);
 
         await pump(

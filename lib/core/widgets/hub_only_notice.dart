@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/device_gate.dart';
+import '../../domain/models/device_removed.dart';
 import '../../domain/models/hub_absence.dart';
 import '../../domain/models/hub_only.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -23,6 +24,12 @@ String deviceRefusalText(AppLocalizations l10n, Object? refusal) {
       days,
       formatMinor(days, decimals: 0, locale: l10n.localeName),
     );
+  }
+  // A REMOVED DEVICE (app 1.4.3) changes nothing of the shop any more: its
+  // own refusal, and the database's guard on such a device, say THAT — not
+  // "changed on the main device only".
+  if (refusal is DeviceRemovedException || DeviceGate.isRemoved) {
+    return l10n.handinRemovedRefusal;
   }
   return switch (hubOnlyReasonOf(refusal)) {
     HubOnlyReason.credit => l10n.hubOnlyCredit,
@@ -120,7 +127,10 @@ class HubOnlyBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  text ?? AppLocalizations.of(context).hubOnlyBanner,
+                  // On a removed device every such line says that.
+                  DeviceGate.isRemoved
+                      ? AppLocalizations.of(context).handinRemovedRefusal
+                      : text ?? AppLocalizations.of(context).hubOnlyBanner,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSecondaryContainer,
                     fontWeight: FontWeight.w600,
@@ -153,7 +163,13 @@ void showHubOnlyBanner(BuildContext context) {
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).hubOnlyBanner)),
+      SnackBar(
+        content: Text(
+          DeviceGate.isRemoved
+              ? AppLocalizations.of(context).handinRemovedRefusal
+              : AppLocalizations.of(context).hubOnlyBanner,
+        ),
+      ),
     );
 }
 
@@ -361,7 +377,8 @@ class _DeviceRefusalHostState extends State<DeviceRefusalHost> {
   static bool _isTyped(Object refusal) =>
       refusal is HubOnlyException ||
       refusal is PairedDeviceException ||
-      refusal is HubAbsentException;
+      refusal is HubAbsentException ||
+      refusal is DeviceRemovedException;
 
   @override
   Widget build(BuildContext context) => widget.child;

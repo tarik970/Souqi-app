@@ -16,6 +16,7 @@ import '../sync/sync_outbox.dart';
 import '../sync/sync_store.dart';
 import 'audit_repository.dart';
 import 'counter_repository.dart';
+import 'customer_merge_repository.dart';
 import 'customer_repository.dart';
 import 'device_scope.dart';
 import 'settings_repository.dart';
@@ -181,12 +182,13 @@ class DebtRepository {
     String? note,
     required DateTime createdAt,
     required DateTime recordedAt,
-  }) {
+    bool settleMerged = true,
+  }) async {
     if (amountBaseMinor <= 0) {
       throw ArgumentError.value(
           amountBaseMinor, 'amountBaseMinor', 'must be > 0');
     }
-    return db.insert('debt_transactions', {
+    final id = await db.insert('debt_transactions', {
       'customer_id': customerId,
       'type': type.db,
       'direction': direction,
@@ -208,6 +210,13 @@ class DebtRepository {
       'created_at': _ms(createdAt),
       'recorded_at': _ms(recordedAt),
     });
+    // MONEY NEVER STAYS ON A CUSTOMER THAT WAS MERGED INTO ANOTHER ONE (app
+    // 1.4.3): an entry written on it afterwards — the void of a sale that
+    // was its own, a payment taken on its page — goes on to the customer
+    // that was kept (`CustomerMergeRepository`; one small read when this
+    // customer was not merged, which is always but for a handful).
+    if (settleMerged) await CustomerMergeRepository.afterEntry(db, customerId);
+    return id;
   }
 
   /// An amount handed over in [currencyCode], in base minor units — one
@@ -628,6 +637,39 @@ class DebtRepository {
         recordedAt: at,
       );
 
+  /// Writes an ADJUSTMENT entry of [amountBaseMinor] on [customerId] —
+  /// [increasesDebt] true = the customer owes more — and returns its id.
+  /// The row only: the caller owns the transaction and writes the audit
+  /// line that says why (merging two customers moves a balance with a pair
+  /// of these — `CustomerMergeRepository`; ledger rows are never pointed at
+  /// another customer). A debit is due on [dueAt], else after the
+  /// customer's default number of days.
+  static Future<int> postAdjustment(
+    DatabaseExecutor txn, {
+    required int customerId,
+    required int amountBaseMinor,
+    required bool increasesDebt,
+    required String note,
+    required DateTime at,
+    DateTime? dueAt,
+    bool forMerge = false,
+  }) async =>
+      _insert(
+        txn,
+        customerId: customerId,
+        type: DebtEntryType.adjustment,
+        direction: increasesDebt ? 1 : -1,
+        amountBaseMinor: amountBaseMinor,
+        dueAt: increasesDebt
+            ? dueAt ?? nextDueAfter(at, await _dueDays(txn, customerId))
+            : null,
+        note: note,
+        createdAt: at,
+        recordedAt: at,
+        // (The merge's own entries are the settling.)
+        settleMerged: !forMerge,
+      );
+
   /// The DEBT entry the sale of [invoiceId] left on its customer's account,
   /// while it still counts; null when the sale left none, or when that
   /// entry was already cancelled by a reversal.
@@ -1011,35 +1053,53 @@ class DebtRepository {
         lastPaymentAt: lastPaymentAt,
       );
     }
-    final rows = await _db.rawQuery(
-      'SELECT t.amount_base_minor, t.created_at, t.due_at '
-      'FROM debt_transactions t '
-      "WHERE t.customer_id = ? AND t.direction = 1 AND t.type != 'REVERSAL' "
-      'AND ${_notReversed('t')} '
-      'ORDER BY t.created_at ASC, t.id ASC',
-      [customerId],
-    );
     return summarizeAccount(
       balanceBaseMinor: balance,
       lastPaymentAt: lastPaymentAt,
       now: now,
-      debits: [
-        for (final row in rows)
-          FifoDebit(
-            amountBaseMinor: row['amount_base_minor'] as int,
-            createdAt: DateTime.fromMillisecondsSinceEpoch(
-              row['created_at'] as int,
-              isUtc: true,
-            ),
-            dueAt: row['due_at'] == null
-                ? null
-                : DateTime.fromMillisecondsSinceEpoch(
-                    row['due_at'] as int,
-                    isUtc: true,
-                  ),
-          ),
-      ],
+      debits: await debitsIn(_db, customerId),
     );
+  }
+
+  /// THE ORDER DEBTS ARE PAID OFF IN (FIFO) IS THE SAME ON EVERY DEVICE
+  /// (app 1.4.3): by date, and two entries of one moment by the device
+  /// that made them, then by when each was written down there, then by
+  /// their uuid. (The row id, which decided before, is each device's own:
+  /// two devices would age the same account differently.)
+  static String _fifoOrder(String t) => '$t.created_at ASC, '
+      '(${DeviceScope.ledgerOriginSql(t)}) ASC, $t.recorded_at ASC, '
+      '$t.uuid ASC';
+
+  /// The debits of [customerId] that still count, in FIFO order — read on
+  /// [db] (a caller inside its own transaction too).
+  static Future<List<FifoDebit>> debitsIn(
+    DatabaseExecutor db,
+    int customerId,
+  ) async {
+    final rows = await db.rawQuery(
+      'SELECT t.amount_base_minor, t.created_at, t.due_at '
+      'FROM debt_transactions t '
+      "WHERE t.customer_id = ? AND t.direction = 1 AND t.type != 'REVERSAL' "
+      'AND ${_notReversed('t')} '
+      'ORDER BY ${_fifoOrder('t')}',
+      [customerId],
+    );
+    return [
+      for (final row in rows)
+        FifoDebit(
+          amountBaseMinor: row['amount_base_minor'] as int,
+          createdAt: DateTime.fromMillisecondsSinceEpoch(
+            row['created_at'] as int,
+            isUtc: true,
+          ),
+          dueAt: row['due_at'] == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(
+                  row['due_at'] as int,
+                  isUtc: true,
+                ),
+        ),
+    ];
   }
 
   // ---- All accounts ------------------------------------------------------
@@ -1084,8 +1144,16 @@ class DebtRepository {
   ///
   /// A hand-rolled scan rather than `split`: at 100,000 debits the
   /// substrings alone would be most of the work.
-  static List<FifoDebit> unpackDebits(String? packed) {
-    if (packed == null || packed.isEmpty) return const [];
+  static List<FifoDebit> unpackDebits(String? packed) =>
+      unpackKeyed(packed).debits;
+
+  /// [unpackDebits] with what a tie needs: the id of every debit, and the
+  /// runs of debits of ONE MOMENT whose order matters (they differ in
+  /// amount or due day) — the row id that ordered them here is this
+  /// device's own, so [debtors] reads the columns that order them the same
+  /// on every device for THOSE rows only. Almost always there is none.
+  static PackedDebits unpackKeyed(String? packed) {
+    if (packed == null || packed.isEmpty) return PackedDebits.empty;
     final debits = <FifoDebit>[];
     // (created_at, id) of each debit, to check — and if need be restore —
     // ledger order.
@@ -1135,13 +1203,99 @@ class DebtRepository {
     // group_concat hands the values over in the order the index was read,
     // which already is ledger order — sqlite does not promise that, so it is
     // checked, and put right in the case it ever is not.
-    if (sorted) return debits;
-    final order = [for (var i = 0; i < debits.length; i++) i]
-      ..sort((a, b) {
-        final byDate = keys[a * 2].compareTo(keys[b * 2]);
-        return byDate != 0 ? byDate : keys[a * 2 + 1].compareTo(keys[b * 2 + 1]);
-      });
-    return [for (final index in order) debits[index]];
+    var ordered = debits;
+    var ids = [for (var i = 1; i < keys.length; i += 2) keys[i]];
+    if (!sorted) {
+      final order = [for (var i = 0; i < debits.length; i++) i]
+        ..sort((a, b) {
+          final byDate = keys[a * 2].compareTo(keys[b * 2]);
+          return byDate != 0
+              ? byDate
+              : keys[a * 2 + 1].compareTo(keys[b * 2 + 1]);
+        });
+      ordered = [for (final index in order) debits[index]];
+      ids = [for (final index in order) keys[index * 2 + 1]];
+    }
+    // Debits of one moment: a tie only when their order changes anything.
+    List<int>? ties;
+    for (var start = 0; start < ordered.length;) {
+      var end = start + 1;
+      var differ = false;
+      final first = ordered[start];
+      while (end < ordered.length &&
+          ordered[end].createdAt == first.createdAt) {
+        differ = differ ||
+            ordered[end].amountBaseMinor != first.amountBaseMinor ||
+            ordered[end].dueAt != first.dueAt;
+        end++;
+      }
+      if (differ) {
+        (ties ??= [])
+          ..add(start)
+          ..add(end);
+      }
+      start = end;
+    }
+    return PackedDebits(ordered, ids, ties ?? const []);
+  }
+
+  /// Puts the tied runs of [accounts] into the order every device agrees
+  /// on ([_fifoOrder]): one read of just those rows.
+  static Future<void> _breakTies(
+    DatabaseExecutor db,
+    List<PackedDebits> accounts,
+  ) async {
+    final wanted = <int>[
+      for (final account in accounts)
+        for (var t = 0; t < account.ties.length; t += 2)
+          ...account.ids.getRange(account.ties[t], account.ties[t + 1]),
+    ];
+    if (wanted.isEmpty) return;
+    // id → its place among the tied rows, in the shared order.
+    final place = <int, int>{};
+    final keys = <List<Object?>>[];
+    for (var i = 0; i < wanted.length; i += 500) {
+      final part = wanted.sublist(
+        i,
+        i + 500 > wanted.length ? wanted.length : i + 500,
+      );
+      for (final row in await db.rawQuery(
+        'SELECT t.id, (${DeviceScope.ledgerOriginSql('t')}) AS origin, '
+        't.recorded_at, t.uuid FROM debt_transactions t '
+        'WHERE t.id IN (${List.filled(part.length, '?').join(', ')})',
+        part,
+      )) {
+        keys.add([
+          row['id'],
+          (row['origin'] as int?) ?? 0,
+          (row['recorded_at'] as int?) ?? 0,
+          SyncSchema.uuidText(row['uuid']),
+        ]);
+      }
+    }
+    keys.sort((a, b) {
+      final byDevice = (a[1]! as int).compareTo(b[1]! as int);
+      if (byDevice != 0) return byDevice;
+      final byWritten = (a[2]! as int).compareTo(b[2]! as int);
+      if (byWritten != 0) return byWritten;
+      return (a[3]! as String).compareTo(b[3]! as String);
+    });
+    for (var i = 0; i < keys.length; i++) {
+      place[keys[i][0]! as int] = i;
+    }
+    for (final account in accounts) {
+      for (var t = 0; t < account.ties.length; t += 2) {
+        final start = account.ties[t];
+        final end = account.ties[t + 1];
+        final run = [for (var i = start; i < end; i++) i]
+          ..sort((a, b) => (place[account.ids[a]] ?? 0)
+              .compareTo(place[account.ids[b]] ?? 0));
+        final debits = [for (final index in run) account.debits[index]];
+        final ids = [for (final index in run) account.ids[index]];
+        account.debits.setRange(start, end, debits);
+        account.ids.setRange(start, end, ids);
+      }
+    }
   }
 
   /// Every customer with a non-zero balance, each with their FIFO aging at
@@ -1156,6 +1310,15 @@ class DebtRepository {
         : DateTime.fromMillisecondsSinceEpoch(ms as int, isUtc: true);
     // "Today" is worked out once for all of them.
     final clock = AgingClock(now);
+    // Only a customer who owes has anything to allocate.
+    final packed = <PackedDebits>[
+      for (final row in rows)
+        (row['balance'] as int) > 0
+            ? unpackKeyed(row['debits'] as String?)
+            : PackedDebits.empty,
+    ];
+    await _breakTies(_db, packed);
+    var index = 0;
     return DebtorsSnapshot(
       at: now,
       debtors: [
@@ -1173,10 +1336,7 @@ class DebtRepository {
               lastPaymentAt: date(row['last_payment_at']),
               now: now,
               clock: clock,
-              // Only a customer who owes has anything to allocate.
-              debits: (row['balance'] as int) > 0
-                  ? unpackDebits(row['debits'] as String?)
-                  : const [],
+              debits: packed[index++].debits,
             ),
           ),
       ],
@@ -1282,4 +1442,17 @@ class DebtRepository {
         await _db.rawQuery('SELECT 1 FROM debt_transactions LIMIT 1');
     return rows.isNotEmpty;
   }
+}
+
+/// The debits of one customer out of `DebtRepository.accountsQuery`, in
+/// ledger order, each with its row id, and the runs of one moment whose
+/// order matters ([ties]: start and end of each, one after the other).
+class PackedDebits {
+  PackedDebits(this.debits, this.ids, this.ties);
+
+  static final PackedDebits empty = PackedDebits(const [], const [], const []);
+
+  final List<FifoDebit> debits;
+  final List<int> ids;
+  final List<int> ties;
 }

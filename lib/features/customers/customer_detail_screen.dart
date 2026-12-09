@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../config/device_gate.dart';
-import '../../core/widgets/hub_only_notice.dart';
 import '../../core/format/document_number.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../config/features.dart';
@@ -23,6 +21,7 @@ import '../debts/debt_widgets.dart';
 import 'account_form_screen.dart';
 import 'contact_actions.dart';
 import 'customer_form_screen.dart';
+import 'customer_merge_actions.dart';
 import 'customer_widgets.dart';
 import 'customers_providers.dart';
 import 'renewal.dart';
@@ -268,6 +267,9 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
+        // MAIN DEVICE: this customer was merged into another one, or
+        // others into it — with "Undo merge" (app 1.4.3).
+        CustomerMergeNotice(customerId: _id, customerName: customer.name),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Column(
@@ -394,16 +396,12 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
             l10n.accountsTitle,
             action: TextButton.icon(
               key: const ValueKey('customer-add-account'),
-              // Cards and accounts are the main device's: no "add" on a
-              // client, and a row opens read-only.
-              onPressed: DeviceGate.isClient ? null : _openAccount,
+              // (On every device since app 1.4.3: accounts are made,
+              // changed and renewed on a counter too.)
+              onPressed: _openAccount,
               icon: const Icon(Icons.add, size: 18),
               label: Text(l10n.add),
             ),
-          ),
-          HubOnlyBanner(
-            key: const ValueKey('customer-accounts-hub-only'),
-            text: l10n.hubOnlyRenewal,
           ),
           if (accounts != null && accounts.isEmpty)
             Padding(

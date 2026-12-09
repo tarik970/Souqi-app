@@ -65,6 +65,9 @@ import 'package:souqi/features/settings/settings_screen.dart';
 import 'package:souqi/features/units/units_screen.dart';
 import 'package:souqi/features/vouchers/add_batch_screen.dart';
 import 'package:souqi/features/vouchers/code_widgets.dart';
+import 'package:souqi/features/vouchers/hand_over_dialog.dart';
+import 'package:souqi/data/sync/device_repository.dart' show ShopDevice;
+import 'package:souqi/features/year_archive/archive_sync_widgets.dart';
 import 'package:souqi/features/vouchers/product_stock_screen.dart';
 import 'package:souqi/features/debts/report/debt_report_settings_screen.dart';
 import 'package:souqi/core/backup/backup_crypto.dart';
@@ -137,6 +140,8 @@ import 'package:souqi/data/sync/sync_runtime.dart' show SyncPhase, SyncStatus;
 import 'package:souqi/features/backup/restart_notice.dart';
 import 'package:souqi/features/sync/add_device_screen.dart';
 import 'package:souqi/features/sync/devices_screen.dart';
+import 'package:souqi/features/sync/hand_in_review.dart';
+import 'package:souqi/features/sync/hub_change_widgets.dart';
 import 'package:souqi/features/sync/join_shop_screen.dart';
 import 'package:souqi/features/sync/sync_dialogs.dart';
 import 'package:souqi/features/sync/sync_providers.dart'
@@ -3000,8 +3005,6 @@ void main() {
     // are in review_and_leases_test.dart).
     for (final (name, key, danger) in const [
       ('take a device\'s cards back', 'lease-takeback-dialog', false),
-      ('release the frozen cards', 'lease-release-dialog', true),
-      ('keep the cards frozen', 'lease-keep-dialog', false),
     ])
       Closable(
         'card codes: $name — the question',
@@ -3019,6 +3022,45 @@ void main() {
         shown: find.byKey(ValueKey(key)),
         button: find.byKey(const ValueKey('sync-confirm-cancel')),
       ),
+    // The cards frozen with a removed device (app 1.4.3): "Keep frozen"
+    // first and chosen, the risk said before the PIN — or, for a device
+    // that handed in everything, that it can no longer sell them.
+    for (final retired in const [false, true])
+      Closable(
+        'card codes: the frozen cards of a removed device'
+        '${retired ? ' that handed in' : ''} — the question',
+        home: host((context) => showDialog<bool>(
+              context: context,
+              builder: (_) => FrozenCodesDialog(
+                key: const ValueKey('lease-frozen-dialog'),
+                deviceName: 'Counter 2',
+                count: 10,
+                retired: retired,
+              ),
+            )),
+        open: openHost,
+        shown: find.byKey(const ValueKey('lease-frozen-dialog')),
+        button: find.byKey(const ValueKey('lease-frozen-cancel')),
+      ),
+    // Customers across devices (app 1.4.3): the question before a merge of
+    // two customers is taken back (the page that asks it is in
+    // customer_merge_test.dart).
+    Closable(
+      'customer merge: undo — the question',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const SyncConfirmDialog(
+              key: ValueKey('cust-undo-merge-dialog'),
+              icon: Icons.call_split,
+              title: 'Undo the merge?',
+              message: '«Abu Ali» becomes a customer of its own again.',
+              confirm: 'Undo merge',
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('cust-undo-merge-dialog')),
+      button: find.byKey(const ValueKey('sync-confirm-cancel')),
+    ),
     Closable(
       'leave the shop: not everything is on the main device',
       home: const DevicesScreen(),
@@ -3195,6 +3237,91 @@ void main() {
       open: openHost,
       shown: find.byKey(const ValueKey('hub-absent-confirm')),
       button: find.byKey(const ValueKey('hub-absent-confirm-cancel')),
+    ),
+    // Cards handed to one device by hand (app 1.4.3): which card, how many
+    // (the card stock screen that asks it is in hand_over_test.dart).
+    Closable(
+      'card codes: hand a device cards',
+      home: host((context) => showDialog<HandOverChoice>(
+            context: context,
+            builder: (_) => const HandOverDialog(deviceName: 'Counter 2'),
+          )),
+      seed: (database) async {
+        await shopOfTwo(database);
+        await cardWithCodes(database);
+      },
+      open: (tester) async {
+        await openHost(tester);
+        // What the main device has: one small query.
+        await settle(tester, 8);
+      },
+      shown: find.byType(HandOverDialog),
+      button: find.byKey(const ValueKey('hand-cancel')),
+      keyboard: true,
+    ),
+    // Archive and restore in a shop of several devices (app 1.4.3).
+    Closable(
+      'year archive: devices that may still hold sales of the year',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => ArchiveDevicesBehindDialog(
+              year: '2025',
+              devices: [
+                ShopDevice(
+                  deviceNo: 3,
+                  installId: 'c3',
+                  name: 'Counter 3',
+                  prefix: 'C',
+                  isHub: false,
+                  pairedAt: DateTime(2025, 6),
+                  lastSeenAt: DateTime(2025, 12, 28, 14),
+                ),
+              ],
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(ArchiveDevicesBehindDialog),
+      button: find.byKey(const ValueKey('archive-behind-cancel')),
+    ),
+    Closable(
+      'restore on the main device: the warning',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => HubRestoreWarningDialog(
+              backupAt: DateTime(2026, 12, 7, 22),
+              witnesses: [
+                (name: 'Counter 2', at: DateTime(2026, 12, 8, 14, 2)),
+                (name: 'Counter 3', at: null),
+              ],
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(HubRestoreWarningDialog),
+      button: find.byKey(const ValueKey('hub-restore-cancel')),
+    ),
+    // The main device changes (app 1.4.3): the typed word owns its
+    // controller.
+    Closable(
+      'make this phone the main device',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => HubmPromoteDialog(
+              hubName: 'Main',
+              copyAt: DateTime.utc(2026, 12, 7, 18, 30),
+              locale: 'en',
+            ),
+          )),
+      open: (tester) async {
+        await openHost(tester);
+        await tester.enterText(
+          find.byKey(const ValueKey('hubm-promote-word')),
+          'MA',
+        );
+        await settle(tester, 4);
+      },
+      shown: find.byType(HubmPromoteDialog),
+      button: find.byKey(const ValueKey('hubm-promote-cancel')),
+      keyboard: true,
     ),
   ];
 

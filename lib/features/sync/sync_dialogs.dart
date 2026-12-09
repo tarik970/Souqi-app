@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/sync_repository.dart';
@@ -102,11 +103,16 @@ class SyncUnsentDialog extends StatefulWidget {
     required this.title,
     required this.paragraphs,
     required this.confirm,
+    this.tick,
   });
 
   final String title;
   final List<String> paragraphs;
   final String confirm;
+
+  /// The words of the tick; null = "what has not reached the main device
+  /// is lost to the shop".
+  final String? tick;
 
   @override
   State<SyncUnsentDialog> createState() => _SyncUnsentDialogState();
@@ -144,6 +150,7 @@ class _SyncUnsentDialogState extends State<SyncUnsentDialog> {
           _UnderstoodTick(
             value: _understood,
             onChanged: (value) => setState(() => _understood = value),
+            text: widget.tick,
           ),
         ],
       ),
@@ -170,10 +177,17 @@ class _SyncUnsentDialogState extends State<SyncUnsentDialog> {
 /// "I understand: what has not reached the main device is lost to the
 /// shop." — the tick in front of a red button.
 class _UnderstoodTick extends StatelessWidget {
-  const _UnderstoodTick({required this.value, required this.onChanged});
+  const _UnderstoodTick({
+    required this.value,
+    required this.onChanged,
+    this.text,
+  });
 
   final bool value;
   final ValueChanged<bool> onChanged;
+
+  /// Other words than "lost" (app 1.4.3: a removed device hands in).
+  final String? text;
 
   @override
   Widget build(BuildContext context) => CheckboxListTile(
@@ -183,7 +197,7 @@ class _UnderstoodTick extends StatelessWidget {
         controlAffinity: ListTileControlAffinity.leading,
         contentPadding: EdgeInsets.zero,
         title: Text(
-          AppLocalizations.of(context).syncUpLostTick,
+          text ?? AppLocalizations.of(context).syncUpLostTick,
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       );
@@ -283,7 +297,13 @@ class _SyncLeaveBlockedDialogState
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(l10n.syncUpLeaveHow),
+                // A phone that was removed (app 1.4.3): connecting hands in
+                // everything it has not sent.
+                Text(
+                  DeviceGate.isRemoved
+                      ? l10n.handinLeaveHow
+                      : l10n.syncUpLeaveHow,
+                ),
                 const SizedBox(height: 8),
                 Text(
                   status == null || status.role != DeviceRole.client

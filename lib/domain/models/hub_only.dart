@@ -12,6 +12,7 @@
 /// A standalone device — every shop that never paired — refuses nothing.
 library;
 
+import 'device_removed.dart';
 import 'hub_absence.dart';
 
 /// Why a client refused.
@@ -104,9 +105,13 @@ bool isHubOnlyError(Object? error) {
 ///
 /// Since app 1.4.1 also "this client has not met the main device for too
 /// long" ([HubAbsentException]): the same kind of answer.
+///
+/// Since app 1.4.3 also "this phone was removed from the shop"
+/// ([DeviceRemovedException]).
 bool isDeviceRefusal(Object? error) =>
     error is PairedDeviceException ||
     error is HubAbsentException ||
+    error is DeviceRemovedException ||
     isHubOnlyError(error);
 
 /// The reason of a refusal ([HubOnlyReason.generic] for the database's own

@@ -10,9 +10,13 @@ import '../../core/utils/voucher_format.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../customers/customer_merge_text.dart';
+import '../sync/hand_in_review.dart';
 import 'audit_providers.dart';
 import 'audit_user_facts.dart';
 import 'pin_session.dart';
+import '../year_archive/archive_sync_widgets.dart' show archAuditFacts;
+import '../sync/hub_change_widgets.dart' show hubmAuditFacts;
 import '../../core/format/region_format.dart';
 import '../../core/l10n/languages.dart';
 
@@ -283,10 +287,26 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.codeLeaseFrozen => l10n.auditCodeLeaseFrozen,
       AuditAction.codeLeaseRelease => l10n.auditCodeLeaseRelease,
       AuditAction.codeLeaseKeep => l10n.auditCodeLeaseKeep,
+      AuditAction.codeLeaseHand => l10n.prodAuditHand,
+      AuditAction.productRelinked => l10n.prodAuditRelinked,
       AuditAction.codeLateSale => l10n.auditCodeLateSale,
       AuditAction.codeSoldTwice => l10n.auditCodeSoldTwice,
       AuditAction.syncProductKept => l10n.auditSyncProductKept,
       AuditAction.syncSoldDeleted => l10n.auditSyncSoldDeleted,
+      AuditAction.syncCustomerTwin => l10n.custAuditTwin,
+      AuditAction.customerMerge => l10n.custAuditMerge,
+      AuditAction.customerMergeUndo => l10n.custAuditMergeUndo,
+      AuditAction.syncDoubleRenewal => l10n.custAuditDoubleRenewal,
+      AuditAction.syncHandedIn => l10n.handinAuditHandedIn,
+      AuditAction.deviceHandIn => l10n.handinAuditDeviceHandIn,
+      AuditAction.syncReconcile => l10n.reconAuditReconcile,
+      AuditAction.hubMove => l10n.auditHubMove,
+      AuditAction.hubPromote => l10n.auditHubPromote,
+      AuditAction.deviceReplace => l10n.auditDeviceReplace,
+      AuditAction.codeKeyImport => l10n.auditCodeKeyImport,
+      AuditAction.hubRestore => l10n.auditHubRestore,
+      AuditAction.codeWriteOff => l10n.auditCodeWriteOff,
+      AuditAction.syncLateSale => l10n.auditSyncLateSale,
       AuditAction.reviewDecision => l10n.auditReviewDecision,
       // Written by a newer version of the app: show what was stored.
       null => action,
@@ -384,10 +404,26 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.codeLeaseFrozen => Icons.ac_unit,
       AuditAction.codeLeaseRelease => Icons.lock_open_outlined,
       AuditAction.codeLeaseKeep => Icons.ac_unit,
+      AuditAction.codeLeaseHand => Icons.back_hand_outlined,
+      AuditAction.productRelinked => Icons.link,
       AuditAction.codeLateSale => Icons.history,
       AuditAction.codeSoldTwice => Icons.report_gmailerrorred_outlined,
       AuditAction.syncProductKept => Icons.inventory_2_outlined,
       AuditAction.syncSoldDeleted => Icons.remove_shopping_cart_outlined,
+      AuditAction.syncCustomerTwin => Icons.people_outline,
+      AuditAction.customerMerge => Icons.call_merge,
+      AuditAction.customerMergeUndo => Icons.call_split,
+      AuditAction.syncDoubleRenewal => Icons.autorenew,
+      AuditAction.syncHandedIn => Icons.move_to_inbox_outlined,
+      AuditAction.deviceHandIn => Icons.phonelink_erase_outlined,
+      AuditAction.syncReconcile => Icons.compare_arrows,
+      AuditAction.hubMove => Icons.swap_horiz,
+      AuditAction.hubPromote => Icons.star_outline,
+      AuditAction.deviceReplace => Icons.phonelink_setup_outlined,
+      AuditAction.codeKeyImport => Icons.key_outlined,
+      AuditAction.hubRestore => Icons.settings_backup_restore,
+      AuditAction.codeWriteOff => Icons.money_off_outlined,
+      AuditAction.syncLateSale => Icons.history_toggle_off,
       AuditAction.reviewDecision => Icons.fact_check_outlined,
       null => Icons.info_outline,
     };
@@ -432,6 +468,20 @@ class _AuditTile extends ConsumerWidget {
       if (details['customer'] is String) details['customer'] as String,
       // The device the main device's decision was about (app 1.4.1).
       if (details['device_name'] is String) details['device_name'] as String,
+      // A device compared everything with the main device (app 1.4.3):
+      // how many rows went each way.
+      if (entry.action == AuditAction.syncReconcile.db &&
+          details['rows_up'] is int)
+        l10n.reconAuditRows(
+          number(details['rows_up']),
+          number(details['rows_down'] is int ? details['rows_down'] : 0),
+        ),
+      // A restore on the main device; a sale of an archived year (1.4.3).
+      if (entry.action == AuditAction.hubRestore.db ||
+          entry.action == AuditAction.syncLateSale.db)
+        ...archAuditFacts(l10n, entry, locale: locale),
+      // The main device changed (app 1.4.3): the step, the copy's age.
+      ...hubmAuditFacts(l10n, entry, locale: locale),
       // An activation: the shop the license was issued to.
       if (details['shop'] is String) details['shop'] as String,
       // An expense: its category as it was called, and — below — its amount.
@@ -459,8 +509,21 @@ class _AuditTile extends ConsumerWidget {
             ).toLocal(),
           ),
         ),
-      if (details['count'] is int)
+      // (A device's unsent work is counted in records — below.)
+      if (details['count'] is int &&
+          entry.action != AuditAction.deviceUnsentLost.db)
         l10n.cardsCount(details['count'] as int, number(details['count'])),
+      // Cards handed to a device by hand (app 1.4.3): fewer than asked for;
+      // a device whose cards had been taken back.
+      if (details['asked'] is int) l10n.prodAuditAsked(number(details['asked'])),
+      if (details['again'] == 1) l10n.prodAuditGivenAgain,
+      // Sales of a deleted product linked to the product made again.
+      if (details['lines'] is int) l10n.prodAuditLines(number(details['lines'])),
+      if (details['was_name'] is String)
+        l10n.auditDetailWas(details['was_name'] as String),
+      if (details['made'] == 1) l10n.prodAuditMade,
+      if (details['on_sale_again'] == 1) l10n.prodAuditOnSaleAgain,
+      if (details['twin'] is String) l10n.prodAuditTwin,
       if (details['found'] is int)
         l10n.auditDetailFound(number(details['found'])),
       if (details['tail'] is String && (details['tail'] as String).isNotEmpty)
@@ -538,6 +601,11 @@ class _AuditTile extends ConsumerWidget {
         locale: locale,
         currencies: ref.watch(currenciesProvider).value ?? const [],
       ),
+      // Customers across devices (app 1.4.3): who was merged with whom,
+      // until when a twice-renewed account is paid.
+      ...custAuditFacts(l10n, entry, locale: locale),
+      // A removed device's hand-in (app 1.4.3): what came, how much.
+      ...handInAuditFacts(l10n, entry, locale: locale),
       if (details['reason'] is String &&
           (details['reason'] as String).isNotEmpty)
         l10n.auditDetailReason(details['reason'] as String),
@@ -546,7 +614,9 @@ class _AuditTile extends ConsumerWidget {
     return ListTile(
       key: ValueKey('audit-${entry.id}'),
       leading: Icon(_auditIcon(entry.action)),
-      title: Text(auditActionLabel(l10n, entry.action)),
+      title: Text(
+        handInAuditTitle(l10n, entry) ?? auditActionLabel(l10n, entry.action),
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

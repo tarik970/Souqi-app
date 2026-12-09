@@ -14,6 +14,7 @@ import '../db/app_database.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/sync_repository.dart';
+import '../sync/hub_restore.dart';
 import 'database_snapshot.dart';
 import 'restore_journal.dart';
 
@@ -279,14 +280,16 @@ class BackupService {
     required Future<void> Function() closeLive,
     void Function(String step)? fault,
   }) async {
-    // SEVERAL DEVICES (app 1.4.0): a device that is part of a shop — its
-    // Hub or a client — restores nothing. A restore replaces every row
-    // without a line in the change log: the other devices would never
-    // learn of it, and the shop would be two shops. "First remove the
-    // devices / leave the shop." Before anything is copied or closed.
-    if ((await SyncRepository(live.db).role()).isPaired) {
+    // SEVERAL DEVICES: a COUNTER restores nothing (app 1.4.0): its data is
+    // the main device's, and the shop would be two shops. "First leave the
+    // shop." Before anything is copied or closed. THE MAIN DEVICE restores
+    // (app 1.4.3) and stays the shop's main device ([HubRestore]: what it
+    // is in its shop is read from the live database here and written into
+    // the restored copy by [_prepare], before the swap).
+    if (await SyncRepository(live.db).role() == DeviceRole.client) {
       throw const PairedDeviceException(PairedRefusal.restore);
     }
+    final seat = await HubRestore.capture(live.db);
     if (live.path == inMemoryDatabasePath) {
       throw StateError('an in-memory database cannot be restored over');
     }
@@ -315,6 +318,7 @@ class BackupService {
         // of the device it is restored on, never the one of the phone that
         // made the backup.
         ownIdentity: await SyncRepository(live.db).identity(),
+        hub: seat == null ? null : (seat: seat, live: live.db),
       );
       fault?.call('prepared');
     } on Object {
@@ -339,6 +343,7 @@ class BackupService {
     UnlockedBackup backup, {
     List<Map<String, Object?>> deviceRows = const [],
     DeviceIdentity? ownIdentity,
+    ({HubSeat seat, Database live})? hub,
   }) async {
     final manifest = backup.manifest;
     final int version;
@@ -371,6 +376,12 @@ class BackupService {
       final counts = await countRows(db.db);
       if (counts != manifest.counts) {
         throw RestoreCheckFailedException('counts $counts');
+      }
+      // THE MAIN DEVICE OF A SHOP restores only a backup of that shop.
+      if (hub != null &&
+          !await HubRestore.sameShop(db.db, hub.live, hub.seat,
+              version: version)) {
+        throw const ForeignBackupException();
       }
       final autoKey = BackupKey.fromStored(await keys.read(autoBackupKeyName));
       await db.db.transaction((txn) async {
@@ -422,6 +433,10 @@ class BackupService {
               DeviceIdentity(deviceId: SyncRepository.newInstallId()),
           migratedFromOlder: version < 13,
         );
+        // …and still the shop's main device, in the same transaction.
+        if (hub != null) {
+          await HubRestore.apply(txn, hub.seat, backupAt: manifest.createdAt);
+        }
       });
     } finally {
       await db.close();

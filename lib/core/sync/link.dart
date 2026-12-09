@@ -65,6 +65,17 @@ abstract final class SyncMessageType {
   static const int pong = 14;
   static const int bye = 15;
 
+  /// Client → Hub, on a session the Hub has greeted (app 1.4.3): "are you
+  /// there?" (JSON: `id`). Unlike [ping] — the link's own keep-alive, which
+  /// never reaches the engine — this one is answered by the Hub's session,
+  /// so its answer says how long the Hub takes to answer and what its clock
+  /// shows. The connection check asks it; nothing else does.
+  static const int echo = 16;
+
+  /// Hub → client: the answer (JSON: the same `id`, `time` = the Hub's
+  /// clock in epoch ms).
+  static const int echoBack = 17;
+
   // ---- Hub → client ----
   /// Client → Hub: "everything after hub sequence N".
   static const int pull = 20;
@@ -96,6 +107,15 @@ abstract final class SyncMessageType {
   /// Hub → client: the answer to the question with that `id` (JSON: `ok`,
   /// and what was asked for or `why` not).
   static const int answer = 51;
+
+  // ---- Checking everything against the main device (app 1.4.3) ----
+  /// Client → Hub: one step of a RECONCILE (JSON: `op` and what it needs —
+  /// see `reconcile.dart`): the two devices compare what they hold when the
+  /// Hub's log is not the log the client's position refers to.
+  static const int recon = 60;
+
+  /// Hub → client: the answer to that step (JSON).
+  static const int reconAnswer = 61;
 }
 
 /// One message of the protocol: a kind and its payload. The payload is

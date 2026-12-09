@@ -8,7 +8,9 @@ import '../products/bulk_price_screen.dart' show refreshPrices;
 import '../products/cost_providers.dart';
 import '../products/products_providers.dart';
 import '../returns/returns_providers.dart';
+import '../settings/storage_providers.dart' show continueArchiveOf;
 import '../settings/wholesale_settings.dart' show refreshWholesaleState;
+import '../year_archive/archive_sync_widgets.dart' show cardsAwaitedProvider;
 import '../shifts/shift_providers.dart';
 import '../users/users_providers.dart';
 import 'sync_providers.dart';
@@ -50,6 +52,12 @@ class SyncRefresher {
       _refresh(_container, tables);
     } on Object {
       // The scope is going away (a start-over): nothing to reload.
+    }
+    // ARCHIVE IN A SHOP (1.4.3): the main device's archive may have waited
+    // for an invoice that was being corrected; a counter may follow a
+    // finished one — through the housekeeping lock, mostly a few reads.
+    if (tables.any(_archive.contains)) {
+      unawaited(continueArchiveOf(_container));
     }
   }
 
@@ -102,7 +110,16 @@ class SyncRefresher {
         ..invalidate(shopDevicesProvider)
         ..invalidate(deviceIdentityProvider);
     }
+    // A RESTORED MAIN DEVICE (1.4.3): the card wait may be over.
+    container.invalidate(cardsAwaitedProvider);
   }
+
+  static const Set<String> _archive = {
+    'archive_runs',
+    'archived_days',
+    'invoices',
+    'invoice_returns',
+  };
 
   static const Set<String> _catalog = {
     'products',

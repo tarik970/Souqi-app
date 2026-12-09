@@ -232,18 +232,19 @@ void main() {
         await pumpPhone(tester, const InvoiceSettingsScreen(), locale: locale);
         onScreen(tester, key('invoice-settings-hub-only'));
 
+        // (App 1.4.3: a customer's accounts and the customer picker have no
+        // banner any more — accounts and renewals are every device's.)
         final id = await onDb(tester, customerWithAccount);
         await pumpPhone(
           tester,
           CustomerDetailScreen(customerId: id),
           locale: locale,
         );
-        await reach(tester, key('customer-accounts-hub-only'));
-        onScreen(tester, key('customer-accounts-hub-only'));
+        expect(key('customer-accounts-hub-only'), findsNothing);
         expect(tester.takeException(), isNull);
 
         await pumpPhone(tester, const CustomerPickerScreen(), locale: locale);
-        onScreen(tester, key('picker-renewal-hub-only'));
+        expect(key('picker-renewal-hub-only'), findsNothing);
         await keyboard(tester, up: true);
         await keyboard(tester, up: false);
       });

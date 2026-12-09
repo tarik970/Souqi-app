@@ -4,7 +4,6 @@ import '../../core/format/series_number.dart';
 import '../../core/licensing/license_status.dart';
 import '../../core/security/code_cipher.dart';
 import '../../domain/models/debt.dart';
-import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
@@ -15,7 +14,6 @@ import 'debt_repository.dart';
 import 'pricing_repository.dart';
 import 'product_repository.dart';
 import 'sale_costing.dart';
-import 'sync_repository.dart';
 import 'voucher_repository.dart';
 
 /// Reads and writes invoices.
@@ -77,10 +75,9 @@ class InvoiceRepository {
       // transaction, from the database, never from a static the background
       // engine does not have. A client sells like every other device (app
       // 1.4b: on credit too, and what the sale does to the catalog is its
-      // own to write) — except a renewal and card codes, which are the
-      // Hub's ([_clientMaySell]).
-      final client = await SyncRepository(txn).role() == DeviceRole.client;
-      if (client) await _clientMaySell(txn, products, draft, payment);
+      // own to write; app 1.4.3: a renewal of a customer's account too —
+      // THE SALE BUTTON NEVER WAITS FOR ANOTHER DEVICE). Nothing is asked
+      // of the role here any more; see "what a client sells" below.
       // Before anything is written: the checks that can refuse the sale.
       final ledger = payment == null
           ? null
@@ -235,33 +232,20 @@ class InvoiceRepository {
     return saved;
   }
 
-  /// WHAT A CLIENT MAY SELL (app 1.4b): everything but what only the Hub
-  /// writes. Asked first in the transaction — BEFORE the number is drawn or
-  /// anything is written — and it refuses, with the reason:
-  /// - a customer's account ([HubOnlyReason.renewal]): the sale would move
-  ///   its renewal dates.
-  ///
-  /// CARD CODES (app 1.4.2): a client sells the codes the Hub handed it
-  /// (`CodeLeases`) — from its own database, without asking anybody; a
-  /// sale that wants more cards than this device holds fails like one that
-  /// wants more than the shop has (`InsufficientCodeStockException`), and
-  /// the screen says "connect to the main device".
-  ///
-  /// What a sale does to the catalog — a product made from a typed item, a
-  /// price written back — a client does like any device since 1.4b; the
-  /// rows go up to the Hub with the sale.
-  Future<void> _clientMaySell(
-    Transaction txn,
-    ProductRepository products,
-    Invoice draft,
-    SalePayment? payment,
-  ) async {
-    // ON CREDIT, PARTLY PAID, WITH A CREDIT BALANCE: a client's own to
-    // write since 1.4b — the ledger entry goes up to the Hub with the sale.
-    if (draft.renewsAccount) {
-      throw const HubOnlyException(HubOnlyReason.renewal);
-    }
-  }
+  // WHAT A CLIENT SELLS: everything, with nobody on the line.
+  // - ON CREDIT, PARTLY PAID, WITH A CREDIT BALANCE (app 1.4b): the ledger
+  //   entry goes up to the Hub with the sale.
+  // - CARD CODES (app 1.4.2): the codes the Hub handed it (`CodeLeases`) —
+  //   from its own database; a sale that wants more cards than this device
+  //   holds fails like one that wants more than the shop has
+  //   (`InsufficientCodeStockException`), and the screen says "connect to
+  //   the main device".
+  // - A RENEWAL OF A CUSTOMER'S ACCOUNT (app 1.4.3): the account's dates
+  //   move on this device there and then and go up with the sale. Two
+  //   devices that renewed the same account while apart are settled on the
+  //   main device (`RenewalChain`): both sales stand.
+  // - What a sale does to the catalog — a product made from a typed item,
+  //   a price written back — a client does like any device since 1.4b.
 
   /// "Remember last price": the price the seller changed becomes the saved
   /// price of what was sold. Retail and the base unit — every sale before

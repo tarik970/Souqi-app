@@ -19,7 +19,7 @@ releasing and maintaining it.
 - [Languages, regions, legal and tax (1.1.1)](#languages-regions-legal-and-tax-111)
 - [Profit and reports (1.2.0)](#profit-and-reports-120)
 - [Users, shifts and sync groundwork (1.3.0)](#users-shifts-and-sync-groundwork-130)
-- [Several devices in one shop (1.4.0 – 1.4.2)](#several-devices-in-one-shop-140--142)
+- [Several devices in one shop (1.4.0 – 1.4.3)](#several-devices-in-one-shop-140--143)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -860,13 +860,14 @@ received; the app is as offline as it was.** What exists
 - Counters can be limited to a block of numbers and a card code can be
   reserved for one device; both are unused in 1.3.0.
 
-## Several devices in one shop (1.4.0 – 1.4.2)
+## Several devices in one shop (1.4.0 – 1.4.3)
 
-1.4.0 is phase **1.4a**, 1.4.1 phase **1.4b** and 1.4.2 phase **1.4c** of
-`docs/sync-design.md` (its "Decisions" section is what the owner approved;
-the three "What building … settled" sections say where the build differs
-from the long text below them — they are right). The database is version
-14 in all three. **A shop that never pairs sees one new tile —
+1.4.0 is phase **1.4a**, 1.4.1 phase **1.4b**, 1.4.2 phase **1.4c** and
+1.4.3 phase **1.4d** — the last — of `docs/sync-design.md` (its "Decisions"
+section is what the owner approved; the four "What building … settled"
+sections say where the build differs from the long text below them — they
+are right). The database is version 14 in all four. The phone test of all
+of it is `docs/phone-test-1.4.md`. **A shop that never pairs sees one new tile —
 Settings → Devices & sync — and nothing else**: no socket is opened, nothing
 is announced on the Wi-Fi, and its numbers and papers are what they were.
 
@@ -878,8 +879,9 @@ is announced on the Wi-Fi, and its numbers and papers are what they were.
   the main device keeps up to date, **sells on its own, also with the main
   device switched off, and sends its work up** when the two meet (1.4.1;
   in 1.4.0 a client sold for cash only and its sales stayed on it). What
-  only the main device changes — loading card stock, accounts and renewals, units,
-  currencies, price levels, users and roles, the shop's settings — a client
+  only the main device changes — loading, voiding and expiring card codes,
+  units, currencies, price levels, expense categories, users and roles, the
+  shop's settings (accounts and renewals too until 1.4.3) — a client
   shows greyed under "Changed on the main device only", before anybody
   tries (`HubOnly` in `lib/core/widgets/hub_only_notice.dart`).
 - **Everything stays on the shop's Wi-Fi** (a router or one phone's
@@ -895,11 +897,11 @@ is announced on the Wi-Fi, and its numbers and papers are what they were.
   `Download/Souqi/Backups` and shows its name; Cancel keeps everything. The
   owner confirms the new phone by name on the main device.
 - **Removing a device** (main device → the device → Remove): a device that
-  is connected is first given the time to upload what it still holds; for
-  one that is not, the owner is shown how many records it last said were
-  waiting and must confirm that they are lost to the shop (the audit log
-  keeps the number). The device is refused from then on and says so; its
-  seat is free again. A device number is never given to another phone. A
+  is connected is first given the time to upload what it still holds; one
+  that is not hands in everything it still holds the next time it reaches
+  the main device (1.4.3; before, the owner confirmed that it was lost to
+  the shop). The device is refused from then on and says so; its seat is
+  free again. A device number is never given to another phone. A
   client that wants to **leave the shop** with work the main device has not
   acknowledged is stopped until it has uploaded, or the owner confirms with
   the PIN.
@@ -913,9 +915,9 @@ is announced on the Wi-Fi, and its numbers and papers are what they were.
   that later ends or shrinks removes nobody. The shop name on every paper
   is the MAIN device's licence's: a second phone's own code may spell the
   name differently — it is accepted all the same and changes no name.
-- **While paired, a backup cannot be restored and a year cannot be removed
-  after archiving** on any device of the shop (remove the other devices
-  first): both would change the data behind the other devices' backs.
+- **While paired, a backup is restored and a year archived on the main
+  device only** (1.4.3; before, not at all while paired); the other devices
+  follow — see 1.4.3 below.
 
 ### 1.4.1: a client's work goes up
 
@@ -1056,6 +1058,66 @@ has to remember is a key in its own `sync_state`, which never travels.
 - **"Hide for today"** on the stop-selling countdown survives a restart of
   the app, until the next day of the countdown.
 
+### 1.4.3: nothing a device did is lost, corrections anywhere, moving the main device
+
+Phase 1.4d. Still database version 14 (again only `sync_state` keys);
+protocol version 4.
+
+- **1.4.2 and 1.4.3 do not sync with each other**; both keep selling. Now
+  each side says WHICH phone needs the update ("«Counter 3» needs the
+  update: it has Souqi 1.4.2, this device has 1.4.3" on the main device,
+  "Update Souqi on the main device" / "…on this device" on a counter).
+- **A removed or lost phone hands in its work.** When it reaches the main
+  device again it sends, once, everything it had not sent — sales,
+  returns, voids, payments, ledger entries, expenses, shifts, audit lines,
+  card sales — and is then refused for good ("handed in"); it takes no new
+  work. Each handed-in document is on "To review" ("received from a
+  removed device", with "OK for all of «device»"). A sale the main device
+  deleted meanwhile is not brought back.
+- **The frozen cards of a lost phone**: the question starts on "Keep
+  frozen" and says plainly, before the PIN, that a released card the lost
+  phone already sold will be sold twice. A card sold twice is on "To
+  review" once.
+- **Corrections on any device.** A counter voids or returns any invoice of
+  the shop — another device's too, and a sale of cards — with the main
+  device's yes, asked before anything else; two devices never correct the
+  same invoice ("«A» is not finished with this invoice"). Its own invoice
+  that the main device has not seen it corrects offline.
+- **Customer accounts and renewals on counters**, offline. An account
+  renewed on two devices at once: both sales stand, it moves one period per
+  payment, and "To review" says so. Debts of the same minute are paid in
+  the same order on every device.
+- **Two customers that are one** (same phone, or same name and no phone,
+  made on two devices) are on "To review": one tap (with the PIN) merges
+  them — balances, invoices, cards and accounts move — and "Undo merge" on
+  either customer's page puts everything back.
+- **A deleted product made again with its barcode** takes its old sales
+  back; "To review" also offers "Bring «name» back".
+- **Hand cards to a device by hand**: Card codes → the device → "Hand over
+  cards", product and count.
+- **Restore on the main device while paired**: the shop's devices stay
+  paired, every device checks its copy against the restored main device and
+  its sales come back; card sales on the main device wait until every
+  device has done so. A counter still cannot restore.
+- **Archive a year while paired** on the main device; the counters follow
+  on their own. A sale that arrives late for an archived year is kept and
+  is on "To review".
+- **"Check everything against the main device"** on a counter compares the
+  two copies row by row and puts right what differs; it also happens on its
+  own when a counter was away for longer than the main device keeps its log
+  (no more "join again").
+- **Moving the main device**: "Move the main device here" on a connected
+  counter's row (the others follow without a scan); "Make this phone the
+  main device" on a counter when the main device is lost (type MAIN; the
+  old main device's unhanded cards are locked until its key is imported
+  from its backup, or written off; when the old phone comes back it is made
+  a device of the shop with one tap); "Replace with a new phone" keeps a
+  device's name and prefix on a new phone.
+- **"Check the connection"** (Devices & sync, on both sides) says why two
+  phones do not meet — no Wi-Fi, a guest network that keeps phones apart,
+  the main device asleep — and how fast and how far apart their clocks are.
+  "Copy the report" holds no customer, sale, price or key.
+
 ### Where it lives
 
 | What | Where |
@@ -1065,6 +1127,13 @@ has to remember is a key in its own `sync_state`, which never travels.
 | Card codes handed to the devices (1.4.2) | `lib/data/sync/code_leases.dart`, `lib/features/vouchers/lease_widgets.dart` |
 | Who may reverse a ledger entry (1.4.2) | `lib/data/sync/correction_claims.dart` |
 | "To review" (1.4.2) | `lib/data/sync/review_list.dart`, `lib/features/sync/review_list_screen.dart` |
+| A removed device's hand-in (1.4.3) | `lib/data/sync/hand_in.dart`, `lib/features/sync/removed_device.dart`, `hand_in_review.dart` |
+| Corrections of another device's invoice (1.4.3) | `lib/data/sync/correction_claims.dart`, `lib/features/returns/correction_claim.dart` |
+| Renewals on two devices, customer merge (1.4.3) | `lib/data/sync/renewal_chain.dart`, `customer_twins.dart`, `lib/data/repositories/customer_merge_repository.dart` |
+| A deleted product made again (1.4.3) | `lib/data/sync/product_revival.dart` |
+| Full reconcile, restore and archive while paired (1.4.3) | `lib/data/sync/reconcile.dart`, `reconcile_receive.dart`, `hub_restore.dart`, `archive_mirror.dart` |
+| Moving / promoting the main device, replacing a phone (1.4.3) | `lib/data/sync/hub_change.dart`, `code_key_import.dart`, `lib/features/sync/hub_change_widgets.dart` |
+| Check the connection (1.4.3) | `lib/data/sync/diagnostics.dart`, `connection_check.dart`, `lib/features/sync/connection_check_screen.dart` |
 | What a report counts for which device | `lib/data/repositories/device_scope.dart`, `lib/features/reports/report_device.dart` |
 | The 1.4.1 follow-up of schema 14 (link repair, one VACUUM) | `lib/data/db/soft_link_repair.dart`, `lib/data/repositories/schema14_followup.dart` |
 | What travels and how it is applied (reader, applier, links, first copy, join) | `lib/data/sync/` |
@@ -1122,22 +1191,30 @@ flutter test --concurrency=1 test/sync test/core/sync test/data/sync_spec_test.d
   brought the product back without its packages. With a failure,
   `set SOUQI_CHAOS_WATCH=products:name_norm=<value>` beside the trace
   follows one row through every step on every device.)
+- 1.4.3: `test/sync/ops_14d.dart` adds the 1.4d steps to the chaos test —
+  a removed device coming back with a backlog, a lost device with sold
+  cards, twin customers and merges, renewals on two devices, corrections
+  across devices, cards by hand, products made again. `set SOUQI_14D=all`
+  draws all of them (or a list such as `handIn,customerMerge`; `all,-x`
+  leaves one out). After every seed the money law is checked: every
+  document once, balances equal to the ledger, a merged customer owes
+  nothing, no reversal twice, no claim left, the two card laws.
+  `sync_14d_test.dart` holds the single stories; every area has its own
+  file (`sync_handin_test`, `sync_corrections_test`, `sync_renewals_test`,
+  `sync_customers_test`, `sync_products_test`, `code_handover_test`,
+  `sync_reconcile_test`, `sync_archive_test`, `sync_restore_test`,
+  `sync_hubchange_test`, `diagnostics_runtime_test`).
 - `tool/bench/` holds the two measurement scripts behind the design's
   storage and encryption figures.
 
-### What 1.4.2 does not do yet
+### What 1.4 does not do
 
-A client cannot load, void or expire card codes, correct a sale of cards,
-renew an account, or correct another device's sale; a sale that reached the
-main device is corrected on a client only while the two are connected; two
-customers with the same phone number entered on two devices stay two
-customers (no merge); a removed device's unsent sales are not taken (only
-that its cards are sold); the main device cannot be moved to another phone,
-and a lost main device is replaced by restoring its backup on a new phone
-and adding the devices again; a backup cannot be restored and a year cannot
-be removed while paired. Moving the main device, restore and archive while
-paired are phase 1.4d of the design; the rest is listed under "Not built" in
-"What building 1.4c settled".
+A client still cannot load, void or expire card codes or change units,
+currencies, price levels, expense categories, users or the shop's settings.
+The main device does not hand its app to an out-of-date phone over Wi-Fi
+(each phone is updated by hand), and the main device is a phone — not yet
+a Windows computer. A customer is merged only from "To review", not by
+hand.
 
 ## Printers
 
@@ -1239,6 +1316,10 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       device shows it sold under that device when they meet, and hands
       more. A device removed while switched off: its cards are frozen and
       "To review" on Home shows 1.
+- [ ] 1.4.3: a phone removed while switched off, with a sale on it, is
+      switched on — its sale is on the main device once, on "To review",
+      and the phone then says "handed in". The full list is
+      `docs/phone-test-1.4.md`.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

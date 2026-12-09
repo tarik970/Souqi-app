@@ -207,7 +207,7 @@ void main() {
         (
           client.copyWith(
             phase: SyncPhase.searching,
-            problem: SyncProblem.behind,
+            problem: SyncProblem.notKnown,
           ),
           'Needs attention',
           'sync-chip-dot-attention',

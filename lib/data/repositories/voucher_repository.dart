@@ -14,6 +14,8 @@ import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../sync/code_leases.dart';
+import '../sync/hub_change.dart' show HubChange;
+import '../sync/hub_restore.dart';
 import 'audit_repository.dart';
 import 'document_prefix_repository.dart';
 
@@ -385,8 +387,9 @@ class VoucherRepository {
   ///
   /// Throws [InsufficientCodeStockException] when there are not enough,
   /// [CodeQuantityException] for a fractional quantity, and
-  /// [CodeUnreadableException] when a picked code cannot be decrypted on
-  /// this device — each of which rolls the whole invoice back. A card that
+  /// [CodeUnreadableException] when too few of the codes this device could
+  /// sell can be decrypted here (unreadable ones are passed over) — each of
+  /// which rolls the whole invoice back. A card that
   /// could not be printed is never marked sold.
   static Future<int> sellForItem(
     Transaction txn, {
@@ -415,21 +418,52 @@ class VoucherRepository {
     }
     final wanted = item.qtyThousandths ~/ 1000;
     final at = _ms(invoice.createdAt);
+    // A MAIN DEVICE RESTORED FROM A BACKUP (app 1.4.3) sells no card until
+    // the devices have brought the codes' statuses back (one key read
+    // otherwise; `CardsAwaitedException`).
+    await HubRestore.checkCards(txn);
+    // A MAIN DEVICE BEING MOVED, or one that learned it was replaced (app
+    // 1.4.3): its cards go to the new main device (`CardsMovingException`).
+    await HubChange.checkCards(txn);
 
-    final picked = await txn.rawQuery(
-      '''
-      SELECT c.id, ${CodeLeases.cipherSql} AS code_cipher,
-             b.cost_per_card_minor, b.cost_currency_code
-        FROM voucher_codes c
-        JOIN voucher_batches b ON b.id = c.batch_id
-       WHERE c.product_id = ?
-         AND c.status = 'AVAILABLE'
-         AND (c.expiry_at IS NULL OR c.expiry_at > ?)
-         AND $notReservedElsewhere
-       ORDER BY c.expiry_at IS NULL, c.expiry_at, c.batch_id, c.id
-       LIMIT ?''',
-      [productId, at, wanted],
-    );
+    // A CODE THIS DEVICE CANNOT READ is passed over, not sold (a card that
+    // could not be printed is never marked sold): one a counter gave back
+    // under the key of a main device that never came back waits for that
+    // key (app 1.4.3, `HubChange.lockUnreadable`) — the sale takes the next.
+    // Only when too few readable ones are left does it say so.
+    final picked = <Map<String, Object?>>[];
+    var unreadable = 0;
+    var offset = 0;
+    while (picked.length < wanted) {
+      final page = await txn.rawQuery(
+        '''
+        SELECT c.id, ${CodeLeases.cipherSql} AS code_cipher,
+               b.cost_per_card_minor, b.cost_currency_code
+          FROM voucher_codes c
+          JOIN voucher_batches b ON b.id = c.batch_id
+         WHERE c.product_id = ?
+           AND c.status = 'AVAILABLE'
+           AND (c.expiry_at IS NULL OR c.expiry_at > ?)
+           AND $notReservedElsewhere
+         ORDER BY c.expiry_at IS NULL, c.expiry_at, c.batch_id, c.id
+         LIMIT ? OFFSET ?''',
+        [productId, at, wanted - picked.length, offset],
+      );
+      if (page.isEmpty) break;
+      offset += page.length;
+      for (final row in page) {
+        try {
+          // Proves the card can be printed before it is taken out of stock.
+          await cipher.decrypt(row['code_cipher'] as Uint8List);
+          picked.add(row);
+        } on CodeUnreadableException {
+          unreadable++;
+        }
+      }
+    }
+    if (picked.length < wanted && unreadable > 0) {
+      throw const CodeUnreadableException();
+    }
     if (picked.length < wanted) {
       throw InsufficientCodeStockException(
         productName: item.productName,
@@ -456,9 +490,6 @@ class VoucherRepository {
     );
 
     for (final row in picked) {
-      // Proves the card can be printed before it is taken out of stock.
-      await cipher.decrypt(row['code_cipher'] as Uint8List);
-
       int? costBase;
       final cost = row['cost_per_card_minor'] as int?;
       final costCurrency = currencies[row['cost_currency_code']];
@@ -759,8 +790,18 @@ class VoucherRepository {
     // SEVERAL DEVICES (app 1.4.2). An UNSOLD code that another device
     // holds is that device's to sell — it may be selling it this minute —
     // and is not voided over its head: the owner takes the cards back
-    // first. And a code that goes BACK INTO STOCK goes into this device's
-    // (the main device's) stock, whoever sold it.
+    // first. And a code that goes BACK INTO STOCK on the main device goes
+    // into the main device's stock, whoever sold it.
+    //
+    // ON A COUNTER (app 1.4.3 — only ever inside a void or a return; the
+    // stock screens stay the main device's, [_hubOnly]): the counter never
+    // names an owner. A code of its own sale is back in ITS block — still
+    // reserved to it, its secret still here (`CodeLeases.cipherPrefix`: a
+    // sale does not drop it), sellable again at once, offline. A code
+    // another device sold stays that device's on this counter and is
+    // sellable nowhere, until the main device has the correction and takes
+    // the code into ITS stock (`SyncReceiver._code`) — the one behaviour,
+    // whoever corrects another device's card sale.
     final local = await txn.rawQuery(
       'SELECT device_no, role FROM local_state WHERE id = 1',
     );
@@ -798,7 +839,9 @@ class VoucherRepository {
         'sold_price_base_minor': null,
         'sold_cost_base_minor': null,
       });
-      if (paired) values['reserved_device_id'] = here;
+      if (paired && local.first['role'] == 'H') {
+        values['reserved_device_id'] = here;
+      }
     }
     await txn.update(
       'voucher_codes',

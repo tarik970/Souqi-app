@@ -840,8 +840,9 @@ void main() {
       });
     });
 
-    test('behind the Hub\'s log: its own work goes up FIRST, then it is '
-        'told so — and nothing of its own is touched', () async {
+    test('behind the Hub\'s log: its own work goes up FIRST, then it '
+        'RECONCILES (app 1.4.3; it was "join again") — and nothing of its '
+        'own is touched', () async {
       await insertInvoice(client.db, invoiceNo: 1000000001);
       for (var i = 0; i < 5; i++) {
         await insertProduct(sim.hub.db, name: 'P$i');
@@ -854,13 +855,16 @@ void main() {
       await sim.hub.db.insert('counters',
           {'name': SyncRepository.floorCounter, 'value': head});
       final result = await sim.sync(client);
-      expect(result.refused, SyncRefusal.behind);
+      expect(result.refused, isNull);
+      expect(result.caughtUp, isTrue);
+      // The same epoch: the main device is the truth, compared row by row.
+      expect(result.reconciled?.mode, 'same');
       expect(await client.db.query('invoices'), hasLength(1));
-      expect(await client.db.query('products'), isEmpty);
       // The sale was not held back by it: the Hub has it, and the client
-      // has nothing left to send — it can take a fresh copy of the shop.
+      // has nothing left to send.
       expect(await sim.hub.db.query('invoices'), hasLength(1));
       expect((await SyncRepository(client.db).pendingUploads()).isEmpty, isTrue);
+      await expectConverged(client);
     });
   });
 
@@ -917,6 +921,14 @@ void main() {
       final previous = await hello({...good(), 'v': 2, 'app': '1.4.1+9'});
       expect(previous!.reason, SyncRefusal.version);
       expect(previous.details['app'], Sim.appVersion);
+      // The same for app 1.4.2 (protocol 3) at a 1.4.3 Hub (protocol 4):
+      // the two do not mix — a 1.4.2 device does not know that it may be
+      // let in to hand in, nor how to ask for an invoice.
+      expect(SyncProtocol.version, 4);
+      final last = await hello({...good(), 'v': 3, 'app': '1.4.2+10'});
+      expect(last!.reason, SyncRefusal.version);
+      expect(last.details['app'], Sim.appVersion);
+      expect(last.details['handed_in'], isNull);
       expect(
         (await hello({...good(), 'shop': '00' * 16}))!.reason,
         SyncRefusal.wrongShop,

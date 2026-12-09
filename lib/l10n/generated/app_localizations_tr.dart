@@ -8904,4 +8904,1343 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get leaseSizeHint =>
       'Bağlı bir cihaz, elindekilerin yarısını sattığında yenilerini alır. Elindeki kartları ağ olmadan satar.';
+
+  @override
+  String get diagConnTitle => 'Bağlantıyı kontrol et';
+
+  @override
+  String get diagConnHint =>
+      'Dükkânın cihazlarının birbirine ulaşıp ulaşamadığını ve neyin engel olduğunu gösterir. Hiçbir şeyi değiştirmez.';
+
+  @override
+  String get diagConnAgain => 'Yeniden kontrol et';
+
+  @override
+  String get diagConnCopy => 'Raporu kopyala';
+
+  @override
+  String get diagConnCopied =>
+      'Rapor kopyalandı. Destek için yazacağınız mesaja yapıştırın.';
+
+  @override
+  String get diagConnChecking => 'Kontrol ediliyor…';
+
+  @override
+  String get diagConnSearching => 'Ana cihaz Wi-Fi ağında aranıyor…';
+
+  @override
+  String get diagConnReadOnly =>
+      'Bu sayfa yalnızca bakar. Hiçbir şeyi değiştirmez.';
+
+  @override
+  String get diagConnClientOk => 'Bu cihaz ana cihaza bağlı.';
+
+  @override
+  String get diagConnNoWifi => 'Bu cihaz bir Wi-Fi ağına bağlı değil.';
+
+  @override
+  String get diagConnNoWifiHint =>
+      'Dükkânın Wi-Fi ağına — ana cihazın bağlı olduğu ağa — veya ana cihazın erişim noktasına bağlayın.';
+
+  @override
+  String get diagConnNoPermission =>
+      'Souqi\'nin Wi-Fi ağındaki cihazlara ulaşma izni yok.';
+
+  @override
+  String get diagConnNoPermissionHint =>
+      'Telefonun ayarlarında Uygulamalar → Souqi → İzinler bölümünü açın ve “Yakındaki cihazlar” iznini verin.';
+
+  @override
+  String get diagConnBlocked =>
+      'Ana cihaz bu Wi-Fi ağında, ama ona ulaşılamıyor.';
+
+  @override
+  String get diagConnBlockedHint =>
+      'Modem cihazların birbiriyle konuşmasına izin vermiyor (çoğu zaman AP izolasyonu / misafir ağı denir). Misafir ağını değil, ana Wi-Fi ağını kullanın.';
+
+  @override
+  String get diagConnBlockedHotspot =>
+      'Başka bir yol: ana cihazın erişim noktasını açın ve bu cihazı ona bağlayın.';
+
+  @override
+  String get diagConnNotFound => 'Ana cihaz bu Wi-Fi ağında bulunamadı.';
+
+  @override
+  String get diagConnNotFoundHint =>
+      'Ana cihazın açık olduğunu, üzerinde Souqi\'nin açık olduğunu ve iki cihazın da aynı Wi-Fi ağında (misafir ağında değil) olduğunu kontrol edin.';
+
+  @override
+  String diagConnBatteryHint(String notice) {
+    return 'Ana cihazda “$notice” bildirimi kaybolduysa pil tasarrufu Souqi\'yi orada kapatmıştır. Souqi\'yi o cihazda yeniden açın ve pil tasarrufunun dışında tutun.';
+  }
+
+  @override
+  String get diagConnStranger =>
+      'Ana cihazın adresinde bir cihaz yanıt veriyor, ama bu dükkânın ana cihazı değil.';
+
+  @override
+  String get diagConnStrangerHint =>
+      'Ana cihazın adresi değişmiş olabilir: bu cihaz kendiliğinden aramaya devam eder. Ana cihaz yeniden kurulduysa bu cihazın dükkândan ayrılıp yeniden katılması gerekir.';
+
+  @override
+  String get diagConnKeepsSelling =>
+      'Bu cihaz satışa devam eder. Sattıkları, ana cihaza ulaşılır ulaşılmaz gönderilir.';
+
+  @override
+  String get diagConnSlow =>
+      'İki cihaz arasındaki Wi-Fi yavaş. Eşitleme daha uzun sürer; hiçbir şey kaybolmaz. Modeme yaklaşmak işe yarar.';
+
+  @override
+  String get diagConnHubOk => 'Diğer cihazlar bu cihaza ulaşabilir.';
+
+  @override
+  String get diagConnHubNobody =>
+      'Şu anda bağlı başka cihaz yok. Bağlı olması gereken cihazda “Bağlantıyı kontrol et”i açın: neyin engel olduğunu söyler.';
+
+  @override
+  String get diagConnServiceOff =>
+      'Bu cihazı ulaşılabilir tutan bildirim kapalı.';
+
+  @override
+  String get diagConnServiceOffHint =>
+      'Android veya pil tasarrufu onu durdurdu. Ekran kapalıyken diğer cihazlar bu cihaza ulaşamaz. Souqi\'yi kapatıp yeniden açın, sonra telefonun ayarlarında Souqi\'yi pil tasarrufunun dışında tutun.';
+
+  @override
+  String diagConnFactWifi(String address) {
+    return 'Wi-Fi ağındaki adres: $address';
+  }
+
+  @override
+  String get diagConnFactNoWifi => 'Wi-Fi: bağlı değil';
+
+  @override
+  String get diagConnFactHotspot => 'Erişim noktasını bu cihaz çalıştırıyor.';
+
+  @override
+  String diagConnFactGateway(String address) {
+    return 'Modem: $address';
+  }
+
+  @override
+  String diagConnFactAt(String address) {
+    return 'Bağlı olduğu adres: $address';
+  }
+
+  @override
+  String diagConnFactLastAt(String address) {
+    return 'Son ulaşılan adres: $address';
+  }
+
+  @override
+  String diagConnFactFoundBy(String how) {
+    return 'Bulunma yolu: $how';
+  }
+
+  @override
+  String get diagConnStepLastKnown => 'Son adres';
+
+  @override
+  String get diagConnStepNsd => 'Wi-Fi ağındaki duyuru';
+
+  @override
+  String get diagConnStepGateway => 'Erişim noktası adresi';
+
+  @override
+  String get diagConnStepProbe => 'Ağda arama';
+
+  @override
+  String get diagConnStepManual => 'Yazılan adres';
+
+  @override
+  String diagConnRoundTrip(String ms) {
+    return 'Yanıt süresi: $ms ms';
+  }
+
+  @override
+  String get diagConnNoAnswer =>
+      'Ana cihaz teste zamanında yanıt vermedi. Meşgul olabilir; biraz sonra yeniden kontrol edin.';
+
+  @override
+  String get diagConnClockSame => 'İki saat aynı.';
+
+  @override
+  String diagConnClockAhead(String time) {
+    return 'Bu cihazın saati ana cihazın saatinden $time ileride.';
+  }
+
+  @override
+  String diagConnClockBehind(String time) {
+    return 'Bu cihazın saati ana cihazın saatinden $time geride.';
+  }
+
+  @override
+  String get diagConnClockMeaning =>
+      'Düzeltilecek bir şey yok: fişlerdeki saatler ana cihazı izler.';
+
+  @override
+  String diagConnDurSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saniye',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnDurMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dakika',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnDurHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnDurDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnVersions(String mine, String hub) {
+    return 'Bu cihazdaki Souqi: $mine · ana cihazdaki: $hub';
+  }
+
+  @override
+  String diagConnVersionMine(String version) {
+    return 'Bu cihazdaki Souqi: $version';
+  }
+
+  @override
+  String diagConnPhone(String model, String sdk) {
+    return 'Telefon: $model, Android API $sdk';
+  }
+
+  @override
+  String get diagConnSearchTitle => 'Son aramanın bulduğu';
+
+  @override
+  String get diagConnNoSearch => 'Henüz tamamlanan bir arama yok.';
+
+  @override
+  String diagConnTryAnswered(String how, String address) {
+    return '$how ($address): yanıt verdi';
+  }
+
+  @override
+  String diagConnTryNoAnswer(String how, String address) {
+    return '$how ($address): yanıt yok';
+  }
+
+  @override
+  String diagConnTryRefused(String how, String address) {
+    return '$how ($address): yanıt verdi, ama bu dükkânın ana cihazı değil';
+  }
+
+  @override
+  String get diagConnWalkNothing => 'Ağda arama: hiçbir adres yanıt vermedi';
+
+  @override
+  String get diagConnSectionSync => 'Eşitleme';
+
+  @override
+  String diagConnHubAddresses(String addresses) {
+    return 'Adresler: $addresses';
+  }
+
+  @override
+  String diagConnHubPort(String port) {
+    return 'Bağlantı noktası: $port';
+  }
+
+  @override
+  String get diagConnNoticeOn => 'Ulaşılabilir tutan bildirim: açık';
+
+  @override
+  String get diagConnNoticeOff => 'Ulaşılabilir tutan bildirim: kapalı';
+
+  @override
+  String get diagConnBatteryOk => 'Pil tasarrufu: Souqi kapsam dışında';
+
+  @override
+  String get diagConnBatteryRisk =>
+      'Pil tasarrufu: Souqi kapsam dışında değil — telefon ekran kapalıyken onu kapatabilir';
+
+  @override
+  String get diagConnAnnounced => 'Wi-Fi ağında duyuruluyor: evet';
+
+  @override
+  String get diagConnNotAnnounced =>
+      'Wi-Fi ağında duyuruluyor: hayır — cihazlar bu cihazı adresinden bulur';
+
+  @override
+  String diagConnDevConnectedFrom(String address) {
+    return 'Şu anda bağlı, adresi $address';
+  }
+
+  @override
+  String get diagConnDevConnected => 'Şu anda bağlı';
+
+  @override
+  String diagConnDevSeenFrom(String when, String address) {
+    return 'Son görülme: $when, adresi $address';
+  }
+
+  @override
+  String diagConnSkewDeviceOlder(String name, String theirs, String mine) {
+    return '«$name» güncellenmeli: onda Souqi $theirs, bu cihazda $mine var. Souqi\'yi o cihazda güncelleyin. İkisi de satışa devam eder; satışları güncellemeden sonra gelir.';
+  }
+
+  @override
+  String diagConnSkewHubOlder(String name, String theirs, String mine) {
+    return '«$name» cihazında daha yeni bir Souqi var ($theirs); bu cihazda $mine var. Souqi\'yi bu cihazda güncelleyin. İkisi de satışa devam eder; satışları güncellemeden sonra gelir.';
+  }
+
+  @override
+  String diagConnSkewUnknown(String name) {
+    return '«$name» cihazında Souqi\'nin başka bir sürümü var ve eşitleyemiyor. Souqi\'yi iki cihazda da güncelleyin. Bu arada ikisi de satışa devam eder.';
+  }
+
+  @override
+  String diagConnSkewUpdateThis(String hub, String mine) {
+    return 'Ana cihazda Souqi $hub, bu cihazda $mine var. Souqi\'yi bu cihazda güncelleyin. Satışa devam eder; satışları güncellemeden sonra yüklenir.';
+  }
+
+  @override
+  String diagConnSkewUpdateMain(String mine, String hub) {
+    return 'Bu cihazda Souqi $mine, ana cihazda $hub var. Souqi\'yi ana cihazda güncelleyin. İkisi de satışa devam eder; bu cihazın satışları güncellemeden sonra yüklenir.';
+  }
+
+  @override
+  String get diagConnReportTitle => 'Souqi — bağlantı kontrolü';
+
+  @override
+  String get diagConnReportRoleMain => 'Görev: ana cihaz';
+
+  @override
+  String diagConnReportRoleCounter(String number) {
+    return 'Görev: dükkânın $number numaralı cihazı';
+  }
+
+  @override
+  String diagConnReportShop(String prefix) {
+    return 'Dükkân: $prefix…';
+  }
+
+  @override
+  String corrHeldBy(String name) {
+    return '«$name» bu fişle işini bitirmedi. Ana cihaza bağlandıktan sonra tekrar deneyin.';
+  }
+
+  @override
+  String get corrHeldElsewhere =>
+      'Başka bir cihaz bu fişle işini bitirmedi. Ana cihaza bağlandıktan sonra tekrar deneyin.';
+
+  @override
+  String corrBusyBy(String name) {
+    return '«$name» bu fişle işini bitirmedi. Bu cihaza bağlandıktan sonra tekrar deneyin.';
+  }
+
+  @override
+  String get corrBusy =>
+      'Dükkânın başka bir cihazı bu fişle işini bitirmedi. O cihaz bağlandıktan sonra tekrar deneyin.';
+
+  @override
+  String get prodHandMenu => 'Kart ver…';
+
+  @override
+  String prodHandTitle(String name) {
+    return '$name cihazına kart ver';
+  }
+
+  @override
+  String get prodHandProduct => 'Kart';
+
+  @override
+  String prodHandHas(String count) {
+    return 'Ana cihazda: $count';
+  }
+
+  @override
+  String get prodHandCount => 'Adet';
+
+  @override
+  String get prodHandHint =>
+      'Kartlar hemen o cihazın olur: ana cihaz artık onları satmaz, cihaz da kendisine ilk ulaşıldığında kartları alır.';
+
+  @override
+  String get prodHandHeld =>
+      'Bu cihazın kartları geri alınmıştı. Kart verirseniz yeniden kart almaya başlar.';
+
+  @override
+  String get prodHandConfirm => 'Ver';
+
+  @override
+  String prodHandTooMany(String count) {
+    return 'Ana cihazda yalnızca $count var';
+  }
+
+  @override
+  String get prodHandEnterNumber => 'Adedi girin';
+
+  @override
+  String get prodHandNone => 'Ana cihazda verilebilecek kart yok.';
+
+  @override
+  String prodHandDone(int n, String count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$name cihazına $count kart verildi.',
+      one: '$name cihazına 1 kart verildi.',
+      zero: '$name cihazına kart verilmedi.',
+    );
+    return '$_temp0 Cihaza ilk ulaşıldığında kartları alır.';
+  }
+
+  @override
+  String prodHandShort(String name, String given, String asked) {
+    return '$name cihazına istenen $asked karttan $given tanesi verildi; ana cihazda daha fazlası yoktu.';
+  }
+
+  @override
+  String get prodHandNothing => 'Hiç kart verilmedi: ana cihazda kart kalmadı.';
+
+  @override
+  String get prodAuditHand => 'Cihaza elle kart verildi';
+
+  @override
+  String prodAuditAsked(String count) {
+    return 'İstenen: $count';
+  }
+
+  @override
+  String get prodAuditGivenAgain => 'Yeniden kart veriliyor';
+
+  @override
+  String get prodAuditRelinked => 'Silinen ürünün satışları bağlandı';
+
+  @override
+  String prodAuditLines(String count) {
+    return 'Bağlanan satır: $count';
+  }
+
+  @override
+  String get prodAuditMade => 'Ürün yeniden oluşturuldu';
+
+  @override
+  String get prodAuditOnSaleAgain => 'Yeniden satışa açıldı';
+
+  @override
+  String get prodAuditTwin => 'İki cihaz aynı ürünü oluşturdu — tek ürün oldu';
+
+  @override
+  String get prodBringBack => 'Ürünü geri getir';
+
+  @override
+  String get prodSoldDeletedText =>
+      'Satış geçerli, ama ürünsüz. “Ürünü geri getir” ürünü yeniden ürün listesine koyar ve ondan satılanları ona bağlar.';
+
+  @override
+  String prodBroughtBackSnack(String name) {
+    return '«$name» geri geldi. Satışları ona bağlandı, bütün cihazlarda.';
+  }
+
+  @override
+  String get reconAuditReconcile =>
+      'Bir cihaz elindeki her şeyi ana cihazla karşılaştırdı';
+
+  @override
+  String reconAuditRows(String up, String down) {
+    return 'Ana cihaza gönderilen: $up · ondan alınan: $down';
+  }
+
+  @override
+  String get reconStateChecking =>
+      'Her şey ana cihazla karşılaştırılıyor… Bu telefon bu sırada satışa devam eder.';
+
+  @override
+  String get custTwinTitle => 'Aynı müşteri iki kez mi?';
+
+  @override
+  String custTwinByPhone(String name, String phone, String other) {
+    return '«$name» $phone numarasıyla eklendi. «$other» zaten bu numarayla kayıtlı.';
+  }
+
+  @override
+  String custTwinByName(String name) {
+    return '«$name» yeniden eklendi: bu adla, telefon numarası olmayan bir müşteri zaten var.';
+  }
+
+  @override
+  String get custTwinMerge => 'Aynı kişi — birleştir';
+
+  @override
+  String get custTwinKeep => 'İki ayrı kişi';
+
+  @override
+  String custRenewedTwiceTitle(String account) {
+    return 'İki cihazda yenilendi: $account';
+  }
+
+  @override
+  String custRenewedTwiceText(
+    String customer,
+    String first,
+    String second,
+    String date,
+  ) {
+    return '$customer: $first ve $second numaralı fişler, cihazlar ayrıyken aynı hesabı yeniledi. İki satış da geçerli; hesap artık $date tarihine kadar ödendi.';
+  }
+
+  @override
+  String custRenewedTwiceTextNoDate(
+    String customer,
+    String first,
+    String second,
+  ) {
+    return '$customer: $first ve $second numaralı fişler, cihazlar ayrıyken aynı hesabı yeniledi. İki satış da geçerli.';
+  }
+
+  @override
+  String custMergedSnack(String name) {
+    return '«$name» ile birleştirildi. Müşteri sayfasından geri alınabilir.';
+  }
+
+  @override
+  String custMergeNoteInto(String name) {
+    return '«$name» ile birleştirildi';
+  }
+
+  @override
+  String custMergeNoteFrom(String name) {
+    return '«$name» müşterisinden aktarıldı';
+  }
+
+  @override
+  String get custMergeNoteUndo => 'Birleştirme geri alındı';
+
+  @override
+  String get custMergePinReason => 'Müşterileri birleştirme';
+
+  @override
+  String custMergedIntoBanner(String name) {
+    return '«$name» ile birleştirildi. Bu müşteriye ait her şey artık orada.';
+  }
+
+  @override
+  String custAbsorbedLine(String name) {
+    return '«$name» bu müşteriyle birleştirildi.';
+  }
+
+  @override
+  String get custUndoMerge => 'Birleştirmeyi geri al';
+
+  @override
+  String get custUndoMergeTitle => 'Birleştirme geri alınsın mı?';
+
+  @override
+  String custUndoMergeText(String name, String other) {
+    return '«$name» yeniden ayrı bir müşteri olur ve «$other» müşterisine taşınanları geri alır: hesaplar, fişler ve bakiye. O günden beri «$other» müşterisinden alınan ödemeler onda kalır.';
+  }
+
+  @override
+  String get custUndoneSnack => 'Birleştirme geri alındı.';
+
+  @override
+  String custUndoBlocked(String name) {
+    return '«$name» sonradan başka bir müşteriyle birleştirildi. Önce o birleştirmeyi geri alın.';
+  }
+
+  @override
+  String get custUndoNothing => 'Burada geri alınacak bir birleştirme kalmadı.';
+
+  @override
+  String get custAuditTwin => 'Aynı müşteri iki cihazda';
+
+  @override
+  String get custAuditMerge => 'Müşteriler birleştirildi';
+
+  @override
+  String get custAuditMergeUndo => 'Müşteri birleştirmesi geri alındı';
+
+  @override
+  String get custAuditDoubleRenewal => 'Hesap iki cihazda yenilendi';
+
+  @override
+  String custAuditMergedOne(String name) {
+    return 'birleştirilen: «$name»';
+  }
+
+  @override
+  String custAuditOutOf(String name) {
+    return '«$name» müşterisinden ayrıldı';
+  }
+
+  @override
+  String custAuditSameAs(String name) {
+    return '«$name» olabilir';
+  }
+
+  @override
+  String get custAuditLate => 'birleştirmeden sonra geldi';
+
+  @override
+  String custAuditPaidUntil(String date) {
+    return 'artık $date tarihine kadar ödendi';
+  }
+
+  @override
+  String get handinRemovedRefusal =>
+      'Bu telefon dükkândan kaldırıldı. Tek başına kullanın (Dükkândan ayrıl) veya dükkâna yeniden katılın.';
+
+  @override
+  String get handinBannerTitle => 'Bu telefon dükkândan kaldırıldı';
+
+  @override
+  String handinBannerWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kayıt hâlâ yalnızca bu telefonda. Teslim etmek için ana cihaza bir kez daha bağlanın.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinBannerFinish =>
+      'Bu telefonun göndermediklerini alması için ana cihaza bir kez daha bağlanın.';
+
+  @override
+  String handinBannerDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kayıt ana cihaza teslim edildi. Hiçbir şey kaybolmadı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinBannerDoneNone =>
+      'Bu telefonun kaydettiği her şey ana cihazda. Hiçbir şey kaybolmadı.';
+
+  @override
+  String handinBannerStranded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kayıt yalnızca bu telefonda: ana cihaz artık bu telefondan bir şey almıyor. Kayıtlar hâlâ burada — bu telefonun yedeğini alın ve dükkân sahibine haber verin.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinLeaveHow =>
+      'Önce ana cihaza bağlanın — bu telefonun göndermediği her şeyi alır. Bu telefonu dükkânın Wi-Fi ağına, ana cihazın yakınına getirin ve “Şimdi eşitle”ye dokunun.';
+
+  @override
+  String get handinDeviceWaiting =>
+      'Göndermedikleri, ana cihaza yeniden ulaştığında gelir.';
+
+  @override
+  String handinDeviceComing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Teslim ediyor: şimdiye kadar $count belge alındı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinDeviceDone(String when) {
+    return '$when tarihinde her şeyi teslim etti.';
+  }
+
+  @override
+  String handinRemoveUnsent(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '«$name» cihazındaki $count kayıt ana cihaza ulaşmadı. Kaybolmaz: o telefon ana cihaza bir daha ulaştığında bunları teslim eder ve “İncelenecekler” listesinde görünür.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinRemoveUnknown(String name) {
+    return '«$name» cihazında ana cihaza ulaşmamış ne kadar kayıt olduğu bilinmiyor. Göndermedikleri kaybolmaz: o telefon ana cihaza bir daha ulaştığında teslim eder.';
+  }
+
+  @override
+  String handinRemoveHeard(String when) {
+    return 'Cihazdan en son $when haber alındı; o zamandan sonra sattıkları burada sayılmadı — onlar da teslim edilir.';
+  }
+
+  @override
+  String get handinRemoveNotConnected =>
+      'Cihaz şu anda bağlı değil; son eşitlemeden sonra sattıkları burada sayılmadı — onlar da teslim edilir.';
+
+  @override
+  String get handinRemoveText =>
+      'Eşitlemeyi bırakır ve artık dükkânda satış yapamaz. Ana cihaza bir daha ulaştığında göndermediği her şeyi — bir kez — teslim eder, sonra kapatılır. Yeri başka bir cihaz için yeniden boşalır.';
+
+  @override
+  String get handinRemoveTick =>
+      'Anladım: o telefon ana cihaza yeniden ulaşana kadar göndermedikleri dükkânın defterlerinde yer almaz.';
+
+  @override
+  String handinReviewSale(String number) {
+    return 'Fiş $number';
+  }
+
+  @override
+  String handinReviewReturn(String number) {
+    return 'İade $number';
+  }
+
+  @override
+  String handinReviewVoid(String number) {
+    return 'Fiş $number iptal edildi';
+  }
+
+  @override
+  String handinReviewPayment(String number) {
+    return 'Tahsilat makbuzu $number';
+  }
+
+  @override
+  String get handinReviewDebt => 'Veresiye kaydı';
+
+  @override
+  String get handinReviewReversal => 'Veresiye kaydı geri alındı';
+
+  @override
+  String handinReviewExpense(String label) {
+    return 'Gider: $label';
+  }
+
+  @override
+  String handinReviewExpenseEdited(String label) {
+    return 'Gider düzenlendi: $label';
+  }
+
+  @override
+  String handinReviewExpenseDeleted(String label) {
+    return 'Gider silindi: $label';
+  }
+
+  @override
+  String handinReviewShift(String number) {
+    return 'Vardiya $number';
+  }
+
+  @override
+  String handinReviewCards(String number) {
+    return '$number numaralı fişte satılan kartlar';
+  }
+
+  @override
+  String get handinReviewOther => 'Kaldırılan bir cihazın kaydı';
+
+  @override
+  String get handinReviewBody => 'Kaldırılan bir cihazdan alındı.';
+
+  @override
+  String get handinFactVoided => 'o cihazda iptal edildi';
+
+  @override
+  String get handinFactOpen => 'hâlâ açık';
+
+  @override
+  String get handinFactChanged => 'o cihazda değiştirildi';
+
+  @override
+  String handinGroupText(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Kaldırılan «$device» cihazından $count belge alındı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinOkAll(String device) {
+    return '«$device» için hepsine Tamam';
+  }
+
+  @override
+  String handinOkAllSnack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count belge görüldü olarak işaretlendi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinConflictTitle(String label) {
+    return '«$label» kaldırılan bir cihazda değiştirildi';
+  }
+
+  @override
+  String handinConflictText(String fields) {
+    return 'Değişiklik uygulanmadı. O cihazdaki değerler: $fields.';
+  }
+
+  @override
+  String get handinConflictRestore => 'O cihazın değerlerini kullan';
+
+  @override
+  String handinFrozenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kart dondurulmuş durumda.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinFrozenRisk(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '«$name» bu $count kartı hâlâ satıyorsa, burada bırakılıp yeniden satılan her kart iki kez satılmış olur. Yalnızca o telefonun bir daha asla satış yapmayacağından emin olduğunuzda bırakın (telefon elinizde ya da her şeyi teslim etti).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinFrozenRetired(String name) {
+    return '«$name» her şeyi teslim etti ve bu kartları artık satamaz.';
+  }
+
+  @override
+  String get handinFrozenKeepHint =>
+      'Kimse satamaz. Sonra Kart stoğu ekranından bırakabilirsiniz.';
+
+  @override
+  String get handinFrozenReleaseHint =>
+      'Yeniden bu cihazın kartları olur ve satılabilir.';
+
+  @override
+  String get handinFrozenDecide => 'Karar ver…';
+
+  @override
+  String get handinAuditHandedIn => 'Kaldırılan bir cihazdan alındı';
+
+  @override
+  String get handinAuditDeviceHandIn =>
+      'Kaldırılan bir cihaz gönderilmemiş işlerini teslim etti';
+
+  @override
+  String get handinAuditUnsent =>
+      'Cihaz, henüz gönderilmemiş işlerle kaldırıldı — cihaz yeniden bağlandığında gelir';
+
+  @override
+  String handinAuditDocuments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count belge',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinAuditRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kayıt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinAuditUnfinished =>
+      'her şeyi teslim etmeden dükkâna yeniden eklendi';
+
+  @override
+  String handinAuditNotPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kayıt yerleştirilemedi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String prodBringBackName(String name) {
+    return '«$name» ürününü geri getir';
+  }
+
+  @override
+  String get auditHubMove => 'Ana cihaz başka bir cihaza taşındı';
+
+  @override
+  String get auditHubPromote => 'Bir cihaz ana cihaz oldu';
+
+  @override
+  String get auditDeviceReplace => 'Bir cihazın yerine yeni bir telefon geçti';
+
+  @override
+  String get auditCodeKeyImport => 'Kart anahtarı bir yedekten alındı';
+
+  @override
+  String get auditHubRestore => 'Ana cihazda yedek geri yüklendi';
+
+  @override
+  String get auditSyncLateSale => 'Arşivlenmiş bir yıla ait satış geldi';
+
+  @override
+  String get archCounterNotice =>
+      'Yıllar ana cihazda arşivlenir. Ana cihaz bir yılı arşivlediğinde bu cihaz, her şeyi aldıktan sonra o yılın kendi kopyasını kendiliğinden siler — henüz göndermediği bir satışı asla silmez.';
+
+  @override
+  String archBehindTitle(String year) {
+    return '$year satışlarını hâlâ tutuyor olabilecek cihazlar';
+  }
+
+  @override
+  String archBehindLine(String name, String when) {
+    return '«$name» en son $when tarihinde eşitlendi.';
+  }
+
+  @override
+  String archBehindNever(String name) {
+    return '«$name» hiç eşitlenmedi.';
+  }
+
+  @override
+  String archBehindUnsent(String name) {
+    return '«$name» cihazının hâlâ göndereceği kayıtları var.';
+  }
+
+  @override
+  String archBehindHint(String year) {
+    return 'Arşivden sonra gelen bir $year satışı normal fiş olarak saklanır, istatistiklerde sayılır ve inceleme listesinde gösterilir. Arşive girmesini istiyorsanız önce bu cihazları bağlayın.';
+  }
+
+  @override
+  String get archBehindGo => 'Yine de arşivle';
+
+  @override
+  String archWaitsCorrection(String count) {
+    return 'Bu dönemin şu anda başka bir cihazda düzeltilen fişleri: $count. Düzeltme gelir gelmez arşivlenirler.';
+  }
+
+  @override
+  String archLateSaleTitle(String year) {
+    return '$year satışı arşivden sonra geldi';
+  }
+
+  @override
+  String archLateSaleText(
+    String number,
+    String amount,
+    String device,
+    String year,
+  ) {
+    return '$number numaralı fiş ($amount) «$device» cihazında $year yılında kesildi; bu yıl zaten arşivlendi. Normal fiş olarak saklandı ve istatistiklerde sayılıyor; hiçbir arşiv dosyasında yok.';
+  }
+
+  @override
+  String archLateChangeText(String device, String number, String year) {
+    return '«$device», $year yılı arşivlendikten sonra $number numaralı fişi değiştirdi. Değişiklik uygulanmadı: arşiv fişi olduğu gibi saklar.';
+  }
+
+  @override
+  String get archRestoreTitle => 'Ana cihazda geri yükleme';
+
+  @override
+  String archRestoreBackupAt(String when) {
+    return 'Bu yedek $when tarihli.';
+  }
+
+  @override
+  String archRestoreWitness(String name, String when) {
+    return '«$name» $when tarihinde eşitlendi.';
+  }
+
+  @override
+  String get archRestoreExplain =>
+      'Diğer cihazlardaki her şey geri yüklemeden sonra onlardan geri gelir; yedekten bu yana yalnızca bu cihazda olanlar kaybolur. Bu cihaz ana cihaz olarak kalır. Her cihaz bir kez bağlanana kadar kart satmaz ve dağıtmaz.';
+
+  @override
+  String get archRestoreGo => 'Yine de geri yükle';
+
+  @override
+  String get archForeignBackup =>
+      'Bu yedek başka bir dükkâna ait. Bu dükkânın ana cihazı yalnızca bu dükkânın yedeğini geri yükler. Hiçbir şey değişmedi.';
+
+  @override
+  String archCardsWait(String devices) {
+    return 'Yedek geri yüklendiğinden beri şu cihazlar bir kez bağlanana kadar bu cihazda kart satılmaz ve dağıtılmaz: $devices. Önce sattıkları kartların geri gelmesi gerekir. Hiç geri gelmeyecek bir cihaz Cihazlar ve eşitleme bölümünden kaldırılabilir.';
+  }
+
+  @override
+  String archAuditBackupOf(String date) {
+    return '$date tarihli yedek';
+  }
+
+  @override
+  String archAuditAwaited(String count) {
+    return 'Karşılaştırılacak cihaz: $count';
+  }
+
+  @override
+  String archAuditLateYear(String year) {
+    return 'Arşivlenmiş yıl $year';
+  }
+
+  @override
+  String get archAuditNotApplied => 'Değişiklik uygulanmadı';
+
+  @override
+  String get reconCheckButton => 'Her şeyi ana cihazla karşılaştır';
+
+  @override
+  String get reconCheckHint =>
+      'Bu telefondaki her kaydı ana cihazla karşılaştırır ve farklı olanı alır. Bu telefonun henüz göndermediği hiçbir şeye dokunulmaz; bu sırada satışa devam eder.';
+
+  @override
+  String get reconCheckNotConnected =>
+      'Ana cihaza bağlı değil. “Şimdi eşitle”ye dokunun, sonra tekrar deneyin.';
+
+  @override
+  String get reconCheckSame => 'Bu telefondaki her şey ana cihazla aynı.';
+
+  @override
+  String reconCheckDone(String count) {
+    return 'Karşılaştırıldı. Bu telefonda düzeltilen kayıt: $count';
+  }
+
+  @override
+  String get handinFactGone => 'bu cihazda daha önce silinmişti';
+
+  @override
+  String get handinReviewGoneBody =>
+      'Kaldırılan bir cihazdan alındı; o cihaz bunu burada silindikten sonra değiştirmişti. Geri konmadı; o cihazdaki hâli işlem kaydında saklanıyor.';
+
+  @override
+  String get hubmPromoteButton => 'Bu telefonu ana cihaz yap';
+
+  @override
+  String get hubmPromoteHint =>
+      'Yalnızca ana cihaz kaybolduysa ya da kalıcı olarak bozulduysa. Bu telefon üzerindeki kopyayla devam eder.';
+
+  @override
+  String get hubmPromoteTitle => 'Bu telefon ana cihaz yapılsın mı?';
+
+  @override
+  String hubmPromoteText(String hub) {
+    return '«$hub» artık ana cihaz olmayacak. Diğer cihazlar bu telefona bağlanır: her biri kodunu bir kez tarar. Yalnızca «$hub» üzerinde olup hiç gönderilmeyenler onda kalır ve yeniden açılırsa buraya gelir.';
+  }
+
+  @override
+  String hubmCopyFrom(String when) {
+    return 'Bu telefondaki dükkân kopyası $when tarihli.';
+  }
+
+  @override
+  String get hubmCopyUnknown =>
+      'Bu telefon ana cihazdan hiçbir zaman her şeyi almadı.';
+
+  @override
+  String get hubmPromoteWord => 'ANA';
+
+  @override
+  String hubmTypeToConfirm(String word) {
+    return 'Onaylamak için $word yazın';
+  }
+
+  @override
+  String get hubmPromoteConfirm => 'Ana cihaz yap';
+
+  @override
+  String get hubmPromoted => 'Bu telefon artık ana cihaz.';
+
+  @override
+  String get hubmFollowButton => 'Yeni ana cihaza bağlan';
+
+  @override
+  String get hubmFollowHint =>
+      'Başka bir telefon ana cihaz yapıldıysa: onun Cihazlar ve eşitleme → Cihaz ekle altında gösterdiği kodu tarayın. Bu telefon verilerini ve numarasını korur.';
+
+  @override
+  String hubmFollowDone(String name) {
+    return 'Bu telefon artık «$name» cihazını izliyor.';
+  }
+
+  @override
+  String get hubmFollowOtherShop => 'Bu kod başka bir dükkâna ait.';
+
+  @override
+  String get hubmFollowTyped =>
+      'Kodu kamerayla tarayın: elle yazılan kod hangi cihaz olduğunu söyleyemez.';
+
+  @override
+  String get hubmFollowItself => 'Bu, bu telefonun kendi kodu.';
+
+  @override
+  String hubmCardsLockedTitle(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '«$name» cihazının $count kartı kilitli',
+      one: '«$name» cihazının 1 kartı kilitli',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubmCardsLockedText(String name) {
+    return 'Eski ana cihazın anahtarıyla şifrelendiler. Anahtarı «$name» cihazının bir yedeğinden getirin ya da kartları silin. O zamana kadar onları kimse satmaz.';
+  }
+
+  @override
+  String get hubmImportKey => 'Kart anahtarını içe aktar';
+
+  @override
+  String hubmImportKeyHint(String name) {
+    return '«$name» üzerinde yapılmış bir yedeği seçin ve parolasını yazın. Ondan yalnızca kart anahtarı alınır; başka hiçbir şey değişmez.';
+  }
+
+  @override
+  String hubmImportKeyRisk(String name) {
+    return 'Yalnızca «$name» bir daha hiç satış yapmayacaksa: hâlâ sattığı bir kart o zaman iki kez satılmış olur.';
+  }
+
+  @override
+  String get hubmImportPick => 'Yedeği seçin';
+
+  @override
+  String get hubmImportConfirm => 'İçe aktar';
+
+  @override
+  String hubmImportWrongKey(String name) {
+    return 'Bu yedek bu kartların anahtarını içermiyor. «$name» üzerinde yapılmış bir yedek seçin.';
+  }
+
+  @override
+  String get hubmImportNoKey => 'Bu yedekte kart anahtarı yok.';
+
+  @override
+  String hubmImportDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kart yeniden satılabilir.',
+      one: '1 kart yeniden satılabilir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubmImportFailed =>
+      'Yedek okunamadı. Dosyayı ve parolayı kontrol edin.';
+
+  @override
+  String get hubmWriteOff => 'Kartları sil';
+
+  @override
+  String hubmWriteOffTitle(String name) {
+    return '«$name» cihazının kartları silinsin mi?';
+  }
+
+  @override
+  String hubmWriteOffText(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Satılmamış $count kart kalıcı olarak geçersiz sayılır. Bunu yalnızca «$name» cihazının hiç yedeği yoksa yapın.',
+      one:
+          'Satılmamış 1 kart kalıcı olarak geçersiz sayılır. Bunu yalnızca «$name» cihazının hiç yedeği yoksa yapın.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubmWriteOffConfirm => 'Sil';
+
+  @override
+  String hubmWriteOffDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kart silindi.',
+      one: '1 kart silindi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubmReplacedTitle(String name) {
+    return 'Ana cihaz artık «$name»';
+  }
+
+  @override
+  String hubmReplacedText(String name) {
+    return 'Bu telefon artık diğer cihazlara hizmet vermiyor ve kart satmıyor. Onu dükkânın bir cihazı yapın: üzerinde olup «$name» cihazında olmayan her şey oraya gider, kartları da onunla.';
+  }
+
+  @override
+  String get hubmDemoteButton => 'Bu telefonu dükkânın bir cihazı yap';
+
+  @override
+  String hubmDemoted(String name) {
+    return 'Bu telefon artık dükkânın bir cihazı. Her şeyi «$name» ile karşılaştırıyor.';
+  }
+
+  @override
+  String hubmHandOverWaiting(String name) {
+    return 'Bu telefonun kartları, bağlandığında «$name» cihazına geçer.';
+  }
+
+  @override
+  String get hubmMoveButton => 'Ana cihazı buraya taşı';
+
+  @override
+  String hubmMoveTitle(String name) {
+    return '«$name» ana cihaz yapılsın mı?';
+  }
+
+  @override
+  String hubmMoveText(String name) {
+    return 'İki telefon da açık kalır. «$name» her şeyi, kartları ve cihaz listesini alır ve ana cihaz olur; bu telefon dükkânın bir cihazı olur. Şu anda bağlı olan cihazlar kendiliğinden izler; diğerleri yeni kodu bir kez tarar.';
+  }
+
+  @override
+  String get hubmMoveConfirm => 'Taşı';
+
+  @override
+  String hubmMoveNotConnected(String name) {
+    return '«$name» şu anda bağlı olmalı.';
+  }
+
+  @override
+  String hubmMoving(String name) {
+    return 'Ana cihaz «$name» cihazına taşınıyor… Bu sırada burada kart satılmaz.';
+  }
+
+  @override
+  String get hubmMoveCancel => 'Taşımayı iptal et';
+
+  @override
+  String get hubmMoveCancelled =>
+      'Taşıma iptal edildi. Bu telefon hâlâ ana cihaz.';
+
+  @override
+  String hubmCardsWait(String name) {
+    return 'Bu telefonda şu anda kart satılmaz: kartları «$name» cihazına gidiyor.';
+  }
+
+  @override
+  String get hubmReplaceButton => 'Yeni bir telefonla değiştir';
+
+  @override
+  String hubmReplaceTitle(String name) {
+    return '«$name» yeni bir telefonla değiştirilsin mi?';
+  }
+
+  @override
+  String hubmReplaceText(String name) {
+    return 'Yeni telefon «$name» cihazının adını ve numara önekini alır; belge numaraları «$name» cihazının son numarasının 1.000 üstünden devam eder. «$name» kaldırılır: yeniden açılırsa hiç göndermediklerini yine teslim eder.';
+  }
+
+  @override
+  String get hubmReplaceConfirm => 'Kodu göster';
+
+  @override
+  String hubmReplacing(String name) {
+    return 'Yeni telefon «$name» cihazının yerine geçer. Bu kodu onda tarayın.';
+  }
+
+  @override
+  String hubmAuditStep(String step) {
+    return 'Adım: $step';
+  }
+
+  @override
+  String get hubmStepStarted => 'taşıma başladı';
+
+  @override
+  String get hubmStepCancelled => 'taşıma iptal edildi';
+
+  @override
+  String get hubmStepTookOver => 'devraldı';
+
+  @override
+  String get hubmStepDemoted => 'dükkânın bir cihazı oldu';
+
+  @override
+  String get hubmStepFollow => 'yeni ana cihazı izliyor';
+
+  @override
+  String hubmAuditCopyAt(String when) {
+    return 'Dükkân kopyasının tarihi: $when';
+  }
+
+  @override
+  String hubmAuditCards(String count) {
+    return 'Kartlar: $count';
+  }
+
+  @override
+  String get auditCodeWriteOff => 'Eski bir ana cihazın kartları silindi';
+
+  @override
+  String get hubmFollowUnknownTitle => 'Bu telefon o cihazı tanımıyor';
+
+  @override
+  String hubmFollowUnknownText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Bu telefonun son eşitlemesinden sonra dükkâna eklendi; bu yüzden bu telefon ona kendiliğinden bağlanamaz. Aşağıdaki «Dükkândan ayrıl»a dokunun, sonra bu kodla dükkâna yeniden katılın. Bu telefonun $count kaydı hiç gönderilmedi: dükkâna ulaşmayacak. Telefonun katılırken aldığı yedekte kalır.',
+      one: 'Bu telefonun son eşitlemesinden sonra dükkâna eklendi; bu yüzden bu telefon ona kendiliğinden bağlanamaz. Aşağıdaki «Dükkândan ayrıl»a dokunun, sonra bu kodla dükkâna yeniden katılın. Bu telefonun 1 kaydı hiç gönderilmedi: dükkâna ulaşmayacak. Telefonun katılırken aldığı yedekte kalır.',
+      zero: 'Bu telefonun son eşitlemesinden sonra dükkâna eklendi; bu yüzden bu telefon ona kendiliğinden bağlanamaz. Aşağıdaki «Dükkândan ayrıl»a dokunun, sonra bu kodla dükkâna yeniden katılın. Bu telefon her şeyi gönderdi: hiçbir şey kaybolmaz.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubmFollowTaken =>
+      'Ana cihazda bu telefonun numarasıyla başka bir telefon var. Dükkândan ayrılın, sonra onun koduyla yeniden katılın.';
+
+  @override
+  String get hubmFollowRemoved =>
+      'Bu telefon ana cihazda dükkândan kaldırıldı.';
+
+  @override
+  String get custUndoAfterHandOver =>
+      'Önceki ana cihaz yeniden bağlandığında burada geri alınabilir.';
 }

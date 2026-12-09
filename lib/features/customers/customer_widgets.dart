@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/utils/due_dates.dart';
@@ -207,10 +206,9 @@ class RenewButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FilledButton.tonalIcon(
-        // A customer's card or account is renewed on the main device: on a
-        // client of a shop the button is there, greyed — never a sale that
-        // is refused when it is saved.
-        onPressed: DeviceGate.isClient ? null : onPressed,
+        // (On every device since app 1.4.3: a renewal is a sale like any
+        // other, and a counter saves it with nobody on the line.)
+        onPressed: onPressed,
         style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
         icon: const Icon(Icons.autorenew, size: 18),
         label: Text(AppLocalizations.of(context).renew),

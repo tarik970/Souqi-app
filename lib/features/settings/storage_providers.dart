@@ -12,6 +12,7 @@ import '../../data/repositories/maintenance_repository.dart';
 import '../../data/repositories/schema14_followup.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../data/repositories/year_archive_repository.dart';
+import '../../data/sync/archive_mirror.dart';
 import '../year_archive/year_archive_providers.dart';
 import '../archive/archive_providers.dart';
 import '../customers/customers_providers.dart';
@@ -151,8 +152,9 @@ class HousekeepingController extends Notifier<HousekeepingState> {
 
   /// What this device is in its shop (app 1.4.0), read from the database:
   /// a CLIENT never deletes invoices — not by hand and not by the
-  /// retention setting (the Hub's sweep reaches it through the sync) — and
-  /// no PAIRED device goes on with an archive.
+  /// retention setting (the Hub's sweep reaches it through the sync), and
+  /// it archives nothing itself — it follows the main device's archive
+  /// ([followArchive], app 1.4.3).
   Future<DeviceRole> _role() =>
       SyncRepository(ref.read(databaseProvider).db).role();
 
@@ -359,12 +361,51 @@ class HousekeepingController extends Notifier<HousekeepingState> {
   /// when there is none, or another cleanup owns the database.
   Future<DeleteOutcome?> continueArchive() async {
     if (state.busy) return null;
+    // A COUNTER (app 1.4.3) archives nothing itself: it follows the main
+    // device's finished runs ([followArchive]).
+    if (await _role() == DeviceRole.client) {
+      await followArchive();
+      return null;
+    }
     final run = await ref.read(yearArchiveRepositoryProvider).pendingRun();
     if (run == null || state.busy) return null;
-    // Not while this device shares its data with others (1.4.0): the run
-    // stays pending (`YearArchiveRepository` would refuse every chunk).
-    if ((await _role()).isPaired) return null;
     return removeArchived(run);
+  }
+
+  /// A COUNTER FOLLOWS THE MAIN DEVICE'S ARCHIVE (app 1.4.3,
+  /// `ArchiveMirror`): once a run is complete and this device has taken
+  /// everything the main device has, its own copy of that period's invoices
+  /// goes, chunk by chunk — each chunk its own short transaction (a sale
+  /// waits a moment at most), with the triggers standing still, never an
+  /// invoice it has not sent. Cut short, it goes on at the next start or
+  /// the next sync. Returns how many invoices went; 0 when there was
+  /// nothing to do or another cleanup owns the database.
+  Future<int> followArchive() async {
+    if (state.busy) return 0;
+    final mirror = ArchiveMirror(ref.read(databaseProvider).db);
+    if (!await mirror.hasWork() || state.busy) return 0;
+    state = const HousekeepingState(phase: HousekeepingPhase.deleting);
+    var removed = 0;
+    try {
+      removed = (await mirror.run(
+        alive: () => ref.mounted,
+        publish: (done) => _publish(done: done, total: 0),
+      ))
+          .removed;
+    } on Object catch (error, stack) {
+      // Each chunk was its own transaction: what is left goes next time.
+      reportError(error, stack, context: 'archive follow');
+    } finally {
+      _idle();
+    }
+    if (removed > 0 && ref.mounted) {
+      _refresh();
+      ref
+        ..invalidate(archivableYearsProvider)
+        ..invalidate(archiveRunsProvider)
+        ..invalidate(pendingArchiveProvider);
+    }
+    return removed;
   }
 
   /// Rewrites the database file, with the indicator up while it runs. Stands
@@ -498,6 +539,26 @@ final housekeepingProvider =
     NotifierProvider<HousekeepingController, HousekeepingState>(
   HousekeepingController.new,
 );
+
+/// [HousekeepingController.continueArchive] from outside a widget (after a
+/// sync brought rows the archive may be waiting for). Never throws.
+Future<void> continueArchiveOf(ProviderContainer container) async {
+  try {
+    await container.read(housekeepingProvider.notifier).continueArchive();
+  } on Object {
+    // The scope is going away, or the database is busy: next time.
+  }
+}
+
+/// [HousekeepingController.followArchive] from outside a widget (the sync,
+/// when a counter has caught up). Never throws.
+Future<void> followArchiveOf(ProviderContainer container) async {
+  try {
+    await container.read(housekeepingProvider.notifier).followArchive();
+  } on Object {
+    // The scope is going away; the next start or sync goes on.
+  }
+}
 
 /// Whether [HousekeepingController.runOnAppStart] runs when the app's first
 /// frame is up. Overridden to true in `main()`; false everywhere else so a

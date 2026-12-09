@@ -9,6 +9,7 @@ import '../../data/repositories/sync_repository.dart';
 import '../../data/sync/sync_runtime.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
+import 'connection_check_screen.dart' show SyncUpdateAdvice;
 import 'sync_providers.dart';
 import 'sync_text.dart';
 
@@ -81,6 +82,11 @@ class _SyncStatusViewState extends ConsumerState<SyncStatusView> {
           ? l10n.syncMainDevice
           : l10n.syncClientHub(status.hubName);
       state = syncClientStateText(l10n, status);
+      // Which of the two devices to update (app 1.4.3); no line while the
+      // main device has not said what it runs.
+      if (status.problem == SyncProblem.updateNeeded) {
+        lines.add(const SyncUpdateAdvice());
+      }
       if (syncIsRechecking(status)) {
         lines.add(Text(l10n.syncProblemRechecking, style: muted));
       }

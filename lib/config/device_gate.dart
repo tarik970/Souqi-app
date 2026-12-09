@@ -33,6 +33,17 @@ abstract final class DeviceGate {
   /// Part of a shop with several devices (its Hub or a client).
   static bool get isPaired => role.isPaired;
 
+  /// What the device's own database says about having been removed from its
+  /// shop (app 1.4.3; `RemovedDevice.isRemoved`): set at every start, and
+  /// by `removedStatusProvider` when the sync learns of it. Ask
+  /// [isRemoved].
+  static bool removed = false;
+
+  /// A client that the main device removed: it reads, prints and backs up,
+  /// and changes nothing of the shop any more — its refusals say "this
+  /// phone was removed", not "changed on the main device only".
+  static bool get isRemoved => isClient && removed;
+
   /// Puts in force what the opened database says this device is
   /// (`SyncRepository.identity`; null = a file that is no device's live
   /// database: standalone). On every app start, on every start-over, and
@@ -40,6 +51,8 @@ abstract final class DeviceGate {
   static void apply(DeviceIdentity? identity) {
     role = identity?.role ?? DeviceRole.standalone;
     deviceNo = identity?.deviceNo ?? 0;
+    // (Whether it was removed is read from the database after this.)
+    removed = false;
     // The features a client does not have (none since app 1.4.1 — it has
     // its own shifts): every `featureOn` follows.
     FeatureGate.applyDevice(client: isClient);

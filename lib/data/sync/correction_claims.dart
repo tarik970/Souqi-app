@@ -19,7 +19,8 @@ import 'sync_store.dart';
 /// BY A CLOCK.
 ///
 /// Both sides keep it in their own `sync_state` (`claim:<kind>:<uuid>`):
-/// the main device the number of the device that holds it, the device a 1.
+/// the main device the number of the device that holds it, the device a 1
+/// (a 2 for an invoice it has corrected and not sent yet — see below).
 ///
 /// THE ONE GAP THAT IS LEFT, AND HOW IT IS CLOSED. A device sends an entry
 /// up, the main device takes it, and the answer is lost: the main device
@@ -31,11 +32,36 @@ import 'sync_store.dart';
 /// sent was answered ([noteSure]). Ledger entries are never changed and
 /// never deleted on any device, so two reversals of one entry could not be
 /// put right afterwards: they must not happen.
+///
+/// AN INVOICE IS CORRECTED BY ONE DEVICE AT A TIME, WHOEVER MADE IT (app
+/// 1.4.3, kind [invoice]). The same right, for voiding an invoice or
+/// returning from it: its maker's alone while the main device has not seen
+/// it; afterwards any device of the shop asks, and the one that is told yes
+/// runs the app's ordinary void or return. Three things are different:
+///
+/// - AN INVOICE CAN BE CORRECTED MORE THAN ONCE (two returns), so the claim
+///   ends when A correction of the holder's arrives — the invoice row with
+///   its void, or a return document for it — and whoever goes on with the
+///   rest asks again.
+/// - A CORRECTION THAT IS MADE AND NOT YET SENT KEEPS THE CLAIM. The device
+///   marks it 2 = "made" in the correction's own transaction ([made]): it
+///   no longer lets the device correct anything ([holds] is false), it
+///   survives a restart of the app ([clear]), and the device goes on naming
+///   it in its greetings until its correction has gone up ([held]) — so the
+///   main device gives the invoice to nobody else while a void of it waits
+///   in a counter that is out of reach.
+/// - THE SALE'S OWN DEBT ENTRY CAN BE CANCELLED FROM THE LEDGER TOO, and a
+///   void of the invoice cancels the very same entry. So the two claims
+///   exclude each other ([_whoIsAt]): whoever is at the entry keeps
+///   everybody else off its invoice, and the other way round.
 abstract final class CorrectionClaims {
   static const String prefix = 'claim:';
 
   /// A ledger entry, to be reversed.
   static const String debt = 'debt';
+
+  /// An invoice, to be voided or returned from (app 1.4.3).
+  static const String invoice = 'inv';
 
   static String key(String kind, Object? uuid) =>
       '$prefix$kind:${uuid is String ? uuid : SyncSchema.uuidText(uuid)}';
@@ -114,25 +140,84 @@ abstract final class CorrectionClaims {
     return named.isEmpty ? '' : (named.first['name'] as String?) ?? '';
   }
 
-  /// MAIN DEVICE: whether its own owner must leave the entry [uuid] alone
-  /// for now — a device is cancelling it, or its maker may still think it
-  /// its own.
-  static Future<bool> busy(DatabaseExecutor db, Object? uuid) async {
-    if (await holder(db, debt, uuid) != null) return true;
-    final rows = await db.query(
-      'debt_transactions',
-      columns: ['receipt_no', 'invoice_no', 'device_id'],
-      where: 'uuid = ?',
-      whereArgs: [uuid is String ? SyncSchema.uuidFromText(uuid) : uuid],
-      limit: 1,
+  /// The paper [uuid] of [kind] as the main device holds it — with `done`
+  /// (not null = it is cancelled / voided already) and `twin`, the uuid of
+  /// the paper whose correction would undo the same thing: for the debt
+  /// entry of a sale its invoice, for an invoice sold on credit the debt
+  /// entry of the sale while it stands. Null = not here.
+  static Future<Map<String, Object?>?> _paper(
+    DatabaseExecutor db,
+    String kind,
+    Object? uuid,
+  ) async {
+    final rows = await db.rawQuery(
+      kind == invoice
+          ? 'SELECT i.invoice_no, i.device_id, i.voided_at AS done, '
+              '(SELECT t.uuid FROM debt_transactions t '
+              "WHERE t.invoice_id = i.id AND t.type = 'DEBT' "
+              'AND NOT EXISTS (SELECT 1 FROM debt_transactions rv '
+              'WHERE rv.reverses_id = t.id) LIMIT 1) AS twin '
+              'FROM invoices i WHERE i.uuid = ? LIMIT 1'
+          : 'SELECT t.receipt_no, t.invoice_no, t.device_id, '
+              '(SELECT rv.id FROM debt_transactions rv '
+              'WHERE rv.reverses_id = t.id) AS done, '
+              "CASE WHEN t.type = 'DEBT' THEN (SELECT i.uuid FROM invoices i "
+              'WHERE i.id = t.invoice_id) END AS twin '
+              'FROM debt_transactions t WHERE t.uuid = ? LIMIT 1',
+      [uuid],
     );
-    if (rows.isEmpty) return false;
-    return await unsureMaker(db, rows.first) != null;
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  /// The device that is at [paper] ([_paper]) right now, other than
+  /// [asker]: the one that holds its claim, the one that holds the claim of
+  /// its twin, or its maker while it may still think the paper its own.
+  /// Null = nobody.
+  static Future<int?> _whoIsAt(
+    DatabaseExecutor db,
+    String kind,
+    Object? uuid,
+    Map<String, Object?> paper, {
+    int? asker,
+  }) async {
+    final held = await holder(db, kind, uuid);
+    if (held != null && held != asker) return held;
+    final twin = paper['twin'];
+    if (twin != null) {
+      final other = await holder(db, kind == invoice ? debt : invoice, twin);
+      if (other != null && other != asker) return other;
+    }
+    return unsureMaker(db, paper, asker: asker);
+  }
+
+  /// MAIN DEVICE: whether its own owner must leave the paper [uuid] alone
+  /// for now — a device is correcting it, or its maker may still think it
+  /// its own. [kind]: a ledger entry ([debt]) or an invoice ([invoice]).
+  static Future<bool> busy(
+    DatabaseExecutor db,
+    Object? uuid, {
+    String kind = debt,
+  }) async =>
+      await busyWith(db, uuid, kind: kind) != null;
+
+  /// MAIN DEVICE: the name of the device the paper [uuid] is busy with
+  /// ([busy]) — possibly empty; null = it is free.
+  static Future<String?> busyWith(
+    DatabaseExecutor db,
+    Object? uuid, {
+    String kind = debt,
+  }) async {
+    final bytes = uuid is String ? SyncSchema.uuidFromText(uuid) : uuid;
+    final paper = await _paper(db, kind, bytes);
+    if (paper == null) return null;
+    final device = await _whoIsAt(db, kind, bytes, paper);
+    return device == null ? null : _nameOf(db, device);
   }
 
   /// Device [deviceNo] asks to correct [uuidHex]. The answer as it goes
   /// over the wire: `ok` 1, or 0 with `why` — `held` (and `by`, the name
-  /// of the device that is at it), `done` (already cancelled), `gone`.
+  /// of the device that is at it), `done` (already cancelled / voided),
+  /// `gone`.
   static Future<Map<String, Object?>> grant(
     Database db,
     int deviceNo,
@@ -141,29 +226,92 @@ abstract final class CorrectionClaims {
   ) =>
       db.transaction((txn) async {
         final uuid = SyncSchema.uuidFromText(uuidHex);
-        if (kind != debt || uuid == null) return {'ok': 0, 'why': 'unknown'};
-        final rows = await txn.rawQuery(
-          'SELECT t.id, t.type, t.receipt_no, t.invoice_no, t.device_id, '
-          '(SELECT rv.id FROM debt_transactions rv '
-          'WHERE rv.reverses_id = t.id) AS reversed_by '
-          'FROM debt_transactions t WHERE t.uuid = ? LIMIT 1',
-          [uuid],
-        );
-        if (rows.isEmpty) return {'ok': 0, 'why': 'gone'};
-        if (rows.first['reversed_by'] != null) return {'ok': 0, 'why': 'done'};
-        final store = SyncStore(txn);
-        final holder = await store.read(key(kind, uuidHex));
-        if (holder is int && holder != deviceNo) {
-          return {'ok': 0, 'why': 'held', 'by': await _nameOf(txn, holder)};
+        if ((kind != debt && kind != invoice) || uuid == null) {
+          return {'ok': 0, 'why': 'unknown'};
         }
-        // Its maker may still think it its own, and be cancelling it.
-        final maker = await unsureMaker(txn, rows.first, asker: deviceNo);
-        if (maker != null) {
-          return {'ok': 0, 'why': 'held', 'by': await _nameOf(txn, maker)};
+        final paper = await _paper(txn, kind, uuid);
+        if (paper == null) return {'ok': 0, 'why': 'gone'};
+        if (paper['done'] != null) return {'ok': 0, 'why': 'done'};
+        // Somebody else is at it — or its maker may still think it its own,
+        // and be correcting it.
+        final other = await _whoIsAt(txn, kind, uuid, paper, asker: deviceNo);
+        if (other != null) {
+          return {'ok': 0, 'why': 'held', 'by': await _nameOf(txn, other)};
         }
-        await store.write(key(kind, uuidHex), deviceNo);
+        await SyncStore(txn).write(key(kind, uuidHex), deviceNo);
         return {'ok': 1};
       });
+
+  /// MAIN DEVICE — A CARD CODE TAKEN OUT OF A SALE BY A DEVICE THAT DOES
+  /// NOT OWN IT (app 1.4.3). A code that is SOLD here ([code], the main
+  /// device's row) comes from device [deviceNo] as back in stock or as void
+  /// ([incoming]). That is taken only as part of the device's correction of
+  /// the code's invoice, in whatever order the rows arrive:
+  ///
+  /// - true: the device holds the claim of that invoice, or its void of the
+  ///   invoice / a return of its own for it is here already;
+  /// - null: neither yet — the rest of its correction may still be on the
+  ///   way (the row waits);
+  /// - false: this is no correction of the sale the code is on here.
+  ///
+  /// THE INVOICE WAS DELETED HERE meanwhile (the code keeps its sale's
+  /// number, its link is gone — lease chaos seed 2010): nothing of the sale
+  /// is left to ask, so the device must hold the claim of an invoice that
+  /// was deleted here — the one its row names ([invoiceUuid], hex), when it
+  /// names one (a code put back on the shelf names none).
+  static Future<bool?> tookOut(
+    DatabaseExecutor db,
+    int deviceNo,
+    Map<String, Object?> code,
+    Map<String, Object?> incoming, {
+    Object? invoiceUuid,
+  }) async {
+    // A code that was taken back as used keeps the number of its sale: it
+    // must be the sale the main device has it on.
+    final number = incoming['sold_invoice_no'];
+    if (number != null && number != code['sold_invoice_no']) return false;
+    final invoiceId = code['invoice_id'];
+    if (invoiceId is! int) {
+      if (code['sold_invoice_no'] == null) return false;
+      return _correctsDeleted(db, deviceNo, invoiceUuid);
+    }
+    final rows = await db.rawQuery(
+      'SELECT i.uuid, i.voided_at, (SELECT 1 FROM invoice_returns r '
+      'WHERE r.invoice_id = i.id '
+      'AND r.return_no / ${SyncSchema.numberSpan} = ? LIMIT 1) AS returned '
+      'FROM invoices i WHERE i.id = ? LIMIT 1',
+      [deviceNo, invoiceId],
+    );
+    if (rows.isEmpty) return false;
+    final sale = rows.first;
+    if (sale['voided_at'] != null || sale['returned'] != null) return true;
+    if (await holder(db, invoice, sale['uuid']) == deviceNo) return true;
+    return null;
+  }
+
+  /// Whether device [deviceNo] holds the claim of an invoice that has been
+  /// deleted here ([named], hex: that very one).
+  static Future<bool> _correctsDeleted(
+    DatabaseExecutor db,
+    int deviceNo,
+    Object? named,
+  ) async {
+    final start = '$prefix$invoice:';
+    for (final MapEntry(:key, :value)
+        in (await SyncStore(db).readPrefix(start)).entries) {
+      if (value != deviceNo) continue;
+      final hex = key.substring(start.length);
+      if (named is String && named.toLowerCase() != hex.toLowerCase()) {
+        continue;
+      }
+      final gone = await db.rawQuery(
+        'SELECT 1 FROM deleted_rows WHERE tbl = ? AND row_uuid = ? LIMIT 1',
+        [SyncSchema.tableNo['invoices'], SyncSchema.uuidFromText(hex)],
+      );
+      if (gone.isNotEmpty) return true;
+    }
+    return false;
+  }
 
   /// Device [deviceNo] lets go of [uuidHex] (nothing when it is not the
   /// holder).
@@ -216,24 +364,89 @@ abstract final class CorrectionClaims {
 
   // ---- A device ------------------------------------------------------------
 
+  /// What a device keeps under a claim's key: it was told yes and may
+  /// correct the paper ([_asked]), or it has corrected it and the
+  /// correction has not gone up yet ([_made]).
+  static const int _asked = 1;
+  static const int _made = 2;
+
   /// This device was told yes.
   static Future<void> take(DatabaseExecutor db, String kind, Object? uuid) =>
-      SyncStore(db).write(key(kind, uuid), 1);
+      SyncStore(db).write(key(kind, uuid), _asked);
 
+  /// Whether this device may correct [uuid] now: it was told yes, and has
+  /// not used that yes.
   static Future<bool> holds(
     DatabaseExecutor db,
     String kind,
     Object? uuid,
   ) async =>
-      await SyncStore(db).read(key(kind, uuid)) != null;
+      await SyncStore(db).read(key(kind, uuid)) == _asked;
 
-  /// What this device holds, as `kind:uuid` — said in every greeting.
-  static Future<List<String>> held(DatabaseExecutor db) async => [
-        for (final key in (await SyncStore(db).readPrefix(prefix)).keys)
-          key.substring(prefix.length),
-      ];
+  /// A DEVICE HAS CORRECTED [uuid] (in the correction's own transaction):
+  /// the yes is used up — a second correction asks again — and the device
+  /// goes on naming the paper in its greetings until the correction has
+  /// gone up ([held]).
+  static Future<void> made(DatabaseExecutor db, String kind, Object? uuid) =>
+      SyncStore(db).write(key(kind, uuid), _made);
 
-  /// The app starts: no correction is under way, so nothing is held.
-  static Future<void> clear(DatabaseExecutor db) =>
-      SyncStore(db).deletePrefix(prefix);
+  /// What this device holds, as `kind:uuid` — said in every greeting: what
+  /// it was told yes for, and what it has corrected and not sent yet. (A
+  /// correction that has gone up is forgotten here.)
+  static Future<List<String>> held(DatabaseExecutor db) async {
+    final store = SyncStore(db);
+    final out = <String>[];
+    for (final MapEntry(:key, :value)
+        in (await store.readPrefix(prefix)).entries) {
+      final name = key.substring(prefix.length);
+      if (value == _made && !await _unsent(db, name)) {
+        await store.write(key, null);
+        continue;
+      }
+      out.add(name);
+    }
+    return out;
+  }
+
+  /// Whether the correction this device made of [name] (`kind:uuid`) still
+  /// waits in its log: the void of the invoice, or a return made from it —
+  /// or a card code it changed (a card put back on the shelf no longer
+  /// names its invoice, and the main device may need the claim to take it
+  /// when the invoice was deleted there: [tookOut]).
+  static Future<bool> _unsent(DatabaseExecutor db, String name) async {
+    final at = name.indexOf(':');
+    final uuid = SyncSchema.uuidFromText(name.substring(at + 1));
+    if (at < 0 || uuid == null || name.substring(0, at) != invoice) {
+      return false;
+    }
+    final rows = await db.rawQuery(
+      'SELECT 1 FROM change_log l WHERE l.tbl = ? AND l.row_uuid = ? '
+      'UNION ALL '
+      'SELECT 1 FROM invoices i '
+      'JOIN invoice_returns r ON r.invoice_id = i.id '
+      'JOIN change_log l ON l.tbl = ? AND l.row_uuid = r.uuid '
+      'WHERE i.uuid = ? '
+      'UNION ALL '
+      'SELECT 1 FROM change_log l WHERE l.tbl = ? LIMIT 1',
+      [
+        SyncSchema.tableNo['invoices'],
+        uuid,
+        SyncSchema.tableNo['invoice_returns'],
+        uuid,
+        SyncSchema.tableNo['voucher_codes'],
+      ],
+    );
+    return rows.isNotEmpty;
+  }
+
+  /// The app starts: no correction is under way, so nothing this device
+  /// was told yes for is held any more. What it has CORRECTED and not sent
+  /// stays ([made]).
+  static Future<void> clear(DatabaseExecutor db) async {
+    final store = SyncStore(db);
+    for (final MapEntry(:key, :value)
+        in (await store.readPrefix(prefix)).entries) {
+      if (value != _made) await store.write(key, null);
+    }
+  }
 }

@@ -4,6 +4,8 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/voucher.dart';
+import '../db/sync_schema.dart';
+import '../sync/hand_in.dart';
 import 'document_prefix_repository.dart';
 
 /// The log of sensitive actions: revealing a code, reprinting an invoice
@@ -39,15 +41,29 @@ class AuditRepository {
       for (final entry in details.entries)
         if (entry.value != null) entry.key: entry.value,
     };
-    return _db.insert('audit_log', {
-      'created_at': (at ?? ShopClock.now()).toUtc().millisecondsSinceEpoch,
-      'action': action.db,
-      'entity_type': entityType,
-      'entity_id': entityId,
-      'details': clean.isEmpty ? null : jsonEncode(clean),
-      'product_id': productId,
-      'product_name': productName,
-    });
+    try {
+      return await _db.insert('audit_log', {
+        'created_at': (at ?? ShopClock.now()).toUtc().millisecondsSinceEpoch,
+        'action': action.db,
+        'entity_type': entityType,
+        'entity_id': entityId,
+        'details': clean.isEmpty ? null : jsonEncode(clean),
+        'product_id': productId,
+        'product_name': productName,
+      });
+    } on DatabaseException catch (error) {
+      // A DEVICE THAT WAS REMOVED FROM ITS SHOP (app 1.4.3) writes nothing
+      // for the shop any more — its database refuses, this table too, so
+      // that nothing can enter its log after it has handed in. What it
+      // still does is read, print and make a backup: those must not fail
+      // for want of a line nobody will ever collect. (Every other refusal
+      // is an error, as before.)
+      if ('$error'.contains(SyncSchema.hubOnlyError) &&
+          await RemovedDevice.isRemoved(_db)) {
+        return 0;
+      }
+      rethrow;
+    }
   }
 
   /// Newest first. [from] inclusive, [to] exclusive; [beforeId] continues a

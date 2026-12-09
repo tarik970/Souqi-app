@@ -5,6 +5,8 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
+import 'archive_mirror.dart';
+import 'product_revival.dart';
 import 'sync_reader.dart';
 import 'sync_rows.dart';
 import 'sync_spec.dart';
@@ -153,6 +155,9 @@ class SyncApplier {
           ]);
         }
         await store.write(SyncStore.cursor, batch.upTo);
+        // Whether this device now has everything the main device has: what
+        // an archived year may remove here is only known then.
+        await ArchiveMirror.pulled(txn, batch);
         await txn.rawUpdate('UPDATE local_state SET paused = 0 WHERE id = 1');
         // With the triggers on again: these lines are this device's own
         // and go up to the Hub like everything it writes.
@@ -397,6 +402,12 @@ class _Run {
   /// link.
   Future<String?> apply(WireRow row, {bool defer = false}) async {
     if (!SyncSchema.tableNo.containsKey(row.table)) return null;
+    // AN ARCHIVED DAY OF A YEAR THIS DEVICE STILL HOLDS THE INVOICES OF is
+    // put aside, not written: the day is counted from the invoices until
+    // this device has removed them itself (`ArchiveMirror`, app 1.4.3).
+    if (row.table == 'archived_days' && await ArchiveMirror.divert(_txn, row)) {
+      return null;
+    }
     final table = await _table(row.table);
     try {
       return row.deleted
@@ -420,6 +431,12 @@ class _Run {
       // which also wrote the audit line). Nothing waits for what can
       // never happen.
       return null;
+    }
+    if (table.name == 'products') {
+      // A product this device sold and has not sent the sale of yet goes
+      // after the sale has gone up (app 1.4.3, `ProductRevival`).
+      final wait = await ProductRevival.deleteMustWait(_txn, row.uuid);
+      if (wait != null) return wait;
     }
     final n = await _txn.rawDelete(
       'DELETE FROM "${table.name}" WHERE uuid = ?',
@@ -485,6 +502,20 @@ class _Run {
           [for (final c in key) incoming[c]],
         );
       }
+    }
+    if (local.isEmpty &&
+        table.name == 'users' &&
+        incoming['is_primary'] == 1) {
+      // THE SHOP HAS ONE OWNER (app 1.4.3): two main devices at once (the
+      // old one away, a counter promoted) may each have made the primary
+      // owner when users were switched on. The main device's IS this
+      // device's: the row here takes its uuid, and whatever points at it
+      // here follows (the main device knows the other uuid as this one —
+      // `SyncReceiver`). The database holds one primary owner, and never
+      // demotes one.
+      local = await _txn.rawQuery(
+        'SELECT rowid AS "@rowid", * FROM users WHERE is_primary = 1 LIMIT 1',
+      );
     }
     // THE LAST NET UNDER "ONE REVERSAL PER ENTRY" (app 1.4.2). It cannot
     // happen (`CorrectionClaims`) — and if it ever did: this device made a

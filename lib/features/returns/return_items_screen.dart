@@ -240,9 +240,14 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
       refreshAfterCorrection(container);
       if (!navigator.mounted) return;
       // The document, in place of this screen: this output is the original.
-      navigator.pushReplacement(MaterialPageRoute<void>(
-        builder: (_) => ReturnScreen(returnId: saved.id),
-      ));
+      // (Whoever opened this screen hears that a return was saved — a
+      // counter then keeps the invoice until the return has gone up.)
+      navigator.pushReplacement<void, bool>(
+        MaterialPageRoute<void>(
+          builder: (_) => ReturnScreen(returnId: saved.id),
+        ),
+        result: true,
+      );
     } on LicenseRequiredException {
       if (mounted) showLicenseNeeded(context, LicensedAction.sell);
     } on ReturnQuantityException {
@@ -256,9 +261,9 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
       refreshAfterCorrection(container);
       _snack(l10n.voidAlready);
     } on Object catch (error, stack) {
-      // SEVERAL DEVICES (1.4a): this device is a client and the return
-      // needs the Hub (a refund onto the account, an invoice of another
-      // device). Nothing was written; said in its own words.
+      // SEVERAL DEVICES: this device may not make the return now (a
+      // counter without the main device's yes for an invoice the main
+      // device has). Nothing was written; said in its own words.
       if (isDeviceRefusal(error)) {
         _snack(deviceRefusalText(l10n, error));
         return;

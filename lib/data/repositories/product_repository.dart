@@ -4,6 +4,7 @@ import '../../core/utils/barcode.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/product.dart';
+import '../sync/product_revival.dart';
 
 /// What [ProductRepository.assignBarcode] did.
 enum BarcodeAssignResult {
@@ -358,6 +359,7 @@ class ProductRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
+    await _revive();
     return BarcodeAssignResult.assigned;
   }
 
@@ -377,6 +379,7 @@ class ProductRepository {
       where: 'id = ? AND barcode IS NULL',
       whereArgs: [id],
     );
+    await _revive();
   }
 
   /// A short code as it is stored and looked up: [normalizeCode] (Western
@@ -402,13 +405,17 @@ class ProductRepository {
     return rows.isNotEmpty;
   }
 
-  Future<int> insert(Product product) async {
+  /// [revive]: false only for `ProductRevival` itself, which is making a
+  /// deleted product again and links its sales in the same breath.
+  Future<int> insert(Product product, {bool revive = true}) async {
     final now = ShopClock.now().toUtc().millisecondsSinceEpoch;
-    return _db.insert('products', {
+    final id = await _db.insert('products', {
       ..._toRow(product),
       'created_at': now,
       'updated_at': now,
     });
+    if (revive) await _revive();
+    return id;
   }
 
   Future<void> update(Product product) async {
@@ -421,6 +428,7 @@ class ProductRepository {
       where: 'id = ?',
       whereArgs: [product.id],
     );
+    await _revive();
   }
 
   Future<void> setFavorite(int id, bool favorite) async {
@@ -442,8 +450,11 @@ class ProductRepository {
         'is_active': active ? 1 : 0,
         'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
       },
-      where: 'id = ?',
-      whereArgs: [id],
+      // Already so: nothing is written. (A stamp that moves while no column
+      // of the row changes is never sent — the main device's copy of the
+      // row would differ from every other device's for good.)
+      where: 'id = ? AND is_active IS NOT ?',
+      whereArgs: [id, active ? 1 : 0],
     );
   }
 
@@ -470,9 +481,28 @@ class ProductRepository {
       await setActive(id, false);
       return ProductDeleteResult.deactivated;
     }
-    await _db.delete('products', where: 'id = ?', whereArgs: [id]);
+    // THE MAIN DEVICE REMEMBERS WHAT IT DELETES (app 1.4.3,
+    // `ProductRevival`), in the same transaction: a counter that has not
+    // heard may still sell the product, and the day it is made again those
+    // sales are linked to it.
+    final db = _db;
+    if (db is Database) {
+      await db.transaction((txn) async {
+        await ProductRevival.rememberId(txn, id);
+        await txn.delete('products', where: 'id = ?', whereArgs: [id]);
+      });
+    } else {
+      await ProductRevival.rememberId(db, id);
+      await db.delete('products', where: 'id = ?', whereArgs: [id]);
+    }
     return ProductDeleteResult.deleted;
   }
+
+  /// A PRODUCT WAS SAVED (app 1.4.3): on the main device, sales of a
+  /// deleted product that carried this barcode are linked to it
+  /// (`ProductRevival.sweep` — two counts when nothing waits, and on every
+  /// other device).
+  Future<void> _revive() => ProductRevival.sweep(_db);
 
   Map<String, Object?> _toRow(Product p) {
     final isService = p.kind == ProductKind.service;

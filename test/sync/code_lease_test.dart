@@ -488,15 +488,20 @@ void main() {
       // The phone is not broken, only away: it goes on selling.
       final sold = await cards.sell(c2, card, qty: 4);
       expect(await CodeLeases.frozenWith(hub(), device), 10);
-      // It finds the shop's Wi-Fi again. It is refused — and still heard.
+      // It finds the shop's Wi-Fi again. It hands in its sale (app 1.4.3) —
+      // the cards ride on their invoice — and is refused from then on.
       final result = await sim.sync(c2);
       expect(result.refused, SyncRefusal.revoked);
+      expect(result.handedIn, isTrue);
       expect(await CodeLeases.frozenWith(hub(), device), 6);
       expect(await cards.soldOnTheBooks(), sold.toSet());
-      expect(await audit(AuditAction.codeLateSale), hasLength(1));
-      // Said again at every attempt, written once.
+      final handedIn = await audit(AuditAction.syncHandedIn);
+      expect(handedIn, hasLength(1));
+      expect(handedIn.single, contains('"cards":4'));
+      // Refused at every later attempt; written once.
       await sim.sync(c2);
-      expect(await audit(AuditAction.codeLateSale), hasLength(1));
+      expect(await audit(AuditAction.syncHandedIn), hasLength(1));
+      expect(await audit(AuditAction.codeLateSale), isEmpty);
       expect((await cards.census())['sold'], 4);
       // The sale is the lost device's in the reports.
       expect(
@@ -579,8 +584,13 @@ void main() {
       expect(await cards.canSell(c2, card), 0, reason: 'no secret, no sale');
       expect(await cards.trySell(c2, card), 0);
       await DeviceRepository(hub()).revoke(await no(c2));
-      expect((await sim.sync(c2)).refused, SyncRefusal.revoked);
-      expect(await cards.trySell(c2, card), 0);
+      final refused = await sim.sync(c2);
+      expect(refused.refused, SyncRefusal.revoked);
+      // Nothing to hand in: it is retired at once (app 1.4.3), and a removed
+      // device's database takes no sale at all.
+      expect(refused.handedIn, isTrue);
+      await expectLater(
+          cards.trySell(c2, card), throwsA(isA<DatabaseException>()));
       cards.expectNeverTwice();
       await expectAllAccountedFor();
     });

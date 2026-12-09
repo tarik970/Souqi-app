@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -185,9 +184,8 @@ class _DueScreenState extends ConsumerState<DueScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navDue)),
-      // On a client of a shop: the list is read, "Renew" is greyed, and the
-      // line at the top says where a renewal is made.
-      body: HubOnlyBody(text: l10n.hubOnlyRenewal, child: body),
+      // (The same on every device since app 1.4.3: a counter renews too.)
+      body: body,
     );
   }
 }

@@ -30,7 +30,18 @@ import 'sync_text.dart';
 /// holds it — the main device takes a phone out again whose copy never
 /// arrived.
 class AddDeviceScreen extends ConsumerStatefulWidget {
-  const AddDeviceScreen({super.key});
+  const AddDeviceScreen({super.key, this.replaces, this.title, this.note});
+
+  /// The device the new phone takes the place of (its name, its numbers
+  /// and its place in the list), or null for a phone added beside the
+  /// others.
+  final int? replaces;
+
+  /// The page's title when it is not the ordinary "Add a device".
+  final String? title;
+
+  /// A line over the code saying what it is for (a replacement).
+  final String? note;
 
   @override
   ConsumerState<AddDeviceScreen> createState() => _AddDeviceScreenState();
@@ -116,7 +127,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
     });
     OpenPairing? open;
     try {
-      open = await hub?.openPairing();
+      open = await hub?.openPairing(replaces: widget.replaces);
     } on Object {
       open = null;
     }
@@ -342,12 +353,20 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.syncAddDevice)),
+      appBar: AppBar(title: Text(widget.title ?? l10n.syncAddDevice)),
       body: SafeArea(
         child: ListView(
           key: const ValueKey('sync-add'),
           padding: const EdgeInsets.all(16),
           children: [
+            if (widget.note != null) ...[
+              Text(
+                widget.note!,
+                key: const ValueKey('sync-add-note'),
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(height: 16),
+            ],
             ...body,
             const SizedBox(height: 24),
             Text(

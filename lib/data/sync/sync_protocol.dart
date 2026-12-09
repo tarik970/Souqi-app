@@ -20,7 +20,15 @@ abstract final class SyncProtocol {
   /// up. A 1.4.1 Hub would refuse those rows and a 1.4.1 client would not
   /// know its prefix is the Hub's to give — the two do not talk until both
   /// are updated ("update the app" on both).
-  static const int version = 3;
+  ///
+  /// 4 = app 1.4.3: a device that was removed hands in everything it had not
+  /// sent before it is refused for good (a hello answered with `handin`), a
+  /// device corrects another device's invoice with the Hub's yes, renews
+  /// accounts, and follows the Hub when it moves or is replaced by another
+  /// device (`reconcile`). A 1.4.2 Hub would refuse those rows and a 1.4.2
+  /// client would not hand its work in — the two do not talk until both are
+  /// updated ("update the app" on both); each goes on selling meanwhile.
+  static const int version = 4;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;
@@ -56,6 +64,12 @@ enum SyncRefusal {
   /// The owner said no on the Hub (or did not answer in time).
   declined,
 
+  /// The device that was asked is no longer the shop's main device: the
+  /// device that asks knows a newer one (its `epoch` is higher — app
+  /// 1.4.3, `reconcile.dart`). Said by whichever of the two notices first;
+  /// the details carry the `epoch` of the one that says it.
+  stale,
+
   /// Anything else — an unreadable message, a step out of place.
   protocol;
 
@@ -90,6 +104,7 @@ class PairRequest {
     this.model = '',
     this.licenseId,
     this.protocol = SyncProtocol.version,
+    this.follow,
   });
 
   factory PairRequest.fromJson(Map<String, Object?> json) => PairRequest(
@@ -101,7 +116,16 @@ class PairRequest {
         model: (json['model'] as String?) ?? '',
         licenseId: json['license'] as int?,
         protocol: (json['v'] as int?) ?? 0,
+        follow: switch (json['follow']) {
+          final Map follow => FollowClaim.fromJson(follow.cast()),
+          _ => null,
+        },
       );
+
+  /// A DEVICE OF THE SHOP THAT FOLLOWS A NEW MAIN DEVICE (app 1.4.3), over
+  /// that device's one-time code: who it already is in the shop. Null for a
+  /// phone that joins.
+  final FollowClaim? follow;
 
   final String installId;
 
@@ -126,6 +150,38 @@ class PairRequest {
         'schema': schemaVersion,
         'model': model,
         'license': ?licenseId,
+        'follow': ?follow?.toJson(),
+      };
+}
+
+/// What a device that follows a new main device says it is in the shop
+/// ([PairRequest.follow]): its number, its `devices` row (by uuid), its
+/// number prefix and the shop.
+class FollowClaim {
+  const FollowClaim({
+    required this.deviceNo,
+    required this.rowUuid,
+    required this.prefix,
+    required this.shopId,
+  });
+
+  factory FollowClaim.fromJson(Map<String, Object?> json) => FollowClaim(
+        deviceNo: json['no']! as int,
+        rowUuid: base64Decode(json['row']! as String),
+        prefix: (json['prefix'] as String?) ?? '',
+        shopId: base64Decode(json['shop']! as String),
+      );
+
+  final int deviceNo;
+  final Uint8List rowUuid;
+  final String prefix;
+  final Uint8List shopId;
+
+  Map<String, Object?> toJson() => {
+        'no': deviceNo,
+        'row': base64Encode(rowUuid),
+        'prefix': prefix,
+        'shop': base64Encode(shopId),
       };
 }
 
@@ -139,6 +195,8 @@ class PairGrant {
     required this.hubName,
     required this.shopName,
     this.prefix = '',
+    this.starts,
+    this.name,
   });
 
   factory PairGrant.fromJson(Map<String, Object?> json) => PairGrant(
@@ -149,6 +207,14 @@ class PairGrant {
         hubName: (json['hub_name'] as String?) ?? '',
         shopName: (json['shop_name'] as String?) ?? '',
         prefix: (json['prefix'] as String?) ?? '',
+        starts: switch (json['starts']) {
+          final Map starts => {
+              for (final MapEntry(:key, :value) in starts.entries)
+                if (value is int) '$key': value,
+            },
+          _ => null,
+        },
+        name: json['name'] as String?,
       );
 
   final Uint8List shopId;
@@ -166,6 +232,16 @@ class PairGrant {
   /// The number prefix the Hub suggests for the device ('' = none).
   final String prefix;
 
+  /// A NEW PHONE THAT REPLACES A DEVICE (app 1.4.3): the first number of
+  /// each of its series (counter name → number in the series) — its papers
+  /// go on above the replaced device's, under the same prefix. Null for an
+  /// ordinary new device.
+  final Map<String, int>? starts;
+
+  /// A NEW PHONE THAT REPLACES A DEVICE: the replaced device's name, which
+  /// it takes (null for an ordinary new device).
+  final String? name;
+
   Map<String, Object?> toJson() => {
         'shop': base64Encode(shopId),
         'no': deviceNo,
@@ -174,5 +250,7 @@ class PairGrant {
         'hub_name': hubName,
         'shop_name': shopName,
         'prefix': prefix,
+        'starts': ?starts,
+        'name': ?name,
       };
 }

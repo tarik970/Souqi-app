@@ -47,6 +47,7 @@ import '../products/products_providers.dart';
 import '../settings/storage_providers.dart';
 import '../shifts/sale_shift_gate.dart';
 import '../stats/stats_providers.dart';
+import '../sync/removed_device.dart';
 import '../users/authorize.dart';
 import '../users/user_session.dart';
 import '../vouchers/code_scan_screen.dart';
@@ -62,6 +63,9 @@ import 'sale_invoice_screen.dart';
 import 'sale_permissions.dart';
 import 'sale_providers.dart';
 import '../../core/format/region_format.dart';
+import '../../data/sync/hub_restore.dart' show CardsAwaitedException;
+import '../../data/sync/hub_change.dart' show CardsMovingException;
+import '../year_archive/archive_sync_widgets.dart' show cardsWaitText;
 
 /// The sale screen: favorites bar, search, cart, live total, save.
 class SaleScreen extends ConsumerStatefulWidget {
@@ -1030,6 +1034,18 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.codeStockWholeCards(e.productName))),
       );
+    } on CardsAwaitedException catch (e) {
+      // THE MAIN DEVICE WAS RESTORED (1.4.3): no card until the devices
+      // have brought the cards' sales back. Nothing was saved.
+      messenger.showSnackBar(
+        SnackBar(content: Text(cardsWaitText(l10n, e.devices))),
+      );
+    } on CardsMovingException catch (e) {
+      // THE MAIN DEVICE IS MOVING, OR WAS REPLACED (1.4.3): its cards go to
+      // the new main device. Nothing was saved.
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.hubmCardsWait(e.device))),
+      );
     } on CodeUnreadableException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.codeStockUnreadable)));
     } on CreditLimitExceededException {
@@ -1243,6 +1259,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
           // height on every other device, on every other day, once it was
           // closed for the day, and while the keyboard is up.
           HubAbsenceBanner(flat: true, collapsed: typing),
+          // A phone the main device removed (app 1.4.3): it sells nothing
+          // more, and says so before anyone tries — no height elsewhere.
+          RemovedDeviceBanner(flat: true, collapsed: typing),
           _FavoritesSlot(
             collapsed: typing || !roomForFavorites,
             onTap: _tapProduct,

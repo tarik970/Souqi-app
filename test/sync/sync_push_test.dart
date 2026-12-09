@@ -563,9 +563,9 @@ void main() {
     });
 
     test('removed in the middle of an upload: what the Hub had is whole and '
-        'stays, what it had not stays on the removed phone, which is '
-        'refused from then on; the owner was shown how much was pending, '
-        'and the audit log keeps the number', () async {
+        'stays, the rest is handed in at the next connection (app 1.4.3) '
+        'and the phone is refused from then on; the owner was shown how '
+        'much was pending, and the audit log keeps the number', () async {
       final ahmad = await insertCustomer(hub());
       await settle();
       final ahmadHere = await idOn(c2.db, 'customers', hub(), ahmad);
@@ -601,30 +601,44 @@ void main() {
       expect((lost['details']! as Map)['count'], known.pendingUploads);
       expect((lost['details']! as Map)['device_name'], 'Counter 2');
 
-      // Refused — and it keeps what it has.
-      expect((await sim.sync(c2)).refused, SyncRefusal.revoked);
-      expect((await SyncRepository(c2.db).pendingUploads()).records,
-          unsent.records);
-      expect(await c2.db.query('invoices'), hasLength(8));
-      expect(await hub().query('invoices'), hasLength(onHub.length));
-
-      // It cannot leave the shop without being told what that means…
+      // It cannot leave the shop without being told what that means.
       await expectLater(
         DeviceRepository(c2.db).leaveShop(),
         throwsA(isA<UnsentWorkException>()
             .having((e) => e.unsent.records, 'records', unsent.records)),
       );
       expect((await c2.identity()).role, DeviceRole.client);
-      // …and when the owner says so, it is a shop of its own with all of
-      // its sales, and its audit log says how much never reached the shop.
-      await DeviceRepository(c2.db).leaveShop(evenWithUnsent: true);
+
+      // NOT LOST (app 1.4.3): its next connection hands in the rest, once,
+      // whole — and from then on it is refused.
+      final handIn = await sim.sync(c2);
+      expect(handIn.refused, SyncRefusal.revoked);
+      expect(handIn.handedIn, isTrue);
+      expect((await SyncRepository(c2.db).pendingUploads()).isEmpty, isTrue);
+      expect(await hub().query('invoices'), hasLength(8));
+      for (final invoice in await hub().query('invoices')) {
+        expect(
+          await hub().query('invoice_items',
+              where: 'invoice_id = ?', whereArgs: [invoice['id']]),
+          hasLength(2),
+        );
+        expect(
+          await hub().query('debt_transactions',
+              where: 'invoice_id = ?', whereArgs: [invoice['id']]),
+          hasLength(1),
+        );
+      }
+      expect((await sim.sync(c2)).refused, SyncRefusal.revoked);
+      expect(await hub().query('invoices'), hasLength(8));
+      // Nothing is unsent: it leaves without a question, with its sales.
+      await DeviceRepository(c2.db).leaveShop();
       expect((await c2.identity()).role, DeviceRole.standalone);
       expect(await c2.db.query('invoices'), hasLength(8));
-      expect(await notes(c2.db, 'DEVICE_UNSENT_LOST'), hasLength(1));
+      expect(await notes(c2.db, 'DEVICE_UNSENT_LOST'), isEmpty);
 
-      // The other counter and the Hub agree about what was uploaded.
+      // The other counter and the Hub agree about all of it.
       await settle([c3]);
-      expect(await c3.db.query('invoices'), hasLength(onHub.length));
+      expect(await c3.db.query('invoices'), hasLength(8));
     });
 
     test('a device with nothing unsent leaves the shop without a question',
@@ -1294,8 +1308,9 @@ void main() {
 
   group('correcting what the Hub already has (Q4)', () {
     test('a sale the Hub has not seen is corrected freely, offline; one '
-        'that reached the Hub only while the Hub is at the other end; '
-        'another device\'s never', () async {
+        'that reached the Hub — its own or, since app 1.4.3, another '
+        'device\'s — only with the Hub\'s yes, asked for over the '
+        'connection', () async {
       final corrections = InvoiceCorrectionRepository(c2.db);
       final private = await sell(c2);
       expect(await corrections.clientRefusal(private['id']! as int), isNull);
@@ -1317,14 +1332,34 @@ void main() {
       expect((await byUuid(c2.db, 'invoices', sent['uuid']))!['voided_at'],
           isNull);
 
-      // The Hub is there (the connection writes this down while it lives).
+      // The Hub is there (the connection writes this down while it lives):
+      // the screen goes on and ASKS — the void itself takes nothing but
+      // the Hub's yes (app 1.4.3: another device may be at the same sale).
       await SyncStore(c2.db).write(SyncStore.hubLiveAt, now());
       expect(await corrections.clientRefusal(sent['id']! as int), isNull);
+      await expectLater(
+        corrections.voidInvoice(sent['id']! as int, reason: 'x'),
+        throwsA(isA<HubOnlyException>()
+            .having((e) => e.reason, 'reason', HubOnlyReason.needsHub)),
+      );
+      // Asked over the connection, as `ClientRuntime.claim` does: yes.
+      final uuid = SyncSchema.uuidText(sent['uuid']);
+      expect(await corrections.needsClaim(sent['id']! as int), uuid);
+      final answer = await sim.ask(
+        c2,
+        'claim',
+        {'kind': CorrectionClaims.invoice, 'uuid': uuid},
+        true,
+      );
+      expect(answer, containsPair('ok', 1));
+      await CorrectionClaims.take(c2.db, CorrectionClaims.invoice, uuid);
       await corrections.voidInvoice(sent['id']! as int, reason: 'wrong price');
-      // Another device's sale stays the main device's to correct.
+      // Another device's sale is corrected the same way — it was the main
+      // device's alone before 1.4.3.
       final theirsHere = await idOn(c2.db, 'invoices', hub(), theirs);
+      expect(await corrections.needsClaim(theirsHere), isNotNull);
       expect(await corrections.clientRefusal(theirsHere),
-          HubOnlyReason.otherDevice);
+          HubOnlyReason.needsHub);
 
       await settle();
       for (final db in [hub(), c3.db]) {

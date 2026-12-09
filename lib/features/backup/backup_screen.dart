@@ -13,6 +13,7 @@ import '../../data/backup/backup_service.dart';
 import '../../data/backup/restore_journal.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/sync_repository.dart';
+import '../../data/sync/hub_restore.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -24,6 +25,7 @@ import '../debts/report/report_settings.dart';
 import '../invoice/invoice_providers.dart';
 import '../security/audit_providers.dart';
 import '../security/pin_dialogs.dart';
+import '../year_archive/archive_sync_widgets.dart';
 import 'auto_backup.dart';
 import 'backup_actions.dart';
 import 'backup_dialogs.dart';
@@ -364,11 +366,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final container = _container;
     final bridge = container.read(nativeBridgeProvider);
     final service = container.read(backupServiceProvider);
-    // SEVERAL DEVICES (1.4.0): a device that shares its data with others —
-    // the Hub or a client — restores nothing (`BackupService.restore`
+    // SEVERAL DEVICES: a COUNTER restores nothing (`BackupService.restore`
     // refuses). Said here, before a file is picked and a password typed.
-    if ((await SyncRepository(container.read(databaseProvider).db).role())
-        .isPaired) {
+    // The MAIN DEVICE restores and stays the main device (1.4.3), after the
+    // warning below.
+    final role =
+        await SyncRepository(container.read(databaseProvider).db).role();
+    if (role == DeviceRole.client) {
       if (mounted) await _message(l10n.restoreButton, l10n.pairedNoRestore);
       return;
     }
@@ -415,6 +419,23 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       if (opened is! UnlockedBackup || !mounted) return;
 
+      // THE MAIN DEVICE OF SEVERAL (1.4.3): when each device last synced,
+      // and what a restore here loses and brings back.
+      if (role == DeviceRole.hub) {
+        final witnesses = await HubRestore.witnesses(
+          container.read(databaseProvider).db,
+        );
+        if (!mounted) return;
+        final anyway = await showDialog<bool>(
+          context: context,
+          builder: (_) => HubRestoreWarningDialog(
+            backupAt: opened.manifest.createdAt,
+            witnesses: witnesses,
+          ),
+        );
+        if (anyway != true || !mounted) return;
+      }
+
       final sure = await showDialog<bool>(
         context: context,
         builder: (_) => RestoreConfirmDialog(manifest: opened.manifest),
@@ -446,6 +467,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       } on PairedDeviceException {
         // Paired while this page was open: nothing changed.
         await _message(l10n.restoreButton, l10n.pairedNoRestore);
+      } on ForeignBackupException {
+        // The main device of this shop, a backup of another one (1.4.3).
+        await _message(l10n.restoreButton, l10n.archForeignBackup);
       } on RestoreFailedException<AppDatabase> {
         // The swap failed and was undone: the app has started over on its
         // own data, and that start says so. This screen is gone.
@@ -691,14 +715,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               ),
             ),
             section(l10n.restoreSection),
-            // SEVERAL DEVICES: a device that shares its data with others —
-            // the main device or a client — restores nothing. Said HERE, and
-            // the button greyed, before a file is picked.
+            // SEVERAL DEVICES: a COUNTER restores nothing. Said HERE, and
+            // the button greyed, before a file is picked. The main device
+            // restores (1.4.3) after a warning of its own.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                DeviceGate.isPaired ? l10n.pairedNoRestore : l10n.restoreHint,
-                key: DeviceGate.isPaired
+                DeviceGate.isClient ? l10n.pairedNoRestore : l10n.restoreHint,
+                key: DeviceGate.isClient
                     ? const ValueKey('backup-restore-paired')
                     : null,
                 style: muted,
@@ -708,7 +732,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: OutlinedButton.icon(
                 key: const ValueKey('backup-restore'),
-                onPressed: _busy || DeviceGate.isPaired ? null : _restore,
+                onPressed: _busy || DeviceGate.isClient ? null : _restore,
                 icon: const Icon(Icons.settings_backup_restore),
                 label: Text(l10n.restoreButton),
               ),

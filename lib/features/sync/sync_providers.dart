@@ -18,6 +18,7 @@ import '../../domain/models/voucher.dart' show AuditEntry;
 import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_providers.dart';
 import '../settings/device_settings.dart' as device_page;
+import '../settings/storage_providers.dart' show followArchiveOf;
 import 'sync_refresh.dart';
 
 /// The Android side of the sync (network info, mDNS, the Hub's
@@ -55,6 +56,18 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
   final platform = ref.watch(syncPlatformProvider);
   final keys = ref.watch(syncKeyStoreProvider);
   final appVersion = ref.watch(appVersionProvider);
+  // THE MAIN DEVICE CHANGED ON ITS OWN (app 1.4.3): a counter took over in
+  // a move, or the main device it moved from became a counter. The app
+  // starts over as what the database says it is now — after this turn,
+  // since the start-over stops this very runtime.
+  final restart = ref.read(appRestartProvider);
+  void roleChanged() => Timer.run(
+        () => unawaited(
+          restart(database, null).catchError((Object error, StackTrace stack) {
+            reportError(error, stack, context: 'sync role change');
+          }),
+        ),
+      );
   final SyncRuntime runtime;
   if (DeviceGate.isHub) {
     final l10n = lookupAppLocalizations(ref.read(appLocaleProvider));
@@ -73,6 +86,7 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
         // tells a device the secrets of the codes it hands it.
         codeCipher: ref.read(codeCipherProvider),
         onReceived: refresh.tablesChanged,
+        onRoleChanged: roleChanged,
         factory: ref.read(databaseFactoryProvider),
         workDir: ref.read(backupWorkDirProvider),
         // Asked when a device is added: the licence of that moment.
@@ -99,6 +113,7 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
         appVersion: version,
         codeCipher: ref.read(codeCipherProvider),
         onApplied: refresh.tablesChanged,
+        onRoleChanged: roleChanged,
         // The main device gave this device another number prefix.
         onIdentity: () {
           try {
@@ -112,6 +127,13 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
       ),
       appVersion,
     );
+    // A COUNTER FOLLOWS THE MAIN DEVICE'S ARCHIVE (app 1.4.3) each time it
+    // has caught up — what a finished archive removes here is known only
+    // then (`HousekeepingController.followArchive`; mostly a three-row read).
+    final following = runtime.changes
+        .where((status) => status.phase == SyncPhase.upToDate)
+        .listen((_) => unawaited(followArchiveOf(container)));
+    ref.onDispose(following.cancel);
   }
   ref.onDispose(() => unawaited(runtime.stop()));
   unawaited(

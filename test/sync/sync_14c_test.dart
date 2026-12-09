@@ -908,7 +908,9 @@ void main() {
       final item = (await list().items()).single;
       expect(item.action, AuditAction.syncSoldDeleted.db);
       expect(item.details['device'], 1);
-      expect(ReviewList.canRestore(item), isFalse);
+      // Since app 1.4.3 the owner can bring the product back from here
+      // (`ProductRevival`, test/sync/sync_products_test.dart).
+      expect(ReviewList.canRestore(item), isTrue);
       await list().keep(item);
       expect(await list().count(), 0);
     });

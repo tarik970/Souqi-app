@@ -1,8 +1,8 @@
 # Souqi 1.4 — multi-device sync in one shop (design)
 
 Status: **APPROVED by the owner on 2026-12-06 with the answers in
-"Decisions" below. Phases 1.4a (app 1.4.0+8), 1.4b (1.4.1+9) and 1.4c
-(1.4.2+10) are built, all on schema 14; 1.4d is not started.** Where
+"Decisions" below. Phases 1.4a (app 1.4.0+8), 1.4b (1.4.1+9), 1.4c
+(1.4.2+10) and 1.4d (1.4.3+11) are built, all on schema 14.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -538,6 +538,289 @@ Everything new that a device must remember is a key in its own `sync_state`
   `sync_14c_test.dart`; over real sockets, on one connection that stays
   open (refill after a sale, the questions, recall and "cards again",
   the hello and the pairing of a 1.4.1 app): `sync_runtime_test.dart`.
+
+### What building 1.4d settled (differences from the text below)
+
+App 1.4.3, schema still 14, protocol version 4: again no table or column.
+The owner's list for 1.4d came first; where it differed from the plan in
+§17 it was followed (below: *Owner's list*). New keys in a device's own
+`sync_state`: removed devices `gone:<N>`, `retired:<N>`, `held:<N>`,
+`dev:<N>:handin_epoch`; corrections `claim:inv:<uuid>`; customers
+`merged:<uuid>`, `merge:<uuid>`, `renew:<account uuid>`; products
+`pgone:<uuid>`; reconcile `recon:since`, `recon:pos:<N>`,
+`recon:await:<N>`, `recon:wait:<N>:…`, `recon:stale`, `recon:stale:by`,
+`recon:up:<N>:…` (main), `recon:down:…` (device); restore `guard:codes`;
+archive on a counter `arch:head`, `arch:t:…`, `arch:own:…`, `arch:run:…`;
+versions `skew:<N>` (main), `hub_app` (device); main device change
+`moving`, `oldhub`, `oldcur`, `hubfrom`, `hubepoch`, `nokey`, `nokeyseen`, `handover`,
+`repl:<N>`, `replpend:<N>`, `mergeb:<uuid>`.
+
+- **Protocol version 4; 1.4.2 and 1.4.3 refuse each other** at the hello
+  and at pairing, both ways, and both keep selling; nothing is removed,
+  retired or lost, and the work goes up once both are updated. Since 1.4.3
+  every refusal (`refused`, `pairRefuse`) carries the sender's app version,
+  protocol and schema (`v`), so each side can say WHICH device needs the
+  update: the main device keeps `skew:<N>` per refused device (cleared at
+  its next good greeting) and the Devices page says "«Counter 3» needs the
+  update: it has Souqi 1.4.2, this device has 1.4.3"; a counter keeps
+  `hub_app` and says "Update Souqi on the main device" or "…on this
+  device". The older side is decided by protocol, schema, app version,
+  build — in that order.
+- **A removed or lost device hands in all its unsent work once**
+  (*Owner's list*; the long text let it be refused with its work given
+  up). `HandInDesk`: when a removed device reaches the main device again,
+  its outbox is taken like any upload (`receive(handIn: true)`, positional
+  and idempotent: sales, returns, voids, payments and other ledger entries,
+  expenses, shifts, audit lines, card sales), then the device is RETIRED
+  (`retired:<N>`) and refused for good with its final position, so it
+  strikes what was taken and says "handed in"; anything left (it could not
+  be placed) is counted on its screen, never deleted. A retired device
+  stops reconnecting; its database takes no new sale, payment or change
+  (`RemovedDevice`, read-only mask). Every handed-in document is one
+  `SYNC_HANDED_IN` item on the review list ("received from a removed
+  device", worded by kind), with "OK for all of «device»" when there are
+  two or more (`HandInReview.keepAll`, one transaction). A catalogue change
+  from a removed device is not applied: it is a `SYNC_CONFLICT` with
+  `handin: 1`, restorable. `DEVICE_HAND_IN` sums it up; `DEVICE_UNSENT_LOST`
+  at a 1.4.3 removal says "will be handed in" (`handin: 1`).
+  - *The main device's log is held for it*: at removal `held:<N>` keeps the
+    device's pulled position, and the tidying cuts the log only down to the
+    lowest hold (dropped below the usual floor: 90 days / 250,000 lines) —
+    so a sale the main device DELETED after the device last pulled is not
+    brought back by its hand-in: a row the main device lacks, with no
+    tombstone, sent as a change and not as new, is not written while the
+    main device's epoch is still the one of the removal
+    (`dev:<N>:handin_epoch`); the review item says it was deleted here.
+  - *Frozen cards*: the "release a lost device's cards" dialog starts on
+    **Keep frozen**, states the risk of a double sale and the count BEFORE
+    the PIN, and asks the PIN only to release (*Owner's list*). A released
+    card the device sold meanwhile is `CODE_SOLD_TWICE` on the review list,
+    ONCE however often the main device hears of it
+    (`CodeLeases.soldTwiceNoted`). After retirement the dialog says the
+    device can never sell again.
+- **Corrections anywhere, with the main device's yes** (*Owner's list*;
+  the long text had correction leases). A counter voids or returns
+  another device's invoice — and corrects a card sale — when the main
+  device gives it the invoice (`claim:inv:<uuid>`, the question `claim`
+  with kind `inv`); its own invoice the main device has not seen it
+  corrects freely offline. The question comes BEFORE the reason, the PIN
+  and the return lines: "«A» is not finished with this invoice" / "voided
+  already" / "connect to the main device". The main device gives an
+  invoice to one device at a time and to nobody while its maker may not
+  know the main device has it; the claim ends when the void or the return
+  arrives, on release (cancel, refusal, leaving the screen), at the next
+  greeting or at removal — never by a clock. The main device itself asks
+  the same before any dialog. A void of a credit sale and a reversal of
+  its own ledger entry exclude each other. Two voids can meet only through
+  a hand-in: the invoice is voided once, the second reversal is dropped
+  (`SYNC_DROPPED`), both `INVOICE_VOID` lines stay.
+  - *Card sales*: a counter's own card sale put back goes back to its own
+    block (sellable there at once, offline). Another device's card sale put
+    back on a counter: the code's owner is never changed on a counter, so
+    the code is sellable nowhere until the main device takes it into ITS
+    stock (or it is voided) — the same as when the main device corrects a
+    counter's card sale. A code changed back by a device that is not its
+    owner is taken only when that device held the claim — also when the
+    main device deleted that sale meanwhile (the claim's invoice is
+    tombstoned); a device keeps naming a finished claim at its greetings
+    until its card changes have gone up. A row that names an invoice line
+    and its invoice stops waiting once the invoice is tombstoned (the line
+    went by cascade and has no tombstone of its own).
+- **Customer accounts and renewals on counters** (*Owner's list*).
+  `customer_accounts` is client-writable (never deleted). Two devices that
+  renew one account blind: both sales stand, the account moves one period
+  per payment, and `SYNC_DOUBLE_RENEWAL` goes on the review list (OK only).
+  `RenewalChain` (after every batch on the main device, and after any void
+  or return of a renewal) orders the renewals of an account by
+  (`created_at`, `uuid`) — a renewal whose stored previous date is a later
+  renewal's date goes right after it (a clock behind) — makes every
+  renewal's stored previous dates the state the one before it left, and
+  puts the account at the chain's end; `renew:<account uuid>` remembers
+  which renewals were blind, so a later void of an earlier one takes the
+  extra period off. *Limit*: dates set by hand on the account between two
+  renewals made on different devices can be read as blind (one extra
+  period and a double-renewal line).
+- **FIFO tie-break** (*Owner's list*): debits of one customer with the same
+  `created_at` are paid in the order (maker device, `recorded_at`, `uuid`),
+  the same on every device; the query is unchanged, ties are broken in
+  Dart (no measurable cost at 200k entries).
+- **Customer merge (Q12)** (*Owner's list*). A new customer arriving from
+  a device (push or hand-in) with the phone of another, or the same
+  normalized name and no phone on either, is `SYNC_CUSTOMER_TWIN` on the
+  review list, asked once per pair (never a switched-off customer, never
+  two of one batch). "They are one — merge" (PIN or `manageCustomers`,
+  one transaction, `CustomerMergeRepository`): accounts, invoices, returns,
+  sold cards and special prices move to the kept customer; the ledger is
+  never re-pointed — the balance moves by an ADJUSTMENT pair in base money;
+  the merged one is switched off at 0 and remembers `merged:<uuid>` → kept,
+  so anything still arriving for it (a counter's unsent credit sale or
+  payment, an entry written on it here) is carried over at once
+  (`afterEntry`). "Undo merge" on either page puts both balances back
+  exactly (reversals; foreign currency by its exact fraction), late
+  arrivals included; a payment taken on the kept customer after the merge
+  stays its own. `CUSTOMER_MERGE` / `CUSTOMER_MERGE_UNDO` (both name the
+  two customers' uuids). When merge keys reach a new main device late (by
+  a hand-over), it sweeps once what still points at a merged-away
+  customer (`sweep`). A device promoted without a hand-over rebuilds
+  `merged:` from those audit lines and sweeps; what it moves so is kept
+  apart (`mergeb:`), and "Undo merge" waits until the old main device's
+  record arrives ("can be undone after the hand-over"). *Not built*: a
+  manual "merge with another customer…" without a review item.
+- **A deleted product re-created links back** (*Owner's list*). A hard
+  delete on the main device writes `pgone:<uuid>` (barcode, code, name);
+  sales of it that arrive later wait, and when a live product carries the
+  barcode again — made on any device — they are linked to it
+  (`PRODUCT_RELINKED`) and the `SYNC_SOLD_DELETED` item closes itself; the
+  item also offers "Bring «name» back". Two devices that re-create it:
+  identical rows (barcode, name, kind, unit, currency) become one (`alias:`),
+  else `SYNC_DUPLICATE` and "Merge duplicates". A counter postpones the
+  main device's delete of a product while it holds an unsent sale or
+  return line naming it (a 1.4.2 hole: the delete emptied the link).
+- **Cards handed by hand** (*Owner's list*): Card codes → a device → "Hand
+  over cards": product and count, the main device's own oldest unexpired
+  codes (never a released one), `CODE_LEASE_HAND`; the top-up never takes
+  them back. Refused for a frozen or removed device and while cards are
+  awaited after a restore.
+- **Full reconcile (§9.5)** (`Reconcile`, messages `recon` 60 /
+  `reconAnswer` 61). The hello carries the device's epoch and position.
+  Device epoch lower, or a position beyond the main device's log → EPOCH
+  reconcile (nothing is deleted; the device's rows go up); position behind
+  the log's floor → SAME reconcile (the main device is the truth, deletes
+  are safe) — "join again" is gone. Device epoch higher → `stale`: the
+  answering device is an old main device and says so. Both compare 256
+  bucket digests, then lists, then rows; nothing is kept between
+  connections (a cut restarts it); short transactions — both keep selling
+  during it. Newer = `row_version`, `updated_at`, device number; per-column
+  merge only for rows the main device changed since `recon:since`;
+  written-once rows are inserted if absent (the main device's copy wins a
+  stamp difference); ledger rows are never removed; card codes follow the
+  owner rules and the two laws. Counters only go up. Order: parents first,
+  except shift cash before its shift. "Check everything against the main
+  device" on a counter runs one by hand. `SYNC_RECONCILE` audit. 50,000
+  invoices: nothing differs 0.8 s, 1 % differs 9 s. The digest hashes the
+  stamps (uuid, version, time, device) and WHICH LINKS OF THE ROW ARE SET
+  (an audit line's soft link only while the row it names exists), not the
+  rest of the content — so EQUAL STAMPS MUST MEAN EQUAL ROWS: the main
+  device copies a device's stamps only when the row becomes that device's
+  row whole. The one write without a stamp is a link emptied by a parent's
+  delete. Two copies with equal stamps and different links have their
+  links compared by content (ops `children`, `relink`); when a reconcile
+  writes a row on a side that lacked it (noted in `recon:up:` /
+  `recon:down:` so a cut does not lose it), the rows pointing at it —
+  links and audit soft links — are compared the same way (`pointing`,
+  `unlink`, `back`, `links`). An empty link takes the row the other side
+  names; a link the database never sets again (a ledger entry's sale) is
+  emptied everywhere instead. Every link the main device fills or empties
+  in a reconcile is its own change — new version, stamp and line
+  (`Reconcile.relink`) — so every device ends up holding it. The main device's changes to a
+  row are counted as versions, not log lines (`ReconcileChanges.count`: a
+  void's inner stamp line and a row only sent again are no change).
+  *Limit*: when the main device took a device's row with its stamps, one
+  line can stand for several versions; a competing change could then be
+  taken as known (needs a version per log line, a schema change; not seen
+  in chaos).
+- **Restore on the main device while paired** (`HubSeat`): a warning with
+  the backup's time and each device's last contact; the shop's seat (role,
+  shop id, devices and their keys, counters, the log head, the
+  remembered keys `rel:`/`hold:`/`gone:`/`retired:`/`lease:`) is taken
+  from the live database and put back in the same transaction as the
+  restore; the epoch goes up, so every device reconciles and its sales,
+  sent or not, come back; counters = the higher of live and restored.
+  Until every active device has reconciled, card sales on the main device
+  wait (`guard:codes`, "cards are awaited from «A», «B»"); revoking a device
+  ends its wait. A backup of another shop is refused while paired; a
+  counter still never restores. `HUB_RESTORE`.
+- **Year archive in a paired shop**: archived on the main device only; the
+  runs and days travel; a counter folds its own invoices of the year chunk
+  by chunk once the run is complete and it has sent everything
+  (`ArchiveMirror`), never an invoice with unsent lines. The warning names
+  devices not heard from since the year's end. An invoice claimed for
+  correction is kept until the correction arrives. A sale arriving late for
+  an archived year stays an invoice and is `SYNC_LATE_SALE` on the review
+  list.
+- **Moving, promoting, replacing** (`HubChange`). *Promote* (the main
+  device is lost): on a counter, Owner, the copy's date shown, the word
+  MAIN typed; the epoch goes up, new device numbers start at the next
+  thousand, and the old main device's unleased cards are LOCKED (`nokey`)
+  until the Owner imports the old key from a backup of it with its password
+  (`CodeKeyImport`, `CODE_KEY_IMPORT`) or writes them off (`CODE_WRITE_OFF`)
+  — the screen warns that a still-selling old main device makes a double
+  sale possible. Any code such a main device owns and cannot read (one a
+  counter gives back under the old key) joins the locked cards
+  (`lockUnreadable`, at every greeting and before a hand-over by hand);
+  the sale skips unreadable codes. The other counters "Connect to the new main device" by
+  scanning its Add-device code: over that code's one-time link the Owner
+  confirms the counter by name on the new main device, which takes it with
+  its own number, row and key — whether or not the two knew each other —
+  and its data and unsent work stay and reconcile (refused: another shop,
+  a number in use with another key, a removed device). The old main device,
+  when back, is told every 60 s at its last address — explicitly "device
+  N replaced you" (`replaces`), never by comparing epochs, so a restore on
+  either side cannot leave two main devices; an older claim is refused by
+  the epoch the device became main at (`hubfrom`). It stops serving and
+  selling cards and is made a device of the shop with one tap, landing
+  below the new main device's epoch; it hands over its key (imported
+  whenever it differs, so cards it loaded while away stay readable), pool
+  and main-only keys. *Move* (both present): from the main device
+  to a connected counter, Owner; the target pulls everything, takes the key
+  and the main-only keys (`rev:`, `rel:`, `hold:`, `alias:`, `merged:`,
+  `merge:`, `renew:`, `pgone:`, `gone:`, `retired:`, `dev:`, `repl:`; not
+  `recon:`, `held:`, `wait:`, `claim:`, `sure:`, `guard:`, `skew:`,
+  `replpend:`) and becomes main; connected counters follow without a scan,
+  absent ones scan the new code; a cut at any message leaves exactly one
+  main device and nothing lost; it can be cancelled until the take-over.
+  `HUB_MOVE` / `HUB_PROMOTE`. *Replace*: "Replace with a new phone" pairs a
+  new phone under the old one's name and prefix, its number series going on
+  at the old one's last + 1,000; the old device is revoked (and may hand in)
+  only when the new phone's pairing is done (`DEVICE_REPLACE`). After a
+  promote (as after a restore) a reconcile deletes nothing: a delete the old
+  main device made while it was away, or one the promoted device had not
+  yet received, comes back when a device that still holds the row
+  reconciles — delete it again (the safe direction: nothing that may be
+  money vanishes). An invoice the Owner deleted on the old main device
+  while it was away comes back without the returns only that device held
+  (they went with the delete): delete it again. *Limits*: the old main
+  device is looked for only at its last address; a shop without a PIN
+  confirms with the typed word only. A promoted counter goes above the
+  epoch of the main device it was last told of (`hubepoch`), not only its
+  own, and every follow makes the followed device the only main in the
+  counter's `devices` list. THE SHOP HAS ONE OWNER: when two main devices
+  each switched users on while apart, the main device's owner wins — the
+  other owner's uuid becomes an alias and its sales and stamps follow;
+  the owner's PIN is the shop PIN, the same on every device. A role the
+  main device deleted while a former main device still gives it to a user
+  comes back everywhere at the epoch reconcile.
+- **Diagnostics**: "Check the connection" (Settings → Devices & sync, both
+  sides), read-only: a verdict (connected, refused, no local-network
+  permission, no Wi-Fi, still searching, announced but unreachable — guest
+  network or AP isolation, use the main device's hotspot —, an old address,
+  not found — battery saver) and the facts (addresses, how the main device
+  was found, last sync, round trip by `echo` 16 / `echoBack` 17 on the open
+  session, the clock difference: "nothing to fix"). The main device shows
+  its addresses, port, notification, battery exemption and each device's
+  last address. "Copy the report" holds no key, customer, sale or price.
+- **Seat grants** were enforced in 1.4b (Q13, `SellingGuard`); nothing new.
+- **Not built in 1.4d** (findings in the 1.4.3 report): the APK hand-over
+  (Q17 — needs `REQUEST_INSTALL_PACKAGES` and the owner's decision) and the
+  Windows main device (the engine already runs on Windows in the tests;
+  the service, firewall, discovery, printing and licence need their own
+  release).
+- **Still main-only after 1.4d** (*Owner's list*; §10's "users on any
+  device" was not built): loading, voiding and expiring card codes; units;
+  currencies and rates; users and roles; shop settings; also price levels
+  and expense categories.
+- **Simulator**: `test/sync/ops_14d.dart` and `sync_14d_test.dart` (a
+  removed device returning with a backlog of every kind, a lost device with
+  sold leased codes, twins, double renewals, cross-device corrections, hand
+  over, relink, version skew); the chaos runs draw these steps
+  (`SOUQI_14D=all`, or a list; `-x` leaves one out) and check the money law
+  at rest (`Chaos14d.expectAtRest`: every document once, balances = the
+  ledger, a merged customer owes 0, renewal chains, no double reversal, no
+  claim left, the card laws). `sync_handin_test`, `sync_corrections_test`,
+  `sync_renewals_test`, `sync_customers_test`, `sync_fifo_test`,
+  `sync_products_test`, `code_handover_test`, `sync_reconcile_test`,
+  `sync_archive_test`, `sync_restore_test`, `sync_hubchange_test`,
+  `diagnostics_runtime_test`.
 
 ---
 

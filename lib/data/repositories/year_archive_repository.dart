@@ -5,6 +5,8 @@ import '../../core/utils/date_ranges.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/voucher.dart';
+import '../sync/archive_mirror.dart';
+import '../sync/device_repository.dart';
 import 'archive_repository.dart';
 import 'audit_repository.dart';
 import 'profit_repository.dart';
@@ -188,8 +190,11 @@ class YearArchiveRepository {
 
   /// The base currency's `decimal_places` — what [removeChunk] converts an
   /// invoice's discount with, as the statistics do.
-  Future<int> baseDecimals() async {
-    final stored = await _db.query(
+  Future<int> baseDecimals() => baseDecimalsOf(_db);
+
+  /// [baseDecimals], inside a transaction of somebody else's.
+  static Future<int> baseDecimalsOf(DatabaseExecutor db) async {
+    final stored = await db.query(
       'settings',
       columns: ['value'],
       where: 'key = ?',
@@ -198,7 +203,7 @@ class YearArchiveRepository {
     );
     final code = (stored.isEmpty ? null : stored.first['value'] as String?) ??
         SettingsKeys.defaults[SettingsKeys.baseCurrencyCode];
-    final rows = await _db.query(
+    final rows = await db.query(
       'currencies',
       columns: ['decimal_places'],
       where: 'code = ?',
@@ -318,20 +323,57 @@ class YearArchiveRepository {
     return rows.isEmpty ? null : ArchiveRun.fromMap(rows.first);
   }
 
-  /// How many invoices of [run] are still in the database.
-  Future<int> remaining(ArchiveRun run) => ArchiveRepository(_db)
-      .countMatching(ArchiveFilter(from: run.from, to: run.to));
+  /// How many invoices of [run] are still in the database — the ones it
+  /// takes: a sale that reached the main device after the run had begun is
+  /// not one of them (`ArchiveMirror.lateIds`).
+  Future<int> remaining(ArchiveRun run) => _left(_db, run);
 
-  /// SEVERAL DEVICES (app 1.4.0): a device that is part of a shop — its Hub
-  /// or a client — archives nothing. The removal deletes a year of invoices
-  /// and folds them into `archived_days`; the other devices would keep
-  /// those invoices AND receive the folded days: every figure of the year
-  /// twice. Until the sync carries an archive, it is done on a shop of one
-  /// device ("first remove the devices / leave the shop"). Throws
-  /// [PairedDeviceException] before anything is written; nothing on a
-  /// standalone device.
+  static Future<int> _left(DatabaseExecutor db, ArchiveRun run) async {
+    final late = await ArchiveMirror.lateIdsOf(db, run.id);
+    return Sqflite.firstIntValue(
+          await db.rawQuery(
+            'SELECT COUNT(*) FROM invoices i '
+            'WHERE i.created_at >= ? AND i.created_at < ?${_notIn(late)}',
+            [_ms(run.from), _ms(run.to)],
+          ),
+        ) ??
+        0;
+  }
+
+  /// " AND i.id NOT IN (…)" for the invoices a run leaves alone.
+  static String _notIn(Iterable<int> keep) =>
+      keep.isEmpty ? '' : ' AND i.id NOT IN (${keep.join(', ')})';
+
+  /// THE DEVICES THAT MAY STILL HOLD SALES OF A PERIOD THAT ENDED AT [end]
+  /// (app 1.4.3; asked on the main device before a year is archived): every
+  /// device of the shop that has not connected since [end], or that said at
+  /// its last word that it had records it had not sent. What such a device
+  /// brings later is kept as an ordinary invoice beside the archive (a late
+  /// sale) — the owner is asked whether to wait for it instead. Empty on a
+  /// device that has no other devices.
+  Future<List<ShopDevice>> devicesBehind(DateTime end) async {
+    if (await SyncRepository(_db).role() != DeviceRole.hub) return const [];
+    return [
+      for (final device in await DeviceRepository(_db).devices())
+        if (!device.isHub &&
+            device.isActive &&
+            (device.lastSeenAt == null ||
+                device.lastSeenAt!.isBefore(end) ||
+                (device.pendingUploads ?? 0) > 0 ||
+                device.waitingRows > 0))
+          device,
+    ];
+  }
+
+  /// SEVERAL DEVICES: ARCHIVING IS THE MAIN DEVICE'S (app 1.4.3; refused on
+  /// every paired device in 1.4.0–1.4.2). The main device archives as a
+  /// standalone one does; its `archive_runs` row and `archived_days` travel,
+  /// and a counter removes its own copy of the period by itself once the
+  /// run is complete (`ArchiveMirror` — never through [begin] /
+  /// [removeChunk]). A counter asked to archive by hand throws
+  /// [PairedDeviceException] before anything is written.
   static Future<void> _notWhilePaired(DatabaseExecutor db) async {
-    if ((await SyncRepository(db).role()).isPaired) {
+    if (await SyncRepository(db).role() == DeviceRole.client) {
       throw const PairedDeviceException(PairedRefusal.archive);
     }
   }
@@ -412,19 +454,57 @@ class YearArchiveRepository {
       _db.transaction((txn) async {
         await _notWhilePaired(txn);
         final from = _ms(run.from);
+        final to = _ms(run.to);
+        return foldChunk(
+          txn,
+          runId: run.id,
+          from: from,
+          to: to,
+          baseDecimals: baseDecimals,
+          limit: limit,
+          keep: {
+            // A sale that arrived after the run had begun stays an invoice.
+            ...await ArchiveMirror.lateIdsOf(txn, run.id),
+            // One a device is correcting waits for that correction (it is
+            // still counted by [remaining]: the run finishes after it).
+            ...await ArchiveMirror.claimedIds(txn, from, to),
+          },
+        );
+      });
+
+  /// THE BODY OF [removeChunk], for whoever removes a period's invoices in
+  /// a transaction of its own: the main device ([removeChunk]) and a
+  /// counter that follows a finished archive (`ArchiveMirror.step`).
+  ///
+  /// [keep]: invoices (ids) of the period that are NOT taken — they stay
+  /// invoices. [quiet]: the sync triggers stand still for the days as well
+  /// (a counter: nothing of this is a change of its own to send); the days
+  /// it has no row for are made by [newDay] (with the uuid they must have).
+  static Future<int> foldChunk(
+    Transaction txn, {
+    required int runId,
+    required int from,
+    required int to,
+    required int baseDecimals,
+    int limit = chunkSize,
+    Iterable<int> keep = const [],
+    bool quiet = false,
+    Future<void> Function(int day)? newDay,
+  }) async {
+        final not = _notIn(keep);
         final chunk = await txn.rawQuery(
           'SELECT i.id, i.created_at FROM invoices i '
-          'WHERE i.created_at >= ? AND i.created_at < ? '
+          'WHERE i.created_at >= ? AND i.created_at < ?$not '
           'ORDER BY i.created_at ASC, i.id ASC LIMIT ?',
-          [from, _ms(run.to), limit],
+          [from, to, limit],
         );
         if (chunk.isEmpty) return 0;
         // The chunk is everything of the period up to and including its
         // last row — earlier chunks are gone already.
         final lastAt = chunk.last['created_at'] as int;
         final lastId = chunk.last['id'] as int;
-        const inChunk = 'i.created_at >= ? AND '
-            '(i.created_at < ? OR (i.created_at = ? AND i.id <= ?))';
+        final inChunk = 'i.created_at >= ? AND '
+            '(i.created_at < ? OR (i.created_at = ? AND i.id <= ?))$not';
         final args = [from, lastAt, lastAt, lastId];
 
         final days = <int, _Day>{};
@@ -487,15 +567,24 @@ class YearArchiveRepository {
             ..returnedCogs += n(row, 'cost');
         }
 
+        if (quiet) {
+          await txn.update('local_state', {'paused': 1}, where: 'id = 1');
+        }
+        if (newDay != null) {
+          for (final day in days.keys) {
+            await newDay(day);
+          }
+        }
         final batch = txn.batch();
         for (final MapEntry(key: day, value: sums) in days.entries) {
-          batch
-            ..rawInsert(
+          if (newDay == null) {
+            batch.rawInsert(
               'INSERT OR IGNORE INTO archived_days (archive_id, day_start) '
               'VALUES (?, ?)',
-              [run.id, day],
-            )
-            ..rawUpdate(
+              [runId, day],
+            );
+          }
+          batch.rawUpdate(
               'UPDATE archived_days SET '
               'invoice_count = invoice_count + ?, '
               'total_base_minor = total_base_minor + ?, '
@@ -523,7 +612,7 @@ class YearArchiveRepository {
                 sums.cogs,
                 sums.returnedNet,
                 sums.returnedCogs,
-                run.id,
+                runId,
                 day,
               ],
             );
@@ -550,19 +639,14 @@ class YearArchiveRepository {
           );
         }
         return removed;
-      });
+  }
 
   /// Marks [run] finished — once none of its invoices is left — and writes
   /// the audit line. Returns false (and changes nothing) while some remain.
+  /// (A late sale is not one of its invoices: [remaining].)
   Future<bool> complete(ArchiveRun run, {DateTime? now}) =>
       _db.transaction((txn) async {
-        final left = Sqflite.firstIntValue(await txn.rawQuery(
-              'SELECT COUNT(*) FROM invoices '
-              'WHERE created_at >= ? AND created_at < ?',
-              [_ms(run.from), _ms(run.to)],
-            )) ??
-            0;
-        if (left > 0) return false;
+        if (await _left(txn, run) > 0) return false;
         final at = now ?? ShopClock.now();
         final updated = await txn.update(
           'archive_runs',

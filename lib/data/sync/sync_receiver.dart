@@ -8,7 +8,12 @@ import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/sync_repository.dart';
+import 'archive_mirror.dart';
+import 'code_leases.dart' show CodeLeases;
 import 'correction_claims.dart';
+import 'customer_twins.dart';
+import 'hand_in.dart';
+import 'product_revival.dart';
 import 'review_list.dart';
 import 'sync_outbox.dart';
 import 'sync_protocol.dart';
@@ -16,6 +21,9 @@ import 'sync_reader.dart';
 import 'sync_rows.dart';
 import 'sync_spec.dart';
 import 'sync_store.dart';
+
+// A device's rows in a RECONCILE (app 1.4.3): `SyncReceiver.reconcile`.
+part 'reconcile_receive.dart';
 
 /// What receiving one batch of a client's rows did.
 class PushResult {
@@ -119,19 +127,38 @@ class SyncReceiver {
 
   /// Throws [SyncRefusedException] (`revoked`) when [deviceNo] is no
   /// device of the shop any more.
-  Future<PushResult> receive(int deviceNo, PushBatch batch) =>
+  ///
+  /// [handIn] (app 1.4.3, only from a hand-in session — `hand_in.dart`):
+  /// [deviceNo] is a REMOVED device that hands in what it never sent. The
+  /// position is the one the main device kept at the removal (`gone:<N>`),
+  /// a batch is written exactly as any other — and a change to the catalog
+  /// is not applied, a document is shown to the owner. [retire]: the device
+  /// has sent everything ([batch] is empty and stands at the position):
+  /// what still waits is settled, and the device is retired.
+  Future<PushResult> receive(
+    int deviceNo,
+    PushBatch batch, {
+    bool handIn = false,
+    bool retire = false,
+  }) =>
       _db.transaction((txn) async {
-        final peers = await txn.rawQuery(
-          'SELECT p.pushed_seq FROM sync_peers p JOIN devices d '
-          'ON d.device_no = p.device_no '
-          'WHERE p.device_no = ? AND d.revoked_at IS NULL AND d.is_hub = 0',
-          [deviceNo],
-        );
-        if (peers.isEmpty) {
-          throw const SyncRefusedException(SyncRefusal.revoked);
+        final desk = handIn ? await HandIn.open(txn, deviceNo) : null;
+        final int at;
+        if (desk != null) {
+          at = desk.position;
+        } else {
+          final peers = await txn.rawQuery(
+            'SELECT p.pushed_seq FROM sync_peers p JOIN devices d '
+            'ON d.device_no = p.device_no '
+            'WHERE p.device_no = ? AND d.revoked_at IS NULL AND d.is_hub = 0',
+            [deviceNo],
+          );
+          if (peers.isEmpty) {
+            throw const SyncRefusedException(SyncRefusal.revoked);
+          }
+          at = (peers.first['pushed_seq'] as int?) ?? 0;
         }
-        final at = (peers.first['pushed_seq'] as int?) ?? 0;
-        if (batch.upTo <= at || batch.from != at) {
+        if (batch.from != at || (batch.upTo <= at && !(retire && handIn))) {
           return PushResult(applied: false, to: at);
         }
         final state = await txn.rawQuery(
@@ -160,6 +187,7 @@ class SyncReceiver {
           tables: _tables,
           sql: _sql,
           merge: _merge,
+          handIn: desk,
         );
         // The rows of this device that wait, by table and uuid: a row that
         // arrives again takes the place of its older self.
@@ -172,6 +200,8 @@ class SyncReceiver {
           );
           waiting[_key(row)] = row;
         }
+        // (What may get in with this batch, for `CustomerRules` below.)
+        final waited = List.of(waiting.values);
         final why = <String, String>{};
         for (final row in batch.rows) {
           waiting.remove(_key(row));
@@ -200,12 +230,32 @@ class SyncReceiver {
         }
 
         await retry();
-        if (waiting.isNotEmpty && run.blind && batch.reachesHead) {
+        if (waiting.isNotEmpty && batch.reachesHead) {
+          // The device has sent everything it has made: what a row of these
+          // waited for FROM THE DEVICE ITSELF (the rest of a correction —
+          // [_Receive._code]) is not on its way any more.
+          run.allSent = true;
+          await retry();
+        }
+        if (waiting.isNotEmpty &&
+            (run.blind || desk != null) &&
+            batch.reachesHead) {
           // The device was away for longer than the Hub's log reaches back,
           // and has now sent everything: a row these still wait for was
           // deleted here so long ago that not even its tombstone is left.
+          // (A REMOVED device that has sent everything will never send the
+          // row either: a sale is not left waiting for ever.)
           run.orphansAreGone = true;
           await retry();
+        }
+        if (desk != null && retire && waiting.isNotEmpty) {
+          // THE DEVICE IS RETIRED and these could not be written even now
+          // (a rule of this database refuses them): each is written into
+          // the audit log with what it held — never dropped silently.
+          for (final MapEntry(:key, value: row) in waiting.entries) {
+            run.unplaced(row, why[key]);
+          }
+          waiting.clear();
         }
         if (stored.isNotEmpty || waiting.isNotEmpty) {
           await store.deletePrefix(prefix);
@@ -218,10 +268,14 @@ class SyncReceiver {
             });
           }
         }
-        await txn.rawUpdate(
-          'UPDATE sync_peers SET pushed_seq = ? WHERE device_no = ?',
-          [batch.upTo, deviceNo],
-        );
+        if (desk != null) {
+          await desk.moveTo(batch.upTo);
+        } else {
+          await txn.rawUpdate(
+            'UPDATE sync_peers SET pushed_seq = ? WHERE device_no = ?',
+            [batch.upTo, deviceNo],
+          );
+        }
         await store.write(
           SyncStore.deviceKey(deviceNo, SyncStore.devicePending),
           batch.reachesHead ? 0 : batch.pending,
@@ -232,10 +286,40 @@ class SyncReceiver {
         );
         await run.checkLimits();
         await txn.rawUpdate('UPDATE local_state SET paused = 0 WHERE id = 1');
+        // CUSTOMERS ACROSS DEVICES (app 1.4.3, `CustomerRules` — a device's
+        // batch and a removed device's hand-in alike): rows for a customer
+        // that was merged away, a new customer that is already here, an
+        // account two devices renewed while apart. The last is said once,
+        // by its own line — not also as "two devices changed the dates".
+        final renewed = await CustomerRules.afterBatch(
+          txn,
+          deviceNo,
+          [...batch.rows, ...waited],
+        );
+        if (renewed.isNotEmpty) {
+          run.notes.removeWhere(
+            (note) =>
+                note.action == AuditAction.syncConflict &&
+                note.table == 'customer_accounts' &&
+                renewed.contains(SyncSchema.uuidText(note.uuid)) &&
+                CustomerRules.datesOnly(note.details),
+          );
+        }
         // What the owner must be able to read later — written with the
         // triggers on, like every line the Hub writes itself: it is stamped
         // and travels to the other devices.
         await run.writeNotes();
+        // Products deleted and made again (app 1.4.3): what was linked is
+        // said, and lines that waited for a product this batch brought are
+        // linked.
+        await run.revival.finish();
+        if (desk != null) {
+          // Every document the batch brought, for the owner's review list.
+          await desk.write(written: run.written);
+          if (retire) {
+            await desk.retire(nowMs: run.nowMs, dropped: run.dropped);
+          }
+        }
         return PushResult(
           applied: true,
           to: batch.upTo,
@@ -246,6 +330,30 @@ class SyncReceiver {
           tables: run.touched,
         );
       });
+
+  /// A REMOVED DEVICE HAS SENT EVERYTHING AND ASKS TO BE RETIRED (app
+  /// 1.4.3; [at]: where it is in its own log, [cursor]: what it had seen of
+  /// the shop). One transaction: what still waits is settled, the main
+  /// device forgets what it kept for the device, and the device is retired.
+  /// The answer to its question: `ok` 1 — or `ok` 0 with `pushed` when the
+  /// main device is somewhere else in the device's log (it sends from
+  /// there and asks again). A device that is retired already is refused
+  /// (`revoked` with `retired` 1), which tells it the same.
+  Future<Map<String, Object?>> retire(
+    int deviceNo, {
+    required int at,
+    int cursor = 0,
+  }) async {
+    final result = await receive(
+      deviceNo,
+      PushBatch(from: at, upTo: at, head: at, cursor: cursor, rows: const []),
+      handIn: true,
+      retire: true,
+    );
+    return result.applied
+        ? {'ok': 1}
+        : {'ok': 0, 'why': 'position', 'pushed': result.to};
+  }
 
   static String _key(WireRow row) => '${row.table}:${row.uuidHex}';
 
@@ -290,7 +398,12 @@ class _Receive {
     required this.tables,
     required this.sql,
     required this.merge,
+    this.handIn,
   });
+
+  /// The rows come from a REMOVED device (app 1.4.3, `hand_in.dart`); null
+  /// in every ordinary upload.
+  final HandIn? handIn;
 
   final Transaction txn;
   final SyncStore store;
@@ -314,6 +427,14 @@ class _Receive {
   /// A row a link points at and that is not here counts as DELETED here
   /// (see [SyncReceiver.receive]).
   bool orphansAreGone = false;
+
+  /// The rows are a device's whole rows in a RECONCILE (app 1.4.3,
+  /// `reconcile_receive.dart`), not its changes.
+  bool reconcile = false;
+
+  /// The device has sent everything it has made (app 1.4.3): nothing more
+  /// of a correction of its own is coming ([_code]).
+  bool allSent = false;
   final int nowMs;
   final Map<String, SyncTable> tables;
   final Map<String, SyncRowSql> sql;
@@ -328,6 +449,10 @@ class _Receive {
   int dropped = 0;
   int returned = 0;
   final Set<String> touched = {};
+
+  /// What this batch does about products that were deleted and made again
+  /// (app 1.4.3).
+  late final ProductRevivalRun revival = ProductRevivalRun(txn, device);
 
   Future<SyncTable> _table(String name) async =>
       tables[name] ??= await SyncTable.of(txn, name);
@@ -446,7 +571,7 @@ class _Receive {
     if (!SyncSchema.tableNo.containsKey(row.table)) return null;
     final table = await _table(row.table);
     try {
-      if (!SyncSchema.clientWritable.contains(row.table)) {
+      if (!reconcile && !SyncSchema.clientWritable.contains(row.table)) {
         return await _notYours(table, row);
       }
       return row.deleted ? await _delete(table, row) : await _upsert(table, row);
@@ -510,7 +635,27 @@ class _Receive {
         incoming[column] = id;
         continue;
       }
-      if (!orphansAreGone && !await _gone(parent, parentUuid)) {
+      if (!orphansAreGone &&
+          !await _gone(parent, parentUuid) &&
+          // A LINE OF AN INVOICE DELETED HERE leaves no tombstone of its own
+          // (it went with its invoice — `SyncSchema.cascadeParents`): a row
+          // that names both, the invoice gone, waits for nothing (app 1.4.3,
+          // a card of a deleted sale corrected on a device: lease chaos
+          // seed 2057).
+          !(parent == 'invoice_items' &&
+              row.parents['invoice_id'] is String &&
+              await _gone('invoices', row.parents['invoice_id']!)) &&
+          // An invoice that went with an archive the device had not heard
+          // of when it wrote this row (app 1.4.3): nothing waits for it —
+          // but only once the device has sent everything ([allSent]). Until
+          // then the invoice may simply come later in the batch: a row
+          // travels at its newest line, so a sale corrected after it was
+          // made comes AFTER its own ledger entry (chaos seed 1038: the
+          // entry lost its link on the main device only).
+          !(parent == 'invoices' &&
+              !reconcile &&
+              allSent &&
+              await ArchiveMirror.archivedSince(txn, cursor))) {
         return 'no $parent $parentUuid for $column';
       }
       // What it pointed at was deleted on the Hub while the device was
@@ -519,22 +664,37 @@ class _Receive {
       if (table.cascade.contains(column) || !table.canBeEmpty(column)) {
         return _drop(table, row, parent);
       }
+      if (parent == 'products') {
+        // A DELETED PRODUCT THAT WAS MADE AGAIN (app 1.4.3): the link goes
+        // to the product that stands in for it (`ProductRevival`).
+        final standIn = await revival.standIn(table.name, row, parentUuid);
+        if (standIn != null) {
+          incoming[column] = standIn;
+          continue;
+        }
+      }
       incoming[column] = none;
       if (table.name == 'invoice_items' && column == 'product_id') {
         // SOLD ON THE DEVICE, DELETED HERE: the sale stands without the
         // product (the line keeps its own name and price) — and the owner
-        // is told, once per line.
+        // is told, once per line, with what the product was.
         _soldDeleted[row.uuidHex] = _Note(
           AuditAction.syncSoldDeleted,
           'invoice_items',
           row.uuid,
-          {'names': incoming['product_name']},
+          {
+            'names': incoming['product_name'],
+            ...await revival.orphan(row, parentUuid),
+          },
         );
       }
     }
 
     if (table.name == 'voucher_codes') {
-      return _code(table, row, incoming, await _find(table, row));
+      final local = await _find(table, row);
+      return reconcile
+          ? _reconciledCode(table, row, incoming, local)
+          : _code(table, row, incoming, local);
     }
     var local = await _find(table, row);
     if (local == null) {
@@ -557,18 +717,131 @@ class _Receive {
         }
       }
     }
+    if (local == null &&
+        table.name == 'users' &&
+        incoming['is_primary'] == 1) {
+      // THE SHOP HAS ONE OWNER (app 1.4.3): two main devices at once (the
+      // old one away, a counter promoted) may each have made the primary
+      // owner when users were switched on. The owner here stands; the
+      // device's IS that row from now on — its uuid is another name for it
+      // (what points at it here follows), and the device takes this uuid
+      // for its own row (`SyncApplier`). Never a second primary owner, and
+      // never one demoted (the database refuses both).
+      final rows = await txn.rawQuery(
+        'SELECT rowid AS "@rowid", * FROM users WHERE is_primary = 1 LIMIT 1',
+      );
+      if (rows.isNotEmpty) {
+        local = rows.first;
+        final held = SyncSchema.uuidText(local['uuid']);
+        aliases['users:${row.uuidHex}'] = held;
+        _ids.remove('users:${row.uuidHex}');
+        await store.write('${SyncStore.aliasPrefix}users:${row.uuidHex}', held);
+        // The device holds its row under the other uuid: it is sent this
+        // one (and renames its own).
+        await _line('users', local['uuid']! as Uint8List, SyncSchema.opUpdate,
+            asSent: false);
+      }
+    }
+    if (local == null &&
+        reconcile &&
+        table.name == 'roles' &&
+        await _gone('roles', row.uuidHex)) {
+      // A ROLE DELETED HERE THAT A FORMER MAIN DEVICE STILL HOLDS (app
+      // 1.4.3, an epoch reconcile: chaos seed 5063). A role is deleted only
+      // while nobody has it — here; the other main device may have given it
+      // to a user while the two were apart, and a user is never deleted.
+      // An epoch reconcile deletes nothing: the role comes back, for every
+      // device (the owner deletes it again once nobody has it).
+      await txn.rawDelete(
+        'DELETE FROM deleted_rows WHERE tbl = ? AND row_uuid = ?',
+        [SyncSchema.tableNo['roles'], row.uuid],
+      );
+      return _insert(table, row, incoming);
+    }
     if (local == null) {
       if (await _gone(table.name, row.uuidHex)) {
         // The Hub deleted this very row; the device changed it meanwhile.
         // The delete stands, and is said again so that it surely arrives.
         await _line(table.name, row.uuid, SyncSchema.opDelete, asSent: false);
         returned++;
+        handIn?.deletedHere(table.name, row);
+        return null;
+      }
+      if (table.name == 'products') {
+        // TWO DEVICES MADE THE SAME PRODUCT WHILE APART (app 1.4.3,
+        // `ProductRevival`, rule 5): the Hub's row stays, this uuid is
+        // another name for it from here on, and the device is told to drop
+        // its own row — it gets the Hub's.
+        final twin = await revival.twin(row, incoming);
+        if (twin != null) {
+          aliases['${table.name}:${row.uuidHex}'] = SyncSchema.uuidText(twin);
+          _ids.remove('${table.name}:${row.uuidHex}');
+          await _tombstone(
+            table.name,
+            row.uuid,
+            version: ((row.values['row_version'] as int?) ?? 0) + 1,
+            by: hubNo,
+          );
+          await _line(table.name, row.uuid, SyncSchema.opDelete, asSent: false);
+          await _line(table.name, twin, SyncSchema.opUpdate, asSent: false);
+          returned++;
+          return null;
+        }
+      }
+      if (table.name == 'invoices' && !reconcile) {
+        // A SALE DATED IN A YEAR THAT WAS ARCHIVED HERE (app 1.4.3,
+        // `ArchiveMirror.judge`): a new one is kept as an invoice and the
+        // owner is told; a change of one the archive took comes too late.
+        final late = await ArchiveMirror.judge(txn, row, incoming);
+        if (late != null) {
+          if (!late.take) {
+            notes.add(
+              _Note(AuditAction.syncLateSale, table.name, null, late.note),
+            );
+            return null;
+          }
+          final refused = await _insert(table, row, incoming);
+          if (refused == null) {
+            notes.add(
+              _Note(AuditAction.syncLateSale, table.name, row.uuid, late.note),
+            );
+          }
+          return refused;
+        }
+      }
+      final desk = handIn;
+      if (desk != null && desk.sameLog && row.cols != WireRow.allColumns) {
+        // A REMOVED DEVICE CHANGED A ROW THE HUB HAD (it says "changed", not
+        // "made": the Hub acknowledged the row, or sent it) AND NO LONGER
+        // HAS — deleted here while the device was away, so long ago that
+        // the tombstone is gone (app 1.4.3; `HandInDesk.holding`). The
+        // delete stands: the row does not come back, the owner is shown it.
+        // (After a restore or a new main device this is no proof: taken.)
+        desk.deletedHere(table.name, row);
+        returned++;
         return null;
       }
       return _insert(table, row, incoming);
     }
-    if (SyncSpec.writtenOnce.contains(table.name)) return null;
-    return _merge(table, row, incoming, local);
+    if (SyncSpec.writtenOnce.contains(table.name)) {
+      // WRITTEN ONCE: the Hub's copy stands. A device whose copy carries
+      // OTHER STAMPS (a stamp from a wrong clock, taken here as "a moment
+      // from now" when the row came another way — app 1.4.3, a reconcile)
+      // is sent the Hub's: written once = the same everywhere, stamps too.
+      if (_compareStamps(row.values, local) != 0) {
+        await _line(
+          table.name,
+          local['uuid']! as Uint8List,
+          SyncSchema.opUpdate,
+          asSent: false,
+        );
+        returned++;
+      }
+      return null;
+    }
+    return reconcile
+        ? _reconciled(table, row, incoming, local)
+        : _merge(table, row, incoming, local);
   }
 
   Future<String?> _insert(
@@ -618,6 +891,7 @@ class _Receive {
       SyncSchema.opInsert,
       asSent: await _asSent(table, row),
     );
+    await handIn?.inserted(table.name, row.uuid, incoming);
     if (table.name == 'debt_transactions') {
       if (incoming['direction'] == 1) {
         final customer = incoming['customer_id'];
@@ -628,7 +902,20 @@ class _Receive {
       if (reversed != null) {
         await CorrectionClaims.done(txn, CorrectionClaims.debt, reversed);
       }
-    } else if (table.name == 'audit_log' &&
+    } else if (table.name == 'invoice_returns') {
+      // The return a device had asked the invoice for has arrived (app
+      // 1.4.3): whoever returns the rest asks again.
+      final returned = row.parents['invoice_id'];
+      if (returned != null) {
+        await CorrectionClaims.release(
+          txn,
+          device,
+          CorrectionClaims.invoice,
+          returned,
+        );
+      }
+    } else if (!reconcile &&
+        table.name == 'audit_log' &&
         ReviewList.isKind(incoming['action'])) {
       // What a device decided or allowed on its own and the owner may want
       // to see (it extended "stop selling", it settled a conflict).
@@ -674,6 +961,13 @@ class _Receive {
   ///   code was sold elsewhere meanwhile, it was SOLD TWICE — the Hub's row
   ///   stands, the device gets it back, and the owner finds it in the
   ///   review list.
+  /// - THE SENDER DOES NOT OWN IT, AND TOOK IT OUT OF A SALE (app 1.4.3: it
+  ///   voided another device's card sale, or returned from it). Taken when
+  ///   the sender corrected the sale the code is on HERE — it holds the
+  ///   claim of that invoice, or its void / its return of it has arrived —
+  ///   and then the code is void, or back in the main device's own stock.
+  ///   While the rest of the correction may still be on its way the row
+  ///   waits; it never overwrites another sale.
   /// - ANYTHING ELSE from a device that does not own the code is not
   ///   taken: it gets the Hub's row back.
   /// A device never MAKES a code.
@@ -697,7 +991,15 @@ class _Receive {
       return _merge(table, row, incoming, local);
     }
     if (incoming['status'] == 'SOLD') {
-      if (local['status'] == 'AVAILABLE') {
+      // A REMOVED DEVICE HANDS IN (app 1.4.3) a sale the main device heard
+      // of before, as a bare word at a refused greeting
+      // (`CodeLeases.reportSold`: sold on that invoice, and no more): now
+      // the sale itself is here, and the code says all of it.
+      final heardOf = handIn != null &&
+          local['status'] == 'SOLD' &&
+          local['invoice_id'] == null &&
+          local['sold_invoice_no'] == incoming['sold_invoice_no'];
+      if (local['status'] == 'AVAILABLE' || heardOf) {
         final columns = await _mergeColumns(table.name);
         final values = <String, Object?>{
           for (final column in _saleColumns)
@@ -733,6 +1035,12 @@ class _Receive {
           cols: mask,
           asSent: false,
         );
+        final desk = handIn;
+        if (desk != null) {
+          // It rides on its sale's line of the review list.
+          desk.cardSold(local, incoming);
+          return null;
+        }
         notes.add(
           _Note(AuditAction.codeLateSale, table.name, uuid, {
             'count': 1,
@@ -743,7 +1051,15 @@ class _Receive {
         return null;
       }
       if (local['status'] == 'SOLD' &&
-          local['sold_invoice_no'] != incoming['sold_invoice_no']) {
+          local['sold_invoice_no'] != incoming['sold_invoice_no'] &&
+          // Told again (a row that rode along before an answer was lost, a
+          // greeting's `sold`), noted once.
+          !await CodeLeases.soldTwiceNoted(
+            txn,
+            local['id'],
+            local['sold_invoice_no'],
+            incoming['sold_invoice_no'],
+          )) {
         notes.add(
           _Note(AuditAction.codeSoldTwice, table.name, uuid, {
             'invoice_no': local['sold_invoice_no'],
@@ -751,10 +1067,86 @@ class _Receive {
           }),
         );
       }
+    } else if (local['status'] == 'SOLD' &&
+        (incoming['status'] == 'AVAILABLE' || incoming['status'] == 'VOID')) {
+      // TAKEN OUT OF A SALE by a device that does not own the code (app
+      // 1.4.3): only as part of that device's correction of the very sale
+      // the code is on here (`CorrectionClaims.tookOut`) — in whatever
+      // order the rows of the correction arrive. Never over another sale.
+      final corrected = await CorrectionClaims.tookOut(
+        txn,
+        device,
+        local,
+        incoming,
+        invoiceUuid: row.parents['invoice_id'],
+      );
+      if (corrected == null && !allSent) {
+        return 'the correction of invoice ${local['sold_invoice_no']}';
+      }
+      if (corrected ?? false) {
+        final restocked = incoming['status'] == 'AVAILABLE';
+        await _takeCode(table, local, incoming, {
+          // Back on the shelf as if it had never left — the main device's
+          // shelf, whoever sold it: what the main device does itself
+          // (`VoucherRepository.changeStatusIn`). Taken back as used, it
+          // keeps the sale it was on, and its seller.
+          if (restocked)
+            for (final column in _saleColumns) column: null,
+          if (restocked) 'reserved_device_id': '$hubNo',
+          for (final column in const [
+            'status',
+            'status_changed_at',
+            'status_note',
+          ])
+            if (incoming.containsKey(column)) column: incoming[column],
+        });
+        return null;
+      }
     }
     await _line(table.name, uuid, SyncSchema.opUpdate, asSent: false);
     returned++;
     return null;
+  }
+
+  /// Writes [values] on the Hub's code row [local] as a change of the
+  /// Hub's own making (the row is not what the device sent: every device
+  /// gets it, the sender too).
+  Future<void> _takeCode(
+    SyncTable table,
+    Map<String, Object?> local,
+    Map<String, Object?> incoming,
+    Map<String, Object?> values,
+  ) async {
+    final columns = await _mergeColumns(table.name);
+    var mask = 0;
+    for (final column in values.keys) {
+      final index = columns.indexOf(column);
+      if (index >= 0) mask |= 1 << SyncSchema.columnBit(index);
+    }
+    await txn.update(
+      table.name,
+      {
+        ...values,
+        'row_version': max(
+              (local['row_version'] as int?) ?? 0,
+              (incoming['row_version'] as int?) ?? 0,
+            ) +
+            1,
+        'updated_at': nowMs,
+        'device_id': '$hubNo',
+      },
+      where: 'rowid = ?',
+      whereArgs: [local['@rowid']],
+    );
+    written++;
+    touched.add(table.name);
+    await _line(
+      table.name,
+      local['uuid']! as Uint8List,
+      SyncSchema.opUpdate,
+      cols: mask,
+      asSent: false,
+    );
   }
 
   /// Lines sold on the device whose product the Hub had deleted, until the
@@ -782,26 +1174,47 @@ class _Receive {
         after: cursor,
         device: device,
       );
-      theirs = lines[SyncLines.key(number, uuid)]?.others ?? 0;
+      final about = lines[SyncLines.key(number, uuid)];
+      // A device that sends a CHANGE of a row under the row's own uuid
+      // HOLDS the row: it has seen the line that made it, whatever its
+      // position says (app 1.4.3: before an epoch reconcile the position
+      // means nothing, and every line here counts).
+      theirs = about == null
+          ? 0
+          : row.cols != WireRow.allColumns && SyncTable.same(uuid, row.uuid)
+              ? about.othersChanged
+              : about.others;
     }
+    // A REMOVED DEVICE DOES NOT CHANGE THE CATALOG (app 1.4.3): what it
+    // changed on a product, a price, a customer the shop has counts as
+    // changed here too, and later — the device's value "lost", is written
+    // down as a conflict, and the owner puts it back if it is wanted.
+    final keepOurs = handIn != null && HandIn.catalog.contains(table.name);
+    if (keepOurs) theirs = WireRow.allColumns;
     final sentAt = min(
       (incoming['updated_at'] as int?) ?? 0,
       nowMs + SyncReceiver.maxAhead.inMilliseconds,
     );
     final hubAt = (local['updated_at'] as int?) ?? 0;
-    final clientIsLater = sentAt > hubAt;
+    final clientIsLater = !keepOurs && sentAt > hubAt;
     final columns = await _mergeColumns(table.name);
     final diff = <String, Object?>{};
     final kept = <String, Object?>{};
     final replaced = <String, Object?>{};
     var mask = 0;
+    // A column the device did not change and holds otherwise: the row here
+    // is not the device's row (see `book` below).
+    var older = false;
     for (var i = 0; i < columns.length; i++) {
       final column = columns[i];
       if (!incoming.containsKey(column)) continue;
       if (SyncTable.same(local[column], incoming[column])) continue;
       final bit = 1 << SyncSchema.columnBit(i);
       // Not changed by the device: its copy of the column is merely old.
-      if (row.cols & bit == 0) continue;
+      if (row.cols & bit == 0) {
+        older = true;
+        continue;
+      }
       if (theirs & bit != 0) {
         if (!clientIsLater) {
           kept[column] = incoming[column];
@@ -814,7 +1227,12 @@ class _Receive {
     }
     if (diff.isNotEmpty) {
       final book = <String, Object?>{};
-      if (theirs == 0) {
+      // EQUAL STAMPS MEAN EQUAL ROWS (app 1.4.3: a reconcile compares
+      // stamps only). The device's stamps are taken only when the row
+      // becomes the device's row; a column it holds older (a change it
+      // has not seen that no line here names — the row came from another
+      // log: a promote, a restore) makes it a row of two makings.
+      if (theirs == 0 && !older) {
         // Nobody else touched the row since the device saw it: the Hub's
         // row becomes the device's, stamps and all.
         for (final column in const [
@@ -873,6 +1291,8 @@ class _Receive {
       notes.add(
         _Note(AuditAction.syncConflict, table.name, uuid, {
           'names': [...kept.keys, ...replaced.keys].join(', '),
+          // Changed on a device that had been removed: not applied.
+          if (keepOurs) 'handin': 1,
           if (kept.isNotEmpty) 'kept': kept.keys.toList(),
           if (replaced.isNotEmpty) 'replaced': replaced.keys.toList(),
           // What lost, for whoever wants it back.
@@ -885,6 +1305,11 @@ class _Receive {
         }),
       );
     }
+    if (table.name == 'invoices' && incoming['voided_at'] != null) {
+      // The void a device had asked the invoice for has arrived (app
+      // 1.4.3) — a voided invoice is nobody's to correct any more.
+      await CorrectionClaims.done(txn, CorrectionClaims.invoice, uuid);
+    }
     final same = SyncTable.same(uuid, row.uuid) && await _asSent(table, row);
     if (diff.isNotEmpty) {
       written++;
@@ -896,6 +1321,7 @@ class _Receive {
         cols: mask,
         asSent: same,
       );
+      handIn?.merged(table.name, local, diff);
     } else if (!same && theirs == 0) {
       // Nothing to write, and yet the device holds something else (another
       // uuid for the same thing, a value the Hub could not take): nobody
@@ -936,6 +1362,28 @@ class _Receive {
     return null;
   }
 
+  /// A row of a REMOVED device that could not be written even when the
+  /// device had sent everything ([why]: what this database said): it is not
+  /// kept waiting for a device that will never come again — the audit log
+  /// keeps what it was (app 1.4.3).
+  void unplaced(WireRow row, String? why) {
+    dropped++;
+    notes.add(
+      _Note(AuditAction.syncDropped, row.table, null, {
+        'names': row.table,
+        'why': why,
+        'unplaced': 1,
+        'row': {
+          for (final MapEntry(:key, :value) in row.values.entries)
+            if (value != null &&
+                !SyncSchema.bookkeepingColumns.contains(key) &&
+                value is! Uint8List)
+              key: value,
+        },
+      }),
+    );
+  }
+
   Future<String?> _delete(SyncTable table, WireRow row) async {
     final local = await _find(table, row);
     if (local == null) return null;
@@ -950,6 +1398,19 @@ class _Receive {
     }
 
     if (!SyncSpec.clientDeletable.contains(table.name)) return back();
+    // THE DEVICE'S OWN COPY of a product the Hub holds under another uuid
+    // (two devices made it while apart — app 1.4.3, `ProductRevival`): the
+    // copy is gone, as the Hub asked; the Hub's product is not the
+    // device's to delete by that.
+    if (table.name == 'products' && !SyncTable.same(uuid, row.uuid)) {
+      return null;
+    }
+    // A REMOVED DEVICE DELETES NOTHING OF THE CATALOG (app 1.4.3) — and is
+    // not told so: nothing is sent to it any more.
+    if (handIn != null && HandIn.catalog.contains(table.name)) {
+      returned++;
+      return null;
+    }
     if (table.name == 'products' && await _productInUse(local['id']! as int)) {
       // What the app itself does with a product that has a history: it is
       // switched off, not deleted (`ProductRepository.delete`).
@@ -1001,6 +1462,9 @@ class _Receive {
     }
     // Rows that went along (ON DELETE CASCADE) may be in the id cache.
     _ids.clear();
+    // What the product was, for the day it is made again (app 1.4.3).
+    if (table.name == 'products') await revival.remember(local);
+    handIn?.deleted(table.name, local);
     await _tombstone(
       table.name,
       uuid,

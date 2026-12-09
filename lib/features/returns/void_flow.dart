@@ -15,6 +15,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../debts/debt_providers.dart';
 import '../license/license_gate.dart';
 import '../security/pin_dialogs.dart';
+import 'correction_claim.dart';
 import 'return_items_screen.dart' show invoiceMoney;
 import 'returns_providers.dart';
 import '../../core/format/region_format.dart';
@@ -372,15 +373,31 @@ Future<bool> voidInvoiceFlow(BuildContext context, Invoice invoice) async {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // SEVERAL DEVICES (app 1.4.3): what this device holds of the invoice —
+  // on a counter, the main device's yes — until the void is made.
+  InvoiceClaim? claim;
+  var voided = false;
   try {
-    // SEVERAL DEVICES (1.4a): a client voids only what it sold itself, for
-    // cash. Said before anything is asked — never after the reason, the PIN
-    // and the confirmation.
-    final hubOnly = await repository.clientRefusal(invoice.id!);
-    if (hubOnly != null) {
-      say(deviceRefusalText(l10n, HubOnlyException(hubOnly)));
+    final before = await repository.voidPlan(invoice.id!);
+    if (!before.canVoid) {
+      // Already void, with returns, too old: nobody needs to be asked.
+      refreshAfterCorrection(container);
+      say(voidBlockerText(l10n, before));
       return false;
     }
+    // AN INVOICE IS CORRECTED BY ONE DEVICE AT A TIME. The main device
+    // leaves alone what a counter is at; a counter asks the main device
+    // for an invoice it has — and is told yes, who is at it, or "connect
+    // to the main device". Before anything is asked of the cashier: never
+    // after the reason, the PIN and the confirmation.
+    claim = await claimInvoice(
+      container: container,
+      messenger: messenger,
+      l10n: l10n,
+      invoiceId: invoice.id!,
+    );
+    if (claim == null) return false;
+    // The yes came with the newest state of the invoice.
     final plan = await repository.voidPlan(invoice.id!);
     if (!plan.canVoid) {
       refreshAfterCorrection(container);
@@ -413,6 +430,7 @@ Future<bool> voidInvoiceFlow(BuildContext context, Invoice invoice) async {
       reason: choice.reason,
       codes: choice.codes,
     );
+    voided = true;
     refreshAfterCorrection(container);
     say(l10n.invoiceVoidedSnack);
     return true;
@@ -438,6 +456,10 @@ Future<bool> voidInvoiceFlow(BuildContext context, Invoice invoice) async {
     }
     reportError(error, stack, context: 'void invoice');
     say(l10n.saveFailedGeneric);
+  } finally {
+    // The cashier stopped half-way, or the void was refused: the invoice
+    // is free again for every other device.
+    if (!voided) await claim?.letGo();
   }
   return false;
 }

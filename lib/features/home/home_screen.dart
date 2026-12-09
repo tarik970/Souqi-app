@@ -31,6 +31,7 @@ import '../settings/settings_screen.dart';
 import '../shifts/home_shift_card.dart';
 import '../setup/setup_screen.dart';
 import '../stats/stats_screen.dart';
+import '../sync/removed_device.dart';
 import '../sync/review_list_screen.dart';
 import '../users/user_switch_button.dart';
 import '../vouchers/card_stock_screen.dart';
@@ -317,6 +318,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         // selling unless it meets the main device, and — once it has — that
         // it did. No height on every other device and every other day.
         const HubAbsenceBanner(),
+        // A PHONE THE MAIN DEVICE REMOVED (1.4.3): what happened, what was
+        // handed in or still waits. No height on every other device.
+        const RemovedDeviceBanner(),
         // THE MAIN DEVICE (1.4.2): what the merge of the devices' work
         // decided on its own and the owner has not looked at. No height
         // while nothing waits. Behind the same door as the settings.

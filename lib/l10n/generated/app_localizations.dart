@@ -14287,6 +14287,1784 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A connected device gets more when it has sold half. It sells the cards it holds without the network.'**
   String get leaseSizeHint;
+
+  /// No description provided for @diagConnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the connection'**
+  String get diagConnTitle;
+
+  /// No description provided for @diagConnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows whether the shop\'s devices can reach each other and what stands in the way. It changes nothing.'**
+  String get diagConnHint;
+
+  /// No description provided for @diagConnAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get diagConnAgain;
+
+  /// No description provided for @diagConnCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the report'**
+  String get diagConnCopy;
+
+  /// No description provided for @diagConnCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The report was copied. Paste it into a message to support.'**
+  String get diagConnCopied;
+
+  /// No description provided for @diagConnChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get diagConnChecking;
+
+  /// No description provided for @diagConnSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for the main device on the Wi-Fi…'**
+  String get diagConnSearching;
+
+  /// No description provided for @diagConnReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This page only looks. It changes nothing.'**
+  String get diagConnReadOnly;
+
+  /// No description provided for @diagConnClientOk.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is connected to the main device.'**
+  String get diagConnClientOk;
+
+  /// No description provided for @diagConnNoWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is not on a Wi-Fi.'**
+  String get diagConnNoWifi;
+
+  /// No description provided for @diagConnNoWifiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect it to the shop\'s Wi-Fi — the same one the main device is on — or to the main device\'s hotspot.'**
+  String get diagConnNoWifiHint;
+
+  /// No description provided for @diagConnNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi is not allowed to reach devices on the Wi-Fi.'**
+  String get diagConnNoPermission;
+
+  /// No description provided for @diagConnNoPermissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In the phone\'s settings open Apps → Souqi → Permissions and allow “Nearby devices”.'**
+  String get diagConnNoPermissionHint;
+
+  /// No description provided for @diagConnBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device is on this Wi-Fi, but it cannot be reached.'**
+  String get diagConnBlocked;
+
+  /// No description provided for @diagConnBlockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The router does not let devices talk to each other (often called AP isolation / guest network). Use the main Wi-Fi, not the guest one.'**
+  String get diagConnBlockedHint;
+
+  /// No description provided for @diagConnBlockedHotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'Another way: turn on the hotspot of the main device and connect this device to it.'**
+  String get diagConnBlockedHotspot;
+
+  /// No description provided for @diagConnNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device was not found on this Wi-Fi.'**
+  String get diagConnNotFound;
+
+  /// No description provided for @diagConnNotFoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that the main device is on, that Souqi is open on it, and that both devices are on the same Wi-Fi (not the guest one).'**
+  String get diagConnNotFoundHint;
+
+  /// No description provided for @diagConnBatteryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If the notification “{notice}” is gone on the main device, a battery saver has closed Souqi there. Open Souqi on it again and exempt it from battery saving.'**
+  String diagConnBatteryHint(String notice);
+
+  /// No description provided for @diagConnStranger.
+  ///
+  /// In en, this message translates to:
+  /// **'A device answers at the main device\'s address, but it is not this shop\'s main device.'**
+  String get diagConnStranger;
+
+  /// No description provided for @diagConnStrangerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device may have another address now: this device goes on looking by itself. If the main device was set up again, this device has to leave the shop and join it again.'**
+  String get diagConnStrangerHint;
+
+  /// No description provided for @diagConnKeepsSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'This device keeps selling. What it sells is sent as soon as the main device is reached.'**
+  String get diagConnKeepsSelling;
+
+  /// No description provided for @diagConnSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'The Wi-Fi between the two devices is slow. Syncing takes longer; nothing is lost. Moving closer to the router helps.'**
+  String get diagConnSlow;
+
+  /// No description provided for @diagConnHubOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The other devices can reach this device.'**
+  String get diagConnHubOk;
+
+  /// No description provided for @diagConnHubNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'No other device is connected right now. On a device that should be, open “Check the connection”: it says what stands in the way.'**
+  String get diagConnHubNobody;
+
+  /// No description provided for @diagConnServiceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The notification that keeps this device reachable is off.'**
+  String get diagConnServiceOff;
+
+  /// No description provided for @diagConnServiceOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Android or a battery saver stopped it. With the screen off the other devices cannot reach this device. Close Souqi and open it again, then exempt Souqi from battery saving in the phone\'s settings.'**
+  String get diagConnServiceOffHint;
+
+  /// No description provided for @diagConnFactWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Address on the Wi-Fi: {address}'**
+  String diagConnFactWifi(String address);
+
+  /// No description provided for @diagConnFactNoWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi: not connected'**
+  String get diagConnFactNoWifi;
+
+  /// No description provided for @diagConnFactHotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'This device runs the hotspot.'**
+  String get diagConnFactHotspot;
+
+  /// No description provided for @diagConnFactGateway.
+  ///
+  /// In en, this message translates to:
+  /// **'Router: {address}'**
+  String diagConnFactGateway(String address);
+
+  /// No description provided for @diagConnFactAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected at {address}'**
+  String diagConnFactAt(String address);
+
+  /// No description provided for @diagConnFactLastAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last reached at {address}'**
+  String diagConnFactLastAt(String address);
+
+  /// No description provided for @diagConnFactFoundBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Found by: {how}'**
+  String diagConnFactFoundBy(String how);
+
+  /// No description provided for @diagConnStepLastKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Last address'**
+  String get diagConnStepLastKnown;
+
+  /// No description provided for @diagConnStepNsd.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement on the Wi-Fi'**
+  String get diagConnStepNsd;
+
+  /// No description provided for @diagConnStepGateway.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotspot address'**
+  String get diagConnStepGateway;
+
+  /// No description provided for @diagConnStepProbe.
+  ///
+  /// In en, this message translates to:
+  /// **'Search of the network'**
+  String get diagConnStepProbe;
+
+  /// No description provided for @diagConnStepManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed address'**
+  String get diagConnStepManual;
+
+  /// No description provided for @diagConnRoundTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer time: {ms} ms'**
+  String diagConnRoundTrip(String ms);
+
+  /// No description provided for @diagConnNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device did not answer the test in time. It may be busy; check again in a moment.'**
+  String get diagConnNoAnswer;
+
+  /// No description provided for @diagConnClockSame.
+  ///
+  /// In en, this message translates to:
+  /// **'The two clocks agree.'**
+  String get diagConnClockSame;
+
+  /// No description provided for @diagConnClockAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s clock is {time} ahead of the main device\'s.'**
+  String diagConnClockAhead(String time);
+
+  /// No description provided for @diagConnClockBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s clock is {time} behind the main device\'s.'**
+  String diagConnClockBehind(String time);
+
+  /// No description provided for @diagConnClockMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to fix: times on receipts follow the main device.'**
+  String get diagConnClockMeaning;
+
+  /// No description provided for @diagConnDurSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 second} other{{count} seconds}}'**
+  String diagConnDurSeconds(int count);
+
+  /// No description provided for @diagConnDurMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String diagConnDurMinutes(int count);
+
+  /// No description provided for @diagConnDurHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String diagConnDurHours(int count);
+
+  /// No description provided for @diagConnDurDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String diagConnDurDays(int count);
+
+  /// No description provided for @diagConnVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi on this device: {mine} · on the main device: {hub}'**
+  String diagConnVersions(String mine, String hub);
+
+  /// No description provided for @diagConnVersionMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi on this device: {version}'**
+  String diagConnVersionMine(String version);
+
+  /// No description provided for @diagConnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone: {model}, Android API {sdk}'**
+  String diagConnPhone(String model, String sdk);
+
+  /// No description provided for @diagConnSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What the last search found'**
+  String get diagConnSearchTitle;
+
+  /// No description provided for @diagConnNoSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'No search has finished yet.'**
+  String get diagConnNoSearch;
+
+  /// No description provided for @diagConnTryAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'{how} ({address}): answered'**
+  String diagConnTryAnswered(String how, String address);
+
+  /// No description provided for @diagConnTryNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'{how} ({address}): no answer'**
+  String diagConnTryNoAnswer(String how, String address);
+
+  /// No description provided for @diagConnTryRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{how} ({address}): answered, but is not this shop\'s main device'**
+  String diagConnTryRefused(String how, String address);
+
+  /// No description provided for @diagConnWalkNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Search of the network: no address answered'**
+  String get diagConnWalkNothing;
+
+  /// No description provided for @diagConnSectionSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get diagConnSectionSync;
+
+  /// No description provided for @diagConnHubAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses: {addresses}'**
+  String diagConnHubAddresses(String addresses);
+
+  /// No description provided for @diagConnHubPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port: {port}'**
+  String diagConnHubPort(String port);
+
+  /// No description provided for @diagConnNoticeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The notification that keeps it reachable: on'**
+  String get diagConnNoticeOn;
+
+  /// No description provided for @diagConnNoticeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The notification that keeps it reachable: off'**
+  String get diagConnNoticeOff;
+
+  /// No description provided for @diagConnBatteryOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saving: Souqi is exempt'**
+  String get diagConnBatteryOk;
+
+  /// No description provided for @diagConnBatteryRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saving: Souqi is not exempt — the phone may close it with the screen off'**
+  String get diagConnBatteryRisk;
+
+  /// No description provided for @diagConnAnnounced.
+  ///
+  /// In en, this message translates to:
+  /// **'Announced on the Wi-Fi: yes'**
+  String get diagConnAnnounced;
+
+  /// No description provided for @diagConnNotAnnounced.
+  ///
+  /// In en, this message translates to:
+  /// **'Announced on the Wi-Fi: no — the devices find this one by its address'**
+  String get diagConnNotAnnounced;
+
+  /// No description provided for @diagConnDevConnectedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected now, from {address}'**
+  String diagConnDevConnectedFrom(String address);
+
+  /// No description provided for @diagConnDevConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected now'**
+  String get diagConnDevConnected;
+
+  /// No description provided for @diagConnDevSeenFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {when}, from {address}'**
+  String diagConnDevSeenFrom(String when, String address);
+
+  /// No description provided for @diagConnSkewDeviceOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» needs the update: it has Souqi {theirs}, this device has {mine}. Update Souqi on that device. Both keep selling; its sales arrive after the update.'**
+  String diagConnSkewDeviceOlder(String name, String theirs, String mine);
+
+  /// No description provided for @diagConnSkewHubOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» has a newer Souqi ({theirs}); this device has {mine}. Update Souqi on this device. Both keep selling; its sales arrive after the update.'**
+  String diagConnSkewHubOlder(String name, String theirs, String mine);
+
+  /// No description provided for @diagConnSkewUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» has another version of Souqi and cannot sync. Update Souqi on both devices. Both keep selling meanwhile.'**
+  String diagConnSkewUnknown(String name);
+
+  /// No description provided for @diagConnSkewUpdateThis.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device has Souqi {hub}; this device has {mine}. Update Souqi on this device. It keeps selling; its sales go up after the update.'**
+  String diagConnSkewUpdateThis(String hub, String mine);
+
+  /// No description provided for @diagConnSkewUpdateMain.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has Souqi {mine}; the main device has {hub}. Update Souqi on the main device. Both keep selling; this device\'s sales go up after the update.'**
+  String diagConnSkewUpdateMain(String mine, String hub);
+
+  /// No description provided for @diagConnReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi — connection check'**
+  String get diagConnReportTitle;
+
+  /// No description provided for @diagConnReportRoleMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Role: main device'**
+  String get diagConnReportRoleMain;
+
+  /// No description provided for @diagConnReportRoleCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Role: device {number} of the shop'**
+  String diagConnReportRoleCounter(String number);
+
+  /// No description provided for @diagConnReportShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop: {prefix}…'**
+  String diagConnReportShop(String prefix);
+
+  /// No description provided for @corrHeldBy.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» is not finished with this invoice. Try again once it has connected to the main device.'**
+  String corrHeldBy(String name);
+
+  /// No description provided for @corrHeldElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device is not finished with this invoice. Try again once it has connected to the main device.'**
+  String get corrHeldElsewhere;
+
+  /// No description provided for @corrBusyBy.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» is not finished with this invoice. Try again once it has connected to this device.'**
+  String corrBusyBy(String name);
+
+  /// No description provided for @corrBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device of the shop is not finished with this invoice. Try again once that device has connected.'**
+  String get corrBusy;
+
+  /// No description provided for @prodHandMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand it cards…'**
+  String get prodHandMenu;
+
+  /// No description provided for @prodHandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand cards to {name}'**
+  String prodHandTitle(String name);
+
+  /// No description provided for @prodHandProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get prodHandProduct;
+
+  /// No description provided for @prodHandHas.
+  ///
+  /// In en, this message translates to:
+  /// **'On the main device: {count}'**
+  String prodHandHas(String count);
+
+  /// No description provided for @prodHandCount.
+  ///
+  /// In en, this message translates to:
+  /// **'How many'**
+  String get prodHandCount;
+
+  /// No description provided for @prodHandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The cards are that device\'s at once: the main device no longer sells them, and the device gets them the next time it is reached.'**
+  String get prodHandHint;
+
+  /// No description provided for @prodHandHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Its cards were taken back. Handing it cards gives it cards again.'**
+  String get prodHandHeld;
+
+  /// No description provided for @prodHandConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over'**
+  String get prodHandConfirm;
+
+  /// No description provided for @prodHandTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device has only {count}'**
+  String prodHandTooMany(String count);
+
+  /// No description provided for @prodHandEnterNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how many'**
+  String get prodHandEnterNumber;
+
+  /// No description provided for @prodHandNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device has no cards it could hand over.'**
+  String get prodHandNone;
+
+  /// No description provided for @prodHandDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 card handed to {name}.} other{{count} cards handed to {name}.}} It gets them the next time it is reached.'**
+  String prodHandDone(int n, String count, String name);
+
+  /// No description provided for @prodHandShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed to {name}: {given} of the {asked} asked for — the main device had no more.'**
+  String prodHandShort(String name, String given, String asked);
+
+  /// No description provided for @prodHandNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No cards were handed over: the main device has none left.'**
+  String get prodHandNothing;
+
+  /// No description provided for @prodAuditHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards handed to a device by hand'**
+  String get prodAuditHand;
+
+  /// No description provided for @prodAuditAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked for: {count}'**
+  String prodAuditAsked(String count);
+
+  /// No description provided for @prodAuditGivenAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'It is handed cards again'**
+  String get prodAuditGivenAgain;
+
+  /// No description provided for @prodAuditRelinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales of a deleted product linked'**
+  String get prodAuditRelinked;
+
+  /// No description provided for @prodAuditLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines linked: {count}'**
+  String prodAuditLines(String count);
+
+  /// No description provided for @prodAuditMade.
+  ///
+  /// In en, this message translates to:
+  /// **'The product was made again'**
+  String get prodAuditMade;
+
+  /// No description provided for @prodAuditOnSaleAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on sale again'**
+  String get prodAuditOnSaleAgain;
+
+  /// No description provided for @prodAuditTwin.
+  ///
+  /// In en, this message translates to:
+  /// **'Two devices made the same product — it is one product'**
+  String get prodAuditTwin;
+
+  /// No description provided for @prodBringBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring it back'**
+  String get prodBringBack;
+
+  /// No description provided for @prodSoldDeletedText.
+  ///
+  /// In en, this message translates to:
+  /// **'The sale stands, without a product. “Bring it back” puts the product in the catalog again and links what was sold of it.'**
+  String get prodSoldDeletedText;
+
+  /// No description provided for @prodBroughtBackSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» is back. Its sales are linked to it, on every device.'**
+  String prodBroughtBackSnack(String name);
+
+  /// No description provided for @reconAuditReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'A device checked everything against the main device'**
+  String get reconAuditReconcile;
+
+  /// No description provided for @reconAuditRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the main device: {up} · taken from it: {down}'**
+  String reconAuditRows(String up, String down);
+
+  /// No description provided for @reconStateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking everything against the main device… This phone keeps selling meanwhile.'**
+  String get reconStateChecking;
+
+  /// No description provided for @custTwinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The same customer twice?'**
+  String get custTwinTitle;
+
+  /// No description provided for @custTwinByPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was added with the phone number {phone}. «{other}» already has that number.'**
+  String custTwinByPhone(String name, String phone, String other);
+
+  /// No description provided for @custTwinByName.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was added again: a customer with this name and no phone number is already here.'**
+  String custTwinByName(String name);
+
+  /// No description provided for @custTwinMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'They are one — merge'**
+  String get custTwinMerge;
+
+  /// No description provided for @custTwinKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'They are two people'**
+  String get custTwinKeep;
+
+  /// No description provided for @custRenewedTwiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewed on two devices: {account}'**
+  String custRenewedTwiceTitle(String account);
+
+  /// No description provided for @custRenewedTwiceText.
+  ///
+  /// In en, this message translates to:
+  /// **'{customer}: invoices {first} and {second} both renewed it while the devices were apart. Both sales stand, and it is now paid until {date}.'**
+  String custRenewedTwiceText(
+    String customer,
+    String first,
+    String second,
+    String date,
+  );
+
+  /// No description provided for @custRenewedTwiceTextNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{customer}: invoices {first} and {second} both renewed it while the devices were apart. Both sales stand.'**
+  String custRenewedTwiceTextNoDate(
+    String customer,
+    String first,
+    String second,
+  );
+
+  /// No description provided for @custMergedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged into «{name}». It can be undone on the customer\'s page.'**
+  String custMergedSnack(String name);
+
+  /// No description provided for @custMergeNoteInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged with «{name}»'**
+  String custMergeNoteInto(String name);
+
+  /// No description provided for @custMergeNoteFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged from «{name}»'**
+  String custMergeNoteFrom(String name);
+
+  /// No description provided for @custMergeNoteUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge undone'**
+  String get custMergeNoteUndo;
+
+  /// No description provided for @custMergePinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging customers'**
+  String get custMergePinReason;
+
+  /// No description provided for @custMergedIntoBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged into «{name}». Everything of this customer is there now.'**
+  String custMergedIntoBanner(String name);
+
+  /// No description provided for @custAbsorbedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was merged into this customer.'**
+  String custAbsorbedLine(String name);
+
+  /// No description provided for @custUndoMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo merge'**
+  String get custUndoMerge;
+
+  /// No description provided for @custUndoMergeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the merge?'**
+  String get custUndoMergeTitle;
+
+  /// No description provided for @custUndoMergeText.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» becomes a customer of its own again and gets back what was moved to «{other}»: accounts, invoices and the balance. Payments taken from «{other}» since then stay with «{other}».'**
+  String custUndoMergeText(String name, String other);
+
+  /// No description provided for @custUndoneSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'The merge was undone.'**
+  String get custUndoneSnack;
+
+  /// No description provided for @custUndoBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was itself merged into another customer since. Undo that merge first.'**
+  String custUndoBlocked(String name);
+
+  /// No description provided for @custUndoNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no merge to undo here any more.'**
+  String get custUndoNothing;
+
+  /// No description provided for @custAuditTwin.
+  ///
+  /// In en, this message translates to:
+  /// **'Same customer on two devices'**
+  String get custAuditTwin;
+
+  /// No description provided for @custAuditMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers merged'**
+  String get custAuditMerge;
+
+  /// No description provided for @custAuditMergeUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer merge undone'**
+  String get custAuditMergeUndo;
+
+  /// No description provided for @custAuditDoubleRenewal.
+  ///
+  /// In en, this message translates to:
+  /// **'Account renewed on two devices'**
+  String get custAuditDoubleRenewal;
+
+  /// No description provided for @custAuditMergedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'merged in: «{name}»'**
+  String custAuditMergedOne(String name);
+
+  /// No description provided for @custAuditOutOf.
+  ///
+  /// In en, this message translates to:
+  /// **'taken out of «{name}»'**
+  String custAuditOutOf(String name);
+
+  /// No description provided for @custAuditSameAs.
+  ///
+  /// In en, this message translates to:
+  /// **'may be «{name}»'**
+  String custAuditSameAs(String name);
+
+  /// No description provided for @custAuditLate.
+  ///
+  /// In en, this message translates to:
+  /// **'arrived after the merge'**
+  String get custAuditLate;
+
+  /// No description provided for @custAuditPaidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'now paid until {date}'**
+  String custAuditPaidUntil(String date);
+
+  /// No description provided for @handinRemovedRefusal.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was removed from the shop. Use it on its own (Leave the shop) or join the shop again.'**
+  String get handinRemovedRefusal;
+
+  /// No description provided for @handinBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was removed from the shop'**
+  String get handinBannerTitle;
+
+  /// No description provided for @handinBannerWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record is still only on this phone. Connect to the main device once more to hand it in.} other{{count} records are still only on this phone. Connect to the main device once more to hand them in.}}'**
+  String handinBannerWaiting(int count);
+
+  /// No description provided for @handinBannerFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the main device once more so that it takes whatever this phone has not sent.'**
+  String get handinBannerFinish;
+
+  /// No description provided for @handinBannerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record was handed in to the main device. Nothing was lost.} other{{count} records were handed in to the main device. Nothing was lost.}}'**
+  String handinBannerDone(int count);
+
+  /// No description provided for @handinBannerDoneNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device has everything this phone recorded. Nothing was lost.'**
+  String get handinBannerDoneNone;
+
+  /// No description provided for @handinBannerStranded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record is only on this phone: the main device no longer takes anything from it. It is still here — make a backup of this phone and tell the owner.} other{{count} records are only on this phone: the main device no longer takes anything from it. They are still here — make a backup of this phone and tell the owner.}}'**
+  String handinBannerStranded(int count);
+
+  /// No description provided for @handinLeaveHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the main device first — it takes everything this phone has not sent. Bring this phone onto the shop\'s Wi-Fi near the main device and tap “Sync now”.'**
+  String get handinLeaveHow;
+
+  /// No description provided for @handinDeviceWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'What it has not sent comes in when it reaches the main device again.'**
+  String get handinDeviceWaiting;
+
+  /// No description provided for @handinDeviceComing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{It is handing in: 1 document received so far.} other{It is handing in: {count} documents received so far.}}'**
+  String handinDeviceComing(int count);
+
+  /// No description provided for @handinDeviceDone.
+  ///
+  /// In en, this message translates to:
+  /// **'It handed in everything on {when}.'**
+  String handinDeviceDone(String when);
+
+  /// No description provided for @handinRemoveUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record on «{name}» has not reached the main device. It is not lost: the next time that phone reaches the main device it hands it in, and it shows under “To review”.} other{{count} records on «{name}» have not reached the main device. They are not lost: the next time that phone reaches the main device it hands them in, and they show under “To review”.}}'**
+  String handinRemoveUnsent(int count, String name);
+
+  /// No description provided for @handinRemoveUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not known how much on «{name}» has not reached the main device. Whatever it has not sent is not lost: the next time that phone reaches the main device it hands it in.'**
+  String handinRemoveUnknown(String name);
+
+  /// No description provided for @handinRemoveHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'The device was last heard from {when}; anything it sold since is not counted here — it is handed in too.'**
+  String handinRemoveHeard(String when);
+
+  /// No description provided for @handinRemoveNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'The device is not connected now; anything it sold since it last synced is not counted here — it is handed in too.'**
+  String get handinRemoveNotConnected;
+
+  /// No description provided for @handinRemoveText.
+  ///
+  /// In en, this message translates to:
+  /// **'It stops syncing and can no longer sell in the shop. The next time it reaches the main device it hands in everything it has not sent — once — and is then closed. Its place is free again for another device.'**
+  String get handinRemoveText;
+
+  /// No description provided for @handinRemoveTick.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand: until that phone reaches the main device again, what it has not sent is not in the shop\'s books.'**
+  String get handinRemoveTick;
+
+  /// No description provided for @handinReviewSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {number}'**
+  String handinReviewSale(String number);
+
+  /// No description provided for @handinReviewReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return {number}'**
+  String handinReviewReturn(String number);
+
+  /// No description provided for @handinReviewVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {number} voided'**
+  String handinReviewVoid(String number);
+
+  /// No description provided for @handinReviewPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipt {number}'**
+  String handinReviewPayment(String number);
+
+  /// No description provided for @handinReviewDebt.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt ledger entry'**
+  String get handinReviewDebt;
+
+  /// No description provided for @handinReviewReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt ledger entry reversed'**
+  String get handinReviewReversal;
+
+  /// No description provided for @handinReviewExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense: {label}'**
+  String handinReviewExpense(String label);
+
+  /// No description provided for @handinReviewExpenseEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense edited: {label}'**
+  String handinReviewExpenseEdited(String label);
+
+  /// No description provided for @handinReviewExpenseDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense deleted: {label}'**
+  String handinReviewExpenseDeleted(String label);
+
+  /// No description provided for @handinReviewShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift {number}'**
+  String handinReviewShift(String number);
+
+  /// No description provided for @handinReviewCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards sold on invoice {number}'**
+  String handinReviewCards(String number);
+
+  /// No description provided for @handinReviewOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Record of a removed device'**
+  String get handinReviewOther;
+
+  /// No description provided for @handinReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from a removed device.'**
+  String get handinReviewBody;
+
+  /// No description provided for @handinFactVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'voided on that device'**
+  String get handinFactVoided;
+
+  /// No description provided for @handinFactOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'still open'**
+  String get handinFactOpen;
+
+  /// No description provided for @handinFactChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'changed on that device'**
+  String get handinFactChanged;
+
+  /// No description provided for @handinGroupText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 document received from «{device}», a removed device.} other{{count} documents received from «{device}», a removed device.}}'**
+  String handinGroupText(int count, String device);
+
+  /// No description provided for @handinOkAll.
+  ///
+  /// In en, this message translates to:
+  /// **'OK for all of «{device}»'**
+  String handinOkAll(String device);
+
+  /// No description provided for @handinOkAllSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 document marked as seen} other{{count} documents marked as seen}}'**
+  String handinOkAllSnack(int count);
+
+  /// No description provided for @handinConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{label}» was changed on a removed device'**
+  String handinConflictTitle(String label);
+
+  /// No description provided for @handinConflictText.
+  ///
+  /// In en, this message translates to:
+  /// **'The change was not applied. What that device had: {fields}.'**
+  String handinConflictText(String fields);
+
+  /// No description provided for @handinConflictRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Use that device\'s values'**
+  String get handinConflictRestore;
+
+  /// No description provided for @handinFrozenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card is frozen.} other{{count} cards are frozen.}}'**
+  String handinFrozenCount(int count);
+
+  /// No description provided for @handinFrozenRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{If «{name}» still sells this 1 card, the card released here and sold again is sold twice. Release it only when you are sure that phone will never sell again (it is in your hands, or it handed everything in).} other{If «{name}» still sells these {count} cards, every card released here and sold again is sold twice. Release them only when you are sure that phone will never sell again (it is in your hands, or it handed everything in).}}'**
+  String handinFrozenRisk(int count, String name);
+
+  /// No description provided for @handinFrozenRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» handed in everything and can no longer sell these cards.'**
+  String handinFrozenRetired(String name);
+
+  /// No description provided for @handinFrozenKeepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody sells them. You can release them later from Card stock.'**
+  String get handinFrozenKeepHint;
+
+  /// No description provided for @handinFrozenReleaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They become cards of this device again and can be sold.'**
+  String get handinFrozenReleaseHint;
+
+  /// No description provided for @handinFrozenDecide.
+  ///
+  /// In en, this message translates to:
+  /// **'Decide…'**
+  String get handinFrozenDecide;
+
+  /// No description provided for @handinAuditHandedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from a removed device'**
+  String get handinAuditHandedIn;
+
+  /// No description provided for @handinAuditDeviceHandIn.
+  ///
+  /// In en, this message translates to:
+  /// **'A removed device handed in its unsent work'**
+  String get handinAuditDeviceHandIn;
+
+  /// No description provided for @handinAuditUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Device removed with work not sent yet — it comes in when the device connects again'**
+  String get handinAuditUnsent;
+
+  /// No description provided for @handinAuditDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 document} other{{count} documents}}'**
+  String handinAuditDocuments(int count);
+
+  /// No description provided for @handinAuditRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record} other{{count} records}}'**
+  String handinAuditRecords(int count);
+
+  /// No description provided for @handinAuditUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'added to the shop again before it had handed in everything'**
+  String get handinAuditUnfinished;
+
+  /// No description provided for @handinAuditNotPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record could not be placed} other{{count} records could not be placed}}'**
+  String handinAuditNotPlaced(int count);
+
+  /// No description provided for @prodBringBackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring «{name}» back'**
+  String prodBringBackName(String name);
+
+  /// No description provided for @auditHubMove.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device moved to another device'**
+  String get auditHubMove;
+
+  /// No description provided for @auditHubPromote.
+  ///
+  /// In en, this message translates to:
+  /// **'A device became the main device'**
+  String get auditHubPromote;
+
+  /// No description provided for @auditDeviceReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'A device was replaced by a new phone'**
+  String get auditDeviceReplace;
+
+  /// No description provided for @auditCodeKeyImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Card key taken over from a backup'**
+  String get auditCodeKeyImport;
+
+  /// No description provided for @auditHubRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored on the main device'**
+  String get auditHubRestore;
+
+  /// No description provided for @auditSyncLateSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale arrived for an archived year'**
+  String get auditSyncLateSale;
+
+  /// No description provided for @archCounterNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Years are archived on the main device. When it has archived one, this device removes its own copy of that year by itself, once it has received everything — never a sale it has not sent.'**
+  String get archCounterNotice;
+
+  /// No description provided for @archBehindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices that may still hold sales of {year}'**
+  String archBehindTitle(String year);
+
+  /// No description provided for @archBehindLine.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» last synced {when}.'**
+  String archBehindLine(String name, String when);
+
+  /// No description provided for @archBehindNever.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» has never synced.'**
+  String archBehindNever(String name);
+
+  /// No description provided for @archBehindUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» still has records to send.'**
+  String archBehindUnsent(String name);
+
+  /// No description provided for @archBehindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A sale of {year} that arrives after the archive is kept as an ordinary invoice, counted in the statistics and shown on the review list. To have it in the archive, connect those devices first.'**
+  String archBehindHint(String year);
+
+  /// No description provided for @archBehindGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive anyway'**
+  String get archBehindGo;
+
+  /// No description provided for @archWaitsCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices of this period that another device is correcting right now: {count}. They are archived as soon as that correction arrives.'**
+  String archWaitsCorrection(String count);
+
+  /// No description provided for @archLateSaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale of {year} arrived after the archive'**
+  String archLateSaleTitle(String year);
+
+  /// No description provided for @archLateSaleText.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {number} ({amount}) was made on «{device}» in {year}, which is already archived. It is kept as an ordinary invoice and counted in the statistics; it is in no archive file.'**
+  String archLateSaleText(
+    String number,
+    String amount,
+    String device,
+    String year,
+  );
+
+  /// No description provided for @archLateChangeText.
+  ///
+  /// In en, this message translates to:
+  /// **'«{device}» changed invoice {number} of {year} after that year was archived. The change was not applied: the archive keeps the invoice as it was.'**
+  String archLateChangeText(String device, String number, String year);
+
+  /// No description provided for @archRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore on the main device'**
+  String get archRestoreTitle;
+
+  /// No description provided for @archRestoreBackupAt.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from {when}.'**
+  String archRestoreBackupAt(String when);
+
+  /// No description provided for @archRestoreWitness.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» synced {when}.'**
+  String archRestoreWitness(String name, String when);
+
+  /// No description provided for @archRestoreExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything the other devices hold comes back from them after the restore; what only this device had since the backup is lost. This device stays the main device. Until every device has connected once, it sells and hands out no card.'**
+  String get archRestoreExplain;
+
+  /// No description provided for @archRestoreGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore anyway'**
+  String get archRestoreGo;
+
+  /// No description provided for @archForeignBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from another shop. The main device of this shop restores only a backup of this shop. Nothing was changed.'**
+  String get archForeignBackup;
+
+  /// No description provided for @archCardsWait.
+  ///
+  /// In en, this message translates to:
+  /// **'No card is sold or handed out on this device until these devices have connected once since the backup was restored: {devices}. The cards they sold must come back first. A device that will never come back can be removed in Devices & sync.'**
+  String archCardsWait(String devices);
+
+  /// No description provided for @archAuditBackupOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup of {date}'**
+  String archAuditBackupOf(String date);
+
+  /// No description provided for @archAuditAwaited.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices to compare: {count}'**
+  String archAuditAwaited(String count);
+
+  /// No description provided for @archAuditLateYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived year {year}'**
+  String archAuditLateYear(String year);
+
+  /// No description provided for @archAuditNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Change not applied'**
+  String get archAuditNotApplied;
+
+  /// No description provided for @reconCheckButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check everything against the main device'**
+  String get reconCheckButton;
+
+  /// No description provided for @reconCheckHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Compares every record on this phone with the main device and takes what differs. Nothing this phone has not sent is touched, and it keeps selling meanwhile.'**
+  String get reconCheckHint;
+
+  /// No description provided for @reconCheckNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected to the main device. Tap “Sync now”, then try again.'**
+  String get reconCheckNotConnected;
+
+  /// No description provided for @reconCheckSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this phone matches the main device.'**
+  String get reconCheckSame;
+
+  /// No description provided for @reconCheckDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked. Records put right on this phone: {count}'**
+  String reconCheckDone(String count);
+
+  /// No description provided for @handinFactGone.
+  ///
+  /// In en, this message translates to:
+  /// **'deleted on this device before'**
+  String get handinFactGone;
+
+  /// No description provided for @handinReviewGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from a removed device, which changed it after it was deleted here. It was not put back; what that device held is kept in the audit log.'**
+  String get handinReviewGoneBody;
+
+  /// No description provided for @hubmPromoteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this phone the main device'**
+  String get hubmPromoteButton;
+
+  /// No description provided for @hubmPromoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only when the main device is lost or broken for good. This phone carries on with the copy it has.'**
+  String get hubmPromoteHint;
+
+  /// No description provided for @hubmPromoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this phone the main device?'**
+  String get hubmPromoteTitle;
+
+  /// No description provided for @hubmPromoteText.
+  ///
+  /// In en, this message translates to:
+  /// **'«{hub}» will no longer be the main device. The other devices connect to this phone: each one scans its code once. What only «{hub}» had and never sent stays on it, and comes here if it is ever switched on again.'**
+  String hubmPromoteText(String hub);
+
+  /// No description provided for @hubmCopyFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone\'s copy of the shop is from {when}.'**
+  String hubmCopyFrom(String when);
+
+  /// No description provided for @hubmCopyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has never had everything from the main device.'**
+  String get hubmCopyUnknown;
+
+  /// No description provided for @hubmPromoteWord.
+  ///
+  /// In en, this message translates to:
+  /// **'MAIN'**
+  String get hubmPromoteWord;
+
+  /// No description provided for @hubmTypeToConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {word} to confirm'**
+  String hubmTypeToConfirm(String word);
+
+  /// No description provided for @hubmPromoteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it the main device'**
+  String get hubmPromoteConfirm;
+
+  /// No description provided for @hubmPromoted.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is the main device now.'**
+  String get hubmPromoted;
+
+  /// No description provided for @hubmFollowButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the new main device'**
+  String get hubmFollowButton;
+
+  /// No description provided for @hubmFollowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When another phone was made the main device: scan the code it shows under Devices & sync → Add a device. This phone keeps its data and its number.'**
+  String get hubmFollowHint;
+
+  /// No description provided for @hubmFollowDone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone now follows «{name}».'**
+  String hubmFollowDone(String name);
+
+  /// No description provided for @hubmFollowOtherShop.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is of another shop.'**
+  String get hubmFollowOtherShop;
+
+  /// No description provided for @hubmFollowTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code with the camera: a typed code cannot say which device it is.'**
+  String get hubmFollowTyped;
+
+  /// No description provided for @hubmFollowItself.
+  ///
+  /// In en, this message translates to:
+  /// **'This is this phone\'s own code.'**
+  String get hubmFollowItself;
+
+  /// No description provided for @hubmCardsLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card of «{name}» is locked} other{{count} cards of «{name}» are locked}}'**
+  String hubmCardsLockedTitle(int count, String name);
+
+  /// No description provided for @hubmCardsLockedText.
+  ///
+  /// In en, this message translates to:
+  /// **'They were encrypted with the old main device\'s key. Bring the key from a backup of «{name}», or write the cards off. Until then nobody sells them.'**
+  String hubmCardsLockedText(String name);
+
+  /// No description provided for @hubmImportKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the card key'**
+  String get hubmImportKey;
+
+  /// No description provided for @hubmImportKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup made on «{name}» and type its password. Only the card key is taken from it; nothing else changes.'**
+  String hubmImportKeyHint(String name);
+
+  /// No description provided for @hubmImportKeyRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if «{name}» will never sell again: a card it still sells would then be sold twice.'**
+  String hubmImportKeyRisk(String name);
+
+  /// No description provided for @hubmImportPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the backup'**
+  String get hubmImportPick;
+
+  /// No description provided for @hubmImportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get hubmImportConfirm;
+
+  /// No description provided for @hubmImportWrongKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup does not hold the key of these cards. Choose a backup made on «{name}».'**
+  String hubmImportWrongKey(String name);
+
+  /// No description provided for @hubmImportNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup holds no card key.'**
+  String get hubmImportNoKey;
+
+  /// No description provided for @hubmImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card can be sold again.} other{{count} cards can be sold again.}}'**
+  String hubmImportDone(int count);
+
+  /// No description provided for @hubmImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be read. Check the file and the password.'**
+  String get hubmImportFailed;
+
+  /// No description provided for @hubmWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Write them off'**
+  String get hubmWriteOff;
+
+  /// No description provided for @hubmWriteOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off the cards of «{name}»?'**
+  String hubmWriteOffTitle(String name);
+
+  /// No description provided for @hubmWriteOffText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unsold card is marked void for good. Do this only when no backup of «{name}» exists.} other{{count} unsold cards are marked void for good. Do this only when no backup of «{name}» exists.}}'**
+  String hubmWriteOffText(int count, String name);
+
+  /// No description provided for @hubmWriteOffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off'**
+  String get hubmWriteOffConfirm;
+
+  /// No description provided for @hubmWriteOffDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card written off.} other{{count} cards written off.}}'**
+  String hubmWriteOffDone(int count);
+
+  /// No description provided for @hubmReplacedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» is the main device now'**
+  String hubmReplacedTitle(String name);
+
+  /// No description provided for @hubmReplacedText.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone no longer serves the other devices and sells no cards. Make it a device of the shop: everything it has that «{name}» lacks goes there, and its cards with it.'**
+  String hubmReplacedText(String name);
+
+  /// No description provided for @hubmDemoteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this phone a device of the shop'**
+  String get hubmDemoteButton;
+
+  /// No description provided for @hubmDemoted.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is a device of the shop now. It checks everything against «{name}».'**
+  String hubmDemoted(String name);
+
+  /// No description provided for @hubmHandOverWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'The cards of this phone go to «{name}» once it has connected.'**
+  String hubmHandOverWaiting(String name);
+
+  /// No description provided for @hubmMoveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the main device here'**
+  String get hubmMoveButton;
+
+  /// No description provided for @hubmMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make «{name}» the main device?'**
+  String hubmMoveTitle(String name);
+
+  /// No description provided for @hubmMoveText.
+  ///
+  /// In en, this message translates to:
+  /// **'Both phones stay on. «{name}» takes everything, the cards and the list of devices, and becomes the main device; this phone becomes a device of the shop. Devices that are connected now follow by themselves; the others scan the new code once.'**
+  String hubmMoveText(String name);
+
+  /// No description provided for @hubmMoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get hubmMoveConfirm;
+
+  /// No description provided for @hubmMoveNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» must be connected right now.'**
+  String hubmMoveNotConnected(String name);
+
+  /// No description provided for @hubmMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving the main device to «{name}»… No card is sold here meanwhile.'**
+  String hubmMoving(String name);
+
+  /// No description provided for @hubmMoveCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the move'**
+  String get hubmMoveCancel;
+
+  /// No description provided for @hubmMoveCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The move was cancelled. This phone is still the main device.'**
+  String get hubmMoveCancelled;
+
+  /// No description provided for @hubmCardsWait.
+  ///
+  /// In en, this message translates to:
+  /// **'No card is sold on this phone now: its cards go to «{name}».'**
+  String hubmCardsWait(String name);
+
+  /// No description provided for @hubmReplaceButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with a new phone'**
+  String get hubmReplaceButton;
+
+  /// No description provided for @hubmReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace «{name}» with a new phone?'**
+  String hubmReplaceTitle(String name);
+
+  /// No description provided for @hubmReplaceText.
+  ///
+  /// In en, this message translates to:
+  /// **'The new phone gets the name and the number prefix of «{name}», and its paper numbers go on 1,000 above the last one of «{name}». «{name}» is removed: if it is ever switched on again, it still hands in what it never sent.'**
+  String hubmReplaceText(String name);
+
+  /// No description provided for @hubmReplaceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the code'**
+  String get hubmReplaceConfirm;
+
+  /// No description provided for @hubmReplacing.
+  ///
+  /// In en, this message translates to:
+  /// **'The new phone replaces «{name}». Scan this code on it.'**
+  String hubmReplacing(String name);
+
+  /// No description provided for @hubmAuditStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step: {step}'**
+  String hubmAuditStep(String step);
+
+  /// No description provided for @hubmStepStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'move started'**
+  String get hubmStepStarted;
+
+  /// No description provided for @hubmStepCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'move cancelled'**
+  String get hubmStepCancelled;
+
+  /// No description provided for @hubmStepTookOver.
+  ///
+  /// In en, this message translates to:
+  /// **'took over'**
+  String get hubmStepTookOver;
+
+  /// No description provided for @hubmStepDemoted.
+  ///
+  /// In en, this message translates to:
+  /// **'became a device of the shop'**
+  String get hubmStepDemoted;
+
+  /// No description provided for @hubmStepFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'follows the new main device'**
+  String get hubmStepFollow;
+
+  /// No description provided for @hubmAuditCopyAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy of the shop from: {when}'**
+  String hubmAuditCopyAt(String when);
+
+  /// No description provided for @hubmAuditCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards: {count}'**
+  String hubmAuditCards(String count);
+
+  /// No description provided for @auditCodeWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards of an old main device written off'**
+  String get auditCodeWriteOff;
+
+  /// No description provided for @hubmFollowUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone does not know that device'**
+  String get hubmFollowUnknownTitle;
+
+  /// No description provided for @hubmFollowUnknownText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{It was added to the shop after this phone last synced, so this phone cannot connect to it by itself. Tap «Leave the shop» below, then join the shop again with this code. This phone has sent everything: nothing is lost.} =1{It was added to the shop after this phone last synced, so this phone cannot connect to it by itself. Tap «Leave the shop» below, then join the shop again with this code. 1 record of this phone was never sent: it will not reach the shop. It stays in the backup this phone makes when it joins.} other{It was added to the shop after this phone last synced, so this phone cannot connect to it by itself. Tap «Leave the shop» below, then join the shop again with this code. {count} records of this phone were never sent: they will not reach the shop. They stay in the backup this phone makes when it joins.}}'**
+  String hubmFollowUnknownText(int count);
+
+  /// No description provided for @hubmFollowTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'The main device has another phone under this phone\'s number. Leave the shop, then join again with its code.'**
+  String get hubmFollowTaken;
+
+  /// No description provided for @hubmFollowRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was removed from the shop on the main device.'**
+  String get hubmFollowRemoved;
+
+  /// No description provided for @custUndoAfterHandOver.
+  ///
+  /// In en, this message translates to:
+  /// **'It can be undone here once the former main device has connected again.'**
+  String get custUndoAfterHandOver;
 }
 
 class _AppLocalizationsDelegate

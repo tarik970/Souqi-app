@@ -225,28 +225,9 @@ final _pages = <_Page>[
     'Price levels',
     (database, _) async => (const PriceLevelsScreen(), null),
   ),
-  _Page(
-    'Due renewals',
-    (database, _) async {
-      await _account(database, await _customer(database));
-      return (const DueScreen(), null);
-    },
-    banner: (l10n) => l10n.hubOnlyRenewal,
-  ),
-  _Page("A customer's new account", (database, _) async {
-    final customerId = await _customer(database);
-    return (AccountFormScreen(customerId: customerId), null);
-  }),
-  _Page("A customer's account, opened", (database, _) async {
-    final customerId = await _customer(database);
-    final accountId = await _account(database, customerId);
-    final account =
-        await CustomerRepository(database.db).getAccount(accountId);
-    return (
-      AccountFormScreen(customerId: customerId, account: account),
-      null,
-    );
-  }),
+  // (App 1.4.3: the due renewals and a customer's accounts left this list —
+  // a counter makes, changes and renews accounts like the main device; see
+  // "accounts and renewals are every device's" at the end of this file.)
   _Page("A customer's special prices", (database, _) async {
     final customerId = await _customer(database);
     final sugar = await insertProduct(database.db);
@@ -406,4 +387,45 @@ void main() {
       }
     });
   }
+
+  // ---- No longer the main device's alone (app 1.4.3) -----------------------
+
+  group('accounts and renewals are every device\'s', () {
+    final pages = <String, Future<Widget> Function()>{
+      'the due renewals': () async {
+        await _account(database, await _customer(database));
+        return const DueScreen();
+      },
+      'a customer\'s new account': () async =>
+          AccountFormScreen(customerId: await _customer(database)),
+      'a customer\'s account, opened': () async {
+        final customerId = await _customer(database);
+        final accountId = await _account(database, customerId);
+        return AccountFormScreen(
+          customerId: customerId,
+          account: await CustomerRepository(database.db).getAccount(accountId),
+        );
+      },
+    };
+    for (final MapEntry(key: name, value: open) in pages.entries) {
+      for (final device in const [As.client, As.hub, As.standalone]) {
+        hubOnlyTest('$name on ${device.name}: no banner, and it works',
+            (tester) async {
+          final home = await onDb(tester, open);
+          await pumpAs(tester, database, device, home, keyStore: keys);
+          expect(find.byType(home.runtimeType), findsOneWidget);
+          expect(find.byType(HubOnlyBanner), findsNothing);
+          expect(find.byType(HubOnlyLocked), findsNothing);
+          expect(openControls(tester), isNotEmpty);
+          if (home is AccountFormScreen) {
+            final save = tester.widget<FilledButton>(
+              find.byKey(const ValueKey('account-save')),
+            );
+            expect(save.onPressed, isNotNull);
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
 }

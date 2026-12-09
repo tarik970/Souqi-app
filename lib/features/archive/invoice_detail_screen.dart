@@ -3,11 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/document_number.dart';
 import '../../core/licensing/license_status.dart';
-import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../config/device_gate.dart';
 import '../../config/features.dart';
-import '../../domain/models/hub_only.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../domain/models/invoice.dart';
@@ -22,6 +20,7 @@ import '../invoice/invoice_preview.dart';
 import '../invoice/invoice_providers.dart';
 import '../license/license_gate.dart';
 import '../profit/invoice_profit_tile.dart';
+import '../returns/correction_claim.dart';
 import '../returns/return_items_screen.dart';
 import '../returns/return_paper.dart';
 import '../returns/return_screen.dart';
@@ -283,22 +282,28 @@ class _Body extends ConsumerWidget {
             onPressed: () async {
               // A return is blocked exactly where a sale is.
               if (!licenseAllows(context, LicensedAction.sell)) return;
-              // SEVERAL DEVICES (1.4a): a client returns only what it sold
-              // itself, for cash — said here, before the lines are picked.
-              // (Not even asked on a device that is not a client.)
-              if (DeviceGate.isClient) {
-                final hubOnly = await ref
-                    .read(invoiceCorrectionRepositoryProvider)
-                    .clientRefusal(invoice.id!);
-                if (!context.mounted) return;
-                if (hubOnly != null) {
-                  showDeviceRefusal(context, HubOnlyException(hubOnly));
-                  return;
-                }
+              // SEVERAL DEVICES (app 1.4.3): an invoice is corrected by one
+              // device at a time, whoever made it. The main device leaves
+              // alone what a counter is at; a counter asks the main device
+              // for an invoice it has — said here, before the lines are
+              // picked — and holds it while the lines are open: let go of
+              // when the cashier leaves them without a return.
+              final navigator = Navigator.of(context);
+              final claim = await claimInvoice(
+                container: ProviderScope.containerOf(context, listen: false),
+                messenger: ScaffoldMessenger.of(context),
+                l10n: l10n,
+                invoiceId: invoice.id!,
+              );
+              if (claim == null) return;
+              if (!navigator.mounted) {
+                await claim.letGo();
+                return;
               }
-              Navigator.of(context).push(MaterialPageRoute<void>(
+              final saved = await navigator.push(MaterialPageRoute<bool>(
                 builder: (_) => ReturnItemsScreen(invoiceId: invoice.id!),
               ));
+              if (saved != true) await claim.letGo();
             },
             icon: const Icon(Icons.assignment_return_outlined),
             label: Text(l10n.returnItems, textAlign: TextAlign.center),

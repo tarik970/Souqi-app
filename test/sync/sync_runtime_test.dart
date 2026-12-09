@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:souqi/core/constants/settings_keys.dart';
 import 'package:souqi/core/money/exchange.dart';
 import 'package:souqi/core/security/code_cipher.dart';
 import 'package:souqi/core/sync/byte_pipe.dart';
@@ -16,20 +17,28 @@ import 'package:souqi/core/vouchers/code_import.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
+import 'package:souqi/data/repositories/invoice_correction_repository.dart';
 import 'package:souqi/data/repositories/invoice_repository.dart';
+import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
 import 'package:souqi/data/sync/client_session.dart';
 import 'package:souqi/data/sync/code_leases.dart';
 import 'package:souqi/data/sync/correction_claims.dart';
 import 'package:souqi/data/sync/device_repository.dart';
+import 'package:souqi/data/sync/hand_in.dart';
+import 'package:souqi/data/sync/hub_change.dart';
+import 'package:souqi/data/sync/review_list.dart';
 import 'package:souqi/data/sync/shop_joiner.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/data/sync/sync_runtime.dart';
+import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/cart.dart';
 import 'package:souqi/domain/models/currency.dart';
+import 'package:souqi/domain/models/hub_only.dart';
 import 'package:souqi/domain/models/invoice.dart';
 import 'package:souqi/domain/models/product.dart';
+import 'package:souqi/domain/models/voucher.dart' show AuditAction;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/sync/fake_sync_platform.dart';
@@ -47,7 +56,7 @@ void main() {
   });
   tearDownAll(() => LanSockets.allowLoopbackForTests = false);
 
-  const appVersion = '1.4.2+10';
+  const appVersion = '1.4.3+11';
 
   late Directory root;
   late AppDatabase hubDb;
@@ -71,7 +80,11 @@ void main() {
   FakeSyncPlatform loopback() => FakeSyncPlatform()
     ..info = const LanNetworkInfo(wifi: true, addresses: ['127.0.0.1']);
 
-  HubRuntime hubRuntime({int maxDevices = 3, CodeCipher? cipher}) {
+  HubRuntime hubRuntime({
+    int maxDevices = 3,
+    CodeCipher? cipher,
+    void Function()? onRoleChanged,
+  }) {
     final runtime = HubRuntime(
       db: hubDb.db,
       keys: hubKeys,
@@ -83,6 +96,7 @@ void main() {
       shopName: () async => 'Test shop',
       notice: const HubNotice(title: 'T', text: 'X', channelName: 'C'),
       codeCipher: cipher,
+      onRoleChanged: onRoleChanged,
       port: 0,
       pollEvery: const Duration(milliseconds: 40),
     );
@@ -163,6 +177,7 @@ void main() {
     AppDatabase db,
     MemorySyncKeyStore keys, {
     CodeCipher? cipher,
+    void Function()? onRoleChanged,
   }) {
     final runtime = ClientRuntime(
       db: db.db,
@@ -170,6 +185,7 @@ void main() {
       platform: FakeSyncPlatform(),
       appVersion: appVersion,
       codeCipher: cipher,
+      onRoleChanged: onRoleChanged,
       retryFirst: const Duration(milliseconds: 60),
       retryMax: const Duration(milliseconds: 200),
       outboxPoll: const Duration(milliseconds: 100),
@@ -390,6 +406,89 @@ void main() {
     expect(await onHub(), 3);
   }, timeout: const Timeout(Duration(minutes: 2)));
 
+  test('app 1.4.3: a phone removed while it was away comes back — it hands '
+      'in what it sold meanwhile, once, is retired, and stops trying',
+      () async {
+    final pairing = (await hub.openPairing())!;
+    hub.approver = (_) async => true;
+    final (db, keys) = await join('Counter 2', pairing.offer);
+    final no = (await SyncRepository(db.db).identity())!.deviceNo;
+    // Away from the main device: two sales it never saw.
+    for (var i = 1; i <= 2; i++) {
+      final id = await insertInvoice(
+        db.db,
+        invoiceNo: no * SyncSchema.numberSpan + i,
+        subtotalMinor: 1000 * i,
+      );
+      await insertInvoiceItem(db.db, invoiceId: id);
+    }
+    expect(await hub.revoke(no, unsent: 2), isTrue);
+
+    var searches = 0;
+    final client = ClientRuntime(
+      db: db.db,
+      keys: keys,
+      platform: FakeSyncPlatform(),
+      appVersion: appVersion,
+      retryFirst: const Duration(milliseconds: 60),
+      retryMax: const Duration(milliseconds: 200),
+      outboxPoll: const Duration(milliseconds: 100),
+      pendingEvery: const Duration(milliseconds: 100),
+      find: (address, port) {
+        searches++;
+        return Stream.value(
+          HubCandidate(
+            address: '127.0.0.1',
+            port: hub.status.port,
+            how: HubFoundBy.lastKnown,
+          ),
+        );
+      },
+    );
+    running.add(client);
+    await client.start();
+    var retired = false;
+    await until(
+      () {
+        unawaited(
+          HandInDesk.isRetired(hubDb.db, no).then((yes) => retired = yes),
+        );
+        return retired && client.status.problem == SyncProblem.removed;
+      },
+      what: 'the hand-in',
+    );
+    // Everything it had is on the main device, once, and on the list.
+    expect(
+      (await hubDb.db.query('invoices'))
+          .map((row) => row['total_base_minor'])
+          .toList()
+        ..sort(),
+      [1000, 2000],
+    );
+    expect(await hubDb.db.query('invoice_items'), hasLength(2));
+    expect(
+      (await ReviewList(hubDb.db).items())
+          .where((item) => item.action == AuditAction.syncHandedIn.db),
+      hasLength(2),
+    );
+    // The phone knows, and its database takes nothing for the shop.
+    await until(
+      () => client.status.phase == SyncPhase.problem,
+      what: 'the end of the hand-in',
+    );
+    expect((await RemovedDevice.status(db.db)).phase, RemovedPhase.handedIn);
+    await expectLater(
+      insertInvoice(db.db, invoiceNo: no * SyncSchema.numberSpan + 3),
+      throwsA(isA<DatabaseException>()),
+    );
+    // It stops: no more connections to a main device that refuses it.
+    final tried = searches;
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    expect(searches, tried);
+    expect(hub.status.connected, 0);
+    expect(await hubDb.db.query('invoices'), hasLength(2));
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   test('a wrong code gets no answer and, after three tries, that caller is '
       'not answered at all for a while', () async {
     final pairing = (await hub.openPairing())!;
@@ -469,6 +568,29 @@ void main() {
     );
     expect(await DeviceRepository.activeCount(hubDb.db), 1);
     expect(await hubDb.db.query('devices', where: 'is_hub = 0'), isEmpty);
+  });
+
+  test('app 1.4.2 asks to join a 1.4.3 shop (protocol 3 against 4): '
+      '"update the app" — it is not added, and the phone joins like any '
+      'other once it is updated', () async {
+    expect(SyncProtocol.version, 4);
+    final pairing = (await hub.openPairing())!;
+    hub.approver = (_) async => true;
+    await expectLater(
+      join('Counter 2', pairing.offer, protocol: 3),
+      throwsA(
+        isA<SyncRefusedException>()
+            .having((e) => e.reason, 'reason', SyncRefusal.version)
+            .having((e) => e.details['app'], 'the main device\'s version',
+                appVersion),
+      ),
+    );
+    expect(await DeviceRepository.activeCount(hubDb.db), 1);
+    expect(await hubDb.db.query('devices', where: 'is_hub = 0'), isEmpty);
+    // Updated, and shown a new code (a code serves one try).
+    final again = (await hub.openPairing())!;
+    await join('Counter 2 updated', again.offer);
+    expect(await DeviceRepository.activeCount(hubDb.db), 2);
   });
 
   test('the questions of app 1.4.2 over the open connection: a counter asks '
@@ -706,5 +828,538 @@ void main() {
     expect(await client.returnCodes(), 0);
     expect(await leases.sellableHere(), 10,
         reason: 'what cannot be given back stays sellable here');
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('app 1.4.3: the owner hands a counter cards by hand — they arrive '
+      'over the connection that is open, secrets included, and nobody '
+      'reconnects', () async {
+    final hubCipher = CodeCipher(InMemoryKeyStore());
+    await hub.stop();
+    hub = hubRuntime(cipher: hubCipher);
+    await hub.start();
+    // Cards on the main device only: nothing is handed out by itself, so
+    // every card the counter holds below was handed to it by hand.
+    await SettingsRepository(hubDb.db)
+        .setInt(SettingsKeys.codeLeaseSize, 0);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final card = await hubDb.db.insert('products', {
+      'name': 'Card 5000',
+      'name_norm': 'card 5000',
+      'kind': 'SERVICE',
+      'price_minor': 5000,
+      'currency_code': 'SYP',
+      'sold_from_code_stock': 1,
+      'created_at': now,
+      'updated_at': now,
+    });
+    final report = await VoucherRepository(hubDb.db, hubCipher).addBatch(
+      productId: card,
+      parsed: parseCodeList(
+        [for (var i = 0; i < 30; i++) 'BYHAND${1000 + i}'].join('\n'),
+        columns: CodeColumns.codeOnly,
+      ),
+    );
+    expect(report.added, 30);
+
+    final pairing = (await hub.openPairing())!;
+    hub.approver = (_) async => true;
+    final (db, keys) = await join('Counter 2', pairing.offer);
+    final clientCipher = CodeCipher(InMemoryKeyStore());
+    final client = clientRuntime(db, keys, cipher: clientCipher);
+    await client.start();
+    final no = (await SyncRepository(db.db).identity())!.deviceNo;
+    final leases = CodeLeases(db.db);
+    var products = 0;
+    await until(
+      () {
+        unawaited(db.db.query('products').then((r) => products = r.length));
+        return client.isConnected && products == 1;
+      },
+      what: 'the counter to be connected and to hold the shop',
+    );
+    expect(await leases.sellableHere(), 0);
+    expect(await CodeLeases.heldBy(hubDb.db, no), 0);
+
+    // From here on the connection must simply stay open. (What the counter
+    // said meanwhile is kept: should it drop, the failure says how.)
+    var dropped = false;
+    var mine = 0;
+    final watch = Stopwatch()..start();
+    final said = <String>[];
+    String? last;
+    final listening = client.changes.listen((status) {
+      final now = '${status.phase.name}'
+          '${status.problem == null ? '' : ' ${status.problem!.name}'}';
+      if (now == last) return;
+      last = now;
+      said.add('${watch.elapsedMilliseconds} ms: $now');
+    });
+    addTearDown(listening.cancel);
+    Future<void> cards(int expected, String what) => until(
+          () {
+            dropped = dropped || !client.isConnected;
+            unawaited(leases.sellableHere().then((n) => mine = n));
+            return mine == expected;
+          },
+          what: what,
+        );
+
+    expect(
+      await CodeLeases(hubDb.db)
+          .handOver(no, productId: card, count: 12, approvedBy: 'Owner'),
+      12,
+    );
+    await cards(12, 'the twelve cards handed over by hand');
+    expect(await CodeLeases.heldBy(hubDb.db, no), 12);
+    expect(await CodeLeases.heldBy(hubDb.db, 0), 18);
+
+    // It sells two of them with the app's own sale: real cards, of those
+    // that were loaded — and nothing is filled up again (no blocks).
+    final saved = await InvoiceRepository(db.db, codeCipher: clientCipher).save(
+      Invoice.fromCart(
+        cart: const Cart().add(
+          CartLine(
+            productId: (await db.db.query('products')).single['id']! as int,
+            name: 'Card 5000',
+            kind: ProductKind.service,
+            unitPriceMinor: 5000,
+            priceCurrencyCode: 'SYP',
+            qtyThousandths: 2000,
+            codeStock: true,
+          ),
+        ),
+        ctx: CurrencyContext.of(
+          [
+            Currency(
+              code: 'SYP',
+              nameAr: 'SYP',
+              nameEn: 'SYP',
+              decimalPlaces: 0,
+              rate: RateFraction.one,
+              rateUpdatedAt: DateTime.utc(2026),
+            ),
+          ],
+          baseCode: 'SYP',
+        ),
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
+    final printed = await VoucherRepository(db.db, clientCipher)
+        .printableCodes(saved.id!);
+    expect(printed.map((code) => code.code).toSet(), hasLength(2));
+    expect(printed.every((code) => code.code!.startsWith('BYHAND')), isTrue);
+    var soldThere = 0;
+    await until(
+      () {
+        dropped = dropped || !client.isConnected;
+        unawaited(
+          hubDb.db
+              .query('voucher_codes', where: "status = 'SOLD'")
+              .then((rows) => soldThere = rows.length),
+        );
+        return soldThere == 2;
+      },
+      what: 'the sale on the main device',
+    );
+    expect(await leases.sellableHere(), 10);
+
+    // The owner takes its cards back — and then hands it five: that is
+    // "cards again", by the same act.
+    await CodeLeases(hubDb.db).setHold(no, on: true);
+    await cards(0, 'the owner to get the cards back');
+    var held = 10;
+    await until(
+      () {
+        unawaited(CodeLeases.heldBy(hubDb.db, no).then((n) => held = n));
+        return held == 0;
+      },
+      what: 'the cards on the main device',
+    );
+    expect(
+      await CodeLeases(hubDb.db).handOver(no, productId: card, count: 5),
+      5,
+    );
+    expect(await CodeLeases.isHeld(hubDb.db, no), isFalse);
+    await cards(5, 'five cards after they were taken back');
+    expect(
+      dropped,
+      isFalse,
+      reason: 'the connection stayed open throughout — the counter said:\n'
+          '${said.join('\n')}',
+    );
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('app 1.4.3: an invoice is corrected by one device at a time, whoever '
+      'made it — a counter asks the main device over the open connection, '
+      'lets go when the cashier stops, the void it makes ends the claim by '
+      'arriving, and a removed device holds nothing', () async {
+    await hub.stop();
+    hub = hubRuntime(maxDevices: 5);
+    await hub.start();
+    final tea = await insertProduct(hubDb.db, name: 'Tea', kind: 'SERVICE');
+    // Two cash sales of the main device: the counters get them with their
+    // copy of the shop.
+    Future<String> sale() async {
+      final saved = await InvoiceRepository(hubDb.db).save(
+        Invoice.fromCart(
+          cart: const Cart().add(
+            CartLine(
+              productId: tea,
+              name: 'Tea',
+              kind: ProductKind.service,
+              unitPriceMinor: 1000,
+              priceCurrencyCode: 'SYP',
+              qtyThousandths: 1000,
+            ),
+          ),
+          ctx: CurrencyContext.of(
+            [
+              Currency(
+                code: 'SYP',
+                nameAr: 'SYP',
+                nameEn: 'SYP',
+                decimalPlaces: 0,
+                rate: RateFraction.one,
+                rateUpdatedAt: DateTime.utc(2026),
+              ),
+            ],
+            baseCode: 'SYP',
+          ),
+          createdAt: DateTime.now().toUtc(),
+        ),
+      );
+      return SyncSchema.uuidText(
+        (await hubDb.db.query(
+          'invoices',
+          where: 'id = ?',
+          whereArgs: [saved.id],
+        ))
+            .single['uuid'],
+      );
+    }
+
+    final first = await sale();
+    final second = await sale();
+    Future<int> idOn(AppDatabase db, String uuid) async =>
+        (await db.db.query(
+          'invoices',
+          columns: ['id'],
+          where: 'uuid = ?',
+          whereArgs: [SyncSchema.uuidFromText(uuid)],
+        ))
+            .single['id']! as int;
+
+    hub.approver = (_) async => true;
+    final (db2, keys2) =
+        await join('Counter 2', (await hub.openPairing())!.offer);
+    await until(() => !hub.status.pairingOpen, what: 'the first code to close');
+    final (db3, keys3) =
+        await join('Counter 3', (await hub.openPairing())!.offer);
+    final c2 = clientRuntime(db2, keys2);
+    final c3 = clientRuntime(db3, keys3);
+    await c2.start();
+    await c3.start();
+    await until(
+      () =>
+          c2.isConnected &&
+          c3.isConnected &&
+          c2.status.phase == SyncPhase.upToDate &&
+          c3.status.phase == SyncPhase.upToDate,
+      what: 'both counters to be connected',
+    );
+    final no2 = (await SyncRepository(db2.db).identity())!.deviceNo;
+    final corrections2 = InvoiceCorrectionRepository(db2.db);
+    final corrections3 = InvoiceCorrectionRepository(db3.db);
+    final atHub = InvoiceCorrectionRepository(hubDb.db);
+    const inv = CorrectionClaims.invoice;
+
+    int? holder;
+    Future<void> hubHolder(String uuid, int? expected, String what) {
+      holder = expected == null ? -1 : null;
+      return until(
+        () {
+          unawaited(
+            CorrectionClaims.holder(hubDb.db, inv, uuid)
+                .then((h) => holder = h),
+          );
+          return holder == expected;
+        },
+        what: what,
+      );
+    }
+
+    // ---- Asked, and let go ----
+    // Without the main device's yes nothing is written, connected or not.
+    expect(await corrections2.needsClaim(await idOn(db2, first)), first);
+    await expectLater(
+      corrections2.voidInvoice(await idOn(db2, first), reason: 'wrong item'),
+      throwsA(
+        isA<HubOnlyException>()
+            .having((e) => e.reason, 'reason', HubOnlyReason.needsHub),
+      ),
+    );
+    expect((await c2.claim(inv, first)).result, ClaimResult.granted);
+    expect(await CorrectionClaims.holder(hubDb.db, inv, first), no2);
+    // The main device leaves the invoice alone meanwhile, and says who.
+    expect(
+      await atHub.clientRefusal(await idOn(hubDb, first)),
+      HubOnlyReason.beingCorrected,
+    );
+    expect(await atHub.correctingDevice(await idOn(hubDb, first)), 'Counter 2');
+    // ... and so does the other counter.
+    final refused = await c3.claim(inv, first);
+    expect(refused.result, ClaimResult.held);
+    expect(refused.by, 'Counter 2');
+    // The cashier closes the reason dialog: free again, there too.
+    await c2.release(inv, first);
+    expect(await CorrectionClaims.holds(db2.db, inv, first), isFalse);
+    await hubHolder(first, null, 'the main device to let go');
+    expect(await atHub.clientRefusal(await idOn(hubDb, first)), isNull);
+
+    // ---- A void made on a counter ends the claim by arriving ----
+    expect((await c3.claim(inv, first)).result, ClaimResult.granted);
+    final voided = await corrections3.voidInvoice(
+      await idOn(db3, first),
+      reason: 'wrong item',
+    );
+    expect(voided.isVoided, isTrue);
+    Object? voidedThere;
+    await until(
+      () {
+        unawaited(
+          hubDb.db
+              .query(
+                'invoices',
+                columns: ['voided_at'],
+                where: 'uuid = ?',
+                whereArgs: [SyncSchema.uuidFromText(first)],
+              )
+              .then((rows) => voidedThere = rows.single['voided_at']),
+        );
+        return voidedThere != null;
+      },
+      what: 'the void on the main device',
+    );
+    await hubHolder(first, null, 'the claim to end with the void');
+    // Nobody released anything: the void itself was the end of it, and the
+    // counter names nothing any more once it has gone up.
+    var named = <String>['?'];
+    await until(
+      () {
+        unawaited(CorrectionClaims.held(db3.db).then((keys) => named = keys));
+        return named.isEmpty;
+      },
+      what: 'the counter to hold nothing',
+    );
+    expect((await c2.claim(inv, first)).result, ClaimResult.done);
+
+    // ---- A device that is removed holds nothing ----
+    expect((await c2.claim(inv, second)).result, ClaimResult.granted);
+    expect((await c3.claim(inv, second)).result, ClaimResult.held);
+    expect(await hub.revoke(no2), isTrue);
+    await until(
+      () => c2.status.problem == SyncProblem.removed,
+      what: 'the removal to be noticed',
+    );
+    expect(await CorrectionClaims.holder(hubDb.db, inv, second), isNull);
+    expect(await atHub.clientRefusal(await idOn(hubDb, second)), isNull);
+    expect((await c3.claim(inv, second)).result, ClaimResult.granted);
+    await corrections3.voidInvoice(
+      await idOn(db3, second),
+      reason: 'wrong item',
+    );
+    voidedThere = null;
+    await until(
+      () {
+        unawaited(
+          hubDb.db
+              .query(
+                'invoices',
+                columns: ['voided_at'],
+                where: 'uuid = ?',
+                whereArgs: [SyncSchema.uuidFromText(second)],
+              )
+              .then((rows) => voidedThere = rows.single['voided_at']),
+        );
+        return voidedThere != null;
+      },
+      what: 'the second void on the main device',
+    );
+    await hubHolder(second, null, 'the second claim to end');
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('app 1.4.3: THE MAIN DEVICE IS MOVED to a connected counter over '
+      'real sockets — the target takes over and listens, the old main device '
+      'becomes its counter by itself, and a counter that was connected to '
+      'the old one follows without a code; nothing is lost', () async {
+    final hubCipher = CodeCipher(InMemoryKeyStore());
+    var oldMainDemoted = false;
+    await hub.stop();
+    hub = hubRuntime(
+      cipher: hubCipher,
+      onRoleChanged: () => oldMainDemoted = true,
+    );
+    await hub.start();
+    hub.approver = (_) async => true;
+
+    final (targetDb, targetKeys) =
+        await join('Counter 2', (await hub.openPairing())!.offer);
+    final (watcherDb, watcherKeys) =
+        await join('Counter 3', (await hub.openPairing())!.offer);
+    final targetNo = (await SyncRepository(targetDb.db).identity())!.deviceNo;
+    final watcherNo =
+        (await SyncRepository(watcherDb.db).identity())!.deviceNo;
+    // Where the target will listen as the main device (what it tells the
+    // old one, and the old one tells the devices that follow).
+    final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = free.port;
+    await free.close();
+    await SyncStore(targetDb.db).write(SyncStore.hubPort, port);
+
+    var targetPromoted = false;
+    // (The phone's own key store: what it takes over stays there.)
+    final targetCipher = CodeCipher(InMemoryKeyStore());
+    final target = clientRuntime(
+      targetDb,
+      targetKeys,
+      cipher: targetCipher,
+      onRoleChanged: () => targetPromoted = true,
+    );
+    final watcher = clientRuntime(
+      watcherDb,
+      watcherKeys,
+      cipher: CodeCipher(InMemoryKeyStore()),
+    );
+    await target.start();
+    await watcher.start();
+    await until(
+      () =>
+          target.status.phase == SyncPhase.upToDate &&
+          watcher.status.phase == SyncPhase.upToDate &&
+          hub.isConnected(targetNo) &&
+          hub.isConnected(watcherNo),
+      what: 'both counters connected',
+    );
+
+    Future<int> sale(AppDatabase db, int deviceNo, int k) async {
+      final no = deviceNo * SyncSchema.numberSpan + k;
+      final id = await insertInvoice(db.db, invoiceNo: no);
+      await insertInvoiceItem(db.db, invoiceId: id);
+      return no;
+    }
+
+    Future<bool> holdsAll(AppDatabase db, List<int> numbers) async {
+      final rows = await db.db.query('invoices', columns: ['invoice_no']);
+      final there = {for (final r in rows) r['invoice_no']};
+      return numbers.every(there.contains);
+    }
+
+    final sales = [
+      await sale(hubDb, 0, 1),
+      await sale(targetDb, targetNo, 1),
+      await sale(watcherDb, watcherNo, 1),
+    ];
+    var inStep = false;
+    await until(
+      () {
+        unawaited(
+          Future.wait([
+            for (final db in [hubDb, targetDb, watcherDb]) holdsAll(db, sales),
+          ]).then((all) => inStep = all.every((x) => x)),
+        );
+        return inStep;
+      },
+      what: 'every sale everywhere before the move',
+    );
+
+    // THE OWNER MOVES IT (both here; the target connected).
+    await hub.move(targetNo, approvedBy: 'Owner');
+    // The watcher's work waits meanwhile; its connection stays open.
+    final duringMove = await sale(watcherDb, watcherNo, 2);
+    sales.add(duringMove);
+
+    await until(() => targetPromoted, what: 'the target to take over');
+    expect(
+      (await SyncRepository(targetDb.db).identity())!.role,
+      DeviceRole.hub,
+    );
+    // The app starts over on the target as the main device.
+    await target.stop();
+    final newHub = HubRuntime(
+      db: targetDb.db,
+      keys: targetKeys,
+      platform: loopback(),
+      appVersion: appVersion,
+      factory: databaseFactoryFfi,
+      workDir: () async => Directory(p.join(root.path, 'target', 'work')),
+      maxDevices: () async => 3,
+      shopName: () async => 'Test shop',
+      notice: const HubNotice(title: 'T', text: 'X', channelName: 'C'),
+      codeCipher: targetCipher,
+      port: 0,
+      pollEvery: const Duration(milliseconds: 40),
+    );
+    running.add(newHub);
+    await newHub.start();
+    expect(newHub.status.port, port);
+
+    // The old main device: told, it tells its counters and becomes a
+    // counter of the new one by itself.
+    await until(() => oldMainDemoted, what: 'the old main device to step down');
+    expect((await SyncRepository(hubDb.db).identity())!.role, DeviceRole.client);
+    await hub.stop();
+    final oldMain = clientRuntime(hubDb, hubKeys, cipher: hubCipher);
+    await oldMain.start();
+
+    // The watcher was told over its own connection: it follows the target.
+    final watcherStore = SyncStore(watcherDb.db);
+    final targetKey = (await targetKeys.devicePublicKey()).toString();
+    String? followsKey;
+    await until(
+      () {
+        unawaited(
+          watcherStore
+              .readBytes(SyncStore.hubKey)
+              .then((key) => followsKey = key?.toString()),
+        );
+        return followsKey == targetKey;
+      },
+      what: 'the watcher to follow the new main device',
+    );
+
+    // Everything meets on the new main device, and goes everywhere.
+    final afterMove = await sale(targetDb, targetNo, 2);
+    sales.add(afterMove);
+    inStep = false;
+    await until(
+      () {
+        unawaited(
+          Future.wait([
+            for (final db in [hubDb, targetDb, watcherDb]) holdsAll(db, sales),
+          ]).then((all) => inStep = all.every((x) => x)),
+        );
+        return inStep;
+      },
+      what: 'every sale everywhere after the move',
+      within: const Duration(seconds: 30),
+    );
+    // (Each status is waited for: a sync may still be running — every
+    // device's own lines of the reconcile go up a moment later.)
+    await until(
+      () =>
+          watcher.status.hubName == 'Counter 2' &&
+          oldMain.status.phase == SyncPhase.upToDate &&
+          oldMain.status.hubName == 'Counter 2',
+      what: 'the watcher and the old main device in step with the new one',
+      within: const Duration(seconds: 30),
+    );
+    // Exactly one main device.
+    final roles = [
+      for (final db in [hubDb, targetDb, watcherDb])
+        (await SyncRepository(db.db).identity())!.role,
+    ];
+    expect(roles.where((r) => r == DeviceRole.hub), hasLength(1));
+    expect(await HubChange.moving(hubDb.db), isNull);
+    expect((await HubChange.state(targetDb.db)).lockedPool, isNull);
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

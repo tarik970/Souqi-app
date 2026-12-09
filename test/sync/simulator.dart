@@ -13,6 +13,7 @@ import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/client_session.dart';
 import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/hub_session.dart';
+import 'package:souqi/data/sync/reconcile.dart';
 import 'package:souqi/data/sync/shop_joiner.dart';
 import 'package:souqi/data/sync/sync_applier.dart';
 import 'package:souqi/data/sync/sync_outbox.dart';
@@ -51,7 +52,7 @@ class Sim {
   /// What the Hub's owner answers to "add this device?".
   bool approve = true;
 
-  static const String appVersion = '1.4.2+10';
+  static const String appVersion = '1.4.3+11';
 
   /// A shop with a Hub (device 0) and no client yet.
   static Future<Sim> open({int seed = 1}) async {
@@ -123,14 +124,21 @@ class Sim {
     Future<void> Function(SimDevice device)? before,
     void Function(String step)? fault,
     void Function(MemoryLink client, MemoryLink hub)? onLink,
+    // The new phone REPLACES that device (app 1.4.3, "Replace with a new
+    // phone").
+    int? replaces,
   }) async {
     final device = await SimDevice.open(this, name);
     await SyncRepository(device.db).setDeviceName(name);
     await before?.call(device);
     final (clientEnd, hubEnd) = MemoryLink.pair();
     onLink?.call(clientEnd, hubEnd);
-    final serving =
-        HubSession(db: hub.db, link: hubEnd, host: host).run();
+    final serving = HubSession(
+      db: hub.db,
+      link: hubEnd,
+      host: host,
+      replaces: replaces,
+    ).run();
     try {
       final identity = (await SyncRepository(device.db).identity())!;
       final joined = await ShopJoiner(
@@ -184,7 +192,11 @@ class Sim {
     int? cutAfter,
     int? cutClientAfter,
     bool Function(SyncMessage message)? cutHubBefore,
+    // Just BEFORE a message of the client's that this says yes to (the Hub
+    // never gets it) — app 1.4.3.
+    bool Function(SyncMessage message)? cutClientBefore,
     List<SyncAsk> asks = const [],
+    bool check = false,
   }) async {
     for (final ask in asks) {
       // An answer nobody waits for must not fail the test by itself.
@@ -201,9 +213,10 @@ class Sim {
         }
       };
     }
-    if (cutClientAfter != null) {
-      clientEnd.onSend = (_) {
-        if (clientEnd.sent >= cutClientAfter) {
+    if (cutClientAfter != null || cutClientBefore != null) {
+      clientEnd.onSend = (message) {
+        if ((cutClientAfter != null && clientEnd.sent >= cutClientAfter) ||
+            (cutClientBefore != null && cutClientBefore(message))) {
           result.cut = true;
           clientEnd.cut();
         }
@@ -242,15 +255,25 @@ class Sim {
           result.waiting = waiting;
           clientEnd.cut();
         },
+        // A reconcile (app 1.4.3) that got through, and what it did.
+        onReconciled: (r) => result.reconciled = r,
       ),
     );
+    // [check]: the person asked for "check everything against the main
+    // device" — it runs once this device's own work is up.
+    if (check) session.checkEverything().ignore();
     try {
       await session.run();
     } on SyncRefusedException catch (refusal) {
       result.refused = refusal.reason;
+      // A removed device (app 1.4.3): what the refusal says of its hand-in.
+      result.handedIn = refusal.details['handed_in'] == 1;
+      result.refusal = refusal.details;
     }
     clientEnd.cut();
     await serving;
+    result.hubMessages = hubEnd.sent;
+    result.clientMessages = clientEnd.sent;
     if (result.waiting > 0) {
       result.stuck = [
         for (final row in await SyncStore(client.db).pending())
@@ -260,6 +283,16 @@ class Sim {
     }
     return result;
   }
+
+  /// "THE MAIN DEVICE IS NOW AT EPOCH + 1" (app 1.4.3) — the blunt way to
+  /// force what a promote, a move or a restore of the main device does to
+  /// the sync: every device's position stops meaning anything in the main
+  /// device's log, and each one RECONCILES at its next connection
+  /// (`Reconcile.raiseEpoch` is what those call). Nothing else is touched —
+  /// put the main device's rows where the test wants them first. Returns the
+  /// new epoch.
+  Future<int> raiseEpoch() =>
+      hub.db.transaction((txn) => Reconcile.raiseEpoch(txn));
 
   /// What [client] would send to the Hub next — read, not sent.
   Future<PushBatch> nextBatch(SimDevice client) =>
@@ -316,6 +349,8 @@ class Sim {
       total.connections++;
       if (part.refused != null) {
         total.refused = part.refused;
+        total.handedIn = part.handedIn;
+        total.refusal = part.refusal;
         return total;
       }
       if (part.caughtUp) {
@@ -342,6 +377,20 @@ class SimSync {
   bool caughtUp = false;
   bool cut = false;
   SyncRefusal? refused;
+
+  /// A REMOVED DEVICE (app 1.4.3): the main device has everything it had
+  /// not sent and has retired it ([refused] is `revoked` then, as for every
+  /// removed device). [refusal]: what the refusal said.
+  bool handedIn = false;
+  Map<String, Object?> refusal = const {};
+
+  /// The device RECONCILED on this connection (app 1.4.3) and got through:
+  /// what that did. Null = no reconcile ran to its end.
+  ReconcileResult? reconciled;
+
+  /// How many messages each side sent on the (last) connection.
+  int hubMessages = 0;
+  int clientMessages = 0;
   final Set<String> tables = {};
 
   /// The rows that wait, each with why (empty unless [waiting] > 0).

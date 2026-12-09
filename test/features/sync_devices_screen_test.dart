@@ -16,6 +16,7 @@ import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/device_repository.dart';
+import 'package:souqi/data/sync/reconcile.dart';
 import 'package:souqi/data/sync/sync_runtime.dart';
 import 'package:souqi/features/backup/backup_providers.dart';
 import 'package:souqi/features/invoice/invoice_output.dart';
@@ -558,12 +559,18 @@ void main() {
       expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
       expect(
         tester.widget<Text>(syncKey('sync-unsent-count')).data,
-        '3 records on «Counter 2» have not reached the main device. If you '
-        'remove the device now, they will not be in the shop\'s books.',
+        // Not lost (app 1.4.3): handed in when it comes back.
+        en.handinRemoveUnsent(3, 'Counter 2'),
       );
+      expect(
+        en.handinRemoveUnsent(3, 'Counter 2'),
+        startsWith('3 records on «Counter 2» have not reached the main '
+            'device. They are not lost'),
+      );
+      expect(find.text(en.handinRemoveTick), findsOneWidget);
       // It is connected: nothing about "as of".
       expect(find.textContaining('last heard'), findsNothing);
-      expect(find.text(en.syncRemoveConfirmText), findsOneWidget);
+      expect(find.text(en.handinRemoveText), findsOneWidget);
 
       // The red button is dead until the owner ticked "I understand".
       FilledButton yes() =>
@@ -615,12 +622,11 @@ void main() {
       await tap(tester, 'sync-remove-$counter2');
       expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
       expect(
-        find.text(en.syncUpRemoveUnsent(3, 'Counter 2')),
+        find.text(en.handinRemoveUnsent(3, 'Counter 2')),
         findsOneWidget,
       );
       expect(
-        find.text('The device was last heard from 5 minutes ago; anything '
-            'it sold since is not counted here and would be lost too.'),
+        find.text(en.handinRemoveHeard('5 minutes ago')),
         findsOneWidget,
       );
 
@@ -642,9 +648,9 @@ void main() {
       expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
       expect(
         tester.widget<Text>(syncKey('sync-unsent-count')).data,
-        en.syncUpRemoveUnknown('Counter 2'),
+        en.handinRemoveUnknown('Counter 2'),
       );
-      expect(en.syncUpRemoveUnknown('Counter 2'),
+      expect(en.handinRemoveUnknown('Counter 2'),
           startsWith('It is not known how much'));
 
       await tap(tester, 'sync-unsent-tick');
@@ -669,7 +675,7 @@ void main() {
       expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
       expect(find.text(en.syncUpRemoveNotHere('Counter 2')), findsOneWidget);
       // The later of the two times it was heard.
-      expect(find.text(en.syncUpRemoveHeard('3 days ago')), findsOneWidget);
+      expect(find.text(en.handinRemoveHeard('3 days ago')), findsOneWidget);
     });
 
     syncTest('removing a device: asked with what it means; then it is out '
@@ -684,7 +690,7 @@ void main() {
       expect(syncKey('sync-remove-unsent-dialog'), findsNothing);
       expect(syncKey('sync-remove-dialog'), findsOneWidget);
       expect(find.text(en.syncRemoveConfirmTitle('Counter 2')), findsOneWidget);
-      expect(find.text(en.syncRemoveConfirmText), findsOneWidget);
+      expect(find.text(en.handinRemoveText), findsOneWidget);
       // Cancel removes nothing.
       await tap(tester, 'sync-confirm-cancel');
       expect(hub.revoked, isEmpty);
@@ -735,11 +741,11 @@ void main() {
       expect(syncKey('sync-remove-dialog'), findsNothing);
       expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
       expect(
-        find.text(en.syncUpRemoveUnsent(4, 'Counter 2')),
+        find.text(en.handinRemoveUnsent(4, 'Counter 2')),
         findsOneWidget,
       );
       // Heard five minutes ago (its last visit is later than its last sync).
-      expect(find.text(en.syncUpRemoveHeard('5 minutes ago')), findsOneWidget);
+      expect(find.text(en.handinRemoveHeard('5 minutes ago')), findsOneWidget);
       await tap(tester, 'sync-unsent-tick');
       await tap(tester, 'sync-unsent-yes');
       await settle(tester, 20);
@@ -829,6 +835,32 @@ void main() {
       expect(client.syncNows, 1);
     });
 
+    syncTest('"check everything against the main device" asks over the open '
+        'connection and says what it found — offline it asks nobody',
+        (tester) async {
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running());
+      expect(find.text(en.reconCheckHint), findsOneWidget);
+
+      await tap(tester, 'sync-check-everything');
+      await settle(tester, 4);
+      expect(client.checks, 1);
+      expect(find.text(en.reconCheckSame), findsOneWidget);
+
+      client.checkResult =
+          const ReconcileResult(mode: 'same', down: 2, removed: 1);
+      await tap(tester, 'sync-check-everything');
+      await settle(tester, 4);
+      expect(client.checks, 2);
+      expect(find.text(en.reconCheckDone('3')), findsOneWidget);
+
+      client.connected = false;
+      await tap(tester, 'sync-check-everything');
+      await settle(tester, 4);
+      expect(client.checks, 2);
+      expect(find.text(en.reconCheckNotConnected), findsOneWidget);
+    });
+
     syncTest('every state has its sentence', (tester) async {
       await pumpSync(tester, database, const DevicesScreen(),
           overrides: running());
@@ -874,7 +906,6 @@ void main() {
       for (final (problem, text) in [
         (SyncProblem.removed, en.syncProblemRemoved),
         (SyncProblem.notKnown, en.syncProblemNotKnown),
-        (SyncProblem.behind, en.syncProblemBehind),
         (SyncProblem.updateNeeded, en.syncProblemUpdate),
       ]) {
         for (final phase in [SyncPhase.problem, SyncPhase.searching]) {
@@ -900,7 +931,6 @@ void main() {
       for (final text in [
         en.syncProblemRemoved,
         en.syncProblemNotKnown,
-        en.syncProblemBehind,
       ]) {
         expect(text, contains('eave the shop'));
         expect(text, contains('join again'));
@@ -911,6 +941,12 @@ void main() {
       state.set(synced);
       await settle(tester, 4);
       expect(shown(), en.syncStateUpToDate);
+
+      // Away longer than the main device keeps its log (app 1.4.3): no
+      // problem — it compares everything with the main device, and says so.
+      state.set(synced.copyWith(phase: SyncPhase.syncing, checking: true));
+      await settle(tester, 4);
+      expect(shown(), en.reconStateChecking);
     });
 
     syncTest('without a running sync "Sync now" says that it is not running',

@@ -59,12 +59,17 @@ class CodeUnreadableException implements Exception {
 }
 
 class _Keys {
-  _Keys(Uint8List bytes)
+  _Keys(Uint8List bytes, {this.previous})
       : aes = SecretKey(Uint8List.sublistView(bytes, 0, 32)),
         hmac = crypto.Hmac(crypto.sha256, Uint8List.sublistView(bytes, 32, 64));
 
   final SecretKey aes;
   final crypto.Hmac hmac;
+
+  /// The key this device had before it took another one over (app 1.4.3,
+  /// [CodeCipher.previousKeyName]) — read while what was encrypted with it
+  /// is being encrypted again.
+  final _Keys? previous;
 }
 
 class CodeCipher {
@@ -78,6 +83,20 @@ class CodeCipher {
   /// but every lookup hash stops matching; with neither, the codes of the
   /// restored database are unreadable. See PHASE 5 NOTES in the rule file.
   static const String keyName = 'souqi.voucher_keys.v1';
+
+  /// THE KEY THIS DEVICE HAD BEFORE IT TOOK OVER ANOTHER DEVICE'S (app
+  /// 1.4.3, `code_key_import.dart`): kept beside [keyName] only until every
+  /// code encrypted with it has been encrypted again with the new key. While
+  /// it is there a code encrypted with either key decrypts — so a sale in
+  /// the middle of that, or after a crash in the middle of it, still reads
+  /// its card.
+  static const String previousKeyName = '$keyName.before-import';
+
+  /// The store the keys are kept in (the key import writes there).
+  SecretKeyStore get store => _store;
+
+  /// Loads the keys again at the next use — after [keyName] was replaced.
+  void forget() => _loading = null;
 
   /// First byte of every stored blob, so the format can change later without
   /// guessing what an old row is.
@@ -108,7 +127,14 @@ class CodeCipher {
         // already stored would become unreadable for good.
         throw StateError('the stored card-code key is damaged');
       }
-      return _Keys(bytes);
+      final before = await _store.read(previousKeyName);
+      final previous = before == null ? null : base64Decode(before);
+      return _Keys(
+        bytes,
+        previous: previous != null && previous.length == 64
+            ? _Keys(previous)
+            : null,
+      );
     }
     final bytes = Uint8List(64);
     for (var i = 0; i < bytes.length; i++) {
@@ -143,7 +169,13 @@ class CodeCipher {
         nonceLength: _nonceLength,
         macLength: _macLength,
       );
-      return utf8.decode(await _aes.decrypt(box, secretKey: keys.aes));
+      try {
+        return utf8.decode(await _aes.decrypt(box, secretKey: keys.aes));
+      } on SecretBoxAuthenticationError {
+        final previous = keys.previous;
+        if (previous == null) rethrow;
+        return utf8.decode(await _aes.decrypt(box, secretKey: previous.aes));
+      }
     } on SecretBoxAuthenticationError {
       throw const CodeUnreadableException();
     } on FormatException {

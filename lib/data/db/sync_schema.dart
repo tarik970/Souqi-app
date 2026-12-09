@@ -245,10 +245,11 @@ abstract final class SyncSchema {
   /// WHAT A CLIENT WRITES ITSELF AND SENDS UP TO THE HUB (app 1.4b): its
   /// sales and their returns, the ledger (a sale on credit, a payment), its
   /// expenses, its own shifts and their cash, products and their prices,
-  /// customers, and its audit lines. Every other table is the Hub's and
+  /// customers and (app 1.4.3) their accounts — a renewal is a sale like
+  /// any other —, and its audit lines. Every other table is the Hub's and
   /// only read on a client ([clientReadOnlyMask]): the shop's settings,
-  /// units, price levels, currencies, accounts and renewals, special
-  /// prices, users and roles, card codes, expense categories, the archive.
+  /// units, price levels, currencies, special prices, users and roles,
+  /// loading card codes, expense categories, the archive.
   ///
   /// App 1.4a had only the first four and the audit log. A client's
   /// `ro_mask` is made to say what THIS version allows at every start
@@ -273,6 +274,10 @@ abstract final class SyncSchema {
     // gives unsold ones back. (Loading codes stays the Hub's: a batch is
     // not a client's to write, and the Hub takes no new code from one.)
     'voucher_codes',
+    // App 1.4.3: a counter makes and changes a customer's accounts, and a
+    // renewal sold on it moves the account's dates there and then (two
+    // devices that renew the same account while apart: `RenewalChain`).
+    'customer_accounts',
   };
 
   /// What app 1.4a let a client write: the tables whose rows a client that

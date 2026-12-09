@@ -19,6 +19,9 @@ import 'package:souqi/data/repositories/invoice_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/repositories/year_archive_repository.dart';
+import 'package:souqi/data/sync/code_leases.dart';
+import 'package:souqi/data/sync/correction_claims.dart';
+import 'package:souqi/data/sync/hub_restore.dart' show ForeignBackupException;
 import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/cart.dart';
 import 'package:souqi/domain/models/debt.dart';
@@ -362,16 +365,25 @@ void main() {
       expect(await head(), after);
     });
 
-    test('a renewal of a customer\'s account is refused, the account is as '
-        'it was', () async {
+    test('a renewal of a customer\'s account saves like any sale (app '
+        '1.4.3; 1.4.1 refused it): the account\'s dates move on this '
+        'device, and only tables a client may write are written', () async {
       await makeClient();
-      await expectNothingWritten(
-        () => shop.sell([shop.package()], withAccount: true, paid: 35000),
-        HubOnlyReason.renewal,
-      );
+      final seq = await head();
+      final saved =
+          await shop.sell([shop.package()], withAccount: true, paid: 35000);
+      expect(saved.id, isNotNull);
       final account = await shop.account();
-      expect(account.lastRenewalAt!.toLocal(), TestShop.accountLastRenewal);
-      expect(account.nextDueAt!.toLocal(), TestShop.accountDue);
+      expect(account.lastRenewalAt!.toLocal(), TestShop.saleTime);
+      expect(account.nextDueAt!.toLocal(), DateTime(2026, 12, 25));
+      expect(
+        await touchedSince(seq),
+        everyElement(isIn(SyncSchema.clientWritable)),
+      );
+      expect(
+        await touchedSince(seq),
+        containsAll(['invoices', 'customer_accounts']),
+      );
     });
 
     test('a card from the code stock is refused while this counter was '
@@ -552,82 +564,168 @@ void main() {
       expect(await hubState(), before);
     });
 
-    test('an invoice the Hub made is not voided or returned here', () async {
+    test('an invoice another device made is voided or returned here only '
+        'with the main device\'s yes (app 1.4.3; before that: never)',
+        () async {
       // Sold while the shop's data was the Hub's: device 0.
-      final hubs = await shop.sell([shop.sugar()]);
+      final hubs = await shop.sell([shop.sugar(qty: 2000)]);
       await makeClient();
+      // As a client holds it: it came from the main device — this device
+      // has no line of its own about it.
+      await db().delete('change_log');
       expect(
         (await db().query('invoices')).single['device_id'],
         '0',
       );
       final before = await hubState();
-      final seq = await head();
 
+      final uuid = await shop.corrections.needsClaim(hubs.id!);
+      expect(uuid, isNotNull);
+      // The main device is out of reach: said before anything is asked.
       expect(
         await shop.corrections.clientRefusal(hubs.id!),
-        HubOnlyReason.otherDevice,
+        HubOnlyReason.needsHub,
       );
       await expectLater(
         shop.corrections
             .voidInvoice(hubs.id!, reason: 'x', now: TestShop.saleTime),
-        refuses(HubOnlyReason.otherDevice),
+        refuses(HubOnlyReason.needsHub),
       );
       await expectLater(
         shop.corrections
             .saveReturn(returnOfLine(hubs, 0, 1000), now: TestShop.saleTime),
-        refuses(HubOnlyReason.otherDevice),
+        refuses(HubOnlyReason.needsHub),
       );
-
+      // It is there, and has not been asked: the screen goes on to ask —
+      // the correction itself still takes nothing but the yes.
+      await SyncStore(db()).write(
+        SyncStore.hubLiveAt,
+        DateTime.now().toUtc().millisecondsSinceEpoch,
+      );
+      expect(await shop.corrections.clientRefusal(hubs.id!), isNull);
+      await expectLater(
+        shop.corrections
+            .voidInvoice(hubs.id!, reason: 'x', now: TestShop.saleTime),
+        refuses(HubOnlyReason.needsHub),
+      );
       expect((await db().query('invoices')).single['voided_at'], isNull);
       expect(await shop.count('invoice_returns'), 0);
-      expect(await head(), seq);
+      expect(await db().query('change_log'), isEmpty);
+      expect(await hubState(), before);
+
+      // With its yes (`ClientRuntime.claim`): this device's own return of
+      // it — and the yes is used up.
+      await CorrectionClaims.take(db(), CorrectionClaims.invoice, uuid);
+      final saved = await shop.corrections
+          .saveReturn(returnOfLine(hubs, 0, 1000), now: TestShop.saleTime);
+      expect(saved.returnNo, SyncSchema.numberSpan + 1);
+      expect(
+        await CorrectionClaims.holds(db(), CorrectionClaims.invoice, uuid),
+        isFalse,
+      );
+      // …which the device goes on naming until the return has gone up.
+      expect(await CorrectionClaims.held(db()), ['inv:$uuid']);
+      await expectLater(
+        shop.corrections
+            .saveReturn(returnOfLine(hubs, 0, 1000), now: TestShop.saleTime),
+        refuses(HubOnlyReason.needsHub),
+      );
+      expect(await shop.count('invoice_returns'), 1);
+      expect(
+        await touchedSince(0),
+        everyElement(isIn(SyncSchema.clientWritable)),
+      );
       expect(await hubState(), before);
     });
 
-    test('the reason says what the Hub is needed for: card codes, a renewal '
-        '— and, since 1.4.1, a sale on credit only once the Hub has it and '
-        'is out of reach', () async {
-      await shop.loadCodes('1111222233334444');
-      final withCard = await shop.sell([shop.card()]);
+    test('card codes and a renewal on an invoice are no reason to refuse '
+        'any more (app 1.4.3): undone here like the rest of the sale — and '
+        'a sale the main device has needs its yes, whatever is on it',
+        () async {
+      await shop.loadCodes('1111222233334444\n5555666677778888');
+      final restocked = await shop.sell([shop.card()]);
+      final used = await shop.sell([shop.card()]);
       final renewal =
           await shop.sell([shop.package()], withAccount: true, paid: 35000);
       await makeClient();
-      // Had this device made them (it cannot): still the Hub's to undo.
-      // "This device's" is read from the number's series (numbers well
-      // above the ones this client is about to give out).
+      // Made by this device (numbers of its series, well above the ones it
+      // is about to give out; the codes of its own block) and sent up long
+      // ago: it has no line of its own about them.
       await db().execute('UPDATE local_state SET paused = 1');
       await db().rawUpdate(
         'UPDATE invoices SET invoice_no = invoice_no + ?, device_id = ?',
         [SyncSchema.numberSpan + 500, '1'],
       );
+      await db().rawUpdate("UPDATE voucher_codes SET reserved_device_id = '1'");
       await db().execute('UPDATE local_state SET paused = 0');
+      await db().delete('change_log');
+      // Their secrets under this device's own key, as a counter is handed
+      // them (`CodeLeases.cipherPrefix`; a sale does not drop them).
+      for (final row in await db().query('voucher_codes')) {
+        await SyncStore(db())
+            .write(CodeLeases.cipherKey(row['uuid']), row['code_cipher']);
+      }
 
+      for (final invoice in [restocked, used, renewal]) {
+        expect(
+          await shop.corrections.clientRefusal(invoice.id!),
+          HubOnlyReason.needsHub,
+        );
+        await expectLater(
+          shop.corrections
+              .voidInvoice(invoice.id!, reason: 'x', now: TestShop.saleTime),
+          refuses(HubOnlyReason.needsHub),
+        );
+      }
+      expect(await shop.codeStatuses(), ['SOLD', 'SOLD']);
       expect(
-        await shop.corrections.clientRefusal(withCard.id!),
-        HubOnlyReason.cardStock,
+        (await shop.account()).nextDueAt!.toLocal(),
+        isNot(TestShop.accountDue),
       );
-      expect(
-        await shop.corrections.clientRefusal(renewal.id!),
-        HubOnlyReason.renewal,
-      );
-      await expectLater(
-        shop.corrections
-            .voidInvoice(withCard.id!, reason: 'x', now: TestShop.saleTime),
-        refuses(HubOnlyReason.cardStock),
-      );
-      await expectLater(
-        shop.corrections
-            .voidInvoice(renewal.id!, reason: 'x', now: TestShop.saleTime),
-        refuses(HubOnlyReason.renewal),
-      );
-      expect(await shop.codeStatuses(), ['SOLD']);
 
-      // A sale on credit is this device's own to correct (1.4.0: the
-      // Hub's) while the Hub has not seen it — offline too…
+      Future<void> yes(Invoice invoice) async => CorrectionClaims.take(
+            db(),
+            CorrectionClaims.invoice,
+            await shop.corrections.needsClaim(invoice.id!),
+          );
+      await yes(restocked);
+      await shop.corrections.voidInvoice(
+        restocked.id!,
+        reason: 'wrong card',
+        codes: CodeDisposal.returnToStock,
+        now: TestShop.saleTime,
+      );
+      await yes(used);
+      await shop.corrections
+          .voidInvoice(used.id!, reason: 'x', now: TestShop.saleTime);
+      // Back in this device's own block, sellable again — or used for good.
+      expect(await shop.codeStatuses(), ['AVAILABLE', 'VOID']);
+      expect(
+        [
+          for (final row in await db().query('voucher_codes', orderBy: 'id'))
+            row['reserved_device_id'],
+        ],
+        ['1', '1'],
+      );
+      expect(await shop.vouchers.availableByProduct(), {shop.cardId: 1});
+      // The renewal is taken back with its invoice.
+      await yes(renewal);
+      await shop.corrections
+          .voidInvoice(renewal.id!, reason: 'x', now: TestShop.saleTime);
+      // (The same instant: the account is read back as UTC.)
+      expect((await shop.account()).nextDueAt!.toLocal(), TestShop.accountDue);
+      expect(
+        await touchedSince(0),
+        everyElement(isIn(SyncSchema.clientWritable)),
+      );
+
+      // A sale on credit is this device's own to correct while the main
+      // device has not seen it — offline too, with nothing asked…
       final onCredit = await shop.sell([shop.sugar()], customer: true, paid: 0);
+      expect(await shop.corrections.needsClaim(onCredit.id!), isNull);
       expect(await shop.corrections.clientRefusal(onCredit.id!), isNull);
-      // …and once the Hub has it (everything was sent), only while the Hub
-      // is at the other end of the connection.
+      // …and once the main device has it (everything was sent), only with
+      // its yes.
       await db().delete('change_log');
       expect(
         await shop.corrections.clientRefusal(onCredit.id!),
@@ -639,10 +737,7 @@ void main() {
         refuses(HubOnlyReason.needsHub),
       );
       expect((await shop.invoices.getById(onCredit.id!))!.isVoided, isFalse);
-      await SyncStore(db()).write(
-        SyncStore.hubLiveAt,
-        DateTime.now().toUtc().millisecondsSinceEpoch,
-      );
+      await yes(onCredit);
       expect(await shop.corrections.clientRefusal(onCredit.id!), isNull);
       final ledger = await shop.count('debt_transactions');
       final voided = await shop.corrections
@@ -783,8 +878,9 @@ void main() {
   });
 
   group('any paired device', () {
-    test('archives no year: the Hub and a client refuse to begin and to '
-        'remove; a standalone device goes on', () async {
+    test('a client archives no year: it refuses to begin and to remove '
+        '(the main device archives since 1.4.3, sync_archive_test.dart); a '
+        'standalone device goes on', () async {
       await shop.sell([shop.sugar()], at: DateTime(2025, 3, 1, 12));
       await shop.sell([shop.tea()], at: DateTime(2025, 6, 1, 12));
       final archive = YearArchiveRepository(db());
@@ -805,7 +901,7 @@ void main() {
             .having((e) => e.what, 'what', PairedRefusal.archive),
       );
 
-      for (final role in const ['H', 'C']) {
+      for (final role in const ['C']) {
         await setRole(db(), role, deviceNo: role == 'C' ? 1 : 0);
         await expectLater(begin(), refusal);
         expect(await shop.count('archive_runs'), 0);
@@ -821,8 +917,8 @@ void main() {
       final run = await begin();
       final decimals = await archive.baseDecimals();
 
-      // A run left half way on a device that then became part of a shop.
-      for (final role in const ['H', 'C']) {
+      // A run left half way on a device that then became a counter.
+      for (final role in const ['C']) {
         await setRole(db(), role);
         await expectLater(
           archive.removeChunk(run, baseDecimals: decimals),
@@ -837,8 +933,10 @@ void main() {
       expect(await shop.count('invoices'), 0);
     });
 
-    test('restores no backup: refused on the Hub and on a client before '
-        'anything is touched; a standalone device restores', () async {
+    test('restores no backup: refused on a client before anything is '
+        'touched — and on the Hub ANOTHER shop\'s backup (1.4.3: the Hub '
+        'restores its own, sync_restore_test.dart); a standalone device '
+        'restores', () async {
       final root = await Directory.systemTemp.createTemp('souqi-client-test-');
       addTearDown(() async {
         try {
@@ -896,8 +994,11 @@ void main() {
             closeLive: () async => closed = true,
           ),
           throwsA(
-            isA<PairedDeviceException>()
-                .having((e) => e.what, 'what', PairedRefusal.restore),
+            role == 'H'
+                // Phone a's data is no part of the shop phone b runs.
+                ? isA<ForeignBackupException>()
+                : isA<PairedDeviceException>()
+                    .having((e) => e.what, 'what', PairedRefusal.restore),
           ),
         );
         expect(closed, isFalse, reason: 'the live database stays open ($role)');

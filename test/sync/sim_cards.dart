@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/core/money/exchange.dart';
+import 'package:souqi/core/security/code_cipher.dart'
+    show CodeUnreadableException;
 import 'package:souqi/core/vouchers/code_import.dart';
 import 'package:souqi/data/db/sync_schema.dart';
+import 'package:souqi/data/repositories/invoice_correction_repository.dart';
 import 'package:souqi/data/repositories/invoice_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
@@ -12,9 +15,11 @@ import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/cart.dart';
 import 'package:souqi/domain/models/currency.dart';
 import 'package:souqi/domain/models/invoice.dart';
+import 'package:souqi/domain/models/invoice_return.dart';
 import 'package:souqi/domain/models/product.dart';
 import 'package:souqi/domain/models/voucher.dart';
 
+import 'ops_14d.dart';
 import 'simulator.dart';
 
 /// PREPAID CARDS IN THE SIMULATOR (app 1.4.2): loaded on the Hub through
@@ -53,6 +58,15 @@ class SimCards {
 
   /// The card → the sales that handed it out ("Counter 2 #17").
   final Map<String, List<String>> handedOut = {};
+
+  /// Every card sale made here, by its invoice (uuid text), and the last
+  /// one.
+  final Map<String, CardSale> sales = {};
+  late CardSale last;
+
+  /// The cards a customer brought back that were taken as USED (app
+  /// 1.4.3): never to be sold again, by anybody.
+  final Set<String> used = {};
 
   /// A card product on the Hub. Returns its uuid (text): the same on every
   /// device once it has synced.
@@ -121,8 +135,18 @@ class SimCards {
     SimDevice device,
     String productUuid, {
     int qty = 1,
+    String? customer,
   }) async {
     final id = (await idOf(device, productUuid))!;
+    // Whose cards they are (the customer's uuid), when the sale says so.
+    final buyer = customer == null
+        ? null
+        : (await device.db.query(
+            'customers',
+            where: 'uuid = ?',
+            whereArgs: [SyncSchema.uuidFromText(customer)],
+          ))
+            .single;
     final cart = const Cart().add(
       CartLine(
         productId: id,
@@ -140,6 +164,9 @@ class SimCards {
         cart: cart,
         ctx: _ctx,
         createdAt: DateTime.now().add(device.clockSkew).toUtc(),
+        customerId: buyer?['id'] as int?,
+        customerName: buyer?['name'] as String?,
+        customerPhone: buyer?['phone'] as String?,
       ),
     );
     final printed = await VoucherRepository(device.db, device.cipher)
@@ -153,6 +180,157 @@ class SimCards {
           .putIfAbsent(code.code!, () => [])
           .add('${device.name} #${saved.invoiceNo}');
     }
+    final uuid = SyncSchema.uuidText(
+      (await device.db.query('invoices',
+              columns: ['uuid'], where: 'id = ?', whereArgs: [saved.id]))
+          .single['uuid'],
+    );
+    last = sales[uuid] = CardSale(
+      uuid,
+      device,
+      saved.invoiceNo,
+      saved.totalMinor,
+      productUuid,
+      cards,
+    );
+    return cards;
+  }
+
+  /// The card in the clear of every code of the shop, by the code's uuid
+  /// (the main device can read every code).
+  Future<Map<String, String>> _cardsByUuid() async => {
+        for (final row in await sim.hub.db
+            .query('voucher_codes', columns: ['uuid', 'code_cipher']))
+          SyncSchema.uuidText(row['uuid']):
+              await sim.hub.cipher.decrypt(row['code_cipher']! as List<int>),
+      };
+
+  /// A CUSTOMER BRINGS CARDS BACK TO [by] (app 1.4.3) — any device, not
+  /// only the one that sold them: with [voidIt] the whole sale [sale] is
+  /// voided, otherwise [count] of its cards are returned (a return document
+  /// of [by]). [toShelf]: the cards go back into stock, to be sold again;
+  /// otherwise they are taken as used. The cards that came back.
+  ///
+  /// The flow is the app's: first the main device's yes when [by] needs
+  /// one (`CorrectionNotNow` without it — nothing is written then), then
+  /// the app's own void / return.
+  Future<List<String>> takeBack(
+    SimDevice by,
+    CardSale sale, {
+    int count = 1,
+    bool voidIt = false,
+    required bool toShelf,
+    bool connected = true,
+  }) async {
+    var done = false;
+    try {
+      final cards =
+          await _takeBack(by, sale, count, voidIt, toShelf, connected);
+      done = true;
+      return cards;
+    } finally {
+      // The connection that gave the claim is over; a correction that was
+      // not made lets go of the invoice.
+      await Ops14d.endOfCorrection(sim, by, sale.uuid, done: done);
+    }
+  }
+
+  Future<List<String>> _takeBack(
+    SimDevice by,
+    CardSale sale,
+    int count,
+    bool voidIt,
+    bool toShelf,
+    bool connected,
+  ) async {
+    final why = await Ops14d.claimInvoice(
+      sim,
+      by,
+      sale.uuid,
+      connected: connected,
+    );
+    if (why != null) throw CorrectionNotNow(why);
+    final id = (await by.db.query(
+      'invoices',
+      columns: ['id'],
+      where: 'uuid = ?',
+      whereArgs: [SyncSchema.uuidFromText(sale.uuid)],
+    ))
+        .single['id']! as int;
+    final disposal =
+        toShelf ? CodeDisposal.returnToStock : CodeDisposal.voidCode;
+    final repository =
+        InvoiceCorrectionRepository(by.db, codeCipher: by.cipher);
+    final List<String> cards;
+    if (voidIt) {
+      await repository.voidInvoice(id, reason: 'not wanted', codes: disposal);
+      cards = sale.out.toList();
+    } else {
+      final line = (await repository.returnableLines(id))
+          .firstWhere((line) => line.hasCodes);
+      final picked = line.codes.take(count).toList();
+      expect(picked, hasLength(count), reason: 'cards of the sale to return');
+      // Which cards they are: by what is the same on every device.
+      final uuids = [
+        for (final row in await by.db.query(
+          'voucher_codes',
+          columns: ['uuid'],
+          where: 'id IN (${List.filled(picked.length, '?').join(', ')})',
+          whereArgs: [for (final code in picked) code.id],
+        ))
+          SyncSchema.uuidText(row['uuid']),
+      ];
+      final clear = await _cardsByUuid();
+      cards = [for (final uuid in uuids) clear[uuid]!];
+      // A card another device took back already can still be OFFERED
+      // here (that device has not sent its correction yet) — but the
+      // return must then be refused: that device holds the invoice until
+      // its correction arrives. Taken back twice is the fault.
+      await repository.saveReturn(
+        ReturnDraft(
+          invoiceId: id,
+          method: RefundMethod.cash,
+          reason: 'not wanted',
+          lines: [
+            ReturnLineRequest(
+              invoiceItemId: line.item.id!,
+              qtyThousandths: count * 1000,
+              codes: {for (final code in picked) code.id: disposal},
+            ),
+          ],
+        ),
+      );
+      if (!sale.out.containsAll(cards)) {
+        // What every device knows of the offered cards — for whoever
+        // chases it.
+        final rows = <String>[];
+        for (final device in [sim.hub, ...sim.clients]) {
+          for (final row in await device.db.rawQuery(
+            'SELECT c.status, c.reserved_device_id, c.invoice_id, '
+            'c.invoice_item_id, c.sold_invoice_no, c.row_version, '
+            'c.device_id, i.invoice_no FROM voucher_codes c '
+            'LEFT JOIN invoices i ON i.id = c.invoice_id WHERE c.uuid IN '
+            '(${List.filled(uuids.length, '?').join(', ')})',
+            [for (final uuid in uuids) SyncSchema.uuidFromText(uuid)],
+          )) {
+            rows.add('${device.name}: $row');
+          }
+        }
+        fail('A CARD TAKEN BACK TWICE: ${by.name} took back $cards from '
+            'sale ${sale.invoiceNo} of ${sale.device.name} — the cards '
+            'still out on it were ${sale.out} (it handed out ${sale.cards}'
+            '${sale.voided ? ', voided' : ''}); who handed each out: '
+            '${{for (final card in cards) card: handedOut[card]}}; the code '
+            'rows after it:\n${rows.join('\n')}');
+      }
+    }
+    sale.out.removeAll(cards);
+    if (voidIt) sale.voided = true;
+    if (toShelf) {
+      cameBack(cards);
+    } else {
+      used.addAll(cards);
+    }
     return cards;
   }
 
@@ -164,6 +342,12 @@ class SimCards {
       return 0;
     }
   }
+
+  /// A CUSTOMER BROUGHT [cards] BACK and they went back on the shelf (app
+  /// 1.4.3: the sale was voided or returned with "back into stock"): they
+  /// are with nobody now, and may be handed out once more. A card that was
+  /// taken back as USED stays written down — it is never sold again.
+  void cameBack(Iterable<String> cards) => cards.forEach(handedOut.remove);
 
   /// The cards handed out more than once.
   Map<String, List<String>> get soldTwice => {
@@ -222,18 +406,63 @@ class SimCards {
     };
   }
 
+  /// Every device's row of [card] (for a failure's story): status, who
+  /// holds it, the sale it is on, its version, who wrote it last.
+  Future<List<String>> whereIs(String card) async {
+    Object? uuid;
+    for (final row in await sim.hub.db
+        .rawQuery('SELECT uuid, code_cipher FROM voucher_codes')) {
+      try {
+        if (await sim.hub.cipher.decrypt(row['code_cipher']! as List<int>) ==
+            card) {
+          uuid = row['uuid'];
+          break;
+        }
+      } on CodeUnreadableException {
+        continue;
+      }
+    }
+    if (uuid == null) return ['$card: not on the main device'];
+    return [
+      '$card = voucher_codes ${SyncSchema.uuidText(uuid)}',
+      for (final device in {sim.hub, ...sim.clients})
+        for (final row in await device.db.rawQuery(
+          'SELECT c.status, c.reserved_device_id, c.status_note, '
+          'c.sold_invoice_no, i.invoice_no, i.voided_at, c.row_version, '
+          'c.device_id, c.updated_at FROM voucher_codes c '
+          'LEFT JOIN invoices i ON i.id = c.invoice_id WHERE c.uuid = ?',
+          [uuid],
+        ))
+          '  ${device.name}: $row',
+      '  handed out (the test): ${handedOut[card]}',
+    ];
+  }
+
   /// What [device] could hand out right now, in the clear: the codes it
   /// owns and holds a secret for.
   Future<Set<String>> sellable(SimDevice device) async {
     final rows = await device.db.rawQuery(
-      'SELECT ${CodeLeases.cipherSql} AS code_cipher FROM voucher_codes c '
+      'SELECT ${CodeLeases.cipherSql} AS code_cipher, c.reserved_device_id, '
+      'c.uuid, c.row_version FROM voucher_codes c '
       "WHERE c.status = 'AVAILABLE' "
       'AND ${VoucherRepository.notReservedElsewhere}',
     );
-    return {
-      for (final row in rows)
-        await device.cipher.decrypt(row['code_cipher']! as List<int>),
-    };
+    final out = <String>{};
+    for (final row in rows) {
+      try {
+        out.add(await device.cipher.decrypt(row['code_cipher']! as List<int>));
+      } on CodeUnreadableException {
+        // A card this device would offer and cannot read: it could not
+        // sell it either.
+        fail('${device.name} offers a card it cannot read (reserved for '
+            '${row['reserved_device_id']}, ${SyncSchema.uuidText(row['uuid'])}'
+            ', row_version ${row['row_version']}; it is device '
+            '${(await device.identity()).deviceNo}, '
+            '${(await device.identity()).role.name}) — '
+            '${rows.length} cards offered');
+      }
+    }
+    return out;
   }
 
   /// NO TWO DEVICES CAN HAND OUT THE SAME CARD: what each could sell right
@@ -256,6 +485,36 @@ class SimCards {
       }
     }
   }
+}
+
+/// One card sale: who made it, and the cards the customer still holds.
+class CardSale {
+  CardSale(
+    this.uuid,
+    this.device,
+    this.invoiceNo,
+    this.totalMinor,
+    this.product,
+    Iterable<String> cards,
+  )   : cards = List.unmodifiable(cards),
+        out = {...cards};
+
+  /// The invoice, the same on every device.
+  final String uuid;
+  final SimDevice device;
+  final int invoiceNo;
+  final int totalMinor;
+
+  /// The card product (uuid text).
+  final String product;
+
+  /// The cards it handed out.
+  final List<String> cards;
+
+  /// Those of them nobody has brought back.
+  final Set<String> out;
+
+  bool voided = false;
 }
 
 /// EVERYBODY CATCHES UP, AND HOLDS THE SAME SHOP: each of [devices] syncs

@@ -20,6 +20,8 @@ import 'counter_repository.dart';
 import '../db/sync_schema.dart';
 import 'debt_repository.dart';
 import 'document_prefix_repository.dart';
+import '../sync/correction_claims.dart';
+import '../sync/renewal_chain.dart';
 import '../sync/sync_outbox.dart';
 import 'sync_repository.dart';
 import 'voucher_repository.dart';
@@ -332,62 +334,122 @@ class InvoiceCorrectionRepository {
       where: 'id = ?',
       whereArgs: [invoiceId],
     );
+    // MAIN DEVICE: this renewal was one of two that two devices made for
+    // the account while apart — the period it had bought goes with it
+    // (`RenewalChain`; nothing at all on any other device).
+    await RenewalChain.settle(txn, undo.accountId);
   }
 
   // ---- A client of a shop ---------------------------------------------------
 
-  /// WHAT A CLIENT MAY CORRECT (app 1.4b): an invoice THIS DEVICE made (its
-  /// number is of this device's series) — on credit or for cash. Null =
-  /// allowed (always, on a device that is not a client), otherwise why not:
-  /// - another device's invoice is corrected on the Hub
-  ///   ([HubOnlyReason.otherDevice]);
-  /// - card codes and a renewal are the Hub's to undo
-  ///   ([HubOnlyReason.cardStock], [HubOnlyReason.renewal]);
-  /// - A SALE THAT HAS REACHED THE HUB is corrected only while the Hub is at
-  ///   the other end of the connection ([HubOnlyReason.needsHub]): the Hub
-  ///   may be correcting the same paper, and with the line open each hears
-  ///   of the other's change at once. A sale the Hub has not seen yet is
-  ///   this device's alone and is corrected freely, offline too.
+  /// AN INVOICE IS CORRECTED BY ONE DEVICE AT A TIME, WHOEVER MADE IT (app
+  /// 1.4.3 — `CorrectionClaims`). Null = this device may void or return
+  /// from the invoice [row] (always, in a shop of one device), otherwise why
+  /// not:
+  ///
+  /// - A COUNTER corrects freely, offline too, an invoice of its own that
+  ///   the main device has not seen. ANY OTHER INVOICE — its own once it is
+  ///   on the main device, another counter's, the main device's, with card
+  ///   codes or a renewal on it or without — only with the main device's
+  ///   yes, which is asked for over the connection before the reason and
+  ///   the PIN ([needsClaim], `ClientRuntime.claim`): without it
+  ///   [HubOnlyReason.needsHub]. A screen that asks before it offers
+  ///   ([deciding] false) is told so only while the main device is out of
+  ///   reach; the correction's own transaction ([deciding]) takes nothing
+  ///   but the yes itself.
+  /// - THE MAIN DEVICE leaves an invoice alone while a counter holds that
+  ///   yes — or while its maker may not know yet that the invoice has
+  ///   arrived, and may be voiding it offline as its own:
+  ///   [HubOnlyReason.beingCorrected].
   ///
   /// Read from the database ([db] is the correction's own transaction when
-  /// it decides, the plain database when a screen asks before it offers
-  /// the buttons — [clientRefusal]).
+  /// it decides, the plain database when a screen asks).
   static Future<HubOnlyReason?> _clientRefusal(
     DatabaseExecutor db,
-    Map<String, Object?> row,
-    Invoice invoice,
-  ) async {
+    Map<String, Object?> row, {
+    bool deciding = false,
+  }) async {
     final sync = SyncRepository(db);
     final identity = await sync.identity();
-    if (identity == null || identity.role != DeviceRole.client) return null;
-    final invoiceId = invoice.id!;
-    final number = row['invoice_no'] as int?;
-    if (number == null ||
-        number ~/ SyncSchema.numberSpan != identity.deviceNo) {
-      return HubOnlyReason.otherDevice;
+    if (identity == null || identity.role == DeviceRole.standalone) {
+      return null;
     }
-    final codes = await db.rawQuery(
-      'SELECT 1 FROM voucher_codes WHERE invoice_id = ? LIMIT 1',
-      [invoiceId],
-    );
-    if (codes.isNotEmpty) return HubOnlyReason.cardStock;
-    if (await _renewalUndo(db, row, invoice) != null) {
-      return HubOnlyReason.renewal;
+    final uuid = row['uuid'];
+    if (identity.role == DeviceRole.hub) {
+      return await CorrectionClaims.busy(
+        db,
+        uuid,
+        kind: CorrectionClaims.invoice,
+      )
+          ? HubOnlyReason.beingCorrected
+          : null;
     }
-    if (!await SyncOutbox.isPrivate(db, 'invoices', row['uuid']) &&
-        !await sync.hubReachable()) {
-      return HubOnlyReason.needsHub;
+    if (await SyncOutbox.isPrivate(db, 'invoices', uuid)) return null;
+    if (await CorrectionClaims.holds(db, CorrectionClaims.invoice, uuid)) {
+      return null;
     }
-    return null;
+    if (deciding) return HubOnlyReason.needsHub;
+    return await sync.hubReachable() ? null : HubOnlyReason.needsHub;
   }
 
-  /// Why this device does not void or return [invoiceId] — for a screen,
-  /// before it offers to; null = it does (and always null on a device that
-  /// is not a client, and for an invoice that is not there).
+  /// A COUNTER HAS CORRECTED an invoice the main device has (in the
+  /// correction's own transaction): its yes is used up, and the invoice
+  /// stays this device's on the main device until the correction has gone
+  /// up (`CorrectionClaims.made`). Nothing for an invoice the main device
+  /// has not seen, and nothing on any other device.
+  static Future<void> _corrected(Transaction txn, Object? uuid) async {
+    final identity = await SyncRepository(txn).identity();
+    if (identity == null || identity.role != DeviceRole.client) return;
+    if (await CorrectionClaims.holds(txn, CorrectionClaims.invoice, uuid)) {
+      await CorrectionClaims.made(txn, CorrectionClaims.invoice, uuid);
+    }
+  }
+
+  /// Why this device does not void or return [invoiceId] right now — for a
+  /// screen, before it asks anything; null = it may go on (always null in a
+  /// shop of one device, and for an invoice that is not there).
   Future<HubOnlyReason?> clientRefusal(int invoiceId) async {
     final loaded = await _load(_db, invoiceId);
     if (loaded == null) return null;
-    return _clientRefusal(_db, loaded.row, loaded.invoice);
+    return _clientRefusal(_db, loaded.row);
+  }
+
+  /// MAIN DEVICE: the name of the device [invoiceId] is busy with
+  /// ([HubOnlyReason.beingCorrected]) — possibly empty; null = with nobody.
+  Future<String?> correctingDevice(int invoiceId) async {
+    final rows = await _db.query(
+      'invoices',
+      columns: ['uuid'],
+      where: 'id = ?',
+      whereArgs: [invoiceId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return CorrectionClaims.busyWith(
+      _db,
+      rows.first['uuid'],
+      kind: CorrectionClaims.invoice,
+    );
+  }
+
+  /// The uuid (text) to ask the main device for before [invoiceId] is
+  /// voided or returned from HERE — `CorrectionClaims.invoice`; null when
+  /// nothing is asked: this is no client, or the invoice is this device's
+  /// own and the main device has not seen it.
+  Future<String?> needsClaim(int invoiceId) async {
+    final identity = await SyncRepository(_db).identity();
+    if (identity == null || identity.role != DeviceRole.client) return null;
+    final rows = await _db.query(
+      'invoices',
+      columns: ['uuid'],
+      where: 'id = ?',
+      whereArgs: [invoiceId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final uuid = rows.first['uuid'];
+    if (await SyncOutbox.isPrivate(_db, 'invoices', uuid)) return null;
+    return SyncSchema.uuidText(uuid);
   }
 
   // ---- Void ----------------------------------------------------------------
@@ -465,10 +527,11 @@ class InvoiceCorrectionRepository {
       final loaded = await _load(txn, invoiceId);
       if (loaded == null) throw InvoiceNotFoundException(invoiceId);
       final invoice = loaded.invoice;
-      // SEVERAL DEVICES: a client voids its own invoice only, and one the
-      // Hub already has only with the Hub on the line — decided here, in
-      // the transaction, before anything is written.
-      final hubOnly = await _clientRefusal(txn, loaded.row, invoice);
+      // SEVERAL DEVICES: a counter voids an invoice the main device has
+      // only with the main device's yes, and the main device leaves alone
+      // what a counter is at — decided here, in the transaction, before
+      // anything is written.
+      final hubOnly = await _clientRefusal(txn, loaded.row, deciding: true);
       if (hubOnly != null) throw HubOnlyException(hubOnly);
       final maxAge = await _maxAgeDays(txn);
       switch (await _blocker(txn, invoice, now: at, maxAgeDays: maxAge)) {
@@ -514,6 +577,7 @@ class InvoiceCorrectionRepository {
         whereArgs: [invoiceId],
       );
       if (marked != 1) throw InvoiceVoidedException(invoice.invoiceNo);
+      await _corrected(txn, loaded.row['uuid']);
 
       await AuditRepository(txn).log(
         AuditAction.invoiceVoid,
@@ -628,10 +692,11 @@ class InvoiceCorrectionRepository {
       if (loaded == null) throw InvoiceNotFoundException(draft.invoiceId);
       final invoice = loaded.invoice;
       final invoiceId = invoice.id!;
-      // SEVERAL DEVICES: a client takes back what it sold itself — for
-      // cash or onto the account (app 1.4b: the ledger entry goes up with
-      // the return). Before anything is written.
-      final hubOnly = await _clientRefusal(txn, loaded.row, invoice);
+      // SEVERAL DEVICES: as for a void — a counter takes back from an
+      // invoice the main device has only with its yes (for cash or onto
+      // the account: the ledger entry goes up with the return). Before
+      // anything is written.
+      final hubOnly = await _clientRefusal(txn, loaded.row, deciding: true);
       if (hubOnly != null) throw HubOnlyException(hubOnly);
       if (invoice.isVoided) throw InvoiceVoidedException(invoice.invoiceNo);
 
@@ -864,6 +929,7 @@ class InvoiceCorrectionRepository {
         undo = await _renewalUndo(txn, loaded.row, invoice);
         if (undo != null) await _applyRenewalUndo(txn, undo, invoiceId);
       }
+      await _corrected(txn, loaded.row['uuid']);
 
       await AuditRepository(txn).log(
         AuditAction.invoiceReturn,

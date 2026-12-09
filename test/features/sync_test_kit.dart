@@ -19,6 +19,7 @@ import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/correction_claims.dart';
+import 'package:souqi/data/sync/reconcile.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/data/sync/sync_runtime.dart';
 import 'package:souqi/data/sync/sync_store.dart';
@@ -121,12 +122,13 @@ class FakeHub implements HubRuntime {
   OpenPairing get open => _pairing!;
 
   @override
-  Future<OpenPairing?> openPairing() async {
+  Future<OpenPairing?> openPairing({int? replaces}) async {
     if (noWifi) return null;
     opened++;
     final open = OpenPairing(
       fakeOffer(port: port),
       (clock ?? DateTime.now)().add(HubRuntime.pairingValidFor),
+      replaces: replaces,
     );
     _pairing = open;
     state.set(state.status.copyWith(pairingOpen: true));
@@ -275,6 +277,17 @@ class FakeClient implements ClientRuntime {
 
   @override
   Future<void> keepCodes() async => keeps++;
+
+  /// What "check everything against the main device" finds (app 1.4.3),
+  /// and how often it was asked.
+  ReconcileResult checkResult = const ReconcileResult(mode: 'same');
+  int checks = 0;
+
+  @override
+  Future<ReconcileResult?> checkEverything() async {
+    checks++;
+    return connected ? checkResult : null;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

@@ -19,10 +19,14 @@ import '../../core/utils/shop_clock.dart';
 import '../db/sync_schema.dart';
 import '../repositories/sync_repository.dart';
 import 'client_session.dart';
+import 'code_key_import.dart';
 import 'code_leases.dart';
 import 'correction_claims.dart';
 import 'device_repository.dart';
+import 'diagnostics.dart';
+import 'hub_change.dart';
 import 'hub_session.dart';
+import 'reconcile.dart';
 import 'sync_applier.dart';
 import 'sync_outbox.dart';
 import 'sync_protocol.dart';
@@ -73,11 +77,12 @@ enum SyncProblem {
   notKnown,
 
   /// This app and the Hub's are too far apart: update the older one.
-  updateNeeded,
+  updateNeeded;
 
-  /// This device was away for so long that the Hub no longer has the
-  /// changes it missed: it has to join again.
-  behind;
+  // (Until app 1.4.2 also `behind`: "away for so long that the Hub no
+  // longer has the changes it missed — join again". Since 1.4.3 such a
+  // device RECONCILES at its next greeting (`reconcile.dart`) and goes on
+  // by itself; a `behind` written by 1.4.2 parses as no problem.)
 
   static SyncProblem? parse(String? name) {
     for (final value in values) {
@@ -102,7 +107,12 @@ class SyncStatus {
     this.connected = 0,
     this.pairingOpen = false,
     this.revision = 0,
+    this.checking = false,
   });
+
+  /// CLIENT (app 1.4.3): it is comparing everything it holds with the main
+  /// device (`reconcile.dart`) — and selling all the while.
+  final bool checking;
 
   final DeviceRole role;
   final SyncPhase phase;
@@ -154,8 +164,10 @@ class SyncStatus {
     int? connected,
     bool? pairingOpen,
     int? revision,
+    bool? checking,
   }) =>
       SyncStatus(
+        checking: checking ?? this.checking,
         role: role,
         phase: phase ?? this.phase,
         problem: clearProblem ? null : problem ?? this.problem,
@@ -214,10 +226,13 @@ class HubNotice {
 
 /// An open offer to add a device: what the QR code and the typed code say.
 class OpenPairing {
-  OpenPairing(this.offer, this.expiresAt);
+  OpenPairing(this.offer, this.expiresAt, {this.replaces});
 
   final PairingOffer offer;
   final DateTime expiresAt;
+
+  /// The phone that takes this code REPLACES that device (app 1.4.3).
+  final int? replaces;
 
   /// A device has opened a connection with it: it serves no second one.
   bool used = false;
@@ -252,7 +267,17 @@ class HubRuntime extends SyncRuntime {
     this.now = DateTime.now,
     this.pollEvery = const Duration(seconds: 1),
     this.refreshEvery = const Duration(seconds: 15),
+    this.onRoleChanged,
+    this.formerHubEvery = const Duration(seconds: 60),
   }) : super(const SyncStatus(role: DeviceRole.hub));
+
+  /// THIS DEVICE IS NO LONGER THE MAIN DEVICE (app 1.4.3): it moved to
+  /// another device and is a counter now — the app starts again as one.
+  final void Function()? onRoleChanged;
+
+  /// How often a promoted main device tries to tell the main device it
+  /// replaced (`HubChange.tellFormerHub`) while that one has not come back.
+  final Duration formerHubEvery;
 
   final Database db;
   final SyncKeyStore keys;
@@ -312,6 +337,7 @@ class HubRuntime extends SyncRuntime {
       if (result.tables.isNotEmpty) onReceived?.call(result.tables);
     },
     codeCipher: codeCipher,
+    onReplaced: () => unawaited(_replacedNow()),
     now: now,
   );
 
@@ -343,6 +369,24 @@ class HubRuntime extends SyncRuntime {
     _accepting = server.connections.listen(_onSocket);
     _refresh = Timer.periodic(refreshEvery, (_) => unawaited(_refreshNow()));
     _poll = Timer.periodic(pollEvery, (_) => unawaited(_tellNews()));
+    // THE MAIN DEVICE CHANGES (app 1.4.3, `hub_change.dart`): a card key
+    // import a crash interrupted is finished; the main device this one
+    // replaced is told so whenever it can be reached; one that learned
+    // before this start that it was replaced acts on it.
+    final cipher = codeCipher;
+    if (cipher != null) {
+      try {
+        await CodeKeyImport(db, cipher).resume();
+      } on Object {
+        // Tried again at the next start; sales read either key meanwhile.
+      }
+    }
+    _former = Timer.periodic(
+      formerHubEvery,
+      (_) => unawaited(_tellFormerHub()),
+    );
+    unawaited(_tellFormerHub());
+    unawaited(_replacedNow());
     await _announce();
     final texts = notice;
     if (texts != null) {
@@ -522,6 +566,7 @@ class HubRuntime extends SyncRuntime {
       peerDeviceNo: used != null ? null : deviceNo,
       peerAddress: address,
       onPaired: used == null ? null : () => used.added = true,
+      replaces: used?.replaces,
     );
     _sessions[session] = link;
     _publish();
@@ -584,9 +629,108 @@ class HubRuntime extends SyncRuntime {
 
   // ---- What the owner does -----------------------------------------------
 
+  // ---- The main device changes (app 1.4.3, `hub_change.dart`) -------------
+
+  Timer? _former;
+  bool _telling = false;
+  bool _replacedHandled = false;
+
+  /// A PROMOTED MAIN DEVICE TELLS THE ONE IT REPLACED, when that one can be
+  /// reached at its last address: it greets it saying "I replaced you"
+  /// (whatever the two epochs), and the old one learns that it was
+  /// replaced (it stops serving).
+  Future<void> _tellFormerHub() async {
+    if (_stopped || _telling) return;
+    final shop = _shopId;
+    if (shop == null) return;
+    _telling = true;
+    try {
+      final former = await HubChange.formerHub(db);
+      final address = former?.address;
+      if (former == null || address == null || isConnected(former.no)) return;
+      final at = address.lastIndexOf(':');
+      final ip = at <= 0 ? address : address.substring(0, at);
+      final port = at <= 0
+          ? defaultSyncPort
+          : int.tryParse(address.substring(at + 1)) ?? defaultSyncPort;
+      final socket = await LanSockets.connect(
+        ip,
+        port,
+        timeout: const Duration(seconds: 3),
+      );
+      final link = await NoiseLink.initiate(
+        SocketPipe(socket),
+        await NoiseCredentials.sessionFor(
+          deviceKeyPair: await keys.deviceKeyPair(),
+          remoteStatic: former.key,
+          prologue: SyncWire.sessionPrologue(shop),
+        ),
+      );
+      await HubChange.tellFormerHub(
+        link,
+        db,
+        appVersion: appVersion,
+        port: _server?.port,
+      );
+    } on Object {
+      // Not there (yet): tried again later.
+    } finally {
+      _telling = false;
+    }
+  }
+
+  /// THIS MAIN DEVICE WAS REPLACED: every connected device is told (one
+  /// this device was MOVING to is named — the devices follow it), nobody is
+  /// served any more; a device that moved becomes a counter of the new main
+  /// device by itself ([onRoleChanged]); otherwise the owner decides on the
+  /// Devices page ("«N» is the main device now").
+  Future<void> _replacedNow() async {
+    if (_stopped || _replacedHandled) return;
+    try {
+      if (await Reconcile.replaced(db) == null) return;
+      _replacedHandled = true;
+      final epoch = (await SyncRepository(db).identity())?.epoch ?? 0;
+      final details = await HubChange.refusalDetails(db, epoch);
+      await Future.wait([
+        for (final session in _sessions.keys.toList())
+          session.tellReplaced(details),
+      ]);
+      if (await HubChange.finishMove(db)) {
+        onRoleChanged?.call();
+        return;
+      }
+      _devicesChanged();
+    } on Object {
+      _replacedHandled = false;
+    }
+  }
+
+  /// THE OWNER MOVES THE MAIN DEVICE TO [target] (Owner PIN on this
+  /// device; [target] is connected). The other devices stay connected, and
+  /// their work waits (`HubSession`: it is not taken while the move runs);
+  /// once the target has taken over they are told over that connection
+  /// where the main device is now ([_replacedNow]). The target is told
+  /// with its next answer and takes over by itself. Throws
+  /// [MoveNotPossibleException] (`not_connected` when it is not here).
+  Future<void> move(int target, {required String approvedBy}) async {
+    if (!isConnected(target)) {
+      throw const MoveNotPossibleException('not_connected');
+    }
+    await HubChange.startMove(db, target, approvedBy: approvedBy);
+    _devicesChanged();
+    await _tellNews();
+  }
+
+  /// The owner cancels the move: this device takes work again.
+  Future<void> cancelMove({String approvedBy = ''}) async {
+    await HubChange.cancelMove(db, approvedBy: approvedBy);
+    _devicesChanged();
+  }
+
   /// Opens a new code for adding ONE device (the one before is void).
   /// Null when this device has no address on a Wi-Fi to be reached at.
-  Future<OpenPairing?> openPairing() async {
+  /// [replaces]: the phone that takes it replaces that device (app 1.4.3).
+  Future<OpenPairing?> openPairing({int? replaces}) async {
     final server = _server;
     final shop = _shopId;
     final own = _static;
@@ -606,6 +750,7 @@ class HubRuntime extends SyncRuntime {
         shopIdPrefix: shop.sublist(0, PairingOffer.shopPrefixLength),
       ),
       now().add(pairingValidFor),
+      replaces: replaces,
     );
     _pairing = open;
     _publish();
@@ -617,6 +762,10 @@ class HubRuntime extends SyncRuntime {
     approver = null;
     if (!_stopped) _publish();
   }
+
+  /// The Wi-Fi announcement of this main device is up (a device whose
+  /// address for it went stale finds it by that).
+  bool get isAnnounced => _announced != null;
 
   /// Whether device [deviceNo] has a connection open right now.
   bool isConnected(int deviceNo) => _sessions.keys
@@ -711,6 +860,7 @@ class HubRuntime extends SyncRuntime {
     _stopped = true;
     _poll?.cancel();
     _refresh?.cancel();
+    _former?.cancel();
     _pairing = null;
     approver = null;
     await _accepting?.cancel();
@@ -751,7 +901,14 @@ class ClientRuntime extends SyncRuntime {
     this.retryMax = const Duration(seconds: 30),
     this.retryProblem = const Duration(minutes: 10),
     this.searchFor = const Duration(seconds: 20),
+    this.onRoleChanged,
   }) : super(const SyncStatus(role: DeviceRole.client));
+
+  /// THE MAIN DEVICE WAS MOVED TO THIS DEVICE (app 1.4.3): it is the main
+  /// device now — the app starts again as one.
+  final void Function()? onRoleChanged;
+
+  bool _promoted = false;
 
   final Database db;
   final SyncKeyStore keys;
@@ -806,6 +963,35 @@ class ClientRuntime extends SyncRuntime {
 
   /// A connection to the main device is open right now: it can be asked.
   bool get isConnected => _session0 != null && !_stopped;
+
+  /// What the last search for the main device tried, and how the open
+  /// connection was found — for "Check the connection" (app 1.4.3).
+  final ClientTrace trace = ClientTrace();
+
+  /// ONE SMALL QUESTION to the main device over the open connection: how
+  /// long the answer takes and what its clock says. Null when there is no
+  /// connection, or no answer within [wait]. Changes nothing anywhere.
+  Future<SyncEcho?> echo({
+    Duration wait = const Duration(seconds: 5),
+  }) async {
+    final session = _session0;
+    if (session == null || _stopped) return null;
+    return session.echoes.ask(wait: wait, now: now);
+  }
+
+  /// "CHECK EVERYTHING AGAINST THE MAIN DEVICE" (app 1.4.3,
+  /// `reconcile.dart`): over the open connection this device compares every
+  /// row it holds with the main device's and takes what differs. Null when
+  /// there is no connection or it ended first. The device sells meanwhile.
+  Future<ReconcileResult?> checkEverything() async {
+    final session = _session0;
+    if (session == null || _stopped) return null;
+    try {
+      return await session.checkEverything();
+    } on Object {
+      return null;
+    }
+  }
 
   /// Asks the main device [what] over the open connection. Null when there
   /// is none, when it ends first, or when no answer comes within [wait] —
@@ -962,6 +1148,15 @@ class ClientRuntime extends SyncRuntime {
     );
     _pendingTimer =
         Timer.periodic(pendingEvery, (_) => unawaited(_refreshPending()));
+    // A card key import a crash interrupted is finished (app 1.4.3).
+    final cipher = codeCipher;
+    if (cipher != null) {
+      try {
+        await CodeKeyImport(db, cipher).resume();
+      } on Object {
+        // Tried again at the next start.
+      }
+    }
     try {
       // The shop's Wi-Fi often has no internet; Android would send this
       // app's connections through mobile data instead. Not these.
@@ -970,6 +1165,55 @@ class ClientRuntime extends SyncRuntime {
       // Not on a phone.
     }
     _loop = _run(identity);
+  }
+
+  /// FOLLOWS A NEW MAIN DEVICE OVER ITS ONE-TIME CODE (app 1.4.3,
+  /// `HubChange.followOver`): whether or not the two have heard of each
+  /// other. The owner says yes on that device. Returns its name; then this
+  /// device looks for it at once. Throws `FollowException`,
+  /// [SyncRefusedException] (declined, not reached…), [SyncLinkClosed].
+  Future<String> follow(PairingOffer offer) async {
+    final name = await followByCode(
+      db,
+      offer,
+      keys: keys,
+      appVersion: appVersion,
+      platform: platform,
+    );
+    syncNow();
+    return name;
+  }
+
+  /// [follow] WITHOUT A RUNNING SYNC (the sync is off, or did not start):
+  /// the same way over the code's one-time link — never by this phone's
+  /// list of devices alone (the new main device may not know this one).
+  /// [dial] opens the link (`PairingDialer.open`; tests give their own).
+  static Future<String> followByCode(
+    Database db,
+    PairingOffer offer, {
+    required SyncKeyStore keys,
+    required String appVersion,
+    SyncPlatform? platform,
+    Future<SyncLink> Function(PairingOffer offer)? dial,
+  }) async {
+    final link = dial != null
+        ? await dial(offer)
+        : await PairingDialer.open(offer, platform: platform);
+    final session = JoinSession(link);
+    try {
+      final name = await HubChange.followOver(
+        db,
+        offer,
+        publicKey: Uint8List.fromList(await keys.devicePublicKey()),
+        appVersion: appVersion,
+        ask: session.request,
+      );
+      await session.done();
+      return name;
+    } on Object {
+      await session.close();
+      rethrow;
+    }
   }
 
   /// Looks for the Hub now (the "Sync now" button) — also when it was
@@ -989,22 +1233,48 @@ class ClientRuntime extends SyncRuntime {
     timer.cancel();
   }
 
+  /// This device was refused as removed and has not handed in yet.
+  bool _handInDue = false;
+
   Future<void> _run(DeviceIdentity identity) async {
     final store = SyncStore(db);
     var wait = retryFirst;
     while (!_stopped) {
       if (_status.phase == SyncPhase.problem) {
         // Until somebody asks again, or for a while: then it is tried
-        // again, and the problem is either still there or gone.
-        await _pause(retryProblem);
+        // again, and the problem is either still there or gone. (A device
+        // that has just learned it was removed connects again at once: the
+        // next connection is its hand-in.)
+        await _pause(_handInDue ? retryFirst : retryProblem);
         if (_stopped) break;
         _set(_status.copyWith(phase: SyncPhase.searching));
       }
       var greeted = false;
       try {
         greeted = await _oneRound(identity, store);
+        if (_promoted) {
+          // The main device now (`HubChange.takeOver`): this loop is over.
+          onRoleChanged?.call();
+          break;
+        }
       } on SyncRefusedException catch (refusal) {
+        // What the main device said of itself, first: the screen that
+        // shows the problem names the device to update from it.
+        await SyncSkew.noteHub(db, refusal.details);
+        // REMOVED (app 1.4.3, `hand_in.dart`): not retired yet means the
+        // main device is waiting for what this device has not sent.
+        _handInDue = refusal.reason == SyncRefusal.revoked &&
+            refusal.details['retired'] != 1 &&
+            refusal.details['handed_in'] != 1;
         await _refused(refusal.reason, store);
+        // RETIRED: the main device has said its last word to this phone —
+        // it has everything (or records are still only here, and the
+        // screen says so; nothing is dropped). Nothing to try again.
+        if (refusal.reason == SyncRefusal.revoked &&
+            (refusal.details['retired'] == 1 ||
+                refusal.details['handed_in'] == 1)) {
+          break;
+        }
       } on Object {
         // Anything else is "not now": the next round tries again.
       }
@@ -1024,7 +1294,8 @@ class ClientRuntime extends SyncRuntime {
       SyncRefusal.revoked => SyncProblem.removed,
       SyncRefusal.unknownDevice || SyncRefusal.wrongShop => SyncProblem.notKnown,
       SyncRefusal.version => SyncProblem.updateNeeded,
-      SyncRefusal.behind => SyncProblem.behind,
+      // BEHIND THE LOG (app 1.4.3): the next greeting makes this device
+      // reconcile — no problem to show, no way out to take.
       // The Hub is busy, or said something this app does not know: later.
       _ => null,
     };
@@ -1040,6 +1311,7 @@ class ClientRuntime extends SyncRuntime {
     final shop = identity.shopId;
     if (hubKey == null || shop == null) return false;
     _set(_status.copyWith(phase: SyncPhase.searching));
+    final search = trace.begin(now());
     final credentials = await NoiseCredentials.sessionFor(
       deviceKeyPair: await keys.deviceKeyPair(),
       remoteStatic: hubKey,
@@ -1061,6 +1333,7 @@ class ClientRuntime extends SyncRuntime {
     final discovery = HubDiscovery(
       platform: platform,
       port: port,
+      onTried: search.tried,
       probe: (ip, port, timeout) async {
         try {
           final socket = await LanSockets.connect(
@@ -1098,23 +1371,31 @@ class ClientRuntime extends SyncRuntime {
         answered = true;
         _set(_status.copyWith(phase: SyncPhase.connecting));
         final NoiseLink link;
+        var reached = false;
         try {
           final socket = await LanSockets.connect(
             candidate.address,
             candidate.port,
             sourceAddress: source,
           );
+          reached = true;
           link = await NoiseLink.initiate(SocketPipe(socket), credentials);
         } on Object {
           // Something else listens there, or it is not this shop's Hub.
+          // (For the connection check: only what was reached "answered
+          // and is not the main device".)
+          if (reached) search.refused(candidate);
           continue;
         }
         await candidates.cancel();
         _handshakesRefused = 0;
+        trace.connected(search, candidate);
+        trace.end(search, now());
         return await _session(link, candidate, store);
       }
     } finally {
       await candidates.cancel();
+      if (!search.isOver) trace.end(search, now());
     }
     if (answered && ++_handshakesRefused >= strangerAfter) {
       _handshakesRefused = 0;
@@ -1166,6 +1447,26 @@ class ClientRuntime extends SyncRuntime {
             );
           },
           onApplied: _applied,
+          // COMPARING EVERYTHING WITH THE MAIN DEVICE (app 1.4.3,
+          // `reconcile.dart`): said while it runs; what it wrote here is
+          // read again by what shows it.
+          onReconciling: (running) => _set(
+            _status.copyWith(
+              checking: running,
+              phase: running ? SyncPhase.syncing : null,
+            ),
+          ),
+          onReconciled: (result) {
+            if (result.tables.isNotEmpty) onApplied?.call(result.tables);
+          },
+          // THE MAIN DEVICE WAS MOVED HERE (app 1.4.3).
+          onPromoted: () => _promoted = true,
+          // A removed phone handed in everything (app 1.4.3): nothing of it
+          // waits any more — what shows it reads again.
+          onHandedIn: () {
+            _pendingLines = 0;
+            _set(_status.copyWith(pending: 0, lastSyncAt: now()));
+          },
           onCaughtUp: (waiting) {
             _pendingLines = 0;
             _set(

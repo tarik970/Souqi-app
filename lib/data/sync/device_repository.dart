@@ -10,6 +10,8 @@ import '../repositories/audit_repository.dart';
 import '../repositories/sync_repository.dart';
 import 'code_leases.dart';
 import 'correction_claims.dart';
+import 'hand_in.dart';
+import 'hub_change.dart' show ReplacedDevice;
 import 'sync_protocol.dart';
 import 'sync_receiver.dart';
 import 'sync_store.dart';
@@ -70,6 +72,19 @@ class ShopFullException implements Exception {
 
   @override
   String toString() => 'ShopFullException($maxDevices)';
+}
+
+/// A device that follows this main device over its code is not taken
+/// ([DeviceRepository.admitFollower]): [why] is `shop` (another shop),
+/// `self` (this device's own number), `taken` (that number is another
+/// device's here), or `removed` (that device was removed).
+class FollowRefusedException implements Exception {
+  const FollowRefusedException(this.why);
+
+  final String why;
+
+  @override
+  String toString() => 'FollowRefusedException($why)';
 }
 
 /// This client still holds work the main device has not acknowledged.
@@ -248,6 +263,7 @@ class DeviceRepository {
     required int maxDevices,
     required String shopName,
     DateTime? now,
+    int? replaces,
   }) =>
       _db.transaction((txn) async {
         final identity = (await SyncRepository(txn).identity())!;
@@ -262,14 +278,39 @@ class DeviceRepository {
           limit: 1,
         );
         final returning = earlier.isNotEmpty;
+        // A NEW PHONE IN PLACE OF DEVICE [replaces] (app 1.4.3): that
+        // device's name and prefix, a new number (`ReplacedDevice`).
+        final old = replaces == null || returning
+            ? null
+            : await ReplacedDevice.find(txn, replaces);
         final active = await activeCount(txn);
-        final wasActive = returning && earlier.first['revoked_at'] == null;
+        final wasActive = (returning && earlier.first['revoked_at'] == null) ||
+            (old != null && old.active);
         if (active - (wasActive ? 1 : 0) >= maxDevices) {
           throw ShopFullException(maxDevices);
         }
         final int deviceNo;
         final String prefix;
-        if (returning) {
+        if (old != null) {
+          deviceNo = await _takeNextDevice(txn);
+          prefix = old.prefix;
+          await txn.insert('devices', {
+            'device_no': deviceNo,
+            'install_id': request.installId,
+            'name': old.name.isEmpty ? request.name : old.name,
+            'prefix': prefix,
+            'is_hub': 0,
+            'public_key': request.publicKey,
+            'model': request.model,
+            'app_version': request.appVersion,
+            'schema_version': request.schemaVersion,
+            'license_id': request.licenseId,
+            'paired_at': at,
+          });
+          // The replaced device stays as it is until the new phone has its
+          // copy ([completeAdmission]).
+          await ReplacedDevice.note(txn, deviceNo, old);
+        } else if (returning) {
           deviceNo = earlier.first['device_no']! as int;
           prefix = (earlier.first['prefix'] as String?) ?? '';
           await txn.update(
@@ -304,6 +345,10 @@ class DeviceRepository {
             'paired_at': at,
           });
         }
+        // It starts from a new copy of the shop: nothing is kept for the
+        // device it was before (app 1.4.3 — a hand-in it never finished is
+        // written down as such).
+        if (returning) await HandInDesk.admitted(txn, deviceNo);
         await txn.delete(
           'sync_peers',
           where: 'device_no = ?',
@@ -341,6 +386,8 @@ class DeviceRepository {
           hubName: identity.deviceName,
           shopName: shopName,
           prefix: prefix,
+          starts: old?.starts,
+          name: old == null || old.name.isEmpty ? null : old.name,
         );
       });
 
@@ -348,6 +395,8 @@ class DeviceRepository {
   /// ended before the new device said it has its copy): it is no device of
   /// the shop. Its number is not given again.
   Future<void> cancelAdmission(int deviceNo) => _db.transaction((txn) async {
+        // A replacement that never completed: the old device is untouched.
+        await ReplacedDevice.forget(txn, deviceNo);
         await txn.delete(
           'sync_peers',
           where: 'device_no = ?',
@@ -360,20 +409,176 @@ class DeviceRepository {
         );
       });
 
-  /// REMOVES A DEVICE FROM THE SHOP: from now on the Hub refuses it. What
-  /// it sold AND UPLOADED stays; what it had not uploaded is lost to the
-  /// shop — which is why the screen first lets a device that can be
-  /// reached upload everything, and otherwise asks the owner with the
-  /// number in front of them. That number ([unsent], what the device last
-  /// said; null = not known) goes into the audit log when it is not 0.
+  /// The adding of device [deviceNo] is complete (it said its copy is in
+  /// place). A NEW PHONE THAT REPLACES A DEVICE (app 1.4.3): only now is
+  /// the replaced device removed — its cards frozen, its claims dropped,
+  /// its hand-in kept — and `DEVICE_REPLACE` written, in one transaction.
+  Future<void> completeAdmission(int deviceNo, {DateTime? now}) =>
+      _db.transaction((txn) async {
+        final old = await ReplacedDevice.complete(txn, deviceNo);
+        if (old == null) return;
+        await _revokeIn(
+          txn,
+          old,
+          at: (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch,
+        );
+      });
+
+  /// A DEVICE OF THE SHOP FOLLOWS THIS NEW MAIN DEVICE over its one-time
+  /// code (app 1.4.3; the owner said yes here, by name). It may be a device
+  /// this one never heard of — the old main device added it after this one
+  /// last synced. It is taken AS IT IS IN THE SHOP: its number (never a new
+  /// one: its papers' numbers stay its own), its `devices` row by that
+  /// row's uuid (the old main device's row of it, should that come back,
+  /// is the same row), its key, name and prefix. Refused when that number
+  /// is another device's here, or the device was removed
+  /// ([FollowRefusedException]). Its session reconciles next.
+  Future<PairGrant> admitFollower(
+    PairRequest request, {
+    required String shopName,
+    DateTime? now,
+  }) =>
+      _db.transaction((txn) async {
+        final claim = request.follow!;
+        final identity = (await SyncRepository(txn).identity())!;
+        if (identity.role != DeviceRole.hub) {
+          throw WrongDeviceRoleException(identity.role);
+        }
+        if (!_sameBytes(claim.shopId, identity.shopId!)) {
+          throw const FollowRefusedException('shop');
+        }
+        final no = claim.deviceNo;
+        if (no == identity.deviceNo) {
+          throw const FollowRefusedException('self');
+        }
+        final at = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+        final rows = await txn.query(
+          'devices',
+          where: 'device_no = ?',
+          whereArgs: [no],
+          limit: 1,
+        );
+        final String prefix;
+        if (rows.isNotEmpty) {
+          final row = rows.first;
+          if (row['revoked_at'] != null) {
+            throw const FollowRefusedException('removed');
+          }
+          if (row['is_hub'] == 1 ||
+              !_sameBytes(row['public_key']! as Uint8List, request.publicKey)) {
+            throw const FollowRefusedException('taken');
+          }
+          prefix = (row['prefix'] as String?) ?? '';
+        } else {
+          // The same row under the same uuid — or none of it here at all.
+          final byUuid = await txn.query(
+            'devices',
+            columns: ['id'],
+            where: 'uuid = ?',
+            whereArgs: [claim.rowUuid],
+            limit: 1,
+          );
+          if (byUuid.isNotEmpty) throw const FollowRefusedException('taken');
+          prefix = claim.prefix;
+          await txn.insert('devices', {
+            'uuid': claim.rowUuid,
+            'device_no': no,
+            'install_id': request.installId,
+            'name': request.name,
+            'prefix': prefix,
+            'is_hub': 0,
+            'public_key': request.publicKey,
+            'model': request.model,
+            'app_version': request.appVersion,
+            'schema_version': request.schemaVersion,
+            'license_id': request.licenseId,
+            'paired_at': at,
+          });
+        }
+        await txn.delete(
+          'sync_peers',
+          where: 'device_no = ?',
+          whereArgs: [no],
+        );
+        await txn.insert('sync_peers', {
+          'device_no': no,
+          'public_key': request.publicKey,
+          // What it holds is a copy of another log: its greeting reconciles.
+          'pulled_seq': await SyncRepository(txn).floor(),
+          'app_version': request.appVersion,
+          'schema_version': request.schemaVersion,
+        });
+        await AuditRepository(txn).log(
+          AuditAction.hubMove,
+          entityType: 'device',
+          details: {
+            'device_no': no,
+            'device_name': request.name,
+            'follow': 1,
+            if (rows.isEmpty) 'added': 1,
+          },
+        );
+        final own = await txn.query(
+          'devices',
+          columns: ['public_key'],
+          where: 'device_no = ?',
+          whereArgs: [identity.deviceNo],
+          limit: 1,
+        );
+        return PairGrant(
+          shopId: identity.shopId!,
+          deviceNo: no,
+          epoch: identity.epoch,
+          hubKey: own.first['public_key']! as Uint8List,
+          hubName: identity.deviceName,
+          shopName: shopName,
+          prefix: prefix,
+        );
+      });
+
+  static bool _sameBytes(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// REMOVES A DEVICE FROM THE SHOP: from now on it is no device of the
+  /// shop — it is sent nothing and sells nothing for it. What it sold AND
+  /// UPLOADED stays. WHAT IT HAD NOT UPLOADED IS NOT LOST (app 1.4.3): the
+  /// next time it reaches the main device it hands all of it in, once, and
+  /// is then retired (`hand_in.dart`). The screen still lets a device that
+  /// can be reached upload everything first. How many records it had not
+  /// sent ([unsent], what the device last said; null = not known) goes into
+  /// the audit log when it is not 0.
   /// Returns false when there is no such active device.
   Future<bool> revoke(int deviceNo, {DateTime? now, int? unsent}) =>
-      _db.transaction((txn) async {
+      _db.transaction(
+        (txn) => _revokeIn(
+          txn,
+          deviceNo,
+          at: (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch,
+          unsent: unsent,
+        ),
+      );
+
+  /// [revoke] inside the caller's transaction (also a device replaced by a
+  /// new phone — app 1.4.3).
+  static Future<bool> _revokeIn(
+    Transaction txn,
+    int deviceNo, {
+    required int at,
+    int? unsent,
+  }) async {
         final updated = await txn.rawUpdate(
           'UPDATE devices SET revoked_at = ? '
           'WHERE device_no = ? AND is_hub = 0 AND revoked_at IS NULL',
-          [(now ?? DateTime.now()).toUtc().millisecondsSinceEpoch, deviceNo],
+          [at, deviceNo],
         );
+        // WHAT THE HAND-IN NEEDS IS KEPT (app 1.4.3, `hand_in.dart`): how
+        // much of the device's log is here, and the rows of it that wait.
+        if (updated != 0) await HandInDesk.removed(txn, deviceNo);
         await txn.delete(
           'sync_peers',
           where: 'device_no = ?',
@@ -397,8 +602,11 @@ class DeviceRepository {
         // and whatever it was correcting is free again.
         await CodeLeases.freeze(txn, deviceNo);
         await CorrectionClaims.dropAll(txn, deviceNo);
+        // NOT LOST ANY MORE (app 1.4.3): what the device has not sent comes
+        // in when it connects again (the hand-in), and the rows of it that
+        // wait here are kept for that day. The line says how many records
+        // are still out — under the name it always had.
         final waiting = await SyncReceiver.waitingCount(txn, deviceNo);
-        await SyncReceiver.forget(txn, deviceNo);
         final lost = (unsent ?? 0) + waiting;
         if (lost > 0) {
           await AuditRepository(txn).log(
@@ -408,11 +616,14 @@ class DeviceRepository {
               'device_no': deviceNo,
               'device_name': row.first['name'],
               'count': lost,
+              // Not lost: it comes in when the device connects again (the
+              // log reads this line so — `handInAuditTitle`).
+              'handin': 1,
             },
           );
         }
         return true;
-      });
+  }
 
   /// THE HUB STOPS SHARING: it is a shop of one device again, with all its
   /// data. Every other device is refused from now on (each keeps the copy

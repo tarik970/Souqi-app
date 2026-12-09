@@ -604,8 +604,8 @@ void main() {
         });
 
     for (final device in everyone) {
-      hubOnlyTest('on ${named(device)}: "Add" and "Renew" are '
-          '${device.isClient ? 'greyed under their line' : 'offered'}',
+      // App 1.4.3: accounts and renewals are every device's.
+      hubOnlyTest('on ${named(device)}: "Add" and "Renew" are offered',
           (tester) async {
         final id = await customerWithAccount(tester);
         await pumpAs(
@@ -616,44 +616,41 @@ void main() {
         );
 
         final add = tester.widget<TextButton>(key('customer-add-account'));
-        expect(add.onPressed == null, device.isClient);
-        expect(
-          find.text(en.hubOnlyRenewal),
-          device.isClient ? findsOneWidget : findsNothing,
-        );
-        for (final renew in tester.widgetList<ButtonStyleButton>(
+        expect(add.onPressed, isNotNull);
+        expect(find.text(en.hubOnlyRenewal), findsNothing);
+        final renews = tester.widgetList<ButtonStyleButton>(
           find.descendant(
             of: find.byType(RenewButton),
             matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
           ),
-        )) {
-          expect(renew.onPressed == null, device.isClient);
+        );
+        expect(renews, isNotEmpty);
+        for (final renew in renews) {
+          expect(renew.onPressed, isNotNull);
         }
         expect(tester.takeException(), isNull);
       });
     }
 
-    hubOnlyTest('"Renew" is greyed on a client wherever it is shown',
+    hubOnlyTest('"Renew" works on a client wherever it is shown (app 1.4.3)',
         (tester) async {
       var taps = 0;
       Widget host() => Scaffold(
             body: Center(child: RenewButton(onPressed: () => taps++)),
           );
       await pumpAs(tester, database, As.client, host(), size: phoneTall);
-      await tester.tap(find.byType(RenewButton), warnIfMissed: false);
-      expect(taps, 0);
+      await tester.tap(find.byType(RenewButton));
+      expect(taps, 1);
 
       await pumpAs(tester, database, As.standalone, host(), size: phoneTall);
       await tester.tap(find.byType(RenewButton));
-      expect(taps, 1);
+      expect(taps, 2);
     });
 
     for (final device in everyone) {
-      hubOnlyTest('on ${named(device)}: the customer picker '
-          '${device.isClient ? 'says a sale renews nothing here' : 'says '
-              'nothing'}, and a picked account '
-          '${device.isClient ? 'is left out of the sale' : 'goes into '
-              'the sale'}', (tester) async {
+      hubOnlyTest('on ${named(device)}: the customer picker says nothing '
+          'about the main device, and a picked account goes into the sale',
+          (tester) async {
         await customerWithAccount(tester);
         final container = await pumpAs(
           tester,
@@ -662,10 +659,7 @@ void main() {
           const CustomerPickerScreen(),
           size: phoneTall,
         );
-        expect(
-          find.text(en.hubOnlyRenewal),
-          device.isClient ? findsOneWidget : findsNothing,
-        );
+        expect(find.text(en.hubOnlyRenewal), findsNothing);
 
         container.read(saleCustomerProvider.notifier).attach(
               const SaleCustomer(
@@ -680,8 +674,8 @@ void main() {
         final attached = container.read(saleCustomerProvider)!;
         expect(attached.customerId, 1);
         expect(attached.name, 'Ahmad');
-        expect(attached.accountId, device.isClient ? isNull : 1);
-        expect(attached.accountNumber, device.isClient ? isNull : '0011-2233');
+        expect(attached.accountId, 1);
+        expect(attached.accountNumber, '0011-2233');
       });
     }
   });
@@ -1096,7 +1090,8 @@ void main() {
 
   group('archiving a year and restoring a backup', () {
     for (final device in everyone) {
-      final shared = device != As.standalone;
+      // Since 1.4.3 the main device archives and restores; a counter not.
+      final shared = device == As.client;
       hubOnlyTest('on ${named(device)}: archiving a year is '
           '${shared ? 'greyed, and the page says why at the top' : 'offered'}',
           (tester) async {
@@ -1107,7 +1102,7 @@ void main() {
           shared ? findsOneWidget : findsNothing,
         );
         expect(
-          find.text(en.pairedNoArchive),
+          find.text(en.archCounterNotice),
           shared ? findsOneWidget : findsNothing,
         );
         expect(

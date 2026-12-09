@@ -7,9 +7,14 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/save_guard.dart';
 import '../../data/sync/code_leases.dart';
+import '../../data/sync/hub_change.dart' show HubChange;
 import '../../l10n/generated/app_localizations.dart';
+import '../security/pin_dialogs.dart';
 import '../sync/review_list_screen.dart';
 import '../sync/sync_dialogs.dart';
+import '../users/authorize.dart';
+import '../users/user_session.dart';
+import 'hand_over_dialog.dart';
 import 'voucher_providers.dart';
 
 /// THE CARD STOCK ACROSS THE SHOP'S DEVICES (app 1.4.2, `CodeLeases`), on
@@ -36,7 +41,7 @@ class LeaseDevicesCard extends ConsumerStatefulWidget {
   ConsumerState<LeaseDevicesCard> createState() => _LeaseDevicesCardState();
 }
 
-enum _DeviceAction { takeBack, giveAgain }
+enum _DeviceAction { handOver, takeBack, giveAgain }
 
 class _LeaseDevicesCardState extends ConsumerState<LeaseDevicesCard> {
   bool _busy = false;
@@ -97,6 +102,76 @@ class _LeaseDevicesCardState extends ConsumerState<LeaseDevicesCard> {
     }
   }
 
+  /// "HAND IT CARDS…" (app 1.4.3): which card and how many, then the gate
+  /// of every card action here (the PIN; in a shop with users the "card
+  /// codes" permission, or a manager's PIN), then `CodeLeases.handOver` —
+  /// and what really changed hands is said, when it is fewer than asked
+  /// too.
+  Future<void> _handOver(DeviceCodes device) async {
+    final l10n = AppLocalizations.of(context);
+    final db = ref.read(databaseProvider).db;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final locale = ref.read(appLocaleProvider).languageCode;
+    final choice = await showDialog<HandOverChoice>(
+      context: context,
+      builder: (_) => HandOverDialog(
+        key: const ValueKey('lease-hand-dialog'),
+        deviceName: device.name,
+        held: device.held,
+      ),
+    );
+    if (choice == null || !mounted) return;
+    String? approvedBy;
+    if (container.read(multiUserProvider)) {
+      final approval = await authorizeBy(
+        context,
+        Permission.cardCodes,
+        detail: l10n.prodHandTitle(device.name),
+      );
+      if (approval == null) return;
+      approvedBy = approval.approvedByName;
+    } else if (!await requirePin(context, reason: l10n.pinReasonCodes)) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      final given = await runSave<int>(
+        context,
+        () async {
+          // A card this main device cannot read is not handed out (it waits
+          // for its key in the locked pool — app 1.4.3).
+          await HubChange.lockUnreadable(db, container.read(codeCipherProvider));
+          return CodeLeases(db).handOver(
+            device.deviceNo,
+            productId: choice.productId,
+            count: choice.count,
+            approvedBy: approvedBy,
+          );
+        },
+        what: 'card hand-over',
+      );
+      if (given == null) return;
+      refreshVoucherData(container);
+      if (!mounted) return;
+      String number(int value) =>
+          formatMinor(value, decimals: 0, locale: locale);
+      _say(
+        given == 0
+            ? l10n.prodHandNothing
+            : given < choice.count
+                ? l10n.prodHandShort(
+                    device.name,
+                    number(given),
+                    number(choice.count),
+                  )
+                : l10n.prodHandDone(given, number(given), device.name),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _release(DeviceCodes device) async {
     setState(() => _busy = true);
     try {
@@ -104,7 +179,6 @@ class _LeaseDevicesCardState extends ConsumerState<LeaseDevicesCard> {
         context,
         deviceNo: device.deviceNo,
         deviceName: device.name,
-        release: true,
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -192,7 +266,9 @@ class _LeaseDevicesCardState extends ConsumerState<LeaseDevicesCard> {
                                 ),
                                 onPressed:
                                     _busy ? null : () => _release(device),
-                                child: Text(l10n.leaseRelease),
+                                // The question that follows has "Keep
+                                // frozen" first and chosen (app 1.4.3).
+                                child: Text(l10n.handinFrozenDecide),
                               ),
                             ),
                         ],
@@ -202,11 +278,19 @@ class _LeaseDevicesCardState extends ConsumerState<LeaseDevicesCard> {
                       PopupMenuButton<_DeviceAction>(
                         key: ValueKey('lease-menu-${device.deviceNo}'),
                         enabled: !_busy,
-                        onSelected: (action) => _hold(
-                          device,
-                          on: action == _DeviceAction.takeBack,
-                        ),
+                        onSelected: (action) =>
+                            action == _DeviceAction.handOver
+                                ? _handOver(device)
+                                : _hold(
+                                    device,
+                                    on: action == _DeviceAction.takeBack,
+                                  ),
                         itemBuilder: (_) => [
+                          PopupMenuItem(
+                            key: const ValueKey('lease-hand-over'),
+                            value: _DeviceAction.handOver,
+                            child: Text(l10n.prodHandMenu),
+                          ),
                           if (device.held)
                             PopupMenuItem(
                               key: const ValueKey('lease-give-again'),

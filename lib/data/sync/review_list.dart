@@ -5,8 +5,10 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
+import '../repositories/customer_merge_repository.dart';
 import '../repositories/document_prefix_repository.dart';
 import 'code_leases.dart';
+import 'product_revival.dart';
 import 'sync_spec.dart';
 import 'sync_store.dart';
 
@@ -58,6 +60,11 @@ class ReviewList {
     AuditAction.hubAbsenceExtend,
     AuditAction.codeLeaseFrozen,
     AuditAction.codeSoldTwice,
+    // App 1.4.3.
+    AuditAction.syncHandedIn,
+    AuditAction.syncCustomerTwin,
+    AuditAction.syncDoubleRenewal,
+    AuditAction.syncLateSale,
   };
 
   static final Set<String> _kindNames = {for (final kind in kinds) kind.db};
@@ -84,6 +91,9 @@ class ReviewList {
   /// The lines that wait, newest first. A line that is gone from the log
   /// (deleted with its day) is taken off the list here.
   Future<List<AuditEntry>> items() async {
+    // Sales of a deleted product that is there again are linked, and are
+    // nothing to answer any more (app 1.4.3).
+    await ProductRevival.sweep(_db);
     final keys = await SyncStore(_db).readPrefix(prefix);
     final ids = [
       for (final key in keys.keys)
@@ -200,7 +210,13 @@ class ReviewList {
           details['column'] is String &&
           details['value'] != null,
       AuditAction.syncProductKept => line.productId != null,
+      // "Bring it back": the deleted product is made again (or found) and
+      // its sales are linked to it (app 1.4.3, `ProductRevival`).
+      AuditAction.syncSoldDeleted => details['row'] is String,
       AuditAction.codeLeaseFrozen => details['device'] is int,
+      // "They are one": the newcomer is merged into the one that was here.
+      AuditAction.syncCustomerTwin =>
+        details['row'] is String && details['other'] is String,
       _ => false,
     };
   }
@@ -222,7 +238,14 @@ class ReviewList {
   /// THE OWNER'S ANSWER "put it back". Throws nothing: the result says
   /// what happened, and the line leaves the list only when it is [done] or
   /// the row is [gone].
-  Future<ReviewRestore> restore(AuditEntry line, {String? approvedBy}) async {
+  ///
+  /// [mergeNotes]: what the two ledger entries of a customer merge say
+  /// (the screen words them; `CustomerMergeRepository.merge`).
+  Future<ReviewRestore> restore(
+    AuditEntry line, {
+    String? approvedBy,
+    ({String merged, String kept})? mergeNotes,
+  }) async {
     if (!canRestore(line)) return ReviewRestore.notPossible;
     final action = AuditAction.fromDb(line.action);
     if (action == AuditAction.codeLeaseFrozen) {
@@ -240,6 +263,17 @@ class ReviewList {
           AuditAction.syncConflict => await _restoreValues(txn, line),
           AuditAction.syncDuplicate => await _restoreUnique(txn, line),
           AuditAction.syncProductKept => await _switchOn(txn, line),
+          AuditAction.syncSoldDeleted => await ProductRevival.bringBack(
+              txn,
+              line,
+              approvedBy: approvedBy,
+            ),
+          AuditAction.syncCustomerTwin => await _mergeTwins(
+              txn,
+              line,
+              approvedBy: approvedBy,
+              notes: mergeNotes,
+            ),
           _ => ReviewRestore.notPossible,
         };
         if (result == ReviewRestore.done || result == ReviewRestore.gone) {
@@ -255,6 +289,39 @@ class ReviewList {
     } on DatabaseException {
       return ReviewRestore.refused;
     }
+  }
+
+  /// Two customers that are one (app 1.4.3): the newcomer is merged into
+  /// the one that was here — or into whoever THAT one was merged into
+  /// since. [ReviewRestore.gone] when one of them is not there any more or
+  /// they are one already.
+  static Future<ReviewRestore> _mergeTwins(
+    Transaction txn,
+    AuditEntry line, {
+    String? approvedBy,
+    ({String merged, String kept})? notes,
+  }) async {
+    final merge = await _row(txn, 'customers', line.details['row']);
+    final keep = await _row(
+      txn,
+      'customers',
+      await CustomerMergeRepository.keptOf(txn, line.details['other']),
+    );
+    if (keep == null || merge == null) return ReviewRestore.gone;
+    try {
+      await CustomerMergeRepository.mergeIn(
+        txn,
+        keepId: keep['id']! as int,
+        mergeId: merge['id']! as int,
+        approvedBy: approvedBy,
+        noteMerged: notes?.merged,
+        noteKept: notes?.kept,
+      );
+    } on CustomerMergeException {
+      // (Refused before anything was written.)
+      return ReviewRestore.gone;
+    }
+    return ReviewRestore.done;
   }
 
   static Future<void> _decided(

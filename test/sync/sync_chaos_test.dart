@@ -2,10 +2,13 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:souqi/core/security/code_cipher.dart' show CodeCipher;
 import 'package:souqi/core/sync/link.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/device_repository.dart';
+import 'package:souqi/data/sync/hub_change.dart';
+import 'package:souqi/data/sync/reconcile.dart';
 import 'package:souqi/data/sync/sync_outbox.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/data/sync/sync_receiver.dart';
@@ -14,7 +17,9 @@ import 'package:souqi/data/sync/sync_store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import 'ops_14d.dart';
 import 'shop_ops.dart';
+import 'sim_cards.dart';
 import 'simulator.dart';
 
 /// CHAOS: A SHOP OF THREE DEVICES, A SEEDED RANDOM DAY (app 1.4b).
@@ -45,8 +50,60 @@ import 'simulator.dart';
 ///     back on, no number of a document was given twice, and one more
 ///     exchange changes nothing.
 ///
-/// By default a handful of seeds (a few minutes). A long run:
-///   `set SOUQI_CHAOS=200` (seeds), `set SOUQI_CHAOS_FROM=1000` (first one).
+///  5. MONEY NEVER VANISHES (app 1.4.3; `Chaos14d.expectAtRest`) — every
+///     document ANY device ever committed (sale, return, ledger entry,
+///     expense, shift, drawer movement — not only the followed sales, and
+///     also the work of a device that was removed and came back) is on the
+///     Hub once, with the money it was made with; what all customers owe
+///     together is what the ledger entries ever made say (a merge of two
+///     customers moves a balance, it makes and loses nothing); a
+///     merged-away customer owes nothing and nothing points at it; the
+///     renewals of an account form one chain that ends at the account's
+///     dates; no ledger entry is taken back twice; and no two devices can
+///     sell the same card (`SimCards.expectOneOwner`), no card twice.
+///
+/// APP 1.4.3 ("1.4d") adds to the day, each kind ONLY WHEN ITS FEATURE IS
+/// SWITCHED ON (`ops_14d.dart`: `Ops14d.landed`, or `set SOUQI_14D=…`):
+///  - `handIn`: a device is removed in the middle of the day too, works on
+///    not knowing, comes back rounds later through cut connections, hands
+///    everything in, is retired and refused; and the one removed at the
+///    end comes back the same way — nothing it made is lost, every paper
+///    that arrives is on the owner's review list once;
+///  - `corrections`: sales through the app's own sale button, voided and
+///    returned on ANY device with the Hub's claim, claims let go or lost;
+///  - `accounts` / `doubleRenewal`: accounts made and renewed on any
+///    device, the same account on several while apart;
+///  - `customerMerge`: the same customer written down on two devices, the
+///    owner merges or says "two people", merges are undone;
+///  - `productRelink`: the Hub deletes a product and makes it again with
+///    the same barcode while counters sell it;
+///  - `reconcile`: the Hub starts a new epoch (as a restore or a promote
+///    does) and every device reconciles at its next connection;
+///  - `hubChange` (not landed — `SOUQI_14D=all` or `…,hubChange`): a
+///    counter is PROMOTED while the Hub is away (the others follow it; the
+///    old Hub works on alone, comes back rounds later, is told, becomes a
+///    counter, reconciles and hands its card key and pool over), and the
+///    Hub is MOVED to a connected counter, now and then cut half-way. One
+///    more law: EXACTLY ONE MAIN DEVICE at rest, the one everybody follows.
+/// The end of the day always has a device removed while it sends, that
+/// comes back and hands in (app 1.4.3 — 1.4.2 refused it for good).
+/// With every switch off a seed is the day it was in 1.4.2 up to that
+/// removal, and the laws above (5 included) are checked on it.
+///
+/// By default a handful of seeds (a few minutes). A LONG RUN (cmd.exe; one
+/// flutter command at a time — through the lock wrapper while agents
+/// share the tree):
+///   `set SOUQI_CHAOS=200`        how many seeds
+///   `set SOUQI_CHAOS_FROM=1000`  the first one
+///   `set SOUQI_14D=all`          the 1.4d features for this run (names of
+///                                `Feature14d`, comma-separated; `all`;
+///                                `all,-productRelink`)
+///   `flutter test --concurrency=1 --reporter expanded
+///        test/sync/sync_chaos_test.dart`
+/// A seed that fails is run again alone with `SOUQI_CHAOS=1`,
+/// `SOUQI_CHAOS_FROM=<seed>` and the same `SOUQI_14D`; then
+/// `SOUQI_CHAOS_TRACE=1` (which step brought and took each row),
+/// `SOUQI_CHAOS_WATCH=table:column=value`, `SOUQI_CHAOS_STATS=1`.
 void main() {
   setUpAll(sqfliteFfiInit);
 
@@ -182,7 +239,7 @@ class _Chaos {
 
   Future<void> _traceRows() async {
     await _traceWatched();
-    for (final device in [sim.hub, ...active]) {
+    for (final device in [sim.hub, ...active, ?formerHub]) {
       final now = <String>{};
       for (final table in SyncSchema.tables) {
         for (final row
@@ -216,7 +273,7 @@ class _Chaos {
     // The rows it points at, as the devices that have it know them: a row
     // that is missing somewhere usually went with its parent.
     final pointsAt = <String>{};
-    for (final device in [sim.hub, ...active]) {
+    for (final device in [sim.hub, ...active, ?formerHub]) {
       final db = device.db;
       final rows = await db.rawQuery(
         'SELECT * FROM "$table" WHERE lower(hex(uuid)) = ?',
@@ -284,18 +341,283 @@ class _Chaos {
   /// A batch a client once sent, to be delivered again long after.
   final Map<SimDevice, PushBatch> stale = {};
 
+  /// The devices the owner removed: [away] until they come back, [retired]
+  /// once they have handed in (app 1.4.3) — for good.
   final Set<SimDevice> removed = {};
+  final Set<SimDevice> away = {};
+  final Set<SimDevice> retired = {};
 
   List<SimDevice> get active =>
       [for (final c in sim.clients) if (!removed.contains(c)) c];
+
+  /// What app 1.4.3 adds to the day, and the book of every document made.
+  late final Chaos14d more = Chaos14d(sim, random, story.add);
+
+  /// The cards of the shop (what each device could sell).
+  late final SimCards cards = SimCards(sim);
+
+  /// THE OLD HUB WHILE IT IS AWAY (app 1.4.3, `hubChange`): a counter was
+  /// promoted; this one is in no list of the simulator until it comes back
+  /// and becomes a counter ([_theFormerHubIsBack]). Meanwhile its work is
+  /// `ops[formerHub]`, begun afresh at the promote; [_formerBefore] is its
+  /// work up to the promote.
+  SimDevice? formerHub;
+  ShopOps? _formerBefore;
+
+  /// How often the main device changed, and how (`SOUQI_CHAOS_STATS=1`).
+  final Map<String, int> hubChanges = {};
+
+  void _hubChanged(String how) => hubChanges[how] = (hubChanges[how] ?? 0) + 1;
+
+  /// What the owners deleted on purpose ([table]: `invoices` / `expenses`),
+  /// by everybody's work. What the old Hub deleted while it is away counts
+  /// only where the main device does not hold it (nothing of the shop has
+  /// it — seed 1003: a hand-in it took, then deleted); the rest is settled
+  /// when it comes back ([_theFormerHubIsBack]).
+  Future<Set<String>> _deleted(
+    Set<String> Function(ShopOps work) of,
+    String table,
+  ) async {
+    final out = <String>{};
+    for (final MapEntry(key: device, value: work) in ops.entries) {
+      if (device != formerHub) {
+        out.addAll(of(work));
+        continue;
+      }
+      out.addAll(of(_formerBefore!));
+      for (final uuid in of(work)) {
+        if (await SimShop.row(sim.hub, table, uuid) == null) out.add(uuid);
+      }
+    }
+    return out;
+  }
+
+  /// [device]'s work from now on as the main device or as a counter.
+  void _seat(SimDevice device, {required bool hub}) {
+    final before = ops[device]!;
+    ops[device] = ShopOps(
+      device.db,
+      random,
+      client: !hub,
+      name: before.name,
+      cipher: device.cipher,
+    )
+      ..deletedInvoices.addAll(before.deletedInvoices)
+      ..deletedExpenses.addAll(before.deletedExpenses)
+      ..deletedReturns.addAll(before.deletedReturns);
+  }
+
+  /// Any connected counter may become the main device — whether or not the
+  /// others have heard of it, or it of them, and whatever epoch it has met.
+  /// (Until 9 Dec the chaos chose only a counter known both ways at the
+  /// Hub's epoch — seeds 1001, 1025: `follow` refused `unknownDevice`;
+  /// 1041, 1121: two main devices at one epoch. Fixed by agent `hubmove`:
+  /// a counter that does not know the new main device follows over its
+  /// Add-device code ([HubMoves.follow]); the old main device yields to an
+  /// explicit claim whatever the epochs.) Null when none is connected.
+  SimDevice? _anyCounter() =>
+      active.isEmpty ? null : active[random.nextInt(active.length)];
+
+  /// THE HUB IS AWAY (broken, lost, at home) AND THE OWNER MAKES A COUNTER
+  /// THE MAIN DEVICE ("Make this phone the main device"): one transaction
+  /// on that counter; the others scan its code and follow it, keeping
+  /// their data and numbers, and reconcile at their next connection. The
+  /// old Hub does not know: it works on alone until it is back.
+  Future<void> _promoteWhileTheHubIsAway(SimDevice chosen) async {
+    final old = sim.hub;
+    story.add('THE HUB IS AWAY: ${chosen.name} is made the main device');
+    if (random.nextBool()) {
+      // It had caught up a moment before the Hub went; mostly it had not.
+      final last = await sim.syncThroughCuts(chosen);
+      expect(last.refused, isNull, reason: chosen.name);
+    }
+    expect(await HubChange.promoteInfo(chosen.db), isNotNull,
+        reason: '${chosen.name} may be promoted');
+    final result = await HubChange.promote(chosen.db, approvedBy: 'Owner');
+    final locked = await HubChange.state(chosen.db);
+    story.add('   ${chosen.name} is the main device of epoch ${result.epoch}; '
+        'locked pool ${locked.lockedPool} (${locked.lockedCodes} cards; '
+        '${await HubChange.poolSize(old.db, (await old.identity()).deviceNo)}'
+        ' in the old Hub\'s own pool)');
+    formerHub = old;
+    _formerBefore = ops[old];
+    ops[old] = ShopOps(
+      old.db,
+      random,
+      name: _formerBefore!.name,
+      cipher: old.cipher,
+    );
+    // What the old Hub deleted and a counter of the shop still holds is
+    // not deleted in the shop [chosen] leads now: an epoch reconcile
+    // deletes nothing, and no counter keeps a tombstone of the Hub's
+    // deletes (seed 1004 of `SOUQI_14D=all`: [chosen] never heard of it;
+    // 1018: it had, another counter had not). Intended (the coordinator,
+    // 8 Dec: "the safe direction"). It is settled with what the old Hub
+    // deletes while away, when it comes back ([_theFormerHubIsBack]).
+    for (final (table, before, apart) in [
+      ('invoices', _formerBefore!.deletedInvoices, ops[old]!.deletedInvoices),
+      ('expenses', _formerBefore!.deletedExpenses, ops[old]!.deletedExpenses),
+    ]) {
+      for (final uuid in before.toList()) {
+        for (final device in active) {
+          if (await SimShop.row(device, table, uuid) == null) continue;
+          before.remove(uuid);
+          apart.add(uuid);
+          story.add('   ${device.name} never heard that ${old.name} deleted '
+              '$table $uuid');
+          break;
+        }
+      }
+    }
+    sim.hub = chosen;
+    sim.clients.remove(chosen);
+    _seat(chosen, hub: true);
+    // (A batch held back for later belonged to the old Hub's log.)
+    stale.clear();
+    for (final client in active) {
+      await HubMoves.follow(sim, client, chosen, random, story.add);
+    }
+    _hubChanged('promoted');
+  }
+
+  /// THE OLD HUB IS BACK: the new main device reaches it and tells it
+  /// (`HubChange.tellFormerHub`); it stops serving; the owner's one tap
+  /// makes it a counter of the new one (`demoteReplaced`); its reconcile
+  /// carries up everything it made while apart, and it hands its card key
+  /// and pool over. Then the shop must be at rest with every law.
+  ///
+  /// What it DELETED while apart and the rest of the shop still holds comes
+  /// back — an epoch reconcile deletes nothing anywhere
+  /// (`Reconcile.modeEpoch`): only what nobody else holds stays deleted.
+  Future<void> _theFormerHubIsBack() async {
+    final old = formerHub!;
+    final now = sim.hub;
+    final number = (await now.identity()).deviceNo;
+    story.add('${old.name}, the Hub until ${now.name} was promoted, is back');
+    final apart = ops[old]!;
+    final before = _formerBefore!;
+    for (final (table, gone, kept) in [
+      ('invoices', apart.deletedInvoices, before.deletedInvoices),
+      ('expenses', apart.deletedExpenses, before.deletedExpenses),
+    ]) {
+      for (final uuid in gone) {
+        var held = false;
+        for (final device in [now, ...active]) {
+          if (await SimShop.row(device, table, uuid) != null) {
+            held = true;
+            break;
+          }
+        }
+        if (held) {
+          story.add('   it deleted $table $uuid while apart; the shop still '
+              'holds it — it comes back');
+        } else {
+          kept.add(uuid);
+        }
+      }
+    }
+    // The returns its deletes took along stay deleted even where the
+    // invoice comes back (seed 1058, accepted 9 Dec: "delete it again").
+    // (Only a return the shop no longer holds is ever excused.)
+    before.deletedReturns.addAll(apart.deletedReturns);
+    expect(await HubMoves.tell(sim, now, old), isTrue,
+        reason: '${old.name} is told that ${now.name} is the main device');
+    expect((await Reconcile.replaced(old.db))?.byDevice, number);
+    expect(await HubChange.demoteReplaced(old.db, approvedBy: 'Owner'), number);
+    expect(await HubMoves.isMain(old), isFalse, reason: old.name);
+    expect((await HubChange.state(old.db)).handOverDue, isTrue,
+        reason: '${old.name} owes the hand-over of its card key and pool');
+    formerHub = null;
+    _formerBefore = null;
+    ops[old] = before;
+    _seat(old, hub: false);
+    sim.clients.add(old);
+    story.add('   ${old.name} is a counter of ${now.name} now; it connects');
+    _hubChanged('old Hub back');
+    final first = await sim.syncThroughCuts(old);
+    story.add('   ${old.name}: refused ${first.refused}, sent ${first.pushed}, '
+        'took ${first.changed}; hand-over due '
+        '${(await HubChange.state(old.db)).handOverDue}; ${now.name}: '
+        'locked pool ${(await HubChange.state(now.db)).lockedPool}, the same '
+        'card key ${await old.keys.read(CodeCipher.keyName) == await now.keys.read(CodeCipher.keyName)}');
+    expect(first.refused, isNull, reason: old.name);
+    await _allConverge('${old.name} is back');
+    expect((await HubChange.state(old.db)).handOverDue, isFalse,
+        reason: '${old.name} handed its card key and pool over');
+    expect((await HubChange.state(sim.hub.db)).lockedPool, isNull,
+        reason: '${sim.hub.name}: no card pool is locked any more');
+  }
+
+  /// THE OWNER MOVES THE HUB TO A COUNTER that is connected ("Move the main
+  /// device here"): the target takes everything, asks for the hand-over,
+  /// makes itself the main device and tells the old one, which becomes its
+  /// counter by itself. Now and then the connection is CUT half-way: then
+  /// either the target took over (and reaches the old Hub itself), or it
+  /// is still a counter and its next greeting ends the move. Either way:
+  /// exactly one main device, nothing lost. The other counters scan the
+  /// new main device's code.
+  Future<void> _moveTheHub(SimDevice target) async {
+    final old = sim.hub;
+    final number = (await target.identity()).deviceNo;
+    story.add('THE HUB IS MOVED to ${target.name}');
+    final live = await SimLive.open(sim, target);
+    await live.caughtUp;
+    await HubChange.startMove(old.db, number, approvedBy: 'Owner');
+    if (random.nextInt(3) == 0) {
+      final hubSide = random.nextBool();
+      final cut = 1 + random.nextInt(5);
+      story.add('   the connection is cut after $cut more messages of '
+          '${hubSide ? 'the Hub' : target.name}');
+      live.cutAfter(hubSide, cut);
+    }
+    await live.news(old);
+    await live.done;
+    if (!await HubMoves.isMain(target)) {
+      story.add('   ${target.name} is still a counter: it greets the Hub '
+          'again, and the move is off');
+      final again = await sim.sync(target);
+      expect(again.refused, isNull, reason: target.name);
+      expect(await HubChange.moving(old.db), isNull,
+          reason: 'the move is off');
+      expect(await HubMoves.isMain(old), isTrue);
+      _hubChanged('move called off');
+      return;
+    }
+    if (await Reconcile.replaced(old.db) == null) {
+      // Its word never reached the old Hub: it reaches it now.
+      expect(await HubMoves.tell(sim, target, old), isTrue,
+          reason: '${old.name} is told');
+    }
+    expect(await HubChange.finishMove(old.db), isTrue,
+        reason: '${old.name} becomes a counter by itself');
+    expect(await HubMoves.isMain(old), isFalse, reason: old.name);
+    sim.hub = target;
+    sim.clients
+      ..remove(target)
+      ..add(old);
+    _seat(target, hub: true);
+    _seat(old, hub: false);
+    stale.clear();
+    for (final client in active) {
+      if (client == old) continue;
+      await HubMoves.follow(sim, client, target, random, story.add);
+    }
+    story.add('   ${target.name} is the main device, ${old.name} its counter');
+    _hubChanged('moved');
+  }
 
   Future<void> run() async {
     try {
       await _run();
     } on Object {
       // The last steps are what somebody chasing the failure needs.
-      final tail = story.length > 80 ? story.sublist(story.length - 80) : story;
+      // (With the trace on, all of it.)
+      final tail = story.length > 80 && !_trace
+          ? story.sublist(story.length - 80)
+          : story;
       printOnFailure(tail.join('\n'));
+      // (The old main device is in no list of the simulator while away.)
+      await formerHub?.close();
       rethrow;
     }
   }
@@ -307,9 +629,58 @@ class _Chaos {
 
     final rounds = 10 + random.nextInt(6);
     final joinThirdAt = 2 + random.nextInt(4);
+    // APP 1.4.3: one of them is removed in the middle of the day as well,
+    // and comes back some rounds later. (Drawn only when the feature is
+    // on: without it the day is the day it was.)
+    final handIn = Ops14d.on(Feature14d.handIn);
+    var removeAt = handIn ? joinThirdAt + 1 + random.nextInt(3) : -1;
+    var backAt = handIn ? removeAt + 1 + random.nextInt(4) : -1;
+    // APP 1.4.3 (`hubChange`): a counter is promoted while the Hub is
+    // away, and the Hub comes back rounds later; the Hub is moved. One at
+    // a time, and never while a removed device has not handed in: what
+    // cannot happen yet waits for the next round.
+    final hubChange = Ops14d.on(Feature14d.hubChange);
+    var promoteAt = hubChange ? joinThirdAt + 1 + random.nextInt(4) : -1;
+    var formerBackAt = hubChange ? promoteAt + 1 + random.nextInt(4) : -1;
+    var moveAt =
+        hubChange ? joinThirdAt + 1 + random.nextInt(rounds - joinThirdAt) : -1;
     for (var round = 0; round < rounds; round++) {
       story.add('--- round $round');
       if (round == joinThirdAt) await _joinAfterAFailedTry('Counter 3');
+      if (round == removeAt && formerHub != null) {
+        removeAt++;
+        backAt++;
+      }
+      if (round == removeAt && active.length > 1) {
+        await _removeOneInTheMiddleOfAnUpload(atTheEnd: false);
+      }
+      if (round == backAt) {
+        for (final device in away.toList()) {
+          await _comesBack(device);
+        }
+      }
+      if (round == promoteAt) {
+        final chosen =
+            away.isEmpty && formerHub == null ? _anyCounter() : null;
+        if (chosen != null) {
+          await _promoteWhileTheHubIsAway(chosen);
+        } else {
+          promoteAt++;
+          formerBackAt++;
+        }
+      }
+      if (round == formerBackAt && formerHub != null) {
+        await _theFormerHubIsBack();
+      }
+      if (round == moveAt) {
+        final target =
+            away.isEmpty && formerHub == null ? _anyCounter() : null;
+        if (target != null) {
+          await _moveTheHub(target);
+        } else {
+          moveAt++;
+        }
+      }
       final steps = 4 + random.nextInt(7);
       for (var i = 0; i < steps; i++) {
         await _something();
@@ -319,6 +690,7 @@ class _Chaos {
       // Now and then everybody catches up and is compared with the Hub.
       if (random.nextInt(3) == 0) await _allConverge('round $round');
     }
+    if (formerHub != null) await _theFormerHubIsBack();
     await _allConverge('the end');
     await _removeOneInTheMiddleOfAnUpload();
     // The day was a day: work went up, and it was not all plain sailing.
@@ -342,7 +714,9 @@ class _Chaos {
         for (final row in notes) row['action']: row['n'],
       }}, invoices on the Hub: ${(await sim.hub.db.rawQuery('SELECT COUNT(*) AS n FROM invoices')).first['n']}, '
           'ledger: ${(await sim.hub.db.rawQuery('SELECT COUNT(*) AS n FROM debt_transactions')).first['n']}, '
-          'shifts: ${(await sim.hub.db.rawQuery('SELECT COUNT(*) AS n FROM shifts')).first['n']}');
+          'shifts: ${(await sim.hub.db.rawQuery('SELECT COUNT(*) AS n FROM shifts')).first['n']}, '
+          '1.4d steps done ${more.done}, devices retired ${retired.length}, '
+          'main device changes $hubChanges');
     }
   }
 
@@ -352,6 +726,32 @@ class _Chaos {
   int passes = 0;
 
   Future<void> _something() async {
+    // APP 1.4.3 — nothing is drawn for it while its features are off.
+    final former = formerHub;
+    if (former != null && random.nextInt(5) == 0) {
+      // The old Hub, away, does not know that it was replaced: it is still
+      // the main device of its own shop, and its owner goes on.
+      if (random.nextBool()) await _clientSells(former);
+      await _works(former, 1 + random.nextInt(8));
+      return;
+    }
+    if (away.isNotEmpty && random.nextInt(5) == 0) {
+      // A removed phone does not know: it goes on working.
+      final gone = away.elementAt(random.nextInt(away.length));
+      if (random.nextBool()) await _clientSells(gone);
+      await _works(gone, 1 + random.nextInt(8));
+      return;
+    }
+    if (Chaos14d.any && random.nextInt(4) == 0) {
+      final devices = [sim.hub, ...active];
+      await more.step(devices[random.nextInt(devices.length)]);
+      return;
+    }
+    if (active.isEmpty) {
+      // (`hubChange`: the only counter was promoted; the old Hub is away.)
+      await _works(sim.hub, 1 + random.nextInt(25));
+      return;
+    }
     final client = active[random.nextInt(active.length)];
     switch (random.nextInt(24)) {
       case 0 || 1 || 2 || 3:
@@ -421,7 +821,10 @@ class _Chaos {
       client: before.client,
       name: before.name,
       cipher: before.cipher,
-    )..deletedInvoices.addAll(before.deletedInvoices);
+    )
+      ..deletedInvoices.addAll(before.deletedInvoices)
+      ..deletedExpenses.addAll(before.deletedExpenses)
+      ..deletedReturns.addAll(before.deletedReturns);
   }
 
   Future<void> _works(SimDevice device, int steps) async {
@@ -432,6 +835,8 @@ class _Chaos {
       await work.step();
     }
     story.add('   ${work.journal.sublist(from).join(' | ')}');
+    // Whatever it made is written down before anybody else can have it.
+    await more.books.note(device);
   }
 
   Future<void> _join(String name) async {
@@ -508,6 +913,7 @@ class _Chaos {
         '${customer == null ? '' : ' on credit'}');
     sales[SyncSchema.uuidText(row['uuid'])] =
         (maker: client, header: _header(row));
+    await more.books.note(client);
   }
 
   /// What of a sale never changes, whoever touches it afterwards.
@@ -591,6 +997,84 @@ class _Chaos {
           SyncSchema.uuidText(row['uuid']): row['balance']! as int,
       };
 
+  /// THE 1.4c TWIN RULE (docs/sync-design.md, "What building 1.4c
+  /// settled"; the applier's `twin:` keys): a ledger entry is never deleted
+  /// nor re-keyed on any device. When two reversals of one entry meet, the
+  /// main device keeps the first and drops the second (a tombstone,
+  /// `SYNC_DROPPED`); on the device whose reversal lost, its OWN row
+  /// STANDS IN for the main device's (`twin:<main's uuid>` → its id). One
+  /// reversal everywhere, every balance the same — that row merely has
+  /// another uuid, note, shift and time there. (Seed 1093 of
+  /// `SOUQI_14D=all`: the old main device and the promoted one both voided
+  /// one sale while apart; coordinator, 9 Dec: designed.)
+  ///
+  /// In [mine] ([device]'s rows), each such row is checked against the main
+  /// device's ([hub]) — the same customer, type, direction, amount and
+  /// entry it reverses; the main device holds no row of its uuid — and is
+  /// then read as the main device's row, and every link to it as a link to
+  /// that row.
+  Future<void> _readStandIns(
+    SimDevice device,
+    Map<String, Map<String, Map<String, Object?>>> mine,
+    Map<String, Map<String, Map<String, Object?>>> hub,
+    String reason,
+  ) async {
+    final ledger = mine['debt_transactions']!;
+    final main = hub['debt_transactions']!;
+    final standIns = <String, String>{};
+    // (The applier's `twinPrefix`, which is private to it.)
+    const twinPrefix = 'twin:';
+    for (final MapEntry(:key, :value)
+        in (await SyncStore(device.db).readPrefix(twinPrefix)).entries) {
+      final theirs = key.substring(twinPrefix.length);
+      final rows = await device.db.query('debt_transactions',
+          columns: ['uuid'], where: 'id = ?', whereArgs: [value]);
+      expect(rows, hasLength(1),
+          reason: '$reason — the entry that stands in for $theirs is here');
+      final own = SyncSchema.uuidText(rows.single['uuid']);
+      if (own != theirs) standIns[own] = theirs;
+    }
+    if (standIns.isEmpty) return;
+    // Links to a stand-in are links to the main device's row.
+    for (final rows in mine.values) {
+      for (final row in rows.values) {
+        for (final MapEntry(:key, :value) in row.entries.toList()) {
+          if (value is String && standIns.containsKey(value)) {
+            row[key] = standIns[value];
+          }
+        }
+      }
+    }
+    for (final MapEntry(key: own, value: theirs) in standIns.entries) {
+      final standing = ledger[own]!;
+      final kept = main[theirs];
+      expect(kept, isNotNull,
+          reason: '$reason — the main device holds $theirs ($own stands in '
+              'for it)');
+      expect(main.containsKey(own), isFalse,
+          reason: '$reason — the main device dropped $own: it keeps '
+              '$theirs');
+      expect(ledger.containsKey(theirs), isFalse,
+          reason: '$reason — $own stands in for $theirs: not both');
+      for (final column in const [
+        'customer_id',
+        'type',
+        'direction',
+        'amount_base_minor',
+        'reverses_id',
+      ]) {
+        expect(standing[column], kept![column],
+            reason: '$reason — $own stands in for $theirs: the same $column');
+      }
+      ledger
+        ..remove(own)
+        ..[theirs] = {...kept!};
+    }
+    story.add('   ${device.name}: ${standIns.length} ledger '
+        '${standIns.length == 1 ? 'entry stands' : 'entries stand'} in for '
+        'the main device\'s');
+  }
+
   Future<void> _expectAtRest(String when) async {
     final hub = await shopRows(sim.hub);
     final hubBalances = await _balances(sim.hub);
@@ -603,8 +1087,10 @@ class _Chaos {
     for (final client in active) {
       final reason = '${client.name}, $when';
       final identity = await client.identity();
-      // 1. The same shop.
+      // 1. The same shop. (A ledger entry of this device that stands in
+      // for the main device's is read as the main device's.)
       final mine = await shopRows(client);
+      await _readStandIns(client, mine, hub, reason);
       for (final table in SyncSchema.tables) {
         final here = mine[table]!.keys.toSet();
         final there = hub[table]!.keys.toSet();
@@ -616,11 +1102,24 @@ class _Chaos {
         }
         expect(here, there, reason: '$reason — $table: the same rows');
         for (final MapEntry(key: uuid, value: row) in hub[table]!.entries) {
+          if ('${mine[table]![uuid]}' != '$row') {
+            story.addAll(await _explain(table, uuid));
+          }
           expect(mine[table]![uuid], row, reason: '$reason — $table $uuid');
         }
       }
-      // 3. Every customer owes the same.
+      // 3. Every customer owes the same, and no ledger entry is taken back
+      // twice on any device (a stand-in included).
       expect(await _balances(client), hubBalances, reason: reason);
+      expect(
+        await client.db.rawQuery(
+          'SELECT reverses_id, COUNT(*) AS n FROM debt_transactions '
+          'WHERE reverses_id IS NOT NULL GROUP BY reverses_id '
+          'HAVING COUNT(*) > 1',
+        ),
+        isEmpty,
+        reason: '$reason — no ledger entry is taken back twice here',
+      );
       // 4. Nothing waits, anywhere.
       expect(await SyncOutbox(client.db).isEmpty, isTrue,
           reason: '$reason — nothing is left to send');
@@ -641,19 +1140,54 @@ class _Chaos {
       expect(known.waitingRows, 0, reason: reason);
     }
 
+    // 6. EXACTLY ONE MAIN DEVICE (app 1.4.3): the one everybody follows.
+    // (An old Hub that is away still thinks it is one — it does not know.)
+    expect(await HubMoves.isMain(sim.hub), isTrue,
+        reason: '$when — ${sim.hub.name} is the main device');
+    for (final client in active) {
+      expect(await HubMoves.isMain(client), isFalse,
+          reason: '$when — ${client.name} is a counter');
+      expect(await SyncStore(client.db).readBytes(SyncStore.hubKey),
+          sim.hub.publicKey,
+          reason: '$when — ${client.name} follows ${sim.hub.name}');
+    }
+    // One row per device number in every device's list of devices (a
+    // counter admitted again over a code keeps its number: no second row).
+    for (final device in [sim.hub, ...active]) {
+      expect(
+        await device.db.rawQuery(
+          'SELECT device_no, COUNT(*) AS n FROM devices '
+          'GROUP BY device_no HAVING COUNT(*) > 1',
+        ),
+        isEmpty,
+        reason: '$when — ${device.name}: one devices row per number',
+      );
+    }
+
     // 2. Every sale a counter made: on the Hub, as it was made — or
     // deleted by the Hub's owner, and then nowhere.
-    final deleted = {for (final work in ops.values) ...work.deletedInvoices};
+    final deleted =
+        await _deleted((work) => work.deletedInvoices, 'invoices');
     final onHub = {
       for (final row in await hubDb.query('invoices'))
         SyncSchema.uuidText(row['uuid']): row,
     };
     for (final MapEntry(key: uuid, value: sale) in sales.entries) {
-      if (removed.contains(sale.maker)) continue;
+      // (A removed device that has come back and handed in is not excused:
+      // its sales are on the Hub like anybody's.)
+      if (away.contains(sale.maker) || sale.maker == formerHub) continue;
       final number = sale.header['invoice_no'];
       if (deleted.contains(uuid)) {
         expect(onHub.containsKey(uuid), isFalse,
             reason: '$when — sale $number was deleted');
+        continue;
+      }
+      // (While the old Hub is away, what only it took — a hand-in, a push
+      // the promoted counter never pulled — waits for it: seed 1004.)
+      final former = formerHub;
+      if (!onHub.containsKey(uuid) &&
+          former != null &&
+          await SimShop.row(former, 'invoices', uuid) != null) {
         continue;
       }
       expect(onHub.containsKey(uuid), isTrue,
@@ -679,13 +1213,44 @@ class _Chaos {
         reason: '$when — no $column was given twice',
       );
     }
+
+    // 5. Money never vanishes — every document of every device, the
+    // ledger, merged customers, renewals (`Chaos14d.expectAtRest`).
+    await more.expectAtRest(
+      active,
+      away: {...away, ?formerHub},
+      deletedInvoices: deleted,
+      deletedExpenses:
+          await _deleted((work) => work.deletedExpenses, 'expenses'),
+      deletedReturns:
+          await _deleted((work) => work.deletedReturns, 'invoice_returns'),
+      apart: formerHub,
+      when: when,
+    );
+    // The two laws of the cards: no two devices can sell the same card,
+    // and none was sold twice (nobody released a removed device's cards).
+    await cards.expectOneOwner([sim.hub, ...active]);
+    expect(
+      await hubDb.query('audit_log',
+          columns: ['id'], where: "action = 'CODE_SOLD_TWICE'"),
+      isEmpty,
+      reason: '$when — no card was sold twice',
+    );
   }
 
   /// THE OWNER REMOVES A DEVICE WHILE IT IS SENDING. What the Hub had
   /// acknowledged stays, whole; what it had not is still on the removed
-  /// phone, whole; the Hub refuses the phone from then on, the others go
-  /// on, and the shop is consistent.
-  Future<void> _removeOneInTheMiddleOfAnUpload() async {
+  /// phone, whole; the others go on, and the shop is consistent.
+  ///
+  /// APP 1.4.3: THE PHONE COMES BACK. Not knowing that it was removed it
+  /// has worked on; at its next connection — cut wherever — the Hub lets
+  /// it hand in everything it had not sent, once, then retires it and
+  /// refuses it for good ([_comesBack]). Nothing it made is lost. (App
+  /// 1.4.2 refused it and its unsent work never reached the shop.) With
+  /// [atTheEnd] false — the `handIn` switch: a removal in the middle of the
+  /// day too — the day goes on meanwhile and the phone comes back rounds
+  /// later.
+  Future<void> _removeOneInTheMiddleOfAnUpload({bool atTheEnd = true}) async {
     final gone = active[random.nextInt(active.length)];
     final identity = await gone.identity();
     story.add('${gone.name} works, starts to send, and is removed');
@@ -707,15 +1272,21 @@ class _Chaos {
       isTrue,
     );
     removed.add(gone);
-    expect(await SyncReceiver.waitingCount(sim.hub.db, identity.deviceNo), 0);
+    away.add(gone);
+    // (What waits on the Hub for it — rows whose parent had not come — is
+    // kept: its hand-in may still bring the parent.)
+    if (!atTheEnd) return;
 
     await _works(sim.hub, 10);
-    final refused = await sim.sync(gone);
-    expect(refused.refused, SyncRefusal.revoked);
-    // The removed phone lost nothing of its own.
-    final still = await SyncRepository(gone.db).pendingUploads();
-    expect(still.lines, greaterThanOrEqualTo(unsent.lines),
-        reason: 'a refused phone keeps what it has not sent');
+    story.add('${gone.name}, not knowing, works on');
+    for (var i = 0; i < 2; i++) {
+      await _clientSells(gone);
+    }
+    await _works(gone, 8);
+    await _allConverge('while ${gone.name} is away');
+    for (final device in away.toList()) {
+      await _comesBack(device);
+    }
     // Whatever of a sale reached the Hub reached it whole: a sale is one
     // batch or several, but its lines never stand without it.
     expect(await sim.hub.db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
@@ -726,6 +1297,93 @@ class _Chaos {
       ),
       isEmpty,
     );
-    await _allConverge('after the removal');
+    await _allConverge('after the hand-in');
+  }
+
+  static String _hex(Object? uuid) =>
+      '$uuid'.replaceAll('-', '').toLowerCase();
+
+  /// A REMOVED DEVICE CONNECTS AGAIN (app 1.4.3) — through connections cut
+  /// at random places. What must hold:
+  ///  - the Hub takes everything the device had not sent, exactly once
+  ///    (the book of documents is checked at the next rest: the device is
+  ///    not "away" any more, so nothing of it may be missing);
+  ///  - every sale and return that arrived now is on the owner's review
+  ///    list, once;
+  ///  - the Hub retires the device and keeps nothing for it; a second
+  ///    connection is refused and changes nothing;
+  ///  - the device knows, has nothing left to send, and sells nothing.
+  /// A retired device is OUT OF THE SHOP: it is not compared with the Hub
+  /// any more (it gets no row of the shop from the moment it is removed).
+  Future<void> _comesBack(SimDevice gone) async {
+    final hubDb = sim.hub.db;
+    final no = (await gone.identity()).deviceNo;
+    await more.books.note(gone);
+    final unsent = await SyncRepository(gone.db).pendingUploads();
+    story.add('${gone.name} (removed) connects again with '
+        '${unsent.records} records to hand in');
+    Future<Map<String, Set<String>>> papers() async => {
+          for (final table in const ['invoices', 'invoice_returns'])
+            table: {
+              for (final row in await hubDb.query(table, columns: ['uuid']))
+                SyncSchema.uuidText(row['uuid']),
+            },
+        };
+    final before = await papers();
+
+    final result = await sim.syncThroughCuts(gone);
+    expect(result.refused, SyncRefusal.revoked, reason: gone.name);
+    expect(result.handedIn, isTrue,
+        reason: '${gone.name} handed in everything (the Hub said '
+            '${result.refusal})');
+    away.remove(gone);
+    retired.add(gone);
+
+    // The Hub: retired, nothing kept for it.
+    expect(await Ops14d.isRetired(hubDb, no), isTrue, reason: gone.name);
+    expect(await Ops14d.handInOpen(hubDb, no), isFalse, reason: gone.name);
+    expect(await SyncReceiver.waitingCount(hubDb, no), 0,
+        reason: '${gone.name}: nothing of it waits on the Hub');
+    // The device: knows, nothing left, sells nothing.
+    expect(await Ops14d.knowsItWasRemoved(gone.db), isTrue, reason: gone.name);
+    expect(await SyncOutbox(gone.db).isEmpty, isTrue,
+        reason: '${gone.name}: everything was handed in');
+    await expectLater(
+      insertInvoice(gone.db, invoiceNo: 999999),
+      throwsA(anything),
+      reason: '${gone.name}: a removed device records nothing more',
+    );
+
+    // Every paper that arrived now is shown to the owner, once.
+    final after = await papers();
+    final shown = await Ops14d.handedIn(hubDb, no);
+    for (final (table, kind) in const [
+      ('invoices', 'sale'),
+      ('invoice_returns', 'return'),
+    ]) {
+      for (final uuid in after[table]!.difference(before[table]!)) {
+        expect(
+          shown.where((item) =>
+              item.details['kind'] == kind &&
+              _hex(item.details['row']) == _hex(uuid)),
+          hasLength(1),
+          reason: '${gone.name}: the handed-in $kind $uuid is on the '
+              'review list once',
+        );
+      }
+    }
+
+    // A second connection is refused and changes nothing.
+    final head = await SyncRepository(hubDb).head();
+    final again = await sim.sync(gone);
+    expect(again.refused, SyncRefusal.revoked);
+    expect(again.pushed, 0);
+    expect(await SyncRepository(hubDb).head(), head,
+        reason: '${gone.name}: a retired device changes nothing');
+    // "OK for all of «device»", now and then.
+    if (random.nextBool()) {
+      await Ops14d.keepAllHandedIn(hubDb, no);
+      expect(await Ops14d.handedIn(hubDb, no), isEmpty);
+    }
   }
 }

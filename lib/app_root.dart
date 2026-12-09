@@ -17,6 +17,7 @@ import 'core/utils/shop_clock.dart';
 import 'data/db/app_database.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/sync_repository.dart';
+import 'data/sync/hand_in.dart';
 import 'features/demo/demo_mode.dart';
 import 'features/settings/storage_providers.dart';
 import 'features/sync/sync_providers.dart';
@@ -91,6 +92,8 @@ class AppStart {
     // there are still its own to send. Nothing on any other device.
     await sync.adoptVersion();
     DeviceGate.apply(await sync.identity());
+    // A phone the main device removed (app 1.4.3): its refusals say so.
+    DeviceGate.removed = await RemovedDevice.isRemoved(database.db);
     // SHOP TIME: a client stamps what it writes with the Hub's clock from
     // its first moment, by the difference its last sync measured.
     ShopClock.apply(await sync.clockOffsetMs());
@@ -229,6 +232,7 @@ class _SouqiRootState extends State<SouqiRoot> {
       // The demo was its own standalone device; the shop's own database
       // says again what THIS device is in its shop.
       DeviceGate.apply(await SyncRepository(real.db).identity());
+      DeviceGate.removed = await RemovedDevice.isRemoved(real.db);
       ShopClock.apply(await SyncRepository(real.db).clockOffsetMs());
       final settings = SettingsRepository(real.db);
       await loadFeatureSwitches(settings);

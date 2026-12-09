@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
@@ -9,6 +10,8 @@ import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/settings_repository.dart';
+import 'hub_change.dart' show CardsMovingException, HubChange;
+import 'hub_restore.dart';
 import 'review_list.dart';
 import 'sync_store.dart';
 
@@ -60,6 +63,22 @@ class LateSales {
   final int twice;
 }
 
+/// Cards of one product the main device could hand to a device by hand
+/// (`CodeLeases.handable`).
+class HandableCards {
+  const HandableCards({
+    required this.productId,
+    required this.name,
+    required this.count,
+  });
+
+  final int productId;
+  final String name;
+
+  /// How many the main device has to hand over.
+  final int count;
+}
+
 /// CARD CODES ON SEVERAL DEVICES: LEASED BLOCKS (app 1.4.2,
 /// docs/sync-design.md §8).
 ///
@@ -87,6 +106,10 @@ class LateSales {
 /// says they are the Hub's again ([releaseFrozen]) — the removed phone may
 /// still be selling them. A released code is sold on the Hub itself and is
 /// never handed to another device ([releasedPrefix]).
+///
+/// BY HAND (app 1.4.3): the owner also hands a device a number of cards of
+/// one product himself ([handOver]) — on top of the blocks, and when the
+/// blocks are switched off.
 class CodeLeases {
   CodeLeases(this._db);
 
@@ -203,6 +226,16 @@ class CodeLeases {
         if (device.isEmpty) return 0;
         final store = SyncStore(txn);
         if (await store.read('$holdPrefix$deviceNo') != null) return 0;
+        // Restored from a backup: no card goes out until the devices have
+        // reconciled (`HubRestore`, app 1.4.3).
+        if ((await HubRestore.cardsAwaited(txn)).isNotEmpty) return 0;
+        // Being moved to another device, or replaced by one (app 1.4.3):
+        // the pool goes with the main device.
+        try {
+          await HubChange.checkCards(txn);
+        } on CardsMovingException {
+          return 0;
+        }
         final size = await CodeLeases.size(txn);
         if (size <= 0) return 0;
         final at = _ms(now ?? ShopClock.now());
@@ -270,6 +303,129 @@ class CodeLeases {
         return total;
       });
 
+  /// THE OWNER HANDS DEVICE [deviceNo] [count] CARDS OF ONE PRODUCT, BY
+  /// HAND (app 1.4.3) — "give Counter 2 twenty". [count] of the Hub's OWN
+  /// unsold, unexpired codes of [productId] become that device's, the ones
+  /// that expire first going first; never a code the owner released from a
+  /// removed device (that phone may still sell it). They go down with the
+  /// device's next rows exactly like a block the Hub hands out by itself,
+  /// and the device asks for their secrets the same way.
+  ///
+  /// Returns how many changed hands: fewer than [count] when the Hub has
+  /// fewer, and 0 — nothing written at all — on anything but a Hub, for a
+  /// device that is removed or unknown, for the Hub itself, and for a
+  /// [count] that is none.
+  ///
+  /// THIS IS ON TOP OF THE BLOCKS: nothing takes a device's cards away for
+  /// holding more than the block ([topUp] only ever adds, and adds nothing
+  /// while the device holds half a block or more), and it works when the
+  /// blocks are switched off (cards on the main device only).
+  ///
+  /// A DEVICE WHOSE CARDS WERE TAKEN BACK IS GIVEN CARDS AGAIN BY THE SAME
+  /// ACT (when at least one card was handed): handing it cards and asking
+  /// them back with its next answer would be nonsense. The audit line says
+  /// so (`again`).
+  ///
+  /// One transaction; ordinary changes of the Hub's rows; audited
+  /// (`CODE_LEASE_HAND`) with [approvedBy].
+  Future<int> handOver(
+    int deviceNo, {
+    required int productId,
+    required int count,
+    DateTime? now,
+    String? approvedBy,
+  }) =>
+      _db.transaction((txn) async {
+        if (count <= 0) return 0;
+        final self = await _self(txn);
+        if (self.role != 'H' || deviceNo == self.deviceNo) return 0;
+        final device = await txn.query(
+          'devices',
+          columns: ['name'],
+          where: 'device_no = ? AND is_hub = 0 AND revoked_at IS NULL',
+          whereArgs: [deviceNo],
+          limit: 1,
+        );
+        if (device.isEmpty) return 0;
+        final product = await txn.query(
+          'products',
+          columns: ['name'],
+          where: 'id = ?',
+          whereArgs: [productId],
+          limit: 1,
+        );
+        if (product.isEmpty) return 0;
+        // Restored from a backup: no card goes out until the devices have
+        // reconciled (`HubRestore`, app 1.4.3; `CardsAwaitedException`).
+        await HubRestore.checkCards(txn);
+        await HubChange.checkCards(txn);
+        final picked = await txn.rawQuery(
+          'SELECT id FROM voucher_codes '
+          "WHERE product_id = ? AND status = 'AVAILABLE' AND $_unexpired "
+          'AND reserved_device_id = ? AND $_notReleasedSql '
+          'ORDER BY $_order LIMIT ?',
+          [productId, _ms(now ?? ShopClock.now()), '${self.deviceNo}', count],
+        );
+        var given = 0;
+        // (In pieces: an old SQLite takes 999 values in one statement.)
+        for (var from = 0; from < picked.length; from += _handPiece) {
+          final piece = picked.skip(from).take(_handPiece).toList();
+          given += await txn.rawUpdate(
+            'UPDATE voucher_codes SET reserved_device_id = ? '
+            'WHERE id IN (${List.filled(piece.length, '?').join(', ')}) '
+            "AND status = 'AVAILABLE' AND reserved_device_id = ?",
+            ['$deviceNo', for (final row in piece) row['id'], '${self.deviceNo}'],
+          );
+        }
+        if (given == 0) return 0;
+        final store = SyncStore(txn);
+        final held = await store.read('$holdPrefix$deviceNo') != null;
+        if (held) await store.write('$holdPrefix$deviceNo', null);
+        await AuditRepository(txn).log(
+          AuditAction.codeLeaseHand,
+          productId: productId,
+          productName: product.first['name'] as String?,
+          entityType: 'device',
+          details: {
+            'device': deviceNo,
+            'device_name': device.first['name'],
+            'count': given,
+            'asked': given < count ? count : null,
+            'again': held ? 1 : null,
+            'approved_by': approvedBy,
+          },
+        );
+        return given;
+      });
+
+  static const int _handPiece = 500;
+
+  /// WHAT THE HUB COULD HAND OVER RIGHT NOW ([handOver]), product by
+  /// product, by name: its own cards — unsold, unexpired, not released
+  /// from a removed device. Only products it has any of; nothing on any
+  /// other device.
+  Future<List<HandableCards>> handable({DateTime? now}) async {
+    final self = await _self(_db);
+    if (self.role != 'H') return const [];
+    final rows = await _db.rawQuery(
+      'SELECT p.id, p.name, COUNT(*) AS n FROM voucher_codes '
+      'JOIN products p ON p.id = voucher_codes.product_id '
+      "WHERE voucher_codes.status = 'AVAILABLE' "
+      'AND (voucher_codes.expiry_at IS NULL OR voucher_codes.expiry_at > ?) '
+      'AND voucher_codes.reserved_device_id = ? AND $_notReleasedSql '
+      'GROUP BY p.id ORDER BY p.name_norm, p.id',
+      [_ms(now ?? ShopClock.now()), '${self.deviceNo}'],
+    );
+    return [
+      for (final row in rows)
+        HandableCards(
+          productId: row['id']! as int,
+          name: (row['name'] as String?) ?? '',
+          count: (row['n'] as int?) ?? 0,
+        ),
+    ];
+  }
+
   /// THE SECRETS OF CODES DEVICE [deviceNo] WAS HANDED: uuid (text) → the
   /// code in the clear, for the codes among [uuids] that are that device's
   /// and unsold. Sent over the encrypted connection only; never logged.
@@ -282,9 +438,12 @@ class CodeLeases {
     for (final hex in uuids.take(maxAsk)) {
       final uuid = SyncSchema.uuidFromText(hex);
       if (uuid == null) continue;
+      // (A main device that was a counter — app 1.4.3 — reads the codes it
+      // was handed then with its own secrets: [cipherSql].)
       final rows = await _db.rawQuery(
-        'SELECT code_cipher FROM voucher_codes WHERE uuid = ? '
-        "AND reserved_device_id = ? AND status = 'AVAILABLE' LIMIT 1",
+        'SELECT $cipherSql AS code_cipher FROM voucher_codes c '
+        'WHERE c.uuid = ? '
+        "AND c.reserved_device_id = ? AND c.status = 'AVAILABLE' LIMIT 1",
         [uuid, '$deviceNo'],
       );
       if (rows.isEmpty) continue;
@@ -460,6 +619,41 @@ class CodeLeases {
         return count;
       });
 
+  /// Whether the audit log already says that code [codeId] was sold on
+  /// invoice [one] AND on invoice [other] (`CODE_SOLD_TWICE`, either way
+  /// round) — however it was learned: a greeting's `sold` ([reportSold]),
+  /// the code row itself in an upload or a hand-in (`SyncReceiver`), a
+  /// second time after a lost answer. TOLD AGAIN, NOTED ONCE; a third sale
+  /// of the same code is news. A line that names no invoices (older ones)
+  /// counts for every pair.
+  static Future<bool> soldTwiceNoted(
+    DatabaseExecutor db,
+    Object? codeId,
+    Object? one,
+    Object? other,
+  ) async {
+    if (codeId is! int) return false;
+    final lines = await db.rawQuery(
+      "SELECT details FROM audit_log WHERE action = ? AND entity_type = 'code' "
+      'AND entity_id = ?',
+      [AuditAction.codeSoldTwice.db, codeId],
+    );
+    for (final line in lines) {
+      final text = line['details'];
+      Object? details;
+      try {
+        details = text is String ? jsonDecode(text) : null;
+      } on FormatException {
+        details = null;
+      }
+      if (details is! Map) return true;
+      final said = {details['invoice_no'], details['other_invoice_no']};
+      if (said.every((no) => no == null)) return true;
+      if (said.contains(one) && said.contains(other)) return true;
+    }
+    return false;
+  }
+
   /// A DEVICE THAT WAS REMOVED COMES BACK and says which codes it sold
   /// without ever uploading the sale ([sold]: uuid, time, invoice number).
   /// The Hub takes its word for every code nobody else has sold — frozen,
@@ -518,12 +712,14 @@ class CodeLeases {
             recorded++;
           } else if (row['status'] == 'SOLD' &&
               row['sold_invoice_no'] != invoiceNo) {
-            final known = await txn.rawQuery(
-              'SELECT 1 FROM audit_log WHERE action = ? AND entity_type = ? '
-              'AND entity_id = ? LIMIT 1',
-              [AuditAction.codeSoldTwice.db, 'code', row['id']],
-            );
-            if (known.isNotEmpty) continue;
+            if (await soldTwiceNoted(
+              txn,
+              row['id'],
+              row['sold_invoice_no'],
+              invoiceNo,
+            )) {
+              continue;
+            }
             twice++;
             final line = await audit.log(
               AuditAction.codeSoldTwice,

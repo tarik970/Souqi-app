@@ -11798,4 +11798,1474 @@ const Map<String, List<String>> translationTable = {
     'A connected device gets more when it has sold half. It sells the cards it holds without the network.',
     'Bağlı bir cihaz, elindekilerin yarısını sattığında yenilerini alır. Elindeki kartları ağ olmadan satar.',
   ],
+  'diagConnTitle': [
+    'فحص الاتصال',
+    'Check the connection',
+    'Bağlantıyı kontrol et',
+  ],
+  'diagConnHint': [
+    'يبيّن هل تصل أجهزة المحل إلى بعضها وما الذي يمنع ذلك. لا يغيّر شيئاً.',
+    'Shows whether the shop\'s devices can reach each other and what stands in the way. It changes nothing.',
+    'Dükkânın cihazlarının birbirine ulaşıp ulaşamadığını ve neyin engel olduğunu gösterir. Hiçbir şeyi değiştirmez.',
+  ],
+  'diagConnAgain': [
+    'افحص مرة أخرى',
+    'Check again',
+    'Yeniden kontrol et',
+  ],
+  'diagConnCopy': [
+    'انسخ التقرير',
+    'Copy the report',
+    'Raporu kopyala',
+  ],
+  'diagConnCopied': [
+    'تم نسخ التقرير. الصقه في رسالة إلى الدعم.',
+    'The report was copied. Paste it into a message to support.',
+    'Rapor kopyalandı. Destek için yazacağınız mesaja yapıştırın.',
+  ],
+  'diagConnChecking': [
+    'جارٍ الفحص…',
+    'Checking…',
+    'Kontrol ediliyor…',
+  ],
+  'diagConnSearching': [
+    'جارٍ البحث عن الجهاز الرئيسي على الواي فاي…',
+    'Looking for the main device on the Wi-Fi…',
+    'Ana cihaz Wi-Fi ağında aranıyor…',
+  ],
+  'diagConnReadOnly': [
+    'هذه الصفحة تفحص فقط ولا تغيّر شيئاً.',
+    'This page only looks. It changes nothing.',
+    'Bu sayfa yalnızca bakar. Hiçbir şeyi değiştirmez.',
+  ],
+  'diagConnClientOk': [
+    'هذا الجهاز متصل بالجهاز الرئيسي.',
+    'This device is connected to the main device.',
+    'Bu cihaz ana cihaza bağlı.',
+  ],
+  'diagConnNoWifi': [
+    'هذا الجهاز غير متصل بأي واي فاي.',
+    'This device is not on a Wi-Fi.',
+    'Bu cihaz bir Wi-Fi ağına bağlı değil.',
+  ],
+  'diagConnNoWifiHint': [
+    'صِله بواي فاي المحل — نفس الشبكة التي عليها الجهاز الرئيسي — أو بنقطة اتصال الجهاز الرئيسي.',
+    'Connect it to the shop\'s Wi-Fi — the same one the main device is on — or to the main device\'s hotspot.',
+    'Dükkânın Wi-Fi ağına — ana cihazın bağlı olduğu ağa — veya ana cihazın erişim noktasına bağlayın.',
+  ],
+  'diagConnNoPermission': [
+    'سوقي غير مسموح له بالوصول إلى الأجهزة على الواي فاي.',
+    'Souqi is not allowed to reach devices on the Wi-Fi.',
+    'Souqi\'nin Wi-Fi ağındaki cihazlara ulaşma izni yok.',
+  ],
+  'diagConnNoPermissionHint': [
+    'في إعدادات الهاتف افتح التطبيقات ← سوقي ← الأذونات واسمح بـ«الأجهزة المجاورة».',
+    'In the phone\'s settings open Apps → Souqi → Permissions and allow “Nearby devices”.',
+    'Telefonun ayarlarında Uygulamalar → Souqi → İzinler bölümünü açın ve “Yakındaki cihazlar” iznini verin.',
+  ],
+  'diagConnBlocked': [
+    'الجهاز الرئيسي موجود على هذا الواي فاي، لكن تعذّر الوصول إليه.',
+    'The main device is on this Wi-Fi, but it cannot be reached.',
+    'Ana cihaz bu Wi-Fi ağında, ama ona ulaşılamıyor.',
+  ],
+  'diagConnBlockedHint': [
+    'الراوتر لا يسمح للأجهزة بالتحدث إلى بعضها (يسمّى غالباً عزل الأجهزة AP isolation أو شبكة الضيوف). استخدم الواي فاي الأساسي لا شبكة الضيوف.',
+    'The router does not let devices talk to each other (often called AP isolation / guest network). Use the main Wi-Fi, not the guest one.',
+    'Modem cihazların birbiriyle konuşmasına izin vermiyor (çoğu zaman AP izolasyonu / misafir ağı denir). Misafir ağını değil, ana Wi-Fi ağını kullanın.',
+  ],
+  'diagConnBlockedHotspot': [
+    'طريقة أخرى: شغّل نقطة الاتصال في الجهاز الرئيسي وصِل هذا الجهاز بها.',
+    'Another way: turn on the hotspot of the main device and connect this device to it.',
+    'Başka bir yol: ana cihazın erişim noktasını açın ve bu cihazı ona bağlayın.',
+  ],
+  'diagConnNotFound': [
+    'لم يُعثر على الجهاز الرئيسي على هذا الواي فاي.',
+    'The main device was not found on this Wi-Fi.',
+    'Ana cihaz bu Wi-Fi ağında bulunamadı.',
+  ],
+  'diagConnNotFoundHint': [
+    'تأكد أن الجهاز الرئيسي يعمل، وأن سوقي مفتوح عليه، وأن الجهازين على الواي فاي نفسه (لا شبكة الضيوف).',
+    'Check that the main device is on, that Souqi is open on it, and that both devices are on the same Wi-Fi (not the guest one).',
+    'Ana cihazın açık olduğunu, üzerinde Souqi\'nin açık olduğunu ve iki cihazın da aynı Wi-Fi ağında (misafir ağında değil) olduğunu kontrol edin.',
+  ],
+  'diagConnBatteryHint': [
+    'إذا اختفى الإشعار «{notice}» من الجهاز الرئيسي فقد أغلق موفّر البطارية سوقي هناك. افتح سوقي عليه من جديد واستثنِه من توفير البطارية.',
+    'If the notification “{notice}” is gone on the main device, a battery saver has closed Souqi there. Open Souqi on it again and exempt it from battery saving.',
+    'Ana cihazda “{notice}” bildirimi kaybolduysa pil tasarrufu Souqi\'yi orada kapatmıştır. Souqi\'yi o cihazda yeniden açın ve pil tasarrufunun dışında tutun.',
+  ],
+  'diagConnStranger': [
+    'هناك جهاز يردّ على عنوان الجهاز الرئيسي، لكنه ليس الجهاز الرئيسي لهذا المحل.',
+    'A device answers at the main device\'s address, but it is not this shop\'s main device.',
+    'Ana cihazın adresinde bir cihaz yanıt veriyor, ama bu dükkânın ana cihazı değil.',
+  ],
+  'diagConnStrangerHint': [
+    'ربما تغيّر عنوان الجهاز الرئيسي: هذا الجهاز يواصل البحث تلقائياً. وإن أُعيد إعداد الجهاز الرئيسي فعلى هذا الجهاز أن يغادر المحل ثم ينضم إليه من جديد.',
+    'The main device may have another address now: this device goes on looking by itself. If the main device was set up again, this device has to leave the shop and join it again.',
+    'Ana cihazın adresi değişmiş olabilir: bu cihaz kendiliğinden aramaya devam eder. Ana cihaz yeniden kurulduysa bu cihazın dükkândan ayrılıp yeniden katılması gerekir.',
+  ],
+  'diagConnKeepsSelling': [
+    'هذا الجهاز يواصل البيع. ما يبيعه يُرسل فور الوصول إلى الجهاز الرئيسي.',
+    'This device keeps selling. What it sells is sent as soon as the main device is reached.',
+    'Bu cihaz satışa devam eder. Sattıkları, ana cihaza ulaşılır ulaşılmaz gönderilir.',
+  ],
+  'diagConnSlow': [
+    'الواي فاي بين الجهازين بطيء. المزامنة تأخذ وقتاً أطول ولا يضيع شيء. الاقتراب من الراوتر يساعد.',
+    'The Wi-Fi between the two devices is slow. Syncing takes longer; nothing is lost. Moving closer to the router helps.',
+    'İki cihaz arasındaki Wi-Fi yavaş. Eşitleme daha uzun sürer; hiçbir şey kaybolmaz. Modeme yaklaşmak işe yarar.',
+  ],
+  'diagConnHubOk': [
+    'الأجهزة الأخرى تستطيع الوصول إلى هذا الجهاز.',
+    'The other devices can reach this device.',
+    'Diğer cihazlar bu cihaza ulaşabilir.',
+  ],
+  'diagConnHubNobody': [
+    'لا يوجد جهاز آخر متصل الآن. على الجهاز الذي يُفترض أن يكون متصلاً افتح «فحص الاتصال»: سيبيّن ما الذي يمنعه.',
+    'No other device is connected right now. On a device that should be, open “Check the connection”: it says what stands in the way.',
+    'Şu anda bağlı başka cihaz yok. Bağlı olması gereken cihazda “Bağlantıyı kontrol et”i açın: neyin engel olduğunu söyler.',
+  ],
+  'diagConnServiceOff': [
+    'الإشعار الذي يُبقي هذا الجهاز قابلاً للوصول متوقف.',
+    'The notification that keeps this device reachable is off.',
+    'Bu cihazı ulaşılabilir tutan bildirim kapalı.',
+  ],
+  'diagConnServiceOffHint': [
+    'أوقفه أندرويد أو موفّر البطارية. عند إطفاء الشاشة لا تستطيع الأجهزة الأخرى الوصول إلى هذا الجهاز. أغلق سوقي وافتحه من جديد، ثم استثنِ سوقي من توفير البطارية في إعدادات الهاتف.',
+    'Android or a battery saver stopped it. With the screen off the other devices cannot reach this device. Close Souqi and open it again, then exempt Souqi from battery saving in the phone\'s settings.',
+    'Android veya pil tasarrufu onu durdurdu. Ekran kapalıyken diğer cihazlar bu cihaza ulaşamaz. Souqi\'yi kapatıp yeniden açın, sonra telefonun ayarlarında Souqi\'yi pil tasarrufunun dışında tutun.',
+  ],
+  'diagConnFactWifi': [
+    'العنوان على الواي فاي: {address}',
+    'Address on the Wi-Fi: {address}',
+    'Wi-Fi ağındaki adres: {address}',
+  ],
+  'diagConnFactNoWifi': [
+    'الواي فاي: غير متصل',
+    'Wi-Fi: not connected',
+    'Wi-Fi: bağlı değil',
+  ],
+  'diagConnFactHotspot': [
+    'هذا الجهاز يشغّل نقطة الاتصال.',
+    'This device runs the hotspot.',
+    'Erişim noktasını bu cihaz çalıştırıyor.',
+  ],
+  'diagConnFactGateway': [
+    'الراوتر: {address}',
+    'Router: {address}',
+    'Modem: {address}',
+  ],
+  'diagConnFactAt': [
+    'متصل على العنوان {address}',
+    'Connected at {address}',
+    'Bağlı olduğu adres: {address}',
+  ],
+  'diagConnFactLastAt': [
+    'آخر وصول إليه على العنوان {address}',
+    'Last reached at {address}',
+    'Son ulaşılan adres: {address}',
+  ],
+  'diagConnFactFoundBy': [
+    'عُثر عليه عبر: {how}',
+    'Found by: {how}',
+    'Bulunma yolu: {how}',
+  ],
+  'diagConnStepLastKnown': [
+    'آخر عنوان',
+    'Last address',
+    'Son adres',
+  ],
+  'diagConnStepNsd': [
+    'الإعلان على الواي فاي',
+    'Announcement on the Wi-Fi',
+    'Wi-Fi ağındaki duyuru',
+  ],
+  'diagConnStepGateway': [
+    'عنوان نقطة الاتصال',
+    'Hotspot address',
+    'Erişim noktası adresi',
+  ],
+  'diagConnStepProbe': [
+    'البحث في الشبكة',
+    'Search of the network',
+    'Ağda arama',
+  ],
+  'diagConnStepManual': [
+    'العنوان المكتوب',
+    'Typed address',
+    'Yazılan adres',
+  ],
+  'diagConnRoundTrip': [
+    'زمن الرد: {ms} ms',
+    'Answer time: {ms} ms',
+    'Yanıt süresi: {ms} ms',
+  ],
+  'diagConnNoAnswer': [
+    'لم يردّ الجهاز الرئيسي على الاختبار في الوقت المحدد. ربما كان مشغولاً؛ افحص مرة أخرى بعد قليل.',
+    'The main device did not answer the test in time. It may be busy; check again in a moment.',
+    'Ana cihaz teste zamanında yanıt vermedi. Meşgul olabilir; biraz sonra yeniden kontrol edin.',
+  ],
+  'diagConnClockSame': [
+    'الساعتان متطابقتان.',
+    'The two clocks agree.',
+    'İki saat aynı.',
+  ],
+  'diagConnClockAhead': [
+    'ساعة هذا الجهاز متقدمة {time} عن ساعة الجهاز الرئيسي.',
+    'This device\'s clock is {time} ahead of the main device\'s.',
+    'Bu cihazın saati ana cihazın saatinden {time} ileride.',
+  ],
+  'diagConnClockBehind': [
+    'ساعة هذا الجهاز متأخرة {time} عن ساعة الجهاز الرئيسي.',
+    'This device\'s clock is {time} behind the main device\'s.',
+    'Bu cihazın saati ana cihazın saatinden {time} geride.',
+  ],
+  'diagConnClockMeaning': [
+    'لا شيء يحتاج إلى إصلاح: الأوقات على الإيصالات تتبع الجهاز الرئيسي.',
+    'Nothing to fix: times on receipts follow the main device.',
+    'Düzeltilecek bir şey yok: fişlerdeki saatler ana cihazı izler.',
+  ],
+  'diagConnDurSeconds': [
+    '{count, plural, =1{ثانية واحدة} =2{ثانيتين} few{{count} ثوانٍ} many{{count} ثانية} other{{count} ثانية}}',
+    '{count, plural, =1{1 second} other{{count} seconds}}',
+    '{count, plural, other{{count} saniye}}',
+  ],
+  'diagConnDurMinutes': [
+    '{count, plural, =1{دقيقة واحدة} =2{دقيقتين} few{{count} دقائق} many{{count} دقيقة} other{{count} دقيقة}}',
+    '{count, plural, =1{1 minute} other{{count} minutes}}',
+    '{count, plural, other{{count} dakika}}',
+  ],
+  'diagConnDurHours': [
+    '{count, plural, =1{ساعة واحدة} =2{ساعتين} few{{count} ساعات} many{{count} ساعة} other{{count} ساعة}}',
+    '{count, plural, =1{1 hour} other{{count} hours}}',
+    '{count, plural, other{{count} saat}}',
+  ],
+  'diagConnDurDays': [
+    '{count, plural, =1{يوم واحد} =2{يومين} few{{count} أيام} many{{count} يوماً} other{{count} يوم}}',
+    '{count, plural, =1{1 day} other{{count} days}}',
+    '{count, plural, other{{count} gün}}',
+  ],
+  'diagConnVersions': [
+    'سوقي على هذا الجهاز: {mine} · على الجهاز الرئيسي: {hub}',
+    'Souqi on this device: {mine} · on the main device: {hub}',
+    'Bu cihazdaki Souqi: {mine} · ana cihazdaki: {hub}',
+  ],
+  'diagConnVersionMine': [
+    'سوقي على هذا الجهاز: {version}',
+    'Souqi on this device: {version}',
+    'Bu cihazdaki Souqi: {version}',
+  ],
+  'diagConnPhone': [
+    'الهاتف: {model}، أندرويد API {sdk}',
+    'Phone: {model}, Android API {sdk}',
+    'Telefon: {model}, Android API {sdk}',
+  ],
+  'diagConnSearchTitle': [
+    'ما وجده آخر بحث',
+    'What the last search found',
+    'Son aramanın bulduğu',
+  ],
+  'diagConnNoSearch': [
+    'لم ينتهِ أي بحث بعد.',
+    'No search has finished yet.',
+    'Henüz tamamlanan bir arama yok.',
+  ],
+  'diagConnTryAnswered': [
+    '{how} ({address}): ردّ',
+    '{how} ({address}): answered',
+    '{how} ({address}): yanıt verdi',
+  ],
+  'diagConnTryNoAnswer': [
+    '{how} ({address}): لا ردّ',
+    '{how} ({address}): no answer',
+    '{how} ({address}): yanıt yok',
+  ],
+  'diagConnTryRefused': [
+    '{how} ({address}): ردّ، لكنه ليس الجهاز الرئيسي لهذا المحل',
+    '{how} ({address}): answered, but is not this shop\'s main device',
+    '{how} ({address}): yanıt verdi, ama bu dükkânın ana cihazı değil',
+  ],
+  'diagConnWalkNothing': [
+    'البحث في الشبكة: لم يردّ أي عنوان',
+    'Search of the network: no address answered',
+    'Ağda arama: hiçbir adres yanıt vermedi',
+  ],
+  'diagConnSectionSync': [
+    'المزامنة',
+    'Sync',
+    'Eşitleme',
+  ],
+  'diagConnHubAddresses': [
+    'العناوين: {addresses}',
+    'Addresses: {addresses}',
+    'Adresler: {addresses}',
+  ],
+  'diagConnHubPort': [
+    'المنفذ: {port}',
+    'Port: {port}',
+    'Bağlantı noktası: {port}',
+  ],
+  'diagConnNoticeOn': [
+    'الإشعار الذي يُبقيه قابلاً للوصول: يعمل',
+    'The notification that keeps it reachable: on',
+    'Ulaşılabilir tutan bildirim: açık',
+  ],
+  'diagConnNoticeOff': [
+    'الإشعار الذي يُبقيه قابلاً للوصول: متوقف',
+    'The notification that keeps it reachable: off',
+    'Ulaşılabilir tutan bildirim: kapalı',
+  ],
+  'diagConnBatteryOk': [
+    'توفير البطارية: سوقي مستثنى',
+    'Battery saving: Souqi is exempt',
+    'Pil tasarrufu: Souqi kapsam dışında',
+  ],
+  'diagConnBatteryRisk': [
+    'توفير البطارية: سوقي غير مستثنى — قد يغلقه الهاتف عند إطفاء الشاشة',
+    'Battery saving: Souqi is not exempt — the phone may close it with the screen off',
+    'Pil tasarrufu: Souqi kapsam dışında değil — telefon ekran kapalıyken onu kapatabilir',
+  ],
+  'diagConnAnnounced': [
+    'مُعلَن على الواي فاي: نعم',
+    'Announced on the Wi-Fi: yes',
+    'Wi-Fi ağında duyuruluyor: evet',
+  ],
+  'diagConnNotAnnounced': [
+    'مُعلَن على الواي فاي: لا — الأجهزة تجد هذا الجهاز عبر عنوانه',
+    'Announced on the Wi-Fi: no — the devices find this one by its address',
+    'Wi-Fi ağında duyuruluyor: hayır — cihazlar bu cihazı adresinden bulur',
+  ],
+  'diagConnDevConnectedFrom': [
+    'متصل الآن، من {address}',
+    'Connected now, from {address}',
+    'Şu anda bağlı, adresi {address}',
+  ],
+  'diagConnDevConnected': [
+    'متصل الآن',
+    'Connected now',
+    'Şu anda bağlı',
+  ],
+  'diagConnDevSeenFrom': [
+    'آخر ظهور {when}، من {address}',
+    'Last seen {when}, from {address}',
+    'Son görülme: {when}, adresi {address}',
+  ],
+  'diagConnSkewDeviceOlder': [
+    '«{name}» يحتاج إلى التحديث: عليه سوقي {theirs} وعلى هذا الجهاز {mine}. حدّث سوقي على ذلك الجهاز. الجهازان يواصلان البيع؛ ومبيعاته تصل بعد التحديث.',
+    '«{name}» needs the update: it has Souqi {theirs}, this device has {mine}. Update Souqi on that device. Both keep selling; its sales arrive after the update.',
+    '«{name}» güncellenmeli: onda Souqi {theirs}, bu cihazda {mine} var. Souqi\'yi o cihazda güncelleyin. İkisi de satışa devam eder; satışları güncellemeden sonra gelir.',
+  ],
+  'diagConnSkewHubOlder': [
+    'على «{name}» إصدار أحدث من سوقي ({theirs})؛ وعلى هذا الجهاز {mine}. حدّث سوقي على هذا الجهاز. الجهازان يواصلان البيع؛ ومبيعاته تصل بعد التحديث.',
+    '«{name}» has a newer Souqi ({theirs}); this device has {mine}. Update Souqi on this device. Both keep selling; its sales arrive after the update.',
+    '«{name}» cihazında daha yeni bir Souqi var ({theirs}); bu cihazda {mine} var. Souqi\'yi bu cihazda güncelleyin. İkisi de satışa devam eder; satışları güncellemeden sonra gelir.',
+  ],
+  'diagConnSkewUnknown': [
+    'على «{name}» إصدار آخر من سوقي ولا يستطيع المزامنة. حدّث سوقي على الجهازين. الجهازان يواصلان البيع في هذه الأثناء.',
+    '«{name}» has another version of Souqi and cannot sync. Update Souqi on both devices. Both keep selling meanwhile.',
+    '«{name}» cihazında Souqi\'nin başka bir sürümü var ve eşitleyemiyor. Souqi\'yi iki cihazda da güncelleyin. Bu arada ikisi de satışa devam eder.',
+  ],
+  'diagConnSkewUpdateThis': [
+    'على الجهاز الرئيسي سوقي {hub}؛ وعلى هذا الجهاز {mine}. حدّث سوقي على هذا الجهاز. هو يواصل البيع؛ ومبيعاته تُرفع بعد التحديث.',
+    'The main device has Souqi {hub}; this device has {mine}. Update Souqi on this device. It keeps selling; its sales go up after the update.',
+    'Ana cihazda Souqi {hub}, bu cihazda {mine} var. Souqi\'yi bu cihazda güncelleyin. Satışa devam eder; satışları güncellemeden sonra yüklenir.',
+  ],
+  'diagConnSkewUpdateMain': [
+    'على هذا الجهاز سوقي {mine}؛ وعلى الجهاز الرئيسي {hub}. حدّث سوقي على الجهاز الرئيسي. الجهازان يواصلان البيع؛ ومبيعات هذا الجهاز تُرفع بعد التحديث.',
+    'This device has Souqi {mine}; the main device has {hub}. Update Souqi on the main device. Both keep selling; this device\'s sales go up after the update.',
+    'Bu cihazda Souqi {mine}, ana cihazda {hub} var. Souqi\'yi ana cihazda güncelleyin. İkisi de satışa devam eder; bu cihazın satışları güncellemeden sonra yüklenir.',
+  ],
+  'diagConnReportTitle': [
+    'سوقي — فحص الاتصال',
+    'Souqi — connection check',
+    'Souqi — bağlantı kontrolü',
+  ],
+  'diagConnReportRoleMain': [
+    'الدور: الجهاز الرئيسي',
+    'Role: main device',
+    'Görev: ana cihaz',
+  ],
+  'diagConnReportRoleCounter': [
+    'الدور: الجهاز رقم {number} في المحل',
+    'Role: device {number} of the shop',
+    'Görev: dükkânın {number} numaralı cihazı',
+  ],
+  'diagConnReportShop': [
+    'المحل: {prefix}…',
+    'Shop: {prefix}…',
+    'Dükkân: {prefix}…',
+  ],
+  'corrHeldBy': [
+    '«{name}» لم ينتهِ من هذه الفاتورة بعد. حاول مجدداً بعد أن يتصل بالجهاز الرئيسي.',
+    '«{name}» is not finished with this invoice. Try again once it has connected to the main device.',
+    '«{name}» bu fişle işini bitirmedi. Ana cihaza bağlandıktan sonra tekrar deneyin.',
+  ],
+  'corrHeldElsewhere': [
+    'جهاز آخر لم ينتهِ من هذه الفاتورة بعد. حاول مجدداً بعد أن يتصل بالجهاز الرئيسي.',
+    'Another device is not finished with this invoice. Try again once it has connected to the main device.',
+    'Başka bir cihaz bu fişle işini bitirmedi. Ana cihaza bağlandıktan sonra tekrar deneyin.',
+  ],
+  'corrBusyBy': [
+    '«{name}» لم ينتهِ من هذه الفاتورة بعد. حاول مجدداً بعد أن يتصل بهذا الجهاز.',
+    '«{name}» is not finished with this invoice. Try again once it has connected to this device.',
+    '«{name}» bu fişle işini bitirmedi. Bu cihaza bağlandıktan sonra tekrar deneyin.',
+  ],
+  'corrBusy': [
+    'جهاز آخر في المحل لم ينتهِ من هذه الفاتورة بعد. حاول مجدداً بعد أن يتصل ذلك الجهاز.',
+    'Another device of the shop is not finished with this invoice. Try again once that device has connected.',
+    'Dükkânın başka bir cihazı bu fişle işini bitirmedi. O cihaz bağlandıktan sonra tekrar deneyin.',
+  ],
+  'prodHandMenu': [
+    'سلّمه بطاقات…',
+    'Hand it cards…',
+    'Kart ver…',
+  ],
+  'prodHandTitle': [
+    'تسليم بطاقات إلى {name}',
+    'Hand cards to {name}',
+    '{name} cihazına kart ver',
+  ],
+  'prodHandProduct': [
+    'البطاقة',
+    'Card',
+    'Kart',
+  ],
+  'prodHandHas': [
+    'على الجهاز الرئيسي: {count}',
+    'On the main device: {count}',
+    'Ana cihazda: {count}',
+  ],
+  'prodHandCount': [
+    'العدد',
+    'How many',
+    'Adet',
+  ],
+  'prodHandHint': [
+    'تصبح البطاقات لذلك الجهاز فوراً: لا يبيعها الجهاز الرئيسي بعد ذلك، ويستلمها الجهاز عند أول اتصال به.',
+    'The cards are that device\'s at once: the main device no longer sells them, and the device gets them the next time it is reached.',
+    'Kartlar hemen o cihazın olur: ana cihaz artık onları satmaz, cihaz da kendisine ilk ulaşıldığında kartları alır.',
+  ],
+  'prodHandHeld': [
+    'سُحبت بطاقات هذا الجهاز. تسليمه بطاقات يعيد تزويده بها.',
+    'Its cards were taken back. Handing it cards gives it cards again.',
+    'Bu cihazın kartları geri alınmıştı. Kart verirseniz yeniden kart almaya başlar.',
+  ],
+  'prodHandConfirm': [
+    'تسليم',
+    'Hand over',
+    'Ver',
+  ],
+  'prodHandTooMany': [
+    'لدى الجهاز الرئيسي {count} فقط',
+    'The main device has only {count}',
+    'Ana cihazda yalnızca {count} var',
+  ],
+  'prodHandEnterNumber': [
+    'أدخل العدد',
+    'Enter how many',
+    'Adedi girin',
+  ],
+  'prodHandNone': [
+    'لا توجد لدى الجهاز الرئيسي بطاقات يمكن تسليمها.',
+    'The main device has no cards it could hand over.',
+    'Ana cihazda verilebilecek kart yok.',
+  ],
+  'prodHandDone': [
+    '{n, plural, =1{سُلّمت بطاقة واحدة إلى {name}.} =2{سُلّمت بطاقتان إلى {name}.} few{سُلّمت {count} بطاقات إلى {name}.} many{سُلّمت {count} بطاقة إلى {name}.} other{سُلّمت {count} بطاقة إلى {name}.}} يستلمها عند أول اتصال به.',
+    '{n, plural, =1{1 card handed to {name}.} other{{count} cards handed to {name}.}} It gets them the next time it is reached.',
+    '{n, plural, =0{{name} cihazına kart verilmedi.} =1{{name} cihazına 1 kart verildi.} other{{name} cihazına {count} kart verildi.}} Cihaza ilk ulaşıldığında kartları alır.',
+  ],
+  'prodHandShort': [
+    'سُلّم إلى {name}: {given} من أصل {asked} — لم يكن لدى الجهاز الرئيسي أكثر من ذلك.',
+    'Handed to {name}: {given} of the {asked} asked for — the main device had no more.',
+    '{name} cihazına istenen {asked} karttan {given} tanesi verildi; ana cihazda daha fazlası yoktu.',
+  ],
+  'prodHandNothing': [
+    'لم تُسلَّم أي بطاقة: لم يبقَ لدى الجهاز الرئيسي شيء منها.',
+    'No cards were handed over: the main device has none left.',
+    'Hiç kart verilmedi: ana cihazda kart kalmadı.',
+  ],
+  'prodAuditHand': [
+    'تسليم بطاقات لجهاز يدوياً',
+    'Cards handed to a device by hand',
+    'Cihaza elle kart verildi',
+  ],
+  'prodAuditAsked': [
+    'المطلوب: {count}',
+    'Asked for: {count}',
+    'İstenen: {count}',
+  ],
+  'prodAuditGivenAgain': [
+    'يُسلَّم بطاقات من جديد',
+    'It is handed cards again',
+    'Yeniden kart veriliyor',
+  ],
+  'prodAuditRelinked': [
+    'ربط مبيعات منتج محذوف',
+    'Sales of a deleted product linked',
+    'Silinen ürünün satışları bağlandı',
+  ],
+  'prodAuditLines': [
+    'الأسطر المرتبطة: {count}',
+    'Lines linked: {count}',
+    'Bağlanan satır: {count}',
+  ],
+  'prodAuditMade': [
+    'أُعيد إنشاء المنتج',
+    'The product was made again',
+    'Ürün yeniden oluşturuldu',
+  ],
+  'prodAuditOnSaleAgain': [
+    'أُعيد إلى البيع',
+    'Put on sale again',
+    'Yeniden satışa açıldı',
+  ],
+  'prodAuditTwin': [
+    'أنشأ جهازان المنتج نفسه — صار منتجاً واحداً',
+    'Two devices made the same product — it is one product',
+    'İki cihaz aynı ürünü oluşturdu — tek ürün oldu',
+  ],
+  'prodBringBack': [
+    'أعِد المنتج',
+    'Bring it back',
+    'Ürünü geri getir',
+  ],
+  'prodSoldDeletedText': [
+    'البيع قائم، من دون منتج. «أعِد المنتج» يعيده إلى قائمة المنتجات ويربط به ما بيع منه.',
+    'The sale stands, without a product. “Bring it back” puts the product in the catalog again and links what was sold of it.',
+    'Satış geçerli, ama ürünsüz. “Ürünü geri getir” ürünü yeniden ürün listesine koyar ve ondan satılanları ona bağlar.',
+  ],
+  'prodBroughtBackSnack': [
+    'عاد «{name}». رُبطت به مبيعاته، على كل الأجهزة.',
+    '«{name}» is back. Its sales are linked to it, on every device.',
+    '«{name}» geri geldi. Satışları ona bağlandı, bütün cihazlarda.',
+  ],
+  'reconAuditReconcile': [
+    'جهاز طابق كل ما لديه مع الجهاز الرئيسي',
+    'A device checked everything against the main device',
+    'Bir cihaz elindeki her şeyi ana cihazla karşılaştırdı',
+  ],
+  'reconAuditRows': [
+    'أُرسل إلى الجهاز الرئيسي: {up} · أُخذ منه: {down}',
+    'Sent to the main device: {up} · taken from it: {down}',
+    'Ana cihaza gönderilen: {up} · ondan alınan: {down}',
+  ],
+  'reconStateChecking': [
+    'جارٍ مطابقة كل شيء مع الجهاز الرئيسي… يستمر هذا الهاتف بالبيع في هذه الأثناء.',
+    'Checking everything against the main device… This phone keeps selling meanwhile.',
+    'Her şey ana cihazla karşılaştırılıyor… Bu telefon bu sırada satışa devam eder.',
+  ],
+  'custTwinTitle': [
+    'العميل نفسه مرتين؟',
+    'The same customer twice?',
+    'Aynı müşteri iki kez mi?',
+  ],
+  'custTwinByPhone': [
+    'أُضيف «{name}» برقم الهاتف {phone}، و«{other}» مسجَّل بالرقم نفسه.',
+    '«{name}» was added with the phone number {phone}. «{other}» already has that number.',
+    '«{name}» {phone} numarasıyla eklendi. «{other}» zaten bu numarayla kayıtlı.',
+  ],
+  'custTwinByName': [
+    'أُضيف «{name}» مرة ثانية: يوجد عميل بهذا الاسم وبلا رقم هاتف.',
+    '«{name}» was added again: a customer with this name and no phone number is already here.',
+    '«{name}» yeniden eklendi: bu adla, telefon numarası olmayan bir müşteri zaten var.',
+  ],
+  'custTwinMerge': [
+    'هما شخص واحد — ادمج',
+    'They are one — merge',
+    'Aynı kişi — birleştir',
+  ],
+  'custTwinKeep': [
+    'شخصان مختلفان',
+    'They are two people',
+    'İki ayrı kişi',
+  ],
+  'custRenewedTwiceTitle': [
+    'جُدِّد على جهازين: {account}',
+    'Renewed on two devices: {account}',
+    'İki cihazda yenilendi: {account}',
+  ],
+  'custRenewedTwiceText': [
+    '{customer}: الفاتورتان {first} و{second} جدّدتاه والجهازان غير متصلين. البيعتان قائمتان، وهو مدفوع الآن حتى {date}.',
+    '{customer}: invoices {first} and {second} both renewed it while the devices were apart. Both sales stand, and it is now paid until {date}.',
+    '{customer}: {first} ve {second} numaralı fişler, cihazlar ayrıyken aynı hesabı yeniledi. İki satış da geçerli; hesap artık {date} tarihine kadar ödendi.',
+  ],
+  'custRenewedTwiceTextNoDate': [
+    '{customer}: الفاتورتان {first} و{second} جدّدتاه والجهازان غير متصلين. البيعتان قائمتان.',
+    '{customer}: invoices {first} and {second} both renewed it while the devices were apart. Both sales stand.',
+    '{customer}: {first} ve {second} numaralı fişler, cihazlar ayrıyken aynı hesabı yeniledi. İki satış da geçerli.',
+  ],
+  'custMergedSnack': [
+    'تم الدمج في «{name}». يمكن التراجع من صفحة العميل.',
+    'Merged into «{name}». It can be undone on the customer\'s page.',
+    '«{name}» ile birleştirildi. Müşteri sayfasından geri alınabilir.',
+  ],
+  'custMergeNoteInto': [
+    'دُمج مع «{name}»',
+    'Merged with «{name}»',
+    '«{name}» ile birleştirildi',
+  ],
+  'custMergeNoteFrom': [
+    'مدموج من «{name}»',
+    'Merged from «{name}»',
+    '«{name}» müşterisinden aktarıldı',
+  ],
+  'custMergeNoteUndo': [
+    'تراجع عن الدمج',
+    'Merge undone',
+    'Birleştirme geri alındı',
+  ],
+  'custMergePinReason': [
+    'دمج العملاء',
+    'Merging customers',
+    'Müşterileri birleştirme',
+  ],
+  'custMergedIntoBanner': [
+    'مدموج في «{name}». كل ما يخص هذا العميل صار هناك.',
+    'Merged into «{name}». Everything of this customer is there now.',
+    '«{name}» ile birleştirildi. Bu müşteriye ait her şey artık orada.',
+  ],
+  'custAbsorbedLine': [
+    'دُمج «{name}» في هذا العميل.',
+    '«{name}» was merged into this customer.',
+    '«{name}» bu müşteriyle birleştirildi.',
+  ],
+  'custUndoMerge': [
+    'تراجع عن الدمج',
+    'Undo merge',
+    'Birleştirmeyi geri al',
+  ],
+  'custUndoMergeTitle': [
+    'التراجع عن الدمج؟',
+    'Undo the merge?',
+    'Birleştirme geri alınsın mı?',
+  ],
+  'custUndoMergeText': [
+    'يعود «{name}» عميلاً مستقلاً ويستعيد ما نُقل إلى «{other}»: الحسابات والفواتير والرصيد. الدفعات التي استُلمت من «{other}» بعد الدمج تبقى عنده.',
+    '«{name}» becomes a customer of its own again and gets back what was moved to «{other}»: accounts, invoices and the balance. Payments taken from «{other}» since then stay with «{other}».',
+    '«{name}» yeniden ayrı bir müşteri olur ve «{other}» müşterisine taşınanları geri alır: hesaplar, fişler ve bakiye. O günden beri «{other}» müşterisinden alınan ödemeler onda kalır.',
+  ],
+  'custUndoneSnack': [
+    'تم التراجع عن الدمج.',
+    'The merge was undone.',
+    'Birleştirme geri alındı.',
+  ],
+  'custUndoBlocked': [
+    'دُمج «{name}» نفسه في عميل آخر بعد ذلك. تراجع عن ذلك الدمج أولاً.',
+    '«{name}» was itself merged into another customer since. Undo that merge first.',
+    '«{name}» sonradan başka bir müşteriyle birleştirildi. Önce o birleştirmeyi geri alın.',
+  ],
+  'custUndoNothing': [
+    'لم يعد هنا دمج يمكن التراجع عنه.',
+    'There is no merge to undo here any more.',
+    'Burada geri alınacak bir birleştirme kalmadı.',
+  ],
+  'custAuditTwin': [
+    'العميل نفسه على جهازين',
+    'Same customer on two devices',
+    'Aynı müşteri iki cihazda',
+  ],
+  'custAuditMerge': [
+    'دمج عميلين',
+    'Customers merged',
+    'Müşteriler birleştirildi',
+  ],
+  'custAuditMergeUndo': [
+    'تراجع عن دمج عميلين',
+    'Customer merge undone',
+    'Müşteri birleştirmesi geri alındı',
+  ],
+  'custAuditDoubleRenewal': [
+    'تجديد حساب على جهازين',
+    'Account renewed on two devices',
+    'Hesap iki cihazda yenilendi',
+  ],
+  'custAuditMergedOne': [
+    'المدموج: «{name}»',
+    'merged in: «{name}»',
+    'birleştirilen: «{name}»',
+  ],
+  'custAuditOutOf': [
+    'فُصل عن «{name}»',
+    'taken out of «{name}»',
+    '«{name}» müşterisinden ayrıldı',
+  ],
+  'custAuditSameAs': [
+    'قد يكون «{name}»',
+    'may be «{name}»',
+    '«{name}» olabilir',
+  ],
+  'custAuditLate': [
+    'وصل بعد الدمج',
+    'arrived after the merge',
+    'birleştirmeden sonra geldi',
+  ],
+  'custAuditPaidUntil': [
+    'مدفوع الآن حتى {date}',
+    'now paid until {date}',
+    'artık {date} tarihine kadar ödendi',
+  ],
+  'handinRemovedRefusal': [
+    'أُزيل هذا الهاتف من المحل. استخدمه وحده (مغادرة المحل) أو انضم إلى المحل من جديد.',
+    'This phone was removed from the shop. Use it on its own (Leave the shop) or join the shop again.',
+    'Bu telefon dükkândan kaldırıldı. Tek başına kullanın (Dükkândan ayrıl) veya dükkâna yeniden katılın.',
+  ],
+  'handinBannerTitle': [
+    'أُزيل هذا الهاتف من المحل',
+    'This phone was removed from the shop',
+    'Bu telefon dükkândan kaldırıldı',
+  ],
+  'handinBannerWaiting': [
+    '{count, plural, =1{سجل واحد ما زال على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمه.} =2{سجلان ما زالا على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمهما.} few{{count} سجلات ما زالت على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمها.} many{{count} سجلاً ما زالت على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمها.} other{{count} سجل ما زالت على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمها.}}',
+    '{count, plural, =1{1 record is still only on this phone. Connect to the main device once more to hand it in.} other{{count} records are still only on this phone. Connect to the main device once more to hand them in.}}',
+    '{count, plural, other{{count} kayıt hâlâ yalnızca bu telefonda. Teslim etmek için ana cihaza bir kez daha bağlanın.}}',
+  ],
+  'handinBannerFinish': [
+    'اتصل بالجهاز الرئيسي مرة أخرى ليأخذ كل ما لم يرسله هذا الهاتف.',
+    'Connect to the main device once more so that it takes whatever this phone has not sent.',
+    'Bu telefonun göndermediklerini alması için ana cihaza bir kez daha bağlanın.',
+  ],
+  'handinBannerDone': [
+    '{count, plural, =1{سُلِّم سجل واحد إلى الجهاز الرئيسي. لم يضع شيء.} =2{سُلِّم سجلان إلى الجهاز الرئيسي. لم يضع شيء.} few{سُلِّمت {count} سجلات إلى الجهاز الرئيسي. لم يضع شيء.} many{سُلِّم {count} سجلاً إلى الجهاز الرئيسي. لم يضع شيء.} other{سُلِّم {count} سجل إلى الجهاز الرئيسي. لم يضع شيء.}}',
+    '{count, plural, =1{1 record was handed in to the main device. Nothing was lost.} other{{count} records were handed in to the main device. Nothing was lost.}}',
+    '{count, plural, other{{count} kayıt ana cihaza teslim edildi. Hiçbir şey kaybolmadı.}}',
+  ],
+  'handinBannerDoneNone': [
+    'كل ما سجّله هذا الهاتف موجود على الجهاز الرئيسي. لم يضع شيء.',
+    'The main device has everything this phone recorded. Nothing was lost.',
+    'Bu telefonun kaydettiği her şey ana cihazda. Hiçbir şey kaybolmadı.',
+  ],
+  'handinBannerStranded': [
+    '{count, plural, =1{سجل واحد موجود على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زال هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.} =2{سجلان موجودان على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زالا هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.} few{{count} سجلات موجودة على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زالت هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.} many{{count} سجلاً موجودة على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زالت هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.} other{{count} سجل موجودة على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زالت هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.}}',
+    '{count, plural, =1{1 record is only on this phone: the main device no longer takes anything from it. It is still here — make a backup of this phone and tell the owner.} other{{count} records are only on this phone: the main device no longer takes anything from it. They are still here — make a backup of this phone and tell the owner.}}',
+    '{count, plural, other{{count} kayıt yalnızca bu telefonda: ana cihaz artık bu telefondan bir şey almıyor. Kayıtlar hâlâ burada — bu telefonun yedeğini alın ve dükkân sahibine haber verin.}}',
+  ],
+  'handinLeaveHow': [
+    'اتصل بالجهاز الرئيسي أولاً — فهو يأخذ كل ما لم يرسله هذا الهاتف. ضع هذا الهاتف على واي فاي المحل قرب الجهاز الرئيسي واضغط «مزامنة الآن».',
+    'Connect to the main device first — it takes everything this phone has not sent. Bring this phone onto the shop\'s Wi-Fi near the main device and tap “Sync now”.',
+    'Önce ana cihaza bağlanın — bu telefonun göndermediği her şeyi alır. Bu telefonu dükkânın Wi-Fi ağına, ana cihazın yakınına getirin ve “Şimdi eşitle”ye dokunun.',
+  ],
+  'handinDeviceWaiting': [
+    'ما لم يرسله يدخل عندما يصل إلى الجهاز الرئيسي من جديد.',
+    'What it has not sent comes in when it reaches the main device again.',
+    'Göndermedikleri, ana cihaza yeniden ulaştığında gelir.',
+  ],
+  'handinDeviceComing': [
+    '{count, plural, =1{يسلّم ما لديه: وصل مستند واحد حتى الآن.} =2{يسلّم ما لديه: وصل مستندان حتى الآن.} few{يسلّم ما لديه: وصلت {count} مستندات حتى الآن.} many{يسلّم ما لديه: وصل {count} مستنداً حتى الآن.} other{يسلّم ما لديه: وصل {count} مستند حتى الآن.}}',
+    '{count, plural, =1{It is handing in: 1 document received so far.} other{It is handing in: {count} documents received so far.}}',
+    '{count, plural, other{Teslim ediyor: şimdiye kadar {count} belge alındı.}}',
+  ],
+  'handinDeviceDone': [
+    'سلّم كل ما لديه في {when}.',
+    'It handed in everything on {when}.',
+    '{when} tarihinde her şeyi teslim etti.',
+  ],
+  'handinRemoveUnsent': [
+    '{count, plural, =1{سجل واحد على «{name}» لم يصل إلى الجهاز الرئيسي. لن يضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمه، ويظهر في «للمراجعة».} =2{سجلان على «{name}» لم يصلا إلى الجهاز الرئيسي. لن يضيعا: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمهما، ويظهران في «للمراجعة».} few{{count} سجلات على «{name}» لم تصل إلى الجهاز الرئيسي. لن تضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمها، وتظهر في «للمراجعة».} many{{count} سجلاً على «{name}» لم تصل إلى الجهاز الرئيسي. لن تضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمها، وتظهر في «للمراجعة».} other{{count} سجل على «{name}» لم تصل إلى الجهاز الرئيسي. لن تضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمها، وتظهر في «للمراجعة».}}',
+    '{count, plural, =1{1 record on «{name}» has not reached the main device. It is not lost: the next time that phone reaches the main device it hands it in, and it shows under “To review”.} other{{count} records on «{name}» have not reached the main device. They are not lost: the next time that phone reaches the main device it hands them in, and they show under “To review”.}}',
+    '{count, plural, other{«{name}» cihazındaki {count} kayıt ana cihaza ulaşmadı. Kaybolmaz: o telefon ana cihaza bir daha ulaştığında bunları teslim eder ve “İncelenecekler” listesinde görünür.}}',
+  ],
+  'handinRemoveUnknown': [
+    'لا يُعرف كم على «{name}» من سجلات لم تصل إلى الجهاز الرئيسي. ما لم يرسله لن يضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمه.',
+    'It is not known how much on «{name}» has not reached the main device. Whatever it has not sent is not lost: the next time that phone reaches the main device it hands it in.',
+    '«{name}» cihazında ana cihaza ulaşmamış ne kadar kayıt olduğu bilinmiyor. Göndermedikleri kaybolmaz: o telefon ana cihaza bir daha ulaştığında teslim eder.',
+  ],
+  'handinRemoveHeard': [
+    'آخر اتصال للجهاز كان {when}؛ وما باعه بعد ذلك غير محسوب هنا — ويُسلَّم هو أيضاً.',
+    'The device was last heard from {when}; anything it sold since is not counted here — it is handed in too.',
+    'Cihazdan en son {when} haber alındı; o zamandan sonra sattıkları burada sayılmadı — onlar da teslim edilir.',
+  ],
+  'handinRemoveNotConnected': [
+    'الجهاز غير متصل الآن؛ وما باعه منذ آخر مزامنة غير محسوب هنا — ويُسلَّم هو أيضاً.',
+    'The device is not connected now; anything it sold since it last synced is not counted here — it is handed in too.',
+    'Cihaz şu anda bağlı değil; son eşitlemeden sonra sattıkları burada sayılmadı — onlar da teslim edilir.',
+  ],
+  'handinRemoveText': [
+    'يتوقف عن المزامنة ولا يستطيع البيع في المحل بعد الآن. عندما يصل إلى الجهاز الرئيسي في المرة القادمة يسلّم كل ما لم يرسله — مرة واحدة — ثم يُغلق. ومكانه يصبح متاحاً من جديد لجهاز آخر.',
+    'It stops syncing and can no longer sell in the shop. The next time it reaches the main device it hands in everything it has not sent — once — and is then closed. Its place is free again for another device.',
+    'Eşitlemeyi bırakır ve artık dükkânda satış yapamaz. Ana cihaza bir daha ulaştığında göndermediği her şeyi — bir kez — teslim eder, sonra kapatılır. Yeri başka bir cihaz için yeniden boşalır.',
+  ],
+  'handinRemoveTick': [
+    'أفهم ذلك: إلى أن يصل ذلك الهاتف إلى الجهاز الرئيسي من جديد، ما لم يرسله ليس في دفاتر المحل.',
+    'I understand: until that phone reaches the main device again, what it has not sent is not in the shop\'s books.',
+    'Anladım: o telefon ana cihaza yeniden ulaşana kadar göndermedikleri dükkânın defterlerinde yer almaz.',
+  ],
+  'handinReviewSale': [
+    'فاتورة {number}',
+    'Invoice {number}',
+    'Fiş {number}',
+  ],
+  'handinReviewReturn': [
+    'مرتجع {number}',
+    'Return {number}',
+    'İade {number}',
+  ],
+  'handinReviewVoid': [
+    'إلغاء الفاتورة {number}',
+    'Invoice {number} voided',
+    'Fiş {number} iptal edildi',
+  ],
+  'handinReviewPayment': [
+    'سند قبض {number}',
+    'Payment receipt {number}',
+    'Tahsilat makbuzu {number}',
+  ],
+  'handinReviewDebt': [
+    'قيد في دفتر الديون',
+    'Debt ledger entry',
+    'Veresiye kaydı',
+  ],
+  'handinReviewReversal': [
+    'عكس قيد في دفتر الديون',
+    'Debt ledger entry reversed',
+    'Veresiye kaydı geri alındı',
+  ],
+  'handinReviewExpense': [
+    'مصروف: {label}',
+    'Expense: {label}',
+    'Gider: {label}',
+  ],
+  'handinReviewExpenseEdited': [
+    'تعديل مصروف: {label}',
+    'Expense edited: {label}',
+    'Gider düzenlendi: {label}',
+  ],
+  'handinReviewExpenseDeleted': [
+    'حذف مصروف: {label}',
+    'Expense deleted: {label}',
+    'Gider silindi: {label}',
+  ],
+  'handinReviewShift': [
+    'وردية {number}',
+    'Shift {number}',
+    'Vardiya {number}',
+  ],
+  'handinReviewCards': [
+    'بطاقات مباعة على الفاتورة {number}',
+    'Cards sold on invoice {number}',
+    '{number} numaralı fişte satılan kartlar',
+  ],
+  'handinReviewOther': [
+    'سجل من جهاز أُزيل',
+    'Record of a removed device',
+    'Kaldırılan bir cihazın kaydı',
+  ],
+  'handinReviewBody': [
+    'استُلم من جهاز أُزيل من المحل.',
+    'Received from a removed device.',
+    'Kaldırılan bir cihazdan alındı.',
+  ],
+  'handinFactVoided': [
+    'أُلغيت على ذلك الجهاز',
+    'voided on that device',
+    'o cihazda iptal edildi',
+  ],
+  'handinFactOpen': [
+    'ما زالت مفتوحة',
+    'still open',
+    'hâlâ açık',
+  ],
+  'handinFactChanged': [
+    'عُدّل على ذلك الجهاز',
+    'changed on that device',
+    'o cihazda değiştirildi',
+  ],
+  'handinGroupText': [
+    '{count, plural, =1{مستند واحد استُلم من «{device}»، وهو جهاز أُزيل من المحل.} =2{مستندان استُلما من «{device}»، وهو جهاز أُزيل من المحل.} few{{count} مستندات استُلمت من «{device}»، وهو جهاز أُزيل من المحل.} many{{count} مستنداً استُلمت من «{device}»، وهو جهاز أُزيل من المحل.} other{{count} مستند استُلمت من «{device}»، وهو جهاز أُزيل من المحل.}}',
+    '{count, plural, =1{1 document received from «{device}», a removed device.} other{{count} documents received from «{device}», a removed device.}}',
+    '{count, plural, other{Kaldırılan «{device}» cihazından {count} belge alındı.}}',
+  ],
+  'handinOkAll': [
+    'حسناً لكل ما جاء من «{device}»',
+    'OK for all of «{device}»',
+    '«{device}» için hepsine Tamam',
+  ],
+  'handinOkAllSnack': [
+    '{count, plural, =1{عُلّم مستند واحد كمُراجَع} =2{عُلّم مستندان كمُراجَعين} few{عُلّمت {count} مستندات كمُراجَعة} many{عُلّم {count} مستنداً كمُراجَع} other{عُلّم {count} مستند كمُراجَع}}',
+    '{count, plural, =1{1 document marked as seen} other{{count} documents marked as seen}}',
+    '{count, plural, other{{count} belge görüldü olarak işaretlendi}}',
+  ],
+  'handinConflictTitle': [
+    '«{label}» عُدّل على جهاز أُزيل',
+    '«{label}» was changed on a removed device',
+    '«{label}» kaldırılan bir cihazda değiştirildi',
+  ],
+  'handinConflictText': [
+    'لم يُطبَّق التعديل. ما كان على ذلك الجهاز: {fields}.',
+    'The change was not applied. What that device had: {fields}.',
+    'Değişiklik uygulanmadı. O cihazdaki değerler: {fields}.',
+  ],
+  'handinConflictRestore': [
+    'اعتمد قيم ذلك الجهاز',
+    'Use that device\'s values',
+    'O cihazın değerlerini kullan',
+  ],
+  'handinFrozenCount': [
+    '{count, plural, =1{بطاقة واحدة مجمّدة.} =2{بطاقتان مجمّدتان.} few{{count} بطاقات مجمّدة.} many{{count} بطاقة مجمّدة.} other{{count} بطاقة مجمّدة.}}',
+    '{count, plural, =1{1 card is frozen.} other{{count} cards are frozen.}}',
+    '{count, plural, other{{count} kart dondurulmuş durumda.}}',
+  ],
+  'handinFrozenRisk': [
+    '{count, plural, =1{إذا كان «{name}» ما زال يبيع هذه البطاقة، فتحريرها هنا وبيعها من جديد يعني أنها بيعت مرتين. حرّرها فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).} =2{إذا كان «{name}» ما زال يبيع هاتين البطاقتين، فكل بطاقة تُحرَّر هنا وتُباع من جديد تكون قد بيعت مرتين. حرّرهما فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).} few{إذا كان «{name}» ما زال يبيع هذه البطاقات الـ{count}، فكل بطاقة تُحرَّر هنا وتُباع من جديد تكون قد بيعت مرتين. حرّرها فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).} many{إذا كان «{name}» ما زال يبيع هذه البطاقات الـ{count}، فكل بطاقة تُحرَّر هنا وتُباع من جديد تكون قد بيعت مرتين. حرّرها فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).} other{إذا كان «{name}» ما زال يبيع هذه البطاقات الـ{count}، فكل بطاقة تُحرَّر هنا وتُباع من جديد تكون قد بيعت مرتين. حرّرها فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).}}',
+    '{count, plural, =1{If «{name}» still sells this 1 card, the card released here and sold again is sold twice. Release it only when you are sure that phone will never sell again (it is in your hands, or it handed everything in).} other{If «{name}» still sells these {count} cards, every card released here and sold again is sold twice. Release them only when you are sure that phone will never sell again (it is in your hands, or it handed everything in).}}',
+    '{count, plural, other{«{name}» bu {count} kartı hâlâ satıyorsa, burada bırakılıp yeniden satılan her kart iki kez satılmış olur. Yalnızca o telefonun bir daha asla satış yapmayacağından emin olduğunuzda bırakın (telefon elinizde ya da her şeyi teslim etti).}}',
+  ],
+  'handinFrozenRetired': [
+    '«{name}» سلّم كل ما لديه ولم يعد يستطيع بيع هذه البطاقات.',
+    '«{name}» handed in everything and can no longer sell these cards.',
+    '«{name}» her şeyi teslim etti ve bu kartları artık satamaz.',
+  ],
+  'handinFrozenKeepHint': [
+    'لا يبيعها أحد. يمكنك تحريرها لاحقاً من مخزون البطاقات.',
+    'Nobody sells them. You can release them later from Card stock.',
+    'Kimse satamaz. Sonra Kart stoğu ekranından bırakabilirsiniz.',
+  ],
+  'handinFrozenReleaseHint': [
+    'تعود بطاقاتٍ لهذا الجهاز ويمكن بيعها.',
+    'They become cards of this device again and can be sold.',
+    'Yeniden bu cihazın kartları olur ve satılabilir.',
+  ],
+  'handinFrozenDecide': [
+    'قرِّر…',
+    'Decide…',
+    'Karar ver…',
+  ],
+  'handinAuditHandedIn': [
+    'استُلم من جهاز أُزيل',
+    'Received from a removed device',
+    'Kaldırılan bir cihazdan alındı',
+  ],
+  'handinAuditDeviceHandIn': [
+    'جهاز أُزيل سلّم عمله غير المُرسَل',
+    'A removed device handed in its unsent work',
+    'Kaldırılan bir cihaz gönderilmemiş işlerini teslim etti',
+  ],
+  'handinAuditUnsent': [
+    'أُزيل جهاز وعليه عمل لم يُرسَل بعد — يدخل عندما يتصل الجهاز من جديد',
+    'Device removed with work not sent yet — it comes in when the device connects again',
+    'Cihaz, henüz gönderilmemiş işlerle kaldırıldı — cihaz yeniden bağlandığında gelir',
+  ],
+  'handinAuditDocuments': [
+    '{count, plural, =1{مستند واحد} =2{مستندان} few{{count} مستندات} many{{count} مستنداً} other{{count} مستند}}',
+    '{count, plural, =1{1 document} other{{count} documents}}',
+    '{count, plural, other{{count} belge}}',
+  ],
+  'handinAuditRecords': [
+    '{count, plural, =1{سجل واحد} =2{سجلان} few{{count} سجلات} many{{count} سجلاً} other{{count} سجل}}',
+    '{count, plural, =1{1 record} other{{count} records}}',
+    '{count, plural, other{{count} kayıt}}',
+  ],
+  'handinAuditUnfinished': [
+    'أُضيف إلى المحل من جديد قبل أن يسلّم كل ما لديه',
+    'added to the shop again before it had handed in everything',
+    'her şeyi teslim etmeden dükkâna yeniden eklendi',
+  ],
+  'handinAuditNotPlaced': [
+    '{count, plural, =1{سجل واحد تعذّر إدخاله} =2{سجلان تعذّر إدخالهما} few{{count} سجلات تعذّر إدخالها} many{{count} سجلاً تعذّر إدخالها} other{{count} سجل تعذّر إدخالها}}',
+    '{count, plural, =1{1 record could not be placed} other{{count} records could not be placed}}',
+    '{count, plural, other{{count} kayıt yerleştirilemedi}}',
+  ],
+  'prodBringBackName': [
+    'أعِد «{name}»',
+    'Bring «{name}» back',
+    '«{name}» ürününü geri getir',
+  ],
+  'auditHubMove': [
+    'نُقل الجهاز الرئيسي إلى جهاز آخر',
+    'The main device moved to another device',
+    'Ana cihaz başka bir cihaza taşındı',
+  ],
+  'auditHubPromote': [
+    'أصبح جهاز هو الجهاز الرئيسي',
+    'A device became the main device',
+    'Bir cihaz ana cihaz oldu',
+  ],
+  'auditDeviceReplace': [
+    'استُبدل جهاز بهاتف جديد',
+    'A device was replaced by a new phone',
+    'Bir cihazın yerine yeni bir telefon geçti',
+  ],
+  'auditCodeKeyImport': [
+    'استُلم مفتاح البطاقات من نسخة احتياطية',
+    'Card key taken over from a backup',
+    'Kart anahtarı bir yedekten alındı',
+  ],
+  'auditHubRestore': [
+    'استُعيدت نسخة احتياطية على الجهاز الرئيسي',
+    'Backup restored on the main device',
+    'Ana cihazda yedek geri yüklendi',
+  ],
+  'auditSyncLateSale': [
+    'وصل بيع من سنة مؤرشفة',
+    'Sale arrived for an archived year',
+    'Arşivlenmiş bir yıla ait satış geldi',
+  ],
+  'archCounterNotice': [
+    'تُؤرشف السنوات على الجهاز الرئيسي. عندما يؤرشف سنة، يحذف هذا الجهاز نسخته من تلك السنة بنفسه بعد أن يستلم كل شيء — ولا يحذف أبداً عملية بيع لم يرسلها بعد.',
+    'Years are archived on the main device. When it has archived one, this device removes its own copy of that year by itself, once it has received everything — never a sale it has not sent.',
+    'Yıllar ana cihazda arşivlenir. Ana cihaz bir yılı arşivlediğinde bu cihaz, her şeyi aldıktan sonra o yılın kendi kopyasını kendiliğinden siler — henüz göndermediği bir satışı asla silmez.',
+  ],
+  'archBehindTitle': [
+    'أجهزة قد تحمل مبيعات من {year}',
+    'Devices that may still hold sales of {year}',
+    '{year} satışlarını hâlâ tutuyor olabilecek cihazlar',
+  ],
+  'archBehindLine': [
+    'آخر مزامنة لـ«{name}»: {when}.',
+    '«{name}» last synced {when}.',
+    '«{name}» en son {when} tarihinde eşitlendi.',
+  ],
+  'archBehindNever': [
+    '«{name}» لم يُزامن أبداً.',
+    '«{name}» has never synced.',
+    '«{name}» hiç eşitlenmedi.',
+  ],
+  'archBehindUnsent': [
+    'لدى «{name}» سجلات لم يرسلها بعد.',
+    '«{name}» still has records to send.',
+    '«{name}» cihazının hâlâ göndereceği kayıtları var.',
+  ],
+  'archBehindHint': [
+    'أي عملية بيع من {year} تصل بعد الأرشفة تُحفظ فاتورةً عادية، وتُحسب في الإحصائيات، وتظهر في قائمة المراجعة. لتكون ضمن الأرشيف، صِل تلك الأجهزة أولاً.',
+    'A sale of {year} that arrives after the archive is kept as an ordinary invoice, counted in the statistics and shown on the review list. To have it in the archive, connect those devices first.',
+    'Arşivden sonra gelen bir {year} satışı normal fiş olarak saklanır, istatistiklerde sayılır ve inceleme listesinde gösterilir. Arşive girmesini istiyorsanız önce bu cihazları bağlayın.',
+  ],
+  'archBehindGo': [
+    'أرشِف على أي حال',
+    'Archive anyway',
+    'Yine de arşivle',
+  ],
+  'archWaitsCorrection': [
+    'فواتير من هذه الفترة يصححها جهاز آخر الآن: {count}. تُؤرشف حالما يصل ذلك التصحيح.',
+    'Invoices of this period that another device is correcting right now: {count}. They are archived as soon as that correction arrives.',
+    'Bu dönemin şu anda başka bir cihazda düzeltilen fişleri: {count}. Düzeltme gelir gelmez arşivlenirler.',
+  ],
+  'archLateSaleTitle': [
+    'وصلت عملية بيع من {year} بعد الأرشفة',
+    'Sale of {year} arrived after the archive',
+    '{year} satışı arşivden sonra geldi',
+  ],
+  'archLateSaleText': [
+    'الفاتورة {number} ({amount}) أُنشئت على «{device}» في {year}، وهي سنة مؤرشفة. حُفظت فاتورةً عادية وتُحسب في الإحصائيات، وليست في أي ملف أرشيف.',
+    'Invoice {number} ({amount}) was made on «{device}» in {year}, which is already archived. It is kept as an ordinary invoice and counted in the statistics; it is in no archive file.',
+    '{number} numaralı fiş ({amount}) «{device}» cihazında {year} yılında kesildi; bu yıl zaten arşivlendi. Normal fiş olarak saklandı ve istatistiklerde sayılıyor; hiçbir arşiv dosyasında yok.',
+  ],
+  'archLateChangeText': [
+    'عدّل «{device}» الفاتورة {number} من {year} بعد أرشفة تلك السنة. لم يُطبَّق التعديل: يحتفظ الأرشيف بالفاتورة كما كانت.',
+    '«{device}» changed invoice {number} of {year} after that year was archived. The change was not applied: the archive keeps the invoice as it was.',
+    '«{device}», {year} yılı arşivlendikten sonra {number} numaralı fişi değiştirdi. Değişiklik uygulanmadı: arşiv fişi olduğu gibi saklar.',
+  ],
+  'archRestoreTitle': [
+    'الاستعادة على الجهاز الرئيسي',
+    'Restore on the main device',
+    'Ana cihazda geri yükleme',
+  ],
+  'archRestoreBackupAt': [
+    'هذه النسخة الاحتياطية من {when}.',
+    'This backup is from {when}.',
+    'Bu yedek {when} tarihli.',
+  ],
+  'archRestoreWitness': [
+    'زامن «{name}» في {when}.',
+    '«{name}» synced {when}.',
+    '«{name}» {when} tarihinde eşitlendi.',
+  ],
+  'archRestoreExplain': [
+    'كل ما تحمله الأجهزة الأخرى يعود منها بعد الاستعادة؛ وما كان على هذا الجهاز وحده منذ النسخة الاحتياطية يضيع. يبقى هذا الجهاز هو الجهاز الرئيسي. وإلى أن يتصل كل جهاز مرة واحدة، لا يبيع أي بطاقة ولا يسلّمها.',
+    'Everything the other devices hold comes back from them after the restore; what only this device had since the backup is lost. This device stays the main device. Until every device has connected once, it sells and hands out no card.',
+    'Diğer cihazlardaki her şey geri yüklemeden sonra onlardan geri gelir; yedekten bu yana yalnızca bu cihazda olanlar kaybolur. Bu cihaz ana cihaz olarak kalır. Her cihaz bir kez bağlanana kadar kart satmaz ve dağıtmaz.',
+  ],
+  'archRestoreGo': [
+    'استعِد على أي حال',
+    'Restore anyway',
+    'Yine de geri yükle',
+  ],
+  'archForeignBackup': [
+    'هذه النسخة الاحتياطية من محل آخر. الجهاز الرئيسي لهذا المحل لا يستعيد إلا نسخة احتياطية من هذا المحل. لم يتغير شيء.',
+    'This backup is from another shop. The main device of this shop restores only a backup of this shop. Nothing was changed.',
+    'Bu yedek başka bir dükkâna ait. Bu dükkânın ana cihazı yalnızca bu dükkânın yedeğini geri yükler. Hiçbir şey değişmedi.',
+  ],
+  'archCardsWait': [
+    'لا تُباع أي بطاقة ولا تُسلَّم على هذا الجهاز إلى أن تتصل هذه الأجهزة مرة واحدة منذ استعادة النسخة الاحتياطية: {devices}. يجب أن تعود البطاقات التي باعتها أولاً. يمكن إزالة جهاز لن يعود أبداً من «الأجهزة والمزامنة».',
+    'No card is sold or handed out on this device until these devices have connected once since the backup was restored: {devices}. The cards they sold must come back first. A device that will never come back can be removed in Devices & sync.',
+    'Yedek geri yüklendiğinden beri şu cihazlar bir kez bağlanana kadar bu cihazda kart satılmaz ve dağıtılmaz: {devices}. Önce sattıkları kartların geri gelmesi gerekir. Hiç geri gelmeyecek bir cihaz Cihazlar ve eşitleme bölümünden kaldırılabilir.',
+  ],
+  'archAuditBackupOf': [
+    'نسخة احتياطية من {date}',
+    'Backup of {date}',
+    '{date} tarihli yedek',
+  ],
+  'archAuditAwaited': [
+    'أجهزة للمطابقة: {count}',
+    'Devices to compare: {count}',
+    'Karşılaştırılacak cihaz: {count}',
+  ],
+  'archAuditLateYear': [
+    'سنة مؤرشفة {year}',
+    'Archived year {year}',
+    'Arşivlenmiş yıl {year}',
+  ],
+  'archAuditNotApplied': [
+    'لم يُطبَّق التعديل',
+    'Change not applied',
+    'Değişiklik uygulanmadı',
+  ],
+  'reconCheckButton': [
+    'مطابقة كل شيء مع الجهاز الرئيسي',
+    'Check everything against the main device',
+    'Her şeyi ana cihazla karşılaştır',
+  ],
+  'reconCheckHint': [
+    'يقارن كل سجل على هذا الهاتف مع الجهاز الرئيسي ويأخذ ما يختلف. لا يُمسّ شيء لم يرسله هذا الهاتف بعد، ويستمر بالبيع في هذه الأثناء.',
+    'Compares every record on this phone with the main device and takes what differs. Nothing this phone has not sent is touched, and it keeps selling meanwhile.',
+    'Bu telefondaki her kaydı ana cihazla karşılaştırır ve farklı olanı alır. Bu telefonun henüz göndermediği hiçbir şeye dokunulmaz; bu sırada satışa devam eder.',
+  ],
+  'reconCheckNotConnected': [
+    'غير متصل بالجهاز الرئيسي. اضغط «مزامنة الآن» ثم حاول مجددًا.',
+    'Not connected to the main device. Tap “Sync now”, then try again.',
+    'Ana cihaza bağlı değil. “Şimdi eşitle”ye dokunun, sonra tekrar deneyin.',
+  ],
+  'reconCheckSame': [
+    'كل ما على هذا الهاتف مطابق للجهاز الرئيسي.',
+    'Everything on this phone matches the main device.',
+    'Bu telefondaki her şey ana cihazla aynı.',
+  ],
+  'reconCheckDone': [
+    'تمت المطابقة. السجلات التي صُحّحت على هذا الهاتف: {count}',
+    'Checked. Records put right on this phone: {count}',
+    'Karşılaştırıldı. Bu telefonda düzeltilen kayıt: {count}',
+  ],
+  'handinFactGone': [
+    'كان قد حُذف على هذا الجهاز',
+    'deleted on this device before',
+    'bu cihazda daha önce silinmişti',
+  ],
+  'handinReviewGoneBody': [
+    'استُلم من جهاز أُزيل من المحل، وكان قد عدّله بعد حذفه هنا. لم يُعَد إلى مكانه؛ ما كان على ذلك الجهاز محفوظ في سجل العمليات الحساسة.',
+    'Received from a removed device, which changed it after it was deleted here. It was not put back; what that device held is kept in the audit log.',
+    'Kaldırılan bir cihazdan alındı; o cihaz bunu burada silindikten sonra değiştirmişti. Geri konmadı; o cihazdaki hâli işlem kaydında saklanıyor.',
+  ],
+  'hubmPromoteButton': [
+    'اجعل هذا الهاتف الجهاز الرئيسي',
+    'Make this phone the main device',
+    'Bu telefonu ana cihaz yap',
+  ],
+  'hubmPromoteHint': [
+    'فقط إذا ضاع الجهاز الرئيسي أو تعطّل نهائياً. يتابع هذا الهاتف بالنسخة التي عليه.',
+    'Only when the main device is lost or broken for good. This phone carries on with the copy it has.',
+    'Yalnızca ana cihaz kaybolduysa ya da kalıcı olarak bozulduysa. Bu telefon üzerindeki kopyayla devam eder.',
+  ],
+  'hubmPromoteTitle': [
+    'جعل هذا الهاتف الجهاز الرئيسي؟',
+    'Make this phone the main device?',
+    'Bu telefon ana cihaz yapılsın mı?',
+  ],
+  'hubmPromoteText': [
+    'لن يبقى «{hub}» الجهاز الرئيسي. تتصل الأجهزة الأخرى بهذا الهاتف: يمسح كل منها رمزه مرة واحدة. ما كان على «{hub}» وحده ولم يُرسله يبقى عليه، ويصل إلى هنا إن شُغّل مرة أخرى.',
+    '«{hub}» will no longer be the main device. The other devices connect to this phone: each one scans its code once. What only «{hub}» had and never sent stays on it, and comes here if it is ever switched on again.',
+    '«{hub}» artık ana cihaz olmayacak. Diğer cihazlar bu telefona bağlanır: her biri kodunu bir kez tarar. Yalnızca «{hub}» üzerinde olup hiç gönderilmeyenler onda kalır ve yeniden açılırsa buraya gelir.',
+  ],
+  'hubmCopyFrom': [
+    'نسخة المحل على هذا الهاتف من {when}.',
+    'This phone\'s copy of the shop is from {when}.',
+    'Bu telefondaki dükkân kopyası {when} tarihli.',
+  ],
+  'hubmCopyUnknown': [
+    'لم يستلم هذا الهاتف كل شيء من الجهاز الرئيسي من قبل.',
+    'This phone has never had everything from the main device.',
+    'Bu telefon ana cihazdan hiçbir zaman her şeyi almadı.',
+  ],
+  'hubmPromoteWord': [
+    'رئيسي',
+    'MAIN',
+    'ANA',
+  ],
+  'hubmTypeToConfirm': [
+    'اكتب {word} للتأكيد',
+    'Type {word} to confirm',
+    'Onaylamak için {word} yazın',
+  ],
+  'hubmPromoteConfirm': [
+    'اجعله الجهاز الرئيسي',
+    'Make it the main device',
+    'Ana cihaz yap',
+  ],
+  'hubmPromoted': [
+    'هذا الهاتف هو الجهاز الرئيسي الآن.',
+    'This phone is the main device now.',
+    'Bu telefon artık ana cihaz.',
+  ],
+  'hubmFollowButton': [
+    'الاتصال بالجهاز الرئيسي الجديد',
+    'Connect to the new main device',
+    'Yeni ana cihaza bağlan',
+  ],
+  'hubmFollowHint': [
+    'إذا جُعل هاتف آخر الجهاز الرئيسي: امسح الرمز الذي يعرضه في الأجهزة والمزامنة ← إضافة جهاز. يحتفظ هذا الهاتف ببياناته وبرقمه.',
+    'When another phone was made the main device: scan the code it shows under Devices & sync → Add a device. This phone keeps its data and its number.',
+    'Başka bir telefon ana cihaz yapıldıysa: onun Cihazlar ve eşitleme → Cihaz ekle altında gösterdiği kodu tarayın. Bu telefon verilerini ve numarasını korur.',
+  ],
+  'hubmFollowDone': [
+    'يتبع هذا الهاتف الآن «{name}».',
+    'This phone now follows «{name}».',
+    'Bu telefon artık «{name}» cihazını izliyor.',
+  ],
+  'hubmFollowOtherShop': [
+    'هذا الرمز لمحل آخر.',
+    'This code is of another shop.',
+    'Bu kod başka bir dükkâna ait.',
+  ],
+  'hubmFollowTyped': [
+    'امسح الرمز بالكاميرا: الرمز المكتوب لا يُعرف منه أي جهاز هو.',
+    'Scan the code with the camera: a typed code cannot say which device it is.',
+    'Kodu kamerayla tarayın: elle yazılan kod hangi cihaz olduğunu söyleyemez.',
+  ],
+  'hubmFollowItself': [
+    'هذا رمز هذا الهاتف نفسه.',
+    'This is this phone\'s own code.',
+    'Bu, bu telefonun kendi kodu.',
+  ],
+  'hubmCardsLockedTitle': [
+    '{count, plural, =1{بطاقة واحدة من «{name}» مقفلة} =2{بطاقتان من «{name}» مقفلتان} few{{count} بطاقات من «{name}» مقفلة} many{{count} بطاقة من «{name}» مقفلة} other{{count} بطاقة من «{name}» مقفلة}}',
+    '{count, plural, =1{1 card of «{name}» is locked} other{{count} cards of «{name}» are locked}}',
+    '{count, plural, =1{«{name}» cihazının 1 kartı kilitli} other{«{name}» cihazının {count} kartı kilitli}}',
+  ],
+  'hubmCardsLockedText': [
+    'شُفّرت بمفتاح الجهاز الرئيسي القديم. أحضر المفتاح من نسخة احتياطية لـ«{name}»، أو اشطب البطاقات. حتى ذلك الحين لا يبيعها أحد.',
+    'They were encrypted with the old main device\'s key. Bring the key from a backup of «{name}», or write the cards off. Until then nobody sells them.',
+    'Eski ana cihazın anahtarıyla şifrelendiler. Anahtarı «{name}» cihazının bir yedeğinden getirin ya da kartları silin. O zamana kadar onları kimse satmaz.',
+  ],
+  'hubmImportKey': [
+    'استيراد مفتاح البطاقات',
+    'Import the card key',
+    'Kart anahtarını içe aktar',
+  ],
+  'hubmImportKeyHint': [
+    'اختر نسخة احتياطية صُنعت على «{name}» واكتب كلمة مرورها. يُؤخذ منها مفتاح البطاقات فقط، ولا يتغير شيء آخر.',
+    'Choose a backup made on «{name}» and type its password. Only the card key is taken from it; nothing else changes.',
+    '«{name}» üzerinde yapılmış bir yedeği seçin ve parolasını yazın. Ondan yalnızca kart anahtarı alınır; başka hiçbir şey değişmez.',
+  ],
+  'hubmImportKeyRisk': [
+    'فقط إذا كان «{name}» لن يبيع مجدداً أبداً: البطاقة التي ما زال يبيعها ستُباع مرتين عندها.',
+    'Only if «{name}» will never sell again: a card it still sells would then be sold twice.',
+    'Yalnızca «{name}» bir daha hiç satış yapmayacaksa: hâlâ sattığı bir kart o zaman iki kez satılmış olur.',
+  ],
+  'hubmImportPick': [
+    'اختر النسخة الاحتياطية',
+    'Choose the backup',
+    'Yedeği seçin',
+  ],
+  'hubmImportConfirm': [
+    'استيراد',
+    'Import',
+    'İçe aktar',
+  ],
+  'hubmImportWrongKey': [
+    'لا تحمل هذه النسخة مفتاح هذه البطاقات. اختر نسخة صُنعت على «{name}».',
+    'This backup does not hold the key of these cards. Choose a backup made on «{name}».',
+    'Bu yedek bu kartların anahtarını içermiyor. «{name}» üzerinde yapılmış bir yedek seçin.',
+  ],
+  'hubmImportNoKey': [
+    'لا تحمل هذه النسخة أي مفتاح للبطاقات.',
+    'This backup holds no card key.',
+    'Bu yedekte kart anahtarı yok.',
+  ],
+  'hubmImportDone': [
+    '{count, plural, =1{يمكن بيع بطاقة واحدة مجدداً.} =2{يمكن بيع بطاقتين مجدداً.} few{يمكن بيع {count} بطاقات مجدداً.} many{يمكن بيع {count} بطاقة مجدداً.} other{يمكن بيع {count} بطاقة مجدداً.}}',
+    '{count, plural, =1{1 card can be sold again.} other{{count} cards can be sold again.}}',
+    '{count, plural, =1{1 kart yeniden satılabilir.} other{{count} kart yeniden satılabilir.}}',
+  ],
+  'hubmImportFailed': [
+    'تعذّرت قراءة النسخة الاحتياطية. تحقق من الملف وكلمة المرور.',
+    'The backup could not be read. Check the file and the password.',
+    'Yedek okunamadı. Dosyayı ve parolayı kontrol edin.',
+  ],
+  'hubmWriteOff': [
+    'شطبها',
+    'Write them off',
+    'Kartları sil',
+  ],
+  'hubmWriteOffTitle': [
+    'شطب بطاقات «{name}»؟',
+    'Write off the cards of «{name}»?',
+    '«{name}» cihazının kartları silinsin mi?',
+  ],
+  'hubmWriteOffText': [
+    '{count, plural, =1{تُعلَّم بطاقة واحدة غير مباعة ملغاة نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«{name}».} =2{تُعلَّم بطاقتان غير مباعتين ملغاتين نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«{name}».} few{تُعلَّم {count} بطاقات غير مباعة ملغاة نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«{name}».} many{تُعلَّم {count} بطاقة غير مباعة ملغاة نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«{name}».} other{تُعلَّم {count} بطاقة غير مباعة ملغاة نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«{name}».}}',
+    '{count, plural, =1{1 unsold card is marked void for good. Do this only when no backup of «{name}» exists.} other{{count} unsold cards are marked void for good. Do this only when no backup of «{name}» exists.}}',
+    '{count, plural, =1{Satılmamış 1 kart kalıcı olarak geçersiz sayılır. Bunu yalnızca «{name}» cihazının hiç yedeği yoksa yapın.} other{Satılmamış {count} kart kalıcı olarak geçersiz sayılır. Bunu yalnızca «{name}» cihazının hiç yedeği yoksa yapın.}}',
+  ],
+  'hubmWriteOffConfirm': [
+    'شطب',
+    'Write off',
+    'Sil',
+  ],
+  'hubmWriteOffDone': [
+    '{count, plural, =1{شُطبت بطاقة واحدة.} =2{شُطبت بطاقتان.} few{شُطبت {count} بطاقات.} many{شُطبت {count} بطاقة.} other{شُطبت {count} بطاقة.}}',
+    '{count, plural, =1{1 card written off.} other{{count} cards written off.}}',
+    '{count, plural, =1{1 kart silindi.} other{{count} kart silindi.}}',
+  ],
+  'hubmReplacedTitle': [
+    '«{name}» هو الجهاز الرئيسي الآن',
+    '«{name}» is the main device now',
+    'Ana cihaz artık «{name}»',
+  ],
+  'hubmReplacedText': [
+    'لم يعد هذا الهاتف يخدم الأجهزة الأخرى ولا يبيع البطاقات. اجعله جهازاً من أجهزة المحل: كل ما عليه ولا يملكه «{name}» يذهب إليه، ومعه بطاقاته.',
+    'This phone no longer serves the other devices and sells no cards. Make it a device of the shop: everything it has that «{name}» lacks goes there, and its cards with it.',
+    'Bu telefon artık diğer cihazlara hizmet vermiyor ve kart satmıyor. Onu dükkânın bir cihazı yapın: üzerinde olup «{name}» cihazında olmayan her şey oraya gider, kartları da onunla.',
+  ],
+  'hubmDemoteButton': [
+    'اجعل هذا الهاتف جهازاً من أجهزة المحل',
+    'Make this phone a device of the shop',
+    'Bu telefonu dükkânın bir cihazı yap',
+  ],
+  'hubmDemoted': [
+    'هذا الهاتف جهاز من أجهزة المحل الآن. يطابق كل شيء مع «{name}».',
+    'This phone is a device of the shop now. It checks everything against «{name}».',
+    'Bu telefon artık dükkânın bir cihazı. Her şeyi «{name}» ile karşılaştırıyor.',
+  ],
+  'hubmHandOverWaiting': [
+    'تذهب بطاقات هذا الهاتف إلى «{name}» حالما يتصل به.',
+    'The cards of this phone go to «{name}» once it has connected.',
+    'Bu telefonun kartları, bağlandığında «{name}» cihazına geçer.',
+  ],
+  'hubmMoveButton': [
+    'انقل الجهاز الرئيسي إلى هنا',
+    'Move the main device here',
+    'Ana cihazı buraya taşı',
+  ],
+  'hubmMoveTitle': [
+    'جعل «{name}» الجهاز الرئيسي؟',
+    'Make «{name}» the main device?',
+    '«{name}» ana cihaz yapılsın mı?',
+  ],
+  'hubmMoveText': [
+    'يبقى الهاتفان مشغّلين. يأخذ «{name}» كل شيء، البطاقات وقائمة الأجهزة، ويصبح الجهاز الرئيسي؛ ويصبح هذا الهاتف جهازاً من أجهزة المحل. الأجهزة المتصلة الآن تتبعه من تلقاء نفسها، والبقية تمسح الرمز الجديد مرة واحدة.',
+    'Both phones stay on. «{name}» takes everything, the cards and the list of devices, and becomes the main device; this phone becomes a device of the shop. Devices that are connected now follow by themselves; the others scan the new code once.',
+    'İki telefon da açık kalır. «{name}» her şeyi, kartları ve cihaz listesini alır ve ana cihaz olur; bu telefon dükkânın bir cihazı olur. Şu anda bağlı olan cihazlar kendiliğinden izler; diğerleri yeni kodu bir kez tarar.',
+  ],
+  'hubmMoveConfirm': [
+    'نقل',
+    'Move',
+    'Taşı',
+  ],
+  'hubmMoveNotConnected': [
+    'يجب أن يكون «{name}» متصلاً الآن.',
+    '«{name}» must be connected right now.',
+    '«{name}» şu anda bağlı olmalı.',
+  ],
+  'hubmMoving': [
+    'جارٍ نقل الجهاز الرئيسي إلى «{name}»… لا تُباع بطاقات هنا في هذه الأثناء.',
+    'Moving the main device to «{name}»… No card is sold here meanwhile.',
+    'Ana cihaz «{name}» cihazına taşınıyor… Bu sırada burada kart satılmaz.',
+  ],
+  'hubmMoveCancel': [
+    'إلغاء النقل',
+    'Cancel the move',
+    'Taşımayı iptal et',
+  ],
+  'hubmMoveCancelled': [
+    'أُلغي النقل. ما زال هذا الهاتف الجهاز الرئيسي.',
+    'The move was cancelled. This phone is still the main device.',
+    'Taşıma iptal edildi. Bu telefon hâlâ ana cihaz.',
+  ],
+  'hubmCardsWait': [
+    'لا تُباع بطاقات على هذا الهاتف الآن: بطاقاته تذهب إلى «{name}».',
+    'No card is sold on this phone now: its cards go to «{name}».',
+    'Bu telefonda şu anda kart satılmaz: kartları «{name}» cihazına gidiyor.',
+  ],
+  'hubmReplaceButton': [
+    'استبدل بهاتف جديد',
+    'Replace with a new phone',
+    'Yeni bir telefonla değiştir',
+  ],
+  'hubmReplaceTitle': [
+    'استبدال «{name}» بهاتف جديد؟',
+    'Replace «{name}» with a new phone?',
+    '«{name}» yeni bir telefonla değiştirilsin mi?',
+  ],
+  'hubmReplaceText': [
+    'يأخذ الهاتف الجديد اسم «{name}» وبادئة أرقامه، وتستمر أرقام أوراقه بعد آخر رقم لـ«{name}» بألف. يُزال «{name}»: وإن شُغّل مرة أخرى يسلّم ما لم يرسله قط.',
+    'The new phone gets the name and the number prefix of «{name}», and its paper numbers go on 1,000 above the last one of «{name}». «{name}» is removed: if it is ever switched on again, it still hands in what it never sent.',
+    'Yeni telefon «{name}» cihazının adını ve numara önekini alır; belge numaraları «{name}» cihazının son numarasının 1.000 üstünden devam eder. «{name}» kaldırılır: yeniden açılırsa hiç göndermediklerini yine teslim eder.',
+  ],
+  'hubmReplaceConfirm': [
+    'اعرض الرمز',
+    'Show the code',
+    'Kodu göster',
+  ],
+  'hubmReplacing': [
+    'الهاتف الجديد يحل محل «{name}». امسح هذا الرمز عليه.',
+    'The new phone replaces «{name}». Scan this code on it.',
+    'Yeni telefon «{name}» cihazının yerine geçer. Bu kodu onda tarayın.',
+  ],
+  'hubmAuditStep': [
+    'الخطوة: {step}',
+    'Step: {step}',
+    'Adım: {step}',
+  ],
+  'hubmStepStarted': [
+    'بدأ النقل',
+    'move started',
+    'taşıma başladı',
+  ],
+  'hubmStepCancelled': [
+    'أُلغي النقل',
+    'move cancelled',
+    'taşıma iptal edildi',
+  ],
+  'hubmStepTookOver': [
+    'تسلّم',
+    'took over',
+    'devraldı',
+  ],
+  'hubmStepDemoted': [
+    'أصبح جهازاً من أجهزة المحل',
+    'became a device of the shop',
+    'dükkânın bir cihazı oldu',
+  ],
+  'hubmStepFollow': [
+    'يتبع الجهاز الرئيسي الجديد',
+    'follows the new main device',
+    'yeni ana cihazı izliyor',
+  ],
+  'hubmAuditCopyAt': [
+    'نسخة المحل من: {when}',
+    'Copy of the shop from: {when}',
+    'Dükkân kopyasının tarihi: {when}',
+  ],
+  'hubmAuditCards': [
+    'البطاقات: {count}',
+    'Cards: {count}',
+    'Kartlar: {count}',
+  ],
+  'auditCodeWriteOff': [
+    'شُطبت بطاقات جهاز رئيسي قديم',
+    'Cards of an old main device written off',
+    'Eski bir ana cihazın kartları silindi',
+  ],
+  'hubmFollowUnknownTitle': [
+    'هذا الهاتف لا يعرف ذلك الجهاز',
+    'This phone does not know that device',
+    'Bu telefon o cihazı tanımıyor',
+  ],
+  'hubmFollowUnknownText': [
+    '{count, plural, =0{أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. أرسل هذا الهاتف كل شيء: لا يضيع شيء.} =1{أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. سجل واحد من هذا الهاتف لم يُرسل قط: لن يصل إلى المحل. يبقى في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.} =2{أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. سجلان من هذا الهاتف لم يُرسلا قط: لن يصلا إلى المحل. يبقيان في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.} few{أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. {count} سجلات من هذا الهاتف لم تُرسل قط: لن تصل إلى المحل. تبقى في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.} many{أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. {count} سجلاً من هذا الهاتف لم تُرسل قط: لن تصل إلى المحل. تبقى في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.} other{أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. {count} سجل من هذا الهاتف لم تُرسل قط: لن تصل إلى المحل. تبقى في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.}}',
+    '{count, plural, =0{It was added to the shop after this phone last synced, so this phone cannot connect to it by itself. Tap «Leave the shop» below, then join the shop again with this code. This phone has sent everything: nothing is lost.} =1{It was added to the shop after this phone last synced, so this phone cannot connect to it by itself. Tap «Leave the shop» below, then join the shop again with this code. 1 record of this phone was never sent: it will not reach the shop. It stays in the backup this phone makes when it joins.} other{It was added to the shop after this phone last synced, so this phone cannot connect to it by itself. Tap «Leave the shop» below, then join the shop again with this code. {count} records of this phone were never sent: they will not reach the shop. They stay in the backup this phone makes when it joins.}}',
+    '{count, plural, =0{Bu telefonun son eşitlemesinden sonra dükkâna eklendi; bu yüzden bu telefon ona kendiliğinden bağlanamaz. Aşağıdaki «Dükkândan ayrıl»a dokunun, sonra bu kodla dükkâna yeniden katılın. Bu telefon her şeyi gönderdi: hiçbir şey kaybolmaz.} =1{Bu telefonun son eşitlemesinden sonra dükkâna eklendi; bu yüzden bu telefon ona kendiliğinden bağlanamaz. Aşağıdaki «Dükkândan ayrıl»a dokunun, sonra bu kodla dükkâna yeniden katılın. Bu telefonun 1 kaydı hiç gönderilmedi: dükkâna ulaşmayacak. Telefonun katılırken aldığı yedekte kalır.} other{Bu telefonun son eşitlemesinden sonra dükkâna eklendi; bu yüzden bu telefon ona kendiliğinden bağlanamaz. Aşağıdaki «Dükkândan ayrıl»a dokunun, sonra bu kodla dükkâna yeniden katılın. Bu telefonun {count} kaydı hiç gönderilmedi: dükkâna ulaşmayacak. Telefonun katılırken aldığı yedekte kalır.}}',
+  ],
+  'hubmFollowTaken': [
+    'لدى الجهاز الرئيسي هاتف آخر برقم هذا الهاتف. غادر المحل، ثم انضم من جديد برمزه.',
+    'The main device has another phone under this phone\'s number. Leave the shop, then join again with its code.',
+    'Ana cihazda bu telefonun numarasıyla başka bir telefon var. Dükkândan ayrılın, sonra onun koduyla yeniden katılın.',
+  ],
+  'hubmFollowRemoved': [
+    'أُزيل هذا الهاتف من المحل على الجهاز الرئيسي.',
+    'This phone was removed from the shop on the main device.',
+    'Bu telefon ana cihazda dükkândan kaldırıldı.',
+  ],
+  'custUndoAfterHandOver': [
+    'يمكن التراجع عن الدمج هنا بعد أن يتصل الجهاز الرئيسي السابق مرة أخرى.',
+    'It can be undone here once the former main device has connected again.',
+    'Önceki ana cihaz yeniden bağlandığında burada geri alınabilir.',
+  ],
 };

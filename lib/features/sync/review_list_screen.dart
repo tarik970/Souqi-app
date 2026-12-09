@@ -13,11 +13,15 @@ import '../../data/sync/review_list.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../customers/customer_merge_actions.dart';
+import '../customers/customer_merge_text.dart';
 import '../security/pin_dialogs.dart';
 import '../users/authorize.dart';
 import '../users/user_session.dart';
 import '../vouchers/voucher_providers.dart';
-import 'sync_dialogs.dart';
+import '../year_archive/archive_sync_widgets.dart' show lateSaleText;
+import '../../data/sync/hand_in.dart';
+import 'hand_in_review.dart';
 import 'sync_providers.dart';
 import 'sync_refresh.dart';
 
@@ -148,6 +152,15 @@ ReviewText reviewText(
     return text.isEmpty ? (orElse ?? l10n.reviewNameless) : text;
   }
 
+  // A removed device's hand-in (app 1.4.3, `hand_in_review.dart`).
+  final handIn = handInReviewText(
+    l10n,
+    line,
+    locale: locale,
+    currencies: currencies,
+    baseCode: baseCode,
+  );
+  if (handIn != null) return handIn;
   final label = name(details['label'] ?? line.productName);
   switch (AuditAction.fromDb(line.action)) {
     case AuditAction.syncConflict:
@@ -196,9 +209,19 @@ ReviewText reviewText(
             ReviewList.canRestore(line) ? l10n.reviewProductKeptRestore : null,
       );
     case AuditAction.syncSoldDeleted:
+      // "Bring it back" (app 1.4.3, `ProductRevival`): the product is made
+      // again — or found — and what was sold of it is linked to it.
+      final back = ReviewList.canRestore(line);
       return ReviewText(
         title: l10n.reviewSoldDeletedTitle(name(details['names'], label)),
-        body: l10n.reviewSoldDeletedText,
+        body: back ? l10n.prodSoldDeletedText : l10n.reviewSoldDeletedText,
+        // The product by the name it had (the line's own name when the
+        // main device no longer remembers it).
+        restore: back
+            ? l10n.prodBringBackName(
+                name(details['name'] ?? details['names'], label),
+              )
+            : null,
       );
     case AuditAction.hubAbsenceExtend:
       final until = details['until'];
@@ -221,8 +244,9 @@ ReviewText reviewText(
       return ReviewText(
         title: l10n.reviewFrozenTitle(name(details['device_name'])),
         body: l10n.leaseFrozenText(number(count is int ? count : 0)),
-        restore: ReviewList.canRestore(line) ? l10n.leaseRelease : null,
-        keep: l10n.leaseKeepFrozen,
+        // ONE button (app 1.4.3): the question that follows has "Keep
+        // frozen" first and chosen, and says the risk before the PIN.
+        keep: l10n.handinFrozenDecide,
       );
     case AuditAction.codeSoldTwice:
       String paper(String key, String? prefix) {
@@ -243,44 +267,77 @@ ReviewText reviewText(
           ),
         ),
       );
+    // Customers across devices (app 1.4.3, `customer_merge_text.dart`).
+    case AuditAction.syncCustomerTwin:
+      final twin = custTwinText(l10n, line);
+      return ReviewText(
+        title: twin.title,
+        body: twin.body,
+        restore: ReviewList.canRestore(line) ? twin.merge : null,
+        keep: twin.keep,
+      );
+    case AuditAction.syncDoubleRenewal:
+      final renewed = custRenewedTwiceText(l10n, line, locale: locale);
+      return ReviewText(title: renewed.title, body: renewed.body);
+    // A sale of an archived year (app 1.4.3, `archive_sync_widgets.dart`).
+    case AuditAction.syncLateSale:
+      final stored = details['invoice_no'];
+      final late = lateSaleText(
+        l10n,
+        line,
+        locale: locale,
+        number: stored is int
+            ? ltrIsolate(documentNumber(
+                number(seriesNumberOf(stored)),
+                line.documentPrefix('invoice_no'),
+              ))
+            : '',
+        amount: _money(details['amount'], baseCode, currencies, locale),
+      );
+      return ReviewText(title: late.title, body: late.body);
     default:
       return ReviewText(title: label, body: '');
   }
 }
 
 /// THE OWNER DECIDES ABOUT THE CARD CODES FROZEN WITH A REMOVED DEVICE:
-/// [release] them to the main device, or keep them frozen. Asked twice on
-/// purpose — a plain question that says what each answer means, then the
+/// release them to the main device, or keep them frozen. Asked twice on
+/// purpose — a question with "Keep frozen" first and chosen that says
+/// plainly what releasing risks ([FrozenCodesDialog], app 1.4.3), then the
 /// PIN (in a shop with users: the Owner, or a manager's PIN) — and written
 /// to the audit log with who allowed it. True when it was decided.
 ///
 /// [line] is the review list's question about that device when it is
 /// still open (it is answered with this); without one the codes alone are
-/// released.
+/// released (and "keep" changes nothing).
 Future<bool> decideFrozenCodes(
   BuildContext context, {
   required int deviceNo,
   required String deviceName,
-  required bool release,
   AuditEntry? line,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final db = container.read(databaseProvider).db;
-  final yes = await showDialog<bool>(
+  final count = await CodeLeases.frozenWith(db, deviceNo);
+  final retired = await HandInDesk.isRetired(db, deviceNo);
+  if (!context.mounted) return false;
+  final release = await showDialog<bool>(
     context: context,
-    builder: (_) => SyncConfirmDialog(
-      key: ValueKey(release ? 'lease-release-dialog' : 'lease-keep-dialog'),
-      title: release ? l10n.leaseReleaseTitle : l10n.leaseKeepTitle,
-      message: release
-          ? l10n.leaseReleaseText(deviceName)
-          : l10n.leaseKeepText(deviceName),
-      confirm: release ? l10n.leaseRelease : l10n.leaseKeepFrozen,
-      danger: release,
+    builder: (_) => FrozenCodesDialog(
+      key: const ValueKey('lease-frozen-dialog'),
+      deviceName: deviceName,
+      count: count,
+      retired: retired,
     ),
   );
-  if (yes != true || !context.mounted) return false;
+  if (release == null || !context.mounted) return false;
+  // Kept frozen where there is no question to answer: nothing changes.
+  if (!release && line == null && await ReviewList(db).frozenQuestion(deviceNo) == null) {
+    return true;
+  }
+  if (!context.mounted) return false;
   String? approvedBy;
   if (container.read(multiUserProvider)) {
     final approval = await authorizeBy(
@@ -413,6 +470,9 @@ class ReviewListScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  // "OK for all of «device»" (app 1.4.3): a removed
+                  // device's whole backlog in one tap.
+                  HandInGroups(lines: lines),
                   for (final line in lines)
                     _ReviewCard(key: ValueKey('review-item-${line.id}'), line: line),
                 ],
@@ -443,7 +503,7 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _frozen({required bool release}) async {
+  Future<void> _frozen() async {
     final line = widget.line;
     final device = line.details['device'];
     if (device is! int) return;
@@ -453,7 +513,6 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
         context,
         deviceNo: device,
         deviceName: (line.details['device_name'] as String?) ?? '',
-        release: release,
         line: line,
       );
     } finally {
@@ -462,7 +521,7 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
   }
 
   Future<void> _keep() async {
-    if (_isFrozen) return _frozen(release: false);
+    if (_isFrozen) return _frozen();
     final l10n = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final db = ref.read(databaseProvider).db;
@@ -485,11 +544,24 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
   }
 
   Future<void> _restore() async {
-    if (_isFrozen) return _frozen(release: true);
+    if (_isFrozen) return _frozen();
+    if (AuditAction.fromDb(widget.line.action) ==
+        AuditAction.syncCustomerTwin) {
+      // "They are one — merge": behind the PIN, with words for the ledger.
+      setState(() => _busy = true);
+      try {
+        await mergeCustomerTwins(context, widget.line);
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final db = ref.read(databaseProvider).db;
     final table = widget.line.details['table'];
+    // A deleted product is brought back (app 1.4.3).
+    final broughtBack = widget.line.action == AuditAction.syncSoldDeleted.db;
     setState(() => _busy = true);
     try {
       final result = await runSave<ReviewRestore>(
@@ -502,11 +574,14 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
       SyncRefresher.now(container, {
         'audit_log',
         if (table is String) table,
-        if (widget.line.productId != null) 'products',
+        if (widget.line.productId != null || broughtBack) 'products',
       });
       refreshReview(container);
       if (!mounted) return;
       _say(switch (result) {
+        ReviewRestore.done when broughtBack => l10n.prodBroughtBackSnack(
+            '${widget.line.details['name'] ?? widget.line.details['names'] ?? ''}',
+          ),
         ReviewRestore.done => l10n.reviewRestoredSnack,
         ReviewRestore.gone => l10n.reviewGoneSnack,
         ReviewRestore.refused => l10n.reviewRefusedSnack,

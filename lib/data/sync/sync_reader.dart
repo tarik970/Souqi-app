@@ -71,6 +71,11 @@ class RowLines {
   /// The same for the lines NOT written for [SyncLines.of]'s `device`.
   int others = 0;
 
+  /// [others] without the lines that MADE the row (app 1.4.3): what the
+  /// others CHANGED, for a device that holds the row and so has seen its
+  /// making (`SyncReceiver`'s merge).
+  int othersChanged = 0;
+
   /// Every line was written for that device.
   bool allOwn = true;
 }
@@ -114,6 +119,7 @@ abstract final class SyncLines {
         if (device == null || row['device_no'] != device) {
           entry.allOwn = false;
           entry.others |= mask;
+          if (op != SyncSchema.opInsert) entry.othersChanged |= mask;
         }
       }
     }

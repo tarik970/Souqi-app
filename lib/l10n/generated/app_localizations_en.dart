@@ -8926,4 +8926,1365 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get leaseSizeHint =>
       'A connected device gets more when it has sold half. It sells the cards it holds without the network.';
+
+  @override
+  String get diagConnTitle => 'Check the connection';
+
+  @override
+  String get diagConnHint =>
+      'Shows whether the shop\'s devices can reach each other and what stands in the way. It changes nothing.';
+
+  @override
+  String get diagConnAgain => 'Check again';
+
+  @override
+  String get diagConnCopy => 'Copy the report';
+
+  @override
+  String get diagConnCopied =>
+      'The report was copied. Paste it into a message to support.';
+
+  @override
+  String get diagConnChecking => 'Checking…';
+
+  @override
+  String get diagConnSearching => 'Looking for the main device on the Wi-Fi…';
+
+  @override
+  String get diagConnReadOnly => 'This page only looks. It changes nothing.';
+
+  @override
+  String get diagConnClientOk => 'This device is connected to the main device.';
+
+  @override
+  String get diagConnNoWifi => 'This device is not on a Wi-Fi.';
+
+  @override
+  String get diagConnNoWifiHint =>
+      'Connect it to the shop\'s Wi-Fi — the same one the main device is on — or to the main device\'s hotspot.';
+
+  @override
+  String get diagConnNoPermission =>
+      'Souqi is not allowed to reach devices on the Wi-Fi.';
+
+  @override
+  String get diagConnNoPermissionHint =>
+      'In the phone\'s settings open Apps → Souqi → Permissions and allow “Nearby devices”.';
+
+  @override
+  String get diagConnBlocked =>
+      'The main device is on this Wi-Fi, but it cannot be reached.';
+
+  @override
+  String get diagConnBlockedHint =>
+      'The router does not let devices talk to each other (often called AP isolation / guest network). Use the main Wi-Fi, not the guest one.';
+
+  @override
+  String get diagConnBlockedHotspot =>
+      'Another way: turn on the hotspot of the main device and connect this device to it.';
+
+  @override
+  String get diagConnNotFound => 'The main device was not found on this Wi-Fi.';
+
+  @override
+  String get diagConnNotFoundHint =>
+      'Check that the main device is on, that Souqi is open on it, and that both devices are on the same Wi-Fi (not the guest one).';
+
+  @override
+  String diagConnBatteryHint(String notice) {
+    return 'If the notification “$notice” is gone on the main device, a battery saver has closed Souqi there. Open Souqi on it again and exempt it from battery saving.';
+  }
+
+  @override
+  String get diagConnStranger =>
+      'A device answers at the main device\'s address, but it is not this shop\'s main device.';
+
+  @override
+  String get diagConnStrangerHint =>
+      'The main device may have another address now: this device goes on looking by itself. If the main device was set up again, this device has to leave the shop and join it again.';
+
+  @override
+  String get diagConnKeepsSelling =>
+      'This device keeps selling. What it sells is sent as soon as the main device is reached.';
+
+  @override
+  String get diagConnSlow =>
+      'The Wi-Fi between the two devices is slow. Syncing takes longer; nothing is lost. Moving closer to the router helps.';
+
+  @override
+  String get diagConnHubOk => 'The other devices can reach this device.';
+
+  @override
+  String get diagConnHubNobody =>
+      'No other device is connected right now. On a device that should be, open “Check the connection”: it says what stands in the way.';
+
+  @override
+  String get diagConnServiceOff =>
+      'The notification that keeps this device reachable is off.';
+
+  @override
+  String get diagConnServiceOffHint =>
+      'Android or a battery saver stopped it. With the screen off the other devices cannot reach this device. Close Souqi and open it again, then exempt Souqi from battery saving in the phone\'s settings.';
+
+  @override
+  String diagConnFactWifi(String address) {
+    return 'Address on the Wi-Fi: $address';
+  }
+
+  @override
+  String get diagConnFactNoWifi => 'Wi-Fi: not connected';
+
+  @override
+  String get diagConnFactHotspot => 'This device runs the hotspot.';
+
+  @override
+  String diagConnFactGateway(String address) {
+    return 'Router: $address';
+  }
+
+  @override
+  String diagConnFactAt(String address) {
+    return 'Connected at $address';
+  }
+
+  @override
+  String diagConnFactLastAt(String address) {
+    return 'Last reached at $address';
+  }
+
+  @override
+  String diagConnFactFoundBy(String how) {
+    return 'Found by: $how';
+  }
+
+  @override
+  String get diagConnStepLastKnown => 'Last address';
+
+  @override
+  String get diagConnStepNsd => 'Announcement on the Wi-Fi';
+
+  @override
+  String get diagConnStepGateway => 'Hotspot address';
+
+  @override
+  String get diagConnStepProbe => 'Search of the network';
+
+  @override
+  String get diagConnStepManual => 'Typed address';
+
+  @override
+  String diagConnRoundTrip(String ms) {
+    return 'Answer time: $ms ms';
+  }
+
+  @override
+  String get diagConnNoAnswer =>
+      'The main device did not answer the test in time. It may be busy; check again in a moment.';
+
+  @override
+  String get diagConnClockSame => 'The two clocks agree.';
+
+  @override
+  String diagConnClockAhead(String time) {
+    return 'This device\'s clock is $time ahead of the main device\'s.';
+  }
+
+  @override
+  String diagConnClockBehind(String time) {
+    return 'This device\'s clock is $time behind the main device\'s.';
+  }
+
+  @override
+  String get diagConnClockMeaning =>
+      'Nothing to fix: times on receipts follow the main device.';
+
+  @override
+  String diagConnDurSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seconds',
+      one: '1 second',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnDurMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnDurHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnDurDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnVersions(String mine, String hub) {
+    return 'Souqi on this device: $mine · on the main device: $hub';
+  }
+
+  @override
+  String diagConnVersionMine(String version) {
+    return 'Souqi on this device: $version';
+  }
+
+  @override
+  String diagConnPhone(String model, String sdk) {
+    return 'Phone: $model, Android API $sdk';
+  }
+
+  @override
+  String get diagConnSearchTitle => 'What the last search found';
+
+  @override
+  String get diagConnNoSearch => 'No search has finished yet.';
+
+  @override
+  String diagConnTryAnswered(String how, String address) {
+    return '$how ($address): answered';
+  }
+
+  @override
+  String diagConnTryNoAnswer(String how, String address) {
+    return '$how ($address): no answer';
+  }
+
+  @override
+  String diagConnTryRefused(String how, String address) {
+    return '$how ($address): answered, but is not this shop\'s main device';
+  }
+
+  @override
+  String get diagConnWalkNothing =>
+      'Search of the network: no address answered';
+
+  @override
+  String get diagConnSectionSync => 'Sync';
+
+  @override
+  String diagConnHubAddresses(String addresses) {
+    return 'Addresses: $addresses';
+  }
+
+  @override
+  String diagConnHubPort(String port) {
+    return 'Port: $port';
+  }
+
+  @override
+  String get diagConnNoticeOn => 'The notification that keeps it reachable: on';
+
+  @override
+  String get diagConnNoticeOff =>
+      'The notification that keeps it reachable: off';
+
+  @override
+  String get diagConnBatteryOk => 'Battery saving: Souqi is exempt';
+
+  @override
+  String get diagConnBatteryRisk =>
+      'Battery saving: Souqi is not exempt — the phone may close it with the screen off';
+
+  @override
+  String get diagConnAnnounced => 'Announced on the Wi-Fi: yes';
+
+  @override
+  String get diagConnNotAnnounced =>
+      'Announced on the Wi-Fi: no — the devices find this one by its address';
+
+  @override
+  String diagConnDevConnectedFrom(String address) {
+    return 'Connected now, from $address';
+  }
+
+  @override
+  String get diagConnDevConnected => 'Connected now';
+
+  @override
+  String diagConnDevSeenFrom(String when, String address) {
+    return 'Last seen $when, from $address';
+  }
+
+  @override
+  String diagConnSkewDeviceOlder(String name, String theirs, String mine) {
+    return '«$name» needs the update: it has Souqi $theirs, this device has $mine. Update Souqi on that device. Both keep selling; its sales arrive after the update.';
+  }
+
+  @override
+  String diagConnSkewHubOlder(String name, String theirs, String mine) {
+    return '«$name» has a newer Souqi ($theirs); this device has $mine. Update Souqi on this device. Both keep selling; its sales arrive after the update.';
+  }
+
+  @override
+  String diagConnSkewUnknown(String name) {
+    return '«$name» has another version of Souqi and cannot sync. Update Souqi on both devices. Both keep selling meanwhile.';
+  }
+
+  @override
+  String diagConnSkewUpdateThis(String hub, String mine) {
+    return 'The main device has Souqi $hub; this device has $mine. Update Souqi on this device. It keeps selling; its sales go up after the update.';
+  }
+
+  @override
+  String diagConnSkewUpdateMain(String mine, String hub) {
+    return 'This device has Souqi $mine; the main device has $hub. Update Souqi on the main device. Both keep selling; this device\'s sales go up after the update.';
+  }
+
+  @override
+  String get diagConnReportTitle => 'Souqi — connection check';
+
+  @override
+  String get diagConnReportRoleMain => 'Role: main device';
+
+  @override
+  String diagConnReportRoleCounter(String number) {
+    return 'Role: device $number of the shop';
+  }
+
+  @override
+  String diagConnReportShop(String prefix) {
+    return 'Shop: $prefix…';
+  }
+
+  @override
+  String corrHeldBy(String name) {
+    return '«$name» is not finished with this invoice. Try again once it has connected to the main device.';
+  }
+
+  @override
+  String get corrHeldElsewhere =>
+      'Another device is not finished with this invoice. Try again once it has connected to the main device.';
+
+  @override
+  String corrBusyBy(String name) {
+    return '«$name» is not finished with this invoice. Try again once it has connected to this device.';
+  }
+
+  @override
+  String get corrBusy =>
+      'Another device of the shop is not finished with this invoice. Try again once that device has connected.';
+
+  @override
+  String get prodHandMenu => 'Hand it cards…';
+
+  @override
+  String prodHandTitle(String name) {
+    return 'Hand cards to $name';
+  }
+
+  @override
+  String get prodHandProduct => 'Card';
+
+  @override
+  String prodHandHas(String count) {
+    return 'On the main device: $count';
+  }
+
+  @override
+  String get prodHandCount => 'How many';
+
+  @override
+  String get prodHandHint =>
+      'The cards are that device\'s at once: the main device no longer sells them, and the device gets them the next time it is reached.';
+
+  @override
+  String get prodHandHeld =>
+      'Its cards were taken back. Handing it cards gives it cards again.';
+
+  @override
+  String get prodHandConfirm => 'Hand over';
+
+  @override
+  String prodHandTooMany(String count) {
+    return 'The main device has only $count';
+  }
+
+  @override
+  String get prodHandEnterNumber => 'Enter how many';
+
+  @override
+  String get prodHandNone => 'The main device has no cards it could hand over.';
+
+  @override
+  String prodHandDone(int n, String count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count cards handed to $name.',
+      one: '1 card handed to $name.',
+    );
+    return '$_temp0 It gets them the next time it is reached.';
+  }
+
+  @override
+  String prodHandShort(String name, String given, String asked) {
+    return 'Handed to $name: $given of the $asked asked for — the main device had no more.';
+  }
+
+  @override
+  String get prodHandNothing =>
+      'No cards were handed over: the main device has none left.';
+
+  @override
+  String get prodAuditHand => 'Cards handed to a device by hand';
+
+  @override
+  String prodAuditAsked(String count) {
+    return 'Asked for: $count';
+  }
+
+  @override
+  String get prodAuditGivenAgain => 'It is handed cards again';
+
+  @override
+  String get prodAuditRelinked => 'Sales of a deleted product linked';
+
+  @override
+  String prodAuditLines(String count) {
+    return 'Lines linked: $count';
+  }
+
+  @override
+  String get prodAuditMade => 'The product was made again';
+
+  @override
+  String get prodAuditOnSaleAgain => 'Put on sale again';
+
+  @override
+  String get prodAuditTwin =>
+      'Two devices made the same product — it is one product';
+
+  @override
+  String get prodBringBack => 'Bring it back';
+
+  @override
+  String get prodSoldDeletedText =>
+      'The sale stands, without a product. “Bring it back” puts the product in the catalog again and links what was sold of it.';
+
+  @override
+  String prodBroughtBackSnack(String name) {
+    return '«$name» is back. Its sales are linked to it, on every device.';
+  }
+
+  @override
+  String get reconAuditReconcile =>
+      'A device checked everything against the main device';
+
+  @override
+  String reconAuditRows(String up, String down) {
+    return 'Sent to the main device: $up · taken from it: $down';
+  }
+
+  @override
+  String get reconStateChecking =>
+      'Checking everything against the main device… This phone keeps selling meanwhile.';
+
+  @override
+  String get custTwinTitle => 'The same customer twice?';
+
+  @override
+  String custTwinByPhone(String name, String phone, String other) {
+    return '«$name» was added with the phone number $phone. «$other» already has that number.';
+  }
+
+  @override
+  String custTwinByName(String name) {
+    return '«$name» was added again: a customer with this name and no phone number is already here.';
+  }
+
+  @override
+  String get custTwinMerge => 'They are one — merge';
+
+  @override
+  String get custTwinKeep => 'They are two people';
+
+  @override
+  String custRenewedTwiceTitle(String account) {
+    return 'Renewed on two devices: $account';
+  }
+
+  @override
+  String custRenewedTwiceText(
+    String customer,
+    String first,
+    String second,
+    String date,
+  ) {
+    return '$customer: invoices $first and $second both renewed it while the devices were apart. Both sales stand, and it is now paid until $date.';
+  }
+
+  @override
+  String custRenewedTwiceTextNoDate(
+    String customer,
+    String first,
+    String second,
+  ) {
+    return '$customer: invoices $first and $second both renewed it while the devices were apart. Both sales stand.';
+  }
+
+  @override
+  String custMergedSnack(String name) {
+    return 'Merged into «$name». It can be undone on the customer\'s page.';
+  }
+
+  @override
+  String custMergeNoteInto(String name) {
+    return 'Merged with «$name»';
+  }
+
+  @override
+  String custMergeNoteFrom(String name) {
+    return 'Merged from «$name»';
+  }
+
+  @override
+  String get custMergeNoteUndo => 'Merge undone';
+
+  @override
+  String get custMergePinReason => 'Merging customers';
+
+  @override
+  String custMergedIntoBanner(String name) {
+    return 'Merged into «$name». Everything of this customer is there now.';
+  }
+
+  @override
+  String custAbsorbedLine(String name) {
+    return '«$name» was merged into this customer.';
+  }
+
+  @override
+  String get custUndoMerge => 'Undo merge';
+
+  @override
+  String get custUndoMergeTitle => 'Undo the merge?';
+
+  @override
+  String custUndoMergeText(String name, String other) {
+    return '«$name» becomes a customer of its own again and gets back what was moved to «$other»: accounts, invoices and the balance. Payments taken from «$other» since then stay with «$other».';
+  }
+
+  @override
+  String get custUndoneSnack => 'The merge was undone.';
+
+  @override
+  String custUndoBlocked(String name) {
+    return '«$name» was itself merged into another customer since. Undo that merge first.';
+  }
+
+  @override
+  String get custUndoNothing => 'There is no merge to undo here any more.';
+
+  @override
+  String get custAuditTwin => 'Same customer on two devices';
+
+  @override
+  String get custAuditMerge => 'Customers merged';
+
+  @override
+  String get custAuditMergeUndo => 'Customer merge undone';
+
+  @override
+  String get custAuditDoubleRenewal => 'Account renewed on two devices';
+
+  @override
+  String custAuditMergedOne(String name) {
+    return 'merged in: «$name»';
+  }
+
+  @override
+  String custAuditOutOf(String name) {
+    return 'taken out of «$name»';
+  }
+
+  @override
+  String custAuditSameAs(String name) {
+    return 'may be «$name»';
+  }
+
+  @override
+  String get custAuditLate => 'arrived after the merge';
+
+  @override
+  String custAuditPaidUntil(String date) {
+    return 'now paid until $date';
+  }
+
+  @override
+  String get handinRemovedRefusal =>
+      'This phone was removed from the shop. Use it on its own (Leave the shop) or join the shop again.';
+
+  @override
+  String get handinBannerTitle => 'This phone was removed from the shop';
+
+  @override
+  String handinBannerWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count records are still only on this phone. Connect to the main device once more to hand them in.',
+      one: '1 record is still only on this phone. Connect to the main device once more to hand it in.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinBannerFinish =>
+      'Connect to the main device once more so that it takes whatever this phone has not sent.';
+
+  @override
+  String handinBannerDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count records were handed in to the main device. Nothing was lost.',
+      one: '1 record was handed in to the main device. Nothing was lost.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinBannerDoneNone =>
+      'The main device has everything this phone recorded. Nothing was lost.';
+
+  @override
+  String handinBannerStranded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count records are only on this phone: the main device no longer takes anything from it. They are still here — make a backup of this phone and tell the owner.',
+      one: '1 record is only on this phone: the main device no longer takes anything from it. It is still here — make a backup of this phone and tell the owner.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinLeaveHow =>
+      'Connect to the main device first — it takes everything this phone has not sent. Bring this phone onto the shop\'s Wi-Fi near the main device and tap “Sync now”.';
+
+  @override
+  String get handinDeviceWaiting =>
+      'What it has not sent comes in when it reaches the main device again.';
+
+  @override
+  String handinDeviceComing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'It is handing in: $count documents received so far.',
+      one: 'It is handing in: 1 document received so far.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinDeviceDone(String when) {
+    return 'It handed in everything on $when.';
+  }
+
+  @override
+  String handinRemoveUnsent(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count records on «$name» have not reached the main device. They are not lost: the next time that phone reaches the main device it hands them in, and they show under “To review”.',
+      one:
+          '1 record on «$name» has not reached the main device. It is not lost: the next time that phone reaches the main device it hands it in, and it shows under “To review”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinRemoveUnknown(String name) {
+    return 'It is not known how much on «$name» has not reached the main device. Whatever it has not sent is not lost: the next time that phone reaches the main device it hands it in.';
+  }
+
+  @override
+  String handinRemoveHeard(String when) {
+    return 'The device was last heard from $when; anything it sold since is not counted here — it is handed in too.';
+  }
+
+  @override
+  String get handinRemoveNotConnected =>
+      'The device is not connected now; anything it sold since it last synced is not counted here — it is handed in too.';
+
+  @override
+  String get handinRemoveText =>
+      'It stops syncing and can no longer sell in the shop. The next time it reaches the main device it hands in everything it has not sent — once — and is then closed. Its place is free again for another device.';
+
+  @override
+  String get handinRemoveTick =>
+      'I understand: until that phone reaches the main device again, what it has not sent is not in the shop\'s books.';
+
+  @override
+  String handinReviewSale(String number) {
+    return 'Invoice $number';
+  }
+
+  @override
+  String handinReviewReturn(String number) {
+    return 'Return $number';
+  }
+
+  @override
+  String handinReviewVoid(String number) {
+    return 'Invoice $number voided';
+  }
+
+  @override
+  String handinReviewPayment(String number) {
+    return 'Payment receipt $number';
+  }
+
+  @override
+  String get handinReviewDebt => 'Debt ledger entry';
+
+  @override
+  String get handinReviewReversal => 'Debt ledger entry reversed';
+
+  @override
+  String handinReviewExpense(String label) {
+    return 'Expense: $label';
+  }
+
+  @override
+  String handinReviewExpenseEdited(String label) {
+    return 'Expense edited: $label';
+  }
+
+  @override
+  String handinReviewExpenseDeleted(String label) {
+    return 'Expense deleted: $label';
+  }
+
+  @override
+  String handinReviewShift(String number) {
+    return 'Shift $number';
+  }
+
+  @override
+  String handinReviewCards(String number) {
+    return 'Cards sold on invoice $number';
+  }
+
+  @override
+  String get handinReviewOther => 'Record of a removed device';
+
+  @override
+  String get handinReviewBody => 'Received from a removed device.';
+
+  @override
+  String get handinFactVoided => 'voided on that device';
+
+  @override
+  String get handinFactOpen => 'still open';
+
+  @override
+  String get handinFactChanged => 'changed on that device';
+
+  @override
+  String handinGroupText(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documents received from «$device», a removed device.',
+      one: '1 document received from «$device», a removed device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinOkAll(String device) {
+    return 'OK for all of «$device»';
+  }
+
+  @override
+  String handinOkAllSnack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documents marked as seen',
+      one: '1 document marked as seen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinConflictTitle(String label) {
+    return '«$label» was changed on a removed device';
+  }
+
+  @override
+  String handinConflictText(String fields) {
+    return 'The change was not applied. What that device had: $fields.';
+  }
+
+  @override
+  String get handinConflictRestore => 'Use that device\'s values';
+
+  @override
+  String handinFrozenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards are frozen.',
+      one: '1 card is frozen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinFrozenRisk(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'If «$name» still sells these $count cards, every card released here and sold again is sold twice. Release them only when you are sure that phone will never sell again (it is in your hands, or it handed everything in).',
+      one:
+          'If «$name» still sells this 1 card, the card released here and sold again is sold twice. Release it only when you are sure that phone will never sell again (it is in your hands, or it handed everything in).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinFrozenRetired(String name) {
+    return '«$name» handed in everything and can no longer sell these cards.';
+  }
+
+  @override
+  String get handinFrozenKeepHint =>
+      'Nobody sells them. You can release them later from Card stock.';
+
+  @override
+  String get handinFrozenReleaseHint =>
+      'They become cards of this device again and can be sold.';
+
+  @override
+  String get handinFrozenDecide => 'Decide…';
+
+  @override
+  String get handinAuditHandedIn => 'Received from a removed device';
+
+  @override
+  String get handinAuditDeviceHandIn =>
+      'A removed device handed in its unsent work';
+
+  @override
+  String get handinAuditUnsent =>
+      'Device removed with work not sent yet — it comes in when the device connects again';
+
+  @override
+  String handinAuditDocuments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documents',
+      one: '1 document',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinAuditRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records',
+      one: '1 record',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinAuditUnfinished =>
+      'added to the shop again before it had handed in everything';
+
+  @override
+  String handinAuditNotPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records could not be placed',
+      one: '1 record could not be placed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String prodBringBackName(String name) {
+    return 'Bring «$name» back';
+  }
+
+  @override
+  String get auditHubMove => 'The main device moved to another device';
+
+  @override
+  String get auditHubPromote => 'A device became the main device';
+
+  @override
+  String get auditDeviceReplace => 'A device was replaced by a new phone';
+
+  @override
+  String get auditCodeKeyImport => 'Card key taken over from a backup';
+
+  @override
+  String get auditHubRestore => 'Backup restored on the main device';
+
+  @override
+  String get auditSyncLateSale => 'Sale arrived for an archived year';
+
+  @override
+  String get archCounterNotice =>
+      'Years are archived on the main device. When it has archived one, this device removes its own copy of that year by itself, once it has received everything — never a sale it has not sent.';
+
+  @override
+  String archBehindTitle(String year) {
+    return 'Devices that may still hold sales of $year';
+  }
+
+  @override
+  String archBehindLine(String name, String when) {
+    return '«$name» last synced $when.';
+  }
+
+  @override
+  String archBehindNever(String name) {
+    return '«$name» has never synced.';
+  }
+
+  @override
+  String archBehindUnsent(String name) {
+    return '«$name» still has records to send.';
+  }
+
+  @override
+  String archBehindHint(String year) {
+    return 'A sale of $year that arrives after the archive is kept as an ordinary invoice, counted in the statistics and shown on the review list. To have it in the archive, connect those devices first.';
+  }
+
+  @override
+  String get archBehindGo => 'Archive anyway';
+
+  @override
+  String archWaitsCorrection(String count) {
+    return 'Invoices of this period that another device is correcting right now: $count. They are archived as soon as that correction arrives.';
+  }
+
+  @override
+  String archLateSaleTitle(String year) {
+    return 'Sale of $year arrived after the archive';
+  }
+
+  @override
+  String archLateSaleText(
+    String number,
+    String amount,
+    String device,
+    String year,
+  ) {
+    return 'Invoice $number ($amount) was made on «$device» in $year, which is already archived. It is kept as an ordinary invoice and counted in the statistics; it is in no archive file.';
+  }
+
+  @override
+  String archLateChangeText(String device, String number, String year) {
+    return '«$device» changed invoice $number of $year after that year was archived. The change was not applied: the archive keeps the invoice as it was.';
+  }
+
+  @override
+  String get archRestoreTitle => 'Restore on the main device';
+
+  @override
+  String archRestoreBackupAt(String when) {
+    return 'This backup is from $when.';
+  }
+
+  @override
+  String archRestoreWitness(String name, String when) {
+    return '«$name» synced $when.';
+  }
+
+  @override
+  String get archRestoreExplain =>
+      'Everything the other devices hold comes back from them after the restore; what only this device had since the backup is lost. This device stays the main device. Until every device has connected once, it sells and hands out no card.';
+
+  @override
+  String get archRestoreGo => 'Restore anyway';
+
+  @override
+  String get archForeignBackup =>
+      'This backup is from another shop. The main device of this shop restores only a backup of this shop. Nothing was changed.';
+
+  @override
+  String archCardsWait(String devices) {
+    return 'No card is sold or handed out on this device until these devices have connected once since the backup was restored: $devices. The cards they sold must come back first. A device that will never come back can be removed in Devices & sync.';
+  }
+
+  @override
+  String archAuditBackupOf(String date) {
+    return 'Backup of $date';
+  }
+
+  @override
+  String archAuditAwaited(String count) {
+    return 'Devices to compare: $count';
+  }
+
+  @override
+  String archAuditLateYear(String year) {
+    return 'Archived year $year';
+  }
+
+  @override
+  String get archAuditNotApplied => 'Change not applied';
+
+  @override
+  String get reconCheckButton => 'Check everything against the main device';
+
+  @override
+  String get reconCheckHint =>
+      'Compares every record on this phone with the main device and takes what differs. Nothing this phone has not sent is touched, and it keeps selling meanwhile.';
+
+  @override
+  String get reconCheckNotConnected =>
+      'Not connected to the main device. Tap “Sync now”, then try again.';
+
+  @override
+  String get reconCheckSame =>
+      'Everything on this phone matches the main device.';
+
+  @override
+  String reconCheckDone(String count) {
+    return 'Checked. Records put right on this phone: $count';
+  }
+
+  @override
+  String get handinFactGone => 'deleted on this device before';
+
+  @override
+  String get handinReviewGoneBody =>
+      'Received from a removed device, which changed it after it was deleted here. It was not put back; what that device held is kept in the audit log.';
+
+  @override
+  String get hubmPromoteButton => 'Make this phone the main device';
+
+  @override
+  String get hubmPromoteHint =>
+      'Only when the main device is lost or broken for good. This phone carries on with the copy it has.';
+
+  @override
+  String get hubmPromoteTitle => 'Make this phone the main device?';
+
+  @override
+  String hubmPromoteText(String hub) {
+    return '«$hub» will no longer be the main device. The other devices connect to this phone: each one scans its code once. What only «$hub» had and never sent stays on it, and comes here if it is ever switched on again.';
+  }
+
+  @override
+  String hubmCopyFrom(String when) {
+    return 'This phone\'s copy of the shop is from $when.';
+  }
+
+  @override
+  String get hubmCopyUnknown =>
+      'This phone has never had everything from the main device.';
+
+  @override
+  String get hubmPromoteWord => 'MAIN';
+
+  @override
+  String hubmTypeToConfirm(String word) {
+    return 'Type $word to confirm';
+  }
+
+  @override
+  String get hubmPromoteConfirm => 'Make it the main device';
+
+  @override
+  String get hubmPromoted => 'This phone is the main device now.';
+
+  @override
+  String get hubmFollowButton => 'Connect to the new main device';
+
+  @override
+  String get hubmFollowHint =>
+      'When another phone was made the main device: scan the code it shows under Devices & sync → Add a device. This phone keeps its data and its number.';
+
+  @override
+  String hubmFollowDone(String name) {
+    return 'This phone now follows «$name».';
+  }
+
+  @override
+  String get hubmFollowOtherShop => 'This code is of another shop.';
+
+  @override
+  String get hubmFollowTyped =>
+      'Scan the code with the camera: a typed code cannot say which device it is.';
+
+  @override
+  String get hubmFollowItself => 'This is this phone\'s own code.';
+
+  @override
+  String hubmCardsLockedTitle(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards of «$name» are locked',
+      one: '1 card of «$name» is locked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubmCardsLockedText(String name) {
+    return 'They were encrypted with the old main device\'s key. Bring the key from a backup of «$name», or write the cards off. Until then nobody sells them.';
+  }
+
+  @override
+  String get hubmImportKey => 'Import the card key';
+
+  @override
+  String hubmImportKeyHint(String name) {
+    return 'Choose a backup made on «$name» and type its password. Only the card key is taken from it; nothing else changes.';
+  }
+
+  @override
+  String hubmImportKeyRisk(String name) {
+    return 'Only if «$name» will never sell again: a card it still sells would then be sold twice.';
+  }
+
+  @override
+  String get hubmImportPick => 'Choose the backup';
+
+  @override
+  String get hubmImportConfirm => 'Import';
+
+  @override
+  String hubmImportWrongKey(String name) {
+    return 'This backup does not hold the key of these cards. Choose a backup made on «$name».';
+  }
+
+  @override
+  String get hubmImportNoKey => 'This backup holds no card key.';
+
+  @override
+  String hubmImportDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards can be sold again.',
+      one: '1 card can be sold again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubmImportFailed =>
+      'The backup could not be read. Check the file and the password.';
+
+  @override
+  String get hubmWriteOff => 'Write them off';
+
+  @override
+  String hubmWriteOffTitle(String name) {
+    return 'Write off the cards of «$name»?';
+  }
+
+  @override
+  String hubmWriteOffText(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count unsold cards are marked void for good. Do this only when no backup of «$name» exists.',
+      one:
+          '1 unsold card is marked void for good. Do this only when no backup of «$name» exists.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubmWriteOffConfirm => 'Write off';
+
+  @override
+  String hubmWriteOffDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards written off.',
+      one: '1 card written off.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubmReplacedTitle(String name) {
+    return '«$name» is the main device now';
+  }
+
+  @override
+  String hubmReplacedText(String name) {
+    return 'This phone no longer serves the other devices and sells no cards. Make it a device of the shop: everything it has that «$name» lacks goes there, and its cards with it.';
+  }
+
+  @override
+  String get hubmDemoteButton => 'Make this phone a device of the shop';
+
+  @override
+  String hubmDemoted(String name) {
+    return 'This phone is a device of the shop now. It checks everything against «$name».';
+  }
+
+  @override
+  String hubmHandOverWaiting(String name) {
+    return 'The cards of this phone go to «$name» once it has connected.';
+  }
+
+  @override
+  String get hubmMoveButton => 'Move the main device here';
+
+  @override
+  String hubmMoveTitle(String name) {
+    return 'Make «$name» the main device?';
+  }
+
+  @override
+  String hubmMoveText(String name) {
+    return 'Both phones stay on. «$name» takes everything, the cards and the list of devices, and becomes the main device; this phone becomes a device of the shop. Devices that are connected now follow by themselves; the others scan the new code once.';
+  }
+
+  @override
+  String get hubmMoveConfirm => 'Move';
+
+  @override
+  String hubmMoveNotConnected(String name) {
+    return '«$name» must be connected right now.';
+  }
+
+  @override
+  String hubmMoving(String name) {
+    return 'Moving the main device to «$name»… No card is sold here meanwhile.';
+  }
+
+  @override
+  String get hubmMoveCancel => 'Cancel the move';
+
+  @override
+  String get hubmMoveCancelled =>
+      'The move was cancelled. This phone is still the main device.';
+
+  @override
+  String hubmCardsWait(String name) {
+    return 'No card is sold on this phone now: its cards go to «$name».';
+  }
+
+  @override
+  String get hubmReplaceButton => 'Replace with a new phone';
+
+  @override
+  String hubmReplaceTitle(String name) {
+    return 'Replace «$name» with a new phone?';
+  }
+
+  @override
+  String hubmReplaceText(String name) {
+    return 'The new phone gets the name and the number prefix of «$name», and its paper numbers go on 1,000 above the last one of «$name». «$name» is removed: if it is ever switched on again, it still hands in what it never sent.';
+  }
+
+  @override
+  String get hubmReplaceConfirm => 'Show the code';
+
+  @override
+  String hubmReplacing(String name) {
+    return 'The new phone replaces «$name». Scan this code on it.';
+  }
+
+  @override
+  String hubmAuditStep(String step) {
+    return 'Step: $step';
+  }
+
+  @override
+  String get hubmStepStarted => 'move started';
+
+  @override
+  String get hubmStepCancelled => 'move cancelled';
+
+  @override
+  String get hubmStepTookOver => 'took over';
+
+  @override
+  String get hubmStepDemoted => 'became a device of the shop';
+
+  @override
+  String get hubmStepFollow => 'follows the new main device';
+
+  @override
+  String hubmAuditCopyAt(String when) {
+    return 'Copy of the shop from: $when';
+  }
+
+  @override
+  String hubmAuditCards(String count) {
+    return 'Cards: $count';
+  }
+
+  @override
+  String get auditCodeWriteOff => 'Cards of an old main device written off';
+
+  @override
+  String get hubmFollowUnknownTitle => 'This phone does not know that device';
+
+  @override
+  String hubmFollowUnknownText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'It was added to the shop after this phone last synced, so this phone cannot connect to it by itself. Tap «Leave the shop» below, then join the shop again with this code. $count records of this phone were never sent: they will not reach the shop. They stay in the backup this phone makes when it joins.',
+      one: 'It was added to the shop after this phone last synced, so this phone cannot connect to it by itself. Tap «Leave the shop» below, then join the shop again with this code. 1 record of this phone was never sent: it will not reach the shop. It stays in the backup this phone makes when it joins.',
+      zero: 'It was added to the shop after this phone last synced, so this phone cannot connect to it by itself. Tap «Leave the shop» below, then join the shop again with this code. This phone has sent everything: nothing is lost.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubmFollowTaken =>
+      'The main device has another phone under this phone\'s number. Leave the shop, then join again with its code.';
+
+  @override
+  String get hubmFollowRemoved =>
+      'This phone was removed from the shop on the main device.';
+
+  @override
+  String get custUndoAfterHandOver =>
+      'It can be undone here once the former main device has connected again.';
 }

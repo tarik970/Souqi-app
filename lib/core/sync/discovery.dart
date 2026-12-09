@@ -96,6 +96,7 @@ class HubDiscovery {
     this.directTimeout = const Duration(seconds: 1),
     this.nsdWait = const Duration(seconds: 2),
     this.maxParallel = 32,
+    this.onTried,
   })  : assert(port > 0 && port < 65536),
         assert(maxParallel > 0);
 
@@ -121,6 +122,14 @@ class HubDiscovery {
 
   /// Connections at a time in the walk.
   final int maxParallel;
+
+  /// Told of every address that was asked and whether anything answered
+  /// there (app 1.4.3, the connection check): what lets "the main device
+  /// announces itself and nothing answers at its address" be told from "it
+  /// is not here". It only listens — what it does changes nothing of the
+  /// search, and what it throws is dropped.
+  final void Function(HubFoundBy how, String address, int port, bool answered)?
+      onTried;
 
   /// The Hub's mDNS name for a shop: `souqi-` and the first 8 characters of
   /// the shop id. The Hub registers under it, the others look for it.
@@ -332,6 +341,11 @@ class _Search {
       answered = await _d.probe(ip, port, timeout);
     } catch (_) {
       answered = false;
+    }
+    try {
+      _d.onTried?.call(how, ip, port, answered);
+    } catch (_) {
+      // A listener's trouble is not the search's.
     }
     if (!answered || _stopped || !_given.add(key)) return;
     // The listener gets it — and pauses for its handshake, or leaves —

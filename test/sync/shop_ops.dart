@@ -51,6 +51,32 @@ class ShopOps {
   /// The uuids (text) of the invoices a step here deleted.
   final Set<String> deletedInvoices = {};
 
+  /// The uuids (text) of the expenses a step here deleted (an expense is
+  /// the one paper a counter may delete).
+  final Set<String> deletedExpenses = {};
+
+  /// The uuids (text) of the returns such a delete took along (the
+  /// archive's delete takes an invoice's returns with it). Such a return
+  /// stays deleted even when its invoice comes back (a reconcile after a
+  /// promote deletes nothing, so an invoice another device held returns —
+  /// "delete it again"); a return that was never deleted is not here.
+  final Set<String> deletedReturns = {};
+
+  /// THE PAPERS THE RAW STEPS LEAVE ALONE: a sale that renewed a customer's
+  /// account. Voiding or deleting one moves the account's dates back, and
+  /// only the app's own correction knows how (app 1.4.3: on any device,
+  /// `Chaos14d` does it through the repository) — a plain UPDATE would
+  /// leave the account paid for by a sale that is no more.
+  static const String _noRenewal = 'account_id IS NULL';
+
+  Future<void> _deleteExpense(int id) async {
+    final uuid = (await db.query('expenses',
+            columns: ['uuid'], where: 'id = ?', whereArgs: [id]))
+        .first['uuid'];
+    await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
+    deletedExpenses.add(SyncSchema.uuidText(uuid));
+  }
+
   int _serial = 0;
 
   /// What each step did, for the failure message of a chaos run.
@@ -312,8 +338,13 @@ class ShopOps {
     );
   }
 
+  /// A customer the app still offers (app 1.4.3: one merged into another
+  /// is switched off and no screen picks it; a device that has not heard
+  /// of the merge yet still does — the main device moves what it brings).
+  static const String _offered = 'is_active = 1';
+
   Future<void> addAccount() async {
-    final customer = await _pick('customers');
+    final customer = await _pick('customers', where: _offered);
     if (customer == null) return;
     final tag = _tag();
     await db.insert('customer_accounts', {
@@ -326,7 +357,7 @@ class ShopOps {
   }
 
   Future<void> specialPrice() async {
-    final customer = await _pick('customers');
+    final customer = await _pick('customers', where: _offered);
     final product = await _pick('products');
     if (customer == null || product == null) return;
     final package = random.nextInt(3) == 0
@@ -372,7 +403,9 @@ class ShopOps {
   }
 
   Future<void> addInvoice() async {
-    final customer = random.nextInt(3) == 0 ? await _pick('customers') : null;
+    final customer = random.nextInt(3) == 0
+        ? await _pick('customers', where: _offered)
+        : null;
     final lines = 1 + random.nextInt(3);
     final products = [
       for (var i = 0; i < lines; i++)
@@ -429,19 +462,25 @@ class ShopOps {
   }
 
   Future<void> voidInvoice() async {
-    final id = await _pick('invoices', where: 'voided_at IS NULL');
+    final id =
+        await _pick('invoices', where: 'voided_at IS NULL AND $_noRenewal');
     if (id == null) return;
     await _void(id);
   }
 
   Future<void> deleteInvoice() async {
-    final id = await _pick('invoices');
+    final id = await _pick('invoices', where: _noRenewal);
     if (id == null) return;
     final uuid =
         (await db.query('invoices', columns: ['uuid'], where: 'id = ?', whereArgs: [id]))
             .first['uuid'];
+    final returns = await db.query('invoice_returns',
+        columns: ['uuid'], where: 'invoice_id = ?', whereArgs: [id]);
     await db.delete('invoices', where: 'id = ?', whereArgs: [id]);
     deletedInvoices.add(SyncSchema.uuidText(uuid));
+    deletedReturns.addAll([
+      for (final row in returns) SyncSchema.uuidText(row['uuid']),
+    ]);
   }
 
   /// This device's number in its shop.
@@ -457,7 +496,7 @@ class ShopOps {
   Future<void> voidOwnInvoice() async {
     final id = await _pick(
       'invoices',
-      where: 'voided_at IS NULL AND ${await _ownInvoices()}',
+      where: 'voided_at IS NULL AND $_noRenewal AND ${await _ownInvoices()}',
     );
     if (id == null) return;
     await _void(id);
@@ -482,7 +521,7 @@ class ShopOps {
 
   /// A customer pays something off: a receipt with this device's number.
   Future<void> payment() async {
-    final customer = await _pick('customers');
+    final customer = await _pick('customers', where: _offered);
     if (customer == null) return;
     await db.transaction((txn) async {
       final no = await _next(txn, 'receipt_no');
@@ -505,7 +544,8 @@ class ShopOps {
     final item = await db.rawQuery(
       'SELECT i.id AS item, i.invoice_id, v.invoice_no FROM invoice_items i '
       'JOIN invoices v ON v.id = i.invoice_id '
-      '${whichInvoices == null ? '' : 'WHERE ${whichInvoices.replaceAll('invoice_no', 'v.invoice_no')}'} '
+      'WHERE v.$_noRenewal '
+      '${whichInvoices == null ? '' : 'AND ${whichInvoices.replaceAll('invoice_no', 'v.invoice_no')}'} '
       'ORDER BY i.id',
     );
     if (item.isEmpty) return;
@@ -554,7 +594,7 @@ class ShopOps {
       case 2:
         final id = await _pick('expenses');
         if (id == null) return;
-        await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
+        await _deleteExpense(id);
       default:
         final category = await _pick('expense_categories');
         if (category == null) return;
@@ -584,7 +624,7 @@ class ShopOps {
       case 1:
         final id = await _pick('expenses');
         if (id == null) return;
-        await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
+        await _deleteExpense(id);
       default:
         final category = await _pick('expense_categories');
         if (category == null) return;

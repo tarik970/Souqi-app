@@ -13,6 +13,7 @@ import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/domain/models/voucher.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'ops_14d.dart';
 import 'shop_ops.dart';
 import 'sim_cards.dart';
 import 'simulator.dart';
@@ -46,8 +47,33 @@ import 'simulator.dart';
 ///     waiting — and when the shop sells out, every single card loaded has
 ///     been sold exactly once.
 ///
-/// By default a few seeds. A long run:
-///   `set SOUQI_CHAOS=100` (seeds), `set SOUQI_CHAOS_FROM=1000` (first one).
+///  5. NO TAKING VANISHES (app 1.4.3): the invoice of every card sale of a
+///     device of the shop is on the main device with its total, and every
+///     document any device committed is there once (`ShopBooks`).
+///
+/// APP 1.4.3 ("1.4d") adds, each ONLY WHEN ITS FEATURE IS SWITCHED ON
+/// (`ops_14d.dart`: `Ops14d.landed`, or `set SOUQI_14D=…`):
+///  - `handIn`: the lost phone that turns up HANDS IN its sales — every
+///    invoice of it is on the main device with its money, a card the owner
+///    released too early and sold again is found (both sales stand), and
+///    the phone is retired;
+///  - `cardCorrections`: card sales are voided and returned on any device
+///    (with the main device's claim) — back into stock or as used; a card
+///    that came back is sold again once, a used one never, and law 2 holds
+///    at every moment in between;
+///  - `cardHandOver`: the owner hands a counter cards by hand, on top of
+///    its block.
+/// With every switch off the run draws exactly the random numbers it drew
+/// in 1.4.2.
+///
+/// By default a few seeds. A LONG RUN (cmd.exe; through the lock wrapper
+/// while agents share the tree):
+///   `set SOUQI_CHAOS=100`        how many seeds
+///   `set SOUQI_CHAOS_FROM=1000`  the first one
+///   `set SOUQI_14D=handIn,cardCorrections,cardHandOver`   (or `all`)
+///   `flutter test --concurrency=1 --reporter expanded
+///        test/sync/lease_chaos_test.dart`
+/// `set SOUQI_CHAOS_STATS=1` prints what the day was.
 void main() {
   setUpAll(sqfliteFfiInit);
 
@@ -117,6 +143,23 @@ class _LeaseChaos {
   /// The largest size a block has had (a smaller size takes nothing back).
   int _largest = 0;
 
+  // ---- App 1.4.3 -----------------------------------------------------------
+
+  static final bool _handIn = Ops14d.on(Feature14d.handIn);
+  static final bool _corrections = Ops14d.on(Feature14d.cardCorrections);
+  static final bool _handOver = Ops14d.on(Feature14d.cardHandOver);
+
+  /// Every document any device committed.
+  final ShopBooks books = ShopBooks();
+
+  /// The cards a device holds ON TOP OF its blocks: handed to it by the
+  /// owner, or come back into its own block from a sale it voided.
+  final Map<SimDevice, int> extra = {};
+
+  /// The devices that corrected a card sale and may not have sent it yet.
+  final Set<SimDevice> corrected = {};
+  int corrections = 0;
+
   Database get hub => sim.hub.db;
 
   List<SimDevice> get active => [
@@ -178,6 +221,9 @@ class _LeaseChaos {
       print('lease chaos: ${cards.loaded.length} cards, $sales sales, '
           '$refused sales refused for want of cards, '
           '${cards.soldTwice.length} sold twice (released too early), '
+          '$corrections card sales corrected (${cards.used.length} cards '
+          'came back used), ${books.count('invoices')} invoices in the '
+          'book, '
           'grants ${(await _audit(AuditAction.codeLease)).length}, '
           'returns ${(await _audit(AuditAction.codeLeaseReturn)).length}, '
           'late ${(await _audit(AuditAction.codeLateSale)).length}');
@@ -187,6 +233,9 @@ class _LeaseChaos {
   // ---- What happens ---------------------------------------------------------
 
   Future<void> _something() async {
+    // APP 1.4.3 — nothing is drawn for it while its features are off.
+    if (_corrections && random.nextInt(6) == 0) return _takesBack();
+    if (_handOver && random.nextInt(12) == 0) return _handsOver();
     final client = active[random.nextInt(active.length)];
     final product = products[random.nextInt(products.length)];
     // A phone that is lost goes on selling, more often than not.
@@ -303,7 +352,84 @@ class _LeaseChaos {
     soldBy.putIfAbsent(device, () => {}).addAll(sold);
     lost[device]?.soldAway.addAll(sold);
     if (!quiet) story.add('${device.name}: sells $qty cards');
+    await books.note(device);
     return sold.length;
+  }
+
+  /// A CUSTOMER BRINGS CARDS BACK (app 1.4.3) to any device of the shop —
+  /// not only the one that sold them: the sale is voided, or one card of
+  /// it returned; back into stock, or taken as used. What the app's own
+  /// rules refuse ("somebody is at it", "connect to the main device",
+  /// nothing left to return) is noted and changes nothing.
+  Future<void> _takesBack() async {
+    final devices = [sim.hub, ...active];
+    final by = devices[random.nextInt(devices.length)];
+    // Cards the owner risked (a lost phone's, released) are left alone:
+    // who holds such a card is exactly what is not known.
+    final risked = {
+      ...cards.soldTwice.keys,
+      for (final state in lost.values) ...state.soldAway,
+    };
+    final known = [
+      for (final sale in cards.sales.values)
+        if (!sale.voided &&
+            sale.out.isNotEmpty &&
+            !lost.containsKey(sale.device) &&
+            sale.cards.every((card) => !risked.contains(card)) &&
+            (await SimShop.row(by, 'invoices', sale.uuid))?['voided_at'] ==
+                null &&
+            await SimShop.row(by, 'invoices', sale.uuid) != null)
+          sale,
+    ];
+    if (known.isEmpty) return;
+    final sale = known[random.nextInt(known.length)];
+    final voidIt = random.nextBool();
+    final toShelf = random.nextBool();
+    final what = '${by.name}: ${voidIt ? 'voids' : 'takes back a card of'} '
+        'sale ${sale.invoiceNo} of ${sale.device.name} '
+        '(${toShelf ? 'back into stock' : 'as used'})';
+    final List<String> back;
+    try {
+      back = await cards.takeBack(by, sale, voidIt: voidIt, toShelf: toShelf);
+    } on TestFailure {
+      rethrow;
+    } on Exception catch (error) {
+      story.add('$what — not done: ${'$error'.split('\n').first}');
+      return;
+    }
+    story.add(what);
+    corrections++;
+    corrected.add(by);
+    // The cards are with no customer any more.
+    soldBy[sale.device]?.removeAll(back);
+    if (toShelf && by == sale.device && by != sim.hub) {
+      // Back in the seller's own block, on top of what it is handed.
+      extra[by] = (extra[by] ?? 0) + back.length;
+    }
+    await books.note(by);
+    await _expectOwners('after $what');
+  }
+
+  /// THE OWNER HANDS A COUNTER CARDS BY HAND (app 1.4.3), on top of its
+  /// block — which also ends "its cards are taken back".
+  Future<void> _handsOver() async {
+    final client = active[random.nextInt(active.length)];
+    final product = products[random.nextInt(products.length)];
+    final no = (await client.identity()).deviceNo;
+    final count = 1 + random.nextInt(5);
+    final given = await Ops14d.handOverCards(
+      hub,
+      no,
+      productId: (await SimCards.idOf(sim.hub, product))!,
+      count: count,
+    );
+    expect(given, lessThanOrEqualTo(count));
+    story.add('owner: hands ${client.name} $given cards (of $count asked)');
+    extra[client] = (extra[client] ?? 0) + given;
+    if (given > 0) {
+      expect(await CodeLeases.isHeld(hub, no), isFalse,
+          reason: 'handing a device cards gives it cards again');
+    }
   }
 
   Future<void> _setSize(int to) async {
@@ -322,7 +448,10 @@ class _LeaseChaos {
       random,
       client: before.client,
       name: before.name,
-    )..deletedInvoices.addAll(before.deletedInvoices);
+    )
+      ..deletedInvoices.addAll(before.deletedInvoices)
+      ..deletedExpenses.addAll(before.deletedExpenses)
+      ..deletedReturns.addAll(before.deletedReturns);
   }
 
   Future<void> _works(SimDevice device, int steps) async {
@@ -332,6 +461,7 @@ class _LeaseChaos {
       await work.step();
     }
     story.add('${device.name}: ${work.journal.sublist(from).join(' | ')}');
+    await books.note(device);
   }
 
   Future<void> _join(String name) async {
@@ -377,6 +507,15 @@ class _LeaseChaos {
     if (active.length < 2) return;
     final device = active[random.nextInt(active.length)];
     final no = (await device.identity()).deviceNo;
+    if (corrected.remove(device)) {
+      // (App 1.4.3.) A correction it made of ANOTHER device's card sale
+      // and has not sent would be known to nobody but the lost phone: the
+      // test's own list of who holds which card could not follow it. It
+      // sends what it has first; what it sells from now on is unknown, as
+      // before.
+      final sent = await sim.syncThroughCuts(device);
+      expect(sent.caughtUp, isTrue, reason: device.name);
+    }
     if (random.nextBool()) {
       await sim.sync(device, cutAfter: 1 + random.nextInt(6));
     }
@@ -445,6 +584,7 @@ class _LeaseChaos {
           '${state.soldAway.length} cards meanwhile');
       // Its first try may die on the way.
       if (random.nextBool()) await sim.sync(device, cutAfter: 1);
+      await this.books.note(device);
       final result = await sim.sync(device);
       expect(result.refused, SyncRefusal.revoked);
       state.back = true;
@@ -454,6 +594,20 @@ class _LeaseChaos {
         isEmpty,
         reason: 'every card ${device.name} handed out is sold on the books',
       );
+      if (_handIn) {
+        // APP 1.4.3: IT HANDS IN. Not only "these codes are sold": the
+        // sales themselves — every invoice, with its money — are on the
+        // main device, and the phone is retired.
+        expect(result.handedIn, isTrue,
+            reason: '${device.name} handed in (the main device said '
+                '${result.refusal})');
+        expect(await Ops14d.isRetired(hub, state.no), isTrue);
+        expect(await Ops14d.knowsItWasRemoved(device.db), isTrue);
+        await _expectTakings([device], 'after ${device.name} handed in');
+        final again = await sim.sync(device);
+        expect(again.refused, SyncRefusal.revoked);
+        expect(again.pushed, 0);
+      }
     }
     if (lost.values.every((s) => s.back)) await _expectTwiceIsKnown();
   }
@@ -479,6 +633,29 @@ class _LeaseChaos {
         where: 'action = ?',
         whereArgs: [action.db],
       );
+
+  /// NO TAKING VANISHES: the invoice of every card sale [devices] made is
+  /// on the main device, with its total — voided if it was voided — unless
+  /// the owner deleted it there.
+  Future<void> _expectTakings(Iterable<SimDevice> devices, String when) async {
+    final makers = devices.toSet();
+    final deleted = {for (final work in ops.values) ...work.deletedInvoices};
+    for (final sale in cards.sales.values) {
+      if (!makers.contains(sale.device) || deleted.contains(sale.uuid)) {
+        continue;
+      }
+      final row = await SimShop.row(sim.hub, 'invoices', sale.uuid);
+      expect(row, isNotNull,
+          reason: '$when: card sale ${sale.invoiceNo} of '
+              '${sale.device.name} is on the main device');
+      expect(row!['total_base_minor'], sale.totalMinor,
+          reason: '$when: card sale ${sale.invoiceNo} with its money');
+      if (sale.voided) {
+        expect(row['voided_at'], isNotNull,
+            reason: '$when: card sale ${sale.invoiceNo} was voided');
+      }
+    }
+  }
 
   // ---- What must hold -------------------------------------------------------
 
@@ -531,7 +708,9 @@ class _LeaseChaos {
     final census = await cards.census();
     expect(census.values.fold<int>(0, (a, b) => a + b), cards.loaded.length,
         reason: '$when: $census');
-    expect(census['void'], isNull);
+    // (App 1.4.3: a card a customer brought back and that was taken as
+    // used is void — those, and no other.)
+    expect(census['void'] ?? 0, cards.used.length, reason: '$when: $census');
     for (final client in active) {
       final no = (await client.identity()).deviceNo;
       // What the Hub says the device holds is what the device can sell.
@@ -548,7 +727,7 @@ class _LeaseChaos {
       }
       expect(
         await CodeLeases.heldBy(hub, no),
-        lessThanOrEqualTo(_largest * products.length),
+        lessThanOrEqualTo(_largest * products.length + (extra[client] ?? 0)),
         reason: '$when: ${client.name} holds no more than its blocks',
       );
     }
@@ -567,8 +746,37 @@ class _LeaseChaos {
       );
     }
     final known = {for (final sold in soldBy.values) ...sold};
+    for (final card in books.difference(known).take(3)) {
+      story.addAll(await cards.whereIs(card));
+    }
     expect(books.difference(known), isEmpty,
         reason: '$when: no card is "sold" that nobody sold');
+    // 5. No taking vanishes: the sales themselves, and every other paper.
+    // A lost phone's are excused — until (app 1.4.3) it has handed in.
+    final handedIn = [
+      for (final MapEntry(:key, :value) in lost.entries)
+        if (_handIn && value.back) key,
+    ];
+    await _expectTakings([sim.hub, ...active, ...gone, ...handedIn], when);
+    await this.books.expectOnMainDevice(
+      sim,
+      away: {
+        for (final device in lost.keys)
+          if (!handedIn.contains(device)) device,
+      },
+      deletedInvoices: {
+        for (final work in ops.values) ...work.deletedInvoices,
+      },
+      deletedExpenses: {
+        for (final work in ops.values) ...work.deletedExpenses,
+      },
+      deletedReturns: {
+        for (final work in ops.values) ...work.deletedReturns,
+      },
+      when: when,
+    );
+    // Everything a device corrected has been sent by now.
+    corrected.removeWhere(active.contains);
   }
 
   /// THE SHOP SELLS OUT: everybody sells whatever it holds, syncs, gets
@@ -597,11 +805,18 @@ class _LeaseChaos {
       expect(round, lessThan(60), reason: 'the stock runs out');
     }
     final census = await cards.census();
-    expect(census, {'sold': cards.loaded.length},
-        reason: 'every card of the shop is sold');
+    expect(
+      census,
+      {
+        'sold': cards.loaded.length - cards.used.length,
+        // (App 1.4.3: but for the cards that came back used.)
+        if (cards.used.isNotEmpty) 'void': cards.used.length,
+      },
+      reason: 'every card of the shop is sold',
+    );
     expect(cards.handedOut.keys.toSet(), cards.loaded,
         reason: 'every card was handed to a customer');
-    expect(await cards.soldOnTheBooks(), cards.loaded);
+    expect(await cards.soldOnTheBooks(), cards.loaded.difference(cards.used));
     await _expectTwiceIsKnown();
     for (final MapEntry(key: card, value: who) in cards.handedOut.entries) {
       expect(who.length, lessThanOrEqualTo(2), reason: card);

@@ -12,6 +12,10 @@ import '../repositories/sync_repository.dart';
 import 'code_leases.dart';
 import 'correction_claims.dart';
 import 'device_repository.dart';
+import 'diagnostics.dart';
+import 'hand_in.dart';
+import 'hub_change.dart';
+import 'reconcile.dart';
 import 'shop_copy.dart';
 import 'sync_outbox.dart';
 import 'sync_protocol.dart';
@@ -31,8 +35,14 @@ class HubHost {
     this.onDevicesChanged,
     this.onReceived,
     this.codeCipher,
+    this.onReplaced,
     this.now = DateTime.now,
   });
+
+  /// THIS MAIN DEVICE LEARNED THAT ANOTHER DEVICE IS THE MAIN DEVICE NOW
+  /// (app 1.4.3, `hub_change.dart`): told so by that device (a higher
+  /// epoch), or the device it was being moved to has taken over.
+  final void Function()? onReplaced;
 
   final String appVersion;
   final DatabaseFactory factory;
@@ -83,6 +93,7 @@ class HubSession {
     this.peerDeviceNo,
     this.peerAddress,
     this.onPaired,
+    this.replaces,
   })  : _devices = DeviceRepository(db),
         _reader = SyncReader(db),
         _leases = CodeLeases(db),
@@ -101,10 +112,20 @@ class HubSession {
   /// of this connection.
   final void Function()? onPaired;
 
+  /// A pairing link whose new phone REPLACES this device (app 1.4.3,
+  /// "Replace with a new phone"): `DeviceRepository.admit(replaces:)`.
+  final int? replaces;
+
   final DeviceRepository _devices;
   final SyncReader _reader;
   final CodeLeases _leases;
   final SyncReceiver _receiver;
+
+  /// EPOCH + RECONCILE (app 1.4.3, `reconcile.dart`): whether the device at
+  /// the other end must compare everything it holds with this device before
+  /// it follows the log again, and that comparison while it runs.
+  late final ReconcileHub _recon =
+      ReconcileHub(db: db, receiver: _receiver, now: host.now);
 
   /// The line of the Hub's log up to which this session has looked whether
   /// the device needs card codes ([_topUp]).
@@ -116,6 +137,11 @@ class HubSession {
   bool? _wasHeld;
 
   bool _greeted = false;
+
+  /// This connection is the HAND-IN of a removed device (app 1.4.3,
+  /// `hand_in.dart`): its own work comes up and nothing else happens — no
+  /// prefix, no cards, no rows down, no question but "retire".
+  bool _handIn = false;
   int? _admitted;
   bool _completed = false;
   int _notified = -1;
@@ -180,6 +206,9 @@ class HubSession {
             'reason': reason.name,
             'app': host.appVersion,
             'schema': AppDatabase.schemaVersion,
+            // Since app 1.4.3: which of the two is the older one is told by
+            // this, not guessed from the app's version.
+            'v': SyncProtocol.version,
             ...details,
           },
         ),
@@ -197,6 +226,8 @@ class HubSession {
         if (_admitted == null) {
           throw const SyncRefusedException(SyncRefusal.protocol);
         }
+        // (A phone that replaces a device: that device is removed now.)
+        await _devices.completeAdmission(_admitted!);
         _completed = true;
         onPaired?.call();
         host.onDevicesChanged?.call();
@@ -211,10 +242,19 @@ class HubSession {
         await _push(message.json);
       case SyncMessageType.ask:
         await _ask(message.json);
+      case SyncMessageType.recon:
+        await _reconcile(message.json);
       case SyncMessageType.ping:
         await link.send(SyncMessage.empty(SyncMessageType.pong));
       case SyncMessageType.pong:
         break;
+      case SyncMessageType.echo:
+        // "Are you there?" (the connection check, app 1.4.3): answered with
+        // this device's clock, to a device that was greeted — to anybody
+        // else it is said to nobody.
+        if (_greeted) {
+          await link.send(SyncEchoes.answerTo(message.json, host.now()));
+        }
       case SyncMessageType.bye:
         await link.close();
       default:
@@ -237,6 +277,7 @@ class HubSession {
         request.schemaVersion != AppDatabase.schemaVersion) {
       throw const SyncRefusedException(SyncRefusal.version);
     }
+    if (request.follow != null) return _follow(request);
     final maxDevices = await host.maxDevices();
     // Asked before the owner is: no point in a question whose yes cannot
     // be kept. (Asked again inside the adding itself.)
@@ -248,7 +289,11 @@ class HubSession {
       limit: 1,
     ))
         .isNotEmpty;
-    if (!returning && await DeviceRepository.activeCount(db) >= maxDevices) {
+    // (A phone that replaces a device takes that device's place — asked
+    // inside the adding.)
+    if (!returning &&
+        replaces == null &&
+        await DeviceRepository.activeCount(db) >= maxDevices) {
       throw SyncRefusedException(SyncRefusal.full, {'max': maxDevices});
     }
     if (!await host.approve(request)) {
@@ -261,11 +306,41 @@ class HubSession {
         maxDevices: maxDevices,
         shopName: await host.shopName(),
         now: host.now(),
+        replaces: replaces,
       );
     } on ShopFullException {
       throw SyncRefusedException(SyncRefusal.full, {'max': maxDevices});
     }
     _admitted = grant.deviceNo;
+    host.onDevicesChanged?.call();
+    await link.send(SyncMessage.json(SyncMessageType.pairAccept, grant.toJson()));
+  }
+
+  /// A DEVICE OF THE SHOP FOLLOWS THIS NEW MAIN DEVICE over its code (app
+  /// 1.4.3): the code's secret proved the phone is here; the owner says yes
+  /// by name, as for a new device. It keeps its number, row and data — no
+  /// copy is sent; its next greeting reconciles. Refused when the number is
+  /// another device's here, or the device was removed.
+  Future<void> _follow(PairRequest request) async {
+    if (!await host.approve(request)) {
+      throw const SyncRefusedException(SyncRefusal.declined);
+    }
+    final PairGrant grant;
+    try {
+      grant = await _devices.admitFollower(
+        request,
+        shopName: await host.shopName(),
+        now: host.now(),
+      );
+    } on FollowRefusedException catch (refused) {
+      throw SyncRefusedException(
+        refused.why == 'shop' ? SyncRefusal.wrongShop : SyncRefusal.declined,
+        {'follow': refused.why},
+      );
+    }
+    _admitted = grant.deviceNo;
+    // Nothing to undo when the link ends now: it is a device of the shop.
+    _completed = true;
     host.onDevicesChanged?.call();
     await link.send(SyncMessage.json(SyncMessageType.pairAccept, grant.toJson()));
   }
@@ -313,6 +388,10 @@ class HubSession {
     }
     if (hello['v'] != SyncProtocol.version ||
         hello['schema'] != AppDatabase.schemaVersion) {
+      // Which app it has is kept for the Devices page: "«Counter 2» needs
+      // the update" (the device is known by its key, whatever it says).
+      await SyncSkew.noteRefused(db, device, hello, now: host.now());
+      host.onDevicesChanged?.call();
       throw const SyncRefusedException(SyncRefusal.version);
     }
     if (hello['shop'] != SyncSchema.uuidText(identity.shopId)) {
@@ -328,16 +407,105 @@ class HubSession {
     if (rows.isEmpty || hello['no'] != device) {
       throw const SyncRefusedException(SyncRefusal.unknownDevice);
     }
+    // THE MAIN DEVICE CHANGES (app 1.4.3, `hub_change.dart`). One that knows
+    // it was replaced serves nobody (a device it was moving to is named:
+    // the device follows it); one being moved greets every device but takes
+    // no work from any but the target (`_holdWhileMoving`: the connection
+    // stays open, so the device is told where to go when the move is done)
+    // — and the target greeting it again STILL A COUNTER ends the move.
+    // (The target greeting it as the new main device — a higher epoch — is
+    // the reconcile's to see, below.)
+    final replaced = await Reconcile.replaced(db);
+    if (replaced != null) {
+      throw SyncRefusedException(
+        SyncRefusal.stale,
+        await HubChange.refusalDetails(db, identity.epoch),
+      );
+    }
+    final moving = await HubChange.moving(db);
+    final helloEpoch = hello['epoch'];
+    // "I REPLACED YOU" said in so many words by a device of this shop (a
+    // promote or a move) — whatever the two epochs: this one's may have
+    // gone up on its own while it was away (a restore).
+    final replacesMe = rows.first['revoked_at'] == null &&
+        await HubChange.replacesMe(db, hello, identity.deviceNo);
+    final higher =
+        replacesMe || helloEpoch is int && helloEpoch > identity.epoch;
+    if (moving != null && !higher && moving == device) {
+      await HubChange.cancelMove(db);
+      host.onDevicesChanged?.call();
+    }
+    if (replacesMe) {
+      await HubChange.noteReplacedBy(
+        db,
+        device,
+        helloEpoch,
+        address: peerAddress,
+        port: hello['port'],
+      );
+      host.onReplaced?.call();
+      host.onDevicesChanged?.call();
+      throw SyncRefusedException(
+        SyncRefusal.stale,
+        await HubChange.refusalDetails(db, identity.epoch),
+      );
+    }
     if (rows.first['revoked_at'] != null) {
-      // A device that was removed still says which card codes it sold and
-      // never uploaded: the shop must know they are gone, whatever the
-      // owner decided about the rest of what it held.
-      final sold = hello['sold'];
-      if (sold is List && sold.isNotEmpty) {
-        final late = await _leases.reportSold(device, sold);
-        if (late.recorded > 0 || late.twice > 0) host.onDevicesChanged?.call();
+      // A REMOVED DEVICE HANDS IN WHAT IT NEVER SENT (app 1.4.3,
+      // `hand_in.dart`) — once; then it is retired, and refused for good.
+      final pushed = await HandInDesk.greet(db, device, hello['pushed']);
+      if (pushed == null) {
+        // Retired. The last net: it still says which card codes it sold
+        // and never uploaded (it cannot have any — but the shop must know
+        // a card is gone whatever else went wrong).
+        final sold = hello['sold'];
+        if (sold is List && sold.isNotEmpty) {
+          final late = await _leases.reportSold(device, sold);
+          if (late.recorded > 0 || late.twice > 0) {
+            host.onDevicesChanged?.call();
+          }
+        }
+        // (With the line of its log the main device has everything up to:
+        // the device tells from it whether anything of it is still out.)
+        throw await HandInDesk.refusal(db, device);
       }
-      throw const SyncRefusedException(SyncRefusal.revoked);
+      _greeted = true;
+      _handIn = true;
+      await _notePending(device, hello['pending']);
+      host.onDevicesChanged?.call();
+      final sync = SyncRepository(db);
+      await link.send(
+        SyncMessage.json(SyncMessageType.helloOk, {
+          'time': host.now().toUtc().millisecondsSinceEpoch,
+          'head': await sync.head(),
+          'floor': await sync.floor(),
+          'epoch': identity.epoch,
+          'name': identity.deviceName,
+          'app': host.appVersion,
+          // "You were removed: send what you have, and nothing else
+          // happens" — with how much of its log is here already.
+          'handin': 1,
+          'pushed': pushed,
+        }),
+      );
+      return;
+    }
+    // THE EPOCH (app 1.4.3): a device that knows a NEWER main device is not
+    // talked to (this one has been replaced, and has now heard of it); one
+    // that knows an older one, or whose position this log no longer
+    // reaches, reconciles before anything else.
+    final bool reconcile;
+    try {
+      reconcile = await _recon.greet(device, hello, identity);
+    } on SyncRefusedException catch (refusal) {
+      if (refusal.reason == SyncRefusal.stale && higher) {
+        // REPLACED (app 1.4.3): where the new main device listens, for the
+        // demote; then whoever runs this device is told.
+        await HubChange.noteNewHub(db, peerAddress, hello['port']);
+        host.onReplaced?.call();
+      }
+      host.onDevicesChanged?.call();
+      rethrow;
     }
     await _devices.noteVisit(
       device,
@@ -347,6 +515,8 @@ class HubSession {
       address: peerAddress,
       now: host.now(),
     );
+    // It speaks this version: "needs the update" is over.
+    await SyncSkew.clear(db, device);
     // THE PREFIX IS THE HUB'S TO GIVE (app 1.4.2): the device numbers its
     // papers with what the answer says.
     final prefix =
@@ -380,8 +550,39 @@ class HubSession {
         'pushed': peer.isEmpty ? 0 : (peer.first['pushed_seq'] as int?) ?? 0,
         'prefix': prefix,
         if (await CodeLeases.isHeld(db, device)) 'recall': 1,
+        if (reconcile) 'reconcile': 1,
       }),
     );
+  }
+
+  /// One step of the device's reconcile (`reconcile.dart`).
+  Future<void> _reconcile(Map<String, Object?> request) async {
+    final device = peerDeviceNo;
+    if (device == null || !_greeted || _handIn) {
+      throw const SyncRefusedException(SyncRefusal.protocol);
+    }
+    // (A reconcile writes what the device brings: not during a move.)
+    await _holdWhileMoving(device);
+    final answer = await _recon.handle(device, request);
+    final done = _recon.last;
+    if (done != null) {
+      _recon.last = null;
+      // What it brought is in this database: what shows it reads again.
+      if (done.written > 0) {
+        host.onReceived?.call(
+          device,
+          PushResult(
+            applied: true,
+            to: 0,
+            written: done.written,
+            waiting: done.waiting,
+            tables: done.tables,
+          ),
+        );
+      }
+      host.onDevicesChanged?.call();
+    }
+    await link.send(SyncMessage.json(SyncMessageType.reconAnswer, answer));
   }
 
   /// Hands the device card codes when it is short of them — at its
@@ -415,6 +616,11 @@ class HubSession {
         return;
       }
     }
+    // A code this main device cannot read (one a counter gave back under
+    // the key of a main device that never came back) is never handed out:
+    // it waits in the locked pool for that key (app 1.4.3).
+    final cipher = host.codeCipher;
+    if (cipher != null) await HubChange.lockUnreadable(db, cipher);
     await _leases.topUp(device, now: host.now());
     _leasesSeenAt = await SyncRepository(db).head();
   }
@@ -428,6 +634,24 @@ class HubSession {
     final device = peerDeviceNo;
     if (device == null || !_greeted) {
       throw const SyncRefusedException(SyncRefusal.protocol);
+    }
+    if (_handIn) {
+      // A REMOVED DEVICE asks one thing (app 1.4.3): "I have sent
+      // everything — retire me." Nothing else is answered.
+      final at = ask['at'];
+      final cursor = ask['cursor'];
+      final retired = ask['what'] == 'retire' && at is int
+          ? await _receiver.retire(
+              device,
+              at: at,
+              cursor: cursor is int ? cursor : 0,
+            )
+          : const <String, Object?>{'ok': 0, 'why': 'removed'};
+      if (retired['ok'] == 1) host.onDevicesChanged?.call();
+      await link.send(
+        SyncMessage.json(SyncMessageType.answer, {'id': ask['id'], ...retired}),
+      );
+      return;
     }
     final active = await db.query(
       'devices',
@@ -479,6 +703,35 @@ class HubSession {
           '${ask['uuid']}',
         );
         answer = {'ok': 1};
+      // THE MAIN DEVICE CHANGES (app 1.4.3, `hub_change.dart`).
+      case 'handover':
+        // The device this one is being moved to has everything and asks
+        // for what is the main device's alone: the card key, the pool, the
+        // main-device state, the peers' keys.
+        final cipher = host.codeCipher;
+        answer = await HubChange.moving(db) == device && cipher != null
+            ? await HubChange.handOverPayload(db, cipher)
+            : const {'ok': 0, 'why': 'moving'};
+      case 'moved':
+        // …and has made itself the main device.
+        answer = await HubChange.moved(
+          db,
+          device,
+          ask['epoch'],
+          address: peerAddress,
+          port: ask['port'],
+        );
+        if (answer['ok'] == 1) host.onReplaced?.call();
+      case 'givekey':
+        // An old main device that came back as a counter hands over its
+        // card key, pool and state.
+        answer = await HubChange.receiveHandOver(
+          db,
+          host.codeCipher,
+          device,
+          ask,
+        );
+        if (answer['ok'] == 1) host.onDevicesChanged?.call();
       default:
         answer = {'ok': 0, 'why': 'unknown'};
     }
@@ -507,12 +760,21 @@ class HubSession {
     if (device == null || !_greeted) {
       throw const SyncRefusedException(SyncRefusal.protocol);
     }
+    await _holdWhileMoving(device);
     // Refused (revoked) for a device removed while it was connected: what
-    // it sent before stays, nothing more is taken.
-    final result = await _receiver.receive(device, PushBatch.fromJson(push));
+    // it sent before stays, and the rest comes in at its next connection —
+    // the hand-in (app 1.4.3).
+    final result = await _receiver.receive(
+      device,
+      // (Before its reconcile is done, what the device had "seen of the
+      // log" is a position in another log: `ReconcileHub.adapt`.)
+      await _recon.adapt(PushBatch.fromJson(push)),
+      handIn: _handIn,
+    );
     if (result.applied) {
-      if (result.tables.contains('voucher_codes') ||
-          result.tables.contains('invoices')) {
+      if (!_handIn &&
+          (result.tables.contains('voucher_codes') ||
+              result.tables.contains('invoices'))) {
         await _topUp(device, force: true);
       }
       host.onReceived?.call(device, result);
@@ -543,6 +805,15 @@ class HubSession {
     if (active.isEmpty) throw const SyncRefusedException(SyncRefusal.revoked);
     final after = pull['after']! as int;
     final limit = pull['max'] as int?;
+    // A position in another log, or one this log no longer reaches: the
+    // device reconciles first (app 1.4.3) — it is told at its greeting, and
+    // again here should it ask all the same.
+    if (_recon.pending != null) {
+      throw SyncRefusedException(
+        SyncRefusal.behind,
+        {'floor': await SyncRepository(db).floor()},
+      );
+    }
     // "Everything after N" also says: everything up to N is in.
     await _devices.notePulled(device, after);
     // It asks for news only when everything it sent was answered: from
@@ -570,7 +841,47 @@ class HubSession {
         // The owner took this device's cards back: it returns what it has
         // not sold (said with every answer until it is given cards again).
         if (await CodeLeases.isHeld(db, device)) 'recall': 1,
+        // The main device is being moved to this device (app 1.4.3): it
+        // asks for the hand-over once it has everything.
+        if (await HubChange.moving(db) == device) 'move': 1,
       }),
     );
+  }
+
+  /// How often a device's work that waits for a move looks again.
+  static const Duration holdEvery = Duration(milliseconds: 200);
+
+  /// THE MAIN DEVICE IS BEING MOVED (app 1.4.3): the work of any device but
+  /// the target waits, its connection open — this device takes no work
+  /// meanwhile. The move done, the device is told where the main device is
+  /// now over this very connection ([tellReplaced]: it follows without a
+  /// code); the move cancelled, the work is taken here as always.
+  Future<void> _holdWhileMoving(int device) async {
+    while (true) {
+      if (link.isClosed) throw const SyncLinkClosed('moved');
+      final identity = await SyncRepository(db).identity();
+      if (identity == null || identity.role != DeviceRole.hub) {
+        throw const SyncRefusedException(SyncRefusal.notHub);
+      }
+      if (await Reconcile.replaced(db) != null) {
+        throw SyncRefusedException(
+          SyncRefusal.stale,
+          await HubChange.refusalDetails(db, identity.epoch),
+        );
+      }
+      final moving = await HubChange.moving(db);
+      if (moving == null || moving == device) return;
+      await Future<void>.delayed(holdEvery);
+    }
+  }
+
+  /// THIS MAIN DEVICE WAS REPLACED (app 1.4.3): the device at the other end
+  /// is told so — with the device it follows from now on when this one
+  /// moved there ([details] of `HubChange.refusalDetails`) — and the
+  /// connection ends.
+  Future<void> tellReplaced(Map<String, Object?> details) async {
+    if (link.isClosed || isPairing) return;
+    await _refuse(SyncRefusal.stale, details);
+    await link.close();
   }
 }

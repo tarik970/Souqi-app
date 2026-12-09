@@ -194,9 +194,15 @@ abstract final class ShopCopy {
         await txn.insert('local_state', {
           'id': 1,
           'device_id': own.deviceId,
-          'device_name': own.deviceName,
-          'number_prefix':
-              own.numberPrefix.isNotEmpty ? own.numberPrefix : grant.prefix,
+          // A new phone that REPLACES a device (app 1.4.3, `grant.starts`)
+          // takes that device's name, and numbers its papers with that
+          // device's prefix.
+          'device_name': grant.starts != null && grant.name != null
+              ? grant.name
+              : own.deviceName,
+          'number_prefix': own.numberPrefix.isNotEmpty && grant.starts == null
+              ? own.numberPrefix
+              : grant.prefix,
           'user_id': null,
           'paused': 1,
           'created_at': own.createdAt?.toUtc().millisecondsSinceEpoch ?? at,
@@ -252,9 +258,17 @@ abstract final class ShopCopy {
             'WHERE "$column" BETWEEN ? AND ?',
             [base, top],
           );
+          var value = (used.first['n'] as int?) ?? base;
+          // …and a phone that replaces a device goes on above that device's
+          // last number (the grant says where: the next number is
+          // base + start).
+          final start = grant.starts?[name];
+          if (start != null && base + start - 1 > value) {
+            value = base + start - 1;
+          }
           await txn.insert('counters', {
             'name': name,
-            'value': (used.first['n'] as int?) ?? base,
+            'value': value,
             'block_end': top,
           });
         }

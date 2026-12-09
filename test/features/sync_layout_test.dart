@@ -286,7 +286,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'the number');
         expect(syncKey('sync-remove-unsent-dialog'), findsOneWidget);
         expect(
-          find.text(l10n.syncUpRemoveUnsent(12456, longName)),
+          find.text(l10n.handinRemoveUnsent(12456, longName)),
           findsOneWidget,
         );
         await buttonsReachable(
@@ -450,7 +450,7 @@ void main() {
             'remove',
             SyncConfirmDialog(
               title: l10n.syncRemoveConfirmTitle(longName),
-              message: l10n.syncRemoveConfirmText,
+              message: l10n.handinRemoveText,
               confirm: l10n.syncRemoveConfirm,
               danger: true,
             ),

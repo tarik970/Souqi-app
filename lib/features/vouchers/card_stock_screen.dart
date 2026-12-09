@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../security/pin_dialogs.dart';
+import '../year_archive/archive_sync_widgets.dart' show CardsWaitBanner;
 import 'code_lookup_screen.dart';
 import 'expired_codes_screen.dart';
 import 'lease_widgets.dart';
@@ -85,6 +86,9 @@ class CardStockScreen extends ConsumerWidget {
             key: const ValueKey('stock-list'),
             padding: const EdgeInsets.only(bottom: 24),
             children: [
+              // The main device was restored (1.4.3): no card goes out
+              // until the devices have come back — said first.
+              const CardsWaitBanner(margin: EdgeInsets.fromLTRB(12, 12, 12, 0)),
               if (warnings.isNotEmpty)
                 Card(
                   key: const ValueKey('stock-warnings'),

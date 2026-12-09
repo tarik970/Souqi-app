@@ -17,7 +17,10 @@ import '../customers/customers_providers.dart';
 import '../license/license_providers.dart';
 import '../security/pin_dialogs.dart';
 import 'add_device_screen.dart';
+import 'connection_check_screen.dart';
+import 'hub_change_widgets.dart';
 import 'join_shop_screen.dart';
+import 'removed_device.dart';
 import 'review_list_screen.dart';
 import 'sync_dialogs.dart';
 import 'sync_providers.dart';
@@ -362,7 +365,7 @@ class _HubBodyState extends ConsumerState<_HubBody> {
           ? SyncConfirmDialog(
               key: const ValueKey('sync-remove-dialog'),
               title: l10n.syncRemoveConfirmTitle(name),
-              message: l10n.syncRemoveConfirmText,
+              message: l10n.handinRemoveText,
               confirm: l10n.syncRemoveConfirm,
               danger: true,
             )
@@ -376,6 +379,8 @@ class _HubBodyState extends ConsumerState<_HubBody> {
                 now: clock(),
               ),
               confirm: l10n.syncUpRemoveAnyway,
+              // Not lost any more (app 1.4.3): handed in when it comes back.
+              tick: l10n.handinRemoveTick,
             ),
     );
     if (yes != true) {
@@ -484,6 +489,9 @@ class _HubBodyState extends ConsumerState<_HubBody> {
       key: const ValueKey('sync-hub'),
       padding: const EdgeInsets.all(16),
       children: [
+        // The main device changed or is changing (app 1.4.3): no height
+        // while it is not.
+        const HubChangeHubPanel(),
         _Panel(
           key: const ValueKey('sync-status-card'),
           child: SyncStatusView(status: status),
@@ -562,6 +570,17 @@ class _HubBodyState extends ConsumerState<_HubBody> {
               Text(l10n.syncKeepReachableText),
             ],
           ),
+        ),
+        const SizedBox(height: 16),
+        // "Check the connection" (app 1.4.3): a page that only looks.
+        _Choice(
+          button: OutlinedButton.icon(
+            key: const ValueKey('sync-check-connection'),
+            onPressed: () => openConnectionCheck(context),
+            icon: const Icon(Icons.network_check),
+            label: Text(l10n.diagConnTitle),
+          ),
+          hint: l10n.diagConnHint,
         ),
         const SizedBox(height: 24),
         _Choice(
@@ -731,7 +750,20 @@ class _DeviceRow extends StatelessWidget {
                         ],
                       ),
                     ),
+                  // It cannot sync until one of the two is updated (app
+                  // 1.4.3): which one. No height for a device that syncs.
+                  DeviceSkewLine(deviceNo: device.deviceNo, name: name),
+                  // Move the main device here; replace it (app 1.4.3).
+                  HubChangeDeviceActions(
+                    deviceNo: device.deviceNo,
+                    name: name,
+                    enabled: onRemove != null,
+                  ),
                 ],
+                // A removed device (app 1.4.3): what became of the work it
+                // had not sent — handed in, coming in, or still out there.
+                if (!device.isHub && removed)
+                  HandInDeviceLine(deviceNo: device.deviceNo),
                 if (checking)
                   Padding(
                     key: ValueKey('sync-remove-checking-${device.deviceNo}'),
@@ -826,6 +858,36 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
     }
     runtime.syncNow();
     _say(context, l10n.syncStateSearching);
+  }
+
+  /// "CHECK EVERYTHING AGAINST THE MAIN DEVICE" (app 1.4.3, `reconcile.dart`):
+  /// over the open connection — offline it says so and does nothing. The
+  /// phone sells meanwhile; the status line says what is under way.
+  Future<void> _checkEverything() async {
+    final l10n = AppLocalizations.of(context);
+    final runtime = ref.read(clientRuntimeProvider);
+    if (runtime == null || !runtime.isConnected) {
+      _say(context, l10n.reconCheckNotConnected);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final result = await runtime.checkEverything();
+      if (!mounted) return;
+      final fixed = result == null ? 0 : result.down + result.removed;
+      _say(
+        context,
+        result == null
+            ? l10n.reconCheckNotConnected
+            : fixed == 0 && result.up == 0
+                ? l10n.reconCheckSame
+                : l10n.reconCheckDone(
+                    formatMinor(fixed, decimals: 0, locale: l10n.localeName),
+                  ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   /// LEAVING THE SHOP (app 1.4b). What this phone made and the main device
@@ -988,10 +1050,24 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
             label: Text(l10n.syncNow),
           );
 
+    // "Check the connection" (app 1.4.3): a page that only looks.
+    final checkConnection = _Choice(
+      button: OutlinedButton.icon(
+        key: const ValueKey('sync-check-connection'),
+        onPressed: () => openConnectionCheck(context),
+        icon: const Icon(Icons.network_check),
+        label: Text(l10n.diagConnTitle),
+      ),
+      hint: l10n.diagConnHint,
+    );
+
     return ListView(
       key: const ValueKey('sync-client'),
       padding: const EdgeInsets.all(16),
       children: [
+        // Removed from the shop (app 1.4.3): what was handed in, what still
+        // waits, what to do. No height on every other device.
+        const RemovedDeviceBanner(padding: EdgeInsets.only(bottom: 16)),
         _Panel(
           key: const ValueKey('sync-status-card'),
           child: SyncStatusView(status: status),
@@ -1001,8 +1077,29 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
           leave,
           const SizedBox(height: 16),
           syncNow,
+          const SizedBox(height: 16),
+          checkConnection,
+          const SizedBox(height: 24),
+          // Another main device (app 1.4.3): follow it, or become it.
+          const HubChangeClientPanel(),
         ] else ...[
           syncNow,
+          const SizedBox(height: 16),
+          checkConnection,
+          const SizedBox(height: 16),
+          // "Check everything against the main device" (app 1.4.3).
+          _Choice(
+            button: OutlinedButton.icon(
+              key: const ValueKey('sync-check-everything'),
+              onPressed: _busy ? null : _checkEverything,
+              icon: const Icon(Icons.compare_arrows),
+              label: Text(l10n.reconCheckButton),
+            ),
+            hint: l10n.reconCheckHint,
+          ),
+          const SizedBox(height: 24),
+          // Another main device (app 1.4.3): follow it, or become it.
+          const HubChangeClientPanel(),
           const SizedBox(height: 32),
           leave,
         ],

@@ -9098,4 +9098,1438 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get leaseSizeHint =>
       'الجهاز المتصل يستلم المزيد عندما يبيع نصف ما معه. ويبيع ما معه من دون شبكة.';
+
+  @override
+  String get diagConnTitle => 'فحص الاتصال';
+
+  @override
+  String get diagConnHint =>
+      'يبيّن هل تصل أجهزة المحل إلى بعضها وما الذي يمنع ذلك. لا يغيّر شيئاً.';
+
+  @override
+  String get diagConnAgain => 'افحص مرة أخرى';
+
+  @override
+  String get diagConnCopy => 'انسخ التقرير';
+
+  @override
+  String get diagConnCopied => 'تم نسخ التقرير. الصقه في رسالة إلى الدعم.';
+
+  @override
+  String get diagConnChecking => 'جارٍ الفحص…';
+
+  @override
+  String get diagConnSearching => 'جارٍ البحث عن الجهاز الرئيسي على الواي فاي…';
+
+  @override
+  String get diagConnReadOnly => 'هذه الصفحة تفحص فقط ولا تغيّر شيئاً.';
+
+  @override
+  String get diagConnClientOk => 'هذا الجهاز متصل بالجهاز الرئيسي.';
+
+  @override
+  String get diagConnNoWifi => 'هذا الجهاز غير متصل بأي واي فاي.';
+
+  @override
+  String get diagConnNoWifiHint =>
+      'صِله بواي فاي المحل — نفس الشبكة التي عليها الجهاز الرئيسي — أو بنقطة اتصال الجهاز الرئيسي.';
+
+  @override
+  String get diagConnNoPermission =>
+      'سوقي غير مسموح له بالوصول إلى الأجهزة على الواي فاي.';
+
+  @override
+  String get diagConnNoPermissionHint =>
+      'في إعدادات الهاتف افتح التطبيقات ← سوقي ← الأذونات واسمح بـ«الأجهزة المجاورة».';
+
+  @override
+  String get diagConnBlocked =>
+      'الجهاز الرئيسي موجود على هذا الواي فاي، لكن تعذّر الوصول إليه.';
+
+  @override
+  String get diagConnBlockedHint =>
+      'الراوتر لا يسمح للأجهزة بالتحدث إلى بعضها (يسمّى غالباً عزل الأجهزة AP isolation أو شبكة الضيوف). استخدم الواي فاي الأساسي لا شبكة الضيوف.';
+
+  @override
+  String get diagConnBlockedHotspot =>
+      'طريقة أخرى: شغّل نقطة الاتصال في الجهاز الرئيسي وصِل هذا الجهاز بها.';
+
+  @override
+  String get diagConnNotFound =>
+      'لم يُعثر على الجهاز الرئيسي على هذا الواي فاي.';
+
+  @override
+  String get diagConnNotFoundHint =>
+      'تأكد أن الجهاز الرئيسي يعمل، وأن سوقي مفتوح عليه، وأن الجهازين على الواي فاي نفسه (لا شبكة الضيوف).';
+
+  @override
+  String diagConnBatteryHint(String notice) {
+    return 'إذا اختفى الإشعار «$notice» من الجهاز الرئيسي فقد أغلق موفّر البطارية سوقي هناك. افتح سوقي عليه من جديد واستثنِه من توفير البطارية.';
+  }
+
+  @override
+  String get diagConnStranger =>
+      'هناك جهاز يردّ على عنوان الجهاز الرئيسي، لكنه ليس الجهاز الرئيسي لهذا المحل.';
+
+  @override
+  String get diagConnStrangerHint =>
+      'ربما تغيّر عنوان الجهاز الرئيسي: هذا الجهاز يواصل البحث تلقائياً. وإن أُعيد إعداد الجهاز الرئيسي فعلى هذا الجهاز أن يغادر المحل ثم ينضم إليه من جديد.';
+
+  @override
+  String get diagConnKeepsSelling =>
+      'هذا الجهاز يواصل البيع. ما يبيعه يُرسل فور الوصول إلى الجهاز الرئيسي.';
+
+  @override
+  String get diagConnSlow =>
+      'الواي فاي بين الجهازين بطيء. المزامنة تأخذ وقتاً أطول ولا يضيع شيء. الاقتراب من الراوتر يساعد.';
+
+  @override
+  String get diagConnHubOk => 'الأجهزة الأخرى تستطيع الوصول إلى هذا الجهاز.';
+
+  @override
+  String get diagConnHubNobody =>
+      'لا يوجد جهاز آخر متصل الآن. على الجهاز الذي يُفترض أن يكون متصلاً افتح «فحص الاتصال»: سيبيّن ما الذي يمنعه.';
+
+  @override
+  String get diagConnServiceOff =>
+      'الإشعار الذي يُبقي هذا الجهاز قابلاً للوصول متوقف.';
+
+  @override
+  String get diagConnServiceOffHint =>
+      'أوقفه أندرويد أو موفّر البطارية. عند إطفاء الشاشة لا تستطيع الأجهزة الأخرى الوصول إلى هذا الجهاز. أغلق سوقي وافتحه من جديد، ثم استثنِ سوقي من توفير البطارية في إعدادات الهاتف.';
+
+  @override
+  String diagConnFactWifi(String address) {
+    return 'العنوان على الواي فاي: $address';
+  }
+
+  @override
+  String get diagConnFactNoWifi => 'الواي فاي: غير متصل';
+
+  @override
+  String get diagConnFactHotspot => 'هذا الجهاز يشغّل نقطة الاتصال.';
+
+  @override
+  String diagConnFactGateway(String address) {
+    return 'الراوتر: $address';
+  }
+
+  @override
+  String diagConnFactAt(String address) {
+    return 'متصل على العنوان $address';
+  }
+
+  @override
+  String diagConnFactLastAt(String address) {
+    return 'آخر وصول إليه على العنوان $address';
+  }
+
+  @override
+  String diagConnFactFoundBy(String how) {
+    return 'عُثر عليه عبر: $how';
+  }
+
+  @override
+  String get diagConnStepLastKnown => 'آخر عنوان';
+
+  @override
+  String get diagConnStepNsd => 'الإعلان على الواي فاي';
+
+  @override
+  String get diagConnStepGateway => 'عنوان نقطة الاتصال';
+
+  @override
+  String get diagConnStepProbe => 'البحث في الشبكة';
+
+  @override
+  String get diagConnStepManual => 'العنوان المكتوب';
+
+  @override
+  String diagConnRoundTrip(String ms) {
+    return 'زمن الرد: $ms ms';
+  }
+
+  @override
+  String get diagConnNoAnswer =>
+      'لم يردّ الجهاز الرئيسي على الاختبار في الوقت المحدد. ربما كان مشغولاً؛ افحص مرة أخرى بعد قليل.';
+
+  @override
+  String get diagConnClockSame => 'الساعتان متطابقتان.';
+
+  @override
+  String diagConnClockAhead(String time) {
+    return 'ساعة هذا الجهاز متقدمة $time عن ساعة الجهاز الرئيسي.';
+  }
+
+  @override
+  String diagConnClockBehind(String time) {
+    return 'ساعة هذا الجهاز متأخرة $time عن ساعة الجهاز الرئيسي.';
+  }
+
+  @override
+  String get diagConnClockMeaning =>
+      'لا شيء يحتاج إلى إصلاح: الأوقات على الإيصالات تتبع الجهاز الرئيسي.';
+
+  @override
+  String diagConnDurSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ثانية',
+      many: '$count ثانية',
+      few: '$count ثوانٍ',
+      two: 'ثانيتين',
+      one: 'ثانية واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnDurMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دقيقة',
+      many: '$count دقيقة',
+      few: '$count دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnDurHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ساعة',
+      many: '$count ساعة',
+      few: '$count ساعات',
+      two: 'ساعتين',
+      one: 'ساعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnDurDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يوماً',
+      few: '$count أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String diagConnVersions(String mine, String hub) {
+    return 'سوقي على هذا الجهاز: $mine · على الجهاز الرئيسي: $hub';
+  }
+
+  @override
+  String diagConnVersionMine(String version) {
+    return 'سوقي على هذا الجهاز: $version';
+  }
+
+  @override
+  String diagConnPhone(String model, String sdk) {
+    return 'الهاتف: $model، أندرويد API $sdk';
+  }
+
+  @override
+  String get diagConnSearchTitle => 'ما وجده آخر بحث';
+
+  @override
+  String get diagConnNoSearch => 'لم ينتهِ أي بحث بعد.';
+
+  @override
+  String diagConnTryAnswered(String how, String address) {
+    return '$how ($address): ردّ';
+  }
+
+  @override
+  String diagConnTryNoAnswer(String how, String address) {
+    return '$how ($address): لا ردّ';
+  }
+
+  @override
+  String diagConnTryRefused(String how, String address) {
+    return '$how ($address): ردّ، لكنه ليس الجهاز الرئيسي لهذا المحل';
+  }
+
+  @override
+  String get diagConnWalkNothing => 'البحث في الشبكة: لم يردّ أي عنوان';
+
+  @override
+  String get diagConnSectionSync => 'المزامنة';
+
+  @override
+  String diagConnHubAddresses(String addresses) {
+    return 'العناوين: $addresses';
+  }
+
+  @override
+  String diagConnHubPort(String port) {
+    return 'المنفذ: $port';
+  }
+
+  @override
+  String get diagConnNoticeOn => 'الإشعار الذي يُبقيه قابلاً للوصول: يعمل';
+
+  @override
+  String get diagConnNoticeOff => 'الإشعار الذي يُبقيه قابلاً للوصول: متوقف';
+
+  @override
+  String get diagConnBatteryOk => 'توفير البطارية: سوقي مستثنى';
+
+  @override
+  String get diagConnBatteryRisk =>
+      'توفير البطارية: سوقي غير مستثنى — قد يغلقه الهاتف عند إطفاء الشاشة';
+
+  @override
+  String get diagConnAnnounced => 'مُعلَن على الواي فاي: نعم';
+
+  @override
+  String get diagConnNotAnnounced =>
+      'مُعلَن على الواي فاي: لا — الأجهزة تجد هذا الجهاز عبر عنوانه';
+
+  @override
+  String diagConnDevConnectedFrom(String address) {
+    return 'متصل الآن، من $address';
+  }
+
+  @override
+  String get diagConnDevConnected => 'متصل الآن';
+
+  @override
+  String diagConnDevSeenFrom(String when, String address) {
+    return 'آخر ظهور $when، من $address';
+  }
+
+  @override
+  String diagConnSkewDeviceOlder(String name, String theirs, String mine) {
+    return '«$name» يحتاج إلى التحديث: عليه سوقي $theirs وعلى هذا الجهاز $mine. حدّث سوقي على ذلك الجهاز. الجهازان يواصلان البيع؛ ومبيعاته تصل بعد التحديث.';
+  }
+
+  @override
+  String diagConnSkewHubOlder(String name, String theirs, String mine) {
+    return 'على «$name» إصدار أحدث من سوقي ($theirs)؛ وعلى هذا الجهاز $mine. حدّث سوقي على هذا الجهاز. الجهازان يواصلان البيع؛ ومبيعاته تصل بعد التحديث.';
+  }
+
+  @override
+  String diagConnSkewUnknown(String name) {
+    return 'على «$name» إصدار آخر من سوقي ولا يستطيع المزامنة. حدّث سوقي على الجهازين. الجهازان يواصلان البيع في هذه الأثناء.';
+  }
+
+  @override
+  String diagConnSkewUpdateThis(String hub, String mine) {
+    return 'على الجهاز الرئيسي سوقي $hub؛ وعلى هذا الجهاز $mine. حدّث سوقي على هذا الجهاز. هو يواصل البيع؛ ومبيعاته تُرفع بعد التحديث.';
+  }
+
+  @override
+  String diagConnSkewUpdateMain(String mine, String hub) {
+    return 'على هذا الجهاز سوقي $mine؛ وعلى الجهاز الرئيسي $hub. حدّث سوقي على الجهاز الرئيسي. الجهازان يواصلان البيع؛ ومبيعات هذا الجهاز تُرفع بعد التحديث.';
+  }
+
+  @override
+  String get diagConnReportTitle => 'سوقي — فحص الاتصال';
+
+  @override
+  String get diagConnReportRoleMain => 'الدور: الجهاز الرئيسي';
+
+  @override
+  String diagConnReportRoleCounter(String number) {
+    return 'الدور: الجهاز رقم $number في المحل';
+  }
+
+  @override
+  String diagConnReportShop(String prefix) {
+    return 'المحل: $prefix…';
+  }
+
+  @override
+  String corrHeldBy(String name) {
+    return '«$name» لم ينتهِ من هذه الفاتورة بعد. حاول مجدداً بعد أن يتصل بالجهاز الرئيسي.';
+  }
+
+  @override
+  String get corrHeldElsewhere =>
+      'جهاز آخر لم ينتهِ من هذه الفاتورة بعد. حاول مجدداً بعد أن يتصل بالجهاز الرئيسي.';
+
+  @override
+  String corrBusyBy(String name) {
+    return '«$name» لم ينتهِ من هذه الفاتورة بعد. حاول مجدداً بعد أن يتصل بهذا الجهاز.';
+  }
+
+  @override
+  String get corrBusy =>
+      'جهاز آخر في المحل لم ينتهِ من هذه الفاتورة بعد. حاول مجدداً بعد أن يتصل ذلك الجهاز.';
+
+  @override
+  String get prodHandMenu => 'سلّمه بطاقات…';
+
+  @override
+  String prodHandTitle(String name) {
+    return 'تسليم بطاقات إلى $name';
+  }
+
+  @override
+  String get prodHandProduct => 'البطاقة';
+
+  @override
+  String prodHandHas(String count) {
+    return 'على الجهاز الرئيسي: $count';
+  }
+
+  @override
+  String get prodHandCount => 'العدد';
+
+  @override
+  String get prodHandHint =>
+      'تصبح البطاقات لذلك الجهاز فوراً: لا يبيعها الجهاز الرئيسي بعد ذلك، ويستلمها الجهاز عند أول اتصال به.';
+
+  @override
+  String get prodHandHeld =>
+      'سُحبت بطاقات هذا الجهاز. تسليمه بطاقات يعيد تزويده بها.';
+
+  @override
+  String get prodHandConfirm => 'تسليم';
+
+  @override
+  String prodHandTooMany(String count) {
+    return 'لدى الجهاز الرئيسي $count فقط';
+  }
+
+  @override
+  String get prodHandEnterNumber => 'أدخل العدد';
+
+  @override
+  String get prodHandNone => 'لا توجد لدى الجهاز الرئيسي بطاقات يمكن تسليمها.';
+
+  @override
+  String prodHandDone(int n, String count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'سُلّمت $count بطاقة إلى $name.',
+      many: 'سُلّمت $count بطاقة إلى $name.',
+      few: 'سُلّمت $count بطاقات إلى $name.',
+      two: 'سُلّمت بطاقتان إلى $name.',
+      one: 'سُلّمت بطاقة واحدة إلى $name.',
+    );
+    return '$_temp0 يستلمها عند أول اتصال به.';
+  }
+
+  @override
+  String prodHandShort(String name, String given, String asked) {
+    return 'سُلّم إلى $name: $given من أصل $asked — لم يكن لدى الجهاز الرئيسي أكثر من ذلك.';
+  }
+
+  @override
+  String get prodHandNothing =>
+      'لم تُسلَّم أي بطاقة: لم يبقَ لدى الجهاز الرئيسي شيء منها.';
+
+  @override
+  String get prodAuditHand => 'تسليم بطاقات لجهاز يدوياً';
+
+  @override
+  String prodAuditAsked(String count) {
+    return 'المطلوب: $count';
+  }
+
+  @override
+  String get prodAuditGivenAgain => 'يُسلَّم بطاقات من جديد';
+
+  @override
+  String get prodAuditRelinked => 'ربط مبيعات منتج محذوف';
+
+  @override
+  String prodAuditLines(String count) {
+    return 'الأسطر المرتبطة: $count';
+  }
+
+  @override
+  String get prodAuditMade => 'أُعيد إنشاء المنتج';
+
+  @override
+  String get prodAuditOnSaleAgain => 'أُعيد إلى البيع';
+
+  @override
+  String get prodAuditTwin => 'أنشأ جهازان المنتج نفسه — صار منتجاً واحداً';
+
+  @override
+  String get prodBringBack => 'أعِد المنتج';
+
+  @override
+  String get prodSoldDeletedText =>
+      'البيع قائم، من دون منتج. «أعِد المنتج» يعيده إلى قائمة المنتجات ويربط به ما بيع منه.';
+
+  @override
+  String prodBroughtBackSnack(String name) {
+    return 'عاد «$name». رُبطت به مبيعاته، على كل الأجهزة.';
+  }
+
+  @override
+  String get reconAuditReconcile => 'جهاز طابق كل ما لديه مع الجهاز الرئيسي';
+
+  @override
+  String reconAuditRows(String up, String down) {
+    return 'أُرسل إلى الجهاز الرئيسي: $up · أُخذ منه: $down';
+  }
+
+  @override
+  String get reconStateChecking =>
+      'جارٍ مطابقة كل شيء مع الجهاز الرئيسي… يستمر هذا الهاتف بالبيع في هذه الأثناء.';
+
+  @override
+  String get custTwinTitle => 'العميل نفسه مرتين؟';
+
+  @override
+  String custTwinByPhone(String name, String phone, String other) {
+    return 'أُضيف «$name» برقم الهاتف $phone، و«$other» مسجَّل بالرقم نفسه.';
+  }
+
+  @override
+  String custTwinByName(String name) {
+    return 'أُضيف «$name» مرة ثانية: يوجد عميل بهذا الاسم وبلا رقم هاتف.';
+  }
+
+  @override
+  String get custTwinMerge => 'هما شخص واحد — ادمج';
+
+  @override
+  String get custTwinKeep => 'شخصان مختلفان';
+
+  @override
+  String custRenewedTwiceTitle(String account) {
+    return 'جُدِّد على جهازين: $account';
+  }
+
+  @override
+  String custRenewedTwiceText(
+    String customer,
+    String first,
+    String second,
+    String date,
+  ) {
+    return '$customer: الفاتورتان $first و$second جدّدتاه والجهازان غير متصلين. البيعتان قائمتان، وهو مدفوع الآن حتى $date.';
+  }
+
+  @override
+  String custRenewedTwiceTextNoDate(
+    String customer,
+    String first,
+    String second,
+  ) {
+    return '$customer: الفاتورتان $first و$second جدّدتاه والجهازان غير متصلين. البيعتان قائمتان.';
+  }
+
+  @override
+  String custMergedSnack(String name) {
+    return 'تم الدمج في «$name». يمكن التراجع من صفحة العميل.';
+  }
+
+  @override
+  String custMergeNoteInto(String name) {
+    return 'دُمج مع «$name»';
+  }
+
+  @override
+  String custMergeNoteFrom(String name) {
+    return 'مدموج من «$name»';
+  }
+
+  @override
+  String get custMergeNoteUndo => 'تراجع عن الدمج';
+
+  @override
+  String get custMergePinReason => 'دمج العملاء';
+
+  @override
+  String custMergedIntoBanner(String name) {
+    return 'مدموج في «$name». كل ما يخص هذا العميل صار هناك.';
+  }
+
+  @override
+  String custAbsorbedLine(String name) {
+    return 'دُمج «$name» في هذا العميل.';
+  }
+
+  @override
+  String get custUndoMerge => 'تراجع عن الدمج';
+
+  @override
+  String get custUndoMergeTitle => 'التراجع عن الدمج؟';
+
+  @override
+  String custUndoMergeText(String name, String other) {
+    return 'يعود «$name» عميلاً مستقلاً ويستعيد ما نُقل إلى «$other»: الحسابات والفواتير والرصيد. الدفعات التي استُلمت من «$other» بعد الدمج تبقى عنده.';
+  }
+
+  @override
+  String get custUndoneSnack => 'تم التراجع عن الدمج.';
+
+  @override
+  String custUndoBlocked(String name) {
+    return 'دُمج «$name» نفسه في عميل آخر بعد ذلك. تراجع عن ذلك الدمج أولاً.';
+  }
+
+  @override
+  String get custUndoNothing => 'لم يعد هنا دمج يمكن التراجع عنه.';
+
+  @override
+  String get custAuditTwin => 'العميل نفسه على جهازين';
+
+  @override
+  String get custAuditMerge => 'دمج عميلين';
+
+  @override
+  String get custAuditMergeUndo => 'تراجع عن دمج عميلين';
+
+  @override
+  String get custAuditDoubleRenewal => 'تجديد حساب على جهازين';
+
+  @override
+  String custAuditMergedOne(String name) {
+    return 'المدموج: «$name»';
+  }
+
+  @override
+  String custAuditOutOf(String name) {
+    return 'فُصل عن «$name»';
+  }
+
+  @override
+  String custAuditSameAs(String name) {
+    return 'قد يكون «$name»';
+  }
+
+  @override
+  String get custAuditLate => 'وصل بعد الدمج';
+
+  @override
+  String custAuditPaidUntil(String date) {
+    return 'مدفوع الآن حتى $date';
+  }
+
+  @override
+  String get handinRemovedRefusal =>
+      'أُزيل هذا الهاتف من المحل. استخدمه وحده (مغادرة المحل) أو انضم إلى المحل من جديد.';
+
+  @override
+  String get handinBannerTitle => 'أُزيل هذا الهاتف من المحل';
+
+  @override
+  String handinBannerWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count سجل ما زالت على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمها.',
+      many:
+          '$count سجلاً ما زالت على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمها.',
+      few:
+          '$count سجلات ما زالت على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمها.',
+      two: 'سجلان ما زالا على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمهما.',
+      one: 'سجل واحد ما زال على هذا الهاتف فقط. اتصل بالجهاز الرئيسي مرة أخرى لتسليمه.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinBannerFinish =>
+      'اتصل بالجهاز الرئيسي مرة أخرى ليأخذ كل ما لم يرسله هذا الهاتف.';
+
+  @override
+  String handinBannerDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'سُلِّم $count سجل إلى الجهاز الرئيسي. لم يضع شيء.',
+      many: 'سُلِّم $count سجلاً إلى الجهاز الرئيسي. لم يضع شيء.',
+      few: 'سُلِّمت $count سجلات إلى الجهاز الرئيسي. لم يضع شيء.',
+      two: 'سُلِّم سجلان إلى الجهاز الرئيسي. لم يضع شيء.',
+      one: 'سُلِّم سجل واحد إلى الجهاز الرئيسي. لم يضع شيء.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinBannerDoneNone =>
+      'كل ما سجّله هذا الهاتف موجود على الجهاز الرئيسي. لم يضع شيء.';
+
+  @override
+  String handinBannerStranded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count سجل موجودة على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زالت هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+      many:
+          '$count سجلاً موجودة على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زالت هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+      few:
+          '$count سجلات موجودة على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زالت هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+      two: 'سجلان موجودان على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زالا هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+      one: 'سجل واحد موجود على هذا الهاتف فقط: الجهاز الرئيسي لم يعد يأخذ منه شيئاً. ما زال هنا — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinLeaveHow =>
+      'اتصل بالجهاز الرئيسي أولاً — فهو يأخذ كل ما لم يرسله هذا الهاتف. ضع هذا الهاتف على واي فاي المحل قرب الجهاز الرئيسي واضغط «مزامنة الآن».';
+
+  @override
+  String get handinDeviceWaiting =>
+      'ما لم يرسله يدخل عندما يصل إلى الجهاز الرئيسي من جديد.';
+
+  @override
+  String handinDeviceComing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'يسلّم ما لديه: وصل $count مستند حتى الآن.',
+      many: 'يسلّم ما لديه: وصل $count مستنداً حتى الآن.',
+      few: 'يسلّم ما لديه: وصلت $count مستندات حتى الآن.',
+      two: 'يسلّم ما لديه: وصل مستندان حتى الآن.',
+      one: 'يسلّم ما لديه: وصل مستند واحد حتى الآن.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinDeviceDone(String when) {
+    return 'سلّم كل ما لديه في $when.';
+  }
+
+  @override
+  String handinRemoveUnsent(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count سجل على «$name» لم تصل إلى الجهاز الرئيسي. لن تضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمها، وتظهر في «للمراجعة».',
+      many:
+          '$count سجلاً على «$name» لم تصل إلى الجهاز الرئيسي. لن تضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمها، وتظهر في «للمراجعة».',
+      few:
+          '$count سجلات على «$name» لم تصل إلى الجهاز الرئيسي. لن تضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمها، وتظهر في «للمراجعة».',
+      two:
+          'سجلان على «$name» لم يصلا إلى الجهاز الرئيسي. لن يضيعا: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمهما، ويظهران في «للمراجعة».',
+      one:
+          'سجل واحد على «$name» لم يصل إلى الجهاز الرئيسي. لن يضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمه، ويظهر في «للمراجعة».',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinRemoveUnknown(String name) {
+    return 'لا يُعرف كم على «$name» من سجلات لم تصل إلى الجهاز الرئيسي. ما لم يرسله لن يضيع: عندما يصل ذلك الهاتف إلى الجهاز الرئيسي في المرة القادمة يسلّمه.';
+  }
+
+  @override
+  String handinRemoveHeard(String when) {
+    return 'آخر اتصال للجهاز كان $when؛ وما باعه بعد ذلك غير محسوب هنا — ويُسلَّم هو أيضاً.';
+  }
+
+  @override
+  String get handinRemoveNotConnected =>
+      'الجهاز غير متصل الآن؛ وما باعه منذ آخر مزامنة غير محسوب هنا — ويُسلَّم هو أيضاً.';
+
+  @override
+  String get handinRemoveText =>
+      'يتوقف عن المزامنة ولا يستطيع البيع في المحل بعد الآن. عندما يصل إلى الجهاز الرئيسي في المرة القادمة يسلّم كل ما لم يرسله — مرة واحدة — ثم يُغلق. ومكانه يصبح متاحاً من جديد لجهاز آخر.';
+
+  @override
+  String get handinRemoveTick =>
+      'أفهم ذلك: إلى أن يصل ذلك الهاتف إلى الجهاز الرئيسي من جديد، ما لم يرسله ليس في دفاتر المحل.';
+
+  @override
+  String handinReviewSale(String number) {
+    return 'فاتورة $number';
+  }
+
+  @override
+  String handinReviewReturn(String number) {
+    return 'مرتجع $number';
+  }
+
+  @override
+  String handinReviewVoid(String number) {
+    return 'إلغاء الفاتورة $number';
+  }
+
+  @override
+  String handinReviewPayment(String number) {
+    return 'سند قبض $number';
+  }
+
+  @override
+  String get handinReviewDebt => 'قيد في دفتر الديون';
+
+  @override
+  String get handinReviewReversal => 'عكس قيد في دفتر الديون';
+
+  @override
+  String handinReviewExpense(String label) {
+    return 'مصروف: $label';
+  }
+
+  @override
+  String handinReviewExpenseEdited(String label) {
+    return 'تعديل مصروف: $label';
+  }
+
+  @override
+  String handinReviewExpenseDeleted(String label) {
+    return 'حذف مصروف: $label';
+  }
+
+  @override
+  String handinReviewShift(String number) {
+    return 'وردية $number';
+  }
+
+  @override
+  String handinReviewCards(String number) {
+    return 'بطاقات مباعة على الفاتورة $number';
+  }
+
+  @override
+  String get handinReviewOther => 'سجل من جهاز أُزيل';
+
+  @override
+  String get handinReviewBody => 'استُلم من جهاز أُزيل من المحل.';
+
+  @override
+  String get handinFactVoided => 'أُلغيت على ذلك الجهاز';
+
+  @override
+  String get handinFactOpen => 'ما زالت مفتوحة';
+
+  @override
+  String get handinFactChanged => 'عُدّل على ذلك الجهاز';
+
+  @override
+  String handinGroupText(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مستند استُلمت من «$device»، وهو جهاز أُزيل من المحل.',
+      many: '$count مستنداً استُلمت من «$device»، وهو جهاز أُزيل من المحل.',
+      few: '$count مستندات استُلمت من «$device»، وهو جهاز أُزيل من المحل.',
+      two: 'مستندان استُلما من «$device»، وهو جهاز أُزيل من المحل.',
+      one: 'مستند واحد استُلم من «$device»، وهو جهاز أُزيل من المحل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinOkAll(String device) {
+    return 'حسناً لكل ما جاء من «$device»';
+  }
+
+  @override
+  String handinOkAllSnack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'عُلّم $count مستند كمُراجَع',
+      many: 'عُلّم $count مستنداً كمُراجَع',
+      few: 'عُلّمت $count مستندات كمُراجَعة',
+      two: 'عُلّم مستندان كمُراجَعين',
+      one: 'عُلّم مستند واحد كمُراجَع',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinConflictTitle(String label) {
+    return '«$label» عُدّل على جهاز أُزيل';
+  }
+
+  @override
+  String handinConflictText(String fields) {
+    return 'لم يُطبَّق التعديل. ما كان على ذلك الجهاز: $fields.';
+  }
+
+  @override
+  String get handinConflictRestore => 'اعتمد قيم ذلك الجهاز';
+
+  @override
+  String handinFrozenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count بطاقة مجمّدة.',
+      many: '$count بطاقة مجمّدة.',
+      few: '$count بطاقات مجمّدة.',
+      two: 'بطاقتان مجمّدتان.',
+      one: 'بطاقة واحدة مجمّدة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinFrozenRisk(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'إذا كان «$name» ما زال يبيع هذه البطاقات الـ$count، فكل بطاقة تُحرَّر هنا وتُباع من جديد تكون قد بيعت مرتين. حرّرها فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).',
+      many:
+          'إذا كان «$name» ما زال يبيع هذه البطاقات الـ$count، فكل بطاقة تُحرَّر هنا وتُباع من جديد تكون قد بيعت مرتين. حرّرها فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).',
+      few:
+          'إذا كان «$name» ما زال يبيع هذه البطاقات الـ$count، فكل بطاقة تُحرَّر هنا وتُباع من جديد تكون قد بيعت مرتين. حرّرها فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).',
+      two:
+          'إذا كان «$name» ما زال يبيع هاتين البطاقتين، فكل بطاقة تُحرَّر هنا وتُباع من جديد تكون قد بيعت مرتين. حرّرهما فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).',
+      one:
+          'إذا كان «$name» ما زال يبيع هذه البطاقة، فتحريرها هنا وبيعها من جديد يعني أنها بيعت مرتين. حرّرها فقط عندما تتأكد أن ذلك الهاتف لن يبيع أبداً بعد الآن (هو بين يديك، أو سلّم كل ما لديه).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinFrozenRetired(String name) {
+    return '«$name» سلّم كل ما لديه ولم يعد يستطيع بيع هذه البطاقات.';
+  }
+
+  @override
+  String get handinFrozenKeepHint =>
+      'لا يبيعها أحد. يمكنك تحريرها لاحقاً من مخزون البطاقات.';
+
+  @override
+  String get handinFrozenReleaseHint => 'تعود بطاقاتٍ لهذا الجهاز ويمكن بيعها.';
+
+  @override
+  String get handinFrozenDecide => 'قرِّر…';
+
+  @override
+  String get handinAuditHandedIn => 'استُلم من جهاز أُزيل';
+
+  @override
+  String get handinAuditDeviceHandIn => 'جهاز أُزيل سلّم عمله غير المُرسَل';
+
+  @override
+  String get handinAuditUnsent =>
+      'أُزيل جهاز وعليه عمل لم يُرسَل بعد — يدخل عندما يتصل الجهاز من جديد';
+
+  @override
+  String handinAuditDocuments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مستند',
+      many: '$count مستنداً',
+      few: '$count مستندات',
+      two: 'مستندان',
+      one: 'مستند واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handinAuditRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سجل',
+      many: '$count سجلاً',
+      few: '$count سجلات',
+      two: 'سجلان',
+      one: 'سجل واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get handinAuditUnfinished =>
+      'أُضيف إلى المحل من جديد قبل أن يسلّم كل ما لديه';
+
+  @override
+  String handinAuditNotPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سجل تعذّر إدخالها',
+      many: '$count سجلاً تعذّر إدخالها',
+      few: '$count سجلات تعذّر إدخالها',
+      two: 'سجلان تعذّر إدخالهما',
+      one: 'سجل واحد تعذّر إدخاله',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String prodBringBackName(String name) {
+    return 'أعِد «$name»';
+  }
+
+  @override
+  String get auditHubMove => 'نُقل الجهاز الرئيسي إلى جهاز آخر';
+
+  @override
+  String get auditHubPromote => 'أصبح جهاز هو الجهاز الرئيسي';
+
+  @override
+  String get auditDeviceReplace => 'استُبدل جهاز بهاتف جديد';
+
+  @override
+  String get auditCodeKeyImport => 'استُلم مفتاح البطاقات من نسخة احتياطية';
+
+  @override
+  String get auditHubRestore => 'استُعيدت نسخة احتياطية على الجهاز الرئيسي';
+
+  @override
+  String get auditSyncLateSale => 'وصل بيع من سنة مؤرشفة';
+
+  @override
+  String get archCounterNotice =>
+      'تُؤرشف السنوات على الجهاز الرئيسي. عندما يؤرشف سنة، يحذف هذا الجهاز نسخته من تلك السنة بنفسه بعد أن يستلم كل شيء — ولا يحذف أبداً عملية بيع لم يرسلها بعد.';
+
+  @override
+  String archBehindTitle(String year) {
+    return 'أجهزة قد تحمل مبيعات من $year';
+  }
+
+  @override
+  String archBehindLine(String name, String when) {
+    return 'آخر مزامنة لـ«$name»: $when.';
+  }
+
+  @override
+  String archBehindNever(String name) {
+    return '«$name» لم يُزامن أبداً.';
+  }
+
+  @override
+  String archBehindUnsent(String name) {
+    return 'لدى «$name» سجلات لم يرسلها بعد.';
+  }
+
+  @override
+  String archBehindHint(String year) {
+    return 'أي عملية بيع من $year تصل بعد الأرشفة تُحفظ فاتورةً عادية، وتُحسب في الإحصائيات، وتظهر في قائمة المراجعة. لتكون ضمن الأرشيف، صِل تلك الأجهزة أولاً.';
+  }
+
+  @override
+  String get archBehindGo => 'أرشِف على أي حال';
+
+  @override
+  String archWaitsCorrection(String count) {
+    return 'فواتير من هذه الفترة يصححها جهاز آخر الآن: $count. تُؤرشف حالما يصل ذلك التصحيح.';
+  }
+
+  @override
+  String archLateSaleTitle(String year) {
+    return 'وصلت عملية بيع من $year بعد الأرشفة';
+  }
+
+  @override
+  String archLateSaleText(
+    String number,
+    String amount,
+    String device,
+    String year,
+  ) {
+    return 'الفاتورة $number ($amount) أُنشئت على «$device» في $year، وهي سنة مؤرشفة. حُفظت فاتورةً عادية وتُحسب في الإحصائيات، وليست في أي ملف أرشيف.';
+  }
+
+  @override
+  String archLateChangeText(String device, String number, String year) {
+    return 'عدّل «$device» الفاتورة $number من $year بعد أرشفة تلك السنة. لم يُطبَّق التعديل: يحتفظ الأرشيف بالفاتورة كما كانت.';
+  }
+
+  @override
+  String get archRestoreTitle => 'الاستعادة على الجهاز الرئيسي';
+
+  @override
+  String archRestoreBackupAt(String when) {
+    return 'هذه النسخة الاحتياطية من $when.';
+  }
+
+  @override
+  String archRestoreWitness(String name, String when) {
+    return 'زامن «$name» في $when.';
+  }
+
+  @override
+  String get archRestoreExplain =>
+      'كل ما تحمله الأجهزة الأخرى يعود منها بعد الاستعادة؛ وما كان على هذا الجهاز وحده منذ النسخة الاحتياطية يضيع. يبقى هذا الجهاز هو الجهاز الرئيسي. وإلى أن يتصل كل جهاز مرة واحدة، لا يبيع أي بطاقة ولا يسلّمها.';
+
+  @override
+  String get archRestoreGo => 'استعِد على أي حال';
+
+  @override
+  String get archForeignBackup =>
+      'هذه النسخة الاحتياطية من محل آخر. الجهاز الرئيسي لهذا المحل لا يستعيد إلا نسخة احتياطية من هذا المحل. لم يتغير شيء.';
+
+  @override
+  String archCardsWait(String devices) {
+    return 'لا تُباع أي بطاقة ولا تُسلَّم على هذا الجهاز إلى أن تتصل هذه الأجهزة مرة واحدة منذ استعادة النسخة الاحتياطية: $devices. يجب أن تعود البطاقات التي باعتها أولاً. يمكن إزالة جهاز لن يعود أبداً من «الأجهزة والمزامنة».';
+  }
+
+  @override
+  String archAuditBackupOf(String date) {
+    return 'نسخة احتياطية من $date';
+  }
+
+  @override
+  String archAuditAwaited(String count) {
+    return 'أجهزة للمطابقة: $count';
+  }
+
+  @override
+  String archAuditLateYear(String year) {
+    return 'سنة مؤرشفة $year';
+  }
+
+  @override
+  String get archAuditNotApplied => 'لم يُطبَّق التعديل';
+
+  @override
+  String get reconCheckButton => 'مطابقة كل شيء مع الجهاز الرئيسي';
+
+  @override
+  String get reconCheckHint =>
+      'يقارن كل سجل على هذا الهاتف مع الجهاز الرئيسي ويأخذ ما يختلف. لا يُمسّ شيء لم يرسله هذا الهاتف بعد، ويستمر بالبيع في هذه الأثناء.';
+
+  @override
+  String get reconCheckNotConnected =>
+      'غير متصل بالجهاز الرئيسي. اضغط «مزامنة الآن» ثم حاول مجددًا.';
+
+  @override
+  String get reconCheckSame => 'كل ما على هذا الهاتف مطابق للجهاز الرئيسي.';
+
+  @override
+  String reconCheckDone(String count) {
+    return 'تمت المطابقة. السجلات التي صُحّحت على هذا الهاتف: $count';
+  }
+
+  @override
+  String get handinFactGone => 'كان قد حُذف على هذا الجهاز';
+
+  @override
+  String get handinReviewGoneBody =>
+      'استُلم من جهاز أُزيل من المحل، وكان قد عدّله بعد حذفه هنا. لم يُعَد إلى مكانه؛ ما كان على ذلك الجهاز محفوظ في سجل العمليات الحساسة.';
+
+  @override
+  String get hubmPromoteButton => 'اجعل هذا الهاتف الجهاز الرئيسي';
+
+  @override
+  String get hubmPromoteHint =>
+      'فقط إذا ضاع الجهاز الرئيسي أو تعطّل نهائياً. يتابع هذا الهاتف بالنسخة التي عليه.';
+
+  @override
+  String get hubmPromoteTitle => 'جعل هذا الهاتف الجهاز الرئيسي؟';
+
+  @override
+  String hubmPromoteText(String hub) {
+    return 'لن يبقى «$hub» الجهاز الرئيسي. تتصل الأجهزة الأخرى بهذا الهاتف: يمسح كل منها رمزه مرة واحدة. ما كان على «$hub» وحده ولم يُرسله يبقى عليه، ويصل إلى هنا إن شُغّل مرة أخرى.';
+  }
+
+  @override
+  String hubmCopyFrom(String when) {
+    return 'نسخة المحل على هذا الهاتف من $when.';
+  }
+
+  @override
+  String get hubmCopyUnknown =>
+      'لم يستلم هذا الهاتف كل شيء من الجهاز الرئيسي من قبل.';
+
+  @override
+  String get hubmPromoteWord => 'رئيسي';
+
+  @override
+  String hubmTypeToConfirm(String word) {
+    return 'اكتب $word للتأكيد';
+  }
+
+  @override
+  String get hubmPromoteConfirm => 'اجعله الجهاز الرئيسي';
+
+  @override
+  String get hubmPromoted => 'هذا الهاتف هو الجهاز الرئيسي الآن.';
+
+  @override
+  String get hubmFollowButton => 'الاتصال بالجهاز الرئيسي الجديد';
+
+  @override
+  String get hubmFollowHint =>
+      'إذا جُعل هاتف آخر الجهاز الرئيسي: امسح الرمز الذي يعرضه في الأجهزة والمزامنة ← إضافة جهاز. يحتفظ هذا الهاتف ببياناته وبرقمه.';
+
+  @override
+  String hubmFollowDone(String name) {
+    return 'يتبع هذا الهاتف الآن «$name».';
+  }
+
+  @override
+  String get hubmFollowOtherShop => 'هذا الرمز لمحل آخر.';
+
+  @override
+  String get hubmFollowTyped =>
+      'امسح الرمز بالكاميرا: الرمز المكتوب لا يُعرف منه أي جهاز هو.';
+
+  @override
+  String get hubmFollowItself => 'هذا رمز هذا الهاتف نفسه.';
+
+  @override
+  String hubmCardsLockedTitle(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count بطاقة من «$name» مقفلة',
+      many: '$count بطاقة من «$name» مقفلة',
+      few: '$count بطاقات من «$name» مقفلة',
+      two: 'بطاقتان من «$name» مقفلتان',
+      one: 'بطاقة واحدة من «$name» مقفلة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubmCardsLockedText(String name) {
+    return 'شُفّرت بمفتاح الجهاز الرئيسي القديم. أحضر المفتاح من نسخة احتياطية لـ«$name»، أو اشطب البطاقات. حتى ذلك الحين لا يبيعها أحد.';
+  }
+
+  @override
+  String get hubmImportKey => 'استيراد مفتاح البطاقات';
+
+  @override
+  String hubmImportKeyHint(String name) {
+    return 'اختر نسخة احتياطية صُنعت على «$name» واكتب كلمة مرورها. يُؤخذ منها مفتاح البطاقات فقط، ولا يتغير شيء آخر.';
+  }
+
+  @override
+  String hubmImportKeyRisk(String name) {
+    return 'فقط إذا كان «$name» لن يبيع مجدداً أبداً: البطاقة التي ما زال يبيعها ستُباع مرتين عندها.';
+  }
+
+  @override
+  String get hubmImportPick => 'اختر النسخة الاحتياطية';
+
+  @override
+  String get hubmImportConfirm => 'استيراد';
+
+  @override
+  String hubmImportWrongKey(String name) {
+    return 'لا تحمل هذه النسخة مفتاح هذه البطاقات. اختر نسخة صُنعت على «$name».';
+  }
+
+  @override
+  String get hubmImportNoKey => 'لا تحمل هذه النسخة أي مفتاح للبطاقات.';
+
+  @override
+  String hubmImportDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'يمكن بيع $count بطاقة مجدداً.',
+      many: 'يمكن بيع $count بطاقة مجدداً.',
+      few: 'يمكن بيع $count بطاقات مجدداً.',
+      two: 'يمكن بيع بطاقتين مجدداً.',
+      one: 'يمكن بيع بطاقة واحدة مجدداً.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubmImportFailed =>
+      'تعذّرت قراءة النسخة الاحتياطية. تحقق من الملف وكلمة المرور.';
+
+  @override
+  String get hubmWriteOff => 'شطبها';
+
+  @override
+  String hubmWriteOffTitle(String name) {
+    return 'شطب بطاقات «$name»؟';
+  }
+
+  @override
+  String hubmWriteOffText(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'تُعلَّم $count بطاقة غير مباعة ملغاة نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«$name».',
+      many:
+          'تُعلَّم $count بطاقة غير مباعة ملغاة نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«$name».',
+      few:
+          'تُعلَّم $count بطاقات غير مباعة ملغاة نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«$name».',
+      two:
+          'تُعلَّم بطاقتان غير مباعتين ملغاتين نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«$name».',
+      one:
+          'تُعلَّم بطاقة واحدة غير مباعة ملغاة نهائياً. افعل هذا فقط إذا لم توجد أي نسخة احتياطية لـ«$name».',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubmWriteOffConfirm => 'شطب';
+
+  @override
+  String hubmWriteOffDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'شُطبت $count بطاقة.',
+      many: 'شُطبت $count بطاقة.',
+      few: 'شُطبت $count بطاقات.',
+      two: 'شُطبت بطاقتان.',
+      one: 'شُطبت بطاقة واحدة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubmReplacedTitle(String name) {
+    return '«$name» هو الجهاز الرئيسي الآن';
+  }
+
+  @override
+  String hubmReplacedText(String name) {
+    return 'لم يعد هذا الهاتف يخدم الأجهزة الأخرى ولا يبيع البطاقات. اجعله جهازاً من أجهزة المحل: كل ما عليه ولا يملكه «$name» يذهب إليه، ومعه بطاقاته.';
+  }
+
+  @override
+  String get hubmDemoteButton => 'اجعل هذا الهاتف جهازاً من أجهزة المحل';
+
+  @override
+  String hubmDemoted(String name) {
+    return 'هذا الهاتف جهاز من أجهزة المحل الآن. يطابق كل شيء مع «$name».';
+  }
+
+  @override
+  String hubmHandOverWaiting(String name) {
+    return 'تذهب بطاقات هذا الهاتف إلى «$name» حالما يتصل به.';
+  }
+
+  @override
+  String get hubmMoveButton => 'انقل الجهاز الرئيسي إلى هنا';
+
+  @override
+  String hubmMoveTitle(String name) {
+    return 'جعل «$name» الجهاز الرئيسي؟';
+  }
+
+  @override
+  String hubmMoveText(String name) {
+    return 'يبقى الهاتفان مشغّلين. يأخذ «$name» كل شيء، البطاقات وقائمة الأجهزة، ويصبح الجهاز الرئيسي؛ ويصبح هذا الهاتف جهازاً من أجهزة المحل. الأجهزة المتصلة الآن تتبعه من تلقاء نفسها، والبقية تمسح الرمز الجديد مرة واحدة.';
+  }
+
+  @override
+  String get hubmMoveConfirm => 'نقل';
+
+  @override
+  String hubmMoveNotConnected(String name) {
+    return 'يجب أن يكون «$name» متصلاً الآن.';
+  }
+
+  @override
+  String hubmMoving(String name) {
+    return 'جارٍ نقل الجهاز الرئيسي إلى «$name»… لا تُباع بطاقات هنا في هذه الأثناء.';
+  }
+
+  @override
+  String get hubmMoveCancel => 'إلغاء النقل';
+
+  @override
+  String get hubmMoveCancelled =>
+      'أُلغي النقل. ما زال هذا الهاتف الجهاز الرئيسي.';
+
+  @override
+  String hubmCardsWait(String name) {
+    return 'لا تُباع بطاقات على هذا الهاتف الآن: بطاقاته تذهب إلى «$name».';
+  }
+
+  @override
+  String get hubmReplaceButton => 'استبدل بهاتف جديد';
+
+  @override
+  String hubmReplaceTitle(String name) {
+    return 'استبدال «$name» بهاتف جديد؟';
+  }
+
+  @override
+  String hubmReplaceText(String name) {
+    return 'يأخذ الهاتف الجديد اسم «$name» وبادئة أرقامه، وتستمر أرقام أوراقه بعد آخر رقم لـ«$name» بألف. يُزال «$name»: وإن شُغّل مرة أخرى يسلّم ما لم يرسله قط.';
+  }
+
+  @override
+  String get hubmReplaceConfirm => 'اعرض الرمز';
+
+  @override
+  String hubmReplacing(String name) {
+    return 'الهاتف الجديد يحل محل «$name». امسح هذا الرمز عليه.';
+  }
+
+  @override
+  String hubmAuditStep(String step) {
+    return 'الخطوة: $step';
+  }
+
+  @override
+  String get hubmStepStarted => 'بدأ النقل';
+
+  @override
+  String get hubmStepCancelled => 'أُلغي النقل';
+
+  @override
+  String get hubmStepTookOver => 'تسلّم';
+
+  @override
+  String get hubmStepDemoted => 'أصبح جهازاً من أجهزة المحل';
+
+  @override
+  String get hubmStepFollow => 'يتبع الجهاز الرئيسي الجديد';
+
+  @override
+  String hubmAuditCopyAt(String when) {
+    return 'نسخة المحل من: $when';
+  }
+
+  @override
+  String hubmAuditCards(String count) {
+    return 'البطاقات: $count';
+  }
+
+  @override
+  String get auditCodeWriteOff => 'شُطبت بطاقات جهاز رئيسي قديم';
+
+  @override
+  String get hubmFollowUnknownTitle => 'هذا الهاتف لا يعرف ذلك الجهاز';
+
+  @override
+  String hubmFollowUnknownText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. $count سجل من هذا الهاتف لم تُرسل قط: لن تصل إلى المحل. تبقى في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.',
+      many:
+          'أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. $count سجلاً من هذا الهاتف لم تُرسل قط: لن تصل إلى المحل. تبقى في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.',
+      few:
+          'أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. $count سجلات من هذا الهاتف لم تُرسل قط: لن تصل إلى المحل. تبقى في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.',
+      two: 'أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. سجلان من هذا الهاتف لم يُرسلا قط: لن يصلا إلى المحل. يبقيان في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.',
+      one: 'أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. سجل واحد من هذا الهاتف لم يُرسل قط: لن يصل إلى المحل. يبقى في النسخة الاحتياطية التي يصنعها الهاتف عند الانضمام.',
+      zero: 'أُضيف إلى المحل بعد آخر مزامنة لهذا الهاتف، لذلك لا يستطيع هذا الهاتف الاتصال به وحده. اضغط «مغادرة المحل» أدناه، ثم انضم إلى المحل من جديد بهذا الرمز. أرسل هذا الهاتف كل شيء: لا يضيع شيء.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubmFollowTaken =>
+      'لدى الجهاز الرئيسي هاتف آخر برقم هذا الهاتف. غادر المحل، ثم انضم من جديد برمزه.';
+
+  @override
+  String get hubmFollowRemoved =>
+      'أُزيل هذا الهاتف من المحل على الجهاز الرئيسي.';
+
+  @override
+  String get custUndoAfterHandOver =>
+      'يمكن التراجع عن الدمج هنا بعد أن يتصل الجهاز الرئيسي السابق مرة أخرى.';
 }
