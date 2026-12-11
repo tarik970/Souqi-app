@@ -26,7 +26,11 @@ class InvoicePaperPreview extends StatelessWidget {
     this.maxWidth = 340,
     this.isCopy = false,
     this.codes = const [],
+    this.itemsOnly = false,
   });
+
+  /// Only the sold items (see [InvoiceView.itemsOnly]).
+  final bool itemsOnly;
 
   /// The card codes the invoice sold, WITHOUT the secret
   /// ([InvoiceCode.hidden]): the preview shows them masked, where the print
@@ -74,6 +78,7 @@ class InvoicePaperPreview extends StatelessWidget {
                   logo: logo,
                   isCopy: isCopy,
                   codes: codes,
+                  itemsOnly: itemsOnly,
                 ),
               ),
             ),

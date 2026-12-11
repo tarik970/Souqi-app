@@ -744,6 +744,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               _change((s) => s.copyWith(baseFontSize: value.round())),
         ),
       ),
+      ..._itemsLayoutTile(l10n, s),
       toggle(l10n.showInvoiceNumberLabel, s.showInvoiceNumber,
           (s, v) => s.copyWith(showInvoiceNumber: v)),
       toggle(l10n.showDateTimeLabel, s.showDateTime,
@@ -798,6 +799,52 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             key: const ValueKey('toggle-new-balance')),
         _Hint(l10n.debtLinesHint),
       ],
+    ];
+  }
+
+  /// "Items layout": List / Table, with a small preview of the sample
+  /// invoice's items drawn by the real renderer at the real paper width.
+  List<Widget> _itemsLayoutTile(AppLocalizations l10n, InvoiceSettings s) {
+    final currencies = ref.watch(currenciesProvider).value;
+    final baseCode = ref.watch(baseCurrencyCodeProvider).value;
+    return [
+      ListTile(
+        title: Text(l10n.invoiceItemsLayoutLabel),
+        trailing: SegmentedButton<InvoiceItemsLayout>(
+          key: const ValueKey('invoice-items-layout'),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: InvoiceItemsLayout.list,
+              label: Text(l10n.invoiceItemsLayoutList),
+            ),
+            ButtonSegment(
+              value: InvoiceItemsLayout.table,
+              label: Text(l10n.invoiceItemsLayoutTable),
+            ),
+          ],
+          selected: {s.itemsLayout},
+          onSelectionChanged: (selection) =>
+              _change((s) => s.copyWith(itemsLayout: selection.first)),
+        ),
+      ),
+      if (currencies != null && baseCode != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: InvoicePaperPreview(
+            key: const ValueKey('invoice-items-layout-preview'),
+            invoice: buildSampleInvoice(
+              settings: s,
+              currencies: currencies,
+              baseCode: baseCode,
+              now: _sampleTime,
+            ),
+            settings: s,
+            currencies: {for (final c in currencies) c.code: c},
+            maxWidth: 240,
+            itemsOnly: true,
+          ),
+        ),
     ];
   }
 

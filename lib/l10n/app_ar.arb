@@ -1365,5 +1365,12 @@
   "printerBusyRetrying": "الطابعة مشغولة بجهاز آخر — جارٍ إعادة المحاولة…",
   "printCancelled": "أُلغيت الطباعة.",
   "keepPrinterConnectedLabel": "إبقاء الطابعة متصلة (هاتف واحد فقط)",
-  "keepPrinterConnectedHint": "يوفّر نحو ثانية في كل طباعة. اتركه مطفأً إن كان أكثر من هاتف يطبع على هذه الطابعة: ما دام هاتف متصلاً بها لا تستطيع الهواتف الأخرى الطباعة."
+  "keepPrinterConnectedHint": "يوفّر نحو ثانية في كل طباعة. اتركه مطفأً إن كان أكثر من هاتف يطبع على هذه الطابعة: ما دام هاتف متصلاً بها لا تستطيع الهواتف الأخرى الطباعة.",
+  "invoiceItemsLayoutLabel": "شكل المنتجات بالفاتورة",
+  "invoiceItemsLayoutList": "قائمة",
+  "invoiceItemsLayoutTable": "جدول",
+  "invoiceTableItem": "الصنف",
+  "invoiceTableQty": "الكمية",
+  "invoiceTablePrice": "السعر",
+  "invoiceTableTotal": "المجموع"
 }

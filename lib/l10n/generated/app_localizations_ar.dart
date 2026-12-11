@@ -4821,4 +4821,25 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get keepPrinterConnectedHint =>
       'يوفّر نحو ثانية في كل طباعة. اتركه مطفأً إن كان أكثر من هاتف يطبع على هذه الطابعة: ما دام هاتف متصلاً بها لا تستطيع الهواتف الأخرى الطباعة.';
+
+  @override
+  String get invoiceItemsLayoutLabel => 'شكل المنتجات بالفاتورة';
+
+  @override
+  String get invoiceItemsLayoutList => 'قائمة';
+
+  @override
+  String get invoiceItemsLayoutTable => 'جدول';
+
+  @override
+  String get invoiceTableItem => 'الصنف';
+
+  @override
+  String get invoiceTableQty => 'الكمية';
+
+  @override
+  String get invoiceTablePrice => 'السعر';
+
+  @override
+  String get invoiceTableTotal => 'المجموع';
 }

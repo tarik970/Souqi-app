@@ -4819,4 +4819,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get keepPrinterConnectedHint =>
       'Saves about a second per print. Leave it off if more than one phone prints on this printer: while one phone holds the connection, the others cannot print.';
+
+  @override
+  String get invoiceItemsLayoutLabel => 'Items layout';
+
+  @override
+  String get invoiceItemsLayoutList => 'List';
+
+  @override
+  String get invoiceItemsLayoutTable => 'Table';
+
+  @override
+  String get invoiceTableItem => 'Item';
+
+  @override
+  String get invoiceTableQty => 'Qty';
+
+  @override
+  String get invoiceTablePrice => 'Price';
+
+  @override
+  String get invoiceTableTotal => 'Total';
 }

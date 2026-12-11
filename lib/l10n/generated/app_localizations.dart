@@ -8094,6 +8094,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saves about a second per print. Leave it off if more than one phone prints on this printer: while one phone holds the connection, the others cannot print.'**
   String get keepPrinterConnectedHint;
+
+  /// No description provided for @invoiceItemsLayoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Items layout'**
+  String get invoiceItemsLayoutLabel;
+
+  /// No description provided for @invoiceItemsLayoutList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get invoiceItemsLayoutList;
+
+  /// No description provided for @invoiceItemsLayoutTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get invoiceItemsLayoutTable;
+
+  /// No description provided for @invoiceTableItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get invoiceTableItem;
+
+  /// No description provided for @invoiceTableQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get invoiceTableQty;
+
+  /// No description provided for @invoiceTablePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get invoiceTablePrice;
+
+  /// No description provided for @invoiceTableTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get invoiceTableTotal;
 }
 
 class _AppLocalizationsDelegate

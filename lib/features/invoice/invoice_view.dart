@@ -15,6 +15,7 @@ import '../../domain/models/invoice_settings.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'contact_lines.dart';
+import 'invoice_items_table.dart';
 import 'invoice_text.dart';
 import 'payment_qr.dart';
 
@@ -43,10 +44,15 @@ class InvoiceView extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(vertical: 8),
     this.isCopy = false,
     this.codes = const [],
+    this.itemsOnly = false,
   });
 
   final Invoice invoice;
   final InvoiceSettings settings;
+
+  /// Draw only the sold items, in the chosen layout — the small preview
+  /// beside the "Items layout" setting. Same renderer, same widths.
+  final bool itemsOnly;
 
   /// The prepaid card codes this invoice sold, printed under the totals:
   /// each in a large block with its product name and serial. The printer and
@@ -172,6 +178,69 @@ class InvoiceView extends StatelessWidget {
         header.isNotEmpty ||
         contactsOnTop;
 
+    final lines = [
+      for (final item in invoice.items)
+        describeInvoiceLine(
+          item,
+          invoiceCurrencyCode: invoice.currencyCode,
+          money: money,
+          showUnit: s.showUnit,
+          showUnitPrice: s.showUnitPrice,
+        ),
+    ];
+    final asTable = s.itemsLayout == InvoiceItemsLayout.table;
+    final items = <Widget>[
+      if (asTable)
+        InvoiceItemsTable(
+          items: invoice.items,
+          lines: lines,
+          headers: ItemsTableHeaders(
+            item: l10n.invoiceTableItem,
+            qty: l10n.invoiceTableQty,
+            price: l10n.invoiceTablePrice,
+            total: l10n.invoiceTableTotal,
+          ),
+          showCode: s.showItemCode,
+          showPrice: s.showUnitPrice,
+          base: base,
+          body: body,
+          bold: bold,
+        )
+      else
+        for (var i = 0; i < invoice.items.length; i++)
+          _ItemBlock(
+            item: invoice.items[i],
+            text: lines[i],
+            showCode: s.showItemCode,
+            gap: gap,
+            bold: bold,
+          ),
+    ];
+
+    if (itemsOnly) {
+      // The same frame as the whole paper below, around the items alone.
+      return MediaQuery(
+        data: const MediaQueryData(),
+        child: Directionality(
+          textDirection: s.isRtl ? TextDirection.rtl : TextDirection.ltr,
+          child: ColoredBox(
+            color: _paper,
+            child: DefaultTextStyle(
+              style: body,
+              child: Padding(
+                padding: padding,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: items,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return MediaQuery(
       // Fresh data: no text scaling, no bold-text override from the phone.
       data: const MediaQueryData(),
@@ -240,21 +309,13 @@ class InvoiceView extends StatelessWidget {
                       ),
                     ),
                   if (meta.isNotEmpty) rule,
-                  for (final item in invoice.items)
-                    _ItemBlock(
-                      item: item,
-                      text: describeInvoiceLine(
-                        item,
-                        invoiceCurrencyCode: invoice.currencyCode,
-                        money: money,
-                        showUnit: s.showUnit,
-                        showUnitPrice: s.showUnitPrice,
-                      ),
-                      showCode: s.showItemCode,
-                      gap: gap,
-                      bold: bold,
-                    ),
-                  rule,
+                  ...items,
+                  // The table closes itself with its own frame: a gap the
+                  // height of the rule instead of a second line under it.
+                  if (asTable)
+                    SizedBox(height: rule.thickness + 2 * rule.space)
+                  else
+                    rule,
                   if (featureOn(Feature.discount) && invoice.discountMinor != 0) ...[
                     PaperPair(
                       label: l10n.subtotalLabel,

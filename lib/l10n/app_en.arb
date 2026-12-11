@@ -2568,5 +2568,12 @@
   "printerBusyRetrying": "The printer is busy with another device — retrying…",
   "printCancelled": "Printing cancelled.",
   "keepPrinterConnectedLabel": "Keep printer connected (single phone only)",
-  "keepPrinterConnectedHint": "Saves about a second per print. Leave it off if more than one phone prints on this printer: while one phone holds the connection, the others cannot print."
+  "keepPrinterConnectedHint": "Saves about a second per print. Leave it off if more than one phone prints on this printer: while one phone holds the connection, the others cannot print.",
+  "invoiceItemsLayoutLabel": "Items layout",
+  "invoiceItemsLayoutList": "List",
+  "invoiceItemsLayoutTable": "Table",
+  "invoiceTableItem": "Item",
+  "invoiceTableQty": "Qty",
+  "invoiceTablePrice": "Price",
+  "invoiceTableTotal": "Total"
 }

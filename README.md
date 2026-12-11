@@ -316,6 +316,20 @@ Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
   tests, the image modes and pacing; calibration (moving or narrowing the
   print) is under Advanced there.
 
+**Items layout** (1.0.3, Settings → Invoice & printing → Content): *List* —
+each item a name line and a "qty × price … total" line, the default and what
+every earlier version printed — or *Table* (Item | Qty | Price | Total, with
+a header row and lines; `lib/features/invoice/invoice_items_table.dart`).
+One settings row, `invoice_items_layout` = `list` / `table` (no row = list);
+no schema change. The table is part of `InvoiceView`, so the print (ESC/POS
+and TSPL), the shared image and PDF and every screen show the same thing. It
+is planned for the printable width before it is drawn: numbers stay whole —
+when they do not fit on one line they break between the number and its unit
+or currency, then the item column gives up its share, then they get smaller
+(not below the smallest invoice font before a long word of a name may
+break). The 1.0.x line is kept on branch `hotfix/1.0.x`;
+`docs/port-items-layout.md` on main says what to port.
+
 ## The error log
 
 No crash service, no internet. An error nobody caught is written to
