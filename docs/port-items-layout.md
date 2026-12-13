@@ -1,8 +1,32 @@
 # Porting "Items layout" (List / Table) from 1.0.3+4 into the main line
 
-Status: built and released on the 1.0.x hotfix line only. **Not in main yet.**
-This file says what to bring over, so that a shop that chose "Table" on 1.0.3
-keeps its table when it updates to a main-line version.
+Status: **ported to main in 1.4.4.** A 1.0.3 shop that chose "Table" keeps
+its table when it updates to 1.4.4 or later (test/data/items_layout_upgrade_test.dart).
+The rest of this file is kept as the history of the port: what was brought
+over, as planned.
+
+What main did beyond the hotfix (1.4.4):
+
+- **Turkish**: headers Ürün | Miktar | Fiyat | Tutar, Barlow measured and
+  drawn, numbers in the paper's region format (1.250,50).
+- **Return and void papers** (§8, the owner's decision: yes): the return
+  (`ReturnView`) prints Item | Qty | Refund (it has no unit price) when the
+  setting says Table; the voided invoice is `InvoiceView` with its stamp, so
+  it follows too. `InvoiceItemsTable` takes `ItemsTableRow`s (name, code,
+  `InvoiceLineText`) instead of `InvoiceItem`s for that.
+- **A shop setting with `HubOnly`**: greyed on a counter, pinned to the shop
+  scope in test/data/sync_foundation_14_test.dart; a simulator test
+  (test/sync/sync_items_layout_test.dart) has the main device change it and
+  the counter read it on its next sync.
+- **The `PaperPair` fix** (last section below): a value is never broken
+  inside a word or number any more — the label wraps into the room the value
+  leaves, or the value takes a line of its own; every pair that fitted
+  before is drawn exactly as before (pixel-compared in
+  test/features/invoice_items_layout_test.dart).
+
+Original status: built and released on the 1.0.x hotfix line only. This file
+says what to bring over, so that a shop that chose "Table" on 1.0.3 keeps its
+table when it updates to a main-line version.
 
 ## Where it came from
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -1059,12 +1060,14 @@ class ShopBooks {
   /// made and never sent cannot be there yet. [deletedInvoices] /
   /// [deletedExpenses]: what an owner deleted on purpose (uuids); a return
   /// goes with its invoice. [deletedReturns]: the returns such a delete
-  /// took along — they stay deleted even when the invoice comes back (an
-  /// owner deleted it on the old main device while a counter was promoted;
-  /// another device held it, and a reconcile after a promote deletes
-  /// nothing: seed 1058 of `SOUQI_14D=all`, accepted by the coordinator
-  /// 9 Dec, "delete it again"). A return that was never deleted is never
-  /// excused. [apart]: the old main device while it is away
+  /// took along. One of them may be missing while its invoice is on the
+  /// main device ONLY when the review list says so: an owner deleted the
+  /// invoice on the old main device while a counter was promoted, another
+  /// device held it, and the old main device's hand-in keeps the invoice —
+  /// its `SYNC_DELETE_KEPT` line must name that return (app 1.4.4; until
+  /// then seed 1058 of `SOUQI_14D=all` was excused without a word). A
+  /// return that was never deleted is never excused. [apart]: the old main
+  /// device while it is away
   /// (`Feature14d.hubChange`) — what only it holds is excused until it is
   /// back.
   Future<void> expectOnMainDevice(
@@ -1093,6 +1096,22 @@ class ShopBooks {
         }
       }
     }
+    // The returns the review list says a kept invoice lost (invoice uuid →
+    // return numbers): `SYNC_DELETE_KEPT`.
+    final keptLost = <String, Set<Object?>>{};
+    for (final row in await hub.query(
+      'audit_log',
+      columns: ['details'],
+      where: 'action = ?',
+      whereArgs: [AuditAction.syncDeleteKept.db],
+    )) {
+      final details = jsonDecode('${row['details']}');
+      if (details is! Map || details['row'] is! String) continue;
+      final lost = keptLost.putIfAbsent(details['row'] as String, () => {});
+      for (final r in (details['returns'] as List?) ?? const []) {
+        if (r is Map) lost.add(r['return_no']);
+      }
+    }
     var owedInBook = 0;
     for (final table in tables) {
       final held = await _held(hub, table);
@@ -1102,7 +1121,12 @@ class ShopBooks {
         if (here == null) {
           if (table == 'invoices' && deletedInvoices.contains(uuid)) continue;
           if (table == 'expenses' && deletedExpenses.contains(uuid)) continue;
-          if (table == 'invoice_returns' && deletedReturns.contains(uuid)) {
+          if (table == 'invoice_returns' &&
+              deletedReturns.contains(uuid) &&
+              (await SimShop.row(sim.hub, 'invoices', entry.invoice!) ==
+                      null ||
+                  (keptLost[entry.invoice] ?? const {})
+                      .contains(entry.fixed['return_no']))) {
             continue;
           }
           if (entry.invoice != null && deletedInvoices.contains(entry.invoice)) {

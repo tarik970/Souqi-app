@@ -12,17 +12,22 @@ import 'package:souqi/core/sync/noise_link.dart' show syncKeyFingerprint;
 import 'package:souqi/core/sync/pairing_code.dart';
 import 'package:souqi/core/sync/sync_keys.dart' show SyncKeyStore;
 import 'package:souqi/data/db/sync_schema.dart';
+import 'package:souqi/data/repositories/archive_repository.dart';
+import 'package:souqi/data/repositories/expense_repository.dart';
 import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
+import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/repositories/user_repository.dart';
 import 'package:souqi/data/sync/client_session.dart';
 import 'package:souqi/data/sync/code_key_import.dart';
 import 'package:souqi/data/sync/code_leases.dart';
 import 'package:souqi/data/sync/device_repository.dart';
+import 'package:souqi/data/sync/hand_in.dart';
 import 'package:souqi/data/sync/hub_change.dart';
 import 'package:souqi/data/sync/hub_session.dart';
 import 'package:souqi/data/sync/reconcile.dart';
+import 'package:souqi/data/sync/review_list.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/data/sync/sync_runtime.dart' show ClientRuntime;
 import 'package:souqi/data/sync/sync_store.dart';
@@ -128,8 +133,9 @@ void main() {
   }
 
   /// [from] (the main device now) reaches [old] (the main device it
-  /// replaced) and greets it as `HubRuntime` does.
-  Future<bool> tell(Sim sim, SimDevice from, SimDevice old) async {
+  /// replaced) and greets it as `HubRuntime` does ([to]: the former main
+  /// device it names, `HubRuntime._tellFormerHub`).
+  Future<bool> tell(Sim sim, SimDevice from, SimDevice old, {int? to}) async {
     final (mine, theirs) = MemoryLink.pair();
     final serving = HubSession(
       db: old.db,
@@ -143,9 +149,24 @@ void main() {
       from.db,
       appVersion: Sim.appVersion,
       port: 48700,
+      to: to,
     );
     await serving;
     return told;
+  }
+
+  /// THE REPLACED OLD MAIN DEVICE IS BACK (app 1.4.4): [from] reaches it
+  /// and says "I replaced you"; it becomes what hands in by itself (as the
+  /// running sync does: `HubRuntime._replacedNow`) and hands everything in
+  /// over [from]'s session — once; then it is retired. `sim.hub` must be
+  /// [from].
+  Future<SimSync> comeBack(Sim sim, SimDevice from, SimDevice old) async {
+    expect(await tell(sim, from, old), isTrue);
+    expect(await HubChange.retireReplaced(old.db), isTrue);
+    final back = await sim.sync(old);
+    expect(back.handedIn, isTrue,
+        reason: '${back.refused} ${back.refusal} ${back.stuck}');
+    return back;
   }
 
   Future<List<Map<String, Object?>>> notes(SimDevice device, AuditAction a) async =>
@@ -242,10 +263,20 @@ void main() {
       expect(rows, {0: 0, 1: 1, 2: 0, 3: 0});
       expect(
         {for (final row in await c1.db.query('sync_peers')) row['device_no']},
-        {0, 2, 3},
-        reason: 'a peer for every device — the old main device too',
+        {2, 3},
+        reason: 'a peer for every device of the shop — the old main device '
+            'is none any more: it hands in and is retired (app 1.4.4)',
       );
-      expect(await Reconcile.awaited(c1.db), [0, 2, 3]);
+      expect(await Reconcile.awaited(c1.db), [2, 3]);
+      expect(
+        (await c1.db.query('devices', where: 'device_no = 0'))
+            .single['revoked_at'],
+        isNotNull,
+      );
+      final former = (await HandInDesk.formerMain(c1.db, 0))!;
+      expect(former.by, 1);
+      expect(await HandInDesk.position(c1.db, 0), former.cur);
+      expect(former.epoch, epoch, reason: 'the log its position is in');
       // Device numbers it gives start at the next thousand.
       expect(
         (await c1.db.query('counters',
@@ -259,6 +290,7 @@ void main() {
       expect(said.single['from'], 0);
       expect(said.single['approved_by'], 'Owner');
       expect(said.single['copy_at'], isA<int>());
+      expect(said.single['handin'], 1);
       expect(await SyncStore(c1.db).read(SyncStore.hubKey), isNull);
 
       seat(sim, c1, [c2, c3]);
@@ -277,7 +309,7 @@ void main() {
               reason: '${device.name} holds ${sale.uuid}');
         }
       }
-      expect(await Reconcile.awaited(c1.db), [0]);
+      expect(await Reconcile.awaited(c1.db), isEmpty);
 
       // A new device gets a number above every number the old main device
       // may have given.
@@ -394,11 +426,10 @@ void main() {
             reason: device.name);
       }
 
-      // The old main device comes back with its list (Counter 4 in it).
-      expect(await tell(sim, c1, main), isTrue);
-      expect(await HubChange.demoteReplaced(main.db, approvedBy: 'Owner'), 1);
-      sim.clients.add(main);
-      await settleShop(sim, [c2, c3, c4, main]);
+      // The old main device comes back with its list (Counter 4 in it):
+      // it hands in (app 1.4.4) — its list is not taken.
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3, c4]);
       for (final device in [c1, c2, c3, c4, main]) {
         expect(
           await device.db
@@ -407,7 +438,7 @@ void main() {
           reason: device.name,
         );
       }
-      await cards.expectOneOwner([c1, c2, c3, c4, main]);
+      await cards.expectOneOwner([c1, c2, c3, c4]);
       cards.expectNeverTwice();
     });
 
@@ -587,18 +618,16 @@ void main() {
         final mainEpoch = (await main.identity()).epoch;
         expect(mainEpoch, greaterThanOrEqualTo((await c1.identity()).epoch));
 
-        // It comes back: told in so many words, it yields.
+        // It comes back: told in so many words, it yields — and hands in
+        // (app 1.4.4). Its log is of another epoch than the position the
+        // promoted device took: the hand-in starts where it says.
         expect(await tell(sim, c1, main), isTrue);
         expect((await Reconcile.replaced(main.db))?.byDevice, 1);
-        expect(await roleCount([main, c1, c2, c3], DeviceRole.hub), 2,
-            reason: 'until the owner\'s tap');
-        expect(await HubChange.demoteReplaced(main.db, approvedBy: 'Owner'), 1);
+        expect(await HubChange.retireReplaced(main.db), isTrue);
         expect(await roleCount([main, c1, c2, c3], DeviceRole.hub), 1);
-        expect((await main.identity()).epoch,
-            lessThan((await c1.identity()).epoch),
-            reason: 'its next greeting reconciles');
-        sim.clients.add(main);
-        await settleShop(sim, [c2, c3, main]);
+        final back = await sim.sync(main);
+        expect(back.handedIn, isTrue, reason: '${back.refusal}');
+        await settleShop(sim, [c2, c3]);
         for (final device in [c1, c2, c3, main]) {
           for (final sale in [afterRestore, alone]) {
             expect(await holds(device, 'invoices', sale.uuid), isTrue,
@@ -606,7 +635,9 @@ void main() {
           }
         }
         expect((await HubChange.state(main.db)).handOverDue, isFalse);
-        await cards.expectOneOwner([c1, c2, c3, main]);
+        expect((await RemovedDevice.status(main.db)).phase,
+            RemovedPhase.handedIn);
+        await cards.expectOneOwner([c1, c2, c3]);
         cards.expectNeverTwice();
       });
     }
@@ -636,19 +667,19 @@ void main() {
         whereArgs: [SyncSchema.uuidFromText(sale.uuid)],
       );
       await settleShop(sim, [c2, c3]);
-      expect(await tell(sim, c1, main), isTrue);
-      await HubChange.demoteReplaced(main.db, approvedBy: 'Owner');
-      sim.clients.add(main);
-      await settleShop(sim, [c2, c3, main]);
-      for (final device in [c1, c2, c3, main]) {
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3]);
+      for (final device in [c1, c2, c3]) {
         expect((await SimShop.row(device, 'invoices', sale.uuid))!['voided_at'],
             isNotNull,
             reason: device.name);
       }
     });
 
-    test('an old "I replaced you" does not take the shop back from a device '
-        'made the main device since', () async {
+    test('the retired old main device is never made the main device (or a '
+        'counter) again, and an old "I replaced you" changes nothing there '
+        '(app 1.4.4: to use the phone again it joins as a new device)',
+        () async {
       await restore(main);
       await HubChange.promote(c1.db, approvedBy: 'Owner');
       final claim = await SyncStore(c1.db).readString(HubChange.formerHubKey);
@@ -657,18 +688,21 @@ void main() {
       for (final device in [c2, c3]) {
         await HubChange.follow(device.db, await codeOf(c1));
       }
-      expect(await tell(sim, c1, main), isTrue);
-      await HubChange.demoteReplaced(main.db, approvedBy: 'Owner');
-      sim.clients.add(main);
-      await settleShop(sim, [c2, c3, main]);
-      // Later Counter 1 is gone, and the old main device is made the main
-      // device again.
-      await HubChange.promote(main.db, approvedBy: 'Owner');
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3]);
+      await expectLater(
+        HubChange.promote(main.db, approvedBy: 'Owner'),
+        throwsA(isA<WrongDeviceRoleException>()),
+      );
       // Counter 1 still says what it said back then.
       await SyncStore(c1.db).write(HubChange.formerHubKey, claim);
       expect(await tell(sim, c1, main), isFalse);
-      expect(await Reconcile.replaced(main.db), isNull);
-      expect((await main.identity()).role, DeviceRole.hub);
+      expect((await main.identity()).role, DeviceRole.client);
+      expect(await RemovedDevice.isRemoved(main.db), isTrue);
+      // And it is refused, for good.
+      final again = await sim.sync(main);
+      expect(again.refused, SyncRefusal.revoked);
+      expect(again.refusal['retired'], 1);
     });
   });
 
@@ -819,10 +853,10 @@ void main() {
   // ---- 3. THE OLD MAIN DEVICE COMES BACK -----------------------------------
 
   group('THE OLD MAIN DEVICE COMES BACK', () {
-    test('it is told by the new main device, stops serving and selling '
-        'cards; one tap makes it a counter; it reconciles and hands its card '
-        'key and pool over — the shop is whole and every card law holds',
-        () async {
+    test('it is told by the new main device and freezes at once (serves '
+        'nobody, sells nothing); it hands in everything once — its card key '
+        'and pool with it — and is retired: the shop is whole and every '
+        'card law holds (app 1.4.4)', () async {
       // While apart: the old main device sells (also cards of its pool),
       // the promoted device sells.
       final away = await shop.sell(main, {tea: 5});
@@ -839,12 +873,13 @@ void main() {
       expect(await tell(sim, c1, main), isTrue);
       final replaced = (await Reconcile.replaced(main.db))!;
       expect(replaced.byDevice, 1);
-      // It sells no card any more and serves nobody.
-      await expectLater(
-        cards.sell(main, card),
-        throwsA(isA<CardsMovingException>()),
-      );
+      // It sells no card any more and serves nobody — it takes no new work
+      // at all: its database is shut.
+      await expectLater(cards.sell(main, card), throwsA(anything));
+      await expectLater(shop.sell(main, {tea: 1}), throwsA(anything));
+      expect(await RemovedDevice.isRemoved(main.db), isTrue);
       expect((await HubChange.state(main.db)).replacedBy, 1);
+      expect((await HubChange.state(main.db)).replacedSure, isTrue);
       final (a, b) = MemoryLink.pair();
       final serving = HubSession(
         db: main.db,
@@ -870,54 +905,360 @@ void main() {
       a.cut();
       await serving;
 
-      // One tap: a counter of the new main device.
-      expect(await HubChange.demoteReplaced(main.db, approvedBy: 'Owner'), 1);
+      // By itself (the running sync): what hands in — no way back to a
+      // counter of the shop.
+      expect(await HubChange.retireReplaced(main.db), isTrue);
       final now = await main.identity();
       expect(now.role, DeviceRole.client);
-      expect(now.epoch, lessThan((await c1.identity()).epoch));
       expect(await SyncStore(main.db).readBytes(SyncStore.hubKey), c1.publicKey);
       expect((await HubChange.state(main.db)).handOverDue, isTrue);
+      expect(await HubChange.retireReplaced(main.db), isFalse,
+          reason: 'once');
+      // Its log is the outbox of what Counter 1 may lack: none of Counter
+      // 1's own lines.
       expect(
-        (await main.db.query('change_log')).length,
-        1,
-        reason: 'emptied — only the line of its own demote',
+        await main.db.query('change_log', where: 'device_no = 1'),
+        isEmpty,
       );
-      sim.clients.add(main);
-      await settleShop(sim, [c2, c3, main]);
-      for (final device in [c1, c2, c3, main]) {
+      expect((await RemovedDevice.status(main.db)).replacedBy, 'Counter 1');
+      final back = await sim.sync(main);
+      expect(back.handedIn, isTrue, reason: '${back.refusal}');
+      expect(await main.db.query('change_log'), isEmpty);
+      await settleShop(sim, [c2, c3]);
+      for (final device in [c1, c2, c3]) {
         expect(await holds(device, 'invoices', away.uuid), isTrue,
             reason: device.name);
         expect(await holds(device, 'invoices', onNew.uuid), isTrue,
             reason: device.name);
       }
+      // Retired on the new main device; the sale is on the review list.
+      expect(await HandInDesk.isRetired(c1.db, 0), isTrue);
+      expect((await HandInDesk.states(c1.db))[0]?.replacedBy, 1);
+      final handed = await notes(c1, AuditAction.syncHandedIn);
+      expect(
+        handed.where((d) => d['row'] == away.uuid && d['device'] == 0),
+        hasLength(1),
+      );
       // Its key and pool went over.
       expect((await HubChange.state(main.db)).handOverDue, isFalse);
       expect((await HubChange.state(c1.db)).lockedPool, isNull);
       expect(await keyOf(c1), await keyOf(main));
       final sold = await cards.soldOnTheBooks();
       expect(sold, containsAll(soldAway));
-      // What it sells now is only what the new main device handed it, as
-      // to any counter — none of its old pool.
-      final mainNo = (await main.identity()).deviceNo;
-      expect(
-        await cards.canSell(main, card),
-        await HubChange.poolSize(c1.db, mainNo),
-      );
-      expect(
-        await main.db.rawQuery(
-          'SELECT 1 FROM voucher_codes c '
-          "WHERE c.status = 'AVAILABLE' AND c.reserved_device_id = ? "
-          "AND NOT EXISTS (SELECT 1 FROM sync_state ls WHERE ls.key = 'lease:' "
-          '|| lower(hex(c.uuid)))',
-          ['$mainNo'],
-        ),
-        isEmpty,
-      );
-      await cards.expectOneOwner([c1, c2, c3, main]);
+      expect((await RemovedDevice.status(main.db)).phase,
+          RemovedPhase.handedIn);
+      // Refused for good from now on.
+      final again = await sim.sync(main);
+      expect(again.refused, SyncRefusal.revoked);
+      expect(again.refusal['retired'], 1);
+      await cards.expectOneOwner([c1, c2, c3]);
       cards.expectNeverTwice();
       // The new main device sells the old pool now.
       await cards.sell(c1, card);
-      await settleShop(sim, [c2, c3, main]);
+      await settleShop(sim, [c2, c3]);
+      cards.expectNeverTwice();
+    });
+  });
+
+  group('THE REPLACED MAIN DEVICE HANDS IN what it did while apart, once '
+      '(app 1.4.4)', () {
+    late ShopBooks books;
+    late String ali;
+    late String rent;
+
+    /// Every device's new documents into the book (before anybody syncs).
+    Future<void> noteAll() async {
+      for (final device in {main, c1, c2, c3}) {
+        await books.note(device);
+      }
+    }
+
+    setUp(() async {
+      books = ShopBooks();
+      ali = await shop.customer(main, 'Ali');
+      rent = await SimShop.uuidOf(
+        main.db,
+        'expense_categories',
+        await ExpenseRepository(main.db).addCategory('Rent'),
+      );
+      await settleShop(sim, [c1, c2, c3]);
+      await noteAll();
+    });
+
+    /// Counter 1 is made the main device while the main device is away;
+    /// Counter 2 and Counter 3 follow it. [first]: what happens while they
+    /// still follow the old main device.
+    Future<void> promoteC1({Future<void> Function()? first}) async {
+      await HubChange.promote(c1.db, approvedBy: 'Owner');
+      await first?.call();
+      seat(sim, c1, [c2, c3]);
+      for (final device in [c2, c3]) {
+        await HubChange.follow(device.db, await codeOf(c1));
+      }
+    }
+
+    /// What the main device does while apart: every kind of paper. Returns
+    /// the sales it made.
+    Future<List<SimSale>> workApart() async {
+      final cash = await shop.sell(main, {tea: 2});
+      final credit = await shop.sell(main, {tea: 3}, customer: ali, paid: 0);
+      await shop.pay(main, ali, 100);
+      final back = await shop.sell(main, {tea: 4});
+      await shop.returnOf(main, back.uuid, {0: 1});
+      final wrong = await shop.sell(main, {tea: 1});
+      await shop.voidSale(main, wrong.uuid);
+      await shop.spend(main, rent, 300);
+      final shifts = ShiftRepository(main.db);
+      final shift = await shifts.current() ??
+          await shifts.open(openingMinor: {'SYP': 5000});
+      await shifts.cashIn(
+        shiftId: shift.id,
+        amountMinor: 700,
+        currencyCode: 'SYP',
+        reason: 'change',
+      );
+      await cards.sell(main, card, qty: 2);
+      return [cash, credit, back, wrong];
+    }
+
+    Future<void> expectWhole(String when) async {
+      await settleShop(sim, [c2, c3]);
+      await books.expectOnMainDevice(sim, when: when);
+      for (final device in [c2, c3]) {
+        expect(await device.db.query('invoices'),
+            hasLength((await c1.db.query('invoices')).length),
+            reason: '$when — ${device.name}');
+      }
+      cards.expectNeverTwice();
+      await cards.expectOneOwner([c1, c2, c3]);
+    }
+
+    test('EVERY KIND OF PAPER it made while apart arrives once — and what a '
+        'counter gave it after the promote, before following the new main '
+        'device, is there once too', () async {
+      late SimSale given;
+      await promoteC1(first: () async {
+        given = await shop.sell(c2, {tea: 7});
+        await books.note(c2);
+        expect((await sim.sync(c2)).refused, isNull);
+      });
+      final sales = await workApart();
+      await shop.sell(c1, {tea: 6});
+      await noteAll();
+      await settleShop(sim, [c2, c3]);
+
+      await comeBack(sim, c1, main);
+      await expectWhole('after the hand-in');
+      for (final sale in [...sales, given]) {
+        expect(await holds(c1, 'invoices', sale.uuid), isTrue);
+      }
+      final handed = await notes(c1, AuditAction.syncHandedIn);
+      for (final sale in sales) {
+        expect(handed.where((d) => d['row'] == sale.uuid), hasLength(1),
+            reason: 'sale ${sale.invoiceNo} on the review list once');
+      }
+      // Counter 2's own sale: on the review list at most once (it is there
+      // only when it came with the hand-in rather than from Counter 2).
+      expect(handed.where((d) => d['row'] == given.uuid).length,
+          lessThanOrEqualTo(1));
+      // Once: a second connection is refused and changes nothing.
+      final count = (await c1.db.query('invoices')).length;
+      final again = await sim.sync(main);
+      expect(again.refused, SyncRefusal.revoked);
+      expect(again.pushed, 0);
+      expect((await c1.db.query('invoices')).length, count);
+      expect(await HandInDesk.isRetired(c1.db, 0), isTrue);
+    });
+
+    for (final side in ['main device', 'old main device']) {
+      test('CUT at every message on the $side\'s side, one after the other: '
+          'nothing is lost, nothing is there twice', () async {
+        await promoteC1();
+        await workApart();
+        await workApart();
+        await noteAll();
+        await settleShop(sim, [c2, c3]);
+        expect(await tell(sim, c1, main), isTrue);
+        expect(await HubChange.retireReplaced(main.db), isTrue);
+        var cuts = 0;
+        for (var cut = 1;; cut++) {
+          final result = side == 'main device'
+              ? await sim.sync(main, cutAfter: cut)
+              : await sim.sync(main, cutClientAfter: cut);
+          if (result.refused != null) break;
+          cuts++;
+          expect(cut, lessThan(60), reason: 'it ends');
+        }
+        expect(cuts, greaterThan(2));
+        expect(await HandInDesk.isRetired(c1.db, 0), isTrue);
+        await expectWhole('after the cuts');
+        expect((await sim.sync(main)).refused, SyncRefusal.revoked);
+      });
+    }
+
+    test('A SALE IT DELETED that the new main device holds stays, on the '
+        'review list once, naming the return only it had ("check the '
+        'money"); "Delete it" deletes it everywhere', () async {
+      final kept = await shop.sell(main, {tea: 5});
+      final plain = await shop.sell(main, {tea: 2});
+      await noteAll();
+      await settleShop(sim, [c1, c2, c3]);
+      await promoteC1();
+      final lost = await shop.returnOf(main, kept.uuid, {0: 2});
+      final lostUuid =
+          await SimShop.uuidOf(main.db, 'invoice_returns', lost.id);
+      await noteAll();
+      final archive = ArchiveRepository(main.db);
+      expect(await archive.deleteInvoice(kept.id), isTrue);
+      expect(await archive.deleteInvoice(plain.id), isTrue);
+
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3]);
+      expect(await holds(c1, 'invoices', kept.uuid), isTrue);
+      expect(await holds(c1, 'invoices', plain.uuid), isTrue);
+      final items = [
+        for (final item in await ReviewList(c1.db).items())
+          if (item.action == AuditAction.syncDeleteKept.db) item,
+      ];
+      expect(items, hasLength(2));
+      final withReturn =
+          items.singleWhere((item) => item.details['row'] == kept.uuid);
+      expect(withReturn.details['invoice_no'], kept.invoiceNo);
+      expect(withReturn.details['device'], 0);
+      expect(withReturn.details['returns'], [
+        containsPair('return_no', lost.returnNo),
+      ]);
+      expect((withReturn.details['returns'] as List).single['amount'],
+          lost.refundBaseMinor);
+      final without =
+          items.singleWhere((item) => item.details['row'] == plain.uuid);
+      expect(without.details['returns'], isNull);
+      // The money law knows: the lost return is excused only by its line.
+      await books.expectOnMainDevice(
+        sim,
+        deletedReturns: {lostUuid},
+        when: 'kept',
+      );
+
+      // "Delete it".
+      expect(ReviewList.canRestore(withReturn), isTrue);
+      expect(
+        await ReviewList(c1.db).restore(withReturn, approvedBy: 'Owner'),
+        ReviewRestore.done,
+      );
+      await settleShop(sim, [c2, c3]);
+      for (final device in [c1, c2, c3]) {
+        expect(await holds(device, 'invoices', kept.uuid), isFalse,
+            reason: device.name);
+        expect(await holds(device, 'invoices', plain.uuid), isTrue,
+            reason: device.name);
+      }
+      expect(
+        await ReviewList(c1.db).restore(withReturn, approvedBy: 'Owner'),
+        isNot(ReviewRestore.done),
+      );
+    });
+
+    test('A SALE IT DELETED that the new main device did not have yet: '
+        'when the counter that made it brings it, it is on the review list '
+        '(once)', () async {
+      late SimSale brought;
+      await promoteC1(first: () async {
+        brought = await shop.sell(c2, {tea: 3});
+        await books.note(c2);
+        expect((await sim.sync(c2)).refused, isNull);
+        expect(
+          await ArchiveRepository(main.db).deleteInvoice(
+              (await SimShop.row(main, 'invoices', brought.uuid))!['id']!
+                  as int),
+          isTrue,
+        );
+      });
+      // Counter 2 follows Counter 1 before it ever pulled the delete;
+      // the old main device hands in first.
+      seat(sim, c1, [c3]);
+      await comeBack(sim, c1, main);
+      expect(await holds(c1, 'invoices', brought.uuid), isFalse);
+      seat(sim, c1, [c2, c3]);
+      await settleShop(sim, [c2, c3]);
+      final items = [
+        for (final item in await ReviewList(c1.db).items())
+          if (item.action == AuditAction.syncDeleteKept.db) item,
+      ];
+      if (await holds(c1, 'invoices', brought.uuid)) {
+        expect(items.where((i) => i.details['row'] == brought.uuid),
+            hasLength(1));
+      } else {
+        expect(items, isEmpty);
+      }
+      await settleShop(sim, [c2, c3]);
+      expect(
+        [
+          for (final item in await ReviewList(c1.db).items())
+            if (item.action == AuditAction.syncDeleteKept.db) item,
+        ],
+        hasLength(items.length),
+      );
+    });
+
+    test('A COUNTER THAT FOLLOWS THE NEW MAIN DEVICE reaches it first and '
+        'says which device it follows: it is retired by that alone and '
+        'hands in', () async {
+      await promoteC1();
+      final away = await shop.sell(main, {tea: 4});
+      await noteAll();
+      await settleShop(sim, [c2, c3]);
+      // Counter 2 still knows the old address: it reaches the old main
+      // device first.
+      seat(sim, main, [c2]);
+      final met = await sim.sync(c2);
+      seat(sim, c1, [c2, c3]);
+      expect(met.handedIn, isFalse);
+      expect((await Reconcile.replaced(main.db))?.byDevice, 1);
+      expect((await HubChange.state(main.db)).replacedSure, isTrue);
+      expect(await RemovedDevice.isRemoved(main.db), isTrue);
+      expect(await HubChange.retireReplaced(main.db), isTrue);
+      expect((await sim.sync(main)).handedIn, isTrue);
+      await expectWhole('told by a counter');
+      expect(await holds(c1, 'invoices', away.uuid), isTrue);
+    });
+
+    test('PROMOTE, then the new main device is MOVED before the old one is '
+        'back: the old one hands in to the device the main device was '
+        'moved to', () async {
+      await promoteC1();
+      final away = await shop.sell(main, {tea: 4});
+      await noteAll();
+      await settleShop(sim, [c2, c3]);
+      final target = await LiveLink.open(sim, c2, hostFor(sim, c1));
+      await target.caughtUp;
+      await HubChange.startMove(c1.db, 2, approvedBy: 'Owner');
+      await target.news(c1);
+      await target.done;
+      if (await Reconcile.replaced(c1.db) == null) {
+        expect(await tell(sim, c2, c1), isTrue);
+      }
+      expect(await HubChange.finishMove(c1.db), isTrue);
+      seat(sim, c2, [c1, c3]);
+      await HubChange.follow(c3.db, await codeOf(c2));
+      await settleShop(sim, [c1, c3]);
+      // The new main device still waits for the old one.
+      expect((await HandInDesk.states(c2.db))[0]?.replacedBy, isNotNull);
+      expect([for (final f in await HubChange.formerHubs(c2.db)) f.no],
+          contains(0));
+
+      expect(await tell(sim, c2, main, to: 0), isTrue);
+      expect((await Reconcile.replaced(main.db))?.byDevice, 2);
+      expect(await HubChange.retireReplaced(main.db), isTrue);
+      final back = await sim.sync(main);
+      expect(back.handedIn, isTrue, reason: '${back.refusal}');
+      await settleShop(sim, [c1, c3]);
+      for (final device in [c1, c2, c3]) {
+        expect(await holds(device, 'invoices', away.uuid), isTrue,
+            reason: device.name);
+      }
+      await books.expectOnMainDevice(sim, when: 'moved');
+      expect(await HandInDesk.isRetired(c2.db, 0), isTrue);
       cards.expectNeverTwice();
     });
   });
@@ -954,15 +1295,13 @@ void main() {
         [oldOwner.id, SyncSchema.uuidFromText(sale.uuid)],
       );
 
-      expect(await tell(sim, c1, main), isTrue);
-      await HubChange.demoteReplaced(main.db, approvedBy: 'Owner');
-      sim.clients.add(main);
-      await settleShop(sim, [c2, c3, main]);
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3]);
 
       final ownerUuid = (await c1.db.query('users',
               columns: ['uuid'], where: 'id = ?', whereArgs: [newOwner.id]))
           .single['uuid'];
-      for (final device in [c1, c2, c3, main]) {
+      for (final device in [c1, c2, c3]) {
         final owners = await device.db.query(
           'users',
           columns: ['uuid'],
@@ -1022,10 +1361,8 @@ void main() {
       await UserRepository(main.db)
           .createUser(name: 'Sami', roleId: roleId, pin: '3333');
 
-      expect(await tell(sim, c1, main), isTrue);
-      await HubChange.demoteReplaced(main.db, approvedBy: 'Owner');
-      sim.clients.add(main);
-      await settleShop(sim, [c2, c3, main]);
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3]);
 
       Future<Set<String>> roles(SimDevice device) async => {
             for (final r in await device.db.query('roles', columns: ['uuid']))
@@ -1033,7 +1370,7 @@ void main() {
           };
       final shopRoles = await roles(c1);
       expect(shopRoles, contains(SyncSchema.uuidText(roleUuid)));
-      for (final device in [c1, c2, c3, main]) {
+      for (final device in [c1, c2, c3]) {
         expect(await SyncStore(device.db).pending(), isEmpty,
             reason: '${device.name}: nothing waits');
         expect(await roles(device), shopRoles, reason: device.name);
@@ -1071,10 +1408,8 @@ void main() {
       }
       await settleShop(sim, [c2, c3]);
 
-      expect(await tell(sim, c1, main), isTrue);
-      expect(await HubChange.demoteReplaced(main.db, approvedBy: 'Owner'), 1);
-      sim.clients.add(main);
-      await settleShop(sim, [c2, c3, main]);
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3]);
 
       expect((await HubChange.state(main.db)).handOverDue, isFalse);
       expect(await keyOf(c1), await keyOf(main),
@@ -1095,8 +1430,8 @@ void main() {
       final sellable = await cards.canSell(c1, card);
       final sold = await cards.sell(c1, card, qty: sellable);
       expect(sold.toSet().intersection(loadedAway.toSet()), isNotEmpty);
-      await settleShop(sim, [c2, c3, main]);
-      await cards.expectOneOwner([c1, c2, c3, main]);
+      await settleShop(sim, [c2, c3]);
+      await cards.expectOneOwner([c1, c2, c3]);
       cards.expectNeverTwice();
     });
 
@@ -1341,12 +1676,14 @@ void main() {
       expect(await tell(sim, main, c1), isTrue,
           reason: 'Counter 1 is told that the old main device is the main '
               'device');
-      expect(await HubChange.demoteReplaced(c1.db, approvedBy: 'Owner'), 0);
-      seat(sim, main, [c1, c2, c3]);
+      // It hands in (app 1.4.4) and is retired.
+      expect(await HubChange.retireReplaced(c1.db), isTrue);
+      seat(sim, main, [c2, c3]);
       for (final device in [c2, c3]) {
         await HubChange.follow(device.db, await codeOf(main));
       }
-      await settleShop(sim, [c1, c2, c3]);
+      expect((await sim.sync(c1)).handedIn, isTrue);
+      await settleShop(sim, [c2, c3]);
       expect(await roleCount([main, c1, c2, c3], DeviceRole.hub), 1);
       expect((await list(main))[0], 1);
       for (final device in [c1, c2, c3]) {
@@ -1381,9 +1718,9 @@ void main() {
 
       expect(await tell(sim, c2, c1), isTrue,
           reason: 'Counter 1 is told that Counter 2 is the main device');
-      expect(await HubChange.demoteReplaced(c1.db, approvedBy: 'Owner'), 2);
-      sim.clients.add(c1);
-      await settleShop(sim, [main, c1, c3]);
+      expect(await HubChange.retireReplaced(c1.db), isTrue);
+      expect((await sim.sync(c1)).handedIn, isTrue);
+      await settleShop(sim, [main, c3]);
       expect(await roleCount([main, c1, c2, c3], DeviceRole.hub), 1);
       for (final device in [main, c1, c3]) {
         expect(await list(device), shopList, reason: device.name);

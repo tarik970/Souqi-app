@@ -82,6 +82,90 @@ class HandInDesk {
   /// ([HandIn.sameLog]).
   static const String epochName = ':handin_epoch';
 
+  /// MAIN DEVICE (`sync_state`, app 1.4.4): device N WAS THE MAIN DEVICE
+  /// and this device (or the one it moved from) replaced it by a promote —
+  /// it hands in, once, like a removed device, and is retired. JSON:
+  /// `by` (the device that was promoted), `cur` (how much of N's log that
+  /// device had: the hand-in starts there), `epoch` (the epoch of N's log
+  /// `cur` is a position in), `knew` (the epoch it knew N at — the word "I
+  /// replaced you" says it), `address` (where N was reached). Kept after
+  /// the retirement (the Devices page says "replaced as the main device");
+  /// goes with the main device on a move.
+  static const String formerMainPrefix = 'wasmain:';
+
+  static String formerMainKey(int deviceNo) => '$formerMainPrefix$deviceNo';
+
+  /// THE OLD MAIN DEVICE [deviceNo] WAS REPLACED BY A PROMOTE OF [by] (this
+  /// device; inside the promote's transaction, after the epoch went up and
+  /// the old main device's row was revoked): its hand-in is opened exactly
+  /// as for a removed device ([removed]) — from [position] of its log (what
+  /// [by] had pulled of it, in a log of epoch [logEpoch]) — and THIS
+  /// device's log is held from its head on, so that what it deletes from
+  /// now on is still here when the old main device hands in.
+  static Future<void> replaced(
+    Transaction txn,
+    int deviceNo, {
+    required int by,
+    required int position,
+    required int logEpoch,
+    required int knew,
+    String? address,
+  }) async {
+    final store = SyncStore(txn);
+    await store.write(goneKey(deviceNo), position);
+    await store.write(heldKey(deviceNo), await SyncRepository(txn).head());
+    await store.write(retiredKey(deviceNo), null);
+    await store.write(SyncStore.deviceKey(deviceNo, documentsName), null);
+    await store.write(SyncStore.deviceKey(deviceNo, rowsName), null);
+    final last = await txn.rawQuery('SELECT MAX(id) AS id FROM audit_log');
+    await store.write(
+      SyncStore.deviceKey(deviceNo, sinceName),
+      (last.first['id'] as int?) ?? 0,
+    );
+    await store.write(
+      SyncStore.deviceKey(deviceNo, epochName),
+      await _epoch(txn),
+    );
+    await store.write(
+      formerMainKey(deviceNo),
+      jsonEncode({
+        'by': by,
+        'cur': position,
+        'epoch': logEpoch,
+        'knew': knew,
+        'address': ?address,
+      }),
+    );
+  }
+
+  /// What this main device keeps of [deviceNo] as a replaced old main
+  /// device ([formerMainKey]); null when it is not one.
+  static Future<FormerMain?> formerMain(
+    DatabaseExecutor db,
+    int deviceNo,
+  ) async {
+    final text = await SyncStore(db).readString(formerMainKey(deviceNo));
+    return text == null ? null : FormerMain.parse(deviceNo, text);
+  }
+
+  /// Every replaced old main device whose hand-in is still open (not
+  /// retired, not added again).
+  static Future<List<FormerMain>> formerMainsWaiting(
+    DatabaseExecutor db,
+  ) async {
+    final store = SyncStore(db);
+    final out = <FormerMain>[];
+    for (final MapEntry(:key, :value)
+        in (await store.readPrefix(formerMainPrefix)).entries) {
+      final no = int.tryParse(key.substring(formerMainPrefix.length));
+      if (no == null || value is! String) continue;
+      if (await position(db, no) == null) continue;
+      final former = FormerMain.parse(no, value);
+      if (former != null) out.add(former);
+    }
+    return out;
+  }
+
   /// DEVICE [deviceNo] IS BEING REMOVED (inside the removal's transaction,
   /// BEFORE its row in `sync_peers` goes): its position is kept.
   static Future<void> removed(Transaction txn, int deviceNo) async {
@@ -154,6 +238,7 @@ class HandInDesk {
     }
     await _forget(store, deviceNo);
     await store.write(retiredKey(deviceNo), null);
+    await store.write(formerMainKey(deviceNo), null);
   }
 
   static Future<void> _forget(SyncStore store, int deviceNo) async {
@@ -252,11 +337,37 @@ class HandInDesk {
   /// version forgot it): the hand-in starts from where the device says the
   /// main device is. A row is its uuid — what arrives a second time changes
   /// nothing.
-  static Future<int?> greet(Database db, int deviceNo, Object? devicePushed) =>
+  ///
+  /// A REPLACED OLD MAIN DEVICE (app 1.4.4, [formerMainKey]) that greets
+  /// with an epoch other than the one of the log its position was taken in
+  /// (it was put back from a backup while it was away): that position
+  /// means nothing in the log it holds now. Before anything of it has
+  /// arrived, the hand-in starts where the device says ([deviceEpoch]).
+  static Future<int?> greet(
+    Database db,
+    int deviceNo,
+    Object? devicePushed, {
+    Object? deviceEpoch,
+  }) =>
       db.transaction((txn) async {
         final store = SyncStore(txn);
         if (await store.read(retiredKey(deviceNo)) != null) return null;
         final kept = await store.read(goneKey(deviceNo));
+        final former = await formerMain(txn, deviceNo);
+        if (former != null &&
+            kept is int &&
+            kept == former.cur &&
+            deviceEpoch is int &&
+            deviceEpoch != former.epoch) {
+          final from =
+              devicePushed is int && devicePushed > 0 ? devicePushed : 0;
+          await store.write(goneKey(deviceNo), from);
+          await store.write(
+            formerMainKey(deviceNo),
+            jsonEncode({...former.toJson(), 'cur': from, 'epoch': deviceEpoch}),
+          );
+          return from;
+        }
         if (kept is int) return kept;
         final from = devicePushed is int && devicePushed > 0 ? devicePushed : 0;
         await store.write(goneKey(deviceNo), from);
@@ -268,6 +379,13 @@ class HandInDesk {
     final store = SyncStore(db);
     final gone = await store.readPrefix(gonePrefix);
     final retired = await store.readPrefix(retiredPrefix);
+    final formerMains = <int, int>{
+      for (final MapEntry(:key, :value)
+          in (await store.readPrefix(formerMainPrefix)).entries)
+        if (int.tryParse(key.substring(formerMainPrefix.length))
+            case final int no)
+          if (value is String) no: FormerMain.parse(no, value)?.by ?? 0,
+    };
     final out = <int, HandInState>{};
     for (final MapEntry(:key, :value) in retired.entries) {
       final device = int.tryParse(key.substring(retiredPrefix.length));
@@ -277,6 +395,7 @@ class HandInDesk {
             ? DateTime.fromMillisecondsSinceEpoch(value, isUtc: true)
             : null,
         retired: true,
+        replacedBy: formerMains[device],
       );
     }
     for (final key in gone.keys) {
@@ -286,10 +405,72 @@ class HandInDesk {
         retired: false,
         documents:
             await store.readInt(SyncStore.deviceKey(device, documentsName)),
+        replacedBy: formerMains[device],
       );
     }
     return out;
   }
+}
+
+/// A REPLACED OLD MAIN DEVICE as the main device keeps it
+/// ([HandInDesk.formerMainKey], app 1.4.4).
+class FormerMain {
+  const FormerMain({
+    required this.deviceNo,
+    required this.by,
+    required this.cur,
+    required this.epoch,
+    this.knew,
+    this.address,
+  });
+
+  static FormerMain? parse(int deviceNo, String text) {
+    final Object? json;
+    try {
+      json = jsonDecode(text);
+    } on FormatException {
+      return null;
+    }
+    if (json is! Map) return null;
+    final by = json['by'];
+    final cur = json['cur'];
+    final epoch = json['epoch'];
+    if (by is! int || cur is! int || epoch is! int) return null;
+    final knew = json['knew'];
+    final address = json['address'];
+    return FormerMain(
+      deviceNo: deviceNo,
+      by: by,
+      cur: cur,
+      epoch: epoch,
+      knew: knew is int ? knew : null,
+      address: address is String ? address : null,
+    );
+  }
+
+  /// The old main device.
+  final int deviceNo;
+
+  /// The device that was promoted in its place.
+  final int by;
+
+  /// How much of its log [by] had — in a log of [epoch].
+  final int cur;
+  final int epoch;
+
+  /// The epoch [by] knew it at ("I replaced you, that I knew at …").
+  final int? knew;
+
+  /// Where it was reached.
+  final String? address;
+
+  Map<String, Object?> toJson() => {
+        'by': by,
+        'cur': cur,
+        'epoch': epoch,
+        'knew': ?knew,
+        'address': ?address,
+      };
 }
 
 /// What the main device knows of a removed device's hand-in.
@@ -298,7 +479,12 @@ class HandInState {
     required this.retired,
     this.retiredAt,
     this.documents = 0,
+    this.replacedBy,
   });
+
+  /// It was the MAIN DEVICE, replaced by a promote of this device (its
+  /// number; app 1.4.4) — not a removed counter.
+  final int? replacedBy;
 
   /// It handed in everything and is refused for good.
   final bool retired;
@@ -326,6 +512,7 @@ class HandIn {
     this._name,
     this._since, {
     required this.sameLog,
+    this.formerMain,
   });
 
   final Transaction _txn;
@@ -345,6 +532,23 @@ class HandIn {
 
   /// Lines of the audit log up to here are from before this hand-in.
   final int _since;
+
+  /// The device WAS THE MAIN DEVICE (app 1.4.4, `HandInDesk.formerMainKey`):
+  /// rows of the tables only a main device writes come too — a new one is
+  /// taken (its sales point at it: a user, a category, cards it loaded), a
+  /// change of one the shop has is not applied (a conflict the owner can
+  /// put back, as for the catalog), a delete is not carried out.
+  final FormerMain? formerMain;
+
+  /// Tables of a main device whose rows a replaced old main device's hand-in
+  /// leaves alone altogether: the list of devices is the new main device's
+  /// (a device the old one added or removed while away is added or removed
+  /// here again), and so is what was archived.
+  static const Set<String> formerMainSkips = {
+    'devices',
+    'archive_runs',
+    'archived_days',
+  };
 
   /// A CHANGE to a row of these the shop already has is not applied, and a
   /// delete is not carried out: the catalog is the shop's.
@@ -394,6 +598,7 @@ class HandIn {
         SyncStore.deviceKey(deviceNo, HandInDesk.sinceName),
       ),
       sameLog: epoch is int && epoch == await HandInDesk._epoch(txn),
+      formerMain: await HandInDesk.formerMain(txn, deviceNo),
     );
   }
 
@@ -560,6 +765,88 @@ class HandIn {
       };
   }
 
+  /// THE DEVICE DELETED AN INVOICE THE SHOP KEEPS (app 1.4.4; [local]: the
+  /// invoice here — a device never deletes an invoice on the main device,
+  /// `SyncSpec.clientDeletable`). Said once per invoice, on the review list,
+  /// with the returns that went with the delete there and never arrived
+  /// ([write]).
+  void deleteKept(Map<String, Object?> local) {
+    final id = local['id'];
+    if (id is int) _kept[id] = local;
+  }
+
+  final Map<int, Map<String, Object?>> _kept = {};
+
+  /// …AN INVOICE THIS DEVICE DOES NOT HAVE (YET): another device may still
+  /// bring it — a counter that held it reconciles after a promote and
+  /// deletes nothing (app 1.4.4). It is written down ([deleteKeptPrefix]);
+  /// the invoice that arrives later, by whatever way, is put on the review
+  /// list then (`SyncReceiver`).
+  void deleteAbsent(String uuidHex) => _absent.add(uuidHex);
+
+  final Set<String> _absent = {};
+
+  /// MAIN DEVICE (`sync_state`, app 1.4.4): `delkept:<invoice uuid>` — an
+  /// invoice a hand-in deleted that was not here: JSON `device`,
+  /// `device_name`, `since` (its returns are found from the device's own
+  /// lines after that audit line). Goes with the main device on a move.
+  static const String deleteKeptPrefix = 'delkept:';
+
+  /// THE RETURNS OF INVOICE [invoiceNo] THAT WENT WITH ITS DELETE ON THE
+  /// DEVICE: the record of each return made of it (its `INVOICE_RETURN`
+  /// line — handed in with everything else and older than the delete, so
+  /// it arrives first, or here long since) whose return is not here. Any
+  /// such line counts, however old: a return goes only with its invoice,
+  /// and an invoice number is the shop's once.
+  Future<List<Map<String, Object?>>> _lostReturns(Object? invoiceNo) =>
+      lostReturns(_txn, invoiceNo, 0);
+
+  /// [_lostReturns] for any transaction: the device's `INVOICE_RETURN` lines
+  /// after audit line [since].
+  static Future<List<Map<String, Object?>>> lostReturns(
+    DatabaseExecutor txn,
+    Object? invoiceNo,
+    int since,
+  ) async {
+    if (invoiceNo is! int) return const [];
+    final out = <Map<String, Object?>>[];
+    final seen = <Object?>{};
+    for (final row in await txn.rawQuery(
+      'SELECT details FROM audit_log WHERE action = ? AND id > ? '
+      'AND (details LIKE ? OR details LIKE ?) ORDER BY id',
+      [
+        AuditAction.invoiceReturn.db,
+        since,
+        '%"invoice_no":$invoiceNo,%',
+        '%"invoice_no":$invoiceNo}%',
+      ],
+    )) {
+      final text = row['details'];
+      if (text is! String) continue;
+      final Object? details;
+      try {
+        details = jsonDecode(text);
+      } on FormatException {
+        continue;
+      }
+      if (details is! Map || details['invoice_no'] != invoiceNo) continue;
+      final number = details['return_no'];
+      if (number is! int || !seen.add(number)) continue;
+      final here = await txn.rawQuery(
+        'SELECT 1 FROM invoice_returns WHERE return_no = ? LIMIT 1',
+        [number],
+      );
+      if (here.isNotEmpty) continue;
+      out.add({
+        'return_no': number,
+        'amount': details['amount'],
+        'method': details['method'],
+        'on_account': details['on_account'],
+      });
+    }
+    return out;
+  }
+
   /// A card the device sold was taken as sold ([local]: the main device's
   /// row as it was, [incoming]: the device's).
   void cardSold(Map<String, Object?> local, Map<String, Object?> incoming) {
@@ -604,11 +891,22 @@ class HandIn {
       final id = paper.id is int ? paper.id as int : null;
       var row = paper.gone;
       if (id != null) {
-        // One line per document: its parts may arrive after it.
+        // One line per document: its parts may arrive after it. (Of THIS
+        // device: another removed device may have handed the same paper in
+        // before — app 1.4.4, an old main device hands in what a counter
+        // gave it, chaos seed 1002 of `SOUQI_14D=all`.)
         final known = await _txn.rawQuery(
           'SELECT 1 FROM audit_log WHERE entity_id = ? AND entity_type = ? '
-          'AND action = ? AND id > ? LIMIT 1',
-          [id, type, AuditAction.syncHandedIn.db, _since],
+          'AND action = ? AND id > ? AND (details LIKE ? OR details LIKE ?) '
+          'LIMIT 1',
+          [
+            id,
+            type,
+            AuditAction.syncHandedIn.db,
+            _since,
+            '%"device":$device,%',
+            '%"device":$device}%',
+          ],
         );
         if (known.isNotEmpty) continue;
         final rows = await _txn.query(
@@ -689,6 +987,57 @@ class HandIn {
       lines++;
     }
     _papers.clear();
+    for (final MapEntry(key: id, value: local) in _kept.entries) {
+      // One line per invoice and hand-in: the delete may come again (a
+      // batch cut before its answer).
+      final known = await _txn.rawQuery(
+        'SELECT 1 FROM audit_log WHERE entity_id = ? AND entity_type = ? '
+        'AND action = ? AND id > ? AND (details LIKE ? OR details LIKE ?) '
+        'LIMIT 1',
+        [
+          id,
+          'invoice',
+          AuditAction.syncDeleteKept.db,
+          _since,
+          '%"device":$device,%',
+          '%"device":$device}%',
+        ],
+      );
+      if (known.isNotEmpty) continue;
+      final rows = await _txn.query(
+        'invoices',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      final row = rows.isEmpty ? local : rows.first;
+      final returns = await _lostReturns(row['invoice_no']);
+      final line = await audit.log(
+        AuditAction.syncDeleteKept,
+        entityType: 'invoice',
+        entityId: id,
+        details: {
+          'invoice_no': row['invoice_no'],
+          'amount': row['total_base_minor'],
+          'customer': row['customer_name'] ??
+              await _nameOf('customers', row['customer_id']),
+          'returns': returns.isEmpty ? null : returns,
+          'table': 'invoices',
+          'row': SyncSchema.uuidText(row['uuid']),
+          'device': device,
+          'device_name': _name,
+        },
+      );
+      await ReviewList.open(_txn, line);
+    }
+    _kept.clear();
+    for (final hex in _absent) {
+      await SyncStore(_txn).write(
+        '$deleteKeptPrefix$hex',
+        jsonEncode({'device': device, 'device_name': ?_name, 'since': _since}),
+      );
+    }
+    _absent.clear();
     final store = SyncStore(_txn);
     if (lines > 0) {
       final key = SyncStore.deviceKey(device, HandInDesk.documentsName);
@@ -844,7 +1193,14 @@ class RemovedStatus {
     required this.phase,
     this.backlog = 0,
     this.unsent = 0,
+    this.replacedBy,
   });
+
+  /// THIS PHONE WAS THE MAIN DEVICE and was replaced (app 1.4.4): the name
+  /// of the device that is the main device now (null: a removed counter).
+  final String? replacedBy;
+
+  bool get wasMain => replacedBy != null;
 
   static const RemovedStatus none = RemovedStatus(phase: RemovedPhase.no);
 
@@ -874,6 +1230,11 @@ class RemovedDevice {
   static const String key = 'removed';
   static const String backlogKey = 'removed_n';
 
+  /// THIS PHONE WAS THE MAIN DEVICE AND WAS REPLACED (app 1.4.4): JSON
+  /// `by` (the number of the main device now) and `name`. It hands in
+  /// like a removed device and is retired; the screens say who replaced it.
+  static const String formerMainKey = 'oldmain';
+
   static const int _handingIn = 1;
   static const int _handedIn = 2;
   static const int _stranded = 3;
@@ -892,6 +1253,10 @@ class RemovedDevice {
   static Future<bool> isRemoved(DatabaseExecutor db) async =>
       await SyncStore(db).readInt(key) != 0;
 
+  /// It was the main device and was replaced (app 1.4.4, [formerMainKey]).
+  static Future<bool> wasMain(DatabaseExecutor db) async =>
+      await SyncStore(db).read(formerMainKey) != null;
+
   static Future<RemovedStatus> status(DatabaseExecutor db) async {
     final store = SyncStore(db);
     final phase = switch (await store.readInt(key)) {
@@ -901,10 +1266,24 @@ class RemovedDevice {
       _ => RemovedPhase.no,
     };
     if (phase == RemovedPhase.no) return RemovedStatus.none;
+    final former = await store.readString(formerMainKey);
+    String? replacedBy;
+    if (former != null) {
+      try {
+        final json = jsonDecode(former);
+        if (json is Map) {
+          final name = json['name'];
+          replacedBy = name is String && name.isNotEmpty ? name : '${json['by']}';
+        }
+      } on FormatException {
+        replacedBy = '';
+      }
+    }
     return RemovedStatus(
       phase: phase,
       backlog: await store.readInt(backlogKey),
       unsent: (await SyncRepository(db).pendingUploads()).shown,
+      replacedBy: replacedBy,
     );
   }
 
@@ -913,21 +1292,30 @@ class RemovedDevice {
   /// shop table. Transactions are serial: a sale either committed before
   /// this (it is in the log, and is handed in) or is refused. So the log
   /// only ever shrinks from here.
-  static Future<void> freeze(Database db) => db.transaction((txn) async {
-        final store = SyncStore(txn);
-        if (await store.readInt(key) == 0) {
-          await store.write(key, _handingIn);
-          await store.write(
-            backlogKey,
-            (await SyncRepository(txn).pendingUploads()).shown,
-          );
-        }
-        await txn.update(
-          'local_state',
-          {'ro_mask': readOnlyMask},
-          where: 'id = 1',
-        );
-      });
+  static Future<void> freeze(Database db) =>
+      db.transaction((txn) => freezeIn(txn));
+
+  /// [freeze], inside the caller's transaction. [recount]: what is unsent
+  /// is counted again (a replaced old main device whose log has just
+  /// become its outbox — app 1.4.4).
+  static Future<void> freezeIn(
+    DatabaseExecutor txn, {
+    bool recount = false,
+  }) async {
+    final store = SyncStore(txn);
+    if (await store.readInt(key) == 0 || recount) {
+      if (await store.readInt(key) == 0) await store.write(key, _handingIn);
+      await store.write(
+        backlogKey,
+        (await SyncRepository(txn).pendingUploads()).shown,
+      );
+    }
+    await txn.update(
+      'local_state',
+      {'ro_mask': readOnlyMask},
+      where: 'id = 1',
+    );
+  }
 
   /// THE MAIN DEVICE GREETED THIS DEVICE AS A DEVICE OF THE SHOP: whatever
   /// it believed about having been removed is over (it was added again in
@@ -958,23 +1346,39 @@ class RemovedDevice {
   /// everything up to — it knows better than this device does. A cut
   /// anywhere ends this with the link's error; the next connection goes on
   /// from where the main device is.
+  ///
+  /// A REPLACED OLD MAIN DEVICE (app 1.4.4) is told more: [strike] — every
+  /// line of its log up to `upTo` the new main device has (what it had
+  /// pulled of this log when it was promoted), and every line `skip`'s
+  /// devices wrote (their own work: they have it) — those go, BEFORE
+  /// anything is sent, and the rows they were about go up with the columns
+  /// of the lines that are left (a row the new main device has, changed
+  /// here since; never "made" again — [strikeLines]); and [beforeRetire]
+  /// hands over its card key, pool and main-device state once everything
+  /// is sent.
   static Future<void> handIn(
     Database db, {
     required Object? hubHas,
     required Future<void> Function() pushAll,
     required Future<Map<String, Object?>> Function(Map<String, Object?> with_)
         retire,
+    ({int upTo, List<int> skip})? strike,
+    Future<void> Function()? beforeRetire,
     DateTime Function() now = DateTime.now,
   }) async {
     await freeze(db);
     final store = SyncStore(db);
     final outbox = SyncOutbox(db);
+    if (strike != null) {
+      await strikeLines(db, upTo: strike.upTo, skip: strike.skip);
+    }
     var there = hubHas;
     for (var round = 0;; round++) {
       if (there is int && there != await store.readInt(SyncStore.pushed)) {
         await outbox.acknowledge(there, now: now());
       }
       await pushAll();
+      if (beforeRetire != null) await beforeRetire();
       final answer = await retire({
         'at': await store.readInt(SyncStore.pushed),
         'cursor': await store.readInt(SyncStore.cursor),
@@ -988,6 +1392,36 @@ class RemovedDevice {
     }
     await store.write(key, _handedIn);
   }
+
+  /// A REPLACED OLD MAIN DEVICE'S LOG BECOMES THE OUTBOX OF WHAT THE NEW
+  /// MAIN DEVICE MAY LACK (app 1.4.4): every line up to [upTo] goes (the
+  /// new main device had pulled it), and every line of a device in [skip]
+  /// (its own work, which it has). Nothing is acknowledged by this: a line
+  /// is simply not this device's to send. The position moves to [upTo]
+  /// when it is below. Idempotent — the same words again strike nothing.
+  ///
+  /// WHY NOT `SyncOutbox.acknowledge`: that keeps the line that MADE a row
+  /// whose later change is still unsent (a counter's outbox: the main
+  /// device may never have had the row). Here the new main device HAD every
+  /// row a struck line made — or deleted it since: a row it deleted must
+  /// come up as "changed", never as "made", or it would come back.
+  static Future<void> strikeLines(
+    Database db, {
+    required int upTo,
+    List<int> skip = const [],
+  }) =>
+      db.transaction((txn) async {
+        await txn.rawDelete(
+          'DELETE FROM change_log WHERE seq <= ?'
+          '${skip.isEmpty ? '' : ' OR device_no IN '
+              '(${List.filled(skip.length, '?').join(', ')})'}',
+          [upTo, ...skip],
+        );
+        final store = SyncStore(txn);
+        if (await store.readInt(SyncStore.pushed) < upTo) {
+          await store.write(SyncStore.pushed, upTo);
+        }
+      });
 
   /// THE MAIN DEVICE REFUSED THIS DEVICE AS REMOVED ([said]: what came with
   /// the refusal). Returns what the refusal means here:

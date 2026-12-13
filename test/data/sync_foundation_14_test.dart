@@ -877,6 +877,8 @@ void main() {
         (SettingsKeys.invoiceLanguage, SettingScope.shop),
         (SettingsKeys.pinHash, SettingScope.shop),
         (SettingsKeys.headerText, SettingScope.shop),
+        // Every device prints the same items layout (1.4.4).
+        (SettingsKeys.invoiceItemsLayout, SettingScope.shop),
         (SettingsKeys.syncHubAbsenceDays, SettingScope.shop),
         ('a_key_of_a_later_version', SettingScope.shop),
         (SettingsKeys.appLanguage, SettingScope.device),

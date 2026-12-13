@@ -16065,6 +16065,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It can be undone here once the former main device has connected again.'**
   String get custUndoAfterHandOver;
+
+  /// No description provided for @invoiceItemsLayoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Items layout'**
+  String get invoiceItemsLayoutLabel;
+
+  /// No description provided for @invoiceItemsLayoutList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get invoiceItemsLayoutList;
+
+  /// No description provided for @invoiceItemsLayoutTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get invoiceItemsLayoutTable;
+
+  /// No description provided for @invoiceTableItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get invoiceTableItem;
+
+  /// No description provided for @invoiceTableQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get invoiceTableQty;
+
+  /// No description provided for @invoiceTablePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get invoiceTablePrice;
+
+  /// No description provided for @invoiceTableTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get invoiceTableTotal;
+
+  /// No description provided for @invoiceItemsLayoutA4Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'For the receipt printer. Invoices that go out on A4 are always a table.'**
+  String get invoiceItemsLayoutA4Hint;
+
+  /// No description provided for @invoiceTableRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get invoiceTableRefund;
+
+  /// No description provided for @hubrBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was replaced as the main device'**
+  String get hubrBannerTitle;
+
+  /// No description provided for @hubrBannerWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{«{device}» is the main device now. 1 record of this phone waits to be handed in to it — keep this phone on the shop\'s Wi-Fi.} other{«{device}» is the main device now. {count} records of this phone wait to be handed in to it — keep this phone on the shop\'s Wi-Fi.}}'**
+  String hubrBannerWaiting(int count, String device);
+
+  /// No description provided for @hubrBannerFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'«{device}» is the main device now. This phone hands in what is left as soon as it reaches it.'**
+  String hubrBannerFinish(String device);
+
+  /// No description provided for @hubrBannerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Everything is handed in to «{device}»: 1 record. This phone is retired.} other{Everything is handed in to «{device}»: {count} records. This phone is retired.}}'**
+  String hubrBannerDone(int count, String device);
+
+  /// No description provided for @hubrBannerDoneNone.
+  ///
+  /// In en, this message translates to:
+  /// **'«{device}» already had everything of this phone. This phone is retired.'**
+  String hubrBannerDoneNone(String device);
+
+  /// No description provided for @hubrBannerStranded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{«{device}» retired this phone, but 1 record could not be placed there and is still only here. Nothing was deleted — make a backup of this phone and tell the owner.} other{«{device}» retired this phone, but {count} records could not be placed there and are still only here. Nothing was deleted — make a backup of this phone and tell the owner.}}'**
+  String hubrBannerStranded(int count, String device);
+
+  /// No description provided for @hubrRefusal.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was replaced as the main device; it takes no new work. Reading, printing and sharing still work. To use it again, join the shop as a new device.'**
+  String get hubrRefusal;
+
+  /// No description provided for @hubrWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device is the main device now'**
+  String get hubrWaitingTitle;
+
+  /// No description provided for @hubrWaitingText.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone takes no new work. It hands in what it has not sent as soon as it reaches the new main device — keep it on the shop\'s Wi-Fi.'**
+  String get hubrWaitingText;
+
+  /// No description provided for @hubrHandInText.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone takes no new work. Everything it has that «{device}» lacks is handed in there once; then this phone is retired.'**
+  String hubrHandInText(String device);
+
+  /// No description provided for @hubrHandInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand in now'**
+  String get hubrHandInButton;
+
+  /// No description provided for @hubrDeviceWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced as the main device — it hands in its unsent work when it connects.'**
+  String get hubrDeviceWaiting;
+
+  /// No description provided for @hubrDeviceComing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Replaced as the main device — handing in: 1 document received so far.} other{Replaced as the main device — handing in: {count} documents received so far.}}'**
+  String hubrDeviceComing(int count);
+
+  /// No description provided for @hubrDeviceDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced as the main device — it handed in everything and was retired on {when}.'**
+  String hubrDeviceDone(String when);
+
+  /// No description provided for @hubrDeleteKeptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {invoice} kept'**
+  String hubrDeleteKeptTitle(String invoice);
+
+  /// No description provided for @hubrDeleteKeptText.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {invoice} was deleted on «{device}» while it was away; it is kept here.'**
+  String hubrDeleteKeptText(String invoice, String device);
+
+  /// No description provided for @hubrDeleteKeptReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Its returns there did not reach the shop: {returns} — check the money.'**
+  String hubrDeleteKeptReturns(String returns);
+
+  /// No description provided for @hubrDeleteKeptReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'return {number}, {amount} refunded'**
+  String hubrDeleteKeptReturn(String number, String amount);
+
+  /// No description provided for @hubrDeleteIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete it'**
+  String get hubrDeleteIt;
+
+  /// No description provided for @hubrDeleteKeptConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes on every device, with its items and the returns this phone has. Ledger entries stay, without the link.'**
+  String get hubrDeleteKeptConfirm;
+
+  /// No description provided for @hubrAuditDeleteKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice deleted on another device was kept'**
+  String get hubrAuditDeleteKept;
 }
 
 class _AppLocalizationsDelegate

@@ -573,7 +573,7 @@ void main() {
   test('app 1.4.2 asks to join a 1.4.3 shop (protocol 3 against 4): '
       '"update the app" — it is not added, and the phone joins like any '
       'other once it is updated', () async {
-    expect(SyncProtocol.version, 4);
+    expect(SyncProtocol.version, 5);
     final pairing = (await hub.openPairing())!;
     hub.approver = (_) async => true;
     await expectLater(
@@ -1186,6 +1186,108 @@ void main() {
       what: 'the second void on the main device',
     );
     await hubHolder(second, null, 'the second claim to end');
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('app 1.4.4: A COUNTER IS PROMOTED while the main device is away; '
+      'the old one is back — over real sockets the new main device finds '
+      'it, it freezes, hands in what it sold meanwhile by itself, once, and '
+      'is retired', () async {
+    final hubCipher = CodeCipher(InMemoryKeyStore());
+    var oldMainRetired = false;
+    await hub.stop();
+    hub = hubRuntime(
+      cipher: hubCipher,
+      onRoleChanged: () => oldMainRetired = true,
+    );
+    await hub.start();
+    hub.approver = (_) async => true;
+    final (newDb, newKeys) =
+        await join('Counter 2', (await hub.openPairing())!.offer);
+    final newNo = (await SyncRepository(newDb.db).identity())!.deviceNo;
+
+    // While the two are apart: the old main device sells, twice.
+    for (var i = 1; i <= 2; i++) {
+      final id = await insertInvoice(hubDb.db, invoiceNo: i, subtotalMinor: 1000 * i);
+      await insertInvoiceItem(hubDb.db, invoiceId: id);
+    }
+    // THE OWNER PROMOTES Counter 2; the app starts over on it as the main
+    // device.
+    final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = free.port;
+    await free.close();
+    await SyncStore(newDb.db).write(SyncStore.hubPort, port);
+    await HubChange.promote(newDb.db, approvedBy: 'Owner');
+    final newCipher = CodeCipher(InMemoryKeyStore());
+    final newHub = HubRuntime(
+      db: newDb.db,
+      keys: newKeys,
+      platform: loopback(),
+      appVersion: appVersion,
+      factory: databaseFactoryFfi,
+      workDir: () async => Directory(p.join(root.path, 'new', 'work')),
+      maxDevices: () async => 3,
+      shopName: () async => 'Test shop',
+      notice: const HubNotice(title: 'T', text: 'X', channelName: 'C'),
+      codeCipher: newCipher,
+      port: 0,
+      pollEvery: const Duration(milliseconds: 40),
+      formerHubEvery: const Duration(milliseconds: 150),
+    );
+    running.add(newHub);
+    await newHub.start();
+    expect(newHub.status.port, port);
+
+    // It finds the old one at its last address and says so: the old one
+    // makes itself what hands in, by itself.
+    await until(() => oldMainRetired, what: 'the old main device to step down');
+    expect((await SyncRepository(hubDb.db).identity())!.role, DeviceRole.client);
+    expect(await RemovedDevice.isRemoved(hubDb.db), isTrue);
+    await hub.stop();
+    final oldMain = ClientRuntime(
+      db: hubDb.db,
+      keys: hubKeys,
+      platform: FakeSyncPlatform(),
+      appVersion: appVersion,
+      codeCipher: hubCipher,
+      retryFirst: const Duration(milliseconds: 60),
+      retryMax: const Duration(milliseconds: 200),
+      outboxPoll: const Duration(milliseconds: 100),
+      pendingEvery: const Duration(milliseconds: 100),
+      find: (address, _) => Stream.value(
+        HubCandidate(
+          address: '127.0.0.1',
+          port: port,
+          how: HubFoundBy.lastKnown,
+        ),
+      ),
+    );
+    running.add(oldMain);
+    await oldMain.start();
+    var retired = false;
+    await until(
+      () {
+        unawaited(
+          HandInDesk.isRetired(newDb.db, 0).then((yes) => retired = yes),
+        );
+        return retired && oldMain.status.problem == SyncProblem.removed;
+      },
+      what: 'the hand-in',
+      within: const Duration(seconds: 30),
+    );
+    final numbers = [
+      for (final row in await newDb.db.query('invoices')) row['invoice_no'],
+    ]..sort((a, b) => (a! as int).compareTo(b! as int));
+    expect(numbers, [1, 2]);
+    expect(
+      (await ReviewList(newDb.db).items())
+          .where((item) => item.action == AuditAction.syncHandedIn.db),
+      hasLength(2),
+    );
+    expect((await RemovedDevice.status(hubDb.db)).phase, RemovedPhase.handedIn);
+    expect((await HandInDesk.states(newDb.db))[0]?.replacedBy, newNo);
+    // Once: nothing comes twice, and it stops trying.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(await newDb.db.query('invoices'), hasLength(2));
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('app 1.4.3: THE MAIN DEVICE IS MOVED to a connected counter over '

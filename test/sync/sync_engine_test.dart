@@ -924,7 +924,7 @@ void main() {
       // The same for app 1.4.2 (protocol 3) at a 1.4.3 Hub (protocol 4):
       // the two do not mix — a 1.4.2 device does not know that it may be
       // let in to hand in, nor how to ask for an invoice.
-      expect(SyncProtocol.version, 4);
+      expect(SyncProtocol.version, 5);
       final last = await hello({...good(), 'v': 3, 'app': '1.4.2+10'});
       expect(last!.reason, SyncRefusal.version);
       expect(last.details['app'], Sim.appVersion);

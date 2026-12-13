@@ -14,6 +14,7 @@ import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/data/sync/sync_receiver.dart';
 import 'package:souqi/data/sync/sync_spec.dart';
 import 'package:souqi/data/sync/sync_store.dart';
+import 'package:souqi/domain/models/voucher.dart' show AuditAction;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
@@ -480,15 +481,21 @@ class _Chaos {
     _hubChanged('promoted');
   }
 
-  /// THE OLD HUB IS BACK: the new main device reaches it and tells it
-  /// (`HubChange.tellFormerHub`); it stops serving; the owner's one tap
-  /// makes it a counter of the new one (`demoteReplaced`); its reconcile
-  /// carries up everything it made while apart, and it hands its card key
-  /// and pool over. Then the shop must be at rest with every law.
+  /// THE OLD HUB IS BACK (app 1.4.4): the new main device reaches it and
+  /// tells it (`HubChange.tellFormerHub`); it freezes at once and becomes
+  /// — by itself, as the running sync does — what hands in
+  /// (`HubChange.retireReplaced`): it hands in everything it has that the
+  /// new main device lacks, ONCE, through connections cut at random places,
+  /// hands its card key and pool over, and is retired ([_comesBack] — every
+  /// law of a removed device's hand-in holds for it too). Then the shop
+  /// must be at rest with every law.
   ///
-  /// What it DELETED while apart and the rest of the shop still holds comes
-  /// back — an epoch reconcile deletes nothing anywhere
-  /// (`Reconcile.modeEpoch`): only what nobody else holds stays deleted.
+  /// What it DELETED while apart: an expense goes on the main device too
+  /// (a counter may delete one); an invoice is KEPT there (no device but
+  /// the main device deletes one) and is on the owner's review list
+  /// (`SYNC_DELETE_KEPT`), with the returns that went with the delete on
+  /// the old main device — the money law excuses such a return only then
+  /// (`ShopBooks.expectOnMainDevice`).
   Future<void> _theFormerHubIsBack() async {
     final old = formerHub!;
     final now = sim.hub;
@@ -496,9 +503,30 @@ class _Chaos {
     story.add('${old.name}, the Hub until ${now.name} was promoted, is back');
     final apart = ops[old]!;
     final before = _formerBefore!;
+    expect(await HubMoves.tell(sim, now, old), isTrue,
+        reason: '${old.name} is told that ${now.name} is the main device');
+    expect((await Reconcile.replaced(old.db))?.byDevice, number);
+    expect(await HubChange.retireReplaced(old.db), isTrue, reason: old.name);
+    expect(await HubMoves.isMain(old), isFalse, reason: old.name);
+    expect((await HubChange.state(old.db)).handOverDue, isTrue,
+        reason: '${old.name} owes the hand-over of its card key and pool');
+    formerHub = null;
+    _formerBefore = null;
+    story.add('   ${old.name} hands in to ${now.name} and is retired');
+    _hubChanged('old Hub back');
+    await _comesBack(old);
+    story.add('   ${old.name}: hand-over due '
+        '${(await HubChange.state(old.db)).handOverDue}; ${now.name}: '
+        'locked pool ${(await HubChange.state(now.db)).lockedPool}, the same '
+        'card key ${await old.keys.read(CodeCipher.keyName) == await now.keys.read(CodeCipher.keyName)}');
+    // What it deleted while apart, settled now. An expense its hand-in
+    // deletes on the main device too (a counter's to delete as well), and
+    // the delete reaches everybody; a sale the shop still holds is KEPT
+    // (and on the review list, below) — what the shop does not hold any
+    // more counts as deleted.
+    before.deletedExpenses.addAll(apart.deletedExpenses);
     for (final (table, gone, kept) in [
       ('invoices', apart.deletedInvoices, before.deletedInvoices),
-      ('expenses', apart.deletedExpenses, before.deletedExpenses),
     ]) {
       for (final uuid in gone) {
         var held = false;
@@ -509,39 +537,26 @@ class _Chaos {
           }
         }
         if (held) {
-          story.add('   it deleted $table $uuid while apart; the shop still '
-              'holds it — it comes back');
+          story.add('   it deleted $table $uuid while apart; the shop '
+              'keeps it');
         } else {
           kept.add(uuid);
         }
       }
     }
-    // The returns its deletes took along stay deleted even where the
-    // invoice comes back (seed 1058, accepted 9 Dec: "delete it again").
-    // (Only a return the shop no longer holds is ever excused.)
     before.deletedReturns.addAll(apart.deletedReturns);
-    expect(await HubMoves.tell(sim, now, old), isTrue,
-        reason: '${old.name} is told that ${now.name} is the main device');
-    expect((await Reconcile.replaced(old.db))?.byDevice, number);
-    expect(await HubChange.demoteReplaced(old.db, approvedBy: 'Owner'), number);
-    expect(await HubMoves.isMain(old), isFalse, reason: old.name);
-    expect((await HubChange.state(old.db)).handOverDue, isTrue,
-        reason: '${old.name} owes the hand-over of its card key and pool');
-    formerHub = null;
-    _formerBefore = null;
     ops[old] = before;
-    _seat(old, hub: false);
-    sim.clients.add(old);
-    story.add('   ${old.name} is a counter of ${now.name} now; it connects');
-    _hubChanged('old Hub back');
-    final first = await sim.syncThroughCuts(old);
-    story.add('   ${old.name}: refused ${first.refused}, sent ${first.pushed}, '
-        'took ${first.changed}; hand-over due '
-        '${(await HubChange.state(old.db)).handOverDue}; ${now.name}: '
-        'locked pool ${(await HubChange.state(now.db)).lockedPool}, the same '
-        'card key ${await old.keys.read(CodeCipher.keyName) == await now.keys.read(CodeCipher.keyName)}');
-    expect(first.refused, isNull, reason: old.name);
     await _allConverge('${old.name} is back');
+    // A sale it deleted that the shop keeps is on the review list, once.
+    for (final uuid in apart.deletedInvoices) {
+      if (await SimShop.row(sim.hub, 'invoices', uuid) == null) continue;
+      final lines = await sim.hub.db.query('audit_log',
+          where: 'action = ? AND details LIKE ?',
+          whereArgs: [AuditAction.syncDeleteKept.db, '%"row":"$uuid"%']);
+      expect(lines, hasLength(1),
+          reason: '${sim.hub.name}: the sale $uuid ${old.name} deleted is '
+              'kept and on the review list');
+    }
     expect((await HubChange.state(old.db)).handOverDue, isFalse,
         reason: '${old.name} handed its card key and pool over');
     expect((await HubChange.state(sim.hub.db)).lockedPool, isNull,
@@ -1251,6 +1266,12 @@ class _Chaos {
   /// day too — the day goes on meanwhile and the phone comes back rounds
   /// later.
   Future<void> _removeOneInTheMiddleOfAnUpload({bool atTheEnd = true}) async {
+    // (App 1.4.4: an old main device that is back is retired, not a
+    // counter — after a promote and a removal nobody may be left.)
+    if (active.isEmpty) {
+      story.add('nobody to remove: the main device is alone');
+      return;
+    }
     final gone = active[random.nextInt(active.length)];
     final identity = await gone.identity();
     story.add('${gone.name} works, starts to send, and is removed');

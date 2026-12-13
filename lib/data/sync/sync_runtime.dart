@@ -645,35 +645,43 @@ class HubRuntime extends SyncRuntime {
     if (shop == null) return;
     _telling = true;
     try {
-      final former = await HubChange.formerHub(db);
-      final address = former?.address;
-      if (former == null || address == null || isConnected(former.no)) return;
-      final at = address.lastIndexOf(':');
-      final ip = at <= 0 ? address : address.substring(0, at);
-      final port = at <= 0
-          ? defaultSyncPort
-          : int.tryParse(address.substring(at + 1)) ?? defaultSyncPort;
-      final socket = await LanSockets.connect(
-        ip,
-        port,
-        timeout: const Duration(seconds: 3),
-      );
-      final link = await NoiseLink.initiate(
-        SocketPipe(socket),
-        await NoiseCredentials.sessionFor(
-          deviceKeyPair: await keys.deviceKeyPair(),
-          remoteStatic: former.key,
-          prologue: SyncWire.sessionPrologue(shop),
-        ),
-      );
-      await HubChange.tellFormerHub(
-        link,
-        db,
-        appVersion: appVersion,
-        port: _server?.port,
-      );
+      // (App 1.4.4: also a replaced old main device whose hand-in came
+      // here with a move — it hands in to this device.)
+      for (final former in await HubChange.formerHubs(db)) {
+        final address = former.address;
+        if (address == null || isConnected(former.no)) continue;
+        try {
+          final at = address.lastIndexOf(':');
+          final ip = at <= 0 ? address : address.substring(0, at);
+          final port = at <= 0
+              ? defaultSyncPort
+              : int.tryParse(address.substring(at + 1)) ?? defaultSyncPort;
+          final socket = await LanSockets.connect(
+            ip,
+            port,
+            timeout: const Duration(seconds: 3),
+          );
+          final link = await NoiseLink.initiate(
+            SocketPipe(socket),
+            await NoiseCredentials.sessionFor(
+              deviceKeyPair: await keys.deviceKeyPair(),
+              remoteStatic: former.key,
+              prologue: SyncWire.sessionPrologue(shop),
+            ),
+          );
+          await HubChange.tellFormerHub(
+            link,
+            db,
+            appVersion: appVersion,
+            port: _server?.port,
+            to: former.no,
+          );
+        } on Object {
+          // Not there (yet): tried again later.
+        }
+      }
     } on Object {
-      // Not there (yet): tried again later.
+      // Tried again later.
     } finally {
       _telling = false;
     }
@@ -682,8 +690,10 @@ class HubRuntime extends SyncRuntime {
   /// THIS MAIN DEVICE WAS REPLACED: every connected device is told (one
   /// this device was MOVING to is named — the devices follow it), nobody is
   /// served any more; a device that moved becomes a counter of the new main
-  /// device by itself ([onRoleChanged]); otherwise the owner decides on the
-  /// Devices page ("«N» is the main device now").
+  /// device by itself ([onRoleChanged]); one that was REPLACED (app 1.4.4)
+  /// becomes what hands in, by itself, as soon as the device that replaced
+  /// it has said so (`HubChange.retireReplaced`) — and is retired after.
+  /// Told only by a counter of a newer epoch, it waits frozen.
   Future<void> _replacedNow() async {
     if (_stopped || _replacedHandled) return;
     try {
@@ -695,10 +705,13 @@ class HubRuntime extends SyncRuntime {
         for (final session in _sessions.keys.toList())
           session.tellReplaced(details),
       ]);
-      if (await HubChange.finishMove(db)) {
+      if (await HubChange.finishMove(db) ||
+          await HubChange.retireReplaced(db)) {
         onRoleChanged?.call();
         return;
       }
+      // Not sure of the new main device yet: told again when it is.
+      _replacedHandled = false;
       _devicesChanged();
     } on Object {
       _replacedHandled = false;

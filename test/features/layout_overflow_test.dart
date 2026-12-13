@@ -369,6 +369,37 @@ void main() {
       );
     });
 
+    // ITEMS LAYOUT (1.4.4): with Table chosen, the switch and the small
+    // preview's table fit too, keyboard up and down.
+    testWidgets('the invoice settings screen fits with the table layout',
+        (tester) async {
+      await tester.runAsync(() => SettingsRepository(database.db).setString(
+          SettingsKeys.invoiceItemsLayout, 'table'));
+      await pumpScreen(
+        tester,
+        const Scaffold(body: InvoiceSettingsScreen()),
+      );
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('invoice-items-layout-preview')),
+        150,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView), matching: find.byType(Scrollable))
+            .first,
+      );
+      await settle(tester, 4);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('invoice-items-layout-preview')),
+          matching: find.byKey(const ValueKey('invoice-items-table')),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the setup screen fits', (tester) async {
       await pumpScreen(tester, const SetupScreen());
     });

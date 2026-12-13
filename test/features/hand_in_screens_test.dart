@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:souqi/config/device_gate.dart';
@@ -9,6 +11,7 @@ import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/hand_in.dart';
 import 'package:souqi/data/sync/review_list.dart';
+import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/device_removed.dart';
 import 'package:souqi/domain/models/voucher.dart';
 import 'package:souqi/features/sync/hand_in_review.dart';
@@ -384,14 +387,23 @@ void main() {
   group('the removed phone', () {
     /// This phone is a counter that learned it was removed: [unsent]
     /// records were still only here then; [phase] where it stands now.
+    /// [replacedBy]: this phone was the main device, and that device
+    /// replaced it (app 1.4.4).
     Future<void> removed(
       WidgetTester tester, {
       int unsent = 0,
       RemovedPhase phase = RemovedPhase.handingIn,
+      String? replacedBy,
     }) =>
         onDb(tester, () async {
           await makeClient(database);
           await unsentWork(database, unsent);
+          if (replacedBy != null) {
+            await SyncStore(db()).write(
+              RemovedDevice.formerMainKey,
+              jsonEncode({'by': 4, 'name': replacedBy}),
+            );
+          }
           await RemovedDevice.freeze(db());
           if (phase == RemovedPhase.handedIn) {
             await allSent(database);
@@ -401,6 +413,7 @@ void main() {
           }
           DeviceGate.apply(await SyncRepository(db()).identity());
           DeviceGate.removed = await RemovedDevice.isRemoved(db());
+          DeviceGate.formerMain = await RemovedDevice.wasMain(db());
           return true;
         });
 
@@ -472,6 +485,61 @@ void main() {
               RemovedPhase.stranded => l10n.handinBannerStranded(unsent),
               RemovedPhase.no => '',
             },
+          );
+        });
+      }
+    }
+
+    for (final locale in const ['ar', 'en', 'tr']) {
+      for (final (phase, unsent) in const [
+        (RemovedPhase.handingIn, 12345),
+        (RemovedPhase.handingIn, 0),
+        (RemovedPhase.handedIn, 0),
+        (RemovedPhase.stranded, 7),
+      ]) {
+        testWidgets('THE REPLACED MAIN DEVICE (app 1.4.4) says it hands in '
+            'to the new one (${phase.name}, $unsent) — 360×640 at font 1.3 '
+            '($locale)', (tester) async {
+          final l10n = syncTexts(locale);
+          const by = 'الكاشير الثاني عند الباب الخلفي';
+          await removed(tester, unsent: unsent, phase: phase, replacedBy: by);
+          final status = await onDb(tester, () => RemovedDevice.status(db()));
+          expect(status.wasMain, isTrue);
+          expect(DeviceGate.isFormerMain, isTrue);
+          await pumpSync(
+            tester,
+            database,
+            const Scaffold(
+              body: SingleChildScrollView(
+                child: Column(children: [RemovedDeviceBanner()]),
+              ),
+            ),
+            locale: locale,
+            size: phone,
+            textScale: 1.3,
+            realTheme: true,
+          );
+          await until(
+            tester,
+            () => syncShown('removed-device-banner'),
+            what: 'the banner',
+          );
+          expect(tester.takeException(), isNull);
+          expect(find.text(l10n.hubrBannerTitle), findsOneWidget);
+          expect(
+            tester.widget<Text>(syncKey('removed-device-state')).data,
+            switch (phase) {
+              RemovedPhase.handingIn => unsent > 0
+                  ? l10n.hubrBannerWaiting(unsent, by)
+                  : l10n.hubrBannerFinish(by),
+              RemovedPhase.handedIn => l10n.hubrBannerDoneNone(by),
+              RemovedPhase.stranded => l10n.hubrBannerStranded(unsent, by),
+              RemovedPhase.no => '',
+            },
+          );
+          expect(
+            deviceRefusalText(l10n, const DeviceRemovedException()),
+            l10n.hubrRefusal,
           );
         });
       }

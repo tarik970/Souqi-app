@@ -758,8 +758,9 @@ versions `skew:<N>` (main), `hub_app` (device); main device change
   N replaced you" (`replaces`), never by comparing epochs, so a restore on
   either side cannot leave two main devices; an older claim is refused by
   the epoch the device became main at (`hubfrom`). It stops serving and
-  selling cards and is made a device of the shop with one tap, landing
-  below the new main device's epoch; it hands over its key (imported
+  selling cards at once, HANDS IN everything it had not sent — once, like
+  a removed device — and is retired (app 1.4.4, below; until 1.4.3 it was
+  made a counter with one tap); it hands over its key (imported
   whenever it differs, so cards it loaded while away stay readable), pool
   and main-only keys. *Move* (both present): from the main device
   to a connected counter, Owner; the target pulls everything, takes the key
@@ -773,13 +774,14 @@ versions `skew:<N>` (main), `hub_app` (device); main device change
   new phone under the old one's name and prefix, its number series going on
   at the old one's last + 1,000; the old device is revoked (and may hand in)
   only when the new phone's pairing is done (`DEVICE_REPLACE`). After a
-  promote (as after a restore) a reconcile deletes nothing: a delete the old
-  main device made while it was away, or one the promoted device had not
-  yet received, comes back when a device that still holds the row
-  reconciles — delete it again (the safe direction: nothing that may be
-  money vanishes). An invoice the Owner deleted on the old main device
-  while it was away comes back without the returns only that device held
-  (they went with the delete): delete it again. *Limits*: the old main
+  promote (as after a restore) a reconcile deletes nothing: a delete the
+  promoted device had not yet received comes back when a device that still
+  holds the row reconciles (the safe direction: nothing that may be money
+  vanishes). An invoice the Owner deleted on the old main device while it
+  was away is KEPT when another device holds it, and goes on the review
+  list (`SYNC_DELETE_KEPT`, app 1.4.4) naming the returns only that device
+  held — they went with the delete: "check the money"; "Delete it" (with
+  the delete-invoices permission) deletes it everywhere. *Limits*: the old main
   device is looked for only at its last address; a shop without a PIN
   confirms with the typed word only. A promoted counter goes above the
   epoch of the main device it was last told of (`hubepoch`), not only its
@@ -821,6 +823,76 @@ versions `skew:<N>` (main), `hub_app` (device); main device change
   `sync_products_test`, `code_handover_test`, `sync_reconcile_test`,
   `sync_archive_test`, `sync_restore_test`, `sync_hubchange_test`,
   `diagnostics_runtime_test`.
+
+### What building 1.4.4 settled
+
+Owner's two items: an old main device that a PROMOTE replaced (not a
+move — a move is unchanged) hands in what it never sent, once, and is
+retired; and a sale it deleted that the shop keeps is on the review list.
+Protocol 5 (`SyncProtocol.version`); no schema step (`sync_state` keys
+only).
+
+- **The promote opens a hand-in for the old main device.** In the
+  promote's one transaction the new main device revokes the old one's
+  `devices` row and writes what a removal writes (`gone:` = how far it
+  had pulled from the old one, `held:`, `handin_from`, `handin_epoch`)
+  plus `wasmain:<N>` = {by, cur, epoch, knew, address}; `HUB_PROMOTE`
+  says `handin: 1`. The old device never takes a seat again; to reuse the
+  phone it joins as a new device.
+- **The old main device freezes on any word that it was replaced** —
+  told by the new main device (`replaces`), or greeted by a counter of a
+  newer epoch — and retires itself only when it is SURE which device
+  replaced it (`replsure`): told by that device, or the counter's
+  greeting names the main device it follows (`main`, `main_at`, protocol
+  5) and that device is on its list. Otherwise it waits, frozen ("Waiting
+  for the new main device"). `HubChange.retireReplaced` (the running sync
+  does it by itself; "Hand in now" on the notice) makes it a client of the
+  new main device in one transaction: read-only, paused, log cut to what
+  the new main device already has (every line at or below what that device
+  pulled from it, and that device's own lines), then frozen
+  (`RemovedDevice.freezeIn`). `demoteReplaced` and its tap are gone.
+- **The hand-in** is a removed device's (`hand_in.dart`) with these
+  rules for a former main device (`HandIn.formerMain`): `devices`,
+  `archive_runs`, `archived_days` are ignored (the shop's list is the new
+  main device's); a main-only row it made is inserted, a change to one is
+  a conflict on the review list (restorable); a delete of a main-only row
+  is not carried out; a role it gave a user travels again, ahead of that
+  user (the new main device may have deleted it: seed 5063); a card code
+  it loaded is taken, and the key and pool
+  come with the hand-over it gives in the same session (`givekey`); then
+  `HUB_MOVE` with `replaced: 1` on the old device and it is refused for
+  good. The new main device's hello answer carries `strike` (its `gone:`
+  position, used only when the old device's epoch is the one it knew) and
+  `skip` (its own device numbers): nothing the new main device has is
+  sent twice. If the old device's epoch moved (a restore) the position
+  resets to what the old device says it pushed.
+- **Telling**: the new main device greets every former main device whose
+  hand-in is open every 60 s (`formerHubs`); a MOVE carries `wasmain:`,
+  `delkept:` and writes `held:` for open hand-ins, so the device the main
+  device was moved to keeps telling and takes the hand-in.
+- **A sale it deleted** that the new main device holds is kept: one
+  `SYNC_DELETE_KEPT` per invoice with its number, money, customer and the
+  returns that went with the delete (from the `INVOICE_RETURN` lines of
+  that invoice whose return is not there: number, refund, method). EVERY
+  invoice tombstone of the old device goes up again at its retirement —
+  also a delete the new main device had pulled before the promote: a
+  counter that never heard of it brings the invoice back with its epoch
+  reconcile, and a counter keeps no tombstone (chaos seed 1001). One the
+  new main device does not hold leaves `delkept:<uuid>`; when a counter
+  brings it, the same review item is written then. "Delete it"
+  (delete-invoices permission, confirm) deletes it and the delete travels.
+  An expense it deleted is deleted (a counter may delete one too).
+- **The money law** (`ShopBooks.expectOnMainDevice`) excuses a return
+  that went with a delete only when its invoice is gone, or when that
+  invoice's `SYNC_DELETE_KEPT` line names it (until 1.4.4 it was excused
+  without a word: seed 1058).
+- **Limits**: the old main device hands in only to a device it knows (a
+  device promoted from a device it never heard of cannot tell it — it
+  stays frozen; scan to reuse the phone); its log is the usual 90 days /
+  250,000 lines; devices it added or removed while away are not taken
+  (add or remove them again on the new main device; the work of a device
+  it added stays on that device); its archive runs are not taken; a
+  counter's greeting without `main` (a 1.4.3 counter) only freezes it.
 
 ---
 

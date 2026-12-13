@@ -142,6 +142,10 @@ class HubSession {
   /// `hand_in.dart`): its own work comes up and nothing else happens — no
   /// prefix, no cards, no rows down, no question but "retire".
   bool _handIn = false;
+
+  /// …of a replaced old main device (app 1.4.4): it also hands over its
+  /// card key and state (`givekey`).
+  bool _formerMain = false;
   int? _admitted;
   bool _completed = false;
   int _notified = -1;
@@ -415,20 +419,22 @@ class HubSession {
     // — and the target greeting it again STILL A COUNTER ends the move.
     // (The target greeting it as the new main device — a higher epoch — is
     // the reconcile's to see, below.)
+    final helloEpoch = hello['epoch'];
+    // "I REPLACED YOU" said in so many words by a device of this shop (a
+    // promote or a move) — whatever the two epochs: this one's may have
+    // gone up on its own while it was away (a restore). Heard also when
+    // this device knew already that it was replaced (app 1.4.4: a counter
+    // of a newer epoch told it first) — now it knows by whom, for sure.
+    final replacesMe = rows.first['revoked_at'] == null &&
+        await HubChange.replacesMe(db, hello, identity.deviceNo);
     final replaced = await Reconcile.replaced(db);
-    if (replaced != null) {
+    if (replaced != null && !replacesMe) {
       throw SyncRefusedException(
         SyncRefusal.stale,
         await HubChange.refusalDetails(db, identity.epoch),
       );
     }
     final moving = await HubChange.moving(db);
-    final helloEpoch = hello['epoch'];
-    // "I REPLACED YOU" said in so many words by a device of this shop (a
-    // promote or a move) — whatever the two epochs: this one's may have
-    // gone up on its own while it was away (a restore).
-    final replacesMe = rows.first['revoked_at'] == null &&
-        await HubChange.replacesMe(db, hello, identity.deviceNo);
     final higher =
         replacesMe || helloEpoch is int && helloEpoch > identity.epoch;
     if (moving != null && !higher && moving == device) {
@@ -453,7 +459,12 @@ class HubSession {
     if (rows.first['revoked_at'] != null) {
       // A REMOVED DEVICE HANDS IN WHAT IT NEVER SENT (app 1.4.3,
       // `hand_in.dart`) — once; then it is retired, and refused for good.
-      final pushed = await HandInDesk.greet(db, device, hello['pushed']);
+      final pushed = await HandInDesk.greet(
+        db,
+        device,
+        hello['pushed'],
+        deviceEpoch: hello['epoch'],
+      );
       if (pushed == null) {
         // Retired. The last net: it still says which card codes it sold
         // and never uploaded (it cannot have any — but the shop must know
@@ -471,6 +482,11 @@ class HubSession {
       }
       _greeted = true;
       _handIn = true;
+      // A REPLACED OLD MAIN DEVICE (app 1.4.4) is told what of its log is
+      // not its to send: what the promoted device had pulled of it, and
+      // what that device and this one wrote themselves.
+      final former = await HandInDesk.formerMain(db, device);
+      _formerMain = former != null;
       await _notePending(device, hello['pending']);
       host.onDevicesChanged?.call();
       final sync = SyncRepository(db);
@@ -486,6 +502,11 @@ class HubSession {
           // happens" — with how much of its log is here already.
           'handin': 1,
           'pushed': pushed,
+          if (former != null) ...{
+            'strike': former.cur,
+            'strike_epoch': former.epoch,
+            'skip': [former.by, identity.deviceNo],
+          },
         }),
       );
       return;
@@ -499,9 +520,23 @@ class HubSession {
       reconcile = await _recon.greet(device, hello, identity);
     } on SyncRefusedException catch (refusal) {
       if (refusal.reason == SyncRefusal.stale && higher) {
-        // REPLACED (app 1.4.3): where the new main device listens, for the
-        // demote; then whoever runs this device is told.
-        await HubChange.noteNewHub(db, peerAddress, hello['port']);
+        // REPLACED (app 1.4.3), told by a COUNTER of a newer epoch. App
+        // 1.4.4: it says which device it follows and where (`main`,
+        // `main_at`) — a device of this shop's list that is no counter of
+        // this one: that one is the main device now, and this device
+        // hands in to it. Otherwise it waits, frozen, for that device to
+        // say so itself.
+        final main = hello['main'];
+        final at = hello['main_at'];
+        if (main is int &&
+            main != identity.deviceNo &&
+            main != device &&
+            await _knownDevice(main)) {
+          await HubChange.noteReplacedBy(db, main, helloEpoch);
+          if (at is String && at.isNotEmpty) {
+            await SyncStore(db).write(HubChange.newHubAddressKey, at);
+          }
+        }
         host.onReplaced?.call();
       }
       host.onDevicesChanged?.call();
@@ -554,6 +589,16 @@ class HubSession {
       }),
     );
   }
+
+  /// A device of this shop's list (any state).
+  Future<bool> _knownDevice(int deviceNo) async => (await db.query(
+        'devices',
+        columns: ['id'],
+        where: 'device_no = ?',
+        whereArgs: [deviceNo],
+        limit: 1,
+      ))
+          .isNotEmpty;
 
   /// One step of the device's reconcile (`reconcile.dart`).
   Future<void> _reconcile(Map<String, Object?> request) async {
@@ -637,16 +682,28 @@ class HubSession {
     }
     if (_handIn) {
       // A REMOVED DEVICE asks one thing (app 1.4.3): "I have sent
-      // everything — retire me." Nothing else is answered.
+      // everything — retire me." Nothing else is answered — but a REPLACED
+      // OLD MAIN DEVICE (app 1.4.4) first hands over its card key, pool and
+      // main-device state (`givekey`), as a demoted one did.
       final at = ask['at'];
       final cursor = ask['cursor'];
-      final retired = ask['what'] == 'retire' && at is int
-          ? await _receiver.retire(
-              device,
-              at: at,
-              cursor: cursor is int ? cursor : 0,
-            )
-          : const <String, Object?>{'ok': 0, 'why': 'removed'};
+      final Map<String, Object?> retired;
+      if (ask['what'] == 'givekey' && _formerMain) {
+        retired = await HubChange.receiveHandOver(
+          db,
+          host.codeCipher,
+          device,
+          ask,
+        );
+      } else {
+        retired = ask['what'] == 'retire' && at is int
+            ? await _receiver.retire(
+                device,
+                at: at,
+                cursor: cursor is int ? cursor : 0,
+              )
+            : const <String, Object?>{'ok': 0, 'why': 'removed'};
+      }
       if (retired['ok'] == 1) host.onDevicesChanged?.call();
       await link.send(
         SyncMessage.json(SyncMessageType.answer, {'id': ask['id'], ...retired}),

@@ -310,6 +310,54 @@ void main() {
       expect(syncKey('review-item-$kept'), findsNothing);
     });
 
+    testWidgets('A SALE THE REPLACED MAIN DEVICE DELETED that was kept (app '
+        '1.4.4): the returns it lost with their money; "Delete it" asks, '
+        'then deletes it', (tester) async {
+      await shop(tester);
+      final invoice = await onDb(
+        tester,
+        () => insertInvoice(db(), invoiceNo: 41, totalMinor: 5000),
+      );
+      final id = await line(tester, AuditAction.syncDeleteKept, {
+        'invoice_no': 41,
+        'amount': 5000,
+        'customer': null,
+        'returns': [
+          {'return_no': 7, 'amount': 2000, 'method': 'CASH'},
+        ],
+        'table': 'invoices',
+        'row': await uuidOf(tester, 'invoices', invoice),
+        'device': 0,
+        'device_name': 'Old phone',
+      });
+      await pumpSync(tester, database, const ReviewListScreen());
+
+      // (The number is isolated for right-to-left text.)
+      expect(find.textContaining(RegExp('^Invoice .*41.* kept\$')),
+          findsOneWidget);
+      expect(find.textContaining('Old phone'), findsWidgets);
+      expect(find.textContaining('2,000'), findsOneWidget);
+      expect(find.text(en.hubrDeleteIt), findsOneWidget);
+
+      // "Delete it": the question first — "Cancel" keeps it.
+      await tap(tester, 'review-restore-$id');
+      expect(syncKey('hubr-delete-kept-dialog'), findsOneWidget);
+      await tester.tap(syncKey('sync-confirm-cancel'));
+      await animated(tester);
+      expect(
+        await onDb(tester, () => db().query('invoices')),
+        hasLength(1),
+      );
+      expect(syncKey('review-item-$id'), findsOneWidget);
+
+      await tap(tester, 'review-restore-$id');
+      await tester.tap(syncKey('sync-confirm-yes'));
+      await animated(tester);
+      expect(await onDb(tester, () => db().query('invoices')), isEmpty);
+      expect(syncKey('review-item-$id'), findsNothing);
+      expect(await audit(tester, AuditAction.reviewDecision), hasLength(1));
+    });
+
     testWidgets('the home screen says how many wait, and nothing when '
         'none does — or on a device that is not the main one',
         (tester) async {
@@ -612,6 +660,20 @@ void main() {
           },
           productName: long,
         );
+        // A sale the replaced main device deleted, kept, with returns it
+        // lost (app 1.4.4).
+        await line(tester, AuditAction.syncDeleteKept, {
+          'invoice_no': 99999,
+          'amount': 1234567890,
+          'customer': long,
+          'returns': [
+            for (var i = 0; i < 3; i++)
+              {'return_no': 88880 + i, 'amount': 123456789, 'method': 'CASH'},
+          ],
+          'table': 'invoices',
+          'row': row,
+          ...who,
+        });
         await onDb(tester, () async {
           await CodeLeases(db()).topUp(1);
           await CodeLeases(db()).setHold(1, on: true);

@@ -604,7 +604,12 @@ enum AuditAction {
 
   /// A sale dated inside a year that was already archived arrived from a
   /// device (on the review list).
-  syncLateSale('SYNC_LATE_SALE');
+  syncLateSale('SYNC_LATE_SALE'),
+
+  /// A replaced old main device handed in the delete of an invoice the
+  /// main device keeps (app 1.4.4; on the review list, with the returns
+  /// that went with the delete there).
+  syncDeleteKept('SYNC_DELETE_KEPT');
 
   const AuditAction(this.db);
 

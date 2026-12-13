@@ -3061,6 +3061,24 @@ void main() {
       shown: find.byKey(const ValueKey('cust-undo-merge-dialog')),
       button: find.byKey(const ValueKey('sync-confirm-cancel')),
     ),
+    // A sale the replaced main device deleted that the shop kept (app
+    // 1.4.4): "Delete it" from the review list asks first.
+    Closable(
+      'review list: delete a kept sale — the question',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const SyncConfirmDialog(
+              key: ValueKey('hubr-delete-kept-dialog'),
+              title: 'Delete the invoice?',
+              message: 'It is deleted on every device.',
+              confirm: 'Delete',
+              danger: true,
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('hubr-delete-kept-dialog')),
+      button: find.byKey(const ValueKey('sync-confirm-cancel')),
+    ),
     Closable(
       'leave the shop: not everything is on the main device',
       home: const DevicesScreen(),

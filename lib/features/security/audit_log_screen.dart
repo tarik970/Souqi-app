@@ -307,6 +307,7 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.hubRestore => l10n.auditHubRestore,
       AuditAction.codeWriteOff => l10n.auditCodeWriteOff,
       AuditAction.syncLateSale => l10n.auditSyncLateSale,
+      AuditAction.syncDeleteKept => l10n.hubrAuditDeleteKept,
       AuditAction.reviewDecision => l10n.auditReviewDecision,
       // Written by a newer version of the app: show what was stored.
       null => action,
@@ -424,6 +425,7 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.hubRestore => Icons.settings_backup_restore,
       AuditAction.codeWriteOff => Icons.money_off_outlined,
       AuditAction.syncLateSale => Icons.history_toggle_off,
+      AuditAction.syncDeleteKept => Icons.restore_page_outlined,
       AuditAction.reviewDecision => Icons.fact_check_outlined,
       null => Icons.info_outline,
     };

@@ -41,7 +41,7 @@ import 'sync_providers.dart';
 ///   for good: Owner PIN and a typed word, the copy's age on screen) and
 ///   "Connect to the new main device" (its code, scanned);
 /// - on the MAIN DEVICE: a move under way ("Cancel the move"), "«N» is the
-///   main device now" with "Make this phone a device of the shop", the old
+///   main device now" with "Hand in now" (app 1.4.4), the old
 ///   main device's locked cards ("Import the card key" / "Write them off"),
 ///   and on each device's row "Move the main device here" and "Replace with
 ///   a new phone".
@@ -302,39 +302,22 @@ class _HubChangeHubPanelState extends ConsumerState<HubChangeHubPanel> {
         if (done == true && mounted) _say(context, l10n.hubmMoveCancelled);
       });
 
-  /// "Make this phone a device of the shop": the main device that was
-  /// replaced becomes a counter of the new one (and hands it its cards).
-  Future<void> _demote(String name) => _guard(() async {
-        final l10n = AppLocalizations.of(context);
+  /// "Hand in now" (app 1.4.4): the main device that was replaced becomes
+  /// what hands in to the new one — what the sync does by itself as soon
+  /// as it hears of it; this is the button for when it did not (the app
+  /// was not running). No way back to a counter: it is retired after.
+  Future<void> _handInNow() => _guard(() async {
         final container = ProviderScope.containerOf(context, listen: false);
         final database = container.read(databaseProvider);
         final restart = container.read(appRestartProvider);
-        final yes = await showDialog<bool>(
-          context: context,
-          builder: (_) => SyncConfirmDialog(
-            key: const ValueKey('hubm-demote-dialog'),
-            title: l10n.hubmReplacedTitle(name),
-            message: l10n.hubmReplacedText(name),
-            confirm: l10n.hubmDemoteButton,
-          ),
-        );
-        if (yes != true || !mounted) return;
-        final approvedBy = await _ownerGate(context, l10n.hubmDemoteButton);
-        if (approvedBy == null || !mounted) return;
         // Nobody is served any more: the running sync stops first.
         await container.read(hubRuntimeProvider)?.stop();
         if (!mounted) return;
-        final done = await runSave<bool>(
+        await runSave<bool>(
           context,
-          () async =>
-              await HubChange.demoteReplaced(
-                database.db,
-                approvedBy: approvedBy,
-              ) !=
-              null,
-          what: 'demote main device',
+          () => HubChange.retireReplaced(database.db),
+          what: 'replaced main device hands in',
         );
-        if (mounted && done == true) _say(context, l10n.hubmDemoted(name));
         // Whatever came of it, the app starts over as what it is now.
         await restart(database, null);
       });
@@ -490,21 +473,31 @@ class _HubChangeHubPanelState extends ConsumerState<HubChangeHubPanel> {
       children: [
         // A newer main device: this one serves nobody until it is a
         // device of the shop (a move ends that way by itself).
-        if (replacedBy != null && replacedBy != moving)
+        // A newer main device (app 1.4.4): this one takes no new work; it
+        // hands in to that device and is retired — by itself once it knows
+        // which device it is, or with one tap.
+        if (replacedBy != null && replacedBy != moving && state.replacedSure)
           _Notice(
             key: const ValueKey('hubm-replaced'),
             icon: Icons.swap_horiz,
             danger: true,
             title: l10n.hubmReplacedTitle(view.nameOf(replacedBy)),
-            text: l10n.hubmReplacedText(view.nameOf(replacedBy)),
+            text: l10n.hubrHandInText(view.nameOf(replacedBy)),
             actions: [
               FilledButton(
-                key: const ValueKey('hubm-demote'),
-                onPressed:
-                    _busy ? null : () => _demote(view.nameOf(replacedBy)),
-                child: Text(l10n.hubmDemoteButton),
+                key: const ValueKey('hubm-hand-in'),
+                onPressed: _busy ? null : _handInNow,
+                child: Text(l10n.hubrHandInButton),
               ),
             ],
+          )
+        else if (replacedBy != null && replacedBy != moving)
+          _Notice(
+            key: const ValueKey('hubm-replaced'),
+            icon: Icons.swap_horiz,
+            danger: true,
+            title: l10n.hubrWaitingTitle,
+            text: l10n.hubrWaitingText,
           )
         else if (moving != null)
           _Notice(

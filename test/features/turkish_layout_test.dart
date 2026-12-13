@@ -404,5 +404,42 @@ void main() {
         });
       }
     }
+
+    // ITEMS LAYOUT (1.4.4): the List / Tablo switch under its title and the
+    // small preview with the Turkish table in it.
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('invoice settings with the table layout fit, font ×$scale',
+          (tester) async {
+        await store(tester, {
+          SettingsKeys.invoiceLanguage: 'tr',
+          SettingsKeys.invoiceItemsLayout: 'table',
+        });
+        await pumpPhone(tester, const InvoiceSettingsScreen(),
+            locale: 'tr', textScale: scale);
+        final form = find
+            .descendant(
+                of: find.byType(ListView), matching: find.byType(Scrollable))
+            .first;
+        await tester.scrollUntilVisible(key('invoice-items-layout'), 150,
+            scrollable: form);
+        await settle(tester, 4);
+        expect(find.text('Ürünlerin görünümü'), findsOneWidget);
+        expect(find.text('Tablo'), findsOneWidget);
+        expect(tester.getRect(key('invoice-items-layout')).right,
+            lessThanOrEqualTo(phone.width));
+        await tester.scrollUntilVisible(
+            key('invoice-items-layout-preview'), 150,
+            scrollable: form);
+        await settle(tester, 4);
+        expect(
+          find.descendant(
+            of: key('invoice-items-layout-preview'),
+            matching: find.text('Ürün'),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

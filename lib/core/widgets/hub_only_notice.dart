@@ -29,7 +29,10 @@ String deviceRefusalText(AppLocalizations l10n, Object? refusal) {
   // own refusal, and the database's guard on such a device, say THAT — not
   // "changed on the main device only".
   if (refusal is DeviceRemovedException || DeviceGate.isRemoved) {
-    return l10n.handinRemovedRefusal;
+    // (App 1.4.4: a phone that was the main device and was replaced.)
+    return DeviceGate.isFormerMain
+        ? l10n.hubrRefusal
+        : l10n.handinRemovedRefusal;
   }
   return switch (hubOnlyReasonOf(refusal)) {
     HubOnlyReason.credit => l10n.hubOnlyCredit,
@@ -129,7 +132,9 @@ class HubOnlyBanner extends StatelessWidget {
                 Text(
                   // On a removed device every such line says that.
                   DeviceGate.isRemoved
-                      ? AppLocalizations.of(context).handinRemovedRefusal
+                      ? (DeviceGate.isFormerMain
+                          ? AppLocalizations.of(context).hubrRefusal
+                          : AppLocalizations.of(context).handinRemovedRefusal)
                       : text ?? AppLocalizations.of(context).hubOnlyBanner,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSecondaryContainer,
@@ -166,7 +171,9 @@ void showHubOnlyBanner(BuildContext context) {
       SnackBar(
         content: Text(
           DeviceGate.isRemoved
-              ? AppLocalizations.of(context).handinRemovedRefusal
+              ? (DeviceGate.isFormerMain
+                  ? AppLocalizations.of(context).hubrRefusal
+                  : AppLocalizations.of(context).handinRemovedRefusal)
               : AppLocalizations.of(context).hubOnlyBanner,
         ),
       ),

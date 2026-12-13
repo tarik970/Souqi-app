@@ -94,6 +94,7 @@ class AppStart {
     DeviceGate.apply(await sync.identity());
     // A phone the main device removed (app 1.4.3): its refusals say so.
     DeviceGate.removed = await RemovedDevice.isRemoved(database.db);
+    DeviceGate.formerMain = await RemovedDevice.wasMain(database.db);
     // SHOP TIME: a client stamps what it writes with the Hub's clock from
     // its first moment, by the difference its last sync measured.
     ShopClock.apply(await sync.clockOffsetMs());
@@ -233,6 +234,7 @@ class _SouqiRootState extends State<SouqiRoot> {
       // says again what THIS device is in its shop.
       DeviceGate.apply(await SyncRepository(real.db).identity());
       DeviceGate.removed = await RemovedDevice.isRemoved(real.db);
+      DeviceGate.formerMain = await RemovedDevice.wasMain(real.db);
       ShopClock.apply(await SyncRepository(real.db).clockOffsetMs());
       final settings = SettingsRepository(real.db);
       await loadFeatureSwitches(settings);

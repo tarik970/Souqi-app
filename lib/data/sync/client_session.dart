@@ -461,6 +461,8 @@ class ClientSession {
       final identity = await sync.identity();
       if (identity == null || identity.role != DeviceRole.client) return;
       final store = SyncStore(db);
+      final mainNo = await _mainNo();
+      final mainAt = await store.readString(SyncStore.hubAddress);
       await link.send(
         SyncMessage.json(SyncMessageType.hello, {
           'v': SyncProtocol.version,
@@ -483,6 +485,11 @@ class ClientSession {
           'sold': await _leases.soldUnsent(),
           // What this device is still correcting (`CorrectionClaims`).
           'claims': await CorrectionClaims.held(db),
+          // Which device it follows, and where (app 1.4.4): an old main
+          // device that this greeting tells of a newer epoch learns from it
+          // to which device it hands in.
+          'main': ?mainNo,
+          'main_at': ?mainAt,
         }),
       );
       final ok = (await inbox.expect(SyncMessageType.helloOk)).json;
@@ -490,11 +497,27 @@ class ClientSession {
         // THIS DEVICE WAS REMOVED FROM THE SHOP (app 1.4.3, `hand_in.dart`):
         // it stops writing, hands in everything it never sent — the upload
         // of every other day — and asks to be retired. Nothing comes down.
+        // A REPLACED OLD MAIN DEVICE (app 1.4.4): what of its log the new
+        // main device has (only when this log is the one that position is
+        // in), and — before it is retired — its card key, pool and state.
+        final strike = ok['strike'];
+        final skip = ok['skip'];
         await RemovedDevice.handIn(
           db,
           hubHas: ok['pushed'],
           pushAll: () => _pushAll(inbox, sync),
           retire: (with_) => _ask(inbox, 'retire', with_),
+          strike: strike is int && ok['strike_epoch'] == identity.epoch
+              ? (
+                  upTo: strike,
+                  skip: [
+                    if (skip is List)
+                      for (final no in skip)
+                        if (no is int) no,
+                  ],
+                )
+              : null,
+          beforeRetire: strike is int ? () => _handOverRetired(inbox) : null,
           now: now,
         );
         events.onHandedIn?.call();
@@ -757,6 +780,32 @@ class ClientSession {
       await HubChange.handOverPayload(db, cipher),
     );
     if (answer['ok'] == 1) await HubChange.handedOver(db);
+  }
+
+  /// A REPLACED OLD MAIN DEVICE, HANDING IN (app 1.4.4): once everything
+  /// is sent, its card key, pool and main-device state go to the new main
+  /// device (`HubChange.receiveHandOver` there) — once.
+  Future<void> _handOverRetired(_Inbox inbox) async {
+    final cipher = codeCipher;
+    if (cipher == null) return;
+    if (await SyncStore(db).read(HubChange.handOverKey) == null) return;
+    final answer = await _ask(
+      inbox,
+      'givekey',
+      await HubChange.handOverPayload(db, cipher),
+    );
+    if (answer['ok'] == 1) await HubChange.handedOverRetired(db);
+  }
+
+  /// The device this one follows (its row in the shop's list says so).
+  Future<int?> _mainNo() async {
+    final rows = await db.query(
+      'devices',
+      columns: ['device_no'],
+      where: 'is_hub = 1',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['device_no'] as int?;
   }
 
   /// The main device's epoch, as its greeting said.

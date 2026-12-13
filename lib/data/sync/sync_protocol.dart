@@ -28,7 +28,20 @@ abstract final class SyncProtocol {
   /// device (`reconcile`). A 1.4.2 Hub would refuse those rows and a 1.4.2
   /// client would not hand its work in — the two do not talk until both are
   /// updated ("update the app" on both); each goes on selling meanwhile.
-  static const int version = 4;
+  ///
+  /// 5 = app 1.4.4: an old main device that was REPLACED by a promote hands
+  /// in like a removed device and is retired. On the wire: the promoted
+  /// device's greeting of it is unchanged (`hub`, `replaces`); the answer
+  /// `handin` to a former main device carries `strike` (the line of its log
+  /// the promoted device had), `strike_epoch` (the epoch of that log) and
+  /// `skip` (devices whose lines it does not send); the hand-in session
+  /// answers `givekey` (its card key, pool and state) before `retire`; a
+  /// counter's `hello` says which device it follows and where (`main`,
+  /// `main_at`). A 1.4.3 main device would not answer `givekey` in a
+  /// hand-in and would wait for a demote that never comes; a 1.4.3 old main
+  /// device would wait for the owner's tap and reconcile instead of handing
+  /// in — the two do not talk until both are updated.
+  static const int version = 5;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

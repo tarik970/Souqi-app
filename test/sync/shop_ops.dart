@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:souqi/core/constants/settings_keys.dart';
@@ -575,6 +576,20 @@ class ShopOps {
         'qty_thousandths': 1000,
         'gross_minor': 100,
         'refund_minor': 100,
+      });
+      // The app's own line for a return: what names a return a deleted
+      // invoice lost on the review list.
+      await txn.insert('audit_log', {
+        'created_at': _now(),
+        'action': 'INVOICE_RETURN',
+        'entity_type': 'return',
+        'entity_id': doc,
+        'details': jsonEncode({
+          'invoice_no': line['invoice_no'],
+          'return_no': no,
+          'amount': 100,
+          'method': 'CASH',
+        }),
       });
     });
   }

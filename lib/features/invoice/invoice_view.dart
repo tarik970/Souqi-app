@@ -17,6 +17,7 @@ import '../../domain/models/invoice_settings.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'contact_lines.dart';
+import 'invoice_items_table.dart';
 import 'invoice_text.dart';
 import 'payment_qr.dart';
 import '../../core/text/app_fonts.dart';
@@ -48,10 +49,15 @@ class InvoiceView extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(vertical: 8),
     this.isCopy = false,
     this.codes = const [],
+    this.itemsOnly = false,
   });
 
   final Invoice invoice;
   final InvoiceSettings settings;
+
+  /// Draw only the sold items, in the chosen layout — the small preview
+  /// under the "Items layout" setting. Same renderer, same widths.
+  final bool itemsOnly;
 
   /// The prepaid card codes this invoice sold, printed under the totals:
   /// each in a large block with its product name and serial. The printer and
@@ -209,6 +215,74 @@ class InvoiceView extends StatelessWidget {
         identity.isNotEmpty ||
         contactsOnTop;
 
+    // THE ITEMS (the "Items layout" setting): the line texts once, then
+    // either the table or the list every version before printed —
+    // [_ItemBlock] by [_ItemBlock], exactly as before.
+    final lines = [
+      for (final item in invoice.items)
+        describeInvoiceLine(
+          item,
+          invoiceCurrencyCode: invoice.currencyCode,
+          money: money,
+          showUnit: s.showUnit,
+          showUnitPrice: s.showUnitPrice,
+        ),
+    ];
+    final asTable = s.itemsLayout == InvoiceItemsLayout.table;
+    final items = <Widget>[
+      if (asTable)
+        InvoiceItemsTable(
+          rows: [
+            for (var i = 0; i < invoice.items.length; i++)
+              ItemsTableRow.ofItem(invoice.items[i], lines[i]),
+          ],
+          headers: ItemsTableHeaders(
+            item: l10n.invoiceTableItem,
+            qty: l10n.invoiceTableQty,
+            price: l10n.invoiceTablePrice,
+            total: l10n.invoiceTableTotal,
+          ),
+          showCode: s.showItemCode,
+          showPrice: s.showUnitPrice,
+          base: base,
+          body: body,
+          bold: bold,
+        )
+      else
+        for (var i = 0; i < invoice.items.length; i++)
+          _ItemBlock(
+            item: invoice.items[i],
+            text: lines[i],
+            showCode: s.showItemCode,
+            gap: gap,
+            bold: bold,
+          ),
+    ];
+
+    if (itemsOnly) {
+      // The same frame as the whole paper below, around the items alone.
+      return MediaQuery(
+        data: const MediaQueryData(),
+        child: Directionality(
+          textDirection: s.isRtl ? TextDirection.rtl : TextDirection.ltr,
+          child: ColoredBox(
+            color: _paper,
+            child: DefaultTextStyle(
+              style: body,
+              child: Padding(
+                padding: padding,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: items,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return MediaQuery(
       // Fresh data: no text scaling, no bold-text override from the phone.
       data: const MediaQueryData(),
@@ -309,21 +383,13 @@ class InvoiceView extends StatelessWidget {
                       ),
                     ),
                   if (meta.isNotEmpty) rule,
-                  for (final item in invoice.items)
-                    _ItemBlock(
-                      item: item,
-                      text: describeInvoiceLine(
-                        item,
-                        invoiceCurrencyCode: invoice.currencyCode,
-                        money: money,
-                        showUnit: s.showUnit,
-                        showUnitPrice: s.showUnitPrice,
-                      ),
-                      showCode: s.showItemCode,
-                      gap: gap,
-                      bold: bold,
-                    ),
-                  rule,
+                  ...items,
+                  // The table closes itself with its own frame: a gap the
+                  // height of the rule instead of a second line under it.
+                  if (asTable)
+                    SizedBox(height: rule.height)
+                  else
+                    rule,
                   if (featureOn(Feature.discount) && invoice.discountMinor != 0) ...[
                     PaperPair(
                       label: l10n.subtotalLabel,
@@ -662,6 +728,15 @@ class _ItemBlock extends StatelessWidget {
 }
 
 /// "Label: ........ value", the value pushed to the end edge.
+///
+/// A NUMBER IS NEVER BROKEN (app 1.4.4). Before, a long amount beside a
+/// label on a narrow line broke inside the number ("417,985,72" / "1" at
+/// base font 40 on 80 mm). Now, when the value's widest unbreakable part
+/// would not fit beside the label, the label gives way: it wraps into the
+/// room the value leaves, or — when even its own longest word would not
+/// fit there — the value moves to a line of its own under it (made smaller
+/// only if it is wider than the whole paper). Every pair that fitted
+/// before is built exactly as before.
 class PaperPair extends StatelessWidget {
   const PaperPair({
     super.key,
@@ -684,28 +759,127 @@ class PaperPair extends StatelessWidget {
   /// pushing the value off the paper.
   static const double maxLabelFraction = 0.62;
 
+  /// What the label is squeezed below the room the value leaves, so that
+  /// rounding can never hand the value a hair less than it needs.
+  static const double _slack = 0.5;
+
   @override
   Widget build(BuildContext context) {
+    final text = colon ? '$label:' : label;
     return LayoutBuilder(
-      builder: (context, constraints) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: constraints.maxWidth * maxLabelFraction,
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        var labelMax = width * maxLabelFraction;
+        final valueMin = _minWidthOf(context, value);
+        if (valueMin != null && width.isFinite) {
+          final label = _measure(
+            context,
+            text,
+            DefaultTextStyle.of(context).style.merge(labelStyle),
+            null,
+          );
+          final room = width - gap - valueMin;
+          // The label's width as the line below lays it out: its own, or
+          // the cap when it wraps.
+          final labelWidth = label.maxIntrinsicWidth < labelMax
+              ? label.maxIntrinsicWidth
+              : labelMax;
+          final labelWord = label.minIntrinsicWidth;
+          label.dispose();
+          if (labelWidth > room) {
+            if (labelWord <= room - _slack) {
+              // The label wraps into the room the value leaves.
+              labelMax = room - _slack;
+            } else {
+              // Not even the label's longest word fits beside the value:
+              // the value takes a line of its own, under the label.
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(text, style: labelStyle),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: valueMin <= width
+                        ? value
+                        : FittedBox(fit: BoxFit.scaleDown, child: value),
+                  ),
+                ],
+              );
+            }
+          }
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: labelMax),
+              child: Text(text, style: labelStyle),
             ),
-            child: Text(colon ? '$label:' : label, style: labelStyle),
-          ),
-          SizedBox(width: gap),
-          Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: value,
+            SizedBox(width: gap),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: value,
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
+  }
+
+  /// The width [widget] cannot be narrower than without breaking a word
+  /// (a number is one word): for a [Text], its widest word; for a [Wrap] of
+  /// texts, the widest of theirs. Null for anything else — such a value is
+  /// laid out as it always was.
+  static double? _minWidthOf(BuildContext context, Widget widget) {
+    if (widget is Text) {
+      final data = widget.data;
+      if (data == null) return null;
+      final p = _measure(
+        context,
+        data,
+        DefaultTextStyle.of(context).style.merge(widget.style),
+        widget.textDirection,
+        textScaler: widget.textScaler,
+      );
+      final width = p.minIntrinsicWidth;
+      p.dispose();
+      return width;
+    }
+    if (widget is Wrap && widget.direction == Axis.horizontal) {
+      var widest = 0.0;
+      for (final child in widget.children) {
+        final width = _minWidthOf(context, child);
+        if (width == null) return null;
+        if (width > widest) widest = width;
+      }
+      return widest;
+    }
+    return null;
+  }
+
+  /// [text] laid out the way a [Text] at [context] lays it out.
+  static TextPainter _measure(
+    BuildContext context,
+    String text,
+    TextStyle style,
+    TextDirection? direction, {
+    TextScaler? textScaler,
+  }) {
+    var effective = style;
+    if (MediaQuery.boldTextOf(context)) {
+      effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    return TextPainter(
+      text: TextSpan(text: text, style: effective),
+      textDirection: direction ?? Directionality.of(context),
+      textScaler: textScaler ??
+          MediaQuery.maybeTextScalerOf(context) ??
+          TextScaler.noScaling,
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout();
   }
 }
 
@@ -742,6 +916,9 @@ class PaperRule extends StatelessWidget {
 
   final double thickness;
   final double space;
+
+  /// The height the rule takes on the paper, its space included.
+  double get height => thickness + 2 * space;
 
   @override
   Widget build(BuildContext context) {

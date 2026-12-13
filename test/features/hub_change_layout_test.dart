@@ -167,15 +167,38 @@ void main() {
         const HubChangeHubPanel(),
         locale: locale,
         hubView: const HubChangeView(
-          HubChangeState(replacedBy: 4, lockedPool: 1, lockedCodes: 1234),
+          HubChangeState(
+            replacedBy: 4,
+            replacedSure: true,
+            lockedPool: 1,
+            lockedCodes: 1234,
+          ),
           {4: longName, 1: '$longName 1'},
         ),
       );
       expect(find.byKey(const ValueKey('hubm-replaced')), findsOneWidget);
       expect(find.byKey(const ValueKey('hubm-locked-cards')), findsOneWidget);
-      await reachable(tester, 'hubm-demote');
+      await reachable(tester, 'hubm-hand-in');
       await reachable(tester, 'hubm-import-key');
       await reachable(tester, 'hubm-write-off');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('replaced, not sure by whom yet: it waits, no button '
+        '(app 1.4.4), $locale', (tester) async {
+      await pumpPhone(
+        tester,
+        const HubChangeHubPanel(),
+        locale: locale,
+        hubView: const HubChangeView(
+          HubChangeState(replacedBy: 4),
+          {4: longName},
+        ),
+      );
+      final l10n = await AppLocalizations.delegate.load(Locale(locale));
+      expect(find.byKey(const ValueKey('hubm-replaced')), findsOneWidget);
+      expect(find.text(l10n.hubrWaitingTitle), findsOneWidget);
+      expect(find.byKey(const ValueKey('hubm-hand-in')), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

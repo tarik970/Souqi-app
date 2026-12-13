@@ -9,6 +9,7 @@ import '../repositories/audit_repository.dart';
 import '../repositories/counter_repository.dart';
 import '../repositories/sync_repository.dart';
 import 'correction_claims.dart';
+import 'hand_in.dart' show RemovedDevice;
 import 'sync_applier.dart';
 import 'sync_outbox.dart';
 import 'sync_protocol.dart';
@@ -1458,11 +1459,20 @@ class ReconcileHub {
   }
 
   Future<Never> _replaced(int device, int his, int own) async {
-    final store = SyncStore(db);
-    if (await store.readInt(Reconcile.replacedKey) < his) {
-      await store.write(Reconcile.replacedKey, his);
-      await store.write(Reconcile.replacedByKey, device);
-    }
+    await db.transaction((txn) async {
+      final store = SyncStore(txn);
+      if (await store.readInt(Reconcile.replacedKey) < his) {
+        await store.write(Reconcile.replacedKey, his);
+        await store.write(Reconcile.replacedByKey, device);
+      }
+      // REPLACED, NOT MOVED (app 1.4.4): from this moment nothing new
+      // enters this device's log — it hands in what it has once it knows
+      // to which device (`HubChange.retireReplaced`). (A main device being
+      // moved learns of its new epoch from the target: a counter of it.)
+      if (await store.read('moving') == null) {
+        await RemovedDevice.freezeIn(txn);
+      }
+    });
     throw SyncRefusedException(SyncRefusal.stale, {'epoch': own});
   }
 

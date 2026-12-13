@@ -457,24 +457,22 @@ void main() {
       await HubChange.follow(c3.db, await HubMoves.codeOf(c2));
       await settle([c3]);
 
-      // It comes back, is told, becomes a counter and hands over.
+      // It comes back, is told, hands in and over, and is retired (app
+      // 1.4.4).
       expect(await HubMoves.tell(sim, c2, old), isTrue);
-      expect(
-        await HubChange.demoteReplaced(old.db, approvedBy: 'Owner'),
-        isNotNull,
-      );
-      sim.clients.add(old);
-      await settle([c3, old]);
+      expect(await HubChange.retireReplaced(old.db), isTrue);
+      expect((await sim.sync(old)).handedIn, isTrue);
+      await settle([c3]);
       expect((await HubChange.state(old.db)).handOverDue, isFalse);
 
-      for (final db in [c2.db, c3.db, old.db]) {
+      for (final db in [c2.db, c3.db]) {
         expect(await balanceOf(db, merged), 0, reason: '$db');
         expect(await balanceOf(db, kept), 1500, reason: '$db');
       }
       // The merge can still be taken back on the new main device, exactly.
       await CustomerMergeRepository(c2.db).undo(await idOf(c2.db, merged));
-      await settle([c3, old]);
-      for (final db in [c2.db, c3.db, old.db]) {
+      await settle([c3]);
+      for (final db in [c2.db, c3.db]) {
         expect(await balanceOf(db, merged), 1000, reason: '$db');
         expect(await balanceOf(db, kept), 500, reason: '$db');
       }
@@ -522,19 +520,17 @@ void main() {
           (await db.query('debt_transactions')).length;
       final before = await entries(c3.db);
 
-      // It comes back, is told, becomes a counter and hands over.
+      // It comes back, is told, hands in and over, and is retired (app
+      // 1.4.4).
       expect(await HubMoves.tell(sim, c3, old), isTrue);
-      expect(
-        await HubChange.demoteReplaced(old.db, approvedBy: 'Owner'),
-        isNotNull,
-      );
-      sim.clients.add(old);
-      await settle([c2, old]);
+      expect(await HubChange.retireReplaced(old.db), isTrue);
+      expect((await sim.sync(old)).handedIn, isTrue);
+      await settle([c2]);
       expect((await HubChange.state(old.db)).handOverDue, isFalse);
 
       // Nothing changes twice.
       expect(await entries(c3.db), before);
-      for (final db in [c3.db, c2.db, old.db]) {
+      for (final db in [c3.db, c2.db]) {
         expect(await balanceOf(db, merged), 0, reason: 'handed over, $db');
         expect(await balanceOf(db, kept), 1500, reason: 'handed over, $db');
       }
@@ -544,8 +540,8 @@ void main() {
       );
       // And now the undo is exact: the 300 and the 700 go back.
       await merges.undo(await idOf(c3.db, merged));
-      await settle([c2, old]);
-      for (final db in [c3.db, c2.db, old.db]) {
+      await settle([c2]);
+      for (final db in [c3.db, c2.db]) {
         expect(await balanceOf(db, merged), 1000, reason: 'undone, $db');
         expect(await balanceOf(db, kept), 500, reason: 'undone, $db');
         expect((await rowByUuid(db, 'customers', merged))!['is_active'], 1);

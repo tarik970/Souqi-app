@@ -71,7 +71,13 @@ class HubChangeState {
     this.lockedCodes = 0,
     this.handOverDue = false,
     this.keyImportOpen = false,
+    this.replacedSure = false,
   });
+
+  /// [replacedBy] said so itself (app 1.4.4): this device hands in to it
+  /// and is retired; otherwise only a counter told of a newer main device,
+  /// and this one waits, frozen, to learn which.
+  final bool replacedSure;
 
   /// MAIN DEVICE: the device it is being moved to (null = no move).
   final int? movingTo;
@@ -220,6 +226,11 @@ abstract final class HubChange {
     HandInDesk.retiredPrefix,
     SyncStore.devicePrefix,
     replacedPrefix,
+    // A replaced old main device that has not handed in yet (app 1.4.4):
+    // the device the main device moves to waits for it, and tells it.
+    HandInDesk.formerMainPrefix,
+    // An invoice a hand-in deleted that was not here yet (app 1.4.4).
+    HandIn.deleteKeptPrefix,
   ];
 
   /// What only a main device keeps, dropped when it becomes a counter
@@ -234,7 +245,14 @@ abstract final class HubChange {
     'skew:',
     'recon:',
     ReplacedDevice.pendingPrefix,
+    replacedSureKey,
   ];
+
+  /// `replsure` (a main device that was replaced, app 1.4.4): the device
+  /// that SAID, in so many words, that it is the main device now
+  /// ([noteReplacedBy]) — not merely a counter that knows a newer epoch.
+  /// Only then does this device hand in to it by itself ([retireReplaced]).
+  static const String replacedSureKey = 'replsure';
 
   // ---- Reading -------------------------------------------------------------
 
@@ -250,6 +268,8 @@ abstract final class HubChange {
     return HubChangeState(
       movingTo: await moving(db),
       replacedBy: replaced?.byDevice,
+      replacedSure: replaced != null &&
+          await store.read(replacedSureKey) == replaced.byDevice,
       lockedPool: pool is int ? pool : null,
       lockedCodes: pool is int ? await poolSize(db, pool) : 0,
       handOverDue: await store.read(handOverKey) != null,
@@ -508,6 +528,20 @@ abstract final class HubChange {
     );
     // Customer merges, rebuilt from the audit log (app 1.4.3).
     await CustomerMergeRepository.rebuild(txn);
+    // THE OLD MAIN DEVICE IS NO DEVICE OF THE SHOP ANY MORE (app 1.4.4):
+    // when it comes back it hands in, once, what it has that this one
+    // lacks, and is retired — like a removed device ([HandInDesk.replaced],
+    // below). No seat, no peer, no reconcile waited for. (A MOVE is not
+    // this: the old main device becomes a counter by itself.)
+    final replacing =
+        handOver == null && oldNo != null && oldNo != own ? oldNo : null;
+    if (replacing != null) {
+      await txn.rawUpdate(
+        'UPDATE devices SET revoked_at = ? '
+        'WHERE device_no = ? AND revoked_at IS NULL',
+        [at, replacing],
+      );
+    }
 
     // A peer for every device of the shop: without one no device can open
     // a session with this one.
@@ -544,6 +578,19 @@ abstract final class HubChange {
     final epoch =
         await Reconcile.raiseEpoch(txn, above: knew, changesAfter: 0);
     await store.write(hubFromKey, epoch);
+    if (replacing != null) {
+      await HandInDesk.replaced(
+        txn,
+        replacing,
+        by: own,
+        position: cursor,
+        // The epoch of the log [cursor] is a position in: this device's
+        // own, before it went up.
+        logEpoch: identity.epoch,
+        knew: knew,
+        address: address,
+      );
+    }
 
     // The numbers it gives to new devices.
     final top = ((await txn.rawQuery('SELECT MAX(device_no) AS n FROM devices'))
@@ -589,6 +636,8 @@ abstract final class HubChange {
         if (handOver == null && copyAt > 0) 'copy_at': copyAt,
         if (locked > 0) 'codes': locked,
         if (handOver != null) 'took_over': 1,
+        // The old main device hands in when it comes back (app 1.4.4).
+        if (replacing != null) 'handin': 1,
         'approved_by': approvedBy,
         'at': at,
       },
@@ -1164,14 +1213,30 @@ abstract final class HubChange {
   /// what this device has itself.
   static Future<void> _applyState(
     DatabaseExecutor txn,
-    Map<String, Object?> payload,
-  ) async {
+    Map<String, Object?> payload, {
+    int? formerMain,
+  }) async {
     final store = SyncStore(txn);
     final state = payload['state'];
+    // A REPLACED OLD MAIN DEVICE'S state (app 1.4.4) is of a time apart:
+    // what it says of a device that is a device of the shop HERE (its
+    // hand-in, its holds, what it last said), or of itself, is not taken.
+    final active = formerMain == null
+        ? const <int>{}
+        : {
+            formerMain,
+            for (final row in await txn.rawQuery(
+              'SELECT device_no FROM devices WHERE revoked_at IS NULL',
+            ))
+              row['device_no']! as int,
+          };
     if (state is Map) {
       for (final MapEntry(key: name, :value) in state.entries) {
         final key = '$name';
         if (!handedOverPrefixes.any(key.startsWith)) continue;
+        if (formerMain != null && active.contains(_deviceOfKey(key))) {
+          continue;
+        }
         if (await store.read(key) != null) continue;
         Object? stored = value;
         if (value is Map && value['b'] is String) {
@@ -1195,6 +1260,37 @@ abstract final class HubChange {
     }
     // Merges arrive after what was written on their customers (app 1.4.3).
     await CustomerMergeRepository.sweep(txn);
+    // EVERY HAND-IN STILL OPEN holds this device's log from here on (app
+    // 1.4.4): what it deletes from now on must still be here when that
+    // device hands in (`HandInDesk.holding`).
+    final head = await SyncRepository(txn).head();
+    for (final key in (await store.readPrefix(HandInDesk.gonePrefix)).keys) {
+      final no = int.tryParse(key.substring(HandInDesk.gonePrefix.length));
+      if (no == null || active.contains(no)) continue;
+      if (await store.read(HandInDesk.retiredKey(no)) != null) continue;
+      if (await store.read(HandInDesk.heldKey(no)) == null) {
+        await store.write(HandInDesk.heldKey(no), head);
+      }
+    }
+  }
+
+  /// The device a key of the main-device state is about (`gone:7`,
+  /// `dev:7:…`, `hold:7`…); null for a key about no device.
+  static int? _deviceOfKey(String key) {
+    for (final prefix in const [
+      HandInDesk.gonePrefix,
+      HandInDesk.retiredPrefix,
+      HandInDesk.heldPrefix,
+      HandInDesk.formerMainPrefix,
+      CodeLeases.holdPrefix,
+      SyncStore.devicePrefix,
+    ]) {
+      if (!key.startsWith(prefix)) continue;
+      final rest = key.substring(prefix.length);
+      final end = rest.indexOf(':');
+      return int.tryParse(end < 0 ? rest : rest.substring(0, end));
+    }
+    return null;
   }
 
   /// THE TARGET OF A MOVE TAKES OVER, with the old main device's answer to
@@ -1276,7 +1372,16 @@ abstract final class HubChange {
     Map<String, Object?> payload,
   ) async {
     if (payload['pool'] != deviceNo) return const {'ok': 0, 'why': 'pool'};
-    await db.transaction((txn) => _applyState(txn, payload));
+    // A replaced old main device that hands in (app 1.4.4) — not a
+    // demoted one: its word about devices of the shop is not taken.
+    final formerMain = await HandInDesk.formerMain(db, deviceNo) != null;
+    await db.transaction(
+      (txn) => _applyState(
+        txn,
+        payload,
+        formerMain: formerMain ? deviceNo : null,
+      ),
+    );
     final key = payload['key'];
     final locked = await SyncStore(db).read(lockedPoolKey);
     // ITS KEY IS TAKEN whenever it is not this device's key already — not
@@ -1321,24 +1426,178 @@ abstract final class HubChange {
   static Future<int> listenPort(DatabaseExecutor db) =>
       SyncStore(db).readInt(SyncStore.hubPort, orElse: defaultSyncPort);
 
-  /// A REPLACED MAIN DEVICE (not moved) becomes a counter of the device
-  /// that replaced it — the owner's tap on "«N» is the main device now".
-  /// Its card key, pool and state go there after its reconcile.
-  static Future<int?> demoteReplaced(
-    Database db, {
-    required String approvedBy,
-  }) async {
-    final replaced = await Reconcile.replaced(db);
-    if (replaced == null) return null;
-    await demote(
-      db,
-      newHubNo: replaced.byDevice,
-      address: await SyncStore(db).readString(newHubAddressKey),
-      handOver: await moving(db) != replaced.byDevice,
-      approvedBy: approvedBy,
-    );
-    return replaced.byDevice;
-  }
+  /// A REPLACED MAIN DEVICE (not moved) BECOMES WHAT HANDS IN (app 1.4.4)
+  /// — by itself, the moment the device that replaced it has SAID so
+  /// ([replacedSureKey]; a counter that merely knows a newer epoch is not
+  /// enough: it waits, frozen). No way back to a counter of the shop:
+  /// it hands in, once, what it has that the new main device lacks, hands
+  /// over its card key, pool and state, and is retired ([RemovedDevice]);
+  /// to use the phone again it joins the shop as a new device.
+  ///
+  /// ONE transaction: role of a counter that was REMOVED (every table
+  /// shut — reading, printing and sharing stay), the new main device's key
+  /// from the shop's list and where it was reached ([newHubAddressKey]),
+  /// and ITS LOG TURNED INTO THE OUTBOX OF WHAT THE NEW MAIN DEVICE MAY
+  /// LACK: the lines up to what that device had pulled of it go, and so do
+  /// that device's own (`RemovedDevice.strikeLines` says why not
+  /// "acknowledged"); the new main device's answer to the hand-in's
+  /// greeting may strike more. Every other line stays — this device's own
+  /// work since, and what OTHER counters uploaded to it since (the new
+  /// main device keeps the stamps of a row it never had: equal stamps stay
+  /// equal rows). Audit `HUB_MOVE` (`replaced`). False when it is not that
+  /// (not replaced, a move — [finishMove] —, nobody sure, an unknown key).
+  static Future<bool> retireReplaced(Database db) =>
+      db.transaction((txn) async {
+        final identity = (await SyncRepository(txn).identity())!;
+        if (identity.role != DeviceRole.hub) return false;
+        final replaced = await Reconcile.replaced(txn);
+        if (replaced == null) return false;
+        final by = replaced.byDevice;
+        final store = SyncStore(txn);
+        if (await moving(txn) == by) return false;
+        if (await store.read(replacedSureKey) != by) return false;
+        final rows = await txn.query(
+          'devices',
+          columns: ['name', 'public_key'],
+          where: 'device_no = ?',
+          whereArgs: [by],
+          limit: 1,
+        );
+        final key = rows.isEmpty ? null : rows.first['public_key'];
+        if (key is! Uint8List || key.length != 32) return false;
+        final name = (rows.first['name'] as String?) ?? '';
+        final peer = await txn.query(
+          'sync_peers',
+          columns: ['pulled_seq'],
+          where: 'device_no = ?',
+          whereArgs: [by],
+          limit: 1,
+        );
+        final had = peer.isEmpty ? 0 : (peer.first['pulled_seq'] as int?) ?? 0;
+        // The line of the log that says what became of this device — it is
+        // handed in with the rest (the database is shut already: opened for
+        // this one line).
+        await txn.update('local_state', {'ro_mask': 0}, where: 'id = 1');
+        await AuditRepository(txn).log(
+          AuditAction.hubMove,
+          entityType: 'device',
+          details: {'to': by, 'device_name': name, 'replaced': 1},
+        );
+        await txn.update(
+          'local_state',
+          {
+            'role': DeviceRole.client.db,
+            'ro_mask': RemovedDevice.readOnlyMask,
+            'clock_offset_ms': 0,
+            'paused': 1,
+          },
+          where: 'id = 1',
+        );
+        // What the new main device's list says (with the triggers standing
+        // still: nothing of this goes up).
+        await txn.rawUpdate(
+          'UPDATE devices SET is_hub = CASE WHEN device_no = ? THEN 1 '
+          'ELSE 0 END',
+          [by],
+        );
+        await txn.rawDelete(
+          'DELETE FROM change_log WHERE seq <= ? OR device_no = ?',
+          [had, by],
+        );
+        // A ROLE it gave a user while apart goes with that user, AHEAD of
+        // it: the new main device may have deleted it meanwhile (nobody had
+        // it there), only the role's row brings it back (`_Receive`, chaos
+        // seed 5063) — its own line may be one the new main device had
+        // pulled — and a user whose role is gone there would be dropped.
+        // Both travel at a fresh line, the role's first.
+        final users = SyncSchema.tableNo['users'];
+        final roles = SyncSchema.tableNo['roles'];
+        final sent = await txn.rawQuery(
+          'SELECT u.uuid AS user, r.uuid AS role FROM users u '
+          'JOIN roles r ON r.id = u.role_id '
+          'WHERE EXISTS (SELECT 1 FROM change_log c WHERE c.tbl = ? '
+          'AND c.row_uuid = u.uuid)',
+          [users],
+        );
+        final fresh = <(int?, Object?)>[
+          for (final role in {for (final r in sent) SyncSchema.uuidText(r['role'])})
+            (roles, SyncSchema.uuidFromText(role)),
+          for (final r in sent) (users, r['user']),
+        ];
+        for (final (tbl, uuid) in fresh) {
+          await txn.rawInsert(
+            'INSERT INTO change_log (tbl, row_uuid, op, at, device_no) '
+            'VALUES (?, ?, ?, ${SyncSchema.shopNowSql}, ?)',
+            [tbl, uuid, SyncSchema.opInsert, identity.deviceNo],
+          );
+        }
+        // EVERY INVOICE IT DELETED goes up as deleted once more — also one
+        // the new main device had pulled the delete of: a counter that
+        // never heard of it may have brought it back there since (an epoch
+        // reconcile deletes nothing, and a counter keeps no tombstone). The
+        // new main device keeps such an invoice and puts it on the review
+        // list with the returns that went with the delete (`HandIn`); one
+        // it does not hold is written down for when it comes.
+        await txn.rawInsert(
+          'INSERT INTO change_log (tbl, row_uuid, op, at, device_no) '
+          'SELECT d.tbl, d.row_uuid, ?, ${SyncSchema.shopNowSql}, ? '
+          'FROM deleted_rows d WHERE d.tbl = ? AND NOT EXISTS (SELECT 1 '
+          'FROM change_log c WHERE c.tbl = d.tbl AND c.row_uuid = d.row_uuid)',
+          [
+            SyncSchema.opDelete,
+            identity.deviceNo,
+            SyncSchema.tableNo['invoices'],
+          ],
+        );
+        await txn.delete('sync_peers');
+        await txn.update('local_state', {'paused': 0}, where: 'id = 1');
+        final address = await store.readString(newHubAddressKey);
+        for (final gone in const [
+          movingKey,
+          formerHubKey,
+          hubFromKey,
+          unreadableSeenKey,
+          lockedPoolKey,
+          newHubAddressKey,
+          mainEpochKey,
+          SyncStore.hubLiveAt,
+        ]) {
+          await store.write(gone, null);
+        }
+        // The main-device state waits for the hand-over; the rest goes.
+        for (final prefix in mainOnlyPrefixes) {
+          if (!handedOverPrefixes.contains(prefix)) {
+            await store.deletePrefix(prefix);
+          }
+        }
+        await store.write(handOverKey, 1);
+        await store.write(SyncStore.hubKey, key);
+        await store.write(SyncStore.hubName, name);
+        await store.write(SyncStore.hubAddress, address);
+        await store.write(SyncStore.cursor, 0);
+        await store.write(SyncStore.pushed, had);
+        await store.write(SyncStore.problem, null);
+        await store.write(SyncStore.rulesVersion, SyncRepository.clientRules);
+        await store.write(
+          RemovedDevice.formerMainKey,
+          jsonEncode({'by': by, 'name': name}),
+        );
+        await RemovedDevice.freezeIn(txn, recount: true);
+        return true;
+      });
+
+  /// A REPLACED OLD MAIN DEVICE (app 1.4.4, frozen, handing in): its card
+  /// key, pool and state reached the new main device. What only a main
+  /// device keeps goes — its database is shut, so its codes stay as they
+  /// are here (the new main device took the pool).
+  static Future<void> handedOverRetired(Database db) =>
+      db.transaction((txn) async {
+        final store = SyncStore(txn);
+        await store.write(handOverKey, null);
+        for (final prefix in mainOnlyPrefixes) {
+          await store.deletePrefix(prefix);
+        }
+      });
 
   static Future<void> noteNewHub(
     DatabaseExecutor db,
@@ -1456,31 +1715,65 @@ abstract final class HubChange {
         );
         await store.write(Reconcile.replacedByKey, device);
         await noteNewHub(txn, address, port);
+        // It said so itself (app 1.4.4): this device hands in to it.
+        await store.write(replacedSureKey, device);
+        // NOT A MOVE: from this moment nothing new enters this device's
+        // log — it hands in what it has, and is retired.
+        if (await moving(txn) != device) await RemovedDevice.freezeIn(txn);
       });
 
   // ---- Telling the old main device ---------------------------------------
 
-  /// The old main device as this promoted main device last knew it; null
-  /// when there is nothing to tell any more (it has reconciled with this
-  /// device, or was removed).
-  static Future<({int no, Uint8List key, String? address})?> formerHub(
-    Database db,
-  ) async {
+  /// The old main devices this main device tells that it is the main
+  /// device now: the one it replaced (`oldhub`) until it has reconciled
+  /// with this device or — a promote, app 1.4.4 — handed in and was
+  /// retired; and every replaced old main device whose hand-in is still
+  /// open here (it came with a move: `HandInDesk.formerMainKey`). Each
+  /// with its key, where it was reached and the epoch the word "I replaced
+  /// you" names.
+  static Future<List<({int no, Uint8List key, String? address, int? epoch})>>
+      formerHubs(Database db) async {
+    final out =
+        <int, ({int no, Uint8List key, String? address, int? epoch})>{};
     final text = await SyncStore(db).readString(formerHubKey);
-    if (text == null) return null;
-    final json = (jsonDecode(text) as Map).cast<String, Object?>();
-    final no = json['no'];
-    final key = json['key'];
-    if (no is! int || key is! String) return null;
-    if (!(await Reconcile.awaited(db)).contains(no)) {
-      await SyncStore(db).write(formerHubKey, null);
-      return null;
+    if (text != null) {
+      final json = (jsonDecode(text) as Map).cast<String, Object?>();
+      final no = json['no'];
+      final key = json['key'];
+      if (no is int && key is String) {
+        if ((await Reconcile.awaited(db)).contains(no) ||
+            await HandInDesk.position(db, no) != null) {
+          final epoch = json['epoch'];
+          out[no] = (
+            no: no,
+            key: base64Decode(key),
+            address: json['address'] as String?,
+            epoch: epoch is int ? epoch : null,
+          );
+        } else {
+          await SyncStore(db).write(formerHubKey, null);
+        }
+      }
     }
-    return (
-      no: no,
-      key: base64Decode(key),
-      address: json['address'] as String?,
-    );
+    for (final former in await HandInDesk.formerMainsWaiting(db)) {
+      if (out.containsKey(former.deviceNo)) continue;
+      final rows = await db.query(
+        'devices',
+        columns: ['public_key'],
+        where: 'device_no = ?',
+        whereArgs: [former.deviceNo],
+        limit: 1,
+      );
+      final key = rows.isEmpty ? null : rows.first['public_key'];
+      if (key is! Uint8List || key.length != 32) continue;
+      out[former.deviceNo] = (
+        no: former.deviceNo,
+        key: key,
+        address: former.address,
+        epoch: former.knew,
+      );
+    }
+    return out.values.toList();
   }
 
   /// THIS DEVICE TELLS ITS FORMER MAIN DEVICE THAT IT IS THE MAIN DEVICE
@@ -1491,17 +1784,26 @@ abstract final class HubChange {
   /// epochs are (its own may have gone up on its own while it was away: a
   /// restore; [replacesMe]). It refuses the greeting (`stale`) and has
   /// learned that it was replaced. True when it was refused so.
+  ///
+  /// [to]: the old main device told (app 1.4.4: one this device's list of
+  /// [formerHubs] names) — the claim is what this device keeps of it; null
+  /// = the one it replaced itself (`oldhub`).
   static Future<bool> tellFormerHub(
     SyncLink link,
     Database db, {
     required String appVersion,
     int? port,
+    int? to,
   }) async {
     final identity = (await SyncRepository(db).identity())!;
     final former = await SyncStore(db).readString(formerHubKey);
-    final said = former == null
+    var said = former == null
         ? null
         : (jsonDecode(former) as Map).cast<String, Object?>();
+    if (to != null && said?['no'] != to) {
+      final kept = await HandInDesk.formerMain(db, to);
+      said = kept == null ? null : {'no': to, 'epoch': kept.knew};
+    }
     try {
       await link.send(
         SyncMessage.json(SyncMessageType.hello, {

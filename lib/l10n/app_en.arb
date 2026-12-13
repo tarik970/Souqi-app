@@ -4101,5 +4101,136 @@
   "@hubmFollowUnknownText": {"placeholders":{"count":{"type":"int"}}},
   "hubmFollowTaken": "The main device has another phone under this phone's number. Leave the shop, then join again with its code.",
   "hubmFollowRemoved": "This phone was removed from the shop on the main device.",
-  "custUndoAfterHandOver": "It can be undone here once the former main device has connected again."
+  "custUndoAfterHandOver": "It can be undone here once the former main device has connected again.",
+
+  "invoiceItemsLayoutLabel": "Items layout",
+  "invoiceItemsLayoutList": "List",
+  "invoiceItemsLayoutTable": "Table",
+  "invoiceTableItem": "Item",
+  "invoiceTableQty": "Qty",
+  "invoiceTablePrice": "Price",
+  "invoiceTableTotal": "Total",
+  "invoiceItemsLayoutA4Hint": "For the receipt printer. Invoices that go out on A4 are always a table.",
+  "invoiceTableRefund": "Refund",
+
+  "hubrBannerTitle": "This phone was replaced as the main device",
+  "hubrBannerWaiting": "{count, plural, =1{«{device}» is the main device now. 1 record of this phone waits to be handed in to it — keep this phone on the shop's Wi-Fi.} other{«{device}» is the main device now. {count} records of this phone wait to be handed in to it — keep this phone on the shop's Wi-Fi.}}",
+  "@hubrBannerWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrBannerFinish": "«{device}» is the main device now. This phone hands in what is left as soon as it reaches it.",
+  "@hubrBannerFinish": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrBannerDone": "{count, plural, =1{Everything is handed in to «{device}»: 1 record. This phone is retired.} other{Everything is handed in to «{device}»: {count} records. This phone is retired.}}",
+  "@hubrBannerDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrBannerDoneNone": "«{device}» already had everything of this phone. This phone is retired.",
+  "@hubrBannerDoneNone": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrBannerStranded": "{count, plural, =1{«{device}» retired this phone, but 1 record could not be placed there and is still only here. Nothing was deleted — make a backup of this phone and tell the owner.} other{«{device}» retired this phone, but {count} records could not be placed there and are still only here. Nothing was deleted — make a backup of this phone and tell the owner.}}",
+  "@hubrBannerStranded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrRefusal": "This phone was replaced as the main device; it takes no new work. Reading, printing and sharing still work. To use it again, join the shop as a new device.",
+  "hubrWaitingTitle": "Another device is the main device now",
+  "hubrWaitingText": "This phone takes no new work. It hands in what it has not sent as soon as it reaches the new main device — keep it on the shop's Wi-Fi.",
+  "hubrHandInText": "This phone takes no new work. Everything it has that «{device}» lacks is handed in there once; then this phone is retired.",
+  "@hubrHandInText": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrHandInButton": "Hand in now",
+  "hubrDeviceWaiting": "Replaced as the main device — it hands in its unsent work when it connects.",
+  "hubrDeviceComing": "{count, plural, =1{Replaced as the main device — handing in: 1 document received so far.} other{Replaced as the main device — handing in: {count} documents received so far.}}",
+  "@hubrDeviceComing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hubrDeviceDone": "Replaced as the main device — it handed in everything and was retired on {when}.",
+  "@hubrDeviceDone": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrDeleteKeptTitle": "Invoice {invoice} kept",
+  "@hubrDeleteKeptTitle": {
+    "placeholders": {
+      "invoice": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrDeleteKeptText": "Invoice {invoice} was deleted on «{device}» while it was away; it is kept here.",
+  "@hubrDeleteKeptText": {
+    "placeholders": {
+      "invoice": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrDeleteKeptReturns": "Its returns there did not reach the shop: {returns} — check the money.",
+  "@hubrDeleteKeptReturns": {
+    "placeholders": {
+      "returns": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrDeleteKeptReturn": "return {number}, {amount} refunded",
+  "@hubrDeleteKeptReturn": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "hubrDeleteIt": "Delete it",
+  "hubrDeleteKeptConfirm": "It goes on every device, with its items and the returns this phone has. Ledger entries stay, without the link.",
+  "hubrAuditDeleteKept": "Invoice deleted on another device was kept"
 }

@@ -20,6 +20,7 @@ import '../users/authorize.dart';
 import '../users/user_session.dart';
 import '../vouchers/voucher_providers.dart';
 import '../year_archive/archive_sync_widgets.dart' show lateSaleText;
+import 'sync_dialogs.dart';
 import '../../data/sync/hand_in.dart';
 import 'hand_in_review.dart';
 import 'sync_providers.dart';
@@ -295,9 +296,78 @@ ReviewText reviewText(
         amount: _money(details['amount'], baseCode, currencies, locale),
       );
       return ReviewText(title: late.title, body: late.body);
+    // An invoice a replaced old main device deleted while it was away
+    // (app 1.4.4): kept here — and the returns that went with it there.
+    case AuditAction.syncDeleteKept:
+      final kept = deleteKeptText(
+        l10n,
+        line,
+        locale: locale,
+        currencies: currencies,
+        baseCode: baseCode,
+      );
+      return ReviewText(
+        title: kept.title,
+        body: kept.body,
+        restore: ReviewList.canRestore(line) ? l10n.hubrDeleteIt : null,
+      );
     default:
       return ReviewText(title: label, body: '');
   }
+}
+
+/// The words of a `SYNC_DELETE_KEPT` line (app 1.4.4): the invoice as it
+/// is read, and the returns that never reached the shop with their refund.
+({String title, String body, String invoice}) deleteKeptText(
+  AppLocalizations l10n,
+  AuditEntry line, {
+  required String locale,
+  required List<Currency> currencies,
+  required String baseCode,
+}) {
+  final details = line.details;
+  String number(int value) => formatMinor(value, decimals: 0, locale: locale);
+  final stored = details['invoice_no'];
+  final invoice = stored is int
+      ? ltrIsolate(documentNumber(
+          number(seriesNumberOf(stored)),
+          line.documentPrefix('invoice_no'),
+        ))
+      : '';
+  final returns = details['returns'];
+  final prefixes = details['return_prefixes'];
+  final lost = <String>[
+    if (returns is List)
+      for (var i = 0; i < returns.length; i++)
+        if (returns[i] case {'return_no': final int no})
+          l10n.hubrDeleteKeptReturn(
+            ltrIsolate(documentNumber(
+              number(seriesNumberOf(no)),
+              prefixes is List && i < prefixes.length
+                  ? prefixes[i] as String?
+                  : null,
+            )),
+            _money(
+              (returns[i] as Map)['amount'],
+              baseCode,
+              currencies,
+              locale,
+            ),
+          ),
+  ];
+  final device = details['device_name'];
+  return (
+    title: l10n.hubrDeleteKeptTitle(invoice),
+    body: [
+      l10n.hubrDeleteKeptText(
+        invoice,
+        device is String && device.isNotEmpty ? device : '${details['device']}',
+      ),
+      if (lost.isNotEmpty)
+        l10n.hubrDeleteKeptReturns(lost.join(l10n.reviewListSeparator)),
+    ].join(' '),
+    invoice: invoice,
+  );
 }
 
 /// THE OWNER DECIDES ABOUT THE CARD CODES FROZEN WITH A REMOVED DEVICE:
@@ -543,8 +613,40 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
     }
   }
 
+  /// "Delete it" (app 1.4.4): the invoice a replaced old main device
+  /// deleted goes here too — behind the permission to delete invoices and
+  /// the same question as on the invoice's own page.
+  Future<bool> _mayDeleteKept() async {
+    final l10n = AppLocalizations.of(context);
+    if (!await authorize(context, Permission.deleteInvoices)) return false;
+    if (!mounted) return false;
+    final kept = deleteKeptText(
+      l10n,
+      widget.line,
+      locale: ref.read(appLocaleProvider).languageCode,
+      currencies: ref.read(currenciesProvider).value ?? const [],
+      baseCode: ref.read(baseCurrencyProvider).value?.code ?? '',
+    );
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (_) => SyncConfirmDialog(
+        key: const ValueKey('hubr-delete-kept-dialog'),
+        title: l10n.deleteInvoiceTitle,
+        message: '${l10n.deleteInvoiceMessage(kept.invoice)}\n\n'
+            '${l10n.hubrDeleteKeptConfirm}',
+        confirm: l10n.delete,
+        danger: true,
+      ),
+    );
+    return yes == true && mounted;
+  }
+
   Future<void> _restore() async {
     if (_isFrozen) return _frozen();
+    final deleting =
+        AuditAction.fromDb(widget.line.action) == AuditAction.syncDeleteKept;
+    if (deleting && !await _mayDeleteKept()) return;
+    if (!mounted) return;
     if (AuditAction.fromDb(widget.line.action) ==
         AuditAction.syncCustomerTwin) {
       // "They are one — merge": behind the PIN, with words for the ledger.
@@ -574,6 +676,7 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
       SyncRefresher.now(container, {
         'audit_log',
         if (table is String) table,
+        if (deleting) ...{'invoice_items', 'invoice_returns'},
         if (widget.line.productId != null || broughtBack) 'products',
       });
       refreshReview(container);
@@ -581,6 +684,15 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
       _say(switch (result) {
         ReviewRestore.done when broughtBack => l10n.prodBroughtBackSnack(
             '${widget.line.details['name'] ?? widget.line.details['names'] ?? ''}',
+          ),
+        ReviewRestore.done when deleting => l10n.invoiceDeletedMessage(
+            deleteKeptText(
+              l10n,
+              widget.line,
+              locale: ref.read(appLocaleProvider).languageCode,
+              currencies: const [],
+              baseCode: '',
+            ).invoice,
           ),
         ReviewRestore.done => l10n.reviewRestoredSnack,
         ReviewRestore.gone => l10n.reviewGoneSnack,

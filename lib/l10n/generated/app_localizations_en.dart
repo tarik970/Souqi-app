@@ -10287,4 +10287,155 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get custUndoAfterHandOver =>
       'It can be undone here once the former main device has connected again.';
+
+  @override
+  String get invoiceItemsLayoutLabel => 'Items layout';
+
+  @override
+  String get invoiceItemsLayoutList => 'List';
+
+  @override
+  String get invoiceItemsLayoutTable => 'Table';
+
+  @override
+  String get invoiceTableItem => 'Item';
+
+  @override
+  String get invoiceTableQty => 'Qty';
+
+  @override
+  String get invoiceTablePrice => 'Price';
+
+  @override
+  String get invoiceTableTotal => 'Total';
+
+  @override
+  String get invoiceItemsLayoutA4Hint =>
+      'For the receipt printer. Invoices that go out on A4 are always a table.';
+
+  @override
+  String get invoiceTableRefund => 'Refund';
+
+  @override
+  String get hubrBannerTitle => 'This phone was replaced as the main device';
+
+  @override
+  String hubrBannerWaiting(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '«$device» is the main device now. $count records of this phone wait to be handed in to it — keep this phone on the shop\'s Wi-Fi.',
+      one:
+          '«$device» is the main device now. 1 record of this phone waits to be handed in to it — keep this phone on the shop\'s Wi-Fi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubrBannerFinish(String device) {
+    return '«$device» is the main device now. This phone hands in what is left as soon as it reaches it.';
+  }
+
+  @override
+  String hubrBannerDone(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Everything is handed in to «$device»: $count records. This phone is retired.',
+      one:
+          'Everything is handed in to «$device»: 1 record. This phone is retired.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubrBannerDoneNone(String device) {
+    return '«$device» already had everything of this phone. This phone is retired.';
+  }
+
+  @override
+  String hubrBannerStranded(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '«$device» retired this phone, but $count records could not be placed there and are still only here. Nothing was deleted — make a backup of this phone and tell the owner.',
+      one:
+          '«$device» retired this phone, but 1 record could not be placed there and is still only here. Nothing was deleted — make a backup of this phone and tell the owner.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubrRefusal =>
+      'This phone was replaced as the main device; it takes no new work. Reading, printing and sharing still work. To use it again, join the shop as a new device.';
+
+  @override
+  String get hubrWaitingTitle => 'Another device is the main device now';
+
+  @override
+  String get hubrWaitingText =>
+      'This phone takes no new work. It hands in what it has not sent as soon as it reaches the new main device — keep it on the shop\'s Wi-Fi.';
+
+  @override
+  String hubrHandInText(String device) {
+    return 'This phone takes no new work. Everything it has that «$device» lacks is handed in there once; then this phone is retired.';
+  }
+
+  @override
+  String get hubrHandInButton => 'Hand in now';
+
+  @override
+  String get hubrDeviceWaiting =>
+      'Replaced as the main device — it hands in its unsent work when it connects.';
+
+  @override
+  String hubrDeviceComing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Replaced as the main device — handing in: $count documents received so far.',
+      one: 'Replaced as the main device — handing in: 1 document received so far.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubrDeviceDone(String when) {
+    return 'Replaced as the main device — it handed in everything and was retired on $when.';
+  }
+
+  @override
+  String hubrDeleteKeptTitle(String invoice) {
+    return 'Invoice $invoice kept';
+  }
+
+  @override
+  String hubrDeleteKeptText(String invoice, String device) {
+    return 'Invoice $invoice was deleted on «$device» while it was away; it is kept here.';
+  }
+
+  @override
+  String hubrDeleteKeptReturns(String returns) {
+    return 'Its returns there did not reach the shop: $returns — check the money.';
+  }
+
+  @override
+  String hubrDeleteKeptReturn(String number, String amount) {
+    return 'return $number, $amount refunded';
+  }
+
+  @override
+  String get hubrDeleteIt => 'Delete it';
+
+  @override
+  String get hubrDeleteKeptConfirm =>
+      'It goes on every device, with its items and the returns this phone has. Ledger entries stay, without the link.';
+
+  @override
+  String get hubrAuditDeleteKept =>
+      'Invoice deleted on another device was kept';
 }

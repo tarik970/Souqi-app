@@ -48,6 +48,26 @@ enum CurrencyDisplay {
       .firstWhere((m) => m.db == value, orElse: () => CurrencyDisplay.symbol);
 }
 
+/// How the sold items are laid out on the thermal papers that carry item
+/// lines (the invoice and the return). The db values are the
+/// `invoice_items_layout` setting's, shared with the 1.0.x hotfix line.
+enum InvoiceItemsLayout {
+  /// Each item: its name, then "qty × price" and the line total. The
+  /// default, and what every version before 1.0.3 printed.
+  list('list'),
+
+  /// A table: Item | Qty | Price | Total, with a header row and lines.
+  table('table');
+
+  const InvoiceItemsLayout(this.db);
+
+  final String db;
+
+  /// Anything unknown (a value from a later version) reads as [list].
+  static InvoiceItemsLayout fromDb(String? value) => values
+      .firstWhere((m) => m.db == value, orElse: () => InvoiceItemsLayout.list);
+}
+
 class InvoiceSettings {
   const InvoiceSettings({
     this.paperWidthMm = 80,
@@ -81,6 +101,7 @@ class InvoiceSettings {
     this.showAccountNumber = true,
     this.maskAccountNumber = false,
     this.showPoweredBy = true,
+    this.itemsLayout = InvoiceItemsLayout.list,
     this.showPaidAmount = true,
     this.showRemainingAmount = true,
     this.showPreviousBalance = false,
@@ -349,6 +370,10 @@ class InvoiceSettings {
   final bool maskAccountNumber;
   final bool showPoweredBy;
 
+  /// List (default) or table — the invoice's and the return's item lines
+  /// on the thermal papers (A4 is always a table).
+  final InvoiceItemsLayout itemsLayout;
+
   // Debt lines (the debt ledger). Paid and remaining are printed only on a
   // sale that was not simply paid in full; the two balances only when the
   // invoice has a customer whose balance is not zero.
@@ -591,6 +616,8 @@ class InvoiceSettings {
       showAccountNumber: _bool(get(SettingsKeys.showAccountNumber)),
       maskAccountNumber: _bool(get(SettingsKeys.maskAccountNumber)),
       showPoweredBy: _bool(get(SettingsKeys.showPoweredBy)),
+      itemsLayout:
+          InvoiceItemsLayout.fromDb(get(SettingsKeys.invoiceItemsLayout)),
       showPaidAmount: _bool(get(SettingsKeys.showPaidAmount)),
       showRemainingAmount: _bool(get(SettingsKeys.showRemainingAmount)),
       showPreviousBalance: _bool(get(SettingsKeys.showPreviousBalance)),
@@ -669,6 +696,7 @@ class InvoiceSettings {
         SettingsKeys.showAccountNumber: showAccountNumber ? '1' : '0',
         SettingsKeys.maskAccountNumber: maskAccountNumber ? '1' : '0',
         SettingsKeys.showPoweredBy: showPoweredBy ? '1' : '0',
+        SettingsKeys.invoiceItemsLayout: itemsLayout.db,
         SettingsKeys.showPaidAmount: showPaidAmount ? '1' : '0',
         SettingsKeys.showRemainingAmount: showRemainingAmount ? '1' : '0',
         SettingsKeys.showPreviousBalance: showPreviousBalance ? '1' : '0',
@@ -739,6 +767,7 @@ class InvoiceSettings {
     bool? showAccountNumber,
     bool? maskAccountNumber,
     bool? showPoweredBy,
+    InvoiceItemsLayout? itemsLayout,
     bool? showPaidAmount,
     bool? showRemainingAmount,
     bool? showPreviousBalance,
@@ -808,6 +837,7 @@ class InvoiceSettings {
       showAccountNumber: showAccountNumber ?? this.showAccountNumber,
       maskAccountNumber: maskAccountNumber ?? this.maskAccountNumber,
       showPoweredBy: showPoweredBy ?? this.showPoweredBy,
+      itemsLayout: itemsLayout ?? this.itemsLayout,
       showPaidAmount: showPaidAmount ?? this.showPaidAmount,
       showRemainingAmount: showRemainingAmount ?? this.showRemainingAmount,
       showPreviousBalance: showPreviousBalance ?? this.showPreviousBalance,

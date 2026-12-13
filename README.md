@@ -19,7 +19,7 @@ releasing and maintaining it.
 - [Languages, regions, legal and tax (1.1.1)](#languages-regions-legal-and-tax-111)
 - [Profit and reports (1.2.0)](#profit-and-reports-120)
 - [Users, shifts and sync groundwork (1.3.0)](#users-shifts-and-sync-groundwork-130)
-- [Several devices in one shop (1.4.0 – 1.4.3)](#several-devices-in-one-shop-140--143)
+- [Several devices in one shop (1.4.0 – 1.4.4)](#several-devices-in-one-shop-140--144)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -860,13 +860,14 @@ received; the app is as offline as it was.** What exists
 - Counters can be limited to a block of numbers and a card code can be
   reserved for one device; both are unused in 1.3.0.
 
-## Several devices in one shop (1.4.0 – 1.4.3)
+## Several devices in one shop (1.4.0 – 1.4.4)
 
 1.4.0 is phase **1.4a**, 1.4.1 phase **1.4b**, 1.4.2 phase **1.4c** and
 1.4.3 phase **1.4d** — the last — of `docs/sync-design.md` (its "Decisions"
-section is what the owner approved; the four "What building … settled"
+section is what the owner approved; the "What building … settled"
 sections say where the build differs from the long text below them — they
-are right). The database is version 14 in all four. The phone test of all
+are right); 1.4.4 closes two items of the 1.4d review. The database is
+version 14 in all five. The phone test of all
 of it is `docs/phone-test-1.4.md`. **A shop that never pairs sees one new tile —
 Settings → Devices & sync — and nothing else**: no socket is opened, nothing
 is announced on the Wi-Fi, and its numbers and papers are what they were.
@@ -1111,12 +1112,37 @@ protocol version 4.
   main device" on a counter when the main device is lost (type MAIN; the
   old main device's unhanded cards are locked until its key is imported
   from its backup, or written off; when the old phone comes back it is made
-  a device of the shop with one tap); "Replace with a new phone" keeps a
+  a device of the shop with one tap — since 1.4.4 it hands in and is
+  retired); "Replace with a new phone" keeps a
   device's name and prefix on a new phone.
 - **"Check the connection"** (Devices & sync, on both sides) says why two
   phones do not meet — no Wi-Fi, a guest network that keeps phones apart,
   the main device asleep — and how fast and how far apart their clocks are.
   "Copy the report" holds no customer, sale, price or key.
+
+### 1.4.4: the replaced main device hands in, kept deletes on the review list
+
+Still database version 14 (again only `sync_state` keys); protocol
+version 5 — **1.4.3 and 1.4.4 do not sync with each other** ("update the
+app", naming the phone), both keep selling. Also the Items layout setting
+(below, under Printers).
+
+- **An old main device replaced by "Make this phone the main device"**
+  (not a move) that comes back no longer becomes a counter with a tap. It
+  stops taking work ("This phone was the main device"), finds the new
+  main device by itself (or through a counter that follows it), sends
+  once everything it had not sent — sales, returns, voids, payments,
+  ledger, expenses, shifts, audit lines, card sales — then hands over its
+  card key and its main-only state (its locked cards become readable on
+  the new main device) and is retired like a removed device. Each
+  handed-in document is on "To review". To use the phone again: leave the
+  shop and join as a new device.
+- **An invoice deleted on the old main device while it was away** that
+  another device still holds is kept, and "To review" says so: "Invoice N
+  kept", naming the returns (and their refunds) that only the old main
+  device held and that went with the delete — "check the money". "Delete
+  it" (PIN with the delete-invoices permission) deletes it on every
+  device.
 
 ### Where it lives
 
@@ -1232,6 +1258,29 @@ Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
   Printer diagnostics has "Detect the printer's language", the two language
   tests, the image modes and pacing; calibration (moving or narrowing the
   print) is under Advanced there.
+
+### Items layout (1.4.4; first shipped on the 1.0.x line in 1.0.3)
+
+Settings → Invoice & printing → Content → **Items layout**: *List* — each
+item a name line and a "qty × price … total" line, the default and what
+every earlier version printed — or *Table* (Item | Qty | Price | Total, with
+a header row and lines; `lib/features/invoice/invoice_items_table.dart`).
+One settings row, `invoice_items_layout` = `list` / `table` (no row = list,
+anything else = list); no schema change. The key and values are the ones
+1.0.3+4 wrote, so a 1.0.3 shop that chose Table keeps it after updating
+(`test/data/items_layout_upgrade_test.dart`). A SHOP setting: greyed on a
+counter, every device prints the same layout at its own paper width. It
+applies to the two thermal papers with item lines — the invoice (also
+voided, reprinted from the archive, shared as image or PDF, and on every
+screen) and the return (Item | Qty | Refund: a return has no unit price) —
+in ESC/POS and TSPL alike; A4 is always its own table. The table is planned
+for the printable width before it is drawn: numbers stay whole — when they
+do not fit on one line they break between the number and its unit or
+currency, then the item column gives up its share, then they get smaller
+(not below the smallest invoice font before a long word of a name may
+break). Since 1.4.4 `PaperPair` (the "label … value" lines under the items,
+on every paper) never breaks inside a number either: the label wraps, or the
+value takes a line of its own.
 
 ### A4 documents (wholesale, 1.1.0)
 

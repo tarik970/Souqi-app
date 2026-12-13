@@ -914,6 +914,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               _change((s) => s.copyWith(baseFontSize: value.round())),
         ),
       ),
+      ..._itemsLayoutTile(l10n, s),
       toggle(l10n.showInvoiceNumberLabel, s.showInvoiceNumber,
           (s, v) => s.copyWith(showInvoiceNumber: v)),
       toggle(l10n.showDateTimeLabel, s.showDateTime,
@@ -980,6 +981,68 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             key: const ValueKey('toggle-new-balance')),
         _Hint(l10n.debtLinesHint),
       ],
+    ];
+  }
+
+  /// "Items layout": List / Table, with a small preview of the sample
+  /// invoice's items drawn by the real renderer at the real paper width.
+  /// The shop's setting (every device prints the same layout): greyed on a
+  /// client, like everything the invoice SAYS.
+  List<Widget> _itemsLayoutTile(AppLocalizations l10n, InvoiceSettings s) {
+    final currencies = ref.watch(currenciesProvider).value;
+    final baseCode = ref.watch(baseCurrencyCodeProvider).value;
+    return [
+      HubOnly(
+        child: ListTile(
+          title: Text(l10n.invoiceItemsLayoutLabel),
+          // Under the title, as wide as the tile (the Turkish labels do not
+          // fit beside the title on a phone).
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<InvoiceItemsLayout>(
+                key: const ValueKey('invoice-items-layout'),
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: InvoiceItemsLayout.list,
+                    label: Text(l10n.invoiceItemsLayoutList),
+                  ),
+                  ButtonSegment(
+                    value: InvoiceItemsLayout.table,
+                    label: Text(l10n.invoiceItemsLayoutTable),
+                  ),
+                ],
+                selected: {s.itemsLayout},
+                onSelectionChanged: (selection) =>
+                    _change((s) => s.copyWith(itemsLayout: selection.first)),
+              ),
+            ),
+          ),
+        ),
+      ),
+      // The receipt printer's setting: an invoice that goes out on A4 is
+      // always a table of its own.
+      if (usesA4(s, DocumentKind.invoice))
+        _Hint(l10n.invoiceItemsLayoutA4Hint),
+      if (currencies != null && baseCode != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: InvoicePaperPreview(
+            key: const ValueKey('invoice-items-layout-preview'),
+            invoice: buildSampleInvoice(
+              settings: s,
+              currencies: currencies,
+              baseCode: baseCode,
+              now: _sampleTime,
+            ),
+            settings: s,
+            currencies: {for (final c in currencies) c.code: c},
+            maxWidth: 240,
+            itemsOnly: true,
+          ),
+        ),
     ];
   }
 

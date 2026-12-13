@@ -70,6 +70,15 @@ abstract final class SettingsKeys {
   static const maskAccountNumber = 'mask_account_number';
   static const showPoweredBy = 'show_powered_by'; // one text line, no image
 
+  /// How the sold items are laid out on the invoice: `list` (each item a
+  /// name line and a "qty × price … total" line — what every version before
+  /// 1.0.3 printed) or `table` (Item | Qty | Price | Total). The key name and
+  /// its two values are shared with the 1.0.x hotfix line (1.0.3+4 wrote
+  /// them first): never rename them. The SHOP's setting (in neither
+  /// [printerKeys] nor [deviceKeys]): every device prints the same layout,
+  /// each at its own paper width.
+  static const invoiceItemsLayout = 'invoice_items_layout';
+
   // Debt lines on the invoice (only for a sale that left a debt or used a
   // credit balance; the two balances only with a customer attached).
   static const showPaidAmount = 'show_paid_amount';
@@ -564,6 +573,7 @@ abstract final class SettingsKeys {
     showAccountNumber: '1',
     maskAccountNumber: '0',
     showPoweredBy: '1',
+    invoiceItemsLayout: 'list',
     showPaidAmount: '1',
     showRemainingAmount: '1',
     showPreviousBalance: '0',

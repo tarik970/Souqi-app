@@ -10532,4 +10532,173 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get custUndoAfterHandOver =>
       'يمكن التراجع عن الدمج هنا بعد أن يتصل الجهاز الرئيسي السابق مرة أخرى.';
+
+  @override
+  String get invoiceItemsLayoutLabel => 'شكل المنتجات بالفاتورة';
+
+  @override
+  String get invoiceItemsLayoutList => 'قائمة';
+
+  @override
+  String get invoiceItemsLayoutTable => 'جدول';
+
+  @override
+  String get invoiceTableItem => 'الصنف';
+
+  @override
+  String get invoiceTableQty => 'الكمية';
+
+  @override
+  String get invoiceTablePrice => 'السعر';
+
+  @override
+  String get invoiceTableTotal => 'المجموع';
+
+  @override
+  String get invoiceItemsLayoutA4Hint =>
+      'لطابعة الإيصالات. الفواتير التي تخرج بحجم A4 تكون جدولاً دائماً.';
+
+  @override
+  String get invoiceTableRefund => 'المردود';
+
+  @override
+  String get hubrBannerTitle => 'استُبدل هذا الهاتف كجهاز رئيسي';
+
+  @override
+  String hubrBannerWaiting(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '«$device» هو الجهاز الرئيسي الآن. $count سجل من هذا الهاتف تنتظر تسليمها إليه — أبقِ هذا الهاتف على شبكة المحل.',
+      many:
+          '«$device» هو الجهاز الرئيسي الآن. $count سجلاً من هذا الهاتف تنتظر تسليمها إليه — أبقِ هذا الهاتف على شبكة المحل.',
+      few:
+          '«$device» هو الجهاز الرئيسي الآن. $count سجلات من هذا الهاتف تنتظر تسليمها إليه — أبقِ هذا الهاتف على شبكة المحل.',
+      two:
+          '«$device» هو الجهاز الرئيسي الآن. سجلان من هذا الهاتف ينتظران تسليمهما إليه — أبقِ هذا الهاتف على شبكة المحل.',
+      one:
+          '«$device» هو الجهاز الرئيسي الآن. سجل واحد من هذا الهاتف ينتظر تسليمه إليه — أبقِ هذا الهاتف على شبكة المحل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubrBannerFinish(String device) {
+    return '«$device» هو الجهاز الرئيسي الآن. يسلّم هذا الهاتف ما تبقّى بمجرد أن يصل إليه.';
+  }
+
+  @override
+  String hubrBannerDone(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'سُلِّم كل شيء إلى «$device»: $count سجل. أُحيل هذا الهاتف إلى التقاعد.',
+      many:
+          'سُلِّم كل شيء إلى «$device»: $count سجلاً. أُحيل هذا الهاتف إلى التقاعد.',
+      few:
+          'سُلِّم كل شيء إلى «$device»: $count سجلات. أُحيل هذا الهاتف إلى التقاعد.',
+      two: 'سُلِّم كل شيء إلى «$device»: سجلان. أُحيل هذا الهاتف إلى التقاعد.',
+      one:
+          'سُلِّم كل شيء إلى «$device»: سجل واحد. أُحيل هذا الهاتف إلى التقاعد.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubrBannerDoneNone(String device) {
+    return 'كان لدى «$device» كل ما على هذا الهاتف. أُحيل هذا الهاتف إلى التقاعد.';
+  }
+
+  @override
+  String hubrBannerStranded(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'أحال «$device» هذا الهاتف إلى التقاعد، لكن $count سجل لم يمكن وضعها هناك وما زالت هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+      many:
+          'أحال «$device» هذا الهاتف إلى التقاعد، لكن $count سجلاً لم يمكن وضعها هناك وما زالت هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+      few:
+          'أحال «$device» هذا الهاتف إلى التقاعد، لكن $count سجلات لم يمكن وضعها هناك وما زالت هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+      two:
+          'أحال «$device» هذا الهاتف إلى التقاعد، لكن سجلين لم يمكن وضعهما هناك وما زالا هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+      one:
+          'أحال «$device» هذا الهاتف إلى التقاعد، لكن سجلاً واحداً لم يمكن وضعه هناك وما زال هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubrRefusal =>
+      'استُبدل هذا الهاتف كجهاز رئيسي، ولا يأخذ عملاً جديداً. القراءة والطباعة والمشاركة ما زالت تعمل. لاستخدامه من جديد، انضم إلى المحل كجهاز جديد.';
+
+  @override
+  String get hubrWaitingTitle => 'جهاز آخر هو الجهاز الرئيسي الآن';
+
+  @override
+  String get hubrWaitingText =>
+      'لا يأخذ هذا الهاتف عملاً جديداً. يسلّم ما لم يرسله بمجرد أن يصل إلى الجهاز الرئيسي الجديد — أبقِه على شبكة المحل.';
+
+  @override
+  String hubrHandInText(String device) {
+    return 'لا يأخذ هذا الهاتف عملاً جديداً. كل ما عليه ولا يملكه «$device» يُسلَّم إليه مرة واحدة، ثم يُحال هذا الهاتف إلى التقاعد.';
+  }
+
+  @override
+  String get hubrHandInButton => 'سلّم الآن';
+
+  @override
+  String get hubrDeviceWaiting =>
+      'استُبدل كجهاز رئيسي — يسلّم ما لم يرسله عندما يتصل.';
+
+  @override
+  String hubrDeviceComing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'استُبدل كجهاز رئيسي — يسلّم الآن: وصل $count مستند حتى الآن.',
+      many: 'استُبدل كجهاز رئيسي — يسلّم الآن: وصل $count مستنداً حتى الآن.',
+      few: 'استُبدل كجهاز رئيسي — يسلّم الآن: وصلت $count مستندات حتى الآن.',
+      two: 'استُبدل كجهاز رئيسي — يسلّم الآن: وصل مستندان حتى الآن.',
+      one: 'استُبدل كجهاز رئيسي — يسلّم الآن: وصل مستند واحد حتى الآن.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubrDeviceDone(String when) {
+    return 'استُبدل كجهاز رئيسي — سلّم كل ما لديه وأُحيل إلى التقاعد في $when.';
+  }
+
+  @override
+  String hubrDeleteKeptTitle(String invoice) {
+    return 'أُبقيت الفاتورة $invoice';
+  }
+
+  @override
+  String hubrDeleteKeptText(String invoice, String device) {
+    return 'حُذفت الفاتورة $invoice على «$device» أثناء غيابه، وهي باقية هنا.';
+  }
+
+  @override
+  String hubrDeleteKeptReturns(String returns) {
+    return 'مرتجعاتها هناك لم تصل إلى المحل: $returns — راجع النقود.';
+  }
+
+  @override
+  String hubrDeleteKeptReturn(String number, String amount) {
+    return 'المرتجع $number، أُعيد $amount';
+  }
+
+  @override
+  String get hubrDeleteIt => 'احذفها';
+
+  @override
+  String get hubrDeleteKeptConfirm =>
+      'تُحذف من كل الأجهزة، مع موادها والمرتجعات الموجودة على هذا الهاتف. تبقى قيود الدفتر، بدون الربط.';
+
+  @override
+  String get hubrAuditDeleteKept => 'أُبقيت فاتورة حُذفت على جهاز آخر';
 }

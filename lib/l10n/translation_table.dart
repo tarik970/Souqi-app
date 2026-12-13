@@ -13268,4 +13268,154 @@ const Map<String, List<String>> translationTable = {
     'It can be undone here once the former main device has connected again.',
     'Önceki ana cihaz yeniden bağlandığında burada geri alınabilir.',
   ],
+  'invoiceItemsLayoutLabel': [
+    'شكل المنتجات بالفاتورة',
+    'Items layout',
+    'Ürünlerin görünümü',
+  ],
+  'invoiceItemsLayoutList': [
+    'قائمة',
+    'List',
+    'Liste',
+  ],
+  'invoiceItemsLayoutTable': [
+    'جدول',
+    'Table',
+    'Tablo',
+  ],
+  'invoiceTableItem': [
+    'الصنف',
+    'Item',
+    'Ürün',
+  ],
+  'invoiceTableQty': [
+    'الكمية',
+    'Qty',
+    'Miktar',
+  ],
+  'invoiceTablePrice': [
+    'السعر',
+    'Price',
+    'Fiyat',
+  ],
+  'invoiceTableTotal': [
+    'المجموع',
+    'Total',
+    'Tutar',
+  ],
+  'invoiceItemsLayoutA4Hint': [
+    'لطابعة الإيصالات. الفواتير التي تخرج بحجم A4 تكون جدولاً دائماً.',
+    'For the receipt printer. Invoices that go out on A4 are always a table.',
+    'Fiş yazıcısı içindir. A4 olarak çıkan fişler her zaman tablodur.',
+  ],
+  'invoiceTableRefund': [
+    'المردود',
+    'Refund',
+    'İade tutarı',
+  ],
+  'hubrBannerTitle': [
+    'استُبدل هذا الهاتف كجهاز رئيسي',
+    'This phone was replaced as the main device',
+    'Bu telefonun yerine başka bir ana cihaz geçti',
+  ],
+  'hubrBannerWaiting': [
+    '{count, plural, =1{«{device}» هو الجهاز الرئيسي الآن. سجل واحد من هذا الهاتف ينتظر تسليمه إليه — أبقِ هذا الهاتف على شبكة المحل.} =2{«{device}» هو الجهاز الرئيسي الآن. سجلان من هذا الهاتف ينتظران تسليمهما إليه — أبقِ هذا الهاتف على شبكة المحل.} few{«{device}» هو الجهاز الرئيسي الآن. {count} سجلات من هذا الهاتف تنتظر تسليمها إليه — أبقِ هذا الهاتف على شبكة المحل.} many{«{device}» هو الجهاز الرئيسي الآن. {count} سجلاً من هذا الهاتف تنتظر تسليمها إليه — أبقِ هذا الهاتف على شبكة المحل.} other{«{device}» هو الجهاز الرئيسي الآن. {count} سجل من هذا الهاتف تنتظر تسليمها إليه — أبقِ هذا الهاتف على شبكة المحل.}}',
+    '{count, plural, =1{«{device}» is the main device now. 1 record of this phone waits to be handed in to it — keep this phone on the shop\'s Wi-Fi.} other{«{device}» is the main device now. {count} records of this phone wait to be handed in to it — keep this phone on the shop\'s Wi-Fi.}}',
+    '{count, plural, other{Ana cihaz artık «{device}». Bu telefonun {count} kaydı ona teslim edilmeyi bekliyor — bu telefonu dükkânın Wi-Fi ağında tutun.}}',
+  ],
+  'hubrBannerFinish': [
+    '«{device}» هو الجهاز الرئيسي الآن. يسلّم هذا الهاتف ما تبقّى بمجرد أن يصل إليه.',
+    '«{device}» is the main device now. This phone hands in what is left as soon as it reaches it.',
+    'Ana cihaz artık «{device}». Bu telefon kalanları ona ulaşır ulaşmaz teslim eder.',
+  ],
+  'hubrBannerDone': [
+    '{count, plural, =1{سُلِّم كل شيء إلى «{device}»: سجل واحد. أُحيل هذا الهاتف إلى التقاعد.} =2{سُلِّم كل شيء إلى «{device}»: سجلان. أُحيل هذا الهاتف إلى التقاعد.} few{سُلِّم كل شيء إلى «{device}»: {count} سجلات. أُحيل هذا الهاتف إلى التقاعد.} many{سُلِّم كل شيء إلى «{device}»: {count} سجلاً. أُحيل هذا الهاتف إلى التقاعد.} other{سُلِّم كل شيء إلى «{device}»: {count} سجل. أُحيل هذا الهاتف إلى التقاعد.}}',
+    '{count, plural, =1{Everything is handed in to «{device}»: 1 record. This phone is retired.} other{Everything is handed in to «{device}»: {count} records. This phone is retired.}}',
+    '{count, plural, other{Her şey «{device}» cihazına teslim edildi: {count} kayıt. Bu telefon emekliye ayrıldı.}}',
+  ],
+  'hubrBannerDoneNone': [
+    'كان لدى «{device}» كل ما على هذا الهاتف. أُحيل هذا الهاتف إلى التقاعد.',
+    '«{device}» already had everything of this phone. This phone is retired.',
+    '«{device}» bu telefondaki her şeye zaten sahipti. Bu telefon emekliye ayrıldı.',
+  ],
+  'hubrBannerStranded': [
+    '{count, plural, =1{أحال «{device}» هذا الهاتف إلى التقاعد، لكن سجلاً واحداً لم يمكن وضعه هناك وما زال هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.} =2{أحال «{device}» هذا الهاتف إلى التقاعد، لكن سجلين لم يمكن وضعهما هناك وما زالا هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.} few{أحال «{device}» هذا الهاتف إلى التقاعد، لكن {count} سجلات لم يمكن وضعها هناك وما زالت هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.} many{أحال «{device}» هذا الهاتف إلى التقاعد، لكن {count} سجلاً لم يمكن وضعها هناك وما زالت هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.} other{أحال «{device}» هذا الهاتف إلى التقاعد، لكن {count} سجل لم يمكن وضعها هناك وما زالت هنا فقط. لم يُحذف شيء — خذ نسخة احتياطية من هذا الهاتف وأخبر المالك.}}',
+    '{count, plural, =1{«{device}» retired this phone, but 1 record could not be placed there and is still only here. Nothing was deleted — make a backup of this phone and tell the owner.} other{«{device}» retired this phone, but {count} records could not be placed there and are still only here. Nothing was deleted — make a backup of this phone and tell the owner.}}',
+    '{count, plural, other{«{device}» bu telefonu emekliye ayırdı, ancak {count} kayıt oraya yerleştirilemedi ve hâlâ yalnızca burada. Hiçbir şey silinmedi — bu telefonun yedeğini alın ve dükkân sahibine haber verin.}}',
+  ],
+  'hubrRefusal': [
+    'استُبدل هذا الهاتف كجهاز رئيسي، ولا يأخذ عملاً جديداً. القراءة والطباعة والمشاركة ما زالت تعمل. لاستخدامه من جديد، انضم إلى المحل كجهاز جديد.',
+    'This phone was replaced as the main device; it takes no new work. Reading, printing and sharing still work. To use it again, join the shop as a new device.',
+    'Bu telefonun yerine başka bir ana cihaz geçti; yeni iş almıyor. Görüntüleme, yazdırma ve paylaşma çalışmaya devam eder. Yeniden kullanmak için dükkâna yeni bir cihaz olarak katılın.',
+  ],
+  'hubrWaitingTitle': [
+    'جهاز آخر هو الجهاز الرئيسي الآن',
+    'Another device is the main device now',
+    'Ana cihaz artık başka bir cihaz',
+  ],
+  'hubrWaitingText': [
+    'لا يأخذ هذا الهاتف عملاً جديداً. يسلّم ما لم يرسله بمجرد أن يصل إلى الجهاز الرئيسي الجديد — أبقِه على شبكة المحل.',
+    'This phone takes no new work. It hands in what it has not sent as soon as it reaches the new main device — keep it on the shop\'s Wi-Fi.',
+    'Bu telefon yeni iş almıyor. Göndermediklerini yeni ana cihaza ulaşır ulaşmaz teslim eder — onu dükkânın Wi-Fi ağında tutun.',
+  ],
+  'hubrHandInText': [
+    'لا يأخذ هذا الهاتف عملاً جديداً. كل ما عليه ولا يملكه «{device}» يُسلَّم إليه مرة واحدة، ثم يُحال هذا الهاتف إلى التقاعد.',
+    'This phone takes no new work. Everything it has that «{device}» lacks is handed in there once; then this phone is retired.',
+    'Bu telefon yeni iş almıyor. Üzerinde olup «{device}» cihazında olmayan her şey oraya bir kez teslim edilir; ardından bu telefon emekliye ayrılır.',
+  ],
+  'hubrHandInButton': [
+    'سلّم الآن',
+    'Hand in now',
+    'Şimdi teslim et',
+  ],
+  'hubrDeviceWaiting': [
+    'استُبدل كجهاز رئيسي — يسلّم ما لم يرسله عندما يتصل.',
+    'Replaced as the main device — it hands in its unsent work when it connects.',
+    'Ana cihazlığı devredildi — bağlandığında göndermediklerini teslim eder.',
+  ],
+  'hubrDeviceComing': [
+    '{count, plural, =1{استُبدل كجهاز رئيسي — يسلّم الآن: وصل مستند واحد حتى الآن.} =2{استُبدل كجهاز رئيسي — يسلّم الآن: وصل مستندان حتى الآن.} few{استُبدل كجهاز رئيسي — يسلّم الآن: وصلت {count} مستندات حتى الآن.} many{استُبدل كجهاز رئيسي — يسلّم الآن: وصل {count} مستنداً حتى الآن.} other{استُبدل كجهاز رئيسي — يسلّم الآن: وصل {count} مستند حتى الآن.}}',
+    '{count, plural, =1{Replaced as the main device — handing in: 1 document received so far.} other{Replaced as the main device — handing in: {count} documents received so far.}}',
+    '{count, plural, other{Ana cihazlığı devredildi — teslim ediyor: şimdiye kadar {count} belge geldi.}}',
+  ],
+  'hubrDeviceDone': [
+    'استُبدل كجهاز رئيسي — سلّم كل ما لديه وأُحيل إلى التقاعد في {when}.',
+    'Replaced as the main device — it handed in everything and was retired on {when}.',
+    'Ana cihazlığı devredildi — her şeyi teslim etti ve {when} tarihinde emekliye ayrıldı.',
+  ],
+  'hubrDeleteKeptTitle': [
+    'أُبقيت الفاتورة {invoice}',
+    'Invoice {invoice} kept',
+    '{invoice} numaralı fiş korundu',
+  ],
+  'hubrDeleteKeptText': [
+    'حُذفت الفاتورة {invoice} على «{device}» أثناء غيابه، وهي باقية هنا.',
+    'Invoice {invoice} was deleted on «{device}» while it was away; it is kept here.',
+    '{invoice} numaralı fiş, «{device}» uzaktayken orada silindi; burada korunuyor.',
+  ],
+  'hubrDeleteKeptReturns': [
+    'مرتجعاتها هناك لم تصل إلى المحل: {returns} — راجع النقود.',
+    'Its returns there did not reach the shop: {returns} — check the money.',
+    'Oradaki iadeleri dükkâna ulaşmadı: {returns} — parayı kontrol edin.',
+  ],
+  'hubrDeleteKeptReturn': [
+    'المرتجع {number}، أُعيد {amount}',
+    'return {number}, {amount} refunded',
+    '{number} numaralı iade, {amount} geri ödendi',
+  ],
+  'hubrDeleteIt': [
+    'احذفها',
+    'Delete it',
+    'Sil',
+  ],
+  'hubrDeleteKeptConfirm': [
+    'تُحذف من كل الأجهزة، مع موادها والمرتجعات الموجودة على هذا الهاتف. تبقى قيود الدفتر، بدون الربط.',
+    'It goes on every device, with its items and the returns this phone has. Ledger entries stay, without the link.',
+    'Kalemleri ve bu telefondaki iadeleriyle birlikte her cihazdan silinir. Hesap kayıtları kalır, yalnızca bağlantı kalkar.',
+  ],
+  'hubrAuditDeleteKept': [
+    'أُبقيت فاتورة حُذفت على جهاز آخر',
+    'Invoice deleted on another device was kept',
+    'Başka bir cihazda silinen fiş korundu',
+  ],
 };

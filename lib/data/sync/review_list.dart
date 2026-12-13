@@ -65,6 +65,8 @@ class ReviewList {
     AuditAction.syncCustomerTwin,
     AuditAction.syncDoubleRenewal,
     AuditAction.syncLateSale,
+    // App 1.4.4.
+    AuditAction.syncDeleteKept,
   };
 
   static final Set<String> _kindNames = {for (final kind in kinds) kind.db};
@@ -140,6 +142,18 @@ class ReviewList {
         if (other is int)
           'other_invoice_prefix':
               await prefixes.of(DocumentKind.invoice, other),
+        // The returns that went with an invoice deleted on a replaced old
+        // main device (app 1.4.4), as they are read.
+        if (line.details['returns'] case final List returns)
+          'return_prefixes': [
+            for (final lost in returns)
+              lost is Map && lost['return_no'] is int
+                  ? await prefixes.of(
+                      DocumentKind.saleReturn,
+                      lost['return_no'] as int,
+                    )
+                  : null,
+          ],
         ...await _moneyOf(line),
       };
       out.add(
@@ -217,6 +231,10 @@ class ReviewList {
       // "They are one": the newcomer is merged into the one that was here.
       AuditAction.syncCustomerTwin =>
         details['row'] is String && details['other'] is String,
+      // "Delete it": the invoice a replaced old main device deleted while
+      // it was away goes here too (app 1.4.4) — the screen asks the
+      // permission to delete invoices first.
+      AuditAction.syncDeleteKept => details['row'] is String,
       _ => false,
     };
   }
@@ -274,6 +292,7 @@ class ReviewList {
               approvedBy: approvedBy,
               notes: mergeNotes,
             ),
+          AuditAction.syncDeleteKept => await _deleteKept(txn, line),
           _ => ReviewRestore.notPossible,
         };
         if (result == ReviewRestore.done || result == ReviewRestore.gone) {
@@ -432,6 +451,21 @@ class ReviewList {
       where: 'rowid = ?',
       whereArgs: [row['@rowid']],
     );
+    return ReviewRestore.done;
+  }
+
+  /// AN INVOICE DELETED ON A REPLACED OLD MAIN DEVICE IS DELETED HERE TOO
+  /// (app 1.4.4) — as the archive screen deletes one
+  /// (`ArchiveRepository.deleteInvoice`): its items and returns go with
+  /// it, ledger entries stay without the link. An ordinary change of the
+  /// main device: it reaches every device.
+  static Future<ReviewRestore> _deleteKept(
+    Transaction txn,
+    AuditEntry line,
+  ) async {
+    final row = await _row(txn, 'invoices', line.details['row']);
+    if (row == null) return ReviewRestore.gone;
+    await txn.delete('invoices', where: 'rowid = ?', whereArgs: [row['@rowid']]);
     return ReviewRestore.done;
   }
 

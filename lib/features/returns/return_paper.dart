@@ -13,6 +13,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../a4/a4_documents.dart';
 import '../debts/debt_output.dart';
 import '../debts/debt_papers.dart';
+import '../invoice/invoice_items_table.dart';
 import '../invoice/invoice_text.dart';
 import '../invoice/invoice_view.dart';
 
@@ -134,17 +135,65 @@ class ReturnView extends StatelessWidget {
               value: Text(phone, textDirection: TextDirection.ltr),
             ),
           style.rule,
-          for (final item in doc.items)
-            _ReturnedLine(
-              item: item,
-              style: style,
-              money: money,
-              currencyCode: code,
+          // THE RETURNED LINES follow the "Items layout" setting like the
+          // invoice's: a table (Item | Qty | Refund — a return has no unit
+          // price), or the list every version before printed.
+          if (s.itemsLayout == InvoiceItemsLayout.table) ...[
+            InvoiceItemsTable(
+              rows: [
+                for (final item in doc.items)
+                  ItemsTableRow(
+                    name: item.productName,
+                    code: item.productCode,
+                    text: InvoiceLineText(
+                      quantity: _quantityText(
+                        item,
+                        showUnit: s.showUnit,
+                        language: s.language,
+                      ),
+                      unitPrice: null,
+                      total: money.amount(
+                        item.refundMinor,
+                        code,
+                        withCurrency: false,
+                      ),
+                      isCrossCurrency: false,
+                    ),
+                  ),
+              ],
+              headers: ItemsTableHeaders(
+                item: l10n.invoiceTableItem,
+                qty: l10n.invoiceTableQty,
+                price: l10n.invoiceTablePrice,
+                total: l10n.invoiceTableRefund,
+              ),
               showCode: s.showItemCode,
-              showUnit: s.showUnit,
-              language: s.language,
+              showPrice: false,
+              base: style.base,
+              body: style.body,
+              bold: style.bold,
             ),
-          style.rule,
+            // The table closes itself with its frame: the rule's height
+            // instead of a second line under it.
+            SizedBox(
+              height: switch (style.rule) {
+                final PaperRule rule => rule.height,
+                _ => style.gap,
+              },
+            ),
+          ] else ...[
+            for (final item in doc.items)
+              _ReturnedLine(
+                item: item,
+                style: style,
+                money: money,
+                currencyCode: code,
+                showCode: s.showItemCode,
+                showUnit: s.showUnit,
+                language: s.language,
+              ),
+            style.rule,
+          ],
           PaperPair(
             label: l10n.returnRefundTotal,
             gap: gap,
@@ -183,6 +232,18 @@ class ReturnView extends StatelessWidget {
   }
 }
 
+/// "1.5", or "1.5 kg" when units are shown: a returned line's quantity, in
+/// the list and in the table alike.
+String _quantityText(
+  InvoiceReturnItem item, {
+  required bool showUnit,
+  required String language,
+}) {
+  final qty = formatQuantity(item.qtyThousandths, locale: language);
+  final unit = item.unitName;
+  return showUnit && unit != null && unit.isNotEmpty ? '$qty $unit' : qty;
+}
+
 /// One returned line: its name (with the code when enabled), then the
 /// quantity at the start and what was given back for it at the end.
 class _ReturnedLine extends StatelessWidget {
@@ -208,8 +269,6 @@ class _ReturnedLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final gap = style.gap;
     final code = item.productCode;
-    final unit = item.unitName;
-    final qty = formatQuantity(item.qtyThousandths, locale: language);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: gap * 0.25),
       child: Column(
@@ -235,11 +294,7 @@ class _ReturnedLine extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             spacing: gap,
             children: [
-              Text(
-                showUnit && unit != null && unit.isNotEmpty
-                    ? '$qty $unit'
-                    : qty,
-              ),
+              Text(_quantityText(item, showUnit: showUnit, language: language)),
               Text(
                 money.amount(
                   item.refundMinor,

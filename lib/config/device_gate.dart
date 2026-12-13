@@ -44,6 +44,12 @@ abstract final class DeviceGate {
   /// phone was removed", not "changed on the main device only".
   static bool get isRemoved => isClient && removed;
 
+  /// …and it had been the MAIN DEVICE, replaced by a promote (app 1.4.4):
+  /// its refusals say "this phone was replaced as the main device". Set
+  /// with [removed].
+  static bool formerMain = false;
+  static bool get isFormerMain => isRemoved && formerMain;
+
   /// Puts in force what the opened database says this device is
   /// (`SyncRepository.identity`; null = a file that is no device's live
   /// database: standalone). On every app start, on every start-over, and
@@ -53,6 +59,7 @@ abstract final class DeviceGate {
     deviceNo = identity?.deviceNo ?? 0;
     // (Whether it was removed is read from the database after this.)
     removed = false;
+    formerMain = false;
     // The features a client does not have (none since app 1.4.1 — it has
     // its own shifts): every `featureOn` follows.
     FeatureGate.applyDevice(client: isClient);

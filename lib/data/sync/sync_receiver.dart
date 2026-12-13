@@ -572,7 +572,17 @@ class _Receive {
     final table = await _table(row.table);
     try {
       if (!reconcile && !SyncSchema.clientWritable.contains(row.table)) {
-        return await _notYours(table, row);
+        // A REPLACED OLD MAIN DEVICE HANDS IN (app 1.4.4): it wrote these
+        // tables as the main device. A new row is taken, a change is a
+        // conflict the owner may put back, a delete is not carried out
+        // ([_upsert], [_merge], [_delete]) — the list of devices and what
+        // was archived are this device's alone, and left as they are.
+        final former = handIn?.formerMain;
+        if (former == null) return await _notYours(table, row);
+        if (HandIn.formerMainSkips.contains(row.table)) {
+          returned++;
+          return null;
+        }
       }
       return row.deleted ? await _delete(table, row) : await _upsert(table, row);
     } on DatabaseException catch (error) {
@@ -743,7 +753,7 @@ class _Receive {
       }
     }
     if (local == null &&
-        reconcile &&
+        (reconcile || handIn?.formerMain != null) &&
         table.name == 'roles' &&
         await _gone('roles', row.uuidHex)) {
       // A ROLE DELETED HERE THAT A FORMER MAIN DEVICE STILL HOLDS (app
@@ -927,8 +937,49 @@ class _Receive {
     } else if (table.name == 'invoice_items') {
       final note = _soldDeleted.remove(row.uuidHex);
       if (note != null) notes.add(note);
+    } else if (table.name == 'invoices') {
+      await _deletedElsewhere(row, incoming);
     }
     return null;
+  }
+
+  /// Whether any invoice a hand-in deleted waits ([HandIn.deleteKeptPrefix];
+  /// read once per batch).
+  bool? _anyDeleteKept;
+
+  /// AN INVOICE A REPLACED OLD MAIN DEVICE DELETED WHILE IT WAS AWAY
+  /// ARRIVES NOW (app 1.4.4) — a counter that held it brought it, by its
+  /// upload or its reconcile: it is kept, and the owner is told, with the
+  /// returns that went with the delete there (the review list).
+  Future<void> _deletedElsewhere(
+    WireRow row,
+    Map<String, Object?> incoming,
+  ) async {
+    _anyDeleteKept ??= await store.countPrefix(HandIn.deleteKeptPrefix) > 0;
+    if (_anyDeleteKept != true) return;
+    final key = '${HandIn.deleteKeptPrefix}${row.uuidHex}';
+    final text = await store.readString(key);
+    if (text == null) return;
+    await store.write(key, null);
+    final Object? said;
+    try {
+      said = jsonDecode(text);
+    } on FormatException {
+      return;
+    }
+    if (said is! Map) return;
+    final returns =
+        await HandIn.lostReturns(txn, incoming['invoice_no'], 0);
+    notes.add(
+      _Note(AuditAction.syncDeleteKept, 'invoices', row.uuid, {
+        'invoice_no': incoming['invoice_no'],
+        'amount': incoming['total_base_minor'],
+        'customer': incoming['customer_name'],
+        'returns': returns.isEmpty ? null : returns,
+        'device': said['device'],
+        'device_name': said['device_name'],
+      }),
+    );
   }
 
   // ---- Card codes ----------------------------------------------------------
@@ -977,7 +1028,19 @@ class _Receive {
     Map<String, Object?> incoming,
     Map<String, Object?>? local,
   ) async {
-    if (local == null) return _notYours(table, row);
+    if (local == null) {
+      // CARDS A REPLACED OLD MAIN DEVICE LOADED while it was away (app
+      // 1.4.4): a main device makes codes. They are taken in its pool —
+      // its card key, handed over next, makes them this device's.
+      if (handIn?.formerMain != null && !row.deleted) {
+        if (await _gone(table.name, row.uuidHex)) {
+          returned++;
+          return null;
+        }
+        return _insert(table, row, incoming);
+      }
+      return _notYours(table, row);
+    }
     final uuid = local['uuid']! as Uint8List;
     final owner = local['reserved_device_id'];
     final sender = '$device';
@@ -1189,7 +1252,12 @@ class _Receive {
     // changed on a product, a price, a customer the shop has counts as
     // changed here too, and later — the device's value "lost", is written
     // down as a conflict, and the owner puts it back if it is wanted.
-    final keepOurs = handIn != null && HandIn.catalog.contains(table.name);
+    // A REPLACED OLD MAIN DEVICE (app 1.4.4) neither changes what only a
+    // main device writes: settings, users, roles, units, currencies…
+    final keepOurs = handIn != null &&
+        (HandIn.catalog.contains(table.name) ||
+            (handIn?.formerMain != null &&
+                !SyncSchema.clientWritable.contains(table.name)));
     if (keepOurs) theirs = WireRow.allColumns;
     final sentAt = min(
       (incoming['updated_at'] as int?) ?? 0,
@@ -1386,7 +1454,12 @@ class _Receive {
 
   Future<String?> _delete(SyncTable table, WireRow row) async {
     final local = await _find(table, row);
-    if (local == null) return null;
+    if (local == null) {
+      // An invoice a hand-in deleted that is not here (app 1.4.4): should
+      // it come later, the owner is told then ([_insert]).
+      if (table.name == 'invoices') handIn?.deleteAbsent(row.uuidHex);
+      return null;
+    }
     final uuid = local['uuid']! as Uint8List;
     final rowid = local['@rowid'];
 
@@ -1397,7 +1470,19 @@ class _Receive {
       return null;
     }
 
-    if (!SyncSpec.clientDeletable.contains(table.name)) return back();
+    // …NOR deletes it (app 1.4.4) — and is not told so either.
+    if (handIn?.formerMain != null &&
+        !SyncSchema.clientWritable.contains(table.name)) {
+      returned++;
+      return null;
+    }
+    if (!SyncSpec.clientDeletable.contains(table.name)) {
+      // AN INVOICE THE DEVICE DELETED (a replaced old main device, while
+      // it was away — app 1.4.4): it is kept here, and the owner is told,
+      // with the returns that went with the delete there.
+      if (table.name == 'invoices') handIn?.deleteKept(local);
+      return back();
+    }
     // THE DEVICE'S OWN COPY of a product the Hub holds under another uuid
     // (two devices made it while apart — app 1.4.3, `ProductRevival`): the
     // copy is gone, as the Hub asked; the Hub's product is not the
@@ -1645,6 +1730,10 @@ class _Receive {
           if (type != null) id = rows.first['id'] as int?;
           if (table.columns.contains('name')) {
             name = rows.first['name'] as String?;
+          } else if (note.table == 'settings') {
+            // A setting a replaced old main device changed (app 1.4.4): by
+            // its key.
+            name = rows.first['key'] as String?;
           }
           if (note.table == 'products') {
             productId = id;

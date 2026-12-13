@@ -10243,4 +10243,147 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get custUndoAfterHandOver =>
       'Önceki ana cihaz yeniden bağlandığında burada geri alınabilir.';
+
+  @override
+  String get invoiceItemsLayoutLabel => 'Ürünlerin görünümü';
+
+  @override
+  String get invoiceItemsLayoutList => 'Liste';
+
+  @override
+  String get invoiceItemsLayoutTable => 'Tablo';
+
+  @override
+  String get invoiceTableItem => 'Ürün';
+
+  @override
+  String get invoiceTableQty => 'Miktar';
+
+  @override
+  String get invoiceTablePrice => 'Fiyat';
+
+  @override
+  String get invoiceTableTotal => 'Tutar';
+
+  @override
+  String get invoiceItemsLayoutA4Hint =>
+      'Fiş yazıcısı içindir. A4 olarak çıkan fişler her zaman tablodur.';
+
+  @override
+  String get invoiceTableRefund => 'İade tutarı';
+
+  @override
+  String get hubrBannerTitle => 'Bu telefonun yerine başka bir ana cihaz geçti';
+
+  @override
+  String hubrBannerWaiting(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Ana cihaz artık «$device». Bu telefonun $count kaydı ona teslim edilmeyi bekliyor — bu telefonu dükkânın Wi-Fi ağında tutun.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubrBannerFinish(String device) {
+    return 'Ana cihaz artık «$device». Bu telefon kalanları ona ulaşır ulaşmaz teslim eder.';
+  }
+
+  @override
+  String hubrBannerDone(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Her şey «$device» cihazına teslim edildi: $count kayıt. Bu telefon emekliye ayrıldı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubrBannerDoneNone(String device) {
+    return '«$device» bu telefondaki her şeye zaten sahipti. Bu telefon emekliye ayrıldı.';
+  }
+
+  @override
+  String hubrBannerStranded(int count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '«$device» bu telefonu emekliye ayırdı, ancak $count kayıt oraya yerleştirilemedi ve hâlâ yalnızca burada. Hiçbir şey silinmedi — bu telefonun yedeğini alın ve dükkân sahibine haber verin.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hubrRefusal =>
+      'Bu telefonun yerine başka bir ana cihaz geçti; yeni iş almıyor. Görüntüleme, yazdırma ve paylaşma çalışmaya devam eder. Yeniden kullanmak için dükkâna yeni bir cihaz olarak katılın.';
+
+  @override
+  String get hubrWaitingTitle => 'Ana cihaz artık başka bir cihaz';
+
+  @override
+  String get hubrWaitingText =>
+      'Bu telefon yeni iş almıyor. Göndermediklerini yeni ana cihaza ulaşır ulaşmaz teslim eder — onu dükkânın Wi-Fi ağında tutun.';
+
+  @override
+  String hubrHandInText(String device) {
+    return 'Bu telefon yeni iş almıyor. Üzerinde olup «$device» cihazında olmayan her şey oraya bir kez teslim edilir; ardından bu telefon emekliye ayrılır.';
+  }
+
+  @override
+  String get hubrHandInButton => 'Şimdi teslim et';
+
+  @override
+  String get hubrDeviceWaiting =>
+      'Ana cihazlığı devredildi — bağlandığında göndermediklerini teslim eder.';
+
+  @override
+  String hubrDeviceComing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Ana cihazlığı devredildi — teslim ediyor: şimdiye kadar $count belge geldi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hubrDeviceDone(String when) {
+    return 'Ana cihazlığı devredildi — her şeyi teslim etti ve $when tarihinde emekliye ayrıldı.';
+  }
+
+  @override
+  String hubrDeleteKeptTitle(String invoice) {
+    return '$invoice numaralı fiş korundu';
+  }
+
+  @override
+  String hubrDeleteKeptText(String invoice, String device) {
+    return '$invoice numaralı fiş, «$device» uzaktayken orada silindi; burada korunuyor.';
+  }
+
+  @override
+  String hubrDeleteKeptReturns(String returns) {
+    return 'Oradaki iadeleri dükkâna ulaşmadı: $returns — parayı kontrol edin.';
+  }
+
+  @override
+  String hubrDeleteKeptReturn(String number, String amount) {
+    return '$number numaralı iade, $amount geri ödendi';
+  }
+
+  @override
+  String get hubrDeleteIt => 'Sil';
+
+  @override
+  String get hubrDeleteKeptConfirm =>
+      'Kalemleri ve bu telefondaki iadeleriyle birlikte her cihazdan silinir. Hesap kayıtları kalır, yalnızca bağlantı kalkar.';
+
+  @override
+  String get hubrAuditDeleteKept => 'Başka bir cihazda silinen fiş korundu';
 }

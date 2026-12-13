@@ -40,13 +40,28 @@ final removedStatusProvider = FutureProvider<RemovedStatus>((ref) async {
     ..watch(deviceIdentityProvider);
   final status = await RemovedDevice.status(ref.watch(databaseProvider).db);
   DeviceGate.removed = status.isRemoved;
+  DeviceGate.formerMain = status.wasMain;
   return status;
 });
 
 /// Where the hand-in stands, in a sentence ('' for a device that was not
 /// removed).
-String removedStateText(AppLocalizations l10n, RemovedStatus status) =>
-    switch (status.phase) {
+String removedStateText(AppLocalizations l10n, RemovedStatus status) {
+  final by = status.replacedBy;
+  if (by != null) {
+    // THIS PHONE WAS THE MAIN DEVICE and was replaced (app 1.4.4).
+    return switch (status.phase) {
+      RemovedPhase.no => '',
+      RemovedPhase.handingIn => status.unsent > 0
+          ? l10n.hubrBannerWaiting(status.unsent, by)
+          : l10n.hubrBannerFinish(by),
+      RemovedPhase.handedIn => status.handedIn > 0
+          ? l10n.hubrBannerDone(status.handedIn, by)
+          : l10n.hubrBannerDoneNone(by),
+      RemovedPhase.stranded => l10n.hubrBannerStranded(status.unsent, by),
+    };
+  }
+  return switch (status.phase) {
       RemovedPhase.no => '',
       RemovedPhase.handingIn => status.unsent > 0
           ? l10n.handinBannerWaiting(status.unsent)
@@ -56,6 +71,14 @@ String removedStateText(AppLocalizations l10n, RemovedStatus status) =>
           : l10n.handinBannerDoneNone,
       RemovedPhase.stranded => l10n.handinBannerStranded(status.unsent),
     };
+}
+
+/// The banner's title and what this phone may still do.
+String removedTitle(AppLocalizations l10n, RemovedStatus status) =>
+    status.wasMain ? l10n.hubrBannerTitle : l10n.handinBannerTitle;
+
+String removedRefusal(AppLocalizations l10n, RemovedStatus status) =>
+    status.wasMain ? l10n.hubrRefusal : l10n.handinRemovedRefusal;
 
 /// "THIS PHONE WAS REMOVED FROM THE SHOP": what happened, how many records
 /// were handed in or still wait, and what to do now. No height at all on a
@@ -109,7 +132,7 @@ class RemovedDeviceBanner extends ConsumerWidget {
               ?..hideCurrentSnackBar()
               ..showSnackBar(
                 SnackBar(
-                  content: Text('$state ${l10n.handinRemovedRefusal}'),
+                  content: Text('$state ${removedRefusal(l10n, status)}'),
                 ),
               );
           },
@@ -121,7 +144,7 @@ class RemovedDeviceBanner extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '${l10n.handinBannerTitle}. $state',
+                    '${removedTitle(l10n, status)}. $state',
                     key: const ValueKey('removed-device-state'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -157,7 +180,7 @@ class RemovedDeviceBanner extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.handinBannerTitle,
+                    removedTitle(l10n, status),
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: foreground,
                     ),
@@ -173,7 +196,7 @@ class RemovedDeviceBanner extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    l10n.handinRemovedRefusal,
+                    removedRefusal(l10n, status),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: foreground,
                     ),
@@ -208,6 +231,20 @@ String handInDeviceText(
   required String locale,
 }) {
   if (state == null) return l10n.handinDeviceWaiting;
+  if (state.replacedBy != null) {
+    // A REPLACED OLD MAIN DEVICE (app 1.4.4).
+    final at = state.retiredAt;
+    if (state.retired) {
+      return at == null
+          ? l10n.hubrDeviceWaiting
+          : l10n.hubrDeviceDone(
+              shortDateFormat(locale).add_jm().format(at.toLocal()),
+            );
+    }
+    return state.documents > 0
+        ? l10n.hubrDeviceComing(state.documents)
+        : l10n.hubrDeviceWaiting;
+  }
   if (state.retired) {
     final at = state.retiredAt;
     return at == null
