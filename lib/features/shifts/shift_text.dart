@@ -2,6 +2,7 @@ import '../../core/format/region_format.dart';
 import '../../core/money/money_format.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/shift.dart';
+import '../../domain/models/shift_z_report.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /// The words and figures of a shift — what the screens, the Z-report on the
@@ -204,4 +205,134 @@ class ShiftWords {
         ? null
         : this.difference(difference, shift.baseCurrencyCode);
   }
+
+  // ---- The Z report of several shifts (app 1.4.5) -------------------------
+
+  /// One currency of a Z report: the same lines as a single shift's — what
+  /// moved, expected, counted, over or short — and, when any was made, the
+  /// adjustments since and where that leaves the difference.
+  List<ShiftLine> zCash(ZCash cash) {
+    final code = cash.currencyCode;
+    return [
+      ...flow(cash.flow),
+      ...counted(cash.asShiftCash),
+      if (cash.adjustmentMinor != 0) ...[
+        (
+          label: l10n.shiftReportAdjustments,
+          value: money(cash.adjustmentMinor, code),
+          strong: false,
+        ),
+        (
+          label: l10n.shiftAdjustedDifference,
+          value: difference(cash.adjustedDifferenceMinor, code),
+          strong: true,
+        ),
+      ],
+    ];
+  }
+
+  /// The figures several shifts keep in one base currency: the lines of a
+  /// shift's summary, then the over/short of every currency together.
+  List<ShiftLine> zBase(ZBase base) {
+    final code = base.currencyCode;
+    return [
+      ...summary(base.summary, code),
+      (
+        label: l10n.shiftTotalDifference,
+        value: difference(base.differenceBaseMinor, code),
+        strong: true,
+      ),
+      if (base.adjustmentsBaseMinor != 0)
+        (
+          label: l10n.shiftAdjustedDifference,
+          value: difference(base.adjustedDifferenceBaseMinor, code),
+          strong: true,
+        ),
+    ];
+  }
+
+  /// "Closed shifts 3" and, when there are any, "Still open 1".
+  List<ShiftLine> zCounts(ZTotals totals) => [
+        (
+          label: l10n.shxZClosedShifts,
+          value: count(totals.closedCount),
+          strong: false,
+        ),
+        if (totals.openCount > 0)
+          (
+            label: l10n.shxZOpenShifts,
+            value: count(totals.openCount),
+            strong: false,
+          ),
+      ];
+
+  /// ONE DEVICE'S PART of the whole shop's report, kept short: how many
+  /// shifts, its sales, and per currency what its drawers should have held,
+  /// what was counted and the difference. A label says its currency only
+  /// when the device's drawers held more than one.
+  List<ShiftLine> zDevice(ZTotals totals) {
+    final several = totals.cash.length > 1 || totals.base.length > 1;
+    String tag(String label, String code) =>
+        several ? '$label · $code' : label;
+    return [
+      ...zCounts(totals),
+      for (final base in totals.base)
+        (
+          label: tag(l10n.dailySummarySales, base.currencyCode),
+          value: money(base.summary.salesBaseMinor, base.currencyCode),
+          strong: false,
+        ),
+      for (final cash in totals.cash) ...[
+        (
+          label: tag(l10n.shiftExpected, cash.currencyCode),
+          value: money(cash.expectedMinor, cash.currencyCode),
+          strong: false,
+        ),
+        (
+          label: tag(l10n.shiftCounted, cash.currencyCode),
+          value: money(cash.countedMinor, cash.currencyCode),
+          strong: false,
+        ),
+        (
+          label: tag(l10n.shiftDifference, cash.currencyCode),
+          value: difference(cash.differenceMinor, cash.currencyCode),
+          strong: true,
+        ),
+      ],
+    ];
+  }
+
+  /// What a shift's line of a Z report says at its end: over, short or
+  /// exact as it stands today — "Open" for one that is still open.
+  String zShiftState(Shift shift) =>
+      totalDifference(shift) ?? l10n.shiftStatusOpen;
+
+  /// "25/11/2026 09:00 — 21:00": when a shift of a Z report ran (an open
+  /// one: since when).
+  String zShiftTimes(Shift shift) {
+    final from = shiftMoment(shift.openedAt, language);
+    final closedAt = shift.closedAt;
+    return closedAt == null
+        ? from
+        : '$from — ${shiftSince(closedAt, shift.openedAt, language)}';
+  }
+}
+
+/// The period of a Z report as its header writes it: the day, or "first day
+/// — last day" ([to] is exclusive: the last day named is the one before it).
+String zPeriodText(
+  AppLocalizations l10n,
+  DateTime from,
+  DateTime to,
+  String language,
+) {
+  final first = DateTime(from.year, from.month, from.day);
+  // A calendar day back, not 24 hours (summer time).
+  final last = DateTime(to.year, to.month, to.day - 1);
+  final a = paperDate(first, language: language);
+  if (!last.isAfter(first)) return localizeDigitShapes(a, language);
+  return localizeDigitShapes(
+    l10n.periodRangeLabel(a, paperDate(last, language: language)),
+    language,
+  );
 }

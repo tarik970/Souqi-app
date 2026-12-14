@@ -20,6 +20,7 @@ import 'counter_repository.dart';
 import '../db/sync_schema.dart';
 import 'debt_repository.dart';
 import 'document_prefix_repository.dart';
+import 'list_filter.dart';
 import '../sync/correction_claims.dart';
 import '../sync/renewal_chain.dart';
 import '../sync/sync_outbox.dart';
@@ -986,11 +987,17 @@ class InvoiceCorrectionRepository {
       '${DocumentPrefixRepository.sql(DocumentKind.invoice, '$table.invoice_no')} '
       'AS invoice_series_prefix';
 
-  /// One return document with its lines, or null.
-  Future<InvoiceReturn?> returnById(int id) async {
+  /// Who recorded a return, by name — one more column for a shop with users
+  /// (`RowAuthor`).
+  static final String _returnAuthor =
+      RowAuthor.expression('invoice_returns.created_by_user_id');
+
+  /// One return document with its lines, or null. [names] (app 1.4.5): it
+  /// also says who recorded it (a shop with users).
+  Future<InvoiceReturn?> returnById(int id, {bool names = false}) async {
     final rows = await _db.query(
       'invoice_returns',
-      columns: [_returnColumns('invoice_returns')],
+      columns: [_returnColumns('invoice_returns'), if (names) _returnAuthor],
       where: 'id = ?',
       whereArgs: [id],
       limit: 1,
@@ -1000,11 +1007,14 @@ class InvoiceCorrectionRepository {
   }
 
   /// The return documents made from [invoiceId], oldest first, each with
-  /// its lines.
-  Future<List<InvoiceReturn>> returnsOf(int invoiceId) async {
+  /// its lines. [names]: as for [returnById].
+  Future<List<InvoiceReturn>> returnsOf(
+    int invoiceId, {
+    bool names = false,
+  }) async {
     final rows = await _db.query(
       'invoice_returns',
-      columns: [_returnColumns('invoice_returns')],
+      columns: [_returnColumns('invoice_returns'), if (names) _returnAuthor],
       where: 'invoice_id = ?',
       whereArgs: [invoiceId],
       orderBy: 'id ASC',
@@ -1018,9 +1028,34 @@ class InvoiceCorrectionRepository {
     ];
   }
 
-  (List<String>, List<Object?>) _returnsWhere(ArchiveFilter filter) {
+  /// WHETHER RETURN [id] IS ONE [who] COVERS (app 1.4.5): what stands in
+  /// front of opening a single return document for a user who sees only
+  /// their own returns or only this device's. A return that is not there at
+  /// all is not refused here: the screen says it is gone.
+  Future<bool> returnCovered(int id, ListFilter who) async {
+    if (who.isNone) return true;
+    final rows = await _db.rawQuery(
+      'SELECT 1 FROM invoice_returns r WHERE r.id = ?${who.returns('r')} '
+      'LIMIT 1',
+      [id],
+    );
+    if (rows.isNotEmpty) return true;
+    final there = await _db.rawQuery(
+      'SELECT 1 FROM invoice_returns WHERE id = ? LIMIT 1',
+      [id],
+    );
+    return there.isEmpty;
+  }
+
+  (List<String>, List<Object?>) _returnsWhere(
+    ArchiveFilter filter, [
+    ListFilter who = ListFilter.none,
+  ]) {
     final where = <String>[];
     final args = <Object?>[];
+    // Whose returns (app 1.4.5): nothing for the whole shop.
+    final whose = ListFilter.condition(who.returns('r'));
+    if (whose != null) where.add(whose);
     final from = filter.from;
     if (from != null) {
       where.add('r.created_at >= ?');
@@ -1083,13 +1118,21 @@ class InvoiceCorrectionRepository {
   /// filter's period, newest first, narrowed by its search box (a number
   /// finds the return or its invoice). Without their lines — a list row
   /// does not show them.
+  ///
+  /// [who] (app 1.4.5): only the returns one device and / or one user
+  /// RECORDED (`ListFilter`; nothing = the query as it always was).
+  /// [names]: each row also says who recorded it (a shop with users).
   Future<List<InvoiceReturn>> returnsPage(
     ArchiveFilter filter, {
     int limit = returnsPageSize,
+    ListFilter who = ListFilter.none,
+    bool names = false,
   }) async {
-    final (where, args) = _returnsWhere(filter);
+    final (where, args) = _returnsWhere(filter, who);
     final rows = await _db.rawQuery(
-      'SELECT ${_returnColumns('r')} FROM invoice_returns r '
+      'SELECT ${_returnColumns('r')}'
+      '${names ? RowAuthor.select('r.created_by_user_id') : ''} '
+      'FROM invoice_returns r '
       '${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')} '}'
       'ORDER BY r.created_at DESC, r.id DESC LIMIT ?',
       [...args, limit],
@@ -1098,9 +1141,13 @@ class InvoiceCorrectionRepository {
   }
 
   /// How many return documents [filter] matches and what they gave back, in
-  /// base currency — the line above the "Returns" list.
-  Future<ArchiveRangeSummary> returnsSummary(ArchiveFilter filter) async {
-    final (where, args) = _returnsWhere(filter);
+  /// base currency — the line above the "Returns" list, of the same device
+  /// and user as the list ([who]).
+  Future<ArchiveRangeSummary> returnsSummary(
+    ArchiveFilter filter, {
+    ListFilter who = ListFilter.none,
+  }) async {
+    final (where, args) = _returnsWhere(filter, who);
     final row = (await _db.rawQuery(
       'SELECT COUNT(*) AS n, COALESCE(SUM(r.refund_base_minor), 0) AS total '
       'FROM invoice_returns r '

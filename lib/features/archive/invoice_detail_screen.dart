@@ -20,6 +20,8 @@ import '../invoice/invoice_preview.dart';
 import '../invoice/invoice_providers.dart';
 import '../license/license_gate.dart';
 import '../profit/invoice_profit_tile.dart';
+import '../reports/list_filter_bar.dart';
+import '../reports/list_scope_guard.dart';
 import '../returns/correction_claim.dart';
 import '../returns/return_items_screen.dart';
 import '../returns/return_paper.dart';
@@ -45,6 +47,12 @@ import '../../core/format/region_format.dart';
 /// printed or shared from it; it can be neither returned nor voided again.
 /// The returns made from an invoice are listed under its actions, each
 /// opening its own document.
+///
+/// THE SCOPE OF WHOEVER IS SIGNED IN (app 1.4.5) is honoured HERE, whatever
+/// the way in — the archive, a customer's page, a ledger entry, the profit
+/// report, a card code: a user who sees only their own invoices, or only
+/// this device's, is told in plain words that this one is not theirs to
+/// open, and sees nothing of it (`ScopeGuard`).
 class InvoiceDetailScreen extends ConsumerWidget {
   const InvoiceDetailScreen({super.key, required this.invoiceId});
 
@@ -53,6 +61,20 @@ class InvoiceDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final covered = ref
+        .watch(documentCoveredProvider((ScopedDocument.invoice, invoiceId)))
+        .value;
+    if (covered != true) {
+      // Not theirs to open, or not known yet: no invoice, no actions.
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.navArchive)),
+        body: ScopeGuard(
+          kind: ScopedDocument.invoice,
+          id: invoiceId,
+          builder: (_) => const SizedBox.shrink(),
+        ),
+      );
+    }
     final invoice = ref.watch(archivedInvoiceProvider(invoiceId));
 
     return Scaffold(
@@ -210,12 +232,23 @@ class _Body extends ConsumerWidget {
     final returns =
         ref.watch(invoiceReturnsProvider(invoice.id!)).value ?? const [];
     final voided = invoice.isVoided;
+    // WHO AND WHERE (app 1.4.5): the device that made it and, in a shop
+    // with users, who recorded it — null in a shop with one device and no
+    // users, and the page is as it always was.
+    final authors = ref.watch(invoiceAuthorsProvider(invoice.id!)).value;
+    final whoWhere = ref.watch(whoWhereProvider);
+    final who = whoWhere.line(
+      l10n,
+      deviceNo: deviceNumberOf(invoice.invoiceNo),
+      userName: authors?.recordedBy,
+    );
+    final voidedBy = whoWhere.user(authors?.voidedBy);
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         if (voided) ...[
-          _VoidBanner(invoice: invoice),
+          _VoidBanner(invoice: invoice, voidedBy: voidedBy),
           const SizedBox(height: 12),
         ],
         Text(
@@ -235,6 +268,17 @@ class _Body extends ConsumerWidget {
               ?.copyWith(color: theme.colorScheme.outline),
           textAlign: TextAlign.center,
         ),
+        if (who != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              who,
+              key: const ValueKey('invoice-who'),
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.outline),
+              textAlign: TextAlign.center,
+            ),
+          ),
         const SizedBox(height: 8),
         Text(
           formatMinor(
@@ -346,9 +390,12 @@ class _Body extends ConsumerWidget {
 /// "VOID — voided on 26/11/2026 10:00 · Reason: duplicate": the first thing
 /// on the screen of a voided invoice.
 class _VoidBanner extends ConsumerWidget {
-  const _VoidBanner({required this.invoice});
+  const _VoidBanner({required this.invoice, this.voidedBy});
 
   final Invoice invoice;
+
+  /// Who voided it, in a shop with users (app 1.4.5); null = not said.
+  final String? voidedBy;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -389,6 +436,12 @@ class _VoidBanner extends ConsumerWidget {
                     ),
                     style: TextStyle(color: color),
                   ),
+                  if (voidedBy != null)
+                    Text(
+                      l10n.lstVoidedBy(voidedBy!),
+                      key: const ValueKey('invoice-voided-by'),
+                      style: TextStyle(color: color),
+                    ),
                   if (reason.isNotEmpty)
                     Text(
                       l10n.auditDetailReason(reason),
@@ -466,6 +519,13 @@ class ReturnTile extends ConsumerWidget {
       refundMethodLabel(l10n, document.method),
       if (showInvoice && customer.isNotEmpty) customer,
     ].join(' · ');
+    // Who recorded the return and on which device (app 1.4.5); null in a
+    // shop with one device and no users.
+    final who = ref.watch(whoWhereProvider).line(
+          l10n,
+          deviceNo: document.deviceNo,
+          userName: document.userName,
+        );
 
     return InkWell(
       key: ValueKey('return-tile-${document.returnNo}'),
@@ -495,6 +555,11 @@ class ReturnTile extends ConsumerWidget {
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.outline),
                   ),
+                  if (who != null)
+                    WhoWhereLine(
+                      who,
+                      key: ValueKey('return-who-${document.returnNo}'),
+                    ),
                 ],
               ),
             ),

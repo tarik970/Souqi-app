@@ -2,7 +2,8 @@
 
 Status: **APPROVED by the owner on 2026-12-06 with the answers in
 "Decisions" below. Phases 1.4a (app 1.4.0+8), 1.4b (1.4.1+9), 1.4c
-(1.4.2+10) and 1.4d (1.4.3+11) are built, all on schema 14.** Where
+(1.4.2+10) and 1.4d (1.4.3+11) are built, all on schema 14; 1.4.4+12 and
+1.4.5+13 (protocol 6) followed real-phone testing.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -893,6 +894,109 @@ only).
   (add or remove them again on the new main device; the work of a device
   it added stays on that device); its archive runs are not taken; a
   counter's greeting without `main` (a 1.4.3 counter) only freezes it.
+
+### What building 1.4.5 settled
+
+Real-phone testing of 1.4.4 (two phones). No schema step — the database
+stays at version 14. **Protocol 6** (`SyncProtocol.version`): no message
+gained or lost a field, but the MEANING of `roles.permissions` changed
+(permissions v2), and a 1.4.4 device reading a 1.4.5 role would drop the
+names it does not know — a cashier given "add customers" would be refused
+on a 1.4.4 counter. So 1.4.4 and 1.4.5 refuse each other like every other
+version step ("update the app", §13); each keeps selling on its own.
+
+- **§10, permissions v2.** `roles.permissions` is still one JSON list;
+  1.4.5 writes `["@v2", <names…>, "scope.<list>=<all|device|own>", …]`
+  (`RoleGrants`). A list without `@v2` is read as what it meant
+  (`fromV1`: each of the nine new permissions is given to a role that had
+  the older permission it was part of; every list whole, shifts whole
+  only with `manageShifts`). The main device (or a phone on its own)
+  rewrites its roles once at the first start (`upgradeRoles`): ordinary
+  row changes, they travel like any other; a counter never rewrites a
+  role (`roles` is in its read-only mask) — it reads what it holds
+  through the mapping until the main device's rows arrive. Only a preset
+  nobody changed AND no user has becomes the 1.4.5 default; every role
+  somebody has is exactly what it meant — nothing lost, nothing new
+  shown ("Reset to defaults" gives an existing shop today's Cashier).
+- **§10, who is selling.** `UserSession.multiUser` is "two or more users
+  who can sign in" AND (the license has users OR this device is a client)
+  — a counter follows its shop, whatever its own license says. In a shop
+  without users a counter is an OPEN TILL (`openCounter`): a gate that
+  names a permission outside `ownerAreaPermissions` asks nothing; the
+  Owner's part, gates that name no permission, and the three hard PIN
+  questions (card code, ledger reversal, over the limit) ask the shop's
+  PIN, which travels as it did (`pin_hash` is a shop setting). The app
+  opens without a PIN unless THIS device says otherwise
+  (`ask_pin_on_open`, a device key: never synced, never in a backup of
+  another phone).
+- **§10, the catalogue on counters.** `counters_catalog` (a shop
+  setting, default on) is what "Other devices can add products and change
+  prices" writes. It only gates the SCREENS of a counter in a shop
+  without users (`UserSession.allows` for `catalogPermissions`); the
+  main device takes a counter's product rows as before — the switch is a
+  rule for people, not a second line of defence, and a counter that is
+  switched off mid-sale still sells its new item (as a line, not a
+  product).
+- **Applied while running.** When `settings`, `users` or `roles` rows are
+  applied on a client, `SyncRefresher` calls `applyShopChangesLive`:
+  feature switches and formats are read again, every provider that holds
+  a setting is invalidated, the session is reloaded, and — only when a
+  switch or a format changed — every element is marked for rebuild. No
+  state is started over (the main device still restarts its own state
+  when its own owner flips a switch).
+- **§10, what a role sees is applied where the list is read.** A scope
+  ("the whole shop / this device only / their own only", per list:
+  invoices, returns, debt payments, shifts, expenses) is a WHERE in the
+  list's own query and a check of a single document when it is opened —
+  on the device, against its copy of the role, like every permission. It
+  is not a rule of the sync: a counter holds the rows it held before, the
+  main device takes what a counter sends as before, and the wire does not
+  know scopes exist. "This device" is the row's device stamp (the number
+  block of a document, `device_id` elsewhere); "their own" is
+  `created_by_user_id` (a shift: `user_id`). A customer's balance, the
+  statement and the limit check are never narrowed — only the list.
+- **§7.3, shifts of every device are read on the main device.** Nothing
+  new travels: `shifts`, `shift_cash`, `shift_counts` and
+  `cash_movements` always did. What 1.4.4 lacked was the reading: the
+  home card asked for "the signed-in user's open shift on THIS device"
+  and nothing else. The main device now also lists the open shifts of
+  the other devices, the list of shifts holds every device's, and a Z
+  report adds closed shifts up per device and for the shop. A counter
+  reads only its own device's shifts (as since 1.4.1): complete figures
+  are on the main device. `cash_movements` arriving alone (cash in / out
+  on a counter) now refreshes the shift screens too.
+- **§2.1, finding the main device again.** The order is unchanged, the
+  waiting is not: the last known address is asked first and given a lead
+  of 250 ms, then mDNS, the gateway and the walk run beside it (it used
+  to cost a full second before mDNS even started). A start, a return to
+  the app and a Wi-Fi change (`wifiChanged` from the network callback
+  that already existed — no new permission) wake the client: retries
+  after 0.5 / 1 / 2 s for 30 s, then the slow doubling; a wake also ends
+  the ten-minute pause after a refusal. "Offline" is said only after the
+  client looked and did not reach.
+- **§3.2, the door of the main device.** A caller that connects and leaves
+  without a byte (a search probe) is not a failed handshake — three of
+  them used to lock the address out for 30 s, and the counter read the
+  lock-out as "does not know me". A second session of the same device
+  closes the first at once. `notify` is never sent before `helloOk`
+  (`HubSession._greetingSent`): the poll timer could slip "there is
+  news" in front of the greeting, the client refused the out-of-order
+  message and came back seconds later. None of this changes a message.
+- **§2.5, leaving, and what stays behind.** "Leave the shop" is offered
+  on the removed-device card itself; it needs the PIN only to give up
+  work that was never sent. A phone that left keeps the shop's users and
+  PIN (they came with the copy) and says so (`left_shop_notice`, a
+  device key that is not carried into the next shop). "Reset users and
+  PIN" is local to a phone ON ITS OWN — refused on a counter and on a
+  main device, where users and PIN are the shop's: the shop's PIN, a
+  full backup, then one transaction (users but the primary Owner marked
+  removed, never deleted; PIN, recovery code and lock-outs cleared;
+  `USERS_PIN_RESET` in the audit log).
+- **Lock-outs (§10) count elapsed time.** Still per device and never
+  synced; a lock is now "N ms left as of boot-clock reading R"
+  (`LockTimer`, device keys `pin_lock_timer`, `pin_recovery_lock_timer`,
+  `pin_user_lock_timers`), so neither the wall clock nor shop time can
+  shorten or lengthen it.
 
 ---
 

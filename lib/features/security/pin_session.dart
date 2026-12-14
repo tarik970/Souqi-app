@@ -136,6 +136,22 @@ class PinResumeSignal extends Notifier<int> {
 final pinResumeSignalProvider =
     NotifierProvider<PinResumeSignal, int>(PinResumeSignal.new);
 
+/// THE APP IS BACK IN FRONT, and since when it had been away — said on
+/// EVERY return, whatever took the app away and whatever the two signals
+/// above did with the trip. "Ask for a PIN when the app opens" (app 1.4.5,
+/// `UserSessionNotifier`) asks how long it was: a till does not lock
+/// between two customers, a phone left for the evening does.
+class AppReturnSignal extends Notifier<({int count, PinStamp? awaySince})> {
+  @override
+  ({int count, PinStamp? awaySince}) build() => (count: 0, awaySince: null);
+
+  void cameBack(PinStamp awaySince) =>
+      state = (count: state.count + 1, awaySince: awaySince);
+}
+
+final appReturnSignalProvider = NotifierProvider<AppReturnSignal,
+    ({int count, PinStamp? awaySince})>(AppReturnSignal.new);
+
 /// Decides what a trip to the background means for what the PIN opened.
 ///
 /// - The user left (home, another app, the screen off): lock now.
@@ -171,6 +187,9 @@ class PinBackgroundGuard {
   PinStamp? _leftAt;
   Timer? _grace;
 
+  /// Off the screen since then, whatever the reason ([appReturnSignalProvider]).
+  PinStamp? _awaySince;
+
   PinClock get _clock => _ref.read(pinClockProvider);
 
   /// The app is about to open another app or a system screen. Call it
@@ -198,6 +217,7 @@ class PinBackgroundGuard {
         }
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
+        _awaySince ??= _clock.stamp();
         // `hidden` then `paused`, and `hidden` again on the way back.
         if (_leftAt != null) return;
         if (_leaving || _announced != null) {
@@ -221,6 +241,11 @@ class PinBackgroundGuard {
           _lockNow();
         } else {
           _ref.read(pinResumeSignalProvider.notifier).cameBack();
+        }
+        final away = _awaySince;
+        _awaySince = null;
+        if (away != null) {
+          _ref.read(appReturnSignalProvider.notifier).cameBack(away);
         }
     }
   }
@@ -281,6 +306,10 @@ class PinSessionNotifier extends Notifier<bool> {
   /// users; null = none (it is always opened with a PIN).
   Permission? get permission => null;
 
+  /// Other permissions that open it as well (the debts: whoever takes
+  /// payments gets in without "open the debts").
+  Set<Permission> get alsoOpenedBy => const {};
+
   /// Open by permission: nothing locks it but the user leaving.
   bool _always = false;
 
@@ -294,8 +323,9 @@ class PinSessionNotifier extends Notifier<bool> {
     if (needed != null) {
       // Somebody else signed in: whatever was opened starts over.
       ref.watch(userSessionProvider.select((s) => s.currentId));
+      final any = {needed, ...alsoOpenedBy};
       _always = ref.watch(
-        userSessionProvider.select((s) => s.multiUser && s.allows(needed)),
+        userSessionProvider.select((s) => s.multiUser && s.allowsAny(any)),
       );
     }
     ref

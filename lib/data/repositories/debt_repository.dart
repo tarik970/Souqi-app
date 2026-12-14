@@ -19,6 +19,7 @@ import 'counter_repository.dart';
 import 'customer_merge_repository.dart';
 import 'customer_repository.dart';
 import 'device_scope.dart';
+import 'list_filter.dart';
 import 'settings_repository.dart';
 import 'sync_repository.dart';
 
@@ -931,15 +932,47 @@ class DebtRepository {
       'LEFT JOIN debt_transactions r ON r.reverses_id = t.id '
       'LEFT JOIN debt_transactions o ON o.id = t.reverses_id ';
 
-  Future<DebtEntry?> entryById(int id) async {
-    final rows = await _db.rawQuery('${_entrySelect}WHERE t.id = ?', [id]);
+  /// [_entrySelect] with the name of whoever recorded each entry (app
+  /// 1.4.5, `RowAuthor`): what a list in a shop with users reads.
+  static final String _entrySelectNamed =
+      'SELECT t.*, r.id AS reversed_by_id, o.type AS rv_type, '
+      'o.receipt_no AS rv_receipt_no, o.invoice_no AS rv_invoice_no'
+      '${RowAuthor.select('t.created_by_user_id')} '
+      'FROM debt_transactions t '
+      'LEFT JOIN debt_transactions r ON r.reverses_id = t.id '
+      'LEFT JOIN debt_transactions o ON o.id = t.reverses_id ';
+
+  Future<DebtEntry?> entryById(int id, {bool names = false}) async {
+    final rows = await _db.rawQuery(
+      '${names ? _entrySelectNamed : _entrySelect}WHERE t.id = ?',
+      [id],
+    );
     return rows.isEmpty ? null : DebtEntry.fromMap(rows.first);
+  }
+
+  /// WHETHER ENTRY [id] IS ONE [who] COVERS (app 1.4.5): what stands in
+  /// front of opening a single receipt for a user who sees only the
+  /// payments they took themselves, or only this device's. An entry that
+  /// is not there at all is not refused here.
+  Future<bool> entryCovered(int id, ListFilter who) async {
+    if (who.isNone) return true;
+    final rows = await _db.rawQuery(
+      'SELECT 1 FROM debt_transactions t WHERE t.id = ?${who.ledger('t')} '
+      'LIMIT 1',
+      [id],
+    );
+    if (rows.isNotEmpty) return true;
+    final there = await _db.rawQuery(
+      'SELECT 1 FROM debt_transactions WHERE id = ? LIMIT 1',
+      [id],
+    );
+    return there.isEmpty;
   }
 
   /// One entry with the balance right after it — for following the link
   /// between an entry and its reversal.
-  Future<LedgerLine?> lineById(int id) async {
-    final entry = await entryById(id);
+  Future<LedgerLine?> lineById(int id, {bool names = false}) async {
+    final entry = await entryById(id, names: names);
     if (entry == null) return null;
     final at = _ms(entry.createdAt);
     final rows = await _db.rawQuery(
@@ -968,16 +1001,25 @@ class DebtRepository {
   /// every entry, whatever the caller then chooses to show. Pass [limit] to
   /// read only the newest rows; the balances are still right, because they
   /// are counted back from the balance at the end of the range.
+  ///
+  /// [who] (app 1.4.5): only the entries one device and / or one user
+  /// RECORDED — the scope of whoever is signed in and what the filter bar
+  /// chose (`ListFilter`; nothing = the query as it always was). THE
+  /// BALANCE BESIDE EACH ENTRY STAYS THE ACCOUNT'S TRUE BALANCE: it counts
+  /// the entries that are not listed too ([_balancesAfter]). [names]: each
+  /// entry also says who recorded it (a shop with users).
   Future<List<LedgerLine>> ledger(
     int customerId, {
     DateTime? from,
     DateTime? to,
     int? limit,
+    ListFilter who = ListFilter.none,
+    bool names = false,
   }) async {
     final rows = await _db.rawQuery(
-      '${_entrySelect}WHERE t.customer_id = ?'
+      '${names ? _entrySelectNamed : _entrySelect}WHERE t.customer_id = ?'
       '${from == null ? '' : ' AND t.created_at >= ?'}'
-      '${to == null ? '' : ' AND t.created_at < ?'} '
+      '${to == null ? '' : ' AND t.created_at < ?'}${who.ledger('t')} '
       'ORDER BY t.created_at DESC, t.id DESC'
       '${limit == null ? '' : ' LIMIT ?'}',
       [
@@ -987,6 +1029,16 @@ class DebtRepository {
         ?limit,
       ],
     );
+    if (!who.isNone) {
+      final after = await _balancesAfter(customerId, rows, to: to);
+      return [
+        for (final row in rows)
+          LedgerLine(
+            entry: DebtEntry.fromMap(row),
+            balanceAfterBaseMinor: after[row['id']] ?? 0,
+          ),
+      ];
+    }
     var running = await _balance(_db, customerId, before: to);
     final lines = <LedgerLine>[];
     for (final row in rows) {
@@ -995,6 +1047,38 @@ class DebtRepository {
       running -= entry.signedBaseMinor;
     }
     return lines;
+  }
+
+  /// THE ACCOUNT'S BALANCE RIGHT AFTER EACH OF [rows] — entries of
+  /// [customerId], newest first, that are only A PART of the account (a
+  /// list narrowed to one device or one user): counted back from the
+  /// balance at the end of the range over EVERY entry down to the oldest
+  /// one listed. One light pass (an id and a signed amount per entry,
+  /// along `idx_debt_customer`) — never a sum per row.
+  Future<Map<Object?, int>> _balancesAfter(
+    int customerId,
+    List<Map<String, Object?>> rows, {
+    DateTime? to,
+  }) async {
+    if (rows.isEmpty) return const {};
+    final oldestAt = rows.last['created_at']! as int;
+    final oldestId = rows.last['id']! as int;
+    final all = await _db.rawQuery(
+      'SELECT id, amount_base_minor * direction AS signed '
+      'FROM debt_transactions WHERE customer_id = ? '
+      'AND (created_at > ? OR (created_at = ? AND id >= ?))'
+      '${to == null ? '' : ' AND created_at < ?'} '
+      'ORDER BY created_at DESC, id DESC',
+      [customerId, oldestAt, oldestAt, oldestId, if (to != null) _ms(to)],
+    );
+    final listed = {for (final row in rows) row['id']};
+    final after = <Object?, int>{};
+    var running = await _balance(_db, customerId, before: to);
+    for (final row in all) {
+      if (listed.contains(row['id'])) after[row['id']] = running;
+      running -= (row['signed'] as int?) ?? 0;
+    }
+    return after;
   }
 
   /// The account statement of [customerId] for a range: the balance brought

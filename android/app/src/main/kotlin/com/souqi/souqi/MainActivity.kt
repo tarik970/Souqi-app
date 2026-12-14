@@ -254,6 +254,11 @@ class MainActivity : FlutterActivity() {
                     null
                 },
             )
+            // Milliseconds since the phone started, sleep included — the
+            // clock a PIN lock-out is counted by (app 1.4.5, boot_clock.dart):
+            // nobody can set it, and it starts again at zero with every
+            // restart of the phone. No permission.
+            "elapsedRealtime" -> result.success(android.os.SystemClock.elapsedRealtime())
             else -> result.notImplemented()
         }
     }

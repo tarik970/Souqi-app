@@ -5,10 +5,13 @@ import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../data/repositories/debt_repository.dart';
+import '../../data/repositories/list_filter.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/debt.dart';
+import '../../domain/models/permission.dart' show ScopeArea;
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
+import '../reports/list_filter_bar.dart';
 import '../reports/report_device.dart';
 import 'debt_actions.dart';
 import 'debt_providers.dart';
@@ -30,6 +33,14 @@ enum LedgerTypeFilter { all, debts, payments, other }
 ///
 /// With the "PIN to open debts" setting on, the tab is a locked door until
 /// the PIN is entered.
+///
+/// WHO AND WHERE (app 1.4.5). The ledger LIST can be narrowed to one device
+/// (on the main device) and one user, and is narrowed by the "payments"
+/// scope of whoever is signed in — a cashier who sees only their own
+/// payments sees only the entries they recorded. WHAT THE CUSTOMER OWES
+/// NEVER IS: the balance on top, the balance beside each entry, the limit
+/// check and the statement the customer gets are the whole account's,
+/// whoever looks — and the tab says so while it lists only a part.
 class AccountTab extends ConsumerStatefulWidget {
   const AccountTab({super.key, required this.customer});
 
@@ -43,6 +54,9 @@ class _AccountTabState extends ConsumerState<AccountTab> {
   LedgerTypeFilter _type = LedgerTypeFilter.all;
   DateRange? _range;
   int _limit = DebtRepository.ledgerPageSize;
+
+  /// The device and the user chosen in the bar.
+  ListFilter _who = ListFilter.none;
 
   /// The rows on screen stay while a longer list or another range loads.
   List<LedgerLine>? _lines;
@@ -111,8 +125,13 @@ class _AccountTabState extends ConsumerState<AccountTab> {
           from: _range?.from,
           to: _range?.to,
           limit: _limit,
+          who: _who,
         )))
         .value;
+    // The list shows only a part of the account: a device or a user was
+    // chosen, or the scope of whoever is signed in leaves entries out.
+    final partial =
+        !ref.watch(listWhoProvider((ScopeArea.payments, _who))).isNone;
     if (loaded != null) _lines = loaded;
     final all = _lines;
     final hasMore = all != null && all.length > _limit;
@@ -292,12 +311,33 @@ class _AccountTabState extends ConsumerState<AccountTab> {
             ],
           ),
         ),
+        // By device (the main device) and by user (a shop with users), and
+        // the line about the signed-in user's scope; nothing on a device on
+        // its own.
+        ListFilterBar(
+          area: ScopeArea.payments,
+          table: 'debt_transactions',
+          value: _who,
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          onChanged: (who) => setState(() {
+            _who = who;
+            _limit = DebtRepository.ledgerPageSize;
+          }),
+        ),
+        if (partial)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+            child: ReportNote(
+              l10n.lstLedgerBalanceNote,
+              key: const ValueKey('ledger-balance-note'),
+            ),
+          ),
         const SizedBox(height: 4),
         if (lines != null && lines.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              all!.isEmpty ? l10n.ledgerEmpty : l10n.ledgerNoMatch,
+              all!.isEmpty && !partial ? l10n.ledgerEmpty : l10n.ledgerNoMatch,
               key: const ValueKey('ledger-empty'),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium
@@ -351,6 +391,13 @@ class LedgerTile extends ConsumerWidget {
             ? theme.colorScheme.error
             : theme.colorScheme.primary;
     final note = entry.note?.trim() ?? '';
+    // Who recorded the entry and on which device (app 1.4.5); null in a
+    // shop with one device and no users.
+    final who = ref.watch(whoWhereProvider).line(
+          l10n,
+          deviceNo: entry.deviceNo,
+          userName: entry.userName,
+        );
 
     return InkWell(
       onTap: onTap,
@@ -381,6 +428,12 @@ class LedgerTile extends ConsumerWidget {
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.outline),
                   ),
+                  if (who != null)
+                    WhoWhereLine(
+                      who,
+                      key: ValueKey('ledger-who-${entry.id}'),
+                      color: theme.colorScheme.outline,
+                    ),
                   if (struck)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),

@@ -309,6 +309,7 @@ class CustomerInvoice {
     this.accountNumber,
     this.isVoided = false,
     this.seriesPrefix,
+    this.userName,
   });
 
   final int id;
@@ -318,6 +319,12 @@ class CustomerInvoice {
 
   /// The number the invoice is stored under; what is shown is [seriesNo].
   final int invoiceNo;
+
+  /// WHO AND WHERE (app 1.4.5): the device that made the invoice is in its
+  /// number; [userName] is today's name of the user who recorded it, read
+  /// only when the list asks for it (`created_by_name`).
+  int get deviceNo => deviceNumberOf(invoiceNo);
+  final String? userName;
 
   /// The number a person sees (app 1.4.0): see `Invoice.seriesNo`.
   int get seriesNo => seriesNumberOf(invoiceNo);
@@ -352,6 +359,7 @@ class CustomerInvoice {
         firstItemName: row['first_item'] as String?,
         accountNumber: _blankToNull(row['account_number'] as String?),
         isVoided: row['voided_at'] != null,
+        userName: row['created_by_name'] as String?,
       );
 }
 

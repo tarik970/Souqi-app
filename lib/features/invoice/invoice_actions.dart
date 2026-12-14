@@ -6,6 +6,7 @@ import '../../config/wholesale.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../core/providers.dart';
 import '../../core/utils/normalize.dart';
+import '../../core/widgets/sideways.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../domain/models/voucher.dart';
@@ -455,6 +456,9 @@ class _PhoneDialogState extends State<_PhoneDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
+      // A phone held sideways with the keyboard up leaves a dialog 124 dp:
+      // the title and the field scroll there, the buttons stay.
+      scrollable: isSidewaysPhone(context),
       title: Text(l10n.whatsAppPhoneTitle),
       content: TextField(
         controller: _controller,

@@ -181,6 +181,11 @@ abstract final class FeatureGate {
   /// when one of them changes (`featureSwitchesProvider`).
   static void applySwitches(Iterable<Feature> on) => _switchedOn = maskOf(on);
 
+  /// The shop's own switches as they are in force — to tell whether reading
+  /// them again changed anything (a counter applies the main device's
+  /// change live, app 1.4.5).
+  static int get switches => _switchedOn;
+
   /// Switches [features] on beside what is on already (tests).
   static void switchOn(Iterable<Feature> features) =>
       _switchedOn |= maskOf(features);

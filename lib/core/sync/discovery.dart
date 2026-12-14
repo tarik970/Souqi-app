@@ -72,6 +72,13 @@ typedef LanProbe = Future<bool> Function(String ip, int port, Duration timeout);
 ///  4. a walk of the /24 of each of this device's own private addresses,
 ///     at most [maxParallel] connections at a time.
 ///
+/// THE LAST KNOWN ADDRESS IS NOT WAITED FOR (app 1.4.5). A Hub that is
+/// still there answers within milliseconds, and then nothing else is asked.
+/// One that is not — the router gave the Hub another address — would cost
+/// its whole [directTimeout] before the search proper begins; so after
+/// [lastKnownLead] steps 2–4 start while that question is still out. Its
+/// answer counts whenever it comes.
+///
 /// Typing the address (or scanning the Hub's code again) is the screen's
 /// business.
 ///
@@ -95,6 +102,7 @@ class HubDiscovery {
     this.probeTimeout = const Duration(milliseconds: 300),
     this.directTimeout = const Duration(seconds: 1),
     this.nsdWait = const Duration(seconds: 2),
+    this.lastKnownLead = const Duration(milliseconds: 250),
     this.maxParallel = 32,
     this.onTried,
   })  : assert(port > 0 && port < 65536),
@@ -119,6 +127,10 @@ class HubDiscovery {
 
   /// How long an mDNS answer is waited for before the next step.
   final Duration nsdWait;
+
+  /// How long the last known address has the search to itself. After that
+  /// the other steps start, whether it has answered or not.
+  final Duration lastKnownLead;
 
   /// Connections at a time in the walk.
   final int maxParallel;
@@ -249,6 +261,11 @@ class _Search {
   final Set<String> _asked = {};
   final Set<String> _given = {};
 
+  /// "ip:port" whose question is out right now: one question to one address
+  /// at a time (the last known address may also be the gateway, or the one
+  /// mDNS announces).
+  final Set<String> _flying = {};
+
   Future<void> _run() async {
     try {
       final info = await _networkInfo();
@@ -256,10 +273,16 @@ class _Search {
         final own = _privateIpv4(address);
         if (own != null) _own.add(own);
       }
-      await _askLastKnown();
+      // A Hub that is still at its address answers long before the lead is
+      // over, and the listener has it before anything else is asked. A dead
+      // address is not waited for: its question stays out, the search goes
+      // on beside it.
+      final lastKnown = _askLastKnown();
+      await _atMost(lastKnown, _d.lastKnownLead);
       await _askNsd();
       await _askGateway(info);
       await _walk(info);
+      await lastKnown;
     } catch (_) {
       // Finding nothing is an answer; an error here helps nobody.
     } finally {
@@ -335,12 +358,18 @@ class _Search {
       if (!_held) break;
       await _released();
     }
+    // Already being asked (the last known address, still out): its answer
+    // is the answer.
+    if (_flying.contains(key) || _given.contains(key)) return;
     _asked.add(key);
+    _flying.add(key);
     bool answered;
     try {
       answered = await _d.probe(ip, port, timeout);
     } catch (_) {
       answered = false;
+    } finally {
+      _flying.remove(key);
     }
     try {
       _d.onTried?.call(how, ip, port, answered);
@@ -366,6 +395,24 @@ class _Search {
         _d.directTimeout,
         HubFoundBy.lastKnown,
       );
+
+  /// Completes with [work], or after [time] when that is sooner. ([work]
+  /// goes on either way.)
+  Future<void> _atMost(Future<void> work, Duration time) {
+    final done = Completer<void>();
+    void finish() {
+      if (!done.isCompleted) done.complete();
+    }
+
+    final timer = Timer(time, finish);
+    unawaited(
+      work.whenComplete(() {
+        timer.cancel();
+        finish();
+      }),
+    );
+    return done.future;
+  }
 
   // ---- 2. mDNS ----------------------------------------------------------
 

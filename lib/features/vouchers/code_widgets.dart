@@ -373,17 +373,33 @@ class RevealedCodeDialog extends StatelessWidget {
 
 /// The "Card codes" block of an invoice screen: every code the invoice sold,
 /// masked, each with its menu. Nothing at all for an invoice without codes.
-class InvoiceCodesSection extends ConsumerWidget {
+///
+/// ALL of them (app 1.4.5: the list used to stop at 500) — a hundred rows
+/// at a time, so an invoice that sold a thousand cards does not build a
+/// thousand rows to show its first screen.
+class InvoiceCodesSection extends ConsumerStatefulWidget {
   const InvoiceCodesSection({super.key, required this.invoiceId});
 
   final int invoiceId;
 
+  /// Rows shown before "Load more", and added by each press of it.
+  static const int step = 100;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InvoiceCodesSection> createState() =>
+      _InvoiceCodesSectionState();
+}
+
+class _InvoiceCodesSectionState extends ConsumerState<InvoiceCodesSection> {
+  int _shown = InvoiceCodesSection.step;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final codes = ref.watch(invoiceCodesProvider(invoiceId)).value;
-    if (codes == null || codes.isEmpty) return const SizedBox.shrink();
+    final all = ref.watch(invoiceCodesProvider(widget.invoiceId)).value;
+    if (all == null || all.isEmpty) return const SizedBox.shrink();
+    final codes = all.length > _shown ? all.sublist(0, _shown) : all;
     return Card(
       key: const ValueKey('invoice-codes'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -404,6 +420,16 @@ class InvoiceCodesSection extends ConsumerWidget {
           ),
           for (final code in codes)
             CodeTile(code: code, showProduct: true, dense: true),
+          if (all.length > codes.length)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: TextButton(
+                key: const ValueKey('invoice-codes-more'),
+                onPressed: () =>
+                    setState(() => _shown += InvoiceCodesSection.step),
+                child: Text(l10n.loadMore),
+              ),
+            ),
         ],
       ),
     );

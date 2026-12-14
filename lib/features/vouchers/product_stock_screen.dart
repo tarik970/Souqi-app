@@ -388,6 +388,7 @@ class _BatchTile extends ConsumerWidget {
         scrollable: true,
         title: Text(l10n.batchDeleteTitle),
         content: Text(l10n.batchDeleteMessage(
+          unsold,
           formatMinor(unsold, decimals: 0, locale: locale),
         )),
         actions: [
@@ -422,6 +423,10 @@ class _BatchTile extends ConsumerWidget {
 /// The codes of one batch, masked, each with its menu (show / void / return
 /// to stock). This is where a sold code stays reachable after its invoice
 /// was deleted from the archive.
+///
+/// ALL of them (app 1.4.5): the list is read a page at a time as it is
+/// scrolled, to the last code of a batch of any size, and its head counts
+/// the whole batch — not the rows read so far.
 class BatchCodesScreen extends ConsumerWidget {
   const BatchCodesScreen({
     super.key,
@@ -442,21 +447,89 @@ class BatchCodesScreen extends ConsumerWidget {
         skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),
         error: (e, stack) => LoadErrorView(e, stack),
-        data: (items) => ListView.separated(
-          key: const ValueKey('batch-codes'),
-          padding: const EdgeInsets.only(bottom: 24),
-          itemCount: items.length + 1,
-          separatorBuilder: (_, _) => const Divider(height: 1),
-          itemBuilder: (context, index) => index == 0
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Text(
-                    productName,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                )
-              : CodeTile(code: items[index - 1]),
-        ),
+        data: (list) {
+          final items = list.codes;
+          return ListView.separated(
+            key: const ValueKey('batch-codes'),
+            padding: const EdgeInsets.only(bottom: 24),
+            itemCount: items.length + 1 + (list.hasMore ? 1 : 0),
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return _BatchCodesHead(
+                  batchId: batchId,
+                  productName: productName,
+                );
+              }
+              if (index > items.length) {
+                // The row after the last one read: reaching it asks for
+                // the next page, so the scroll never stops short of the
+                // batch's last code.
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!context.mounted) return;
+                  ref.read(batchCodesProvider(batchId).notifier).loadMore();
+                });
+                return const Padding(
+                  key: ValueKey('batch-codes-more'),
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              return CodeTile(code: items[index - 1]);
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The product, and what the WHOLE batch holds — counted by the database,
+/// whatever part of the list has been read.
+class _BatchCodesHead extends ConsumerWidget {
+  const _BatchCodesHead({required this.batchId, required this.productName});
+
+  final int batchId;
+  final String productName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final locale = ref.watch(appLocaleProvider).languageCode;
+    final theme = Theme.of(context);
+    final batch = ref.watch(batchFactsProvider(batchId)).value;
+    String count(int value) => formatMinor(value, decimals: 0, locale: locale);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(productName, style: theme.textTheme.titleMedium),
+          if (batch != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              l10n.cardsCount(batch.total, count(batch.total)),
+              key: const ValueKey('batch-codes-total'),
+              style: theme.textTheme.bodySmall,
+            ),
+            Text(
+              [
+                '${l10n.stockAvailable} ${count(batch.available)}',
+                '${l10n.stockSold} ${count(batch.sold)}',
+                if (batch.voided > 0)
+                  '${l10n.stockVoid} ${count(batch.voided)}',
+                if (batch.expired > 0)
+                  '${l10n.stockExpired} ${count(batch.expired)}',
+              ].join(' · '),
+              key: const ValueKey('batch-codes-counts'),
+              style: batch.expired > 0
+                  ? theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.error)
+                  : theme.textTheme.bodySmall,
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -184,6 +184,15 @@ class _PriceCheckerScreenState extends ConsumerState<PriceCheckerScreen> {
       if (navigator.mounted) navigator.pop();
       return;
     }
+    // A COUNTER OF A SHOP WITHOUT USERS (app 1.4.5) is an open till: the
+    // shop's PIN is the owner's, and whoever sells there does not have it.
+    // They leave the customer's screen as they started it — unless this
+    // device asks for the PIN when the app opens.
+    final session = container.read(userSessionProvider);
+    if (session.openCounter && !session.pinAtOpen) {
+      navigator.pop();
+      return;
+    }
     final allowed = await requirePinIfSet(
       context,
       reason: l10n.priceCheckExitPinReason,

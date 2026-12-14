@@ -4,6 +4,7 @@ import '../../core/format/series_number.dart';
 import '../../core/utils/normalize.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
+import 'list_filter.dart';
 import 'sync_repository.dart';
 
 /// What the archive list shows for one invoice. Deliberately NOT a whole
@@ -21,9 +22,19 @@ class ArchiveEntry {
     this.isVoided = false,
     this.returnCount = 0,
     this.seriesPrefix,
+    this.userName,
+    this.voidedByName,
   });
 
   final int id;
+
+  /// WHO AND WHERE (app 1.4.5). The device that made the invoice is in its
+  /// number; the names are read only when the list asks for them (a shop
+  /// with users): who recorded the sale and, for a voided one, who voided
+  /// it — today's names of those users.
+  int get deviceNo => deviceNumberOf(invoiceNo);
+  final String? userName;
+  final String? voidedByName;
 
   /// The "Device prefix" the number was given with (app 1.3.0); null = none.
   final String? seriesPrefix;
@@ -64,6 +75,8 @@ class ArchiveEntry {
           row['series_prefix'] as String?,
           row['invoice_no'] as int?,
         ),
+        userName: row[RowAuthor.column] as String?,
+        voidedByName: row['voided_by_name'] as String?,
       );
 
   /// Where the next page starts. Paging by this pair instead of an OFFSET
@@ -252,12 +265,19 @@ class ArchiveRepository {
 
   /// One page of the archive, newest first. Pass the previous page's last
   /// [ArchiveEntry.cursor] as [after] to get the page below it.
+  ///
+  /// [who] (app 1.4.5): only the invoices of one device and / or one user —
+  /// the scope of whoever is signed in and what the filter bar chose
+  /// (`ListFilter`; nothing = the query as it always was). [names]: each
+  /// row also says who recorded it and who voided it (a shop with users).
   Future<List<ArchiveEntry>> page({
     ArchiveFilter filter = const ArchiveFilter(),
     ArchiveCursor? after,
     int limit = pageSize,
+    ListFilter who = ListFilter.none,
+    bool names = false,
   }) async {
-    final (where, args) = _where(filter);
+    final (where, args) = _where(filter, who);
     if (after != null) {
       // Strictly "older than the last row shown": created_at alone is not
       // unique (two sales in the same millisecond), so the id breaks the tie
@@ -273,7 +293,8 @@ class ArchiveRepository {
       '(SELECT COUNT(*) FROM invoice_items it WHERE it.invoice_id = i.id) '
       'AS item_count, '
       '(SELECT COUNT(*) FROM invoice_returns rt WHERE rt.invoice_id = i.id) '
-      'AS return_count '
+      'AS return_count'
+      '${names ? _names : ''} '
       'FROM invoices i '
       '${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')} '}'
       'ORDER BY i.created_at DESC, i.id DESC LIMIT ?',
@@ -291,8 +312,11 @@ class ArchiveRepository {
   /// The TOTAL leaves the voided ones out: a voided invoice sold nothing.
   ///
   /// Returned as text so a test can EXPLAIN exactly what runs.
-  (String, List<Object?>) summaryQuery(ArchiveFilter filter) {
-    final (where, args) = _where(filter);
+  (String, List<Object?>) summaryQuery(
+    ArchiveFilter filter, {
+    ListFilter who = ListFilter.none,
+  }) {
+    final (where, args) = _where(filter, who);
     return (
       'SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN i.voided_at IS NULL '
       'THEN i.total_base_minor ELSE 0 END), 0) AS total '
@@ -302,9 +326,14 @@ class ArchiveRepository {
     );
   }
 
-  /// How many invoices match [filter] and what they total in base currency.
-  Future<ArchiveRangeSummary> summary(ArchiveFilter filter) async {
-    final (sql, args) = summaryQuery(filter);
+  /// How many invoices match [filter] and what they total in base currency
+  /// — of the device and the user of [who] only (app 1.4.5), like the list
+  /// the line stands above.
+  Future<ArchiveRangeSummary> summary(
+    ArchiveFilter filter, {
+    ListFilter who = ListFilter.none,
+  }) async {
+    final (sql, args) = summaryQuery(filter, who: who);
     final rows = await _db.rawQuery(sql, args);
     final row = rows.first;
     return ArchiveRangeSummary(
@@ -453,9 +482,54 @@ class ArchiveRepository {
     return deleted > 0;
   }
 
-  (List<String>, List<Object?>) _where(ArchiveFilter filter) {
+  /// Who recorded an invoice and who voided it, by name: two more columns
+  /// of [page] (see `RowAuthor`).
+  static final String _names = '${RowAuthor.select('i.created_by_user_id')}'
+      '${RowAuthor.select('i.voided_by_user_id', as: 'voided_by_name')}';
+
+  /// Who recorded invoice [id] and who voided it, by name — for the
+  /// invoice's own page in a shop with users (app 1.4.5). Nulls where
+  /// nobody was signed in, and for an invoice that is gone.
+  Future<({String? recordedBy, String? voidedBy})> authorsOf(int id) async {
+    final rows = await _db.rawQuery(
+      'SELECT i.id$_names FROM invoices i WHERE i.id = ? LIMIT 1',
+      [id],
+    );
+    if (rows.isEmpty) return (recordedBy: null, voidedBy: null);
+    return (
+      recordedBy: rows.first[RowAuthor.column] as String?,
+      voidedBy: rows.first['voided_by_name'] as String?,
+    );
+  }
+
+  /// WHETHER INVOICE [id] IS ONE [who] COVERS (app 1.4.5): what stands in
+  /// front of opening a single invoice — from a search, a customer's page,
+  /// a ledger entry, a card code — for a user who sees only their own
+  /// invoices or only this device's. An invoice that is not there at all
+  /// is not refused here: the screen says it is gone.
+  Future<bool> covers(int id, ListFilter who) async {
+    if (who.isNone) return true;
+    final rows = await _db.rawQuery(
+      'SELECT 1 FROM invoices i WHERE i.id = ?${who.invoices('i')} LIMIT 1',
+      [id],
+    );
+    if (rows.isNotEmpty) return true;
+    final there = await _db.rawQuery(
+      'SELECT 1 FROM invoices WHERE id = ? LIMIT 1',
+      [id],
+    );
+    return there.isEmpty;
+  }
+
+  (List<String>, List<Object?>) _where(
+    ArchiveFilter filter, [
+    ListFilter who = ListFilter.none,
+  ]) {
     final where = <String>[];
     final args = <Object?>[];
+    // Whose invoices (app 1.4.5): nothing for the whole shop.
+    final whose = ListFilter.condition(who.invoices('i'));
+    if (whose != null) where.add(whose);
 
     final from = filter.from;
     if (from != null) {

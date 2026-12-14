@@ -47,6 +47,9 @@ Future<AppUser> seedOwner(
   String pin = '1234',
 }) async {
   await PinRepository(SettingsRepository(database.db)).set(pin);
+  // The roles as the app has them from its first start (app 1.4.5:
+  // `AppStart.load` writes the presets nobody has yet the new way).
+  await UserRepository(database.db).upgradeRoles();
   return UserRepository(database.db).createPrimaryOwner(name: name);
 }
 
@@ -183,7 +186,9 @@ class UsersApp {
 }
 
 /// Pumps [home] in the app's shell, the session read from [database] the
-/// way the app reads it on start ([keepUserId]: who was signed in).
+/// way the app reads it on start ([keepUserId]: who was signed in;
+/// [lockAtOpen]: a new start of the app — "ask for a PIN when the app
+/// opens" applies, app 1.4.5).
 Future<UsersApp> pumpUsersApp(
   WidgetTester tester,
   AppDatabase database,
@@ -194,6 +199,7 @@ Future<UsersApp> pumpUsersApp(
   bool realTheme = false,
   int? keepUserId,
   int idleMinutes = 5,
+  bool lockAtOpen = false,
 }) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = size * 2;
@@ -202,7 +208,11 @@ Future<UsersApp> pumpUsersApp(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final session = await onDb(
     tester,
-    () => UserSession.load(database.db, keepUserId: keepUserId),
+    () => UserSession.load(
+      database.db,
+      keepUserId: keepUserId,
+      lockAtOpen: lockAtOpen,
+    ),
   );
   final clock = FakePinClock();
   await tester.pumpWidget(

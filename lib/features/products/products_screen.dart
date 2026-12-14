@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../core/widgets/sideways.dart';
 import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
@@ -86,7 +87,9 @@ class ProductsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Column(
+      // (A column upright; on a phone held sideways the search box and the
+      // filter fold away with the first drag: see [FoldingColumn].)
+      body: FoldingColumn(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -149,6 +152,17 @@ class ProductsScreen extends ConsumerWidget {
                       ),
                     )
                   : ListView.builder(
+                      // A PHONE HELD SIDEWAYS (app 1.4.5): room under the
+                      // last product for "Add product" — the button lay
+                      // over its star and its menu, and the list could not
+                      // be scrolled any further. (Upright the list is as it
+                      // was.)
+                      padding: isSidewaysPhone(context)
+                          ? EdgeInsets.only(
+                              bottom:
+                                  88 + MediaQuery.paddingOf(context).bottom,
+                            )
+                          : null,
                       itemCount: items.length,
                       itemBuilder: (context, index) =>
                           _ProductTile(product: items[index]),

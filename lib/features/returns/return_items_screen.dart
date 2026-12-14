@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/number_pad.dart';
+import '../../core/widgets/sideways.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/invoice_return.dart';
@@ -32,13 +33,13 @@ String Function(int minor) invoiceMoney(WidgetRef ref, String currencyCode) {
       ?.where((c) => c.code == currencyCode)
       .firstOrNull;
   return (minor) => formatMinor(
-        minor,
-        decimals: currency?.decimalPlaces ?? 0,
-        locale: locale,
-        symbol: currency == null || currency.symbol.isEmpty
-            ? currencyCode
-            : currency.symbol,
-      );
+    minor,
+    decimals: currency?.decimalPlaces ?? 0,
+    locale: locale,
+    symbol: currency == null || currency.symbol.isEmpty
+        ? currencyCode
+        : currency.symbol,
+  );
 }
 
 /// RETURN ITEMS ("مرتجع"), from an invoice: its lines with what is still
@@ -79,6 +80,10 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
   /// The line the number pad types into.
   int? _active;
 
+  /// The lines hang on a key: turning the phone (the number pad goes from
+  /// under them to beside them) MOVES them, and the place in the list stays.
+  final _linesKey = GlobalKey(debugLabel: 'return items: the lines');
+
   /// The ticked card codes: code id → what becomes of it.
   final _codes = <int, CodeDisposal>{};
 
@@ -90,9 +95,9 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
   /// fractions too; a service sold whole is returned whole.
   static int _decimalsOf(ReturnableLine line) =>
       line.item.kind == ProductKind.goods ||
-              line.item.qtyThousandths % 1000 != 0
-          ? 3
-          : 0;
+          line.item.qtyThousandths % 1000 != 0
+      ? 3
+      : 0;
 
   /// What is being returned of [line], in thousandths; -1 when what was
   /// typed is not a quantity.
@@ -122,16 +127,16 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
   }
 
   void _focus(int id) => setState(() {
-        _active = id;
-        // Tapping a line is restating its number.
-        _pristine.add(id);
-      });
+    _active = id;
+    // Tapping a line is restating its number.
+    _pristine.add(id);
+  });
 
   void _setText(int id, String value) => setState(() {
-        _active = id;
-        _pristine.remove(id);
-        _text[id] = value;
-      });
+    _active = id;
+    _pristine.remove(id);
+    _text[id] = value;
+  });
 
   String _buffer(int id) => _pristine.contains(id) ? '' : (_text[id] ?? '');
 
@@ -169,18 +174,18 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
 
   /// Everything that is still returnable: every line in full, every card.
   void _returnAll(List<ReturnableLine> lines) => setState(() {
-        for (final line in lines) {
-          if (line.hasCodes) {
-            for (final code in line.codes) {
-              _codes.putIfAbsent(code.id, () => CodeDisposal.voidCode);
-            }
-          } else if (line.remainingThousandths > 0) {
-            final id = line.item.id!;
-            _text[id] = quantityToPlainText(line.remainingThousandths);
-            _pristine.add(id);
-          }
+    for (final line in lines) {
+      if (line.hasCodes) {
+        for (final code in line.codes) {
+          _codes.putIfAbsent(code.id, () => CodeDisposal.voidCode);
         }
-      });
+      } else if (line.remainingThousandths > 0) {
+        final id = line.item.id!;
+        _text[id] = quantityToPlainText(line.remainingThousandths);
+        _pristine.add(id);
+      }
+    }
+  });
 
   void _snack(String message) {
     if (!mounted) return;
@@ -215,10 +220,9 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
 
     setState(() => _saving = true);
     try {
-      final preview = await repository.previewReturn(
-        widget.invoiceId,
-        {for (final r in requests) r.invoiceItemId: r.qtyThousandths},
-      );
+      final preview = await repository.previewReturn(widget.invoiceId, {
+        for (final r in requests) r.invoiceItemId: r.qtyThousandths,
+      });
       if (!mounted) return;
       final choice = await showDialog<ReturnChoice>(
         context: context,
@@ -228,15 +232,21 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
         ),
       );
       if (choice == null || !mounted) return;
-      if (!await requirePinIfSet(context, reason: l10n.pinReasonReturn, permission: Permission.returns)) {
+      if (!await requirePinIfSet(
+        context,
+        reason: l10n.pinReasonReturn,
+        permission: Permission.returns,
+      )) {
         return;
       }
-      final saved = await repository.saveReturn(ReturnDraft(
-        invoiceId: widget.invoiceId,
-        lines: requests,
-        method: choice.method,
-        reason: choice.reason,
-      ));
+      final saved = await repository.saveReturn(
+        ReturnDraft(
+          invoiceId: widget.invoiceId,
+          lines: requests,
+          method: choice.method,
+          reason: choice.reason,
+        ),
+      );
       refreshAfterCorrection(container);
       if (!navigator.mounted) return;
       // The document, in place of this screen: this output is the original.
@@ -338,8 +348,14 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
     final nothingLeft = lines.every((l) => l.remainingThousandths == 0);
     // The pad makes way for the system keyboard, should one ever be up.
     final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // A PHONE HELD SIDEWAYS (app 1.4.5): the number pad stands BESIDE the
+    // lines, not under them. Under them — the refund, the pad, "Continue" —
+    // it took 344 dp of a page that has 280: the lines had no height at
+    // all, and "Continue" was below the bottom of the screen.
+    final sideways = isSidewaysPhone(context);
 
-    return Column(
+    final page = Column(
+      key: _linesKey,
       children: [
         Expanded(
           child: ListView(
@@ -361,8 +377,9 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
                             invoice.seriesPrefix,
                           ),
                         ),
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: theme.colorScheme.outline),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
                 ),
               ),
               for (final (index, line) in lines.indexed)
@@ -387,67 +404,121 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
             ],
           ),
         ),
-        Material(
-          elevation: 8,
-          color: theme.colorScheme.surface,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.returnRefundTotal,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      // Scaled down, never cut: a refund in the millions
-                      // at a large system font.
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerEnd,
+        // Sideways with the keyboard up (a dialog over this page asks for a
+        // reason) the page has 80 dp: the refund bar alone is 96. There it
+        // shares the page with the lines and scrolls, instead of
+        // overflowing under the dialog.
+        _shrinkable(
+          shrink: sideways && keyboardUp,
+          child: Material(
+            elevation: 8,
+            color: theme.colorScheme.surface,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
                           child: Text(
-                            refund == null ? '—' : money(refund),
-                            key: const ValueKey('return-refund-preview'),
-                            maxLines: 1,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.primary,
+                            l10n.returnRefundTotal,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Scaled down, never cut: a refund in the millions
+                        // at a large system font.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              refund == null ? '—' : money(refund),
+                              key: const ValueKey('return-refund-preview'),
+                              maxLines: 1,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.primary,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  if (active != null && !keyboardUp)
-                    NumberPad(
-                      locale: locale,
-                      separatorEnabled: _decimalsOf(active) > 0,
-                      onDigit: (digit) => _tapDigit(active, digit),
-                      onSeparator: () => _tapSeparator(active),
-                      onBackspace: () => _backspace(active),
-                      onClear: () => _setText(active.item.id!, ''),
+                      ],
                     ),
-                  const SizedBox(height: 4),
-                  FilledButton(
-                    key: const ValueKey('return-continue'),
-                    onPressed: refund == null || _saving
-                        ? null
-                        : () => _continue(lines),
-                    child: Text(l10n.continueAction),
-                  ),
-                ],
+                    if (active != null && !keyboardUp && !sideways)
+                      NumberPad(
+                        locale: locale,
+                        separatorEnabled: _decimalsOf(active) > 0,
+                        onDigit: (digit) => _tapDigit(active, digit),
+                        onSeparator: () => _tapSeparator(active),
+                        onBackspace: () => _backspace(active),
+                        onClear: () => _setText(active.item.id!, ''),
+                      ),
+                    const SizedBox(height: 4),
+                    FilledButton(
+                      key: const ValueKey('return-continue'),
+                      onPressed: refund == null || _saving
+                          ? null
+                          : () => _continue(lines),
+                      child: Text(l10n.continueAction),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
+      ],
+    );
+    if (!sideways) return page;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: page),
+        if (active != null && !keyboardUp)
+          Material(
+            key: const ValueKey('return-pad-side'),
+            elevation: 8,
+            color: theme.colorScheme.surface,
+            child: SafeArea(
+              top: false,
+              left: false,
+              right: false,
+              child: SizedBox(
+                width: 264,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  // As tall as the page lets it be, between its smallest
+                  // and its ordinary size.
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final (keyHeight, gap) = NumberPad.sizeFor(
+                        box.maxHeight
+                            .clamp(NumberPad.minHeight, NumberPad.height)
+                            .toDouble(),
+                      );
+                      return SingleChildScrollView(
+                        child: NumberPad(
+                          locale: locale,
+                          separatorEnabled: _decimalsOf(active) > 0,
+                          keyHeight: keyHeight,
+                          keyGap: gap,
+                          onDigit: (digit) => _tapDigit(active, digit),
+                          onSeparator: () => _tapSeparator(active),
+                          onBackspace: () => _backspace(active),
+                          onClear: () => _setText(active.item.id!, ''),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -513,13 +584,11 @@ class _LineCard extends StatelessWidget {
         Text(
           left == 0
               ? l10n.returnLineDone(_qty(line.item.qtyThousandths))
-              : l10n.returnLineLeft(
-                  _qty(line.item.qtyThousandths),
-                  _qty(left),
-                ),
+              : l10n.returnLineLeft(_qty(line.item.qtyThousandths), _qty(left)),
           key: ValueKey('return-left-$index'),
-          style: theme.textTheme.bodySmall
-              ?.copyWith(color: theme.colorScheme.outline),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.outline,
+          ),
         ),
       ],
     );
@@ -598,8 +667,8 @@ class _QtyBox extends StatelessWidget {
     final border = invalid
         ? theme.colorScheme.error
         : active
-            ? theme.colorScheme.primary
-            : theme.dividerColor;
+        ? theme.colorScheme.primary
+        : theme.dividerColor;
     return Container(
       width: 96,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -627,10 +696,10 @@ class _QtyBox extends StatelessWidget {
               color: invalid
                   ? theme.colorScheme.error
                   : selected
-                      ? theme.colorScheme.onPrimaryContainer
-                      : muted
-                          ? theme.colorScheme.outline
-                          : null,
+                  ? theme.colorScheme.onPrimaryContainer
+                  : muted
+                  ? theme.colorScheme.outline
+                  : null,
             ),
           ),
         ),
@@ -736,11 +805,7 @@ class ReturnChoice {
 /// Owns its controller for its whole life and returns the choice through
 /// [Navigator.pop]; nothing when cancelled.
 class ReturnConfirmDialog extends ConsumerStatefulWidget {
-  const ReturnConfirmDialog({
-    super.key,
-    required this.preview,
-    this.cards = 0,
-  });
+  const ReturnConfirmDialog({super.key, required this.preview, this.cards = 0});
 
   final ReturnPreview preview;
 
@@ -785,28 +850,28 @@ class _ReturnConfirmDialogState extends ConsumerState<ReturnConfirmDialog> {
     ];
 
     Widget part(String label, int amount, {Key? key}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Row(
-            children: [
-              Expanded(child: Text(label)),
-              const SizedBox(width: 8),
-              // Scaled down, never cut: amounts run into the millions.
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 140),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Text(
-                    money(amount),
-                    key: key,
-                    maxLines: 1,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          const SizedBox(width: 8),
+          // Scaled down, never cut: amounts run into the millions.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(
+                money(amount),
+                key: key,
+                maxLines: 1,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-            ],
+            ),
           ),
-        );
+        ],
+      ),
+    );
 
     return AlertDialog(
       key: const ValueKey('return-confirm-dialog'),
@@ -820,8 +885,9 @@ class _ReturnConfirmDialogState extends ConsumerState<ReturnConfirmDialog> {
         children: [
           Text(
             l10n.returnRefundTotal,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.outline),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -903,12 +969,16 @@ class _ReturnConfirmDialogState extends ConsumerState<ReturnConfirmDialog> {
         ),
         FilledButton(
           key: const ValueKey('return-confirm'),
-          onPressed: () => Navigator.of(context).pop(
-            ReturnChoice(method: _method, reason: _reason.text.trim()),
-          ),
+          onPressed: () => Navigator.of(context)
+              .pop(ReturnChoice(method: _method, reason: _reason.text.trim())),
           child: Text(l10n.returnConfirmAction),
         ),
       ],
     );
   }
 }
+
+/// [child] as it is, or — [shrink] — given at most what the lines leave it
+/// and scrolled inside that (the refund bar, sideways with the keyboard up).
+Widget _shrinkable({required bool shrink, required Widget child}) =>
+    shrink ? Flexible(child: SingleChildScrollView(child: child)) : child;

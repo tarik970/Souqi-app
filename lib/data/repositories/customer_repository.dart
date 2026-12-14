@@ -4,6 +4,7 @@ import '../../core/utils/due_dates.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/customer.dart';
+import 'list_filter.dart';
 
 /// One row of the Customers screen.
 class CustomerListEntry {
@@ -622,9 +623,16 @@ class CustomerRepository {
   /// The customer's invoices, newest first, read through
   /// `idx_invoices_customer`. Only what is still in the archive: invoices
   /// removed by a delete or by the retention sweep are gone from here too.
+  ///
+  /// [who] (app 1.4.5), here and in [totals]: only the invoices one device
+  /// and / or one user recorded — the scope of whoever is signed in
+  /// (`ListFilter`; nothing = the query as it always was). [names]: each
+  /// invoice also says who recorded it (a shop with users).
   Future<List<CustomerInvoice>> history(
     int customerId, {
     int limit = 50,
+    ListFilter who = ListFilter.none,
+    bool names = false,
   }) async {
     final rows = await _db.rawQuery(
       'SELECT i.id, i.invoice_no, i.created_at, i.currency_code, '
@@ -633,8 +641,9 @@ class CustomerRepository {
       'AS item_count, '
       '(SELECT it.product_name FROM invoice_items it '
       ' WHERE it.invoice_id = i.id ORDER BY it.sort_order ASC, it.id ASC '
-      ' LIMIT 1) AS first_item '
-      'FROM invoices i WHERE i.customer_id = ? '
+      ' LIMIT 1) AS first_item'
+      '${names ? RowAuthor.select('i.created_by_user_id') : ''} '
+      'FROM invoices i WHERE i.customer_id = ?${who.invoices('i')} '
       'ORDER BY i.created_at DESC, i.id DESC LIMIT ?',
       [customerId, limit],
     );
@@ -644,14 +653,19 @@ class CustomerRepository {
   /// Count, base-currency total and date of the last purchase — from each
   /// invoice's stored `total_base_minor`, never from today's rates. Voided
   /// invoices are not purchases; what was returned is taken off the total.
-  Future<CustomerTotals> totals(int customerId) async {
+  Future<CustomerTotals> totals(
+    int customerId, {
+    ListFilter who = ListFilter.none,
+  }) async {
     final rows = await _db.rawQuery(
       'SELECT COUNT(*) AS n, COALESCE(SUM(i.total_base_minor), 0) '
       '- COALESCE((SELECT SUM(r.refund_base_minor) FROM invoice_returns r '
       '  JOIN invoices ri ON ri.id = r.invoice_id '
-      '  WHERE ri.customer_id = ? AND ri.voided_at IS NULL), 0) AS total, '
+      '  WHERE ri.customer_id = ? AND ri.voided_at IS NULL'
+      '${who.invoices('ri')}), 0) AS total, '
       'MAX(i.created_at) AS last_at '
-      'FROM invoices i WHERE i.customer_id = ? AND i.voided_at IS NULL',
+      'FROM invoices i WHERE i.customer_id = ? AND i.voided_at IS NULL'
+      '${who.invoices('i')}',
       [customerId, customerId],
     );
     final row = rows.first;

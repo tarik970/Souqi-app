@@ -1677,8 +1677,8 @@ void main() {
 
       expect(
         textOf(tester, 'archive-delete-debt-note'),
-        '1 of these invoices carry debts. The debts are not deleted: they '
-        'stay in the customers\' accounts.',
+        '1 of these invoices carries a debt. The debt is not deleted: it '
+        'stays in the customer\'s account.',
       );
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await until(tester, () => find.textContaining('deleted').evaluate().isNotEmpty);

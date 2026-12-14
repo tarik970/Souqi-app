@@ -4,15 +4,12 @@ import 'dart:io' show IOException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/backup/backup_file.dart';
 import '../../core/licensing/license_service.dart';
 import '../../core/logging/error_log.dart';
-import '../../core/platform/native_bridge.dart';
 import '../../core/providers.dart';
 import '../../core/sync/link.dart';
 import '../../core/sync/pairing_code.dart';
 import '../../core/sync/sync_platform.dart';
-import '../../data/backup/backup_service.dart';
 import '../../data/backup/restore_journal.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/counter_repository.dart';
@@ -25,13 +22,10 @@ import '../../data/sync/sync_protocol.dart';
 import '../../data/sync/sync_runtime.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_actions.dart';
-import '../backup/backup_dialogs.dart';
 import '../backup/backup_providers.dart';
-import '../backup/backup_screen.dart' show backupDownloadsFolder;
 import '../debts/report/report_providers.dart';
-import '../invoice/invoice_providers.dart';
 import '../vouchers/code_scan_screen.dart';
-import 'sync_dialogs.dart';
+import 'backup_first.dart';
 import 'sync_providers.dart';
 import 'sync_text.dart';
 
@@ -388,55 +382,19 @@ class _JoinShopScreenState extends ConsumerState<JoinShopScreen> {
   /// The backup's file name in Downloads, or null when there is none: the
   /// password was not given, or the backup failed (said here) — and then
   /// nothing goes on.
-  Future<String?> _backUp(ProviderContainer container) async {
+  ///
+  /// The flow itself is `backUpFirst` (app 1.4.5): "Reset users and PIN" on
+  /// a phone that left its shop makes the same backup first.
+  Future<String?> _backUp(ProviderContainer container) {
     final l10n = AppLocalizations.of(context);
-    final bridge = container.read(nativeBridgeProvider);
-    final password = await showDialog<String>(
-      context: context,
-      builder: (_) => BackupPasswordDialog(
-        title: l10n.backupCreateTitle,
-        intro: l10n.backupCreateIntro,
-      ),
+    return backUpFirst(
+      context,
+      container,
+      what: 'join: backup',
+      failedKey: const ValueKey('sync-join-backup-failed'),
+      failedTitle: l10n.syncJoinFailedTitle,
+      failedNote: l10n.syncJoinBackupFailed,
     );
-    if (password == null || !mounted) return null;
-    String? problem;
-    try {
-      final CreatedBackup created = await runWithProgress(
-        context,
-        l10n.backupCreating,
-        () => createBackupFile(container, password: password, record: false),
-      );
-      final where = await bridge.saveToDownloads(
-        filePath: created.path,
-        fileName: created.name,
-        mimeType: backupMimeType,
-        subfolder: backupDownloadsFolder,
-      );
-      // It is where it was sent: now it counts as this phone's last backup.
-      await recordBackupCreated(container, created);
-      // Android may have saved it under another name ("… (1)").
-      final saved = where.split('/').last.trim();
-      return saved.isEmpty ? created.name : saved;
-    } on OutputException catch (e) {
-      problem = e.failure == OutputFailure.storagePermissionDenied
-          ? l10n.backupStorageDenied
-          : l10n.backupSaveFailed;
-    } on Object catch (error, stack) {
-      reportError(error, stack, context: 'join: backup');
-      problem = l10n.backupCreateFailed;
-    }
-    if (!mounted) return null;
-    final text = '$problem\n\n${l10n.syncJoinBackupFailed}';
-    await showDialog<void>(
-      context: context,
-      builder: (_) => SyncMessageDialog(
-        key: const ValueKey('sync-join-backup-failed'),
-        icon: Icons.error_outline,
-        title: l10n.syncJoinFailedTitle,
-        message: text,
-      ),
-    );
-    return null;
   }
 
   // ---- 4. The join -------------------------------------------------------
@@ -760,10 +718,25 @@ class JoinConfirmDialog extends StatelessWidget {
 /// The backup is made: its file [name], so the owner can find this phone's
 /// old data again — and the last moment at which Cancel keeps everything.
 /// Pops true for "Continue".
+///
+/// Also what "Reset users and PIN" shows once its backup is saved (app
+/// 1.4.5), with its own [text] and its own word on the button ([confirm]);
+/// without them it is the join's.
 class JoinBackupSavedDialog extends StatelessWidget {
-  const JoinBackupSavedDialog({super.key, required this.name});
+  const JoinBackupSavedDialog({
+    super.key,
+    required this.name,
+    this.text,
+    this.confirm,
+  });
 
   final String name;
+
+  /// What is said under the file's name; null = what joining says.
+  final String? text;
+
+  /// The word on the button that goes on; null = "Continue".
+  final String? confirm;
 
   @override
   Widget build(BuildContext context) {
@@ -785,7 +758,7 @@ class JoinBackupSavedDialog extends StatelessWidget {
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
-          Text(l10n.syncJoinBackupSavedText),
+          Text(text ?? l10n.syncJoinBackupSavedText),
         ],
       ),
       actions: [
@@ -797,7 +770,7 @@ class JoinBackupSavedDialog extends StatelessWidget {
         FilledButton(
           key: const ValueKey('sync-join-backup-continue'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.backupPasswordOk),
+          child: Text(confirm ?? l10n.backupPasswordOk),
         ),
       ],
     );

@@ -661,6 +661,80 @@ void main() {
       );
     });
 
+    /// What a restore of a backup from the trial's [backTo]-th invoice
+    /// leaves in the database after [used] were sold: the counter of that
+    /// day, and that day's copy of the trial. The Keystore is the phone's
+    /// and stays. (The real restore, file by file:
+    /// test/data/license_trial_restore_test.dart.)
+    Future<void> sellThenPutBack(
+      WidgetTester tester,
+      LicenseService service, {
+      required int used,
+      required int backTo,
+    }) =>
+        act(tester, () async {
+          final settings = SettingsRepository(database.db);
+          await setInvoiceCounter(database.db, backTo);
+          await service.saleSaved();
+          final thatDay =
+              (await settings.getStringOrNull(SettingsKeys.licenseState))!;
+          await setInvoiceCounter(database.db, used);
+          await service.saleSaved();
+          await setInvoiceCounter(database.db, backTo);
+          await settings.setString(SettingsKeys.licenseState, thatDay);
+        });
+
+    testWidgets('a database put back from earlier in the trial gives no '
+        'invoices back: the home screen says what is really left (app 1.4.5)',
+        (tester) async {
+      await sellThenPutBack(
+        tester,
+        await startService(tester),
+        used: 10,
+        backTo: 2,
+      );
+      // The app starts over on the restored data.
+      final service = await startService(tester);
+      expect(service.trialInvoicesUsed, 10);
+
+      await pumpApp(tester, service);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(
+        find.text('Trial version — 7 days / 20 invoices left'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a trial used up stays used up when an earlier database is '
+        'put back: the app opens on the activation screen and the sale is '
+        'locked (app 1.4.5)', (tester) async {
+      await sellThenPutBack(
+        tester,
+        await startService(tester),
+        used: 30,
+        backTo: 5,
+      );
+      final service = await startService(tester);
+      expect(service.status.reason, UnlicensedReason.trialInvoicesOver);
+
+      await pumpApp(tester, service);
+      expect(find.byType(LicenseScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsNothing);
+      expect(
+        find.byKey(const ValueKey('license-status-unlicensed')),
+        findsOneWidget,
+      );
+      final browse = find.byKey(const ValueKey('license-browse'));
+      await reveal(tester, browse);
+      await tester.tap(browse);
+      await settle(tester);
+      await tester.tap(find.text('Sale'));
+      await animated(tester);
+      expect(find.byType(SaleScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('license-locked')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sale-save')), findsNothing);
+    });
+
     testWidgets('a clock set back is said on the home screen',
         (tester) async {
       final service = await startService(tester);

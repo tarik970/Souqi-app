@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../config/device_gate.dart';
 import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../core/widgets/sideways.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/unit_repository.dart';
 import '../../domain/models/unit.dart';
@@ -160,6 +161,9 @@ class _UnitNameDialogState extends State<_UnitNameDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
+      // A phone held sideways with the keyboard up leaves a dialog 124 dp:
+      // the title and the field scroll there, the buttons stay.
+      scrollable: isSidewaysPhone(context),
       title: Text(widget.unit == null ? l10n.addUnit : l10n.editUnit),
       content: TextField(
         controller: _controller,

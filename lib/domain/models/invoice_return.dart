@@ -662,6 +662,7 @@ class InvoiceReturn {
     this.seriesPrefix,
     this.invoiceSeriesPrefix,
     this.cashierName,
+    this.userName,
   });
 
   /// Read from an ARCHIVE FILE (app 1.2.0), not from the shop's database:
@@ -695,6 +696,7 @@ class InvoiceReturn {
         seriesPrefix: seriesPrefix,
         invoiceSeriesPrefix: invoiceSeriesPrefix,
         cashierName: cashierName,
+        userName: userName,
       );
 
   final int id;
@@ -754,6 +756,12 @@ class InvoiceReturn {
   /// Null in a shop without users.
   final String? cashierName;
 
+  /// WHO AND WHERE IN A LIST (app 1.4.5): the device that made the return
+  /// is in its number; [userName] is today's name of the user who recorded
+  /// it, read only when a list asks for it (`created_by_name`).
+  int get deviceNo => deviceNumberOf(returnNo);
+  final String? userName;
+
   /// What went onto the customer's account (a RETURN ledger entry).
   int get onAccountMinor => debtMinor + creditMinor;
 
@@ -795,5 +803,6 @@ class InvoiceReturn {
           map['invoice_no'] as int?,
         ),
         cashierName: map['cashier_name'] as String?,
+        userName: map['created_by_name'] as String?,
       );
 }

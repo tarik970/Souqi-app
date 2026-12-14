@@ -13,6 +13,7 @@ import '../settings/wholesale_settings.dart' show refreshWholesaleState;
 import '../year_archive/archive_sync_widgets.dart' show cardsAwaitedProvider;
 import '../shifts/shift_providers.dart';
 import '../users/users_providers.dart';
+import 'live_apply.dart';
 import 'sync_providers.dart';
 
 /// AFTER ROWS OF THE HUB WERE WRITTEN INTO THIS DEVICE'S DATABASE: every
@@ -24,9 +25,12 @@ import 'sync_providers.dart';
 /// only marks what is shown as stale: a screen nobody looks at reads
 /// nothing.
 ///
-/// What is NOT reloaded here: the switches read once when the app starts
-/// (the wholesale features, the region's formats, the language). A change
-/// of those on the Hub is in force on this device from its next start.
+/// SETTINGS, SWITCHES, USERS AND ROLES APPLY LIVE (app 1.4.5): what the
+/// app reads once when it starts — the feature switches (shifts, profit,
+/// the wholesale three), the region's formats, who the users are and what
+/// their roles allow — is read again here when the main device changed it
+/// (`applyShopChangesLive`). Nothing is started over: the cart and the
+/// open screen stay. (The language is each device's own.)
 class SyncRefresher {
   SyncRefresher(this._container, {this.quiet = const Duration(milliseconds: 400)});
 
@@ -98,13 +102,30 @@ class SyncRefresher {
       refreshReview(container);
     }
     if (tables.contains('expenses')) refreshExpenseData(container);
-    if (any(_shifts)) refreshShiftData(container);
-    if (any(_people)) {
+    if (any(_shifts)) {
+      refreshShiftData(container);
+    } else if (tables.contains('cash_movements')) {
+      // Cash in or out of another device's drawer, or a correction of a
+      // closed shift, arriving alone: the shift on screen, the list and the
+      // Z report read again (app 1.4.5).
+      refreshShiftFigures(container);
+    }
+    final people = any(_people);
+    final settings = tables.contains('settings');
+    if (people) {
       container
         ..invalidate(usersListProvider)
         ..invalidate(rolesListProvider);
     }
-    if (tables.contains('settings')) refreshWholesaleState(container);
+    if (settings) refreshWholesaleState(container);
+    if (people || settings) {
+      unawaited(
+        applyShopChangesLive(container, settings: settings, people: people)
+            .catchError((Object _) {
+          // The scope is going away (a start-over): nothing to apply.
+        }),
+      );
+    }
     if (tables.contains('devices')) {
       container
         ..invalidate(shopDevicesProvider)

@@ -233,7 +233,8 @@ void main() {
         expect(rows.single['name'], 'Rice');
         expect(rows.single['price_minor'], 900);
         final lines = await overrides(tester);
-        expect(lines.single['permission'], Permission.manageProducts.wire);
+        // (App 1.4.5: a NEW product is "add products" — its own permission.)
+        expect(lines.single['permission'], Permission.addProducts.wire);
         expect(lines.single['user'], 'Sami');
         expect(lines.single['approved_by'], 'Rami');
         expect(tester.takeException(), isNull);

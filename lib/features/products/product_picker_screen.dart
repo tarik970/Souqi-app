@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
+import '../../core/widgets/sideways.dart';
 import '../../domain/models/product.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -24,6 +25,7 @@ class ProductPickerScreen extends ConsumerStatefulWidget {
 class _ProductPickerScreenState extends ConsumerState<ProductPickerScreen> {
   // Owned by this page for its whole life.
   final _search = TextEditingController();
+  final _searchBox = GlobalKey(debugLabel: 'product picker search box');
   late Future<List<Product>> _results = _load('');
 
   @override
@@ -46,25 +48,39 @@ class _ProductPickerScreenState extends ConsumerState<ProductPickerScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    // A PHONE HELD SIDEWAYS (app 1.4.5): this page opens with the keyboard
+    // up, and under the title bar that leaves 80 dp — the search box took
+    // them all, and what it found was out of sight. Sideways the box is IN
+    // the title bar and the 80 dp are the results'. (One box, moved by its
+    // key when the phone is turned: what was typed and the keyboard stay.)
+    final sideways = isSidewaysPhone(context);
+    final decoration = InputDecoration(
+      prefixIcon: const Icon(Icons.search),
+      hintText: l10n.productPickerHint,
+      border: const OutlineInputBorder(),
+    );
+    final search = KeyedSubtree(
+      key: _searchBox,
+      child: TextField(
+        key: const ValueKey('product-picker-search'),
+        controller: _search,
+        autofocus: true,
+        onChanged: _onChanged,
+        textInputAction: TextInputAction.search,
+        decoration: sideways
+            ? sidewaysAppBarSearch(context, decoration)
+            : decoration,
+      ),
+    );
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: sideways ? search : Text(widget.title)),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              key: const ValueKey('product-picker-search'),
-              controller: _search,
-              autofocus: true,
-              onChanged: _onChanged,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l10n.productPickerHint,
-                border: const OutlineInputBorder(),
-              ),
+          if (!sideways)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: search,
             ),
-          ),
           Expanded(
             child: FutureBuilder<List<Product>>(
               future: _results,

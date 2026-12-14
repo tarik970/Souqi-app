@@ -8,6 +8,8 @@ import '../../core/widgets/load_error_view.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../debts/debt_output.dart';
 import '../invoice/invoice_providers.dart';
+import '../reports/list_filter_bar.dart';
+import '../reports/list_scope_guard.dart';
 import 'return_paper.dart';
 import 'returns_providers.dart';
 
@@ -36,7 +38,12 @@ class ReturnScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.returnTitle)),
-      body: data.when(
+      // Whoever sees only their own returns, or only this device's, is
+      // told so here — whatever the way in (app 1.4.5).
+      body: ScopeGuard(
+        kind: ScopedDocument.returnDocument,
+        id: returnId,
+        builder: (_) => data.when(
         skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),
         error: (e, stack) => LoadErrorView(e, stack),
@@ -50,6 +57,11 @@ class ReturnScreen extends ConsumerWidget {
             );
           }
           final paper = returnPaper(document);
+          final who = ref.watch(whoWhereProvider).line(
+                l10n,
+                deviceNo: document.deviceNo,
+                userName: document.userName,
+              );
           final currency = currencies
               ?.where((c) => c.code == document.currencyCode)
               .firstOrNull;
@@ -77,6 +89,19 @@ class ReturnScreen extends ConsumerWidget {
                     ?.copyWith(color: theme.colorScheme.outline),
                 textAlign: TextAlign.center,
               ),
+              // Who recorded it and on which device (app 1.4.5) — nothing
+              // in a shop with one device and no users.
+              if (who != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    who,
+                    key: const ValueKey('return-who'),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.outline),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               const SizedBox(height: 8),
               // One line, scaled down: a refund in the millions at a large
               // system font is wider than a small phone.
@@ -131,6 +156,7 @@ class ReturnScreen extends ConsumerWidget {
             ],
           );
         },
+        ),
       ),
     );
   }

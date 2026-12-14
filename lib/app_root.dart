@@ -17,9 +17,11 @@ import 'core/utils/shop_clock.dart';
 import 'data/db/app_database.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/sync_repository.dart';
+import 'data/repositories/user_repository.dart';
 import 'data/sync/hand_in.dart';
 import 'features/demo/demo_mode.dart';
 import 'features/settings/storage_providers.dart';
+import 'features/startup/database_guard.dart';
 import 'features/sync/sync_providers.dart';
 import 'features/users/user_session.dart';
 import 'core/format/region_format.dart';
@@ -115,10 +117,23 @@ class AppStart {
     // version 13 gave it an identity; a file that somehow has none gets one
     // here, once — and is a standalone device, as the gate already says).
     await sync.ensureIdentity();
+    // PERMISSIONS V2 (app 1.4.5): roles an older version stored are
+    // written the new way, once, with everything they meant (never on a
+    // client: its roles are the main device's). A database that refuses
+    // the write is read as it is — the roles mean the same either way.
+    try {
+      await UserRepository(database.db).upgradeRoles();
+    } on Object {
+      // Read as stored (`RoleGrants.decode`).
+    }
     // WHO IS THERE — after the license: users are a licensed feature.
+    // A NEW START of the app (not a start-over on the same data) with "Ask
+    // for a PIN when the app opens" on: a shop without users starts behind
+    // its PIN.
     final session = await UserSession.load(
       database.db,
       keepUserId: keepSignedIn ? await sync.currentUserId() : null,
+      lockAtOpen: !keepSignedIn,
     );
     return AppStart(
       database: database,
@@ -145,12 +160,18 @@ class SouqiRoot extends StatefulWidget {
   const SouqiRoot({
     super.key,
     required this.start,
+    this.notice,
     this.demoFactory,
     this.testOverrides = const [],
     this.demoTestOverrides = const [],
   });
 
   final AppStart start;
+
+  /// Said once over the first screen of THIS start: a backup restored
+  /// from the damaged-database screen (app 1.4.5), which shows the app for
+  /// the first time. Null on every ordinary start.
+  final AppRestartNotice? notice;
 
   /// DEMO MODE: what the demo database file is opened with. Null = the
   /// phone's own sqflite; tests pass sqflite_common_ffi.
@@ -169,7 +190,7 @@ class SouqiRoot extends StatefulWidget {
 class _SouqiRootState extends State<SouqiRoot> {
   late AppStart _start = widget.start;
   Key _scope = UniqueKey();
-  AppRestartNotice? _notice;
+  late AppRestartNotice? _notice = widget.notice;
 
   // ---- Demo mode (lib/features/demo/demo_mode.dart) ----------------------
 
@@ -297,6 +318,9 @@ class _SouqiRootState extends State<SouqiRoot> {
       // screen (its device row names nobody).
       keepSignedIn: true,
     );
+    // What this device is in its shop may just have changed (joined, left,
+    // restored): noted for the day the database cannot be asked.
+    DatabaseGuard.instance?.opened(database);
     if (!mounted) return;
     setState(() {
       // A restore or an activation: a start like the first one.

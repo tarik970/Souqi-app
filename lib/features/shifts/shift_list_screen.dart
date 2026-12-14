@@ -7,8 +7,8 @@ import '../../core/utils/date_ranges.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../data/repositories/shift_repository.dart';
 import '../../data/sync/device_repository.dart';
-import '../../domain/models/permission.dart';
 import '../../domain/models/shift.dart';
+import '../../domain/models/shift_z_report.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
 import '../reports/report_device.dart';
@@ -18,13 +18,20 @@ import 'shift_detail_screen.dart';
 import 'shift_providers.dart';
 import 'shift_text.dart';
 import 'shift_widgets.dart';
+import 'shift_z_report_screen.dart';
 
 /// The periods the list offers (by the day a shift was OPENED).
 enum ShiftPeriod { all, today, thisWeek, thisMonth, custom }
 
-/// EVERY SHIFT, newest first, with filters: the period, open or closed, and
-/// — for a user who manages shifts — whose. In a shop with users, a user
-/// without that permission sees only their own.
+/// EVERY SHIFT, open and closed, newest first, with filters: the period,
+/// open or closed, whose (a shop with users) and — on the main device —
+/// which device's.
+///
+/// WHOSE SHIFTS ARE LISTED is the role's SCOPE for shifts (app 1.4.5,
+/// [shiftReachProvider]): the whole shop's, this device's, or only one's
+/// own — narrowed in the query, and said in one line above the list
+/// ([ShiftReachBar]). (Until 1.4.4 the permission to manage shifts decided
+/// it.) A user who sees only their own has no user filter.
 ///
 /// A page of [ShiftRepository.pageSize] at a time; "Show more" continues
 /// below the last one.
@@ -32,8 +39,15 @@ enum ShiftPeriod { all, today, thisWeek, thisMonth, custom }
 /// SEVERAL DEVICES IN ONE SHOP (app 1.4.1): the MAIN DEVICE lists the
 /// shifts of every device — each row says whose — and can narrow the list
 /// to one device; a CLIENT lists its own and says where the others are.
+///
+/// "Z report" (the app bar) adds up what the filters show: the period (the
+/// whole list → today), the user and the device ([ShiftZReportScreen]).
 class ShiftListScreen extends ConsumerStatefulWidget {
-  const ShiftListScreen({super.key});
+  const ShiftListScreen({super.key, this.initialOpen = false});
+
+  /// Opens on the shifts that are still OPEN — from the home card's "Other
+  /// open shifts".
+  final bool initialOpen;
 
   @override
   ConsumerState<ShiftListScreen> createState() => _ShiftListScreenState();
@@ -42,9 +56,10 @@ class ShiftListScreen extends ConsumerStatefulWidget {
 class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
   ShiftPeriod _period = ShiftPeriod.all;
   DateRange? _custom;
-  bool? _open;
+  late bool? _open = widget.initialOpen ? true : null;
 
-  /// Null = everyone (only a user who manages shifts can choose).
+  /// Null = everyone (only a user whose role does not narrow the shifts to
+  /// their own can choose).
   int? _userId;
 
   final List<Shift> _shifts = [];
@@ -64,12 +79,10 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
     });
   }
 
-  /// Whose shifts may be listed: everyone's for a user who manages shifts
-  /// (and in a shop without users), one's own otherwise.
-  bool get _seesAll {
-    final session = ref.read(userSessionProvider);
-    return session.allows(Permission.manageShifts);
-  }
+  /// The user whose shifts are asked for: the scope's when the role narrows
+  /// the list to one's own, else the one chosen in the filter (null =
+  /// everyone).
+  int? get _askedUser => ref.read(shiftReachProvider).userId ?? _userId;
 
   ShiftFilter _filter() {
     final now = ref.read(clockProvider)();
@@ -82,22 +95,51 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
         DateRange(startOfMonth(now), startOfNextDay(today)),
       ShiftPeriod.custom => _custom,
     };
-    final session = ref.read(userSessionProvider);
     return ShiftFilter(
       from: range?.from,
       to: range?.to,
-      userId: _seesAll ? _userId : session.currentId,
+      userId: _askedUser,
       open: _open,
     );
   }
 
-  Future<void> _load({required bool reset}) async {
+  /// The Z report of what the list shows: its period (the whole list →
+  /// today), its user; the device is the one both screens share.
+  void _openZReport() {
+    final period = switch (_period) {
+      ShiftPeriod.all || ShiftPeriod.today => ZPeriod.today,
+      ShiftPeriod.thisWeek => ZPeriod.thisWeek,
+      ShiftPeriod.thisMonth => ZPeriod.thisMonth,
+      ShiftPeriod.custom => _custom == null ? ZPeriod.today : ZPeriod.custom,
+    };
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ShiftZReportScreen(
+          period: period,
+          custom: period == ZPeriod.custom ? _custom : null,
+          userId: _userId,
+        ),
+      ),
+    );
+  }
+
+  /// [quiet] (with [reset]): the same question again because something
+  /// about a shift changed — here, or on another device whose rows have just
+  /// arrived (app 1.4.5). What is on screen STAYS until the answer is
+  /// there, and as many rows are asked for as are shown: nothing flickers,
+  /// and whoever is reading far down the list stays where they are.
+  Future<void> _load({required bool reset, bool quiet = false}) async {
     final generation = reset ? ++_generation : _generation;
     final filter = _filter();
+    final keep = reset && quiet && _shifts.isNotEmpty;
     final beforeId = reset || _shifts.isEmpty ? null : _shifts.last.id;
+    final limit = keep && _shifts.length > ShiftRepository.pageSize
+        ? _shifts.length
+        : ShiftRepository.pageSize;
     setState(() {
-      _loading = true;
       _error = null;
+      if (keep) return;
+      _loading = true;
       if (reset) {
         _shifts.clear();
         _more = false;
@@ -110,13 +152,16 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
             userId: filter.userId,
             open: filter.open,
             beforeId: beforeId,
-            // Null = every device (the main device, a device on its own).
-            deviceNo: ref.read(reportDeviceProvider(ReportArea.shifts)),
+            limit: limit,
+            // Null = every device (the main device, a device on its own);
+            // the scope's device first.
+            deviceNo: ref.read(shiftDeviceProvider),
           );
       if (!mounted || generation != _generation) return;
       setState(() {
+        if (keep) _shifts.clear();
         _shifts.addAll(page);
-        _more = page.length >= ShiftRepository.pageSize;
+        _more = page.length >= limit;
         _loading = false;
       });
     } on Object catch (error, stack) {
@@ -152,11 +197,20 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
     final theme = Theme.of(context);
     final words = screenWords(context, ref);
     final session = ref.watch(userSessionProvider);
-    // Anything about a shift changed (closed, corrected): asked again.
-    ref.listen(shiftRevisionProvider, (_, _) => _reload());
-    // Another device was chosen on the main device: asked again.
-    ref.listen(reportDeviceProvider(ReportArea.shifts), (_, _) => _reload());
-    final pickUser = session.multiUser && _seesAll;
+    // Anything about a shift changed (closed, corrected — here or on
+    // another device): asked again, without emptying the list meanwhile.
+    ref.listen(
+      shiftRevisionProvider,
+      (_, _) => _load(reset: true, quiet: true),
+    );
+    // Another device was chosen on the main device, or the role's scope
+    // changed (another user signed in; the role was edited on the main
+    // device while this screen was open): asked again.
+    ref
+      ..listen(shiftDeviceProvider, (_, _) => _reload())
+      ..listen(shiftReachProvider, (_, _) => _reload());
+    final reach = ref.watch(shiftReachProvider);
+    final pickUser = session.multiUser && reach.userId == null;
     // The main device of a shop with other devices says on every row
     // whose shift it is.
     final devices = DeviceGate.isHub
@@ -176,7 +230,18 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
         );
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.shiftsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.shiftsTitle),
+        actions: [
+          TextButton.icon(
+            key: const ValueKey('shift-list-z'),
+            onPressed: _openZReport,
+            icon: const Icon(Icons.summarize_outlined),
+            label: Text(l10n.shxZTitle),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: Column(
         children: [
           // Each row scrolls sideways: the chips of a long language never
@@ -250,10 +315,7 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
                 },
               ),
             ),
-          const ReportDeviceBar(
-            area: ReportArea.shifts,
-            padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
-          ),
+          const ShiftReachBar(),
           const SizedBox(height: 4),
           Expanded(
             child: _error != null
@@ -304,7 +366,7 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
                                     reportDeviceLabelOf(
                                       l10n,
                                       devices,
-                                      int.tryParse(shift.openedDeviceId) ?? 0,
+                                      ZReport.deviceOf(shift),
                                     ),
                                     key: ValueKey(
                                       'shift-row-device-${shift.id}',

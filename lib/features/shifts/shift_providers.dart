@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../domain/models/currency.dart';
+import '../../domain/models/permission.dart';
 import '../../domain/models/shift.dart';
+import '../../domain/models/shift_z_report.dart';
 import '../../domain/models/voucher.dart';
+import '../reports/report_device.dart';
 import '../security/audit_providers.dart';
 import '../users/user_session.dart';
 
@@ -27,12 +31,142 @@ final currentShiftProvider = FutureProvider<Shift?>((ref) async {
   return ref.watch(shiftRepositoryProvider).current();
 });
 
-/// One shift with everything about it (an open one: live figures).
+/// WHOSE SHIFTS WHOEVER IS SIGNED IN MAY SEE (app 1.4.5) — the role's scope
+/// for shifts (`UserSession.listScope(ScopeArea.shifts)`) as the repository
+/// asks it. It narrows the list, the home card's "other open shifts", a
+/// shift opened by its number and the Z reports, always IN THE QUERY.
+///
+/// (Until 1.4.4 the permission to manage shifts decided this. That
+/// permission still decides what one may DO to another's shift: close it,
+/// see its expected cash under blind close, correct it once closed.)
+class ShiftReach {
+  const ShiftReach({this.userId, this.deviceNo});
+
+  /// A shop without users, an Owner, a role that sees every shift.
+  static const ShiftReach all = ShiftReach();
+
+  /// Only this user's shifts, on whatever device; null = anybody's.
+  final int? userId;
+
+  /// Only the shifts opened on this device; null = any device's.
+  final int? deviceNo;
+
+  bool get isAll => userId == null && deviceNo == null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShiftReach &&
+      other.userId == userId &&
+      other.deviceNo == deviceNo;
+
+  @override
+  int get hashCode => Object.hash(userId, deviceNo);
+}
+
+/// Follows the session: a role changed on the main device takes hold on a
+/// running counter (`applyShopChangesLive`), and everything that watches
+/// this reads again.
+final shiftReachProvider = Provider<ShiftReach>((ref) {
+  final scope = ref.watch(listScopeProvider(ScopeArea.shifts));
+  return ShiftReach(
+    userId: scope.userId,
+    // On a device that never paired "this device" is everything there is:
+    // nothing is narrowed, and the query stays what it was.
+    deviceNo: scope.thisDeviceOnly && DeviceGate.isPaired
+        ? DeviceGate.deviceNo
+        : null,
+  );
+});
+
+/// WHICH DEVICE'S SHIFTS THE LIST AND THE Z REPORT COVER: what the scope
+/// says first; then, on the MAIN DEVICE, the device its user chose (all of
+/// them unless one was chosen); a COUNTER shows its own — every device's
+/// shifts are on the main device, a counter's copy of the others' may be
+/// hours old; a device on its own has no devices to tell apart (null).
+final shiftDeviceProvider = Provider<int?>((ref) {
+  final reach = ref.watch(shiftReachProvider);
+  if (reach.deviceNo != null) return reach.deviceNo;
+  // The main device, a user who sees only their own shifts: wherever they
+  // worked — never the device somebody else chose before them.
+  if (DeviceGate.isHub && reach.userId != null) return null;
+  return ref.watch(reportDeviceProvider(ReportArea.shifts));
+});
+
+/// One shift with everything about it (an open one: live figures) — null
+/// also for a shift whoever is signed in may not see ([ShiftReach]).
 final shiftByIdProvider =
     FutureProvider.autoDispose.family<Shift?, int>((ref, id) async {
   // A cash movement or an adjustment: read again.
   ref.watch(shiftRevisionProvider);
-  return ref.watch(shiftRepositoryProvider).byId(id);
+  final reach = ref.watch(shiftReachProvider);
+  return ref
+      .watch(shiftRepositoryProvider)
+      .byId(id, userId: reach.userId, deviceNo: reach.deviceNo);
+});
+
+/// THE OTHER OPEN SHIFTS (app 1.4.5), for the home card: the shifts that
+/// are open and are not the one in front of whoever is signed in — on the
+/// MAIN DEVICE every other device's (and the other users' on this one), on
+/// a COUNTER the other users' on this counter. Always empty on a device
+/// that never paired: its home screen is what it always was.
+///
+/// Narrowed by the role's scope; read again whenever a shift arrives from
+/// another device or changes here ([refreshShiftData]).
+final otherOpenShiftsProvider = FutureProvider<List<Shift>>((ref) async {
+  if (!featureOn(Feature.shifts) || !DeviceGate.isPaired) return const [];
+  ref
+    ..watch(shiftRevisionProvider)
+    // Another user: another "own shift", another scope.
+    ..watch(userSessionProvider.select((session) => session.currentId));
+  final reach = ref.watch(shiftReachProvider);
+  return ref.watch(shiftRepositoryProvider).otherOpenShifts(
+        userId: reach.userId,
+        deviceNo: DeviceGate.isClient ? DeviceGate.deviceNo : reach.deviceNo,
+      );
+});
+
+/// What a Z report is asked for.
+class ZQuery {
+  const ZQuery({
+    required this.from,
+    required this.to,
+    this.userId,
+    this.deviceNo,
+  });
+
+  /// About when a shift was OPENED: inclusive / exclusive.
+  final DateTime from;
+  final DateTime to;
+
+  /// Null = everyone's (0 = the shifts without a user).
+  final int? userId;
+
+  /// Null = every device's.
+  final int? deviceNo;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ZQuery &&
+      other.from == from &&
+      other.to == to &&
+      other.userId == userId &&
+      other.deviceNo == deviceNo;
+
+  @override
+  int get hashCode => Object.hash(from, to, userId, deviceNo);
+}
+
+/// The Z report of a period (see `ZReport`); read again when a shift is
+/// closed, corrected or arrives from another device.
+final shiftZReportProvider =
+    FutureProvider.autoDispose.family<ZReport, ZQuery>((ref, query) async {
+  ref.watch(shiftRevisionProvider);
+  return ref.watch(shiftRepositoryProvider).zReport(
+        from: query.from,
+        to: query.to,
+        userId: query.userId,
+        deviceNo: query.deviceNo,
+      );
 });
 
 class _Revision extends Notifier<int> {
@@ -54,6 +188,15 @@ void refreshShiftData(ProviderContainer container) {
     ..invalidate(auditLogProvider);
   container.read(shiftRevisionProvider.notifier).bump();
   container.read(noShiftAcceptedProvider.notifier).reset();
+}
+
+/// The FIGURES of a shift changed and no shift was opened or closed — cash
+/// in or out, or a correction, that arrived from another device: what shows
+/// a shift reads again. The seller's answer to "sell without a shift" is
+/// left alone (see [refreshShiftData], which also forgets it).
+void refreshShiftFigures(ProviderContainer container) {
+  container.invalidate(currentShiftProvider);
+  container.read(shiftRevisionProvider.notifier).bump();
 }
 
 /// The seller chose "Sell without a shift" (rule PROMPT): not asked again

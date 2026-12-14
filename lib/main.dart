@@ -9,16 +9,20 @@ import 'core/licensing/license_service.dart';
 import 'core/logging/error_log.dart';
 import 'core/logging/error_reporting.dart';
 import 'core/platform/license_platform.dart';
+import 'core/platform/native_bridge.dart';
 import 'core/platform/report_platform.dart';
 import 'core/security/secure_key_store.dart';
 import 'data/backup/backup_service.dart';
 import 'data/backup/restore_journal.dart';
 import 'data/db/app_database.dart';
+import 'data/db/database_health.dart';
 import 'features/backup/auto_backup.dart';
 import 'features/backup/backup_providers.dart';
 import 'features/debts/report/report_providers.dart';
 import 'features/demo/demo_mode.dart';
 import 'features/license/background_license.dart';
+import 'features/startup/damaged_database_app.dart';
+import 'features/startup/database_guard.dart';
 import 'features/startup/startup_failure_app.dart';
 import 'features/users/user_lock.dart';
 
@@ -41,12 +45,13 @@ Future<void> main() async {
 /// be sent to the developer from there.
 Future<void> _startApp() async {
   try {
+    final dbPath = await AppDatabase.defaultPath();
     // A restore the app was killed in the middle of (battery, force stop)
     // is finished or undone BEFORE the database is opened: one of the two
     // complete databases, with its own card-code keys, is what opens.
     try {
       await RestoreJournal(
-        dbPath: await AppDatabase.defaultPath(),
+        dbPath: dbPath,
         keys: const SecureStorageKeyStore(),
       ).recover();
     } on Object catch (error, stack) {
@@ -59,10 +64,23 @@ Future<void> _startApp() async {
     // data, and a demo file a killed app left behind is deleted here.
     await deleteLeftoverDemo();
 
+    // THE DATABASE IS LOOKED AT BEFORE IT IS OPENED (app 1.4.5,
+    // lib/data/db/database_health.dart): Android deletes a database it
+    // finds corrupt while opening it for writing. A damaged file is set
+    // aside untouched instead, no database is opened at all, and the owner
+    // is asked what to do.
+    final health = DatabaseHealth(dbPath: dbPath, onEvent: _logDatabaseCheck);
+    final trouble = await _checkDatabase(health);
+    if (trouble != null) {
+      _showDamagedDatabase(health, trouble);
+      return;
+    }
+
     final appDb = await AppDatabase.open();
     // The license of this phone is checked here, on every start, before
     // the first screen exists (`AppStart.load`).
     final start = await AppStart.load(appDb);
+    DatabaseGuard.install(health).opened(appDb);
 
     // What an earlier backup or restore left in the temporary folder.
     unawaited(BackupService(
@@ -76,6 +94,59 @@ Future<void> _startApp() async {
     reportError(error, stack, context: 'startup');
     runApp(StartupFailureApp(error: error, onRetry: _startApp));
   }
+}
+
+void _logDatabaseCheck(String message) =>
+    ErrorLog.instance.record(message, null, context: 'database check');
+
+/// The check of a start. A check that itself fails decides nothing — the
+/// app starts as it always did — unless it had already begun to set the
+/// database aside: then the marker it wrote is what counts.
+Future<DatabaseTrouble?> _checkDatabase(DatabaseHealth health) async {
+  try {
+    return await health.checkAtStart();
+  } on Object catch (error, stack) {
+    reportError(error, stack, context: 'database check');
+    try {
+      return await health.trouble();
+    } on Object {
+      return null;
+    }
+  }
+}
+
+/// The screen INSTEAD of the app (`DamagedDatabaseApp`): restore a backup,
+/// try again, share the error log, or — confirmed twice — start empty.
+void _showDamagedDatabase(DatabaseHealth health, DatabaseTrouble trouble) {
+  runApp(
+    DamagedDatabaseApp(
+      key: UniqueKey(),
+      trouble: trouble,
+      flow: DamagedDatabaseFlow(
+        health: health,
+        backups: BackupService(
+          factory: databaseFactory,
+          keys: const SecureStorageKeyStore(),
+          workDir: appBackupWorkDir,
+        ),
+        openDatabase: AppDatabase.open,
+        startApp: (database, notice) async {
+          try {
+            final start = await AppStart.load(database);
+            DatabaseGuard.install(health).opened(database);
+            runApp(SouqiRoot(start: start, notice: notice));
+          } on Object catch (error, stack) {
+            reportError(error, stack, context: 'startup');
+            runApp(StartupFailureApp(error: error, onRetry: _startApp));
+          }
+        },
+        startAgain: _startApp,
+        pickBackup: () async =>
+            (await const MethodChannelNativeBridge().pickFile())?.path,
+        jobs: const MethodChannelReportPlatform(),
+      ),
+    ),
+  );
 }
 
 /// THE DAILY JOB — the debt report and the automatic backup — run by
@@ -103,9 +174,18 @@ Future<void> debtReportWorkerMain() async {
   const platform = MethodChannelReportPlatform();
   var locked = false;
   try {
-    if (await RestoreJournal.pending(await AppDatabase.defaultPath())) return;
+    final dbPath = await AppDatabase.defaultPath();
+    if (await RestoreJournal.pending(dbPath)) return;
     if (!await platform.tryBeginRun()) return;
     locked = true;
+    // A DAMAGED DATABASE IS NOT THIS ENGINE'S TO OPEN (app 1.4.5): one
+    // that was set aside and waits for the owner's decision, or one that
+    // looks damaged now. It is looked at read-only first; what is done
+    // about it is the app's next start's, on the screen.
+    if (!await DatabaseHealth(dbPath: dbPath, onEvent: _logDatabaseCheck)
+        .safeForBackground()) {
+      return;
+    }
     // A CONNECTION OF ITS OWN: the app may be open in this same process,
     // and the ordinary open would hand this engine the app's connection —
     // which the close below would then take away from the app.

@@ -42,18 +42,19 @@ int? parseDiscountPercent(String input) {
 }
 
 /// What the preset roles are when the shop has changed nothing.
-({Set<Permission> permissions, int discountMaxBp})? presetDefaults(Role role) =>
-    switch (role.presetKey) {
-      RolePreset.manager => (
-          permissions: defaultManagerPermissions,
-          discountMaxBp: fullDiscountBp,
-        ),
-      RolePreset.cashier => (
-          permissions: defaultCashierPermissions,
-          discountMaxBp: 0,
-        ),
-      _ => null,
-    };
+({
+  Set<Permission> permissions,
+  int discountMaxBp,
+  Map<ScopeArea, DataScope> scopes,
+})? presetDefaults(Role role) {
+  final grants = RoleGrants.defaultsOf(role.presetKey);
+  if (grants == null) return null;
+  return (
+    permissions: grants.permissions,
+    discountMaxBp: RoleGrants.defaultDiscountOf(role.presetKey) ?? 0,
+    scopes: grants.scopes,
+  );
+}
 
 /// THE ROLES: Owner, Manager, Cashier and the shop's own — each with what
 /// it may do. The Owner's alone is not editable.
@@ -139,8 +140,11 @@ class _RolesScreenState extends ConsumerState<RolesScreen> {
 }
 
 /// ONE ROLE AND ITS PERMISSIONS — the matrix the Owner edits: a switch per
-/// permission and, for "give a discount", the largest discount the role
-/// may give.
+/// permission, grouped by the part of the shop it is about
+/// (`permissionGroups`); for "give a discount", the largest discount the
+/// role may give; and, under the switches, how much of each list the role
+/// SEES — the whole shop, the device the user works on, or only what they
+/// recorded themselves (`ScopeArea`, app 1.4.5).
 ///
 /// The Owner role is shown with everything on and nothing to change. A
 /// preset keeps its built-in name (in the app's language) unless the shop
@@ -162,9 +166,19 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
     text: discountPercentText(widget.role?.discountMaxBp ?? 0),
   );
   late Set<Permission> _permissions = {...?widget.role?.permissions};
+  late Map<ScopeArea, DataScope> _scopes = {
+    for (final area in ScopeArea.values)
+      area: widget.role?.scopeOf(area) ?? DataScope.all,
+  };
   String? _nameError;
   String? _discountError;
   bool _saving = false;
+
+  /// Save stands at the foot of a list several screens long, the name at
+  /// its head and the largest discount in the middle: a refused Save goes
+  /// to what is wrong (see [_showWhatIsWrong]).
+  final _scroll = ScrollController();
+  final _discountField = GlobalKey();
 
   bool get _isNew => widget.role == null;
   bool get _isOwner => widget.role?.isOwner ?? false;
@@ -174,6 +188,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
   void dispose() {
     _name.dispose();
     _discount.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -186,8 +201,36 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
     if (defaults == null) return;
     setState(() {
       _permissions = {...defaults.permissions};
+      _scopes = {
+        for (final area in ScopeArea.values)
+          area: defaults.scopes[area] ?? DataScope.all,
+      };
       _discount.text = discountPercentText(defaults.discountMaxBp);
       _discountError = null;
+    });
+  }
+
+  /// Brings the field Save refused onto the screen — without this, a tap
+  /// on Save at the foot of the list did nothing anybody could see.
+  void _showWhatIsWrong({required bool name}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      if (name) {
+        _scroll.animateTo(
+          0,
+          duration: kThemeAnimationDuration,
+          curve: Curves.easeOut,
+        );
+        return;
+      }
+      final field = _discountField.currentContext;
+      if (field == null) return;
+      Scrollable.ensureVisible(
+        field,
+        alignment: 0.3,
+        duration: kThemeAnimationDuration,
+        curve: Curves.easeOut,
+      );
     });
   }
 
@@ -212,6 +255,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
         _nameError = nameError;
         _discountError = discountError;
       });
+      _showWhatIsWrong(name: nameError != null);
       return;
     }
     final container = ProviderScope.containerOf(context, listen: false);
@@ -228,6 +272,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
               presetKey: before?.presetKey,
               name: name.isEmpty ? null : name,
               permissions: _permissions,
+              scopes: _scopes,
               discountMaxBp: maxBp,
               isActive: before?.isActive ?? true,
               sortOrder: before?.sortOrder ?? 0,
@@ -300,9 +345,14 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
         ),
       ),
       body: SafeArea(
-        child: ListView(
+        // Not a lazy list: some forty rows, and a refused Save has to find
+        // the field it speaks of wherever the list stands.
+        child: SingleChildScrollView(
           key: const ValueKey('role-edit-list'),
+          controller: _scroll,
           padding: const EdgeInsets.only(top: 16, bottom: 24),
+          child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           // On a client of a shop: read-only, under the banner, no Save.
           children: hubOnlyChildren([
             if (_isOwner)
@@ -343,7 +393,19 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                 ),
               ),
             ),
-            for (final permission in Permission.values) ...[
+            for (final MapEntry(key: group, value: members)
+                in permissionGroups.entries) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Text(
+                  permissionGroupLabel(l10n, group),
+                  key: ValueKey('perm-group-${group.name}'),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+              ),
+              for (final permission in members) ...[
               SwitchListTile(
                 key: ValueKey('perm-${permission.wire}'),
                 title: Text(permissionLabel(l10n, permission)),
@@ -362,6 +424,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                   !_isOwner &&
                   _permissions.contains(Permission.discount))
                 Padding(
+                  key: _discountField,
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: TextField(
                     key: const ValueKey('role-discount-max'),
@@ -376,6 +439,61 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                       helperText: l10n.roleEditDiscountHint,
                       errorText: _discountError,
                       errorMaxLines: 3,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+            // WHAT THE ROLE SEES in the lists (app 1.4.5). The Owner sees
+            // everything: nothing to choose.
+            if (!_isOwner) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                child: Text(
+                  l10n.prmScopeTitle,
+                  key: const ValueKey('role-scopes-title'),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Text(
+                  l10n.prmScopeHint,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              for (final area in ScopeArea.values)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: scopeAreaLabel(l10n, area),
+                    ),
+                    child: DropdownButton<DataScope>(
+                      key: ValueKey('scope-${area.wire}'),
+                      value: _scopes[area] ?? DataScope.all,
+                      isExpanded: true,
+                      isDense: true,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        for (final scope in DataScope.values)
+                          DropdownMenuItem(
+                            key: ValueKey('scope-${area.wire}-${scope.wire}'),
+                            value: scope,
+                            child: Text(
+                              dataScopeLabel(l10n, scope),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: _saving
+                          ? null
+                          : (scope) => setState(() {
+                                if (scope != null) _scopes[area] = scope;
+                              }),
                     ),
                   ),
                 ),
@@ -416,6 +534,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                 ),
               ),
           ]),
+          ),
         ),
       ),
     );

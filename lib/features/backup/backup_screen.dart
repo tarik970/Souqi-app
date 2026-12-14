@@ -121,40 +121,46 @@ class BackupDestinationSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return SafeArea(
-      child: Column(
-        key: const ValueKey('backup-destination-sheet'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(
-              l10n.backupWhereTitle,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-          ListTile(
-            key: const ValueKey('backup-to-share'),
-            leading: const Icon(Icons.share),
-            title: Text(l10n.backupToShare),
-            subtitle: Text(l10n.backupToShareHint),
-            onTap: () => Navigator.of(context).pop(BackupDestination.share),
-          ),
-          ListTile(
-            key: const ValueKey('backup-to-phone'),
-            leading: const Icon(Icons.download_outlined),
-            title: Text(l10n.backupToPhone),
-            subtitle: Text(l10n.backupToPhoneHint),
-            onTap: () => Navigator.of(context).pop(BackupDestination.phone),
-          ),
-          if (folderName != null)
+      // (It scrolls where it is taller than the sheet may be: a sheet gets
+      // 9/16 of the window, 200 dp on a phone held sideways — the third
+      // choice lay below the bottom of the screen.)
+      child: SingleChildScrollView(
+        child: Column(
+          key: const ValueKey('backup-destination-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
             ListTile(
-              key: const ValueKey('backup-to-folder'),
-              leading: const Icon(Icons.folder_outlined),
-              title: Text(l10n.backupToFolder),
-              subtitle: Text(folderName!),
-              onTap: () => Navigator.of(context).pop(BackupDestination.folder),
+              title: Text(
+                l10n.backupWhereTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
-          const SizedBox(height: 8),
-        ],
+            ListTile(
+              key: const ValueKey('backup-to-share'),
+              leading: const Icon(Icons.share),
+              title: Text(l10n.backupToShare),
+              subtitle: Text(l10n.backupToShareHint),
+              onTap: () => Navigator.of(context).pop(BackupDestination.share),
+            ),
+            ListTile(
+              key: const ValueKey('backup-to-phone'),
+              leading: const Icon(Icons.download_outlined),
+              title: Text(l10n.backupToPhone),
+              subtitle: Text(l10n.backupToPhoneHint),
+              onTap: () => Navigator.of(context).pop(BackupDestination.phone),
+            ),
+            if (folderName != null)
+              ListTile(
+                key: const ValueKey('backup-to-folder'),
+                leading: const Icon(Icons.folder_outlined),
+                title: Text(l10n.backupToFolder),
+                subtitle: Text(folderName!),
+                onTap: () =>
+                    Navigator.of(context).pop(BackupDestination.folder),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }

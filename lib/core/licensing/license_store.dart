@@ -6,7 +6,9 @@
 /// OS update or a lock-screen change, and the database is replaced by a
 /// restore. Reading merges them so that losing either one — or putting an
 /// older one back — never gains anything: the EARLIEST trial start, the
-/// LATEST time seen, the NEWEST license, every used reset code.
+/// LATEST time seen, the NEWEST license, every used reset code, and the
+/// HIGHEST count of trial invoices either copy ever saw
+/// ([LicenseMemory.trialPeak]).
 library;
 
 import 'dart:convert';
@@ -24,6 +26,8 @@ class LicenseMemory {
   const LicenseMemory({
     this.trialStartMs = 0,
     this.trialInvoiceBase = 0,
+    this.trialPeak = 0,
+    this.trialPeakAt,
     this.clock = const ClockState(),
     this.maxIssuedAt = 0,
     this.usedResets = const {},
@@ -43,6 +47,37 @@ class LicenseMemory {
   /// it NEGATIVE: −12 says "twelve were used before series 0".
   final int trialInvoiceBase;
 
+  /// THE TRIAL'S COUNT, WRITTEN DOWN AS A NUMBER (app 1.4.5): the highest
+  /// count of trial invoices this device ever made, and — [trialPeakAt] —
+  /// the series number its invoice counter stood at when it counted them.
+  ///
+  /// [trialInvoiceBase] alone is only half a count: the other half is the
+  /// invoice counter, which lives in the database — and a database is
+  /// REPLACED by a restore, by joining a shop, by leaving one. Put a backup
+  /// from the trial's fifth invoice back and "counter − base" says five,
+  /// whatever was sold since. This pair does not depend on the counter: a
+  /// counter that stands BELOW [trialPeakAt] has gone back, and the count
+  /// is then still [trialPeak] ([trialUsedByWitness]). The copy in the
+  /// Keystore is the one a swapped database cannot take along.
+  ///
+  /// [trialPeakAt] null = nothing written down yet (a memory stored before
+  /// 1.4.5): only the base counts.
+  final int trialPeak;
+  final int? trialPeakAt;
+
+  /// How many trial invoices are used by what is written down here, with
+  /// the invoice counter's series number at [series]; null when nothing is
+  /// written down.
+  ///
+  /// A counter at or past the mark: what was counted then, and every
+  /// number given since. A counter below the mark — the database was
+  /// swapped for one with fewer invoices: what was counted then, no fewer.
+  int? trialUsedByWitness(int series) {
+    final at = trialPeakAt;
+    if (at == null) return null;
+    return series >= at ? trialPeak + (series - at) : trialPeak;
+  }
+
   /// The clock guard's state.
   final ClockState clock;
 
@@ -61,6 +96,8 @@ class LicenseMemory {
   LicenseMemory copyWith({
     int? trialStartMs,
     int? trialInvoiceBase,
+    int? trialPeak,
+    int? trialPeakAt,
     ClockState? clock,
     int? maxIssuedAt,
     Map<int, int>? usedResets,
@@ -68,6 +105,8 @@ class LicenseMemory {
       LicenseMemory(
         trialStartMs: trialStartMs ?? this.trialStartMs,
         trialInvoiceBase: trialInvoiceBase ?? this.trialInvoiceBase,
+        trialPeak: trialPeak ?? this.trialPeak,
+        trialPeakAt: trialPeakAt ?? this.trialPeakAt,
         clock: clock ?? this.clock,
         maxIssuedAt: maxIssuedAt ?? this.maxIssuedAt,
         usedResets: usedResets ?? this.usedResets,
@@ -85,9 +124,25 @@ class LicenseMemory {
     } else {
       trial = a.trialStartMs <= b.trialStartMs ? a : b;
     }
+    // The count written down: the higher one (of two alike, the one marked
+    // lower on the counter — it counts more from there). `LicenseService`
+    // does not stop at this choice: at a start it asks EACH copy's own
+    // pair against the counter and takes the largest answer.
+    final LicenseMemory count;
+    if (a.trialPeakAt == null) {
+      count = b;
+    } else if (b.trialPeakAt == null) {
+      count = a;
+    } else if (a.trialPeak != b.trialPeak) {
+      count = a.trialPeak > b.trialPeak ? a : b;
+    } else {
+      count = a.trialPeakAt! <= b.trialPeakAt! ? a : b;
+    }
     return LicenseMemory(
       trialStartMs: trial.trialStartMs,
       trialInvoiceBase: trial.trialInvoiceBase,
+      trialPeak: count.trialPeak,
+      trialPeakAt: count.trialPeakAt,
       clock: ClockState.newer(a.clock, b.clock),
       maxIssuedAt: a.maxIssuedAt > b.maxIssuedAt ? a.maxIssuedAt : b.maxIssuedAt,
       usedResets: {...a.usedResets, ...b.usedResets},
@@ -98,6 +153,7 @@ class LicenseMemory {
         'v': 1,
         'trial': trialStartMs,
         'base': trialInvoiceBase,
+        if (trialPeakAt != null) ...{'peak': trialPeak, 'peakAt': trialPeakAt},
         'latest': clock.latestMs,
         'last': clock.lastNowMs,
         'issued': maxIssuedAt,
@@ -122,9 +178,13 @@ class LicenseMemory {
         if (id != null && until is int) resets[id] = until;
       }
     }
+    final peakAt = json['peakAt'];
+    final peak = number('peak');
     return LicenseMemory(
       trialStartMs: number('trial'),
       trialInvoiceBase: number('base'),
+      trialPeak: peakAt is int && peak > 0 ? peak : 0,
+      trialPeakAt: peakAt is int ? peakAt : null,
       clock: ClockState(latestMs: number('latest'), lastNowMs: number('last')),
       maxIssuedAt: number('issued'),
       usedResets: resets,

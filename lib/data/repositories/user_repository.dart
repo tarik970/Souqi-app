@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/constants/settings_keys.dart';
+import '../../core/platform/boot_clock.dart';
+import '../../core/security/lock_clock.dart';
 import '../../core/security/pin_hash.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/permission.dart';
@@ -67,21 +70,34 @@ class RoleInUseException implements Exception {
 /// - EVERY CHANGE IS LOGGED in the same transaction (`USER_*`,
 ///   `ROLE_CHANGE`).
 class UserRepository {
-  UserRepository(this._db, {DateTime Function()? clock})
-      : _now = clock ?? DateTime.now,
-        _shopNow = clock ?? ShopClock.now;
+  UserRepository(
+    this._db, {
+    DateTime Function()? clock,
+    LockClock? lockClock,
+  })  : _now = clock ?? DateTime.now,
+        _shopNow = clock ?? ShopClock.now,
+        _lockClock = lockClock ?? const PlatformLockClock();
 
   final Database _db;
 
-  /// THIS DEVICE'S clock: the lock-out of a PIN is counted where the wrong
-  /// PINs were typed, like the shop PIN's own (`PinRepository`).
+  /// THIS DEVICE'S wall clock: a lock-out belongs to the device the wrong
+  /// PINs were typed on, like the shop PIN's own (`PinRepository`). It only
+  /// says when a lock would end if nobody touched the phone's date; how
+  /// long a lock still lasts is counted by [_lockClock].
   final DateTime Function() _now;
 
   /// Shop time (`ShopClock`), for what is written into a row of the shop.
   final DateTime Function() _shopNow;
 
-  PinRepository get _shopPin =>
-      PinRepository(SettingsRepository(_db), clock: _now);
+  /// The clocks a lock-out is counted by (app 1.4.5): time that really
+  /// passed, never the phone's date — lib/core/security/lock_clock.dart.
+  final LockClock _lockClock;
+
+  PinRepository get _shopPin => PinRepository(
+        SettingsRepository(_db),
+        clock: _now,
+        lockClock: _lockClock,
+      );
 
   // ---- Roles -------------------------------------------------------------
 
@@ -152,6 +168,7 @@ class UserRepository {
         final before = Role.fromMap(rows.first);
         final permissions =
             before.isOwner ? before.permissions : role.permissions;
+        final scopes = before.isOwner ? before.scopes : role.scopes;
         final maxBp = before.isOwner
             ? fullDiscountBp
             : role.discountMaxBp.clamp(0, fullDiscountBp);
@@ -162,13 +179,19 @@ class UserRepository {
           'roles',
           {
             'name': name == null || name.isEmpty ? null : name,
-            'permissions': Role.encodePermissions(permissions),
+            'permissions': Role.encodePermissions(permissions, scopes),
             'discount_max_bp': maxBp,
             'is_active': before.isOwner || role.isActive ? 1 : 0,
           },
           where: 'id = ?',
           whereArgs: [role.id],
         );
+        final scopeChanges = [
+          if (!before.isOwner)
+            for (final area in ScopeArea.values)
+              if (role.scopeOf(area) != before.scopeOf(area))
+                '${area.wire}=${role.scopeOf(area).wire}',
+        ];
         await audit.log(
           AuditAction.roleChange,
           entityType: 'role',
@@ -188,10 +211,57 @@ class UserRepository {
               'discount_max_bp': maxBp,
               'discount_max_bp_before': before.discountMaxBp,
             },
+            // (the log drops what is null)
+            'scopes': scopeChanges.isEmpty ? null : scopeChanges,
           },
         );
         return role.id!;
       });
+
+  /// PERMISSIONS V2 (app 1.4.5): every role still stored the way app 1.3.0
+  /// – 1.4.4 wrote it is written the new way, with what it MEANT
+  /// (`RoleGrants.decode`) — so that a counter, which only ever reads the
+  /// main device's rows, reads exactly what the main device decided. A
+  /// preset nobody changed AND nobody has becomes today's default (a new
+  /// shop's Cashier is the 1.4.5 Cashier); every role somebody has keeps
+  /// everything it could do.
+  ///
+  /// Returns how many roles were rewritten: 0 from the second start on,
+  /// and always 0 on a CLIENT (its roles are the main device's, and the
+  /// database would refuse the write). One read on every start.
+  Future<int> upgradeRoles() async {
+    final rows = await _db.query('roles');
+    final old = [
+      for (final row in rows)
+        if (row['preset_key'] != RolePreset.owner &&
+            !((row['permissions'] as String?) ?? '')
+                .contains('"${RoleGrants.v2Mark}"'))
+          row,
+    ];
+    if (old.isEmpty) return 0;
+    final device = await _db.query('local_state', columns: ['role'], limit: 1);
+    if (device.isNotEmpty && device.first['role'] == 'C') return 0;
+    return _db.transaction((txn) async {
+      for (final row in old) {
+        final id = row['id'] as int;
+        final users = (await txn.rawQuery(
+              'SELECT COUNT(*) AS n FROM users '
+              'WHERE role_id = ? AND removed_at IS NULL',
+              [id],
+            ))
+                .first['n'] as int? ??
+            0;
+        final role = Role.fromMap(row, inUse: users > 0);
+        await txn.update(
+          'roles',
+          {'permissions': Role.encodePermissions(role.permissions, role.scopes)},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      }
+      return old.length;
+    });
+  }
 
   /// Deletes a custom role nobody has. Throws [RoleInUseException] for a
   /// preset or a role that users (removed ones included) still have.
@@ -456,11 +526,7 @@ class UserRepository {
           where: 'id = ?',
           whereArgs: [id],
         );
-        await txn.delete(
-          'user_pin_guards',
-          where: 'user_id = ?',
-          whereArgs: [id],
-        );
+        await _dropGuard(txn, id);
         await AuditRepository(txn).log(
           AuditAction.userRemove,
           entityType: 'user',
@@ -495,11 +561,7 @@ class UserRepository {
         where: 'id = ?',
         whereArgs: [id],
       );
-      await txn.delete(
-        'user_pin_guards',
-        where: 'user_id = ?',
-        whereArgs: [id],
-      );
+      await _dropGuard(txn, id);
       await AuditRepository(txn).log(
         AuditAction.userPinSet,
         entityType: 'user',
@@ -509,34 +571,146 @@ class UserRepository {
     });
   }
 
-  /// When [id]'s lock-out ends, or null while attempts are allowed.
-  Future<DateTime?> lockedUntil(int id) async {
+  /// How much of [id]'s lock-out is left — time that really has to pass —
+  /// or null while attempts are allowed.
+  Future<Duration?> lockRemaining(int id) async {
     final user = await userById(id);
     if (user == null) return null;
-    if (user.isPrimary) return _shopPin.lockedUntil();
-    final rows = await _db.query(
+    if (user.isPrimary) return _shopPin.lockRemaining();
+    return _userLockRemaining(id);
+  }
+
+  /// When [id]'s lock-out would end by this phone's wall clock as it stands
+  /// now ([lockRemaining] from now), or null while attempts are allowed. An
+  /// estimate to show; the lock itself is not judged by it.
+  Future<DateTime?> lockedUntil(int id) async {
+    final left = await lockRemaining(id);
+    return left == null ? null : _now().add(left);
+  }
+
+  // The lock of a user's own PIN is two things kept together: the row of
+  // `user_pin_guards` (the count of wrong attempts, and the moment on the
+  // wall clock that versions before 1.4.5 went by) and the user's
+  // `LockTimer` in the device setting `pin_user_lock_timers`, which
+  // decides. No row = no lock, whatever a timer says; a row with a moment
+  // and no timer is a lock from before 1.4.5 (or one whose timer did not
+  // come along), judged by the wall clock once and by its timer after.
+
+  static Future<({int failed, int until})?> _guardOf(
+    DatabaseExecutor db,
+    int id,
+  ) async {
+    final rows = await db.query(
       'user_pin_guards',
       where: 'user_id = ?',
       whereArgs: [id],
       limit: 1,
     );
     if (rows.isEmpty) return null;
-    final until = (rows.first['locked_until'] as int?) ?? 0;
-    if (until <= _now().millisecondsSinceEpoch) return null;
-    return DateTime.fromMillisecondsSinceEpoch(until);
+    return (
+      failed: (rows.first['failed_attempts'] as int?) ?? 0,
+      until: (rows.first['locked_until'] as int?) ?? 0,
+    );
+  }
+
+  static Future<Map<String, Object?>> _timers(DatabaseExecutor db) async {
+    final text = await SettingsRepository(db)
+        .getStringOrNull(SettingsKeys.pinUserLockTimers);
+    if (text == null || text.isEmpty) return {};
+    try {
+      final json = jsonDecode(text);
+      return json is Map
+          ? {for (final entry in json.entries) '${entry.key}': entry.value}
+          : {};
+    } on FormatException {
+      return {};
+    }
+  }
+
+  /// Writes [id]'s timer; one that is no longer locked takes the entry out.
+  static Future<void> _putTimer(
+    DatabaseExecutor db,
+    int id,
+    LockTimer timer,
+  ) async {
+    final timers = await _timers(db);
+    if (timer.isLocked) {
+      timers['$id'] = timer.toJson();
+    } else if (!timers.containsKey('$id')) {
+      return;
+    } else {
+      timers.remove('$id');
+    }
+    await SettingsRepository(db).setString(
+      SettingsKeys.pinUserLockTimers,
+      timers.isEmpty ? '' : jsonEncode(timers),
+    );
+  }
+
+  /// Forgets [id]'s wrong attempts and lock: the row and the timer.
+  static Future<void> _dropGuard(DatabaseExecutor db, int id) async {
+    await db.delete('user_pin_guards', where: 'user_id = ?', whereArgs: [id]);
+    await _putTimer(db, id, LockTimer.none);
+  }
+
+  /// ONE LOOK AT A USER'S LOCK, like `PinRepository`'s own: what is left
+  /// after the time that passed since the look before, written down
+  /// against the clocks of now. Null = not locked. The clocks are asked
+  /// only when there is a lock to judge.
+  Future<Duration?> _userLockRemaining(int id) async {
+    final guard = await _guardOf(_db, id);
+    if (guard == null) return null;
+    final stored = LockTimer.fromJson((await _timers(_db))['$id']);
+    if (stored == null ? guard.until <= 0 : !stored.isLocked) return null;
+
+    final reading = await _lockClock.read();
+    final wallNow = _now();
+    return _db.transaction((txn) async {
+      // Read again inside the transaction: the entry is one of several in
+      // one row, and another check may have written meanwhile.
+      final guard = await _guardOf(txn, id);
+      if (guard == null) return null;
+      final timer = LockTimer.fromJson((await _timers(txn))['$id']);
+      final LockTimer after;
+      if (timer != null) {
+        after = observeLock(timer, reading);
+      } else if (guard.until > 0) {
+        after = lockFromWallClock(
+          untilMs: guard.until,
+          wallNow: wallNow,
+          longest: PinRepository.lockFor(guard.failed),
+          now: reading,
+        );
+      } else {
+        after = LockTimer.none;
+      }
+      await _putTimer(txn, id, after);
+      await txn.update(
+        'user_pin_guards',
+        {
+          'locked_until': after.isLocked
+              ? wallNow.add(after.left).millisecondsSinceEpoch
+              : 0,
+        },
+        where: 'user_id = ?',
+        whereArgs: [id],
+      );
+      return after.isLocked ? after.left : null;
+    });
   }
 
   /// Checks one PIN attempt of user [id] and keeps their count of wrong
   /// ones — the shop PIN's rules: [PinRepository.freeAttempts] free
-  /// attempts, then a lock that doubles ([PinRepository.lockFor]). A user
-  /// who cannot sign in (inactive, removed) is always wrong.
+  /// attempts, then a lock that doubles ([PinRepository.lockFor]) and runs
+  /// out only by time that really passed. A user who cannot sign in
+  /// (inactive, removed) is always wrong.
   Future<PinCheck> verifyPin(int id, String pin) async {
     final user = await userById(id);
     if (user == null || !user.canSignIn) return const PinWrong(0);
     if (user.isPrimary) return _shopPin.verify(pin);
 
-    final locked = await lockedUntil(id);
-    if (locked != null) return PinLocked(locked);
+    final locked = await _userLockRemaining(id);
+    if (locked != null) return PinLocked(_now().add(locked), left: locked);
     final rows = await _db.query(
       'users',
       columns: ['pin_hash', 'pin_salt'],
@@ -555,37 +729,37 @@ class UserRepository {
       }
     }
     if (ok) {
-      await _db.delete('user_pin_guards', where: 'user_id = ?', whereArgs: [id]);
+      await _db.transaction((txn) => _dropGuard(txn, id));
       return const PinCorrect();
     }
-    final guard = await _db.query(
-      'user_pin_guards',
-      where: 'user_id = ?',
-      whereArgs: [id],
-      limit: 1,
-    );
-    final failed =
-        (guard.isEmpty ? 0 : (guard.first['failed_attempts'] as int?) ?? 0) + 1;
-    final until = failed < PinRepository.freeAttempts
-        ? null
-        : _now().add(PinRepository.lockFor(failed));
-    final row = {
-      'failed_attempts': failed,
-      'locked_until': until?.millisecondsSinceEpoch ?? 0,
-    };
-    if (guard.isEmpty) {
-      await _db.insert('user_pin_guards', {'user_id': id, ...row});
-    } else {
-      await _db.update(
+    final before = await _guardOf(_db, id);
+    final failed = (before?.failed ?? 0) + 1;
+    final locks = failed >= PinRepository.freeAttempts;
+    final length = PinRepository.lockFor(failed);
+    // The clocks are asked only for the attempt that locks.
+    final timer = locks
+        ? LockTimer.starting(length, await _lockClock.read())
+        : LockTimer.none;
+    final until = locks ? _now().add(length) : null;
+    await _db.transaction((txn) async {
+      final row = {
+        'failed_attempts': failed,
+        'locked_until': until?.millisecondsSinceEpoch ?? 0,
+      };
+      final updated = await txn.update(
         'user_pin_guards',
         row,
         where: 'user_id = ?',
         whereArgs: [id],
       );
-    }
+      if (updated == 0) {
+        await txn.insert('user_pin_guards', {'user_id': id, ...row});
+      }
+      await _putTimer(txn, id, timer);
+    });
     return until == null
         ? PinWrong(PinRepository.freeAttempts - failed)
-        : PinLocked(until);
+        : PinLocked(until, left: length);
   }
 }
 

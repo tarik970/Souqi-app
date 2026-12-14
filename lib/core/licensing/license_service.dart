@@ -164,6 +164,10 @@ class LicenseService implements LicenseGuard {
   /// Invoices counted against the trial at the last check.
   int _trialInvoicesUsed = 0;
 
+  /// The trial's count as the Keystore's copy holds it (the count and the
+  /// counter it was taken at), to know when a sale has to write it again.
+  (int, int?) _trialInKeystore = (0, null);
+
   LicenseStatus _status = const LicenseStatus(
     mode: LicenseMode.unlicensed,
     reason: UnlicensedReason.trialDaysOver,
@@ -227,27 +231,40 @@ class LicenseService implements LicenseGuard {
 
     final reading = observeClock(_memory.clock, clock());
     _memory = _memory.copyWith(clock: reading.state);
+    final invoiceCounter = await _invoiceCounter();
     if (_memory.trialStartMs == 0) {
       // The first start with licensing: the trial begins now, and counts
       // invoices from here.
       _memory = _memory.copyWith(
         trialStartMs: reading.now.millisecondsSinceEpoch,
-        trialInvoiceBase: seriesNumberOf(await _invoiceCounter()),
+        trialInvoiceBase: seriesNumberOf(invoiceCounter),
       );
     }
+    // The trial's invoices, by everything EITHER copy remembers: this is
+    // the look that finds a database put back from an earlier day (or
+    // swapped by joining or leaving a shop) — its counter stands below
+    // where the Keystore's copy last saw it — and keeps the count.
+    _countTrialInvoices(
+      invoiceCounter,
+      copies: [loaded.secureMemory, loaded.databaseMemory],
+    );
+    _trialInKeystore = _trialCountOf(loaded.secureMemory);
     _lastWentBack = reading.wentBack;
     _started = true;
 
     if (!readOnly) {
       final code = _code;
-      if (loaded.databaseMemory != _memory ||
-          (code != null && loaded.databaseCode != code)) {
-        await LicenseStore.saveDatabase(_db, _memory, code: code);
-      }
+      // The Keystore first when the count was just carried over a swapped
+      // database: it is the copy the next swap cannot take along.
       if (_secureWritable &&
           (loaded.secureMemory != _memory ||
               (code != null && loaded.secureCode != code))) {
         await _store.saveSecure(_memory, code: code ?? loaded.secureCode);
+        _trialInKeystore = _trialCountOf(_memory);
+      }
+      if (loaded.databaseMemory != _memory ||
+          (code != null && loaded.databaseCode != code)) {
+        await LicenseStore.saveDatabase(_db, _memory, code: code);
       }
       _databaseClockSaved = _secureClockSaved = _memory.clock.latestMs;
       // The shop name printed on every paper is the license's: written
@@ -255,7 +272,7 @@ class LicenseService implements LicenseGuard {
       // show.
       if (picked != null) await _writeShopName(_db, picked.shopName);
     }
-    return _decide(reading, await _invoiceCounter(), verified: picked);
+    return _decide(reading, invoiceCounter, verified: picked);
   }
 
   Future<Uint8List?> _identify() async {
@@ -377,10 +394,47 @@ class LicenseService implements LicenseGuard {
   /// at ([LicenseMemory.trialInvoiceBase]). On device 0 — every device
   /// before 1.4.0, and the main device of a shop — the series number IS the
   /// counter, so nothing is counted differently there.
-  int _invoicesUsedAt(int invoiceCounter) {
-    final used = seriesNumberOf(invoiceCounter) - _memory.trialInvoiceBase;
-    return used < 0 ? 0 : used;
+  ///
+  /// A COUNT NEVER GOES DOWN (app 1.4.5). "Counter − base" is true only
+  /// while the counter is the one the base was taken from — and the counter
+  /// lives in the database, which a restore, joining a shop or leaving one
+  /// REPLACES. So the count is also written down as a number, with the
+  /// place the counter stood at ([LicenseMemory.trialPeak] and
+  /// `trialPeakAt`), and what counts is the LARGEST of what the base says
+  /// and what each written-down count says ([copies]: at a start, the
+  /// Keystore's copy and the database's, each asked on its own). A counter
+  /// found below its mark has gone back: the count stays what it was, and
+  /// the base is moved to the counter as it stands now, so that every sale
+  /// from here counts as one more.
+  ///
+  /// Returns the count and leaves it in [_trialInvoicesUsed]; [_memory]
+  /// then holds the base and the written-down count that go with it. Only
+  /// memory changes here — who stores it, and when, is the caller's.
+  int _countTrialInvoices(
+    int invoiceCounter, {
+    List<LicenseMemory> copies = const [],
+  }) {
+    final series = seriesNumberOf(invoiceCounter);
+    var used = series - _memory.trialInvoiceBase;
+    if (used < 0) used = 0;
+    for (final copy in [_memory, ...copies]) {
+      final written = copy.trialUsedByWitness(series);
+      if (written != null && written > used) used = written;
+    }
+    if (_memory.trialInvoiceBase != series - used ||
+        _memory.trialPeak != used ||
+        _memory.trialPeakAt != series) {
+      _memory = _memory.copyWith(
+        trialInvoiceBase: series - used,
+        trialPeak: used,
+        trialPeakAt: series,
+      );
+    }
+    return _trialInvoicesUsed = used;
   }
+
+  static (int, int?) _trialCountOf(LicenseMemory memory) =>
+      (memory.trialPeak, memory.trialPeakAt);
 
   /// [verified] is the license when the caller has JUST verified the
   /// stored code itself; otherwise the code is verified here — every time,
@@ -394,7 +448,7 @@ class LicenseService implements LicenseGuard {
     final license = text == null
         ? null
         : verified ?? (await _readActivation(text)).$1;
-    final used = _trialInvoicesUsed = _invoicesUsedAt(invoiceCounter);
+    final used = _countTrialInvoices(invoiceCounter);
     final next = evaluateLicense(
       license: license,
       integrity: _integrity,
@@ -481,9 +535,27 @@ class LicenseService implements LicenseGuard {
         await _invoiceCounter(),
         verified: _status.license,
       );
+      await _saveTrialCount();
     } on Object {
       // The sale is saved; the next check counts it.
     }
+  }
+
+  /// A SALE OF THE TRIAL IS WRITTEN DOWN AT ONCE, in both copies — the
+  /// Keystore first: it is the copy that is still there when the database
+  /// is replaced the next minute, and it must already say how many were
+  /// used. At most thirty such writes in a device's life.
+  ///
+  /// A licensed device does not pay for this on every sale: its count is
+  /// written with the clock (every hour at the latest) and at each start,
+  /// and nothing asks for it while the license lasts.
+  Future<void> _saveTrialCount() async {
+    if (_readOnly || _status.isLicensed) return;
+    final count = _trialCountOf(_memory);
+    if (count == _trialInKeystore) return;
+    if (_secureWritable) await _store.saveSecure(_memory, code: _code);
+    _trialInKeystore = count;
+    await LicenseStore.saveDatabase(_db, _memory);
   }
 
   // ---- Joining a shop ----------------------------------------------------
@@ -519,11 +591,20 @@ class LicenseService implements LicenseGuard {
     if (!_started) await start(readOnly: _readOnly);
     var used = _trialInvoicesUsed;
     if (usedBefore != null && usedBefore > used) used = usedBefore;
-    final base = seriesNumberOf(newInvoiceCounter) - used;
+    final series = seriesNumberOf(newInvoiceCounter);
     final reading = observeClock(_memory.clock, clock());
-    _memory = _memory.copyWith(clock: reading.state, trialInvoiceBase: base);
+    _memory = _memory.copyWith(
+      clock: reading.state,
+      trialInvoiceBase: series - used,
+      // And the count written down, at the counter as it stands now.
+      trialPeak: used,
+      trialPeakAt: series,
+    );
     if (!_readOnly) {
-      if (_secureWritable) await _store.saveSecure(_memory, code: _code);
+      if (_secureWritable) {
+        await _store.saveSecure(_memory, code: _code);
+        _trialInKeystore = _trialCountOf(_memory);
+      }
       await LicenseStore.saveDatabase(_db, _memory);
       _databaseClockSaved = _memory.clock.latestMs;
       if (_secureWritable) _secureClockSaved = _memory.clock.latestMs;

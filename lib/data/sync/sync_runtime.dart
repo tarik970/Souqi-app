@@ -518,8 +518,9 @@ class HubRuntime extends SyncRuntime {
     int? deviceNo;
     OpenPairing? pairingUsed;
     final NoiseLink link;
+    final door = _DoorPipe(SocketPipe(socket));
     try {
-      link = await NoiseLink.accept(SocketPipe(socket), (hello) async {
+      link = await NoiseLink.accept(door, (hello) async {
         if (hello.kind == NoiseLinkKind.pairing) {
           final open = pairing;
           if (open == null) return null;
@@ -542,7 +543,17 @@ class HubRuntime extends SyncRuntime {
       });
     } on Object {
       // A stranger, a wrong code, a connection that died: told nothing.
-      _failed(address);
+      //
+      // A CALLER THAT LEFT WITHOUT A WORD GUESSED NOTHING (app 1.4.5): that
+      // is how a device of the shop looks whether anybody listens here
+      // before it calls (`HubDiscovery`'s probe, "Check the connection").
+      // Counted as failed handshakes, three of them — a search that asks
+      // the same address as "last known", "announced" and "the gateway" —
+      // shut the shop's own device out for [lockOut], and it then read the
+      // closed door as "this main device does not know me". One that
+      // connects and stays silent until the handshake times out is counted
+      // as before.
+      if (door.heard || !door.left) _failed(address);
       return;
     }
     _failures.remove(address);
@@ -558,6 +569,22 @@ class HubRuntime extends SyncRuntime {
         return;
       }
       used.used = true;
+    }
+    // THE SAME DEVICE AGAIN (app 1.4.5): its app was closed and opened, or
+    // its Wi-Fi went and came back. The connection it had is dead on its
+    // side, however open it still looks from here — nothing says so until a
+    // minute of silence has passed. The caller that proved itself just now
+    // (the handshake: it holds that device's key) is the device; what was
+    // open for it before is ended, so nothing is sent into the dead one and
+    // the device counts once.
+    final again = used == null ? deviceNo : null;
+    if (again != null) {
+      for (final MapEntry(key: older, value: olderLink)
+          in _sessions.entries.toList()) {
+        if (!older.isPairing && older.deviceNo == again) {
+          unawaited(olderLink.close());
+        }
+      }
     }
     final session = HubSession(
       db: db,
@@ -893,9 +920,64 @@ class HubRuntime extends SyncRuntime {
   }
 }
 
+/// The bytes of a caller at the main device's door, with a note of what it
+/// did before the handshake was over: said something, or left by itself.
+/// (Once the link is up nobody reads the notes any more.)
+class _DoorPipe implements BytePipe {
+  _DoorPipe(this._pipe);
+
+  final BytePipe _pipe;
+
+  /// The caller sent at least one byte.
+  bool heard = false;
+
+  /// The connection ended from the caller's side while the link was still
+  /// listening — not by this side closing it (a handshake that timed out).
+  bool left = false;
+
+  @override
+  late final Stream<Uint8List> input = _pipe.input.transform(
+    StreamTransformer<Uint8List, Uint8List>.fromHandlers(
+      handleData: (chunk, sink) {
+        if (chunk.isNotEmpty) heard = true;
+        sink.add(chunk);
+      },
+      handleDone: (sink) {
+        left = true;
+        sink.close();
+      },
+    ),
+  );
+
+  @override
+  void add(Uint8List bytes) => _pipe.add(bytes);
+
+  @override
+  Future<void> flush() => _pipe.flush();
+
+  @override
+  Future<void> close() => _pipe.close();
+}
+
 /// A CLIENT'S SIDE: finds the Hub, proves itself, pulls what is new and
 /// stays connected for more; when the connection ends it looks again —
-/// sooner at first, then every half minute. Selling never waits for it.
+/// quickly at first, then every half minute. Selling never waits for it.
+///
+/// HOW SOON IT LOOKS AGAIN (app 1.4.5). A WAKE is a moment at which the
+/// main device may well be reachable although it was not a moment ago: the
+/// start of the app, the app coming back to the screen, the Wi-Fi coming or
+/// going, "Sync now", and a connection that was up and ended. For
+/// [quickFor] after a wake the pauses between two searches are short
+/// ([retryQuick]: 0.5 s, 1 s, then 2 s over and over); after that they
+/// double from [retryFirst] up to [retryMax]. Before 1.4.5 only the slow
+/// rhythm existed, and nothing woke it: a phone that came back to the
+/// screen waited out whatever was left of its half minute.
+///
+/// WHAT IT SAYS MEANWHILE. `searching` — the chip's "Connecting…" — from a
+/// wake until a search HAD A NETWORK TO SEARCH and found no main device
+/// (or [offlineAfter] has passed on a phone without Wi-Fi); `offline` from
+/// then on, also during the later searches, until the next wake. "Offline"
+/// means "looked for and not reached", never "has not looked yet".
 class ClientRuntime extends SyncRuntime {
   ClientRuntime({
     required this.db,
@@ -912,8 +994,12 @@ class ClientRuntime extends SyncRuntime {
     this.pendingEvery = const Duration(seconds: 3),
     this.retryFirst = const Duration(seconds: 2),
     this.retryMax = const Duration(seconds: 30),
+    this.retryQuick,
+    this.quickFor = const Duration(seconds: 30),
+    this.offlineAfter = const Duration(seconds: 6),
     this.retryProblem = const Duration(minutes: 10),
     this.searchFor = const Duration(seconds: 20),
+    this.strangerFor = const Duration(seconds: 35),
     this.onRoleChanged,
   }) : super(const SyncStatus(role: DeviceRole.client));
 
@@ -952,25 +1038,67 @@ class ClientRuntime extends SyncRuntime {
   /// How often the number of unsent records is read for the status chip —
   /// connected or not: a sale made offline shows as waiting at once.
   final Duration pendingEvery;
+
+  /// THE SLOW RHYTHM: the pause after a search that found nothing doubles
+  /// from this up to [retryMax].
   final Duration retryFirst;
   final Duration retryMax;
+
+  /// THE QUICK ONE: the pauses of the first [quickFor] after a wake, the
+  /// last of them over and over. Null: a quarter of [retryFirst], half of
+  /// it, then [retryFirst] itself — 0.5 s, 1 s, 2 s, 2 s, …
+  final List<Duration>? retryQuick;
+  final Duration quickFor;
+
+  /// On a phone that has no Wi-Fi address (yet) a search finds nothing
+  /// without having looked anywhere: "Offline" is said only when this long
+  /// has passed since the wake. (A search that had a network says it as
+  /// soon as it is over.)
+  final Duration offlineAfter;
 
   /// How long a device that was refused waits before it asks again by
   /// itself. Nothing a Hub says is final: the device may have been added
   /// again, the older app updated — so every problem heals when its cause
-  /// is gone, without anybody having to find a button.
+  /// is gone, without anybody having to find a button. (A wake asks again
+  /// at once.)
   final Duration retryProblem;
   final Duration searchFor;
 
-  /// A Hub that answers but will not shake hands this often in a row does
-  /// not know this device any more.
+  /// A Hub that answers but will not shake hands this often in a row — and
+  /// for at least [strangerFor], which is longer than a main device shuts a
+  /// caller out after wrong codes ([HubRuntime.lockOut]) — does not know
+  /// this device any more. (The time is new in app 1.4.5: four quick
+  /// searches take seconds, and a door that is closed for half a minute is
+  /// not a main device that has forgotten the device.)
   static const int strangerAfter = 4;
+  final Duration strangerFor;
 
   Future<void>? _loop;
   Completer<void>? _wake;
   SyncLink? _link;
   ClientSession? _session0;
   int _handshakesRefused = 0;
+  final Stopwatch _refusedFor = Stopwatch();
+
+  /// Since the last wake.
+  final Stopwatch _sinceWake = Stopwatch();
+
+  /// Quick pauses taken since the last wake.
+  int _quickTries = 0;
+
+  /// "Offline" was said since the last wake: the searches after it are not
+  /// announced again (the chip would flicker between the two for nothing).
+  bool _saidOffline = false;
+
+  /// Completed to make the search that is running start over (the Wi-Fi
+  /// changed under it).
+  Completer<void>? _searchAgain;
+  bool _startOver = false;
+
+  /// The last search had a network to search, or something answered.
+  bool _lookedSomewhere = false;
+
+  StreamSubscription<bool>? _wifi;
 
   // ---- Questions to the main device (app 1.4.2) ----------------------------
 
@@ -1177,6 +1305,18 @@ class ClientRuntime extends SyncRuntime {
     } on Object {
       // Not on a phone.
     }
+    if (_stopped) return;
+    try {
+      // The Wi-Fi came (or went, and another may be there): looked for
+      // again at once, and a search that is running starts over — it began
+      // on a network that is not the one there is now.
+      _wifi = platform.wifiChanges.listen(
+        (_) => wake(startOver: true),
+        onError: (Object _) {},
+      );
+    } on Object {
+      // Not on a phone.
+    }
     _loop = _run(identity);
   }
 
@@ -1231,10 +1371,36 @@ class ClientRuntime extends SyncRuntime {
 
   /// Looks for the Hub now (the "Sync now" button) — also when it was
   /// refused before: the reason may be over.
-  void syncNow() {
+  void syncNow() => wake();
+
+  /// A WAKE (app 1.4.5, see the class): the main device may be reachable
+  /// now — the app came back to the screen, the Wi-Fi changed, somebody
+  /// asked. A pause that is running ends, the quick pauses begin again, and
+  /// a status that said "offline" says "looking" until it has looked.
+  /// [startOver]: a search that is running is dropped and begun again (a
+  /// connection that is up is never touched). Costs nothing when the
+  /// device is connected, and nothing ever waits for it.
+  void wake({bool startOver = false}) {
     if (_stopped) return;
+    _awake();
+    if (_status.phase == SyncPhase.offline) {
+      _set(_status.copyWith(phase: SyncPhase.searching));
+    }
+    if (startOver) {
+      final again = _searchAgain;
+      if (again != null && !again.isCompleted) again.complete();
+    }
     final wake = _wake;
     if (wake != null && !wake.isCompleted) wake.complete();
+  }
+
+  /// The quick pauses start from the first again.
+  void _awake() {
+    _sinceWake
+      ..reset()
+      ..start();
+    _quickTries = 0;
+    _saidOffline = false;
   }
 
   Future<void> _pause(Duration time) async {
@@ -1246,12 +1412,31 @@ class ClientRuntime extends SyncRuntime {
     timer.cancel();
   }
 
+  /// The pause before the next search: a quick one for [quickFor] after a
+  /// wake, then the slow rhythm ([slow] is its last pause; null = none yet).
+  (Duration, Duration?) _nextPause(Duration? slow) {
+    if (_sinceWake.elapsed < quickFor) {
+      final quick = retryQuick ??
+          [retryFirst ~/ 4, retryFirst ~/ 2, retryFirst];
+      if (quick.isNotEmpty) {
+        final at = _quickTries < quick.length ? _quickTries : quick.length - 1;
+        _quickTries++;
+        return (quick[at], null);
+      }
+    }
+    final next = slow == null
+        ? retryFirst
+        : (slow * 2 > retryMax ? retryMax : slow * 2);
+    return (next, next);
+  }
+
   /// This device was refused as removed and has not handed in yet.
   bool _handInDue = false;
 
   Future<void> _run(DeviceIdentity identity) async {
     final store = SyncStore(db);
-    var wait = retryFirst;
+    Duration? slow;
+    _awake();
     while (!_stopped) {
       if (_status.phase == SyncPhase.problem) {
         // Until somebody asks again, or for a while: then it is tried
@@ -1263,6 +1448,7 @@ class ClientRuntime extends SyncRuntime {
         _set(_status.copyWith(phase: SyncPhase.searching));
       }
       var greeted = false;
+      _startOver = false;
       try {
         greeted = await _oneRound(identity, store);
         if (_promoted) {
@@ -1292,13 +1478,29 @@ class ClientRuntime extends SyncRuntime {
         // Anything else is "not now": the next round tries again.
       }
       if (_stopped) break;
-      if (_status.phase != SyncPhase.problem) {
-        _set(_status.copyWith(phase: SyncPhase.offline));
+      if (_startOver) {
+        // The Wi-Fi changed under the search: the next one begins now.
+        continue;
       }
-      wait = greeted
-          ? retryFirst
-          : (wait * 2 > retryMax ? retryMax : wait * 2);
-      await _pause(greeted ? retryFirst : wait);
+      if (greeted) {
+        // The connection was up and ended (the main device's app was
+        // closed, a Wi-Fi hiccup): it is looked for like after a start.
+        _awake();
+      }
+      if (_status.phase != SyncPhase.problem) {
+        // "Offline" once it was looked for where it could be — not for a
+        // search that had no network to look on, in the first moments.
+        final looked = !greeted && _lookedSomewhere;
+        if (looked || _saidOffline || _sinceWake.elapsed >= offlineAfter) {
+          _saidOffline = true;
+          _set(_status.copyWith(phase: SyncPhase.offline));
+        } else {
+          _set(_status.copyWith(phase: SyncPhase.searching));
+        }
+      }
+      final (pause, slowNow) = _nextPause(slow);
+      slow = slowNow;
+      await _pause(pause);
     }
   }
 
@@ -1322,8 +1524,12 @@ class ClientRuntime extends SyncRuntime {
   Future<bool> _oneRound(DeviceIdentity identity, SyncStore store) async {
     final hubKey = await store.readBytes(SyncStore.hubKey);
     final shop = identity.shopId;
+    _lookedSomewhere = false;
     if (hubKey == null || shop == null) return false;
-    _set(_status.copyWith(phase: SyncPhase.searching));
+    // (Once "offline" was said it stays said through the searches that
+    // follow, until something answers or the next wake.)
+    if (!_saidOffline) _set(_status.copyWith(phase: SyncPhase.searching));
+    final again = _searchAgain = Completer<void>();
     final search = trace.begin(now());
     final credentials = await NoiseCredentials.sessionFor(
       deviceKeyPair: await keys.deviceKeyPair(),
@@ -1343,6 +1549,8 @@ class ClientRuntime extends SyncRuntime {
     } on Object {
       // Not on a phone: the system picks the way.
     }
+    // This phone is on a network: a search that finds nothing has looked.
+    _lookedSomewhere = source != null;
     final discovery = HubDiscovery(
       platform: platform,
       port: port,
@@ -1371,17 +1579,25 @@ class ClientRuntime extends SyncRuntime {
           ),
     );
     final deadline = now().add(searchFor);
-    var answered = false;
+    // Something listened at an address and would not shake hands.
+    var refused = false;
     try {
       while (!_stopped) {
         final left = deadline.difference(now());
         if (left <= Duration.zero) break;
-        final has = await candidates
-            .moveNext()
-            .timeout(left, onTimeout: () => false);
+        final has = await Future.any([
+          candidates.moveNext().timeout(left, onTimeout: () => false),
+          again.future.then((_) => false),
+        ]);
+        if (again.isCompleted) {
+          // The Wi-Fi changed: what this search is asking belongs to the
+          // network before. The next one starts at once.
+          _startOver = true;
+          break;
+        }
         if (!has) break;
         final candidate = candidates.current;
-        answered = true;
+        _lookedSomewhere = true;
         _set(_status.copyWith(phase: SyncPhase.connecting));
         final NoiseLink link;
         var reached = false;
@@ -1397,7 +1613,10 @@ class ClientRuntime extends SyncRuntime {
           // Something else listens there, or it is not this shop's Hub.
           // (For the connection check: only what was reached "answered
           // and is not the main device".)
-          if (reached) search.refused(candidate);
+          if (reached) {
+            refused = true;
+            search.refused(candidate);
+          }
           continue;
         }
         await candidates.cancel();
@@ -1407,12 +1626,26 @@ class ClientRuntime extends SyncRuntime {
         return await _session(link, candidate, store);
       }
     } finally {
+      _searchAgain = null;
       await candidates.cancel();
       if (!search.isOver) trace.end(search, now());
     }
-    if (answered && ++_handshakesRefused >= strangerAfter) {
-      _handshakesRefused = 0;
-      await _refused(SyncRefusal.unknownDevice, store);
+    // ANSWERS, AND WILL NOT SHAKE HANDS — search after search, and for
+    // longer than a main device keeps its door shut after wrong codes: it
+    // does not know this device. (An address where the connection itself
+    // failed says nothing of the kind: the main device has gone, which is
+    // "offline". Until app 1.4.5 that was counted too.)
+    if (refused) {
+      if (_handshakesRefused++ == 0) {
+        _refusedFor
+          ..reset()
+          ..start();
+      }
+      if (_handshakesRefused >= strangerAfter &&
+          _refusedFor.elapsed >= strangerFor) {
+        _handshakesRefused = 0;
+        await _refused(SyncRefusal.unknownDevice, store);
+      }
     }
     return false;
   }
@@ -1520,14 +1753,31 @@ class ClientRuntime extends SyncRuntime {
     if (_stopped) return;
     _stopped = true;
     _pendingTimer?.cancel();
+    final wifi = _wifi;
+    _wifi = null;
+    unawaited(wifi?.cancel());
     final wake = _wake;
     if (wake != null && !wake.isCompleted) wake.complete();
+    // A search that is waiting for an answer ends now, not by its timeouts.
+    final again = _searchAgain;
+    if (again != null && !again.isCompleted) again.complete();
+    // The Wi-Fi binding is given back BEFORE anything is waited for (app
+    // 1.4.5). When the app starts over in place, the runtime that follows
+    // this one binds a moment later; were this one still closing its link
+    // then (a dead link takes its two seconds), its "off" would arrive
+    // after that "on" and leave the app unbound — on a Wi-Fi without
+    // internet its connections would then leave through mobile data and
+    // never arrive. Said first, the two are in order. (A socket that is
+    // open keeps its network; closing the link needs no binding.)
+    final unbound = () async {
+      try {
+        await platform.bindToWifi(false);
+      } on Object {
+        // Not on a phone.
+      }
+    }();
     await _link?.close();
-    try {
-      await platform.bindToWifi(false);
-    } on Object {
-      // Not on a phone.
-    }
+    await unbound;
     try {
       await _loop?.timeout(const Duration(seconds: 5));
     } on Object {

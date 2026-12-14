@@ -3038,8 +3038,8 @@ abstract class AppLocalizations {
   /// No description provided for @batchDeleteMessage.
   ///
   /// In en, this message translates to:
-  /// **'Its {count} unsold codes will be deleted for good.'**
-  String batchDeleteMessage(String count);
+  /// **'{n, plural, =1{Its 1 unsold code will be deleted for good.} other{Its {count} unsold codes will be deleted for good.}}'**
+  String batchDeleteMessage(int n, String count);
 
   /// No description provided for @batchDeleteBlocked.
   ///
@@ -4632,8 +4632,8 @@ abstract class AppLocalizations {
   /// No description provided for @deleteCarriesDebt.
   ///
   /// In en, this message translates to:
-  /// **'{count} of these invoices carry debts. The debts are not deleted: they stay in the customers\' accounts.'**
-  String deleteCarriesDebt(String count);
+  /// **'{n, plural, =1{1 of these invoices carries a debt. The debt is not deleted: it stays in the customer\'s account.} other{{count} of these invoices carry debts. The debts are not deleted: they stay in the customers\' accounts.}}'**
+  String deleteCarriesDebt(int n, String count);
 
   /// No description provided for @deleteInvoiceCarriesDebt.
   ///
@@ -5988,7 +5988,7 @@ abstract class AppLocalizations {
   /// No description provided for @bulkPreviewCount.
   ///
   /// In en, this message translates to:
-  /// **'{changing} of {total} prices change'**
+  /// **'Prices that change: {changing} of {total}'**
   String bulkPreviewCount(String changing, String total);
 
   /// No description provided for @bulkApply.
@@ -6030,7 +6030,7 @@ abstract class AppLocalizations {
   /// No description provided for @bulkUndoneSkipped.
   ///
   /// In en, this message translates to:
-  /// **'The old prices are back for {n, plural, =1{1 product} other{{restored} products}}; {skipped} were changed again since and were left as they are'**
+  /// **'The old prices are back for {n, plural, =1{1 product} other{{restored} products}}. Changed again since and left as they are: {skipped}'**
   String bulkUndoneSkipped(int n, String restored, String skipped);
 
   /// No description provided for @pinReasonBulkPrice.
@@ -6144,13 +6144,13 @@ abstract class AppLocalizations {
   /// No description provided for @backupPasswordMin.
   ///
   /// In en, this message translates to:
-  /// **'At least {count} characters'**
+  /// **'{count, plural, =1{At least 1 character} other{At least {count} characters}}'**
   String backupPasswordMin(int count);
 
   /// No description provided for @backupPasswordTooShort.
   ///
   /// In en, this message translates to:
-  /// **'The password needs at least {count} characters'**
+  /// **'{count, plural, =1{The password needs at least 1 character} other{The password needs at least {count} characters}}'**
   String backupPasswordTooShort(int count);
 
   /// No description provided for @backupPasswordMismatch.
@@ -8685,8 +8685,8 @@ abstract class AppLocalizations {
   /// No description provided for @packageLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'A product can have up to {count} packages'**
-  String packageLimitReached(String count);
+  /// **'{n, plural, =1{A product can have 1 package at most} other{A product can have up to {count} packages}}'**
+  String packageLimitReached(int n, String count);
 
   /// No description provided for @packageUnitLabel.
   ///
@@ -9314,8 +9314,8 @@ abstract class AppLocalizations {
   /// No description provided for @debugExportTranslationsHint.
   ///
   /// In en, this message translates to:
-  /// **'{count} texts as one CSV: key, Arabic, English, Turkish'**
-  String debugExportTranslationsHint(String count);
+  /// **'{n, plural, =1{1 text as one CSV: key, Arabic, English, Turkish} other{{count} texts as one CSV: key, Arabic, English, Turkish}}'**
+  String debugExportTranslationsHint(int n, String count);
 
   /// No description provided for @debugExportTranslationsFailed.
   ///
@@ -10118,7 +10118,7 @@ abstract class AppLocalizations {
   /// No description provided for @costBulkPreviewCount.
   ///
   /// In en, this message translates to:
-  /// **'{changing} of {total} costs change'**
+  /// **'Costs that change: {changing} of {total}'**
   String costBulkPreviewCount(String changing, String total);
 
   /// No description provided for @costBulkWithoutCost.
@@ -10661,8 +10661,8 @@ abstract class AppLocalizations {
   /// No description provided for @archiveYearRowFacts.
   ///
   /// In en, this message translates to:
-  /// **'{invoices} invoices · {total}'**
-  String archiveYearRowFacts(String invoices, String total);
+  /// **'{n, plural, =1{1 invoice · {total}} other{{invoices} invoices · {total}}}'**
+  String archiveYearRowFacts(int n, String invoices, String total);
 
   /// No description provided for @archiveYearCustom.
   ///
@@ -10847,8 +10847,8 @@ abstract class AppLocalizations {
   /// No description provided for @archiveYearPendingText.
   ///
   /// In en, this message translates to:
-  /// **'{label}: the file is saved, and {left} of its invoices are still on this phone.'**
-  String archiveYearPendingText(String label, String left);
+  /// **'{n, plural, =1{{label}: the file is saved, and 1 of its invoices is still on this phone.} other{{label}: the file is saved, and {left} of its invoices are still on this phone.}}'**
+  String archiveYearPendingText(int n, String label, String left);
 
   /// No description provided for @archiveYearPendingContinue.
   ///
@@ -11021,7 +11021,7 @@ abstract class AppLocalizations {
   /// No description provided for @permSell.
   ///
   /// In en, this message translates to:
-  /// **'Sell'**
+  /// **'Sell for cash'**
   String get permSell;
 
   /// No description provided for @permDiscount.
@@ -11045,13 +11045,13 @@ abstract class AppLocalizations {
   /// No description provided for @permSellOnCredit.
   ///
   /// In en, this message translates to:
-  /// **'Sell on credit or with a partial payment'**
+  /// **'Sell on credit'**
   String get permSellOnCredit;
 
   /// No description provided for @permDebtPayments.
   ///
   /// In en, this message translates to:
-  /// **'Open the debts and take payments'**
+  /// **'Take debt payments'**
   String get permDebtPayments;
 
   /// No description provided for @permDebtAdjust.
@@ -11093,13 +11093,13 @@ abstract class AppLocalizations {
   /// No description provided for @permViewArchive.
   ///
   /// In en, this message translates to:
-  /// **'See the invoice archive'**
+  /// **'Open the invoices'**
   String get permViewArchive;
 
   /// No description provided for @permManageProducts.
   ///
   /// In en, this message translates to:
-  /// **'Manage products and prices'**
+  /// **'Edit and delete products'**
   String get permManageProducts;
 
   /// No description provided for @permBulkPriceCost.
@@ -11111,7 +11111,7 @@ abstract class AppLocalizations {
   /// No description provided for @permManageCustomers.
   ///
   /// In en, this message translates to:
-  /// **'Manage customers and special prices'**
+  /// **'Edit customers and special prices'**
   String get permManageCustomers;
 
   /// No description provided for @permCardCodes.
@@ -11123,13 +11123,13 @@ abstract class AppLocalizations {
   /// No description provided for @permExpenses.
   ///
   /// In en, this message translates to:
-  /// **'Expenses'**
+  /// **'Record expenses'**
   String get permExpenses;
 
   /// No description provided for @permShifts.
   ///
   /// In en, this message translates to:
-  /// **'Open and close their own shift'**
+  /// **'Open their own shift'**
   String get permShifts;
 
   /// No description provided for @permCashInOut.
@@ -11141,7 +11141,7 @@ abstract class AppLocalizations {
   /// No description provided for @permManageShifts.
   ///
   /// In en, this message translates to:
-  /// **'See and correct every shift'**
+  /// **'Close other people\'s shifts, see the expected cash, correct a shift'**
   String get permManageShifts;
 
   /// No description provided for @permSettings.
@@ -11165,7 +11165,7 @@ abstract class AppLocalizations {
   /// No description provided for @userLoginTitle.
   ///
   /// In en, this message translates to:
-  /// **'Who is using the app?'**
+  /// **'Who is selling?'**
   String get userLoginTitle;
 
   /// No description provided for @userLoginPin.
@@ -11597,7 +11597,7 @@ abstract class AppLocalizations {
   /// No description provided for @roleEditSummary.
   ///
   /// In en, this message translates to:
-  /// **'{allowed} of {total} permissions'**
+  /// **'{total, plural, =1{{allowed} of 1 permission} other{{allowed} of {total} permissions}}'**
   String roleEditSummary(int allowed, int total);
 
   /// No description provided for @roleEditAll.
@@ -16245,6 +16245,738 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invoice deleted on another device was kept'**
   String get hubrAuditDeleteKept;
+
+  /// No description provided for @prmPermSellPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell with a part payment'**
+  String get prmPermSellPartial;
+
+  /// No description provided for @prmPermViewDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the debts'**
+  String get prmPermViewDebts;
+
+  /// No description provided for @prmPermViewCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the customers'**
+  String get prmPermViewCustomers;
+
+  /// No description provided for @prmPermAddCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add customers'**
+  String get prmPermAddCustomers;
+
+  /// No description provided for @prmPermAddProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add products'**
+  String get prmPermAddProducts;
+
+  /// No description provided for @prmPermEditPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Change product prices'**
+  String get prmPermEditPrices;
+
+  /// No description provided for @prmPermManageExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit and delete expenses'**
+  String get prmPermManageExpenses;
+
+  /// No description provided for @prmPermManageDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sync'**
+  String get prmPermManageDevices;
+
+  /// No description provided for @prmPermCloseShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Close their own shift and count the cash'**
+  String get prmPermCloseShift;
+
+  /// No description provided for @prmGroupSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling'**
+  String get prmGroupSelling;
+
+  /// No description provided for @prmGroupInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices, returns and voids'**
+  String get prmGroupInvoices;
+
+  /// No description provided for @prmGroupDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts and payments'**
+  String get prmGroupDebts;
+
+  /// No description provided for @prmGroupCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get prmGroupCustomers;
+
+  /// No description provided for @prmGroupProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products and prices'**
+  String get prmGroupProducts;
+
+  /// No description provided for @prmGroupCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Card codes'**
+  String get prmGroupCards;
+
+  /// No description provided for @prmGroupExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get prmGroupExpenses;
+
+  /// No description provided for @prmGroupShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts and the cash drawer'**
+  String get prmGroupShifts;
+
+  /// No description provided for @prmGroupReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics and profit'**
+  String get prmGroupReports;
+
+  /// No description provided for @prmGroupAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings, users, backup and devices'**
+  String get prmGroupAdmin;
+
+  /// No description provided for @prmScopeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What they see in the lists'**
+  String get prmScopeTitle;
+
+  /// No description provided for @prmScopeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For each list: the whole shop, only the device they work on, or only what they recorded themselves.'**
+  String get prmScopeHint;
+
+  /// No description provided for @prmScopeInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get prmScopeInvoices;
+
+  /// No description provided for @prmScopeReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get prmScopeReturns;
+
+  /// No description provided for @prmScopePayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt payments'**
+  String get prmScopePayments;
+
+  /// No description provided for @prmScopeShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts'**
+  String get prmScopeShifts;
+
+  /// No description provided for @prmScopeExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get prmScopeExpenses;
+
+  /// No description provided for @prmScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole shop'**
+  String get prmScopeAll;
+
+  /// No description provided for @prmScopeDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device only'**
+  String get prmScopeDevice;
+
+  /// No description provided for @prmScopeOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Their own only'**
+  String get prmScopeOwn;
+
+  /// No description provided for @prmScopeNoteOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'You see only what you recorded yourself.'**
+  String get prmScopeNoteOwn;
+
+  /// No description provided for @prmScopeNoteDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'You see only what was recorded on this device.'**
+  String get prmScopeNoteDevice;
+
+  /// No description provided for @prmAppLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to open the app'**
+  String get prmAppLockTitle;
+
+  /// No description provided for @prmAskPinOnOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for a PIN when the app opens'**
+  String get prmAskPinOnOpenTitle;
+
+  /// No description provided for @prmAskPinOnOpenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device only. Off: the app opens straight away and only the protected parts ask for the PIN.'**
+  String get prmAskPinOnOpenSubtitle;
+
+  /// No description provided for @prmAskPinOnOpenUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'This shop has users: whoever opens the app chooses their name and enters their own PIN.'**
+  String get prmAskPinOnOpenUsers;
+
+  /// No description provided for @prmCountersCatalogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices can add products and change prices'**
+  String get prmCountersCatalogTitle;
+
+  /// No description provided for @prmCountersCatalogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: products and their prices are changed on the main device only. The other devices go on selling everything.'**
+  String get prmCountersCatalogSubtitle;
+
+  /// No description provided for @prmCountersCatalogUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'This shop has users: the role of each user decides (\"Add products\", \"Change product prices\").'**
+  String get prmCountersCatalogUsers;
+
+  /// No description provided for @prmCountersCatalogOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding products and changing their prices is switched off for this device. It is switched on on the main device: Settings → The shop\'s other devices.'**
+  String get prmCountersCatalogOff;
+
+  /// No description provided for @prmOpenCounterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This shop has no users: this device sells, takes payments and records returns and expenses without a PIN. Settings, backup and devices ask for the shop\'s PIN.'**
+  String get prmOpenCounterNote;
+
+  /// No description provided for @sfxChipConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get sfxChipConnecting;
+
+  /// No description provided for @sfxLeftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has left the shop'**
+  String get sfxLeftTitle;
+
+  /// No description provided for @sfxLeftText.
+  ///
+  /// In en, this message translates to:
+  /// **'It still holds the shop\'s users and the owner\'s PIN: it goes on asking who is selling, and asks for that PIN in protected places.'**
+  String get sfxLeftText;
+
+  /// No description provided for @sfxLeftResetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'“Reset users and PIN” lets this phone start fresh: a full backup is made first, then the users and the PIN are removed. Sales and all other data stay.'**
+  String get sfxLeftResetHint;
+
+  /// No description provided for @sfxLeftNeedsPin.
+  ///
+  /// In en, this message translates to:
+  /// **'It needs the shop owner\'s PIN. Without it nothing is changed: the shop\'s owner can do it on this phone. To use the phone for something else entirely, clear Souqi\'s data in Android\'s settings (Apps → Souqi → Storage).'**
+  String get sfxLeftNeedsPin;
+
+  /// No description provided for @sfxResetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset users and PIN'**
+  String get sfxResetAction;
+
+  /// No description provided for @sfxLeftLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get sfxLeftLater;
+
+  /// No description provided for @sfxLeftHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get sfxLeftHide;
+
+  /// No description provided for @sfxLeftHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden here. It stays in Settings → Devices & sync.'**
+  String get sfxLeftHidden;
+
+  /// No description provided for @sfxResetConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset users and PIN?'**
+  String get sfxResetConfirmTitle;
+
+  /// No description provided for @sfxResetConfirmText.
+  ///
+  /// In en, this message translates to:
+  /// **'First a full backup of this phone is made and saved to Download/Souqi/Backups. Then every user except the owner is removed, and the PIN and its recovery code are cleared. Sales, customers and everything else stay.'**
+  String get sfxResetConfirmText;
+
+  /// No description provided for @sfxResetPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the shop owner\'s PIN to reset the users and the PIN.'**
+  String get sfxResetPinReason;
+
+  /// No description provided for @sfxResetBackupSavedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Reset now” removes the users and the PIN; Cancel changes nothing.'**
+  String get sfxResetBackupSavedText;
+
+  /// No description provided for @sfxResetNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset now'**
+  String get sfxResetNow;
+
+  /// No description provided for @sfxResetNothingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed'**
+  String get sfxResetNothingTitle;
+
+  /// No description provided for @sfxResetBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be made, so the users and the PIN were not reset.'**
+  String get sfxResetBackupFailed;
+
+  /// No description provided for @sfxResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The users and the PIN were reset. This phone does not ask who is selling and has no PIN.'**
+  String get sfxResetDone;
+
+  /// No description provided for @sfxAuditUsersPinReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Users and PIN reset'**
+  String get sfxAuditUsersPinReset;
+
+  /// No description provided for @sfxAuditUsersRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No user removed} =1{1 user removed} other{{count} users removed}}'**
+  String sfxAuditUsersRemoved(int count);
+
+  /// No description provided for @sfxAuditPinCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN cleared'**
+  String get sfxAuditPinCleared;
+
+  /// No description provided for @grdDamagedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The shop\'s data file is damaged'**
+  String get grdDamagedTitle;
+
+  /// No description provided for @grdDamagedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi checked its data file on this phone and found it damaged, so it did not open it. Nothing was deleted: the damaged file was put aside exactly as it is.'**
+  String get grdDamagedBody;
+
+  /// No description provided for @grdDamagedKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept on this phone as «{name}». Souqi never deletes it; it goes only when the app or its data is removed.'**
+  String grdDamagedKept(String name);
+
+  /// No description provided for @grdDamagedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'For the developer: {reason}'**
+  String grdDamagedReason(String reason);
+
+  /// No description provided for @grdDamagedRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get grdDamagedRestore;
+
+  /// No description provided for @grdDamagedRestoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Souqi backup file (.souqi). The shop comes back as it was when that backup was made. This phone\'s licence stays.'**
+  String get grdDamagedRestoreHint;
+
+  /// No description provided for @grdDamagedRetryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'“Try again” checks the file once more.'**
+  String get grdDamagedRetryHint;
+
+  /// No description provided for @grdDamagedStill.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is still damaged.'**
+  String get grdDamagedStill;
+
+  /// No description provided for @grdDamagedStartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with an empty shop'**
+  String get grdDamagedStartEmpty;
+
+  /// No description provided for @grdStartEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with an empty shop?'**
+  String get grdStartEmptyTitle;
+
+  /// No description provided for @grdStartEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Souqi will open as on a new phone: no products, no customers, no invoices, no debts. The damaged file stays put aside, but the app cannot read it again. If there is a backup, restore it instead.'**
+  String get grdStartEmptyText;
+
+  /// No description provided for @grdStartEmptyCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand: the shop starts empty'**
+  String get grdStartEmptyCheck;
+
+  /// No description provided for @grdStartEmptyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Start empty'**
+  String get grdStartEmptyConfirm;
+
+  /// No description provided for @grdDamagedCounterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was a counter of a shop. What it sold and had not yet sent to the main device is only in the damaged file. Start empty and join the shop again (Settings → Devices & sync → Join a shop) — or restore a backup made on this phone: it then works on its own, with its data up to that backup.'**
+  String get grdDamagedCounterNote;
+
+  /// No description provided for @grdDamagedMainNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was the shop\'s main device. Safest: on one of the other devices open Settings → Devices & sync and choose “Make this phone the main device”, then start empty here and join the shop again. If you restore a backup here instead, this phone works on its own and the other devices have to join it again.'**
+  String get grdDamagedMainNote;
+
+  /// No description provided for @grdLostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The shop\'s data file is gone'**
+  String get grdLostTitle;
+
+  /// No description provided for @grdLostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The file that held the shop\'s data on this phone is no longer there — Android removes a data file it finds damaged. The data can come back only from a backup.'**
+  String get grdLostBody;
+
+  /// No description provided for @sfxLeftKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep users and PIN'**
+  String get sfxLeftKeep;
+
+  /// No description provided for @sfxLeftKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. This notice will not be shown again.'**
+  String get sfxLeftKept;
+
+  /// No description provided for @sfxResetBackUpAndReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and reset'**
+  String get sfxResetBackUpAndReset;
+
+  /// No description provided for @lstUserRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (removed)'**
+  String lstUserRemoved(String name);
+
+  /// No description provided for @lstVoidedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided by {name}'**
+  String lstVoidedBy(String name);
+
+  /// No description provided for @lstFilterDeviceTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by device'**
+  String get lstFilterDeviceTip;
+
+  /// No description provided for @lstFilterUserTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by user'**
+  String get lstFilterUserTip;
+
+  /// No description provided for @lstFactDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get lstFactDevice;
+
+  /// No description provided for @lstFactUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by'**
+  String get lstFactUser;
+
+  /// No description provided for @lstRefusedInvoiceOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice was recorded by another user. You can open only the invoices you recorded yourself.'**
+  String get lstRefusedInvoiceOwn;
+
+  /// No description provided for @lstRefusedInvoiceDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice was recorded on another device. On this device you can open only its own invoices.'**
+  String get lstRefusedInvoiceDevice;
+
+  /// No description provided for @lstRefusedReturnOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'This return was recorded by another user. You can open only the returns you recorded yourself.'**
+  String get lstRefusedReturnOwn;
+
+  /// No description provided for @lstRefusedReturnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This return was recorded on another device. On this device you can open only its own returns.'**
+  String get lstRefusedReturnDevice;
+
+  /// No description provided for @lstRefusedReceiptOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment was recorded by another user. You can open only the payments you recorded yourself.'**
+  String get lstRefusedReceiptOwn;
+
+  /// No description provided for @lstRefusedReceiptDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment was recorded on another device. On this device you can open only its own payments.'**
+  String get lstRefusedReceiptDevice;
+
+  /// No description provided for @lstLedgerBalanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance is the customer\'s full balance in the shop. The list shows only part of its entries.'**
+  String get lstLedgerBalanceNote;
+
+  /// No description provided for @lstDeleteNeedsNoFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose all devices and all users to delete a period'**
+  String get lstDeleteNeedsNoFilter;
+
+  /// No description provided for @shxOtherOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Other open shifts: {count}'**
+  String shxOtherOpen(String count);
+
+  /// No description provided for @shxOtherOpenMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More: {count}'**
+  String shxOtherOpenMore(String count);
+
+  /// No description provided for @shxNotYours.
+  ///
+  /// In en, this message translates to:
+  /// **'This shift is not among the shifts you can see.'**
+  String get shxNotYours;
+
+  /// No description provided for @shxZTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Z report'**
+  String get shxZTitle;
+
+  /// No description provided for @shxZClosedShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed shifts'**
+  String get shxZClosedShifts;
+
+  /// No description provided for @shxZOpenShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Still open'**
+  String get shxZOpenShifts;
+
+  /// No description provided for @shxZOpenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Open shifts are listed, but they are not in the totals.'**
+  String get shxZOpenNote;
+
+  /// No description provided for @shxZByOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'A shift counts on the day it was opened.'**
+  String get shxZByOpening;
+
+  /// No description provided for @shxZByDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'By device'**
+  String get shxZByDevice;
+
+  /// No description provided for @shxZShopTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop total'**
+  String get shxZShopTotal;
+
+  /// No description provided for @shxZShiftList.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts in this report'**
+  String get shxZShiftList;
+
+  /// No description provided for @shxZNotListed.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts not listed here: {count}'**
+  String shxZNotListed(String count);
+
+  /// No description provided for @shxZEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No shifts in this period'**
+  String get shxZEmpty;
+
+  /// No description provided for @sfxLeftTextPin.
+  ///
+  /// In en, this message translates to:
+  /// **'It still has the shop owner\'s PIN, and asks for it in protected places.'**
+  String get sfxLeftTextPin;
+
+  /// No description provided for @sfxLeftTextQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'It still holds the shop\'s users and the owner\'s PIN. It does not ask who is selling, but asks for that PIN in protected places.'**
+  String get sfxLeftTextQuiet;
+
+  /// No description provided for @sfxLeftTextUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'It still holds the shop\'s users: it goes on asking who is selling.'**
+  String get sfxLeftTextUsers;
+
+  /// No description provided for @sfxLeftTextUsersQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'It still holds the shop\'s users. It does not ask who is selling.'**
+  String get sfxLeftTextUsersQuiet;
+
+  /// No description provided for @sfxLeftResetHintPin.
+  ///
+  /// In en, this message translates to:
+  /// **'“Remove the shop\'s PIN” lets this phone start fresh: a full backup is made first, then the PIN and its recovery code are removed. Sales and all other data stay.'**
+  String get sfxLeftResetHintPin;
+
+  /// No description provided for @sfxResetActionPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the shop\'s PIN'**
+  String get sfxResetActionPin;
+
+  /// No description provided for @sfxLeftKeepPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the PIN'**
+  String get sfxLeftKeepPin;
+
+  /// No description provided for @sfxResetConfirmTitlePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the shop\'s PIN?'**
+  String get sfxResetConfirmTitlePin;
+
+  /// No description provided for @sfxResetConfirmTextPin.
+  ///
+  /// In en, this message translates to:
+  /// **'First a full backup of this phone is made and saved to Download/Souqi/Backups. Then the PIN and its recovery code are cleared. Sales, customers and everything else stay.'**
+  String get sfxResetConfirmTextPin;
+
+  /// No description provided for @sfxResetBackUpAndRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and remove'**
+  String get sfxResetBackUpAndRemove;
+
+  /// No description provided for @sfxResetPinReasonPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the shop owner\'s PIN to remove it from this phone.'**
+  String get sfxResetPinReasonPin;
+
+  /// No description provided for @sfxResetBackupSavedTextPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Remove now” removes the PIN; Cancel changes nothing.'**
+  String get sfxResetBackupSavedTextPin;
+
+  /// No description provided for @sfxResetNowPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove now'**
+  String get sfxResetNowPin;
+
+  /// No description provided for @sfxResetBackupFailedPin.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be made, so the PIN was not removed.'**
+  String get sfxResetBackupFailedPin;
+
+  /// No description provided for @sfxResetDonePin.
+  ///
+  /// In en, this message translates to:
+  /// **'The PIN was removed. This phone has no PIN now.'**
+  String get sfxResetDonePin;
 }
 
 class _AppLocalizationsDelegate

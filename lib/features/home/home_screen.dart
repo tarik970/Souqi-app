@@ -5,6 +5,7 @@ import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
+import '../../core/widgets/sideways.dart';
 import '../../domain/models/customer.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../archive/archive_screen.dart';
@@ -31,8 +32,10 @@ import '../settings/settings_screen.dart';
 import '../shifts/home_shift_card.dart';
 import '../setup/setup_screen.dart';
 import '../stats/stats_screen.dart';
+import '../sync/left_shop_notice.dart';
 import '../sync/removed_device.dart';
 import '../sync/review_list_screen.dart';
+import '../users/authorize.dart';
 import '../users/user_switch_button.dart';
 import '../vouchers/card_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
@@ -165,12 +168,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // The debtors list has its own way in: the debt PIN, when it is set.
     if (item.id == 'debts') return openDebtors(context);
     final permission = _adminTiles[item.id];
-    if (permission != null &&
-        ref.read(adminRequirePinProvider).value != false) {
+    // (Asked for every one of them: which are locked is not one answer any
+    // more — a counter of a shop without users keeps its settings behind
+    // the shop's PIN while its archive is open, `adminGateProvider`.)
+    if (permission != null) {
       if (!await requireAdminAccess(context, permission: permission) ||
           !mounted) {
         return;
       }
+    }
+    // THE CUSTOMERS PAGE (app 1.4.5) is behind a permission of its own in
+    // a shop with users; nothing is asked without users.
+    if (item.id == 'customers' &&
+        (!await authorize(context, Permission.viewCustomers, opensAScreen: true) ||
+            !mounted)) {
+      return;
     }
     _push(item.builder);
   }
@@ -321,19 +333,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         // A PHONE THE MAIN DEVICE REMOVED (1.4.3): what happened, what was
         // handed in or still waits. No height on every other device.
         const RemovedDeviceBanner(),
+        // A PHONE THAT LEFT ITS SHOP (1.4.5) and still holds the shop's
+        // users and its PIN: says so, and offers "Reset users and PIN". No
+        // height on every other phone.
+        const LeftShopCard(),
         // THE MAIN DEVICE (1.4.2): what the merge of the devices' work
         // decided on its own and the owner has not looked at. No height
         // while nothing waits. Behind the same door as the settings.
         HomeReviewCard(
           onOpen: () async {
-            if (ref.read(adminRequirePinProvider).value != false) {
-              if (!await requireAdminAccess(
-                    context,
-                    permission: Permission.settings,
-                  ) ||
-                  !mounted) {
-                return;
-              }
+            if (!await requireAdminAccess(
+                  context,
+                  permission: Permission.settings,
+                ) ||
+                !mounted) {
+              return;
             }
             _push((_) => const ReviewListScreen());
           },
@@ -372,7 +386,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           padding: const EdgeInsets.all(12),
           child: GridView.count(
             key: const ValueKey('home-tiles'),
-            crossAxisCount: 2,
+            crossAxisCount: _tileColumns(context),
             // A little wider than tall: 6–8 tiles on a phone screen.
             childAspectRatio: 1.25,
             mainAxisSpacing: 12,
@@ -473,6 +487,20 @@ class _BadgedIcon extends ConsumerWidget {
 
 /// One destination tile: a big icon over its label, the same size on every
 /// shop type.
+/// How many tiles the home screen has in a row: TWO on an upright phone, as
+/// always.
+///
+/// A PHONE HELD SIDEWAYS (app 1.4.5, [isSidewaysPhone]) is wide and leaves
+/// some 210 dp under the search box: two tiles across would each be taller
+/// than that — one row to a screen, and a long way down to the settings.
+/// There the row takes as many tiles as fit at about the width a tile has
+/// upright (four on a small phone, five on a tall one), two rows to a
+/// screen.
+int _tileColumns(BuildContext context) {
+  if (!isSidewaysPhone(context)) return 2;
+  return (MediaQuery.sizeOf(context).width / 145).floor().clamp(3, 6);
+}
+
 class _NavCard extends StatelessWidget {
   const _NavCard({required this.item, required this.onTap});
 

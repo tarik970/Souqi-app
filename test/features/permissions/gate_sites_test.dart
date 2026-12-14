@@ -13,29 +13,41 @@ import 'package:souqi/domain/models/permission.dart';
 /// added, removed or pointed at another permission fails here until the
 /// table says so too — the table IS the permission matrix of the code.
 ///
+/// A gate that names SEVERAL permissions (app 1.4.5: one or the other,
+/// by what is being done — a new customer or a change to one) is written
+/// `a+b`, in the order the code names them.
+///
 /// What a gate DOES with its permission is `authorize_matrix_test.dart`.
 void main() {
   // file (under lib/features) → the gates in it, top to bottom.
-  // `-` = names no permission: Owner only (or a gate of its own kind).
+  // `-` = names no permission: Owner only (or a gate of its own kind, or
+  // one that is handed its permission by its caller).
   const table = <String, List<String>>{
     // ---- Selling ----------------------------------------------------------
     'sale/sale_screen.dart': [
       'authorize:changePrice', // a new item's price is typed
-      'authorize:manageProducts', // …with a barcode: a product is made
+      'authorize:addProducts', // …with a barcode: a product is made
       'authorize:manageProducts', // a barcode onto a saved product
       'authorize:changePrice', // quick item
       'authorize:discount', // above the role's maximum
       'authorize:sell', // Save
-      'authorize:sellOnCredit', // Credit / Partial
+      'authorize:sellOnCredit', // Credit asked for with neither credit right
       'authorize:sellBelowCost', // Save, a line below its cost
       'authorize:expenses', // "Record an expense" from the sale
       'authorize:changePrice', // another price level for the sale
     ],
     'sale/quantity_sheet.dart': ['authorize:changePrice'],
-    'sale/payment_sheet.dart': ['requirePin:manageCustomers'], // over limit
-    'currencies/update_rate_dialog.dart': ['authorize:manageProducts'],
+    'sale/payment_sheet.dart': [
+      'authorizeBy:sellOnCredit+sellPartial', // fully on credit / a part
+      'requirePin:manageCustomers', // over the customer's limit
+    ],
+    'currencies/update_rate_dialog.dart': ['authorize:editPrices'],
     // ---- Debts ------------------------------------------------------------
-    'debts/debt_providers.dart': ['requirePin:debtPayments'],
+    'debts/debt_providers.dart': ['requirePin:viewDebts'], // opening them
+    'debts/payment_form_screen.dart': [
+      'authorize:debtPayments', // taking a payment
+      'DebtLockGate:-',
+    ],
     'debts/debt_actions.dart': ['requirePin:debtAdjust'], // reverse
     'debts/entry_form_screen.dart': [
       'requirePin:debtAdjust', // adjustment
@@ -78,7 +90,9 @@ void main() {
     ],
     // ---- Products and prices ----------------------------------------------
     'products/product_form_screen.dart': [
-      'authorize:manageProducts',
+      'authorize:addProducts', // a new product
+      'authorize:editPrices', // a price of a saved one
+      'authorize:manageProducts', // anything else of a saved one
       'adminSessionOf:viewCostProfit',
     ],
     'products/products_screen.dart': [
@@ -102,8 +116,18 @@ void main() {
       'requirePinIfSet:bulkPriceCost',
     ],
     // ---- Customers --------------------------------------------------------
-    'customers/customer_form_screen.dart': ['authorize:manageCustomers'],
-    'customers/account_form_screen.dart': ['authorize:manageCustomers'],
+    'home/home_screen.dart': [
+      'requireAdminAccess:-', // the tile's own permission, handed on
+      'authorize:viewCustomers', // the customers tile
+      'requireAdminAccess:settings', // "to review" opens the settings' list
+    ],
+    // new / a change
+    'customers/customer_form_screen.dart': [
+      'authorize:addCustomers+manageCustomers',
+    ],
+    'customers/account_form_screen.dart': [
+      'authorize:addCustomers+manageCustomers',
+    ],
     'customers/customer_detail_screen.dart': [
       'authorize:manageCustomers',
       'DebtLockGate:-',
@@ -126,8 +150,9 @@ void main() {
     'settings/about_screen.dart': ['ensurePinIsSet:cardCodes'],
     // ---- Expenses ---------------------------------------------------------
     'expenses/expenses_screen.dart': [
-      'requirePinIfSet:expenses',
-      'requirePinIfSet:expenses',
+      'requirePinIfSet:manageExpenses', // edit
+      'requirePinIfSet:manageExpenses', // delete
+      'authorize:manageExpenses', // the categories, the monthly list
       'AdminLockGate:expenses',
     ],
     // ---- Settings, backup -------------------------------------------------
@@ -143,9 +168,15 @@ void main() {
     // ---- The Owner's alone ------------------------------------------------
     // Changing the shop PIN; opening the audit log.
     'security/security_settings.dart': ['requirePin:-', 'requirePin:-'],
-    // The shop's devices: opening "Devices & sync", and leaving a shop
-    // while the main device has not got everything (app 1.4b).
-    'sync/devices_screen.dart': ['requirePinIfSet:-', 'requirePinIfSet:-'],
+    // Leaving a shop while the main device has not got everything (1.4b).
+    // Opening "Devices & sync" is "manage the shop's devices" (app 1.4.5).
+    'sync/devices_screen.dart': ['requirePinIfSet:manageDevices'],
+    // "Leave the shop" (app 1.4.5: also on "This phone was removed"): the
+    // PIN only before work that was never sent is given up — no permission
+    // named, an Owner's in a shop with users.
+    'sync/leave_shop.dart': ['requirePinIfSet:-'],
+    // "Ask for a PIN when the app opens" (app 1.4.5): switched with the PIN.
+    'security/app_open_lock.dart': ['ensurePinIsSet:-', 'requirePin:-'],
   };
 
   final gate = RegExp(
@@ -155,6 +186,10 @@ void main() {
   );
   final declaration = RegExp(r'(Future<[\w?<>]*>|class|>)\s+$');
   final named = RegExp(r'Permission\.(\w+)');
+
+  /// The permissions an entry of the table names (`-` = none).
+  Iterable<String> permissionsOf(String entry) =>
+      entry.split(':').last.split('+').where((name) => name != '-');
 
   /// The gates CALLED in [source], with the permission each names.
   List<String> gatesOf(String source) {
@@ -184,8 +219,13 @@ void main() {
         if (code[end] == ')' && --depth == 0) break;
       }
       final arguments = code.substring(match.end - 1, end + 1);
-      final permission = named.firstMatch(arguments)?.group(1);
-      found.add('${match.group(1)}:${permission ?? '-'}');
+      final permissions = [
+        for (final name in named.allMatches(arguments)) name.group(1)!,
+      ];
+      found.add(
+        '${match.group(1)}:'
+        '${permissions.isEmpty ? '-' : permissions.join('+')}',
+      );
     }
     return found;
   }
@@ -208,6 +248,10 @@ void f() async {
   await authorize(context, Permission.sell);
   await requirePin(context);
   const AdminLockGate(permission: Permission.settings, child: x);
+  await authorize(
+    context,
+    isNew ? Permission.addCustomers : Permission.manageCustomers,
+  );
 }
 '''),
       [
@@ -215,6 +259,7 @@ void f() async {
         'authorize:sell',
         'requirePin:-',
         'AdminLockGate:settings',
+        'authorize:addCustomers+manageCustomers',
       ],
     );
   });
@@ -230,8 +275,9 @@ void f() async {
     final names = {for (final p in Permission.values) p.name};
     for (final gates in table.values) {
       for (final entry in gates) {
-        final permission = entry.split(':').last;
-        if (permission != '-') expect(names, contains(permission));
+        for (final permission in permissionsOf(entry)) {
+          expect(names, contains(permission));
+        }
       }
     }
   });
@@ -240,11 +286,12 @@ void f() async {
       'a gate (shifts and users are in their own features)', () {
     final gated = {
       for (final gates in table.values)
-        for (final entry in gates) entry.split(':').last,
+        for (final entry in gates) ...permissionsOf(entry),
     };
     const elsewhere = {
       // lib/features/shifts
       Permission.shifts,
+      Permission.closeShift,
       Permission.cashInOut,
       Permission.manageShifts,
       // lib/features/users

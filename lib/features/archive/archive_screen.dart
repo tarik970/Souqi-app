@@ -7,15 +7,20 @@ import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/on_open_and_resume.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../core/widgets/sideways.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/archive_repository.dart';
+import '../../data/repositories/list_filter.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/invoice_return.dart';
+import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../users/authorize.dart';
+import '../users/user_session.dart';
 import '../debts/debt_providers.dart';
 import '../debts/debt_widgets.dart';
+import '../reports/list_filter_bar.dart';
 import '../returns/returns_providers.dart';
 import '../security/admin_lock.dart';
 import '../settings/storage_providers.dart';
@@ -106,6 +111,19 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
     final list = returns
         ? const AsyncLoading<ArchiveList>()
         : ref.watch(archiveListProvider);
+    // WHO AND WHERE (app 1.4.5): the device and the user chosen in the bar,
+    // inside the scope of whoever is signed in — nothing at all in a shop
+    // with one device and no users.
+    final area = returns ? ScopeArea.returns : ScopeArea.invoices;
+    final whose = ref.watch(archiveWhoProvider(area));
+    // Deleting is about INVOICES, whatever is listed right now.
+    final whoseInvoices = ref.watch(archiveWhoProvider(ScopeArea.invoices));
+    final invoiceScopeNote = listScopeNote(
+      l10n,
+      ref.watch(listScopeProvider(ScopeArea.invoices)),
+    );
+    final deleteOffered =
+        !filter.isNarrowed && !DeviceGate.isClient && whoseInvoices.isNone;
 
     // Behind the PIN when "PIN to open settings, archive and statistics" is
     // on (see AdminLockGate); with it off the gate is not there at all.
@@ -129,6 +147,9 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                 onTap: () {
                   _search.clear();
                   ref.read(archiveFilterProvider.notifier).clear();
+                  ref
+                      .read(archiveWhoChoiceProvider.notifier)
+                      .choose(ListFilter.none);
                 },
               ),
               PopupMenuItem<void>(
@@ -139,17 +160,25 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                 // simply not offered.
                 // (And never on a client of a shop: invoices are deleted on
                 // the main device — greyed here, with the reason.)
-                enabled: !filter.isNarrowed && !DeviceGate.isClient,
+                // The same while the list is narrowed to a device or a user
+                // (app 1.4.5), by the bar or by the scope of whoever is
+                // signed in: a period is deleted whole, and nobody deletes
+                // invoices they are not shown.
+                enabled: deleteOffered,
                 child: DeviceGate.isClient
                     ? HubOnlyMenuLabel(l10n.archiveDeleteRange)
-                    : filter.isNarrowed
+                    : !deleteOffered
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(l10n.archiveDeleteRange),
                           Text(
-                            l10n.archiveDeleteNeedsNoSearch,
+                            filter.isNarrowed
+                                ? l10n.archiveDeleteNeedsNoSearch
+                                : invoiceScopeNote ??
+                                    l10n.lstDeleteNeedsNoFilter,
+                            key: const ValueKey('archive-delete-range-why'),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
@@ -165,7 +194,10 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
           ),
         ],
       ),
-      body: Column(
+      // (A column upright. On a phone held sideways the bars above the list
+      // fold away with the first drag — they alone are 244 dp of a page
+      // that has 280: see [FoldingColumn].)
+      body: FoldingColumn(
         children: [
           _PeriodBar(
             selected: filter.preset,
@@ -237,6 +269,14 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
             onSelected: (status) =>
                 ref.read(archiveFilterProvider.notifier).setStatus(status),
           ),
+          // By device (the main device of a shop with several) and by user
+          // (a shop with users); nothing on a device on its own.
+          ListFilterBar(
+            area: area,
+            table: returns ? 'invoice_returns' : 'invoices',
+            value: ref.watch(archiveWhoChoiceProvider),
+            onChanged: ref.read(archiveWhoChoiceProvider.notifier).choose,
+          ),
           // "Returns" lists the return documents of the period, not its
           // invoices; everything else lists invoices.
           if (returns) ...[
@@ -251,7 +291,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                         child: Padding(
                           padding: const EdgeInsets.all(32),
                           child: Text(
-                            filter.isEmpty
+                            filter.isEmpty && whose.isNone
                                 ? l10n.archiveNoInvoices
                                 : l10n.archiveNoMatches,
                             textAlign: TextAlign.center,
@@ -286,6 +326,9 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
     // The PERIOD, and nothing else: not the search box, and not the ids the
     // list happens to hold. The same object is counted and then deleted.
     final criteria = ref.read(archiveFilterProvider).datesOnly;
+    // Never while the list shows only a part of the period (the menu does
+    // not offer it then; this is the net under it).
+    if (!ref.read(archiveWhoProvider(ScopeArea.invoices)).isNone) return;
 
     // PERMISSIONS (app 1.3.0): "delete invoices".
     if (!await authorize(context, Permission.deleteInvoices)) return;
@@ -405,6 +448,7 @@ class _DeleteConfirmDialog extends ConsumerWidget {
               const SizedBox(height: 12),
               Text(
                 l10n.deleteCarriesDebt(
+                  withDebt,
                   formatMinor(withDebt, decimals: 0, locale: locale),
                 ),
                 key: const ValueKey('archive-delete-debt-note'),
@@ -768,6 +812,14 @@ class _InvoiceTile extends ConsumerWidget {
       ),
       if (customer.isNotEmpty) customer,
     ].join(' · ');
+    // Who recorded it and on which device (and who voided it) — null in a
+    // shop with one device and no users: the row is as it always was.
+    final who = ref.watch(whoWhereProvider).line(
+          l10n,
+          deviceNo: entry.deviceNo,
+          userName: entry.userName,
+          voidedBy: entry.isVoided ? entry.voidedByName : null,
+        );
 
     return ListTile(
       key: ValueKey('archive-invoice-${entry.invoiceNo}'),
@@ -802,6 +854,8 @@ class _InvoiceTile extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(details, maxLines: 2, overflow: TextOverflow.ellipsis),
+          if (who != null)
+            WhoWhereLine(who, key: ValueKey('archive-who-${entry.invoiceNo}')),
           if (entry.isVoided || entry.returnCount > 0)
             Padding(
               padding: const EdgeInsets.only(top: 4),

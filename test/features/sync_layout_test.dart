@@ -19,6 +19,7 @@ import 'package:souqi/features/settings/settings_screen.dart';
 import 'package:souqi/features/sync/add_device_screen.dart';
 import 'package:souqi/features/sync/devices_screen.dart';
 import 'package:souqi/features/sync/join_shop_screen.dart';
+import 'package:souqi/features/sync/left_shop_notice.dart';
 import 'package:souqi/features/sync/sync_dialogs.dart';
 import 'package:souqi/features/sync/sync_providers.dart';
 import 'package:souqi/features/sync/sync_text.dart';
@@ -542,6 +543,52 @@ void main() {
               title: l10n.syncJoinFailedTitle,
               message:
                   '${l10n.backupStorageDenied}\n\n${l10n.syncJoinBackupFailed}',
+            ),
+            ['sync-message-ok'],
+          ),
+          // App 1.4.5: a phone that left its shop, and the reset of the
+          // shop's users and PIN it offers.
+          (
+            'left the shop',
+            const LeftShopNoticeDialog(pinSet: true),
+            ['left-shop-later', 'left-shop-dialog-reset'],
+          ),
+          (
+            'reset users and PIN',
+            SyncConfirmDialog(
+              icon: Icons.manage_accounts_outlined,
+              title: l10n.sfxResetConfirmTitle,
+              message: l10n.sfxResetConfirmText,
+              confirm: l10n.sfxResetBackUpAndReset,
+              danger: true,
+            ),
+            ['sync-confirm-cancel', 'sync-confirm-yes'],
+          ),
+          (
+            'reset: no PIN, nothing reset',
+            SyncMessageDialog(
+              icon: Icons.lock_outline,
+              title: l10n.sfxResetNothingTitle,
+              message: l10n.sfxLeftNeedsPin,
+            ),
+            ['sync-message-ok'],
+          ),
+          (
+            'reset: backup saved',
+            JoinBackupSavedDialog(
+              name: 'souqi-backup-2026-12-06-1430 (1).souqi',
+              text: l10n.sfxResetBackupSavedText,
+              confirm: l10n.sfxResetNow,
+            ),
+            ['sync-join-backup-cancel', 'sync-join-backup-continue'],
+          ),
+          (
+            'reset: backup failed',
+            SyncMessageDialog(
+              icon: Icons.error_outline,
+              title: l10n.sfxResetNothingTitle,
+              message:
+                  '${l10n.backupStorageDenied}\n\n${l10n.sfxResetBackupFailed}',
             ),
             ['sync-message-ok'],
           ),

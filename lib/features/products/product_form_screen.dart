@@ -197,6 +197,41 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     super.dispose();
   }
 
+  /// Whether anything but a PRICE was changed on the product being edited
+  /// (app 1.4.5: its details are "edit products", its prices "change
+  /// product prices"). The packages are edited on their own page, behind
+  /// "edit products" there.
+  bool _detailsChanged(Product p) =>
+      _name.text.trim() != p.name.trim() ||
+      _code.text.trim() != (p.code ?? '') ||
+      _barcode.text.trim() != (p.barcode ?? '') ||
+      _threshold.text.trim() !=
+          (p.lowStockThreshold == null ? '' : '${p.lowStockThreshold}') ||
+      _kind != p.kind ||
+      (_unitId != p.unitId && p.unitId != null) ||
+      _favorite != p.isFavorite ||
+      _taxRateBp != p.taxRateBp ||
+      _requiresAccount != p.requiresAccount ||
+      _codeStock != p.soldFromCodeStock ||
+      _active != p.isActive;
+
+  /// Whether a price of the product being edited was changed: its price,
+  /// the currency it is priced in, or the price of a level.
+  bool _pricesChanged(Product p, int priceMinor, Currency currency) {
+    if (priceMinor != p.priceMinor || currency.code != p.currencyCode) {
+      return true;
+    }
+    for (final MapEntry(key: levelId, value: controller)
+        in _levelPrices.entries) {
+      final typed = parseAmountMinor(
+        controller.text,
+        decimals: currency.decimalPlaces,
+      );
+      if (typed != _storedLevelPrices[levelId]) return true;
+    }
+    return false;
+  }
+
   /// "Sold from code stock" is offered for SERVICE/CARD products only, and
   /// only while the feature is on.
   bool get _offersCodeStock =>
@@ -345,9 +380,25 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
     if (priceMinor == null) return; // validator already showed the error
 
-    // PERMISSIONS (app 1.3.0): "manage products & prices". Nothing is asked
+    // PERMISSIONS (app 1.3.0; three of them since 1.4.5): a NEW product is
+    // "add products"; on an existing one, a changed PRICE is "change
+    // product prices" and anything else "edit products". Nothing is asked
     // of a user who may, nor in a shop without users.
-    if (!await authorize(context, Permission.manageProducts)) return;
+    final edited = _initial;
+    if (edited == null) {
+      if (!await authorize(context, Permission.addProducts)) return;
+    } else {
+      final pricesChanged = _pricesChanged(edited, priceMinor, currency);
+      if (pricesChanged &&
+          !await authorize(context, Permission.editPrices)) {
+        return;
+      }
+      if (!mounted) return;
+      if ((_detailsChanged(edited) || !pricesChanged) &&
+          !await authorize(context, Permission.manageProducts)) {
+        return;
+      }
+    }
     if (!mounted) return;
 
     // THE COST. Shown (the feature is on and, with the admin PIN, the owner
@@ -580,6 +631,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               ? l10n.packageUnitIsBase
               : l10n.packageUnitTaken,
         PackageLimitException() => l10n.packageLimitReached(
+          maxPackagesPerProduct,
           '$maxPackagesPerProduct',
         ),
         _ => null,
@@ -1149,7 +1201,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               Text(
                 _unitId == null
                     ? l10n.packageNeedsUnit
-                    : l10n.packageLimitReached('$maxPackagesPerProduct'),
+                    : l10n.packageLimitReached(
+                        maxPackagesPerProduct,
+                        '$maxPackagesPerProduct',
+                      ),
                 key: const ValueKey('package-add-why-not'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,

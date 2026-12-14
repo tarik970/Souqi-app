@@ -12,6 +12,7 @@ import '../../core/printing/print_job.dart';
 import '../../core/providers.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/widgets/numeric_input.dart';
+import '../../core/widgets/sideways.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -82,6 +83,12 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   late final TextEditingController _a4Notes;
   late bool _customPaper;
   final _sampleTime = DateTime.now();
+
+  /// The settings and the paper hang on keys: turning the phone (the paper
+  /// goes from above the settings to beside them) MOVES them — the place in
+  /// the list, what is being typed and the keyboard stay.
+  final _formKey = GlobalKey(debugLabel: 'invoice settings: the settings');
+  final _previewKey = GlobalKey(debugLabel: 'invoice settings: the paper');
 
   /// Bumped when the margin is changed from code (picking a paper preset),
   /// so its field is rebuilt with the new text.
@@ -327,6 +334,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     }
 
     final previewPane = ColoredBox(
+      key: _previewKey,
       color: theme.colorScheme.surfaceContainerHighest,
       child: Stack(
         children: [
@@ -350,6 +358,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     );
 
     final form = ListView(
+      key: _formKey,
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         // SEVERAL DEVICES (app 1.4.1): on a client of a shop, what the
@@ -380,11 +389,21 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= 840) {
+        // A PHONE HELD SIDEWAYS (app 1.4.5) is laid out like the tablet:
+        // the paper beside the settings, narrower. Over them it took 140
+        // of the page's 280 dp — and with the keyboard up, when the page
+        // has 80, it overflowed and the field being typed in was gone.
+        final sideways = isSidewaysPhone(context);
+        if (constraints.maxWidth >= 840 || sideways) {
           return Row(
             children: [
               Expanded(child: form),
-              SizedBox(width: 400, child: previewPane),
+              SizedBox(
+                width: sideways
+                    ? (constraints.maxWidth * 0.4).clamp(220.0, 400.0)
+                    : 400,
+                child: previewPane,
+              ),
             ],
           );
         }

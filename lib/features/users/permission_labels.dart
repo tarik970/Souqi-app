@@ -28,6 +28,47 @@ String permissionLabel(AppLocalizations l10n, Permission permission) =>
       Permission.settings => l10n.permSettings,
       Permission.backupRestore => l10n.permBackupRestore,
       Permission.manageUsers => l10n.permManageUsers,
+      Permission.sellPartial => l10n.prmPermSellPartial,
+      Permission.viewDebts => l10n.prmPermViewDebts,
+      Permission.viewCustomers => l10n.prmPermViewCustomers,
+      Permission.addCustomers => l10n.prmPermAddCustomers,
+      Permission.addProducts => l10n.prmPermAddProducts,
+      Permission.editPrices => l10n.prmPermEditPrices,
+      Permission.manageExpenses => l10n.prmPermManageExpenses,
+      Permission.closeShift => l10n.prmPermCloseShift,
+      Permission.manageDevices => l10n.prmPermManageDevices,
+    };
+
+/// The heading of a group of permissions in the role editor.
+String permissionGroupLabel(AppLocalizations l10n, PermissionGroup group) =>
+    switch (group) {
+      PermissionGroup.selling => l10n.prmGroupSelling,
+      PermissionGroup.invoices => l10n.prmGroupInvoices,
+      PermissionGroup.debts => l10n.prmGroupDebts,
+      PermissionGroup.customers => l10n.prmGroupCustomers,
+      PermissionGroup.products => l10n.prmGroupProducts,
+      PermissionGroup.cards => l10n.prmGroupCards,
+      PermissionGroup.expenses => l10n.prmGroupExpenses,
+      PermissionGroup.shifts => l10n.prmGroupShifts,
+      PermissionGroup.reports => l10n.prmGroupReports,
+      PermissionGroup.admin => l10n.prmGroupAdmin,
+    };
+
+/// A list a role may see in part.
+String scopeAreaLabel(AppLocalizations l10n, ScopeArea area) => switch (area) {
+      ScopeArea.invoices => l10n.prmScopeInvoices,
+      ScopeArea.returns => l10n.prmScopeReturns,
+      ScopeArea.payments => l10n.prmScopePayments,
+      ScopeArea.shifts => l10n.prmScopeShifts,
+      ScopeArea.expenses => l10n.prmScopeExpenses,
+    };
+
+/// How much of a list a role sees.
+String dataScopeLabel(AppLocalizations l10n, DataScope scope) =>
+    switch (scope) {
+      DataScope.all => l10n.prmScopeAll,
+      DataScope.device => l10n.prmScopeDevice,
+      DataScope.own => l10n.prmScopeOwn,
     };
 
 /// A role's name: the shop's own, or — for a preset the shop never renamed —

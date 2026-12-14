@@ -1,8 +1,14 @@
 import 'dart:convert';
 
 import '../../core/constants/settings_keys.dart';
+import '../../core/platform/boot_clock.dart';
+import '../../core/security/lock_clock.dart';
 import '../../core/security/pin_hash.dart';
 import 'settings_repository.dart';
+
+/// The settings rows of one lock-out: the count of wrong attempts, the
+/// wall-clock moment older versions went by, and the timer that decides.
+typedef _Guard = ({String attempts, String lockedUntil, String timer});
 
 /// The answer to one PIN (or recovery code) attempt.
 sealed class PinCheck {
@@ -20,11 +26,24 @@ class PinWrong extends PinCheck {
   final int attemptsLeft;
 }
 
-/// Too many wrong attempts: nothing is checked until [until].
+/// Too many wrong attempts: nothing is checked until the lock has run out.
+///
+/// HOW LONG THAT IS, is [remaining] — time that really has to pass, counted
+/// on clocks nobody can set (lib/core/security/lock_clock.dart). [until] is
+/// only that length laid on the phone's wall clock at the moment of the
+/// check: an estimate for anything that wants a moment, and wrong as soon
+/// as the phone's date is changed. A screen shows [remaining].
 class PinLocked extends PinCheck {
-  const PinLocked(this.until);
+  const PinLocked(this.until, {this.left});
 
   final DateTime until;
+
+  /// What was left of the lock when it was checked; null only when made
+  /// the way code older than 1.4.5 made it, from a moment alone.
+  final Duration? left;
+
+  /// What is left of the lock — what a screen shows.
+  Duration get remaining => left ?? until.difference(DateTime.now());
 }
 
 /// A PIN reset authorised by the developer.
@@ -51,12 +70,33 @@ abstract class SignedPinReset {
 /// The PIN that guards the sensitive actions, and the recovery code that
 /// replaces a forgotten one: two salted hashes in the settings table, each
 /// with a lock-out that survives closing the app.
+///
+/// A LOCK-OUT RUNS OUT ONLY BY TIME THAT REALLY PASSED (app 1.4.5): what is
+/// stored is how much of it is left, noted against the phone's boot clock
+/// (`LockTimer` in `pin_lock_timer` / `pin_recovery_lock_timer`), and every
+/// look takes off what that clock says has passed since the look before —
+/// see lib/core/security/lock_clock.dart for the rules (a restart of the
+/// phone counts only the time since it started; without the boot clock
+/// only the time this run of the app has been running). The wall clock is
+/// never asked whether a lock is over: moved forward it ends nothing, moved
+/// back it lengthens nothing.
 class PinRepository {
-  PinRepository(this._settings, {DateTime Function()? clock})
-      : _now = clock ?? DateTime.now;
+  PinRepository(
+    this._settings, {
+    DateTime Function()? clock,
+    LockClock? lockClock,
+  })  : _now = clock ?? DateTime.now,
+        _lockClock = lockClock ?? const PlatformLockClock();
 
   final SettingsRepository _settings;
+
+  /// The wall clock — only to say WHEN a lock would end if nobody touched
+  /// the phone's date ([PinLocked.until]), and to judge once a lock that
+  /// was stored before 1.4.5.
   final DateTime Function() _now;
+
+  /// The clocks a lock-out is counted by.
+  final LockClock _lockClock;
 
   /// Wrong attempts allowed before the first lock.
   static const int freeAttempts = 5;
@@ -66,17 +106,19 @@ class PinRepository {
   static const Duration maxLock = Duration(minutes: 15);
 
   /// The PIN's own attempt counter and lock.
-  static const _pinGuard = (
+  static const _Guard _pinGuard = (
     attempts: SettingsKeys.pinFailedAttempts,
     lockedUntil: SettingsKeys.pinLockedUntil,
+    timer: SettingsKeys.pinLockTimer,
   );
 
   /// The recovery code's: the same rules, counted separately — a PIN that
   /// is locked out must not also lock the way back in, and guessing at one
   /// must not use up attempts at the other.
-  static const _recoveryGuard = (
+  static const _Guard _recoveryGuard = (
     attempts: SettingsKeys.pinRecoveryFailedAttempts,
     lockedUntil: SettingsKeys.pinRecoveryLockedUntil,
+    timer: SettingsKeys.pinRecoveryLockTimer,
   );
 
   Future<bool> isSet() async =>
@@ -110,6 +152,8 @@ class PinRepository {
       SettingsKeys.pinRecoveryHash: hashRecoveryCode(recovery, recoverySalt),
       SettingsKeys.pinRecoveryFailedAttempts: '0',
       SettingsKeys.pinRecoveryLockedUntil: '0',
+      ...await _noTimer(_pinGuard),
+      ...await _noTimer(_recoveryGuard),
     });
     return recovery;
   }
@@ -126,6 +170,8 @@ class PinRepository {
       SettingsKeys.pinRecoveryFailedAttempts: '0',
       SettingsKeys.pinRecoveryLockedUntil: '0',
       SettingsKeys.pinRecoveryOfferShown: '0',
+      ...await _noTimer(_pinGuard),
+      ...await _noTimer(_recoveryGuard),
     });
   }
 
@@ -163,23 +209,87 @@ class PinRepository {
       SettingsKeys.pinRecoveryHash: hashRecoveryCode(recovery, salt),
       SettingsKeys.pinRecoveryFailedAttempts: '0',
       SettingsKeys.pinRecoveryLockedUntil: '0',
+      ...await _noTimer(_recoveryGuard),
     });
     return recovery;
   }
 
-  /// When the PIN's lock ends, or null while attempts are allowed.
+  /// How much of the PIN's lock-out is left, or null while attempts are
+  /// allowed.
+  Future<Duration?> lockRemaining() => _lockRemaining(_pinGuard);
+
+  /// The same for the recovery code.
+  Future<Duration?> recoveryLockRemaining() => _lockRemaining(_recoveryGuard);
+
+  /// When the PIN's lock would end by this phone's wall clock as it stands
+  /// now ([lockRemaining] from now), or null while attempts are allowed. An
+  /// estimate to show; the lock itself is not judged by it.
   Future<DateTime?> lockedUntil() => _lockedUntil(_pinGuard);
 
   /// The same for the recovery code.
   Future<DateTime?> recoveryLockedUntil() => _lockedUntil(_recoveryGuard);
 
-  Future<DateTime?> _lockedUntil(
-    ({String attempts, String lockedUntil}) guard,
-  ) async {
-    final until = await _settings.getInt(guard.lockedUntil);
-    if (until <= _now().millisecondsSinceEpoch) return null;
-    return DateTime.fromMillisecondsSinceEpoch(until);
+  Future<DateTime?> _lockedUntil(_Guard guard) async {
+    final left = await _lockRemaining(guard);
+    return left == null ? null : _now().add(left);
   }
+
+  /// ONE LOOK AT A LOCK: reads its timer, takes off the time that passed
+  /// since the look before, and writes down what is left against the
+  /// clocks of now — so the next look (after the app was closed, after the
+  /// phone restarted) goes on from here. Null = not locked.
+  ///
+  /// The clocks are asked only when there is a lock to judge: a shop that
+  /// types its PIN right never reaches the platform here.
+  Future<Duration?> _lockRemaining(_Guard guard) async {
+    final stored = await _settings.getStringOrNull(guard.timer);
+    final LockTimer before;
+    final LockTimer after;
+    final timer = LockTimer.decode(stored);
+    if (timer != null) {
+      if (!timer.isLocked) return null;
+      before = timer;
+      after = observeLock(timer, await _lockClock.read());
+    } else {
+      // No timer: a lock made before 1.4.5, stored as a moment on the wall
+      // clock. Judged that way once more, and by the timer from here on.
+      final until = await _settings.getInt(guard.lockedUntil);
+      if (until <= 0) return null;
+      final attempts = await _settings.getInt(guard.attempts);
+      before = LockTimer.none;
+      after = lockFromWallClock(
+        untilMs: until,
+        wallNow: _now(),
+        longest: lockFor(attempts),
+        now: await _lockClock.read(),
+      );
+      if (!after.isLocked) {
+        // Over by the rule it was made under: nothing is left to carry.
+        await _settings.setInt(guard.lockedUntil, 0);
+        return null;
+      }
+    }
+    if (after != before) await _saveTimer(guard, after);
+    return after.isLocked ? after.left : null;
+  }
+
+  /// Writes [timer], and beside it the moment it stands for on the wall
+  /// clock as that is now ('0' once the lock is over).
+  Future<void> _saveTimer(_Guard guard, LockTimer timer) =>
+      _settings.setMany({
+        guard.timer: timer.encode(),
+        guard.lockedUntil: timer.isLocked
+            ? '${_now().add(timer.left).millisecondsSinceEpoch}'
+            : '0',
+      });
+
+  /// What blanks [guard]'s timer — nothing at all when there is none: the
+  /// row is only ever made by a lock, so a shop that never locks itself
+  /// out never has one.
+  Future<Map<String, String>> _noTimer(_Guard guard) async =>
+      (await _settings.getStringOrNull(guard.timer) ?? '').isEmpty
+          ? const {}
+          : {guard.timer: ''};
 
   /// Checks one PIN attempt and keeps the count of wrong ones.
   Future<PinCheck> verify(String pin) => _attempt(
@@ -200,13 +310,13 @@ class PinRepository {
       );
 
   Future<PinCheck> _attempt(
-    ({String attempts, String lockedUntil}) guard, {
+    _Guard guard, {
     required String hashKey,
     required String saltKey,
     required bool Function(List<int> salt, String stored) matches,
   }) async {
-    final locked = await _lockedUntil(guard);
-    if (locked != null) return PinLocked(locked);
+    final locked = await _lockRemaining(guard);
+    if (locked != null) return PinLocked(_now().add(locked), left: locked);
 
     final stored = await _settings.getStringOrNull(hashKey) ?? '';
     final saltText = await _settings.getStringOrNull(saltKey) ?? '';
@@ -219,7 +329,11 @@ class PinRepository {
       }
     }
     if (ok) {
-      await _settings.setMany({guard.attempts: '0', guard.lockedUntil: '0'});
+      await _settings.setMany({
+        guard.attempts: '0',
+        guard.lockedUntil: '0',
+        ...await _noTimer(guard),
+      });
       return const PinCorrect();
     }
 
@@ -228,12 +342,15 @@ class PinRepository {
       await _settings.setInt(guard.attempts, failed);
       return PinWrong(freeAttempts - failed);
     }
-    final until = _now().add(lockFor(failed));
+    final length = lockFor(failed);
+    final timer = LockTimer.starting(length, await _lockClock.read());
+    final until = _now().add(length);
     await _settings.setMany({
       guard.attempts: '$failed',
       guard.lockedUntil: '${until.millisecondsSinceEpoch}',
+      guard.timer: timer.encode(),
     });
-    return PinLocked(until);
+    return PinLocked(until, left: length);
   }
 
   /// "Forgot PIN": replaces the PIN with [newPin] on the strength of the

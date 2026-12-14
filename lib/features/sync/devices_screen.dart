@@ -7,7 +7,6 @@ import '../../core/logging/error_log.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/save_guard.dart';
-import '../../data/db/app_database.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../data/sync/device_repository.dart';
 import '../../data/sync/sync_runtime.dart';
@@ -20,6 +19,8 @@ import 'add_device_screen.dart';
 import 'connection_check_screen.dart';
 import 'hub_change_widgets.dart';
 import 'join_shop_screen.dart';
+import 'leave_shop.dart';
+import 'left_shop_notice.dart';
 import 'removed_device.dart';
 import 'review_list_screen.dart';
 import 'sync_dialogs.dart';
@@ -39,7 +40,13 @@ Future<void> openDevicesScreen(BuildContext context) async {
   final navigator = Navigator.of(context);
   final l10n = AppLocalizations.of(context);
   // No permission named: an action without one is the Owner's.
-  final allowed = await requirePinIfSet(context, reason: l10n.syncPinReason);
+  // (App 1.4.5: a permission of its own in a shop with users — until
+  // then only an Owner got in.)
+  final allowed = await requirePinIfSet(
+    context,
+    reason: l10n.syncPinReason,
+    permission: Permission.manageDevices,
+  );
   if (!allowed || !navigator.mounted) return;
   await navigator.push(
     MaterialPageRoute<void>(builder: (_) => const DevicesScreen()),
@@ -251,6 +258,13 @@ class _AloneBodyState extends ConsumerState<_AloneBody> {
       key: const ValueKey('sync-alone'),
       padding: const EdgeInsets.all(16),
       children: [
+        // A phone that left a shop and still holds its users and its PIN
+        // (app 1.4.5): what that means, and "Reset users and PIN". No
+        // height on every other phone.
+        const LeftShopCard(
+          home: false,
+          padding: EdgeInsets.only(bottom: 16),
+        ),
         Text(l10n.syncAloneTitle, style: theme.textTheme.titleLarge),
         const SizedBox(height: 8),
         Text(l10n.syncAloneIntro, style: theme.textTheme.bodyLarge),
@@ -890,121 +904,16 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
     }
   }
 
-  /// LEAVING THE SHOP (app 1.4b). What this phone made and the main device
-  /// has not got would never reach the shop once it has left — so:
-  ///
-  /// - nothing unsent: the ordinary question, as before;
-  /// - something unsent: [SyncLeaveBlockedDialog] — the number, "Sync now",
-  ///   counted again as the sync moves. Leaving all the same is the
-  ///   Owner's decision alone: a tick there, then the gate of every
-  ///   Owner-only action here (the PIN; in a shop with users the Owner, or
-  ///   an Owner's PIN), and the audit log gets the number.
-  ///
-  /// The database counts once more inside the leave itself: a sale made
-  /// between the question and the answer brings the dialog back.
-  Future<void> _leave() async {
-    final l10n = AppLocalizations.of(context);
-    final database = ref.read(databaseProvider);
-    final restart = ref.read(appRestartProvider);
-    // THE CARDS THIS DEVICE HAS NOT SOLD GO BACK FIRST (app 1.4.2), when
-    // the main device can be told — asked once the owner has said "leave".
-    final client = ref.read(clientRuntimeProvider);
-    var returned = false;
-    var left = false;
-    try {
-      left = await _leaveAfter(
-        l10n,
-        database,
-        restart,
-        giveBack: () async {
-          if (returned) return;
-          returned = true;
-          await client?.returnCodes();
+  /// LEAVING THE SHOP (app 1.4b): the question, the warning about records
+  /// that are only here, the cards that go back first, the leave and the
+  /// start-over are `leaveShopFlow` (leave_shop.dart) — ONE flow, which the
+  /// notice of a removed phone starts as well (app 1.4.5).
+  Future<void> _leave() => leaveShopFlow(
+        context,
+        onBusy: (busy) {
+          if (mounted) setState(() => _busy = busy);
         },
       );
-    } finally {
-      // It did not leave after all: it may be handed cards again.
-      if (returned && !left) unawaited(client?.keepCodes());
-    }
-  }
-
-  /// True when this device has left the shop.
-  Future<bool> _leaveAfter(
-    AppLocalizations l10n,
-    AppDatabase database,
-    Future<void> Function(AppDatabase, AppRestartNotice?) restart, {
-    required Future<void> Function() giveBack,
-  }) async {
-    var unsent = await runSave<PendingUploads>(
-      context,
-      () => SyncRepository(database.db).pendingUploads(),
-      what: 'leave shop',
-    );
-    while (unsent != null) {
-      if (!mounted) return false;
-      final blocked = unsent;
-      final bool force;
-      if (blocked.isEmpty) {
-        final yes = await showDialog<bool>(
-          context: context,
-          builder: (_) => SyncConfirmDialog(
-            key: const ValueKey('sync-leave-dialog'),
-            title: l10n.syncLeaveConfirmTitle,
-            message: l10n.syncLeaveConfirmText,
-            confirm: l10n.syncLeaveConfirm,
-            danger: true,
-          ),
-        );
-        if (yes != true || !mounted) return false;
-        force = false;
-      } else {
-        final choice = await showDialog<SyncLeaveChoice>(
-          context: context,
-          builder: (_) => SyncLeaveBlockedDialog(
-            key: const ValueKey('sync-leave-blocked-dialog'),
-            unsent: blocked,
-          ),
-        );
-        if (choice == null || !mounted) return false;
-        force = choice == SyncLeaveChoice.leaveAnyway;
-        if (force &&
-            !await requirePinIfSet(
-              context,
-              reason: l10n.syncUpLeavePinReason,
-            )) {
-          return false;
-        }
-        if (!mounted) return false;
-      }
-      setState(() => _busy = true);
-      try {
-        await giveBack();
-        if (!mounted) return false;
-        // "None" = it left; anything else is what stood in the way.
-        unsent = await runSave<PendingUploads>(
-          context,
-          () async {
-            try {
-              await DeviceRepository(database.db)
-                  .leaveShop(evenWithUnsent: force);
-              return PendingUploads.none;
-            } on UnsentWorkException catch (stillThere) {
-              return stillThere.unsent;
-            }
-          },
-          what: 'leave shop',
-        );
-        if (unsent != null && unsent.isEmpty) {
-          await restart(database, null);
-          if (mounted) ref.invalidate(deviceIdentityProvider);
-          return true;
-        }
-      } finally {
-        if (mounted) setState(() => _busy = false);
-      }
-    }
-    return false;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1066,8 +975,13 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
       padding: const EdgeInsets.all(16),
       children: [
         // Removed from the shop (app 1.4.3): what was handed in, what still
-        // waits, what to do. No height on every other device.
-        const RemovedDeviceBanner(padding: EdgeInsets.only(bottom: 16)),
+        // waits, what to do. No height on every other device. (Without the
+        // notice's own "Leave the shop": this page's button is right under
+        // it.)
+        const RemovedDeviceBanner(
+          padding: EdgeInsets.only(bottom: 16),
+          showLeave: false,
+        ),
         _Panel(
           key: const ValueKey('sync-status-card'),
           child: SyncStatusView(status: status),

@@ -2454,9 +2454,9 @@ const Map<String, List<String>> translationTable = {
     'Bu parti silinsin mi?',
   ],
   'batchDeleteMessage': [
-    'ستُحذف رموزها غير المباعة ({count}) نهائياً.',
-    'Its {count} unsold codes will be deleted for good.',
-    'Satılmamış {count} kodu kalıcı olarak silinecek.',
+    '{n, plural, =1{سيُحذف رمزها الوحيد غير المباع نهائياً.} =2{سيُحذف رمزاها غير المباعين نهائياً.} few{ستُحذف رموزها غير المباعة ({count}) نهائياً.} many{ستُحذف رموزها غير المباعة ({count}) نهائياً.} other{ستُحذف رموزها غير المباعة ({count}) نهائياً.}}',
+    '{n, plural, =1{Its 1 unsold code will be deleted for good.} other{Its {count} unsold codes will be deleted for good.}}',
+    '{n, plural, other{Satılmamış {count} kodu kalıcı olarak silinecek.}}',
   ],
   'batchDeleteBlocked': [
     'في هذه الدفعة رموز مباعة ولا يمكن حذفها.',
@@ -3774,9 +3774,9 @@ const Map<String, List<String>> translationTable = {
     '"{name}" adlı müşterinin açık bakiyesi var: {balance}. Pasife alınınca aramada görünmez; bakiye borçlular listesinde kalır.',
   ],
   'deleteCarriesDebt': [
-    '{count} من هذه الفواتير عليها ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.',
-    '{count} of these invoices carry debts. The debts are not deleted: they stay in the customers\' accounts.',
-    'Bu fişlerin {count} tanesinde borç var. Borçlar silinmez: müşterilerin hesaplarında kalır.',
+    '{n, plural, =1{فاتورة واحدة من هذه الفواتير عليها دين. الدين لا يُحذف: يبقى في حساب الزبون.} =2{فاتورتان من هذه الفواتير عليهما ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.} few{{count} من هذه الفواتير عليها ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.} many{{count} من هذه الفواتير عليها ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.} other{{count} من هذه الفواتير عليها ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.}}',
+    '{n, plural, =1{1 of these invoices carries a debt. The debt is not deleted: it stays in the customer\'s account.} other{{count} of these invoices carry debts. The debts are not deleted: they stay in the customers\' accounts.}}',
+    '{n, plural, other{Bu fişlerin {count} tanesinde borç var. Borçlar silinmez: müşterilerin hesaplarında kalır.}}',
   ],
   'deleteInvoiceCarriesDebt': [
     'على هذه الفاتورة دين. الدين لا يُحذف: يبقى في حساب الزبون.',
@@ -4905,7 +4905,7 @@ const Map<String, List<String>> translationTable = {
   ],
   'bulkPreviewCount': [
     'الأسعار التي تتغير: {changing} من {total}',
-    '{changing} of {total} prices change',
+    'Prices that change: {changing} of {total}',
     '{total} fiyattan {changing} tanesi değişiyor',
   ],
   'bulkApply': [
@@ -4939,8 +4939,8 @@ const Map<String, List<String>> translationTable = {
     '{n, plural, =1{1 ürünün} other{{count} ürünün}} eski fiyatı geri geldi',
   ],
   'bulkUndoneSkipped': [
-    'عادت الأسعار القديمة لـ {n, plural, =1{منتج واحد} =2{منتجين} few{{restored} منتجات} many{{restored} منتجاً} other{{restored} منتج}}؛ و{skipped} تغيّرت أسعارها بعد ذلك فتُركت كما هي',
-    'The old prices are back for {n, plural, =1{1 product} other{{restored} products}}; {skipped} were changed again since and were left as they are',
+    'عادت الأسعار القديمة لـ {n, plural, =1{منتج واحد} =2{منتجين} few{{restored} منتجات} many{{restored} منتجاً} other{{restored} منتج}}. تغيّرت بعد ذلك فتُركت كما هي: {skipped}',
+    'The old prices are back for {n, plural, =1{1 product} other{{restored} products}}. Changed again since and left as they are: {skipped}',
     '{n, plural, =1{1 ürünün} other{{restored} ürünün}} eski fiyatı geri geldi; {skipped} ürün sonradan yeniden değiştiği için olduğu gibi bırakıldı',
   ],
   'pinReasonBulkPrice': [
@@ -5034,14 +5034,14 @@ const Map<String, List<String>> translationTable = {
     'Aynı parola tekrar',
   ],
   'backupPasswordMin': [
-    '{count} أحرف على الأقل',
-    'At least {count} characters',
-    'En az {count} karakter',
+    '{count, plural, =1{حرف واحد على الأقل} =2{حرفان على الأقل} few{{count} أحرف على الأقل} many{{count} حرفاً على الأقل} other{{count} حرف على الأقل}}',
+    '{count, plural, =1{At least 1 character} other{At least {count} characters}}',
+    '{count, plural, other{En az {count} karakter}}',
   ],
   'backupPasswordTooShort': [
-    'يجب أن تكون كلمة السر {count} أحرف على الأقل',
-    'The password needs at least {count} characters',
-    'Parola en az {count} karakter olmalı',
+    '{count, plural, =1{يجب أن تكون كلمة السر حرفاً واحداً على الأقل} =2{يجب أن تكون كلمة السر حرفين على الأقل} few{يجب أن تكون كلمة السر {count} أحرف على الأقل} many{يجب أن تكون كلمة السر {count} حرفاً على الأقل} other{يجب أن تكون كلمة السر {count} حرف على الأقل}}',
+    '{count, plural, =1{The password needs at least 1 character} other{The password needs at least {count} characters}}',
+    '{count, plural, other{Parola en az {count} karakter olmalı}}',
   ],
   'backupPasswordMismatch': [
     'كلمتا السر غير متطابقتين',
@@ -7139,9 +7139,9 @@ const Map<String, List<String>> translationTable = {
     'Önce ürünün birimini seçin: koli bu birimle sayılır.',
   ],
   'packageLimitReached': [
-    'للمنتج {count} عبوات على الأكثر',
-    'A product can have up to {count} packages',
-    'Bir ürünün en fazla {count} kolisi olabilir',
+    '{n, plural, =1{للمنتج عبوة واحدة على الأكثر} =2{للمنتج عبوتان على الأكثر} few{للمنتج {count} عبوات على الأكثر} many{للمنتج {count} عبوة على الأكثر} other{للمنتج {count} عبوة على الأكثر}}',
+    '{n, plural, =1{A product can have 1 package at most} other{A product can have up to {count} packages}}',
+    '{n, plural, other{Bir ürünün en fazla {count} kolisi olabilir}}',
   ],
   'packageUnitLabel': [
     'العبوة (وحدة: كرتونة، شدّة، علبة)',
@@ -7659,9 +7659,9 @@ const Map<String, List<String>> translationTable = {
     'Çevirileri dışa aktar',
   ],
   'debugExportTranslationsHint': [
-    '{count} نصاً في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية',
-    '{count} texts as one CSV: key, Arabic, English, Turkish',
-    '{count} metin tek bir CSV dosyasında: anahtar, Arapça, İngilizce, Türkçe',
+    '{n, plural, =1{نص واحد في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية} =2{نصّان في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية} few{{count} نصوص في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية} many{{count} نصاً في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية} other{{count} نص في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية}}',
+    '{n, plural, =1{1 text as one CSV: key, Arabic, English, Turkish} other{{count} texts as one CSV: key, Arabic, English, Turkish}}',
+    '{n, plural, other{{count} metin tek bir CSV dosyasında: anahtar, Arapça, İngilizce, Türkçe}}',
   ],
   'debugExportTranslationsFailed': [
     'تعذّر تصدير الترجمات',
@@ -8330,7 +8330,7 @@ const Map<String, List<String>> translationTable = {
   ],
   'costBulkPreviewCount': [
     'التكاليف التي تتغير: {changing} من {total}',
-    '{changing} of {total} costs change',
+    'Costs that change: {changing} of {total}',
     '{total} maliyetten {changing} tanesi değişiyor',
   ],
   'costBulkWithoutCost': [
@@ -8774,9 +8774,9 @@ const Map<String, List<String>> translationTable = {
     'Fişi olan geçmiş bir yıl yok. İçinde bulunulan yıl asla arşivlenmez.',
   ],
   'archiveYearRowFacts': [
-    '{invoices} فاتورة · {total}',
-    '{invoices} invoices · {total}',
-    '{invoices} fiş · {total}',
+    '{n, plural, =1{فاتورة واحدة · {total}} =2{فاتورتان · {total}} few{{invoices} فواتير · {total}} many{{invoices} فاتورة · {total}} other{{invoices} فاتورة · {total}}}',
+    '{n, plural, =1{1 invoice · {total}} other{{invoices} invoices · {total}}}',
+    '{n, plural, other{{invoices} fiş · {total}}}',
   ],
   'archiveYearCustom': [
     'فترة أخرى…',
@@ -8929,9 +8929,9 @@ const Map<String, List<String>> translationTable = {
     'Tamamlanmamış bir arşiv var',
   ],
   'archiveYearPendingText': [
-    '{label}: الملف محفوظ، وما زال {left} من فواتيره على هذا الهاتف.',
-    '{label}: the file is saved, and {left} of its invoices are still on this phone.',
-    '{label}: dosya kaydedildi, fişlerinden {left} tanesi hâlâ bu telefonda.',
+    '{n, plural, =1{{label}: الملف محفوظ، وما زالت فاتورة واحدة من فواتيره على هذا الهاتف.} =2{{label}: الملف محفوظ، وما زالت فاتورتان من فواتيره على هذا الهاتف.} few{{label}: الملف محفوظ، وما زال {left} من فواتيره على هذا الهاتف.} many{{label}: الملف محفوظ، وما زال {left} من فواتيره على هذا الهاتف.} other{{label}: الملف محفوظ، وما زال {left} من فواتيره على هذا الهاتف.}}',
+    '{n, plural, =1{{label}: the file is saved, and 1 of its invoices is still on this phone.} other{{label}: the file is saved, and {left} of its invoices are still on this phone.}}',
+    '{n, plural, other{{label}: dosya kaydedildi, fişlerinden {left} tanesi hâlâ bu telefonda.}}',
   ],
   'archiveYearPendingContinue': [
     'أكمل الآن',
@@ -9074,9 +9074,9 @@ const Map<String, List<String>> translationTable = {
     'Kasiyer',
   ],
   'permSell': [
-    'البيع',
-    'Sell',
-    'Satış yapma',
+    'البيع نقدًا',
+    'Sell for cash',
+    'Peşin satış',
   ],
   'permDiscount': [
     'منح خصم',
@@ -9094,14 +9094,14 @@ const Map<String, List<String>> translationTable = {
     'Maliyetin altında satma',
   ],
   'permSellOnCredit': [
-    'البيع بالدين أو بدفعة جزئية',
-    'Sell on credit or with a partial payment',
-    'Veresiye veya kısmi ödemeli satış',
+    'البيع بالدين',
+    'Sell on credit',
+    'Veresiye satış',
   ],
   'permDebtPayments': [
-    'فتح الديون واستلام الدفعات',
-    'Open the debts and take payments',
-    'Veresiyeyi açma ve ödeme alma',
+    'استلام دفعات الديون',
+    'Take debt payments',
+    'Veresiye ödemesi alma',
   ],
   'permDebtAdjust': [
     'تسجيل الديون يدوياً (دين يدوي، رصيد افتتاحي، عكس قيد)',
@@ -9134,14 +9134,14 @@ const Map<String, List<String>> translationTable = {
     'İstatistikleri görme',
   ],
   'permViewArchive': [
-    'رؤية أرشيف الفواتير',
-    'See the invoice archive',
-    'Fiş arşivini görme',
+    'فتح الفواتير',
+    'Open the invoices',
+    'Fişleri açma',
   ],
   'permManageProducts': [
-    'إدارة المنتجات والأسعار',
-    'Manage products and prices',
-    'Ürünleri ve fiyatları yönetme',
+    'تعديل المنتجات وحذفها',
+    'Edit and delete products',
+    'Ürünleri düzenleme ve silme',
   ],
   'permBulkPriceCost': [
     'تغيير الأسعار والتكاليف بالجملة',
@@ -9149,9 +9149,9 @@ const Map<String, List<String>> translationTable = {
     'Toplu fiyat ve maliyet değişikliği',
   ],
   'permManageCustomers': [
-    'إدارة الزبائن والأسعار الخاصة',
-    'Manage customers and special prices',
-    'Müşterileri ve özel fiyatları yönetme',
+    'تعديل الزبائن والأسعار الخاصة',
+    'Edit customers and special prices',
+    'Müşterileri ve özel fiyatları düzenleme',
   ],
   'permCardCodes': [
     'أكواد البطاقات (إظهار، إلغاء، تحميل)',
@@ -9159,14 +9159,14 @@ const Map<String, List<String>> translationTable = {
     'Kart kodları (gösterme, iptal, yükleme)',
   ],
   'permExpenses': [
-    'المصاريف',
-    'Expenses',
-    'Giderler',
+    'تسجيل المصاريف',
+    'Record expenses',
+    'Gider kaydetme',
   ],
   'permShifts': [
-    'فتح ورديته وإغلاقها',
-    'Open and close their own shift',
-    'Kendi vardiyasını açma ve kapatma',
+    'فتح ورديته',
+    'Open their own shift',
+    'Kendi vardiyasını açma',
   ],
   'permCashInOut': [
     'إيداع وسحب نقدي من الدرج',
@@ -9174,9 +9174,9 @@ const Map<String, List<String>> translationTable = {
     'Kasaya nakit girişi ve çıkışı',
   ],
   'permManageShifts': [
-    'رؤية كل الورديات وتصحيحها',
-    'See and correct every shift',
-    'Tüm vardiyaları görme ve düzeltme',
+    'إغلاق ورديات الآخرين ورؤية النقد المتوقع وتصحيح الورديات',
+    'Close other people\'s shifts, see the expected cash, correct a shift',
+    'Başkalarının vardiyasını kapatma, beklenen nakdi görme, vardiya düzeltme',
   ],
   'permSettings': [
     'الإعدادات',
@@ -9194,9 +9194,9 @@ const Map<String, List<String>> translationTable = {
     'Kullanıcıları ve yetkileri yönetme',
   ],
   'userLoginTitle': [
-    'من يستخدم التطبيق؟',
-    'Who is using the app?',
-    'Uygulamayı kim kullanıyor?',
+    'من يبيع الآن؟',
+    'Who is selling?',
+    'Satışı kim yapıyor?',
   ],
   'userLoginPin': [
     'رمز القفل الخاص بـ {name}',
@@ -9554,9 +9554,9 @@ const Map<String, List<String>> translationTable = {
     'Bu role sahip kullanıcılar var. Önce onlara başka bir rol verin.',
   ],
   'roleEditSummary': [
-    '{allowed} من {total} صلاحية',
-    '{allowed} of {total} permissions',
-    '{total} yetkiden {allowed}',
+    '{total, plural, =1{{allowed} من صلاحية واحدة} =2{{allowed} من صلاحيتين} few{{allowed} من {total} صلاحيات} many{{allowed} من {total} صلاحية} other{{allowed} من {total} صلاحية}}',
+    '{total, plural, =1{{allowed} of 1 permission} other{{allowed} of {total} permissions}}',
+    '{total, plural, other{{total} yetkiden {allowed}}}',
   ],
   'roleEditAll': [
     'كل شيء',
@@ -13417,5 +13417,615 @@ const Map<String, List<String>> translationTable = {
     'أُبقيت فاتورة حُذفت على جهاز آخر',
     'Invoice deleted on another device was kept',
     'Başka bir cihazda silinen fiş korundu',
+  ],
+  'prmPermSellPartial': [
+    'البيع بدفعة جزئية',
+    'Sell with a part payment',
+    'Kısmi ödemeli satış',
+  ],
+  'prmPermViewDebts': [
+    'فتح الديون',
+    'Open the debts',
+    'Veresiyeyi açma',
+  ],
+  'prmPermViewCustomers': [
+    'فتح الزبائن',
+    'Open the customers',
+    'Müşterileri açma',
+  ],
+  'prmPermAddCustomers': [
+    'إضافة زبائن',
+    'Add customers',
+    'Müşteri ekleme',
+  ],
+  'prmPermAddProducts': [
+    'إضافة منتجات',
+    'Add products',
+    'Ürün ekleme',
+  ],
+  'prmPermEditPrices': [
+    'تغيير أسعار المنتجات',
+    'Change product prices',
+    'Ürün fiyatlarını değiştirme',
+  ],
+  'prmPermManageExpenses': [
+    'تعديل المصاريف وحذفها',
+    'Edit and delete expenses',
+    'Giderleri düzenleme ve silme',
+  ],
+  'prmPermManageDevices': [
+    'الأجهزة والمزامنة',
+    'Devices & sync',
+    'Cihazlar ve eşitleme',
+  ],
+  'prmPermCloseShift': [
+    'إغلاق ورديته وعدّ النقد',
+    'Close their own shift and count the cash',
+    'Kendi vardiyasını kapatma ve nakit sayma',
+  ],
+  'prmGroupSelling': [
+    'البيع',
+    'Selling',
+    'Satış',
+  ],
+  'prmGroupInvoices': [
+    'الفواتير والمرتجعات والإلغاء',
+    'Invoices, returns and voids',
+    'Fişler, iadeler ve iptaller',
+  ],
+  'prmGroupDebts': [
+    'الديون والدفعات',
+    'Debts and payments',
+    'Veresiye ve ödemeler',
+  ],
+  'prmGroupCustomers': [
+    'الزبائن',
+    'Customers',
+    'Müşteriler',
+  ],
+  'prmGroupProducts': [
+    'المنتجات والأسعار',
+    'Products and prices',
+    'Ürünler ve fiyatlar',
+  ],
+  'prmGroupCards': [
+    'أكواد البطاقات',
+    'Card codes',
+    'Kart kodları',
+  ],
+  'prmGroupExpenses': [
+    'المصاريف',
+    'Expenses',
+    'Giderler',
+  ],
+  'prmGroupShifts': [
+    'الورديات ودرج النقد',
+    'Shifts and the cash drawer',
+    'Vardiyalar ve kasa',
+  ],
+  'prmGroupReports': [
+    'الإحصائيات والأرباح',
+    'Statistics and profit',
+    'İstatistikler ve kâr',
+  ],
+  'prmGroupAdmin': [
+    'الإعدادات والمستخدمون والنسخ الاحتياطي والأجهزة',
+    'Settings, users, backup and devices',
+    'Ayarlar, kullanıcılar, yedekleme ve cihazlar',
+  ],
+  'prmScopeTitle': [
+    'ما الذي يراه في القوائم',
+    'What they see in the lists',
+    'Listelerde neleri görür',
+  ],
+  'prmScopeHint': [
+    'لكل قائمة: كل المحل، أو الجهاز الذي يعمل عليه فقط، أو ما سجّله هو فقط.',
+    'For each list: the whole shop, only the device they work on, or only what they recorded themselves.',
+    'Her liste için: tüm dükkân, yalnızca çalıştığı cihaz veya yalnızca kendi kaydettikleri.',
+  ],
+  'prmScopeInvoices': [
+    'الفواتير',
+    'Invoices',
+    'Fişler',
+  ],
+  'prmScopeReturns': [
+    'المرتجعات',
+    'Returns',
+    'İadeler',
+  ],
+  'prmScopePayments': [
+    'دفعات الديون',
+    'Debt payments',
+    'Veresiye ödemeleri',
+  ],
+  'prmScopeShifts': [
+    'الورديات',
+    'Shifts',
+    'Vardiyalar',
+  ],
+  'prmScopeExpenses': [
+    'المصاريف',
+    'Expenses',
+    'Giderler',
+  ],
+  'prmScopeAll': [
+    'كل المحل',
+    'The whole shop',
+    'Tüm dükkân',
+  ],
+  'prmScopeDevice': [
+    'هذا الجهاز فقط',
+    'This device only',
+    'Yalnızca bu cihaz',
+  ],
+  'prmScopeOwn': [
+    'ما سجّله هو فقط',
+    'Their own only',
+    'Yalnızca kendi kayıtları',
+  ],
+  'prmScopeNoteOwn': [
+    'ترى ما سجّلته أنت فقط.',
+    'You see only what you recorded yourself.',
+    'Yalnızca kendi kaydettiklerinizi görüyorsunuz.',
+  ],
+  'prmScopeNoteDevice': [
+    'ترى ما سُجّل على هذا الجهاز فقط.',
+    'You see only what was recorded on this device.',
+    'Yalnızca bu cihazda kaydedilenleri görüyorsunuz.',
+  ],
+  'prmAppLockTitle': [
+    'أدخل الرمز لفتح التطبيق',
+    'Enter the PIN to open the app',
+    'Uygulamayı açmak için PIN\'i girin',
+  ],
+  'prmAskPinOnOpenTitle': [
+    'طلب الرمز عند فتح التطبيق',
+    'Ask for a PIN when the app opens',
+    'Uygulama açılırken PIN iste',
+  ],
+  'prmAskPinOnOpenSubtitle': [
+    'على هذا الجهاز فقط. عند الإيقاف: يفتح التطبيق مباشرة ولا يُطلب الرمز إلا للأجزاء المحمية.',
+    'On this device only. Off: the app opens straight away and only the protected parts ask for the PIN.',
+    'Yalnızca bu cihazda. Kapalıyken uygulama doğrudan açılır, PIN yalnızca korunan bölümlerde sorulur.',
+  ],
+  'prmAskPinOnOpenUsers': [
+    'في هذا المحل مستخدمون: من يفتح التطبيق يختار اسمه ويدخل رمزه الخاص.',
+    'This shop has users: whoever opens the app chooses their name and enters their own PIN.',
+    'Bu dükkânda kullanıcılar var: uygulamayı açan kişi adını seçer ve kendi PIN\'ini girer.',
+  ],
+  'prmCountersCatalogTitle': [
+    'الأجهزة الأخرى يمكنها إضافة منتجات وتغيير الأسعار',
+    'Other devices can add products and change prices',
+    'Diğer cihazlar ürün ekleyebilir ve fiyat değiştirebilir',
+  ],
+  'prmCountersCatalogSubtitle': [
+    'عند الإيقاف: المنتجات وأسعارها تُغيَّر من الجهاز الرئيسي فقط. الأجهزة الأخرى تستمر في بيع كل شيء.',
+    'Off: products and their prices are changed on the main device only. The other devices go on selling everything.',
+    'Kapalıyken ürünler ve fiyatları yalnızca ana cihazdan değiştirilir. Diğer cihazlar her şeyi satmaya devam eder.',
+  ],
+  'prmCountersCatalogUsers': [
+    'في هذا المحل مستخدمون: دور كل مستخدم هو الذي يحدد («إضافة منتجات»، «تغيير أسعار المنتجات»).',
+    'This shop has users: the role of each user decides ("Add products", "Change product prices").',
+    'Bu dükkânda kullanıcılar var: her kullanıcının rolü belirler ("Ürün ekleme", "Ürün fiyatlarını değiştirme").',
+  ],
+  'prmCountersCatalogOff': [
+    'إضافة المنتجات وتغيير أسعارها متوقفة على هذا الجهاز. تُفعَّل من الجهاز الرئيسي: الإعدادات ← أجهزة المحل الأخرى.',
+    'Adding products and changing their prices is switched off for this device. It is switched on on the main device: Settings → The shop\'s other devices.',
+    'Bu cihazda ürün ekleme ve fiyat değiştirme kapalı. Ana cihazdan açılır: Ayarlar → Dükkânın diğer cihazları.',
+  ],
+  'prmOpenCounterNote': [
+    'هذا المحل بلا مستخدمين: هذا الجهاز يبيع ويستلم الدفعات ويسجّل المرتجعات والمصاريف بدون رمز. الإعدادات والنسخ الاحتياطي والأجهزة تطلب رمز المحل.',
+    'This shop has no users: this device sells, takes payments and records returns and expenses without a PIN. Settings, backup and devices ask for the shop\'s PIN.',
+    'Bu dükkânda kullanıcı yok: bu cihaz PIN sormadan satış yapar, ödeme alır, iade ve gider kaydeder. Ayarlar, yedekleme ve cihazlar dükkânın PIN\'ini ister.',
+  ],
+  'sfxChipConnecting': [
+    'جارٍ الاتصال…',
+    'Connecting…',
+    'Bağlanılıyor…',
+  ],
+  'sfxLeftTitle': [
+    'غادر هذا الهاتف المحل',
+    'This phone has left the shop',
+    'Bu telefon dükkândan ayrıldı',
+  ],
+  'sfxLeftText': [
+    'ما زال عليه مستخدمو المحل ورمز قفل المالك: سيبقى يسأل «من يبيع الآن؟» ويطلب ذلك الرمز في الأماكن المحمية.',
+    'It still holds the shop\'s users and the owner\'s PIN: it goes on asking who is selling, and asks for that PIN in protected places.',
+    'Dükkânın kullanıcıları ve sahibin PIN\'i hâlâ bu telefonda: kimin satış yaptığını sormaya devam eder ve korumalı yerlerde o PIN\'i ister.',
+  ],
+  'sfxLeftResetHint': [
+    '«إعادة تعيين المستخدمين والرمز» تجعل هذا الهاتف يبدأ من جديد: تُؤخذ أولاً نسخة احتياطية كاملة، ثم يُزال المستخدمون ورمز القفل. تبقى المبيعات وكل البيانات الأخرى.',
+    '“Reset users and PIN” lets this phone start fresh: a full backup is made first, then the users and the PIN are removed. Sales and all other data stay.',
+    '“Kullanıcıları ve PIN\'i sıfırla” bu telefonun temiz bir başlangıç yapmasını sağlar: önce tam bir yedek alınır, sonra kullanıcılar ve PIN kaldırılır. Satışlar ve diğer tüm veriler kalır.',
+  ],
+  'sfxLeftNeedsPin': [
+    'يلزم لذلك رمز قفل مالك المحل. بدونه لا يتغيّر شيء: يستطيع مالك المحل فعل ذلك على هذا الهاتف. ولاستخدام الهاتف لشيء آخر تماماً، امسح بيانات سوقي من إعدادات أندرويد (التطبيقات ← سوقي ← التخزين).',
+    'It needs the shop owner\'s PIN. Without it nothing is changed: the shop\'s owner can do it on this phone. To use the phone for something else entirely, clear Souqi\'s data in Android\'s settings (Apps → Souqi → Storage).',
+    'Bunun için dükkân sahibinin PIN\'i gerekir. PIN olmadan hiçbir şey değişmez: dükkân sahibi bunu bu telefonda yapabilir. Telefonu bambaşka bir iş için kullanmak isterseniz Android ayarlarından Souqi\'nin verilerini silin (Uygulamalar → Souqi → Depolama).',
+  ],
+  'sfxResetAction': [
+    'إعادة تعيين المستخدمين والرمز',
+    'Reset users and PIN',
+    'Kullanıcıları ve PIN\'i sıfırla',
+  ],
+  'sfxLeftLater': [
+    'ليس الآن',
+    'Not now',
+    'Şimdi değil',
+  ],
+  'sfxLeftHide': [
+    'إخفاء',
+    'Hide',
+    'Gizle',
+  ],
+  'sfxLeftHidden': [
+    'أُخفي من هنا. يبقى في الإعدادات ← الأجهزة والمزامنة.',
+    'Hidden here. It stays in Settings → Devices & sync.',
+    'Buradan gizlendi. Ayarlar → Cihazlar ve eşitleme altında durmaya devam eder.',
+  ],
+  'sfxResetConfirmTitle': [
+    'إعادة تعيين المستخدمين والرمز؟',
+    'Reset users and PIN?',
+    'Kullanıcılar ve PIN sıfırlansın mı?',
+  ],
+  'sfxResetConfirmText': [
+    'أولاً تُؤخذ نسخة احتياطية كاملة من هذا الهاتف وتُحفظ في Download/Souqi/Backups. ثم يُزال كل المستخدمين ما عدا المالك، ويُمسح رمز القفل ورمز استرجاعه. تبقى المبيعات والعملاء وكل شيء آخر.',
+    'First a full backup of this phone is made and saved to Download/Souqi/Backups. Then every user except the owner is removed, and the PIN and its recovery code are cleared. Sales, customers and everything else stay.',
+    'Önce bu telefonun tam bir yedeği alınır ve Download/Souqi/Backups klasörüne kaydedilir. Sonra sahip dışındaki bütün kullanıcılar kaldırılır, PIN ve kurtarma kodu silinir. Satışlar, müşteriler ve diğer her şey kalır.',
+  ],
+  'sfxResetPinReason': [
+    'أدخل رمز قفل مالك المحل لإعادة تعيين المستخدمين والرمز.',
+    'Enter the shop owner\'s PIN to reset the users and the PIN.',
+    'Kullanıcıları ve PIN\'i sıfırlamak için dükkân sahibinin PIN\'ini girin.',
+  ],
+  'sfxResetBackupSavedText': [
+    'كل ما على هذا الهاتف موجود في هذا الملف، في Download/Souqi/Backups. احتفظ بكلمة سره. «إعادة التعيين الآن» تزيل المستخدمين ورمز القفل، والإلغاء لا يغيّر شيئاً.',
+    'Everything on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Reset now” removes the users and the PIN; Cancel changes nothing.',
+    'Bu telefondaki her şey Download/Souqi/Backups klasöründeki bu dosyada. Parolasını saklayın. “Şimdi sıfırla” kullanıcıları ve PIN\'i kaldırır; vazgeçerseniz hiçbir şey değişmez.',
+  ],
+  'sfxResetNow': [
+    'إعادة التعيين الآن',
+    'Reset now',
+    'Şimdi sıfırla',
+  ],
+  'sfxResetNothingTitle': [
+    'لم يتغيّر شيء',
+    'Nothing was changed',
+    'Hiçbir şey değişmedi',
+  ],
+  'sfxResetBackupFailed': [
+    'تعذّر أخذ النسخة الاحتياطية، فلم يُعَد تعيين المستخدمين ولا الرمز.',
+    'The backup could not be made, so the users and the PIN were not reset.',
+    'Yedek alınamadı; bu yüzden kullanıcılar ve PIN sıfırlanmadı.',
+  ],
+  'sfxResetDone': [
+    'أُعيد تعيين المستخدمين والرمز. هذا الهاتف لا يسأل من يبيع، ولا رمز قفل عليه.',
+    'The users and the PIN were reset. This phone does not ask who is selling and has no PIN.',
+    'Kullanıcılar ve PIN sıfırlandı. Bu telefon kimin satış yaptığını sormaz ve PIN\'i yoktur.',
+  ],
+  'sfxAuditUsersPinReset': [
+    'إعادة تعيين المستخدمين ورمز القفل',
+    'Users and PIN reset',
+    'Kullanıcılar ve PIN sıfırlandı',
+  ],
+  'sfxAuditUsersRemoved': [
+    '{count, plural, =0{لم يُزَل أي مستخدم} =1{أُزيل مستخدم واحد} =2{أُزيل مستخدمان} few{أُزيل {count} مستخدمين} many{أُزيل {count} مستخدماً} other{أُزيل {count} مستخدم}}',
+    '{count, plural, =0{No user removed} =1{1 user removed} other{{count} users removed}}',
+    '{count, plural, =0{Kullanıcı kaldırılmadı} other{{count} kullanıcı kaldırıldı}}',
+  ],
+  'sfxAuditPinCleared': [
+    'مُسح رمز القفل',
+    'PIN cleared',
+    'PIN silindi',
+  ],
+  'grdDamagedTitle': [
+    'ملف بيانات المحل تالف',
+    'The shop\'s data file is damaged',
+    'Dükkânın veri dosyası bozuk',
+  ],
+  'grdDamagedBody': [
+    'فحص سوقي ملف بياناته على هذا الهاتف فوجده تالفاً، فلم يفتحه. لم يُحذف شيء: وُضع الملف التالف جانباً كما هو.',
+    'Souqi checked its data file on this phone and found it damaged, so it did not open it. Nothing was deleted: the damaged file was put aside exactly as it is.',
+    'Souqi bu telefondaki veri dosyasını kontrol etti ve bozuk buldu; bu yüzden açmadı. Hiçbir şey silinmedi: bozuk dosya olduğu gibi kenara alındı.',
+  ],
+  'grdDamagedKept': [
+    'محفوظ على هذا الهاتف باسم «{name}». سوقي لا يحذفه أبداً؛ لا يزول إلا بحذف التطبيق أو بياناته.',
+    'Kept on this phone as «{name}». Souqi never deletes it; it goes only when the app or its data is removed.',
+    'Bu telefonda «{name}» adıyla saklanıyor. Souqi onu asla silmez; yalnızca uygulama veya verileri kaldırılırsa gider.',
+  ],
+  'grdDamagedReason': [
+    'للمطوّر: {reason}',
+    'For the developer: {reason}',
+    'Geliştirici için: {reason}',
+  ],
+  'grdDamagedRestore': [
+    'استعادة نسخة احتياطية',
+    'Restore a backup',
+    'Yedeği geri yükle',
+  ],
+  'grdDamagedRestoreHint': [
+    'اختر ملف نسخة احتياطية من سوقي (.souqi). يعود المحل كما كان عند إنشاء تلك النسخة. ترخيص هذا الهاتف يبقى.',
+    'Choose a Souqi backup file (.souqi). The shop comes back as it was when that backup was made. This phone\'s licence stays.',
+    'Bir Souqi yedek dosyası (.souqi) seçin. Dükkân, o yedek alındığı andaki hâline döner. Bu telefonun lisansı kalır.',
+  ],
+  'grdDamagedRetryHint': [
+    '«إعادة المحاولة» تفحص الملف مرة أخرى.',
+    '“Try again” checks the file once more.',
+    '«Tekrar dene» dosyayı bir kez daha kontrol eder.',
+  ],
+  'grdDamagedStill': [
+    'ما زال الملف تالفاً.',
+    'The file is still damaged.',
+    'Dosya hâlâ bozuk.',
+  ],
+  'grdDamagedStartEmpty': [
+    'البدء بمحل فارغ',
+    'Start with an empty shop',
+    'Boş bir dükkânla başla',
+  ],
+  'grdStartEmptyTitle': [
+    'البدء بمحل فارغ؟',
+    'Start with an empty shop?',
+    'Boş bir dükkânla başlansın mı?',
+  ],
+  'grdStartEmptyText': [
+    'سيفتح سوقي كما على هاتف جديد: بلا منتجات ولا زبائن ولا فواتير ولا ديون. يبقى الملف التالف محفوظاً جانباً، لكن التطبيق لن يستطيع قراءته. إن كانت لديك نسخة احتياطية فاستعدها بدلاً من ذلك.',
+    'Souqi will open as on a new phone: no products, no customers, no invoices, no debts. The damaged file stays put aside, but the app cannot read it again. If there is a backup, restore it instead.',
+    'Souqi yeni bir telefondaki gibi açılır: ürün, müşteri, fiş ve veresiye olmadan. Bozuk dosya kenarda saklı kalır, ama uygulama onu bir daha okuyamaz. Yedeğiniz varsa bunun yerine onu geri yükleyin.',
+  ],
+  'grdStartEmptyCheck': [
+    'فهمت: سيبدأ المحل فارغاً',
+    'I understand: the shop starts empty',
+    'Anladım: dükkân boş başlayacak',
+  ],
+  'grdStartEmptyConfirm': [
+    'ابدأ فارغاً',
+    'Start empty',
+    'Boş başla',
+  ],
+  'grdDamagedCounterNote': [
+    'كان هذا الهاتف أحد أجهزة محل. ما باعه ولم يرسله بعد إلى الجهاز الرئيسي موجود في الملف التالف فقط. ابدأ فارغاً ثم انضمّ إلى المحل من جديد (الإعدادات ← الأجهزة والمزامنة ← الانضمام إلى محل) — أو استعد نسخة احتياطية صُنعت على هذا الهاتف: يعمل عندها وحده، ببياناته حتى تلك النسخة.',
+    'This phone was a counter of a shop. What it sold and had not yet sent to the main device is only in the damaged file. Start empty and join the shop again (Settings → Devices & sync → Join a shop) — or restore a backup made on this phone: it then works on its own, with its data up to that backup.',
+    'Bu telefon bir dükkânın cihazlarından biriydi. Sattığı ve henüz ana cihaza göndermediği şeyler yalnızca bozuk dosyada. Boş başlayın ve dükkâna yeniden katılın (Ayarlar → Cihazlar ve eşitleme → Bir dükkâna katıl) — ya da bu telefonda alınmış bir yedeği geri yükleyin: o zaman, o yedeğe kadarki verileriyle tek başına çalışır.',
+  ],
+  'grdDamagedMainNote': [
+    'كان هذا الهاتف الجهاز الرئيسي للمحل. الأسلم: على أحد الأجهزة الأخرى افتح الإعدادات ← الأجهزة والمزامنة واختر «اجعل هذا الهاتف الجهاز الرئيسي»، ثم ابدأ هنا فارغاً وانضمّ إلى المحل من جديد. إذا استعدت نسخة احتياطية هنا فسيعمل هذا الهاتف وحده، وعلى الأجهزة الأخرى أن تنضمّ إليه من جديد.',
+    'This phone was the shop\'s main device. Safest: on one of the other devices open Settings → Devices & sync and choose “Make this phone the main device”, then start empty here and join the shop again. If you restore a backup here instead, this phone works on its own and the other devices have to join it again.',
+    'Bu telefon dükkânın ana cihazıydı. En güvenlisi: diğer cihazlardan birinde Ayarlar → Cihazlar ve eşitleme\'yi açıp «Bu telefonu ana cihaz yap»ı seçin, sonra burada boş başlayıp dükkâna yeniden katılın. Bunun yerine burada bir yedeği geri yüklerseniz bu telefon tek başına çalışır ve diğer cihazların ona yeniden katılması gerekir.',
+  ],
+  'grdLostTitle': [
+    'ملف بيانات المحل غير موجود',
+    'The shop\'s data file is gone',
+    'Dükkânın veri dosyası yok',
+  ],
+  'grdLostBody': [
+    'الملف الذي كان يحفظ بيانات المحل على هذا الهاتف لم يعد موجوداً — أندرويد يزيل ملف البيانات الذي يجده تالفاً. لا تعود البيانات إلا من نسخة احتياطية.',
+    'The file that held the shop\'s data on this phone is no longer there — Android removes a data file it finds damaged. The data can come back only from a backup.',
+    'Bu telefonda dükkânın verilerini tutan dosya artık yerinde değil — Android, bozuk bulduğu veri dosyasını kaldırır. Veriler yalnızca bir yedekten geri gelir.',
+  ],
+  'sfxLeftKeep': [
+    'إبقاء المستخدمين والرمز',
+    'Keep users and PIN',
+    'Kullanıcılar ve PIN kalsın',
+  ],
+  'sfxLeftKept': [
+    'لم يتغيّر شيء. لن يظهر هذا التنبيه مرة أخرى.',
+    'Nothing was changed. This notice will not be shown again.',
+    'Hiçbir şey değişmedi. Bu uyarı bir daha gösterilmeyecek.',
+  ],
+  'sfxResetBackUpAndReset': [
+    'نسخ احتياطي ثم إعادة تعيين',
+    'Back up and reset',
+    'Yedekle ve sıfırla',
+  ],
+  'lstUserRemoved': [
+    '{name} (أُزيل)',
+    '{name} (removed)',
+    '{name} (kaldırıldı)',
+  ],
+  'lstVoidedBy': [
+    'ألغاها {name}',
+    'Voided by {name}',
+    'İptal eden: {name}',
+  ],
+  'lstFilterDeviceTip': [
+    'تصفية حسب الجهاز',
+    'Filter by device',
+    'Cihaza göre filtrele',
+  ],
+  'lstFilterUserTip': [
+    'تصفية حسب المستخدم',
+    'Filter by user',
+    'Kullanıcıya göre filtrele',
+  ],
+  'lstFactDevice': [
+    'الجهاز',
+    'Device',
+    'Cihaz',
+  ],
+  'lstFactUser': [
+    'سُجّل بواسطة',
+    'Recorded by',
+    'Kaydeden',
+  ],
+  'lstRefusedInvoiceOwn': [
+    'هذه الفاتورة سجّلها مستخدم آخر. يمكنك فتح الفواتير التي سجّلتها أنت فقط.',
+    'This invoice was recorded by another user. You can open only the invoices you recorded yourself.',
+    'Bu fişi başka bir kullanıcı kaydetti. Yalnızca kendi kaydettiğiniz fişleri açabilirsiniz.',
+  ],
+  'lstRefusedInvoiceDevice': [
+    'هذه الفاتورة سُجّلت على جهاز آخر. على هذا الجهاز يمكنك فتح فواتيره فقط.',
+    'This invoice was recorded on another device. On this device you can open only its own invoices.',
+    'Bu fiş başka bir cihazda kaydedildi. Bu cihazda yalnızca bu cihazın fişlerini açabilirsiniz.',
+  ],
+  'lstRefusedReturnOwn': [
+    'هذا المرتجع سجّله مستخدم آخر. يمكنك فتح المرتجعات التي سجّلتها أنت فقط.',
+    'This return was recorded by another user. You can open only the returns you recorded yourself.',
+    'Bu iadeyi başka bir kullanıcı kaydetti. Yalnızca kendi kaydettiğiniz iadeleri açabilirsiniz.',
+  ],
+  'lstRefusedReturnDevice': [
+    'هذا المرتجع سُجّل على جهاز آخر. على هذا الجهاز يمكنك فتح مرتجعاته فقط.',
+    'This return was recorded on another device. On this device you can open only its own returns.',
+    'Bu iade başka bir cihazda kaydedildi. Bu cihazda yalnızca bu cihazın iadelerini açabilirsiniz.',
+  ],
+  'lstRefusedReceiptOwn': [
+    'هذه الدفعة سجّلها مستخدم آخر. يمكنك فتح الدفعات التي سجّلتها أنت فقط.',
+    'This payment was recorded by another user. You can open only the payments you recorded yourself.',
+    'Bu ödemeyi başka bir kullanıcı kaydetti. Yalnızca kendi kaydettiğiniz ödemeleri açabilirsiniz.',
+  ],
+  'lstRefusedReceiptDevice': [
+    'هذه الدفعة سُجّلت على جهاز آخر. على هذا الجهاز يمكنك فتح دفعاته فقط.',
+    'This payment was recorded on another device. On this device you can open only its own payments.',
+    'Bu ödeme başka bir cihazda kaydedildi. Bu cihazda yalnızca bu cihazın ödemelerini açabilirsiniz.',
+  ],
+  'lstLedgerBalanceNote': [
+    'الرصيد هو رصيد الزبون الكامل في المحل. القائمة تعرض جزءًا من حركاته فقط.',
+    'The balance is the customer\'s full balance in the shop. The list shows only part of its entries.',
+    'Bakiye, müşterinin dükkândaki tam bakiyesidir. Liste, kayıtlarının yalnızca bir kısmını gösterir.',
+  ],
+  'lstDeleteNeedsNoFilter': [
+    'اختر كل الأجهزة وكل المستخدمين لحذف مدة',
+    'Choose all devices and all users to delete a period',
+    'Dönem silmek için tüm cihazları ve tüm kullanıcıları seçin',
+  ],
+  'shxOtherOpen': [
+    'ورديات أخرى مفتوحة: {count}',
+    'Other open shifts: {count}',
+    'Diğer açık vardiyalar: {count}',
+  ],
+  'shxOtherOpenMore': [
+    'وغيرها: {count}',
+    'More: {count}',
+    'Diğerleri: {count}',
+  ],
+  'shxNotYours': [
+    'هذه الوردية ليست من الورديات التي يمكنك رؤيتها.',
+    'This shift is not among the shifts you can see.',
+    'Bu vardiya, görebileceğiniz vardiyalar arasında değil.',
+  ],
+  'shxZTitle': [
+    'تقرير Z',
+    'Z report',
+    'Z raporu',
+  ],
+  'shxZClosedShifts': [
+    'الورديات المغلقة',
+    'Closed shifts',
+    'Kapalı vardiyalar',
+  ],
+  'shxZOpenShifts': [
+    'ما زالت مفتوحة',
+    'Still open',
+    'Hâlâ açık',
+  ],
+  'shxZOpenNote': [
+    'الورديات المفتوحة مذكورة في القائمة لكنها غير محسوبة في الإجماليات.',
+    'Open shifts are listed, but they are not in the totals.',
+    'Açık vardiyalar listelenir, ancak toplamlara dahil değildir.',
+  ],
+  'shxZByOpening': [
+    'تُحسب الوردية في اليوم الذي فُتحت فيه.',
+    'A shift counts on the day it was opened.',
+    'Vardiya, açıldığı güne sayılır.',
+  ],
+  'shxZByDevice': [
+    'حسب الجهاز',
+    'By device',
+    'Cihaza göre',
+  ],
+  'shxZShopTotal': [
+    'إجمالي المحل',
+    'Shop total',
+    'Dükkân toplamı',
+  ],
+  'shxZShiftList': [
+    'ورديات هذا التقرير',
+    'Shifts in this report',
+    'Bu rapordaki vardiyalar',
+  ],
+  'shxZNotListed': [
+    'ورديات غير مذكورة هنا: {count}',
+    'Shifts not listed here: {count}',
+    'Burada listelenmeyen vardiyalar: {count}',
+  ],
+  'shxZEmpty': [
+    'لا توجد ورديات في هذه الفترة',
+    'No shifts in this period',
+    'Bu dönemde vardiya yok',
+  ],
+  'sfxLeftTextPin': [
+    'ما زال عليه رمز قفل مالك المحل، ويطلبه في الأماكن المحمية.',
+    'It still has the shop owner\'s PIN, and asks for it in protected places.',
+    'Dükkân sahibinin PIN\'i hâlâ bu telefonda: korumalı yerlerde o PIN\'i ister.',
+  ],
+  'sfxLeftTextQuiet': [
+    'ما زال عليه مستخدمو المحل ورمز قفل المالك. لا يسأل «من يبيع الآن؟»، لكنه يطلب ذلك الرمز في الأماكن المحمية.',
+    'It still holds the shop\'s users and the owner\'s PIN. It does not ask who is selling, but asks for that PIN in protected places.',
+    'Dükkânın kullanıcıları ve sahibin PIN\'i hâlâ bu telefonda. Kimin satış yaptığını sormaz, ama korumalı yerlerde o PIN\'i ister.',
+  ],
+  'sfxLeftTextUsers': [
+    'ما زال عليه مستخدمو المحل: سيبقى يسأل «من يبيع الآن؟».',
+    'It still holds the shop\'s users: it goes on asking who is selling.',
+    'Dükkânın kullanıcıları hâlâ bu telefonda: kimin satış yaptığını sormaya devam eder.',
+  ],
+  'sfxLeftTextUsersQuiet': [
+    'ما زال عليه مستخدمو المحل. لا يسأل «من يبيع الآن؟».',
+    'It still holds the shop\'s users. It does not ask who is selling.',
+    'Dükkânın kullanıcıları hâlâ bu telefonda. Kimin satış yaptığını sormaz.',
+  ],
+  'sfxLeftResetHintPin': [
+    '«إزالة رمز قفل المحل» تجعل هذا الهاتف يبدأ من جديد: تُؤخذ أولاً نسخة احتياطية كاملة، ثم يُزال رمز القفل ورمز استرجاعه. تبقى المبيعات وكل البيانات الأخرى.',
+    '“Remove the shop\'s PIN” lets this phone start fresh: a full backup is made first, then the PIN and its recovery code are removed. Sales and all other data stay.',
+    '“Dükkânın PIN\'ini kaldır” bu telefonun temiz bir başlangıç yapmasını sağlar: önce tam bir yedek alınır, sonra PIN ve kurtarma kodu kaldırılır. Satışlar ve diğer tüm veriler kalır.',
+  ],
+  'sfxResetActionPin': [
+    'إزالة رمز قفل المحل',
+    'Remove the shop\'s PIN',
+    'Dükkânın PIN\'ini kaldır',
+  ],
+  'sfxLeftKeepPin': [
+    'إبقاء الرمز',
+    'Keep the PIN',
+    'PIN kalsın',
+  ],
+  'sfxResetConfirmTitlePin': [
+    'إزالة رمز قفل المحل؟',
+    'Remove the shop\'s PIN?',
+    'Dükkânın PIN\'i kaldırılsın mı?',
+  ],
+  'sfxResetConfirmTextPin': [
+    'أولاً تُؤخذ نسخة احتياطية كاملة من هذا الهاتف وتُحفظ في Download/Souqi/Backups. ثم يُمسح رمز القفل ورمز استرجاعه. تبقى المبيعات والعملاء وكل شيء آخر.',
+    'First a full backup of this phone is made and saved to Download/Souqi/Backups. Then the PIN and its recovery code are cleared. Sales, customers and everything else stay.',
+    'Önce bu telefonun tam bir yedeği alınır ve Download/Souqi/Backups klasörüne kaydedilir. Sonra PIN ve kurtarma kodu silinir. Satışlar, müşteriler ve diğer her şey kalır.',
+  ],
+  'sfxResetBackUpAndRemove': [
+    'نسخ احتياطي ثم إزالة',
+    'Back up and remove',
+    'Yedekle ve kaldır',
+  ],
+  'sfxResetPinReasonPin': [
+    'أدخل رمز قفل مالك المحل لإزالته من هذا الهاتف.',
+    'Enter the shop owner\'s PIN to remove it from this phone.',
+    'Bu telefondan kaldırmak için dükkân sahibinin PIN\'ini girin.',
+  ],
+  'sfxResetBackupSavedTextPin': [
+    'كل ما على هذا الهاتف موجود في هذا الملف، في Download/Souqi/Backups. احتفظ بكلمة سره. «الإزالة الآن» تزيل رمز القفل، والإلغاء لا يغيّر شيئاً.',
+    'Everything on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Remove now” removes the PIN; Cancel changes nothing.',
+    'Bu telefondaki her şey Download/Souqi/Backups klasöründeki bu dosyada. Parolasını saklayın. “Şimdi kaldır” PIN\'i kaldırır; vazgeçerseniz hiçbir şey değişmez.',
+  ],
+  'sfxResetNowPin': [
+    'الإزالة الآن',
+    'Remove now',
+    'Şimdi kaldır',
+  ],
+  'sfxResetBackupFailedPin': [
+    'تعذّر أخذ النسخة الاحتياطية، فلم يُزَل رمز القفل.',
+    'The backup could not be made, so the PIN was not removed.',
+    'Yedek alınamadı; bu yüzden PIN kaldırılmadı.',
+  ],
+  'sfxResetDonePin': [
+    'أُزيل رمز القفل. لا رمز قفل على هذا الهاتف الآن.',
+    'The PIN was removed. This phone has no PIN now.',
+    'PIN kaldırıldı. Bu telefonun artık PIN\'i yok.',
   ],
 };

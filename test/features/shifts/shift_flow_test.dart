@@ -9,6 +9,7 @@ import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/data/repositories/user_repository.dart';
 import 'package:souqi/domain/models/permission.dart';
 import 'package:souqi/domain/models/shift.dart';
 import 'package:souqi/features/shifts/close_shift_screen.dart';
@@ -558,11 +559,42 @@ void main() {
       expect(await rows(tester, 'shifts'), isEmpty);
     });
 
-    shiftTest('somebody else\'s shift: a cashier cannot close it, a manager '
-        'can — and it stays the cashier\'s', (tester) async {
+    shiftTest('somebody else\'s shift: a cashier does not see it; one who '
+        'may see it cannot close it, a manager can — and it stays the '
+        'cashier\'s', (tester) async {
       final managers = await shiftOf(tester, shop.manager.id);
       final cashiers = await shiftOf(tester, shop.cashier.id);
 
+      // WHAT ONE SEES is the role's scope for shifts (app 1.4.5; until then
+      // the permission to manage shifts decided it in the list, and a shift
+      // opened by its number was shown to anybody). A cashier's scope is
+      // their own shifts: the manager's is not shown at all.
+      await pumpShifts(
+        tester,
+        shop.database,
+        ShiftDetailScreen(shiftId: managers.id),
+        userId: shop.cashier.id,
+      );
+      await until(
+        tester,
+        () => key('shift-detail-none').evaluate().isNotEmpty,
+        what: 'the shift that is not the cashier\'s to see',
+      );
+      expect(key('shift-detail'), findsNothing);
+      expect(key('shift-detail-close'), findsNothing);
+
+      // WHAT ONE MAY DO is still the permission: the Owner lets cashiers
+      // see every shift — closing somebody else's stays a manager's.
+      await tester.runAsync(() async {
+        final users = UserRepository(shop.database.db);
+        final role = (await users.roles())
+            .firstWhere((r) => r.presetKey == RolePreset.cashier);
+        await users.saveRole(
+          role.copyWith(
+            scopes: {...role.scopes, ScopeArea.shifts: DataScope.all},
+          ),
+        );
+      });
       await pumpShifts(
         tester,
         shop.database,

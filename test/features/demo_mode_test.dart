@@ -166,7 +166,10 @@ void main() {
   }
 
   void window(WidgetTester tester, {bool tall = false}) {
-    tester.view.physicalSize = Size(1200, tall ? 9000 : 2400);
+    // Tall enough for the whole settings list of a shop with every feature
+    // (it grew in 1.4.5): its last row, "About", is built only when it is
+    // near the screen.
+    tester.view.physicalSize = Size(1200, tall ? 14000 : 2400);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
   }
@@ -569,6 +572,72 @@ void main() {
     });
     expect(refused, isA<LicenseRequiredException>());
     expectUntouched(await snapshot(tester), before, 'after leaving');
+    await takeDown(tester);
+  });
+
+  testWidgets(
+      'a trial is neither counted on nor given back by a demo (app 1.4.5): '
+      'the demo\'s sale and its many invoices leave the count, the '
+      'Keystore and the shop\'s database as they were', (tester) async {
+    final service = await startService(tester);
+    // Eleven invoices of the trial are used, and written down.
+    await db(tester, () async {
+      await setInvoiceCounter(real.db, 11);
+      await service.saleSaved();
+      return true;
+    });
+    expect(service.trialInvoicesUsed, 11);
+    expect(service.status.trialInvoicesLeft, 19);
+
+    await pumpRoot(tester, service);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    final before = await snapshot(tester);
+    final keystoreBefore = Map.of(keys.values);
+
+    // A demo shop — with more invoices of its own than a whole trial has —
+    // and one more sold in it.
+    await enterDemo(tester, DemoShopType.grocery, 'en');
+    final demo = scope(tester);
+    expect(demo.read(licenseServiceProvider), isNull);
+    final demoDb = demo.read(databaseProvider).db;
+    final demoInvoices = await count(tester, demoDb, 'invoices');
+    expect(demoInvoices, greaterThan(30));
+    final sold = await sellOne(tester, demo);
+    expect(sold.invoiceNo, demoInvoices + 1);
+
+    // Not counted on: the count, the Keystore's copy, every byte of the
+    // shop's own file.
+    expect(service.trialInvoicesUsed, 11);
+    expect(keys.values, keystoreBefore);
+    expectUntouched(await snapshot(tester), before, 'after a demo sale');
+
+    // And not given back: leaving finds the trial where it stood.
+    await leaveByBanner(tester);
+    final back = scope(tester);
+    expect(identical(back.read(licenseServiceProvider), service), isTrue);
+    expect(back.read(licenseProvider).trialInvoicesLeft, 19);
+    expect(
+      (await pumped(tester, service.refresh)).trialInvoicesLeft,
+      19,
+    );
+    expect(service.trialInvoicesUsed, 11);
+    expect(keys.values, keystoreBefore);
+    expectUntouched(await snapshot(tester), before, 'after leaving');
+
+    // A start on the shop's data after the demo counts the same eleven.
+    final again = await pumped(tester, () async {
+      final next = testLicenseService(
+        db: real.db,
+        keys: keys,
+        platform: phone,
+        clock: clock,
+        developer: developer,
+      );
+      await next.start();
+      return next;
+    });
+    expect(again.trialInvoicesUsed, 11);
+    expect(again.status.trialInvoicesLeft, 19);
     await takeDown(tester);
   });
 

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/save_guard.dart';
+import '../../core/widgets/sideways.dart';
 import '../../data/repositories/shift_repository.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/shift.dart';
@@ -17,11 +18,13 @@ import 'shift_providers.dart';
 String _label(Currency currency) =>
     currency.symbol.isEmpty ? currency.code : currency.symbol;
 
+// (The keyboard: inside the scroll view upright, outside it on a phone held
+// sideways — see [SheetScrollView].)
 EdgeInsets _sheetPadding(BuildContext context) => EdgeInsets.fromLTRB(
       16,
       0,
       16,
-      16 + MediaQuery.viewInsetsOf(context).bottom,
+      16 + SheetScrollView.keyboard(context),
     );
 
 // ---- Opening a shift --------------------------------------------------------
@@ -150,7 +153,7 @@ class _OpenShiftSheetState extends ConsumerState<OpenShiftSheet> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final single = widget.currencies.length == 1;
-    return SingleChildScrollView(
+    return SheetScrollView(
       key: const ValueKey('open-shift-sheet'),
       padding: _sheetPadding(context),
       child: Column(
@@ -238,7 +241,13 @@ Future<bool> cashMovementFlow(
     final approval = await authorizeBy(context, permission);
     if (approval == null) return false;
     approvedBy = approval.approvedByUserId;
-  } else if (!await requirePinIfSet(context, reason: title)) {
+  } else if (!await requirePinIfSet(
+    context,
+    reason: title,
+    // (Names what it is, so that a counter of a shop without users moves
+    // cash without the owner's PIN — app 1.4.5.)
+    permission: permission,
+  )) {
     return false;
   }
 
@@ -415,7 +424,7 @@ class _CashMovementSheetState extends ConsumerState<CashMovementSheet> {
       CashMovementKind.cashOut => l10n.shiftCashOut,
       CashMovementKind.adjustment => l10n.shiftAdjustTitle,
     };
-    return SingleChildScrollView(
+    return SheetScrollView(
       key: const ValueKey('cash-move-sheet'),
       padding: _sheetPadding(context),
       child: Column(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/providers.dart';
+import '../../data/repositories/voucher_repository.dart';
 import '../../data/sync/code_leases.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -75,18 +76,148 @@ final productBatchesProvider =
   (ref, productId) => ref.watch(voucherRepositoryProvider).batches(productId),
 );
 
-/// The codes of one batch, masked.
-final batchCodesProvider =
-    FutureProvider.autoDispose.family<List<VoucherCodeView>, int>(
-  (ref, batchId) => ref.watch(voucherRepositoryProvider).codesOfBatch(batchId),
+/// The codes a list has read so far — masked, never the codes themselves —
+/// and whether more follow.
+class CodeList {
+  const CodeList({
+    required this.codes,
+    required this.hasMore,
+    this.loadingMore = false,
+  });
+
+  final List<VoucherCodeView> codes;
+
+  /// The last page came back full, so there is probably another one.
+  final bool hasMore;
+
+  /// A page is being read right now.
+  final bool loadingMore;
+}
+
+/// A LIST OF CODES READ A PAGE AT A TIME (app 1.4.5; until then a list
+/// stopped at 500 codes). Only what has been scrolled to is read, and each
+/// page is found by the key of the last row, so the last page of a batch of
+/// 2,000 costs what its first does.
+///
+/// AFTER A CHANGE — a code voided, returned to stock — the list is read
+/// again AS FAR AS IT HAD GOT, not from its first page alone: the row that
+/// was just changed stays where the owner's finger is.
+abstract class PagedCodesNotifier extends AsyncNotifier<CodeList> {
+  /// How many rows the screen has asked for so far.
+  int _wanted = VoucherRepository.pageSize;
+
+  /// Counts the times the list was read from its start: a page that was
+  /// on its way when that happened belongs to the list before.
+  int _read = 0;
+
+  /// The page after [after] (null = the first).
+  Future<List<VoucherCodeView>> page(
+    VoucherRepository repository,
+    VoucherCodeView? after,
+  );
+
+  @override
+  Future<CodeList> build() async {
+    final repository = ref.watch(voucherRepositoryProvider);
+    _read++;
+    final codes = <VoucherCodeView>[];
+    var more = true;
+    while (more && codes.length < _wanted) {
+      final next = await page(repository, codes.lastOrNull);
+      codes.addAll(next);
+      more = next.length == VoucherRepository.pageSize;
+    }
+    return CodeList(codes: codes, hasMore: more);
+  }
+
+  /// Appends the next page. Safe to call again and again: it does nothing
+  /// while a page is on its way or the end has been reached.
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null ||
+        state.isLoading ||
+        !current.hasMore ||
+        current.loadingMore ||
+        current.codes.isEmpty) {
+      return;
+    }
+    final read = _read;
+    state = AsyncData(CodeList(
+      codes: current.codes,
+      hasMore: true,
+      loadingMore: true,
+    ));
+    final List<VoucherCodeView> next;
+    try {
+      next = await page(
+        ref.read(voucherRepositoryProvider),
+        current.codes.last,
+      );
+    } on Object catch (error, stack) {
+      // Shown in place of the list, like a first page that failed.
+      if (ref.mounted && read == _read) {
+        state = AsyncError<CodeList>(error, stack);
+      }
+      return;
+    }
+    // Read again from the start meanwhile (something changed): that
+    // reading stands, this page was of the list before.
+    if (!ref.mounted || read != _read) return;
+    final codes = [...current.codes, ...next];
+    _wanted = codes.length;
+    state = AsyncData(CodeList(
+      codes: codes,
+      hasMore: next.length == VoucherRepository.pageSize,
+    ));
+  }
+}
+
+/// The codes of one batch, in the order they were loaded.
+class BatchCodesNotifier extends PagedCodesNotifier {
+  BatchCodesNotifier(this.batchId);
+
+  final int batchId;
+
+  @override
+  Future<List<VoucherCodeView>> page(
+    VoucherRepository repository,
+    VoucherCodeView? after,
+  ) =>
+      repository.codesOfBatchPage(batchId, afterId: after?.id ?? 0);
+}
+
+final batchCodesProvider = AsyncNotifierProvider.autoDispose
+    .family<BatchCodesNotifier, CodeList, int>(BatchCodesNotifier.new);
+
+/// One batch with its counts — over ALL its codes, however many of them the
+/// list below has read. Null when the batch is gone.
+final batchFactsProvider = FutureProvider.autoDispose.family<VoucherBatch?, int>(
+  (ref, batchId) => ref.watch(voucherRepositoryProvider).batchById(batchId),
 );
 
-/// Unsold codes past their expiry, masked. `null` = every product.
-final expiredCodesProvider =
-    FutureProvider.autoDispose.family<List<VoucherCodeView>, int?>(
-  (ref, productId) =>
-      ref.watch(voucherRepositoryProvider).expiredCodes(productId: productId),
+/// The products that hold unsold codes past their expiry, with how many
+/// each — counted, not listed.
+final expiredProductsProvider =
+    FutureProvider.autoDispose<List<ExpiredProduct>>(
+  (ref) => ref.watch(voucherRepositoryProvider).expiredProducts(),
 );
+
+/// One product's expired codes, the longest expired first.
+class ExpiredCodesNotifier extends PagedCodesNotifier {
+  ExpiredCodesNotifier(this.productId);
+
+  final int productId;
+
+  @override
+  Future<List<VoucherCodeView>> page(
+    VoucherRepository repository,
+    VoucherCodeView? after,
+  ) =>
+      repository.expiredCodesPage(productId, after: after);
+}
+
+final expiredCodesProvider = AsyncNotifierProvider.autoDispose
+    .family<ExpiredCodesNotifier, CodeList, int>(ExpiredCodesNotifier.new);
 
 /// Every code an invoice sold, masked — for the "Card codes" section of the
 /// invoice screens. Empty when the feature is off.
@@ -120,6 +251,8 @@ void refreshVoucherData(ProviderContainer container) {
     ..invalidate(deviceCodesProvider)
     ..invalidate(productBatchesProvider)
     ..invalidate(batchCodesProvider)
+    ..invalidate(batchFactsProvider)
+    ..invalidate(expiredProductsProvider)
     ..invalidate(expiredCodesProvider)
     ..invalidate(invoiceCodesProvider)
     ..invalidate(invoicePreviewCodesProvider)

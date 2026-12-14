@@ -18,6 +18,9 @@ import '../debts/account_tab.dart';
 import '../debts/debt_providers.dart';
 import '../debts/debt_text.dart';
 import '../debts/debt_widgets.dart';
+import '../reports/list_filter_bar.dart';
+import '../reports/report_device.dart' show ReportNote;
+import '../users/user_session.dart' show listScopeProvider;
 import 'account_form_screen.dart';
 import 'contact_actions.dart';
 import 'customer_form_screen.dart';
@@ -238,6 +241,15 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
     final specialPrices =
         levelsOn ? ref.watch(customerPricesProvider(_id)).value : null;
     final address = featureOn(Feature.a4) ? customer.address : null;
+    // WHO AND WHERE (app 1.4.5): each invoice says its device and who
+    // recorded it; the list and the figures above it follow the "invoices"
+    // scope of whoever is signed in, and say so. Nothing of this in a shop
+    // with one device and no users.
+    final whoWhere = ref.watch(whoWhereProvider);
+    final scopeNote = listScopeNote(
+      l10n,
+      ref.watch(listScopeProvider(ScopeArea.invoices)),
+    );
 
     Widget header(String text, {Widget? action}) => Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 8, 4),
@@ -430,6 +442,15 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
           ],
         ],
         header(l10n.historyTitle),
+        if (scopeNote != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: ReportNote(
+              scopeNote,
+              key: const ValueKey('customer-history-scope-note'),
+              icon: Icons.visibility_outlined,
+            ),
+          ),
         if (history != null && history.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -506,6 +527,12 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                 )),
                 if (featureOn(Feature.accounts) && invoice.accountNumber != null)
                   ltrIsolate(invoice.accountNumber!),
+                // "B · Sami": the device and who recorded it.
+                ?whoWhere.line(
+                  l10n,
+                  deviceNo: invoice.deviceNo,
+                  userName: invoice.userName,
+                ),
               ].join(' · '),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

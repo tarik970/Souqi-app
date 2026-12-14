@@ -9,6 +9,7 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../core/widgets/sideways.dart';
 import '../../data/backup/year_archive_service.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../data/repositories/invoice_correction_repository.dart';
@@ -181,6 +182,11 @@ class _ArchiveViewerScreenState extends ConsumerState<ArchiveViewerScreen> {
   late final ArchiveReader _reader = ArchiveReader(widget.opened);
   final _search = TextEditingController();
   final _scroll = ScrollController();
+
+  /// The search box hangs on a key: turning the phone MOVES it (from above
+  /// the list to the list's first row, see `build`) — what was typed and
+  /// the keyboard stay.
+  final _searchBox = GlobalKey(debugLabel: 'archive viewer: the search box');
   Timer? _debounce;
 
   bool _showReturns = false;
@@ -321,6 +327,76 @@ class _ArchiveViewerScreenState extends ConsumerState<ArchiveViewerScreen> {
     final rows = _showReturns ? _returns.length : _invoices.length;
     final compact = _search.text.trim().isNotEmpty ||
         MediaQuery.viewInsetsOf(context).bottom > 0;
+    final sideways = isSidewaysPhone(context);
+
+    // The rows above the list — fixed upright, the list's first rows on a
+    // phone held sideways (see the body).
+    final fixedRows = <Widget>[
+      KeyedSubtree(
+        key: _searchBox,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: TextField(
+            key: const ValueKey('archive-viewer-search'),
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            onChanged: _onSearchChanged,
+            onSubmitted: (_) => _load(),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: l10n.archiveFileSearchHint,
+              suffixIcon: IconButton(
+                key: const ValueKey('archive-viewer-dates'),
+                tooltip: l10n.archiveFileFilterDates,
+                icon: const Icon(Icons.date_range_outlined),
+                onPressed: _pickDates,
+              ),
+            ),
+          ),
+        ),
+      ),
+      if (dates != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: InputChip(
+              key: const ValueKey('archive-viewer-dates-chip'),
+              label: Text(
+                '${shortDateFormat(locale).format(dates.start)} – '
+                '${shortDateFormat(locale).format(dates.end)}',
+              ),
+              deleteButtonTooltipMessage: l10n.archiveFileClearDates,
+              onDeleted: () {
+                setState(() => _dates = null);
+                _load();
+              },
+            ),
+          ),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: SegmentedButton<bool>(
+          key: const ValueKey('archive-viewer-kind'),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: false,
+              label: Text(l10n.docKindInvoice),
+            ),
+            ButtonSegment(
+              value: true,
+              label: Text(l10n.docKindReturn),
+            ),
+          ],
+          selected: {_showReturns},
+          onSelectionChanged: (selection) {
+            setState(() => _showReturns = selection.single);
+            _load();
+          },
+        ),
+      ),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -331,75 +407,22 @@ class _ArchiveViewerScreenState extends ConsumerState<ArchiveViewerScreen> {
       // The search and the two kinds stay where they are; the list below
       // them scrolls. The file's own facts make room for the results while
       // something is typed or the keyboard is up.
+      //
+      // A PHONE HELD SIDEWAYS (app 1.4.5): the search and the two kinds are
+      // the FIRST ROWS OF THE LIST and scroll with it. Fixed above it they
+      // took 136 dp of a page that has 280 — and with the keyboard up, when
+      // it has 80, the page overflowed over the box being typed in.
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: TextField(
-              key: const ValueKey('archive-viewer-search'),
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              onChanged: _onSearchChanged,
-              onSubmitted: (_) => _load(),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l10n.archiveFileSearchHint,
-                suffixIcon: IconButton(
-                  key: const ValueKey('archive-viewer-dates'),
-                  tooltip: l10n.archiveFileFilterDates,
-                  icon: const Icon(Icons.date_range_outlined),
-                  onPressed: _pickDates,
-                ),
-              ),
-            ),
-          ),
-          if (dates != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: InputChip(
-                  key: const ValueKey('archive-viewer-dates-chip'),
-                  label: Text(
-                    '${shortDateFormat(locale).format(dates.start)} – '
-                    '${shortDateFormat(locale).format(dates.end)}',
-                  ),
-                  deleteButtonTooltipMessage: l10n.archiveFileClearDates,
-                  onDeleted: () {
-                    setState(() => _dates = null);
-                    _load();
-                  },
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: SegmentedButton<bool>(
-              key: const ValueKey('archive-viewer-kind'),
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: false,
-                  label: Text(l10n.docKindInvoice),
-                ),
-                ButtonSegment(
-                  value: true,
-                  label: Text(l10n.docKindReturn),
-                ),
-              ],
-              selected: {_showReturns},
-              onSelectionChanged: (selection) {
-                setState(() => _showReturns = selection.single);
-                _load();
-              },
-            ),
-          ),
+          if (!sideways) ...fixedRows,
           Expanded(
             child: CustomScrollView(
               key: const ValueKey('archive-viewer'),
               controller: _scroll,
               slivers: [
+                if (sideways)
+                  for (final row in fixedRows) SliverToBoxAdapter(child: row),
                 if (!compact)
                   SliverToBoxAdapter(
                     child: Card(

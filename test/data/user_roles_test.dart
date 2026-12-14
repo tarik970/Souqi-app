@@ -10,6 +10,7 @@ import 'package:souqi/features/users/roles_screen.dart'
 import 'package:souqi/features/users/user_session.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../core/lock_clock_kit.dart';
 import 'db_test_utils.dart';
 
 /// USERS, ROLES AND THE PERMISSION MATRIX in the database (app 1.3.0): the
@@ -21,13 +22,18 @@ void main() {
   late AppDatabase appDb;
   late Database db;
   late UserRepository users;
+  late FakeLockClock lockClock;
   var now = DateTime(2026, 12, 5, 9);
 
   setUp(() async {
     appDb = await openTestDb();
     db = appDb.db;
     now = DateTime(2026, 12, 5, 9);
-    users = UserRepository(db, clock: () => now);
+    lockClock = FakeLockClock();
+    users = UserRepository(db, clock: () => now, lockClock: lockClock);
+    // The roles as the app has them from its first start (app 1.4.5:
+    // `AppStart.load` → `upgradeRoles`; see role_upgrade_test.dart).
+    await users.upgradeRoles();
   });
 
   tearDown(() async {
@@ -69,14 +75,18 @@ void main() {
       expect(roles.every((r) => r.isActive), isTrue);
     });
 
-    test('the Cashier sells, takes debt payments and opens and closes their '
-        'own shift — everything else is off', () async {
+    test('the Cashier sells for cash, sees their own invoices and opens and '
+        'closes their own shift — everything else is off', () async {
       final cashier = await preset(RolePreset.cashier);
       expect(cashier.permissions, {
         Permission.sell,
-        Permission.debtPayments,
+        Permission.viewArchive,
         Permission.shifts,
+        Permission.closeShift,
       });
+      for (final area in ScopeArea.values) {
+        expect(cashier.scopeOf(area), DataScope.own, reason: area.wire);
+      }
       expect(cashier.permissions, defaultCashierPermissions);
       for (final permission in Permission.values) {
         expect(
@@ -91,7 +101,7 @@ void main() {
     });
 
     test('the Manager: everything but deleting invoices, cost and profit, '
-        'the settings, backup and the users', () async {
+        'the settings, backup, the users and the devices', () async {
       final manager = await preset(RolePreset.manager);
       expect(manager.permissions, defaultManagerPermissions);
       expect(
@@ -102,8 +112,12 @@ void main() {
           Permission.settings,
           Permission.backupRestore,
           Permission.manageUsers,
+          Permission.manageDevices,
         },
       );
+      for (final area in ScopeArea.values) {
+        expect(manager.scopeOf(area), DataScope.all, reason: area.wire);
+      }
       expect(manager.maxDiscountBp, fullDiscountBp);
     });
 
@@ -156,6 +170,7 @@ void main() {
       );
       final cashier = presetDefaults(await preset(RolePreset.cashier))!;
       expect(cashier.permissions, defaultCashierPermissions);
+      expect(cashier.scopes, defaultCashierScopes);
       expect(cashier.discountMaxBp, 0);
       expect(presetDefaults(await preset(RolePreset.owner)), isNull);
       expect(presetDefaults(const Role(name: 'Night shift')), isNull);
@@ -511,7 +526,11 @@ void main() {
       expect(await users.lockedUntil(lina.id!), isNull);
       expect(await users.verifyPin(lina.id!, '1357'), isA<PinCorrect>());
 
+      // The phone's date alone ends nothing (app 1.4.5; every case of that
+      // is pin_lock_time_test.dart) — the time passing does.
       now = locked.until.add(const Duration(seconds: 1));
+      expect(await users.verifyPin(sami.id!, '5678'), isA<PinLocked>());
+      lockClock.pass(locked.remaining);
       expect(await users.verifyPin(sami.id!, '5678'), isA<PinCorrect>());
       // And the count starts over.
       final again = await users.verifyPin(sami.id!, '0000');

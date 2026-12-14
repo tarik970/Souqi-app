@@ -9,6 +9,7 @@ import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import 'lock_clock_kit.dart';
 
 String _hex(List<int> bytes) =>
     bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -90,16 +91,25 @@ void main() {
     late AppDatabase database;
     late SettingsRepository settings;
     late DateTime now;
+    late FakeLockClock clock;
     late PinRepository pins;
 
     setUp(() async {
       database = await openTestDb();
       settings = SettingsRepository(database.db);
       now = DateTime(2026, 11, 25, 10);
-      pins = PinRepository(settings, clock: () => now);
+      clock = FakeLockClock();
+      pins = PinRepository(settings, clock: () => now, lockClock: clock);
     });
 
     tearDown(() async => database.close());
+
+    /// Time passes: on the wall clock and for real. (What each of the two
+    /// does alone is test/data/pin_lock_time_test.dart.)
+    void pass(Duration time) {
+      now = now.add(time);
+      clock.pass(time);
+    }
 
     test('no PIN until one is set; the PIN itself is never stored', () async {
       expect(await pins.isSet(), isFalse);
@@ -151,10 +161,15 @@ void main() {
 
       // The lock is in the database: a new repository (the app restarted)
       // is still locked.
-      final restarted = PinRepository(settings, clock: () => now);
+      final restarted =
+          PinRepository(settings, clock: () => now, lockClock: clock);
       expect(await restarted.verify('2580'), isA<PinLocked>());
 
+      // Moving the phone's date does not end it …
       now = now.add(PinRepository.firstLock + const Duration(seconds: 1));
+      expect(await pins.verify('2580'), isA<PinLocked>());
+      // … the time passing does.
+      clock.pass(PinRepository.firstLock);
       expect(await pins.verify('2580'), isA<PinCorrect>());
     });
 
@@ -169,9 +184,10 @@ void main() {
       for (var i = 0; i < PinRepository.freeAttempts; i++) {
         await pins.verify('0000');
       }
-      now = now.add(const Duration(seconds: 31));
+      pass(const Duration(seconds: 31));
       final again = await pins.verify('0000');
       expect((again as PinLocked).until, now.add(const Duration(seconds: 60)));
+      expect(again.remaining, const Duration(seconds: 60));
     });
 
     test('changing the PIN replaces it; removing it leaves none', () async {
@@ -250,16 +266,24 @@ void main() {
     late AppDatabase database;
     late SettingsRepository settings;
     late DateTime now;
+    late FakeLockClock clock;
     late PinRepository pins;
 
     setUp(() async {
       database = await openTestDb();
       settings = SettingsRepository(database.db);
       now = DateTime(2026, 11, 26, 10);
-      pins = PinRepository(settings, clock: () => now);
+      clock = FakeLockClock();
+      pins = PinRepository(settings, clock: () => now, lockClock: clock);
     });
 
     tearDown(() async => database.close());
+
+    /// Time passes: on the wall clock and for real.
+    void pass(Duration time) {
+      now = now.add(time);
+      clock.pass(time);
+    }
 
     /// A code that is certainly not [code]: its last character changed.
     String wrong(String code) =>
@@ -375,10 +399,15 @@ void main() {
       expect(await pins.recoveryLockedUntil(), now.add(PinRepository.firstLock));
 
       // The lock is in the database: restarting the app does not lift it.
-      final restarted = PinRepository(settings, clock: () => now);
+      final restarted =
+          PinRepository(settings, clock: () => now, lockClock: clock);
       expect(await restarted.checkRecovery(code), isA<PinLocked>());
 
+      // Moving the phone's date does not end it …
       now = now.add(PinRepository.firstLock + const Duration(seconds: 1));
+      expect(await pins.checkRecovery(code), isA<PinLocked>());
+      // … the time passing does.
+      clock.pass(PinRepository.firstLock);
       expect(await pins.checkRecovery(code), isA<PinCorrect>());
     });
 
@@ -388,10 +417,10 @@ void main() {
       for (var i = 0; i < PinRepository.freeAttempts; i++) {
         await pins.checkRecovery(bad);
       }
-      now = now.add(const Duration(seconds: 31));
+      pass(const Duration(seconds: 31));
       final again = await pins.checkRecovery(bad);
       expect((again as PinLocked).until, now.add(const Duration(seconds: 60)));
-      now = now.add(const Duration(seconds: 61));
+      pass(const Duration(seconds: 61));
       final third = await pins.checkRecovery(bad);
       expect((third as PinLocked).until, now.add(const Duration(minutes: 2)));
     });

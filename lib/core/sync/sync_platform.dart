@@ -196,6 +196,13 @@ abstract class SyncPlatform {
   /// Wi-Fi is bound now; while on, the binding follows the Wi-Fi as it
   /// comes and goes. For a CLIENT; the Hub only answers and needs none.
   Future<bool> bindToWifi(bool on);
+
+  /// THE WI-FI CAME OR WENT (app 1.4.5) while [bindToWifi] is on: true when
+  /// a Wi-Fi is bound now, false when the one that was is lost. What a
+  /// client looks for the Hub again by, at once, instead of at its next
+  /// turn. Only a hint — nothing is ever decided on it. Never an error;
+  /// where nobody can tell (not Android), nothing ever comes.
+  Stream<bool> get wifiChanges;
 }
 
 /// The real one.
@@ -376,6 +383,29 @@ class ChannelSyncPlatform implements SyncPlatform {
         missing: false,
         read: (value) => value == true,
       );
+
+  /// One for the whole app, as the channel is: the Android side calls
+  /// "wifiChanged" on "souqi/sync" with true or false. Listened to from the
+  /// first time somebody asks and never taken off again — a runtime that
+  /// ends and the one that follows it (the app starting again in place)
+  /// must not undo each other's listening.
+  static StreamController<bool>? _wifi;
+
+  @override
+  Stream<bool> get wifiChanges {
+    final existing = _wifi;
+    if (existing != null) return existing.stream;
+    final controller = _wifi = StreamController<bool>.broadcast();
+    try {
+      _channel.setMethodCallHandler((call) async {
+        if (call.method == 'wifiChanged') controller.add(call.arguments == true);
+        return null;
+      });
+    } on Object {
+      // No engine to listen on (a plain Dart test): nothing ever comes.
+    }
+    return controller.stream;
+  }
 
   /// One event of "souqi/sync/nsd" as the Android side sends it:
   /// `{event: "found"|"lost", name, host, hosts, port, txt}`. Null for

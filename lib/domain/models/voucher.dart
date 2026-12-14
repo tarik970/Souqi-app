@@ -103,6 +103,23 @@ class VoucherBatch {
 
   /// Nothing of it was ever sold or voided after a sale: it can be deleted.
   bool get isUnsold => sold == 0;
+
+  /// The codes it holds now, in every status.
+  int get total => available + expired + sold + voided;
+}
+
+/// A product that holds unsold codes past their expiry, with HOW MANY —
+/// counted by the database over all of them, however many a screen lists.
+class ExpiredProduct {
+  const ExpiredProduct({
+    required this.productId,
+    required this.productName,
+    required this.count,
+  });
+
+  final int productId;
+  final String productName;
+  final int count;
 }
 
 /// A code as a screen may show it: masked, with its status and — once sold —
@@ -481,6 +498,12 @@ enum AuditAction {
   userDeactivate('USER_DEACTIVATE'),
   userActivate('USER_ACTIVATE'),
   userRemove('USER_REMOVE'),
+
+  /// A PHONE THAT HAD LEFT ITS SHOP was made a shop of its own (app 1.4.5,
+  /// "Reset users and PIN"): every user but the Owner taken off the lists
+  /// and the shop's PIN removed in one step, after a full backup — how many
+  /// users, whether there was a PIN, the backup's file.
+  usersPinReset('USERS_PIN_RESET'),
 
   /// A role added, renamed, removed, or given other permissions: what was
   /// switched on and off, and the discount limit.

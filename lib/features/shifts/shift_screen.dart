@@ -24,17 +24,21 @@ Future<void> openShiftScreen(BuildContext context) async {
   );
 }
 
-/// CLOSING [shift]: one's own with the permission to work shifts, somebody
-/// else's only with the one to manage them (a user without it can ask a
-/// manager). Then the counting screen.
+/// CLOSING [shift]: one's own with the permission to close one's shift
+/// (its own since app 1.4.5), somebody else's only with the one to manage
+/// shifts (a user without it can ask a manager). Then the counting screen.
 Future<void> closeShiftFlow(BuildContext context, Shift shift) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final navigator = Navigator.of(context);
   final session = container.read(userSessionProvider);
   final own = !session.multiUser || shift.userId == session.currentId;
+  // (Whoever manages the shifts closes their own without a second
+  // permission.)
   if (!await authorize(
     context,
-    own ? Permission.shifts : Permission.manageShifts,
+    own && !session.allows(Permission.manageShifts)
+        ? Permission.closeShift
+        : Permission.manageShifts,
   )) {
     return;
   }

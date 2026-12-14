@@ -6,6 +6,7 @@ import '../../core/format/region_format.dart';
 import '../../core/providers.dart';
 import '../../data/sync/hand_in.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'leave_shop.dart';
 import 'sync_providers.dart';
 
 /// A DEVICE THAT WAS REMOVED FROM ITS SHOP, ON THE SCREENS (app 1.4.3; the
@@ -13,7 +14,8 @@ import 'sync_providers.dart';
 ///
 /// - On the removed device: [removedStatusProvider] (what its own database
 ///   says: handing in, handed in, or records that are only here) and
-///   [RemovedDeviceBanner] — home, the sale screen, Devices & sync.
+///   [RemovedDeviceBanner] — home, the sale screen, Devices & sync. On the
+///   home screen the notice carries "Leave the shop" itself (app 1.4.5).
 /// - On the main device: [handInStatesProvider] and [HandInDeviceLine] — the
 ///   line under a removed device in the list of devices.
 
@@ -83,16 +85,40 @@ String removedRefusal(AppLocalizations l10n, RemovedStatus status) =>
 /// "THIS PHONE WAS REMOVED FROM THE SHOP": what happened, how many records
 /// were handed in or still wait, and what to do now. No height at all on a
 /// device that was not removed.
+///
+/// "LEAVE THE SHOP" IS ON THE NOTICE ITSELF (app 1.4.5, [showLeave]): the
+/// way on for a removed phone is out of the shop, and until now that button
+/// was only in Settings → Devices & sync, behind the owner's PIN — which
+/// whoever holds a removed phone may not know. The main device has already
+/// removed it, so NO PIN stands in front of the button here. What it starts
+/// is the one flow of Devices & sync (`leaveShopFlow`), as strict as there:
+/// the question first; records that are only here bring the warning with
+/// their number, and leaving all the same is still the Owner's decision
+/// (the PIN).
+///
+/// A phone that WAS THE MAIN DEVICE and was replaced gets the button once
+/// it has handed in everything — not while its hand-in is under way.
 class RemovedDeviceBanner extends ConsumerWidget {
   const RemovedDeviceBanner({
     super.key,
     this.padding = const EdgeInsets.fromLTRB(12, 8, 12, 0),
     this.flat = false,
     this.collapsed = false,
+    this.showLeave = true,
   });
 
   /// Around the card (not used when [flat]).
   final EdgeInsetsGeometry padding;
+
+  /// "Leave the shop" on the card. False on Devices & sync, where the
+  /// page's own button stands right under the notice. Never on the sale
+  /// screen's strip ([flat]).
+  final bool showLeave;
+
+  /// Whether the notice offers the way out for [status].
+  static bool offersLeave(RemovedStatus status) =>
+      status.isRemoved &&
+      (!status.wasMain || status.phase == RemovedPhase.handedIn);
 
   /// The sale screen's form: a strip across the screen, two lines at most;
   /// a tap says the whole of it.
@@ -201,11 +227,63 @@ class RemovedDeviceBanner extends ConsumerWidget {
                       color: foreground,
                     ),
                   ),
+                  if (showLeave && offersLeave(status)) ...[
+                    const SizedBox(height: 8),
+                    _BannerLeave(
+                      background: background,
+                      foreground: foreground,
+                    ),
+                  ],
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Leave the shop" on the notice: the button, in the notice's own colours
+/// turned around so that it stands out on it, still while the flow runs.
+class _BannerLeave extends StatefulWidget {
+  const _BannerLeave({required this.background, required this.foreground});
+
+  /// The notice's colours.
+  final Color background;
+  final Color foreground;
+
+  @override
+  State<_BannerLeave> createState() => _BannerLeaveState();
+}
+
+class _BannerLeaveState extends State<_BannerLeave> {
+  bool _busy = false;
+
+  Future<void> _leave() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await leaveShopFlow(context);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: FilledButton.icon(
+        key: const ValueKey('removed-device-leave'),
+        style: FilledButton.styleFrom(
+          backgroundColor: widget.foreground,
+          foregroundColor: widget.background,
+        ),
+        onPressed: _busy ? null : _leave,
+        icon: const Icon(Icons.logout),
+        label: Text(l10n.syncLeaveShop),
       ),
     );
   }

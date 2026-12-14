@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
+import '../../domain/models/permission.dart' show ownerAreaPermissions;
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../users/user_session.dart';
@@ -42,6 +43,24 @@ final adminRequirePinProvider = FutureProvider<bool>((ref) async {
       .getBool(SettingsKeys.adminRequirePin);
 });
 
+/// WHETHER THE SCREEN BEHIND [permission] IS LOCKED AT ALL (app 1.4.5):
+/// [adminRequirePinProvider] — and, on a COUNTER OF A SHOP WITHOUT USERS,
+/// the owner's part of the app (the settings, with backup and the devices
+/// under them) whenever the shop has a PIN, whatever the switch says: a
+/// counter is an open till, but its set-up is the owner's.
+final adminGateProvider =
+    FutureProvider.family<bool, Permission>((ref, permission) async {
+  if (ref.watch(multiUserProvider)) return true;
+  final openCounter =
+      ref.watch(userSessionProvider.select((s) => s.openCounter));
+  if (openCounter &&
+      ownerAreaPermissions.contains(permission) &&
+      await ref.watch(pinIsSetProvider.future)) {
+    return true;
+  }
+  return ref.watch(adminRequirePinProvider.future);
+});
+
 /// Settings, the archive and the statistics, unlocked with the PIN.
 class AdminUnlockNotifier extends PinSessionNotifier {}
 
@@ -70,7 +89,7 @@ Future<bool> requireAdminAccess(
   required Permission permission,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  if (!await container.read(adminRequirePinProvider.future)) return true;
+  if (!await container.read(adminGateProvider(permission).future)) return true;
   final session = adminSessionOf(
     permission,
     multiUser: container.read(multiUserProvider),
@@ -164,7 +183,7 @@ class _AdminLockGateState extends ConsumerState<AdminLockGate> {
   /// The session just locked: close what was opened from this screen.
   void _closeWhatIsOnTop() {
     FocusManager.instance.primaryFocus?.unfocus();
-    if (ref.read(adminRequirePinProvider).value != true) return;
+    if (ref.read(adminGateProvider(widget.permission)).value != true) return;
     final route = ModalRoute.of(context);
     if (route == null || !route.isActive || route.isCurrent) return;
     Navigator.of(context).popUntil((candidate) => candidate == route);
@@ -172,7 +191,7 @@ class _AdminLockGateState extends ConsumerState<AdminLockGate> {
 
   @override
   Widget build(BuildContext context) {
-    final required = ref.watch(adminRequirePinProvider).value;
+    final required = ref.watch(adminGateProvider(widget.permission)).value;
     final session = adminSessionOf(
       widget.permission,
       multiUser: ref.watch(multiUserProvider),

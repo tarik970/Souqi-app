@@ -7,6 +7,7 @@ import '../../domain/models/expense.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
 import 'device_scope.dart';
+import 'list_filter.dart';
 
 /// The currency of an expense has no exchange rate yet: its amount in the
 /// base currency cannot be worked out. The form asks for the rate first.
@@ -204,6 +205,14 @@ class ExpenseRepository {
       'c.name AS category_name '
       'FROM expenses e JOIN expense_categories c ON c.id = e.category_id';
 
+  /// [_select] with the name of whoever recorded each expense (app 1.4.5,
+  /// `RowAuthor`).
+  static final String _selectNamed =
+      'SELECT e.*, c.preset_key AS category_preset_key, '
+      'c.name AS category_name'
+      '${RowAuthor.select('e.created_by_user_id')} '
+      'FROM expenses e JOIN expense_categories c ON c.id = e.category_id';
+
   Future<Expense?> get(int id) async {
     final rows = await _db.rawQuery('$_select WHERE e.id = ?', [id]);
     return rows.isEmpty ? null : Expense.fromMap(rows.first);
@@ -215,17 +224,27 @@ class ExpenseRepository {
   /// [deviceNo] (app 1.4.1), here and in [totals] and [byCategory]: only
   /// the expenses of that device — the device that wrote the row LAST
   /// (`DeviceScope`); null = every device's.
+  ///
+  /// [who] (app 1.4.5), in the same three: only the expenses one device
+  /// and / or one user RECORDED — the scope of whoever is signed in and
+  /// what the filter bar of the Expenses page chose (`ListFilter`; nothing
+  /// = the query as it always was). [names]: each expense also says who
+  /// recorded it (a shop with users).
   Future<List<Expense>> list({
     DateTime? from,
     DateTime? to,
     int? categoryId,
     int limit = 500,
     int? deviceNo,
+    ListFilter who = ListFilter.none,
+    bool names = false,
   }) async {
     final where = <String>[];
     final args = <Object?>[];
     final device = DeviceScope.stampWhere('e.device_id', deviceNo);
     if (device != null) where.add(device);
+    final whose = ListFilter.condition(who.expenses('e'));
+    if (whose != null) where.add(whose);
     if (from != null) {
       where.add('e.spent_at >= ?');
       args.add(from.toUtc().millisecondsSinceEpoch);
@@ -239,7 +258,8 @@ class ExpenseRepository {
       args.add(categoryId);
     }
     final rows = await _db.rawQuery(
-      '$_select ${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')} '}'
+      '${names ? _selectNamed : _select} '
+      '${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')} '}'
       'ORDER BY e.spent_at DESC, e.id DESC LIMIT ?',
       [...args, limit],
     );
@@ -366,13 +386,14 @@ class ExpenseRepository {
     required DateTime from,
     required DateTime to,
     int? deviceNo,
+    ListFilter who = ListFilter.none,
   }) async {
     final row = (await _db.rawQuery(
       'SELECT COUNT(*) AS n, COALESCE(SUM(amount_base_minor), 0) AS total, '
       'COALESCE(SUM(CASE WHEN from_drawer = 1 THEN amount_base_minor '
       'ELSE 0 END), 0) AS drawer '
       'FROM expenses WHERE spent_at >= ? AND spent_at < ?'
-      '${DeviceScope.stamp('device_id', deviceNo)}',
+      '${DeviceScope.stamp('device_id', deviceNo)}${who.expenses()}',
       [from.toUtc().millisecondsSinceEpoch, to.toUtc().millisecondsSinceEpoch],
     ))
         .first;
@@ -388,13 +409,14 @@ class ExpenseRepository {
     required DateTime from,
     required DateTime to,
     int? deviceNo,
+    ListFilter who = ListFilter.none,
   }) async {
     final rows = await _db.rawQuery(
       'SELECT c.id AS id, c.preset_key AS preset_key, c.name AS name, '
       'COUNT(*) AS n, COALESCE(SUM(e.amount_base_minor), 0) AS total '
       'FROM expenses e JOIN expense_categories c ON c.id = e.category_id '
       'WHERE e.spent_at >= ? AND e.spent_at < ?'
-      '${DeviceScope.stamp('e.device_id', deviceNo)} '
+      '${DeviceScope.stamp('e.device_id', deviceNo)}${who.expenses('e')} '
       'GROUP BY c.id ORDER BY total DESC, c.sort_order ASC',
       [from.toUtc().millisecondsSinceEpoch, to.toUtc().millisecondsSinceEpoch],
     );

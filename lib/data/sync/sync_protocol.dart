@@ -41,7 +41,21 @@ abstract final class SyncProtocol {
   /// hand-in and would wait for a demote that never comes; a 1.4.3 old main
   /// device would wait for the owner's tap and reconcile instead of handing
   /// in — the two do not talk until both are updated.
-  static const int version = 5;
+  ///
+  /// 6 = app 1.4.5: PERMISSIONS V2. The messages are the ones of 5 — what
+  /// the rows MEAN changed. `roles.permissions` carries nine new
+  /// permissions, how much of each list a role sees (`scope.<list>=…`) and
+  /// the mark `@v2`; several old names cover less than they did
+  /// (`sellOnCredit` is no longer a part payment, `manageProducts` no
+  /// longer adding a product or changing a price, `shifts` no longer
+  /// closing one…), and the shop's settings carry "other devices can add
+  /// products and change prices". A 1.4.4 counter would read a 1.4.5 role
+  /// as if nothing had changed — allowing what the owner has just taken
+  /// away, showing every invoice to a cashier who may see their own — and
+  /// a 1.4.4 main device would hand a 1.4.5 counter roles it must guess
+  /// the meaning of. The two do not talk until both are updated ("update
+  /// the app" on both); each goes on selling meanwhile.
+  static const int version = 6;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

@@ -4,6 +4,7 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/money/exchange.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/shift.dart';
+import '../../domain/models/shift_z_report.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
 import 'counter_repository.dart';
@@ -465,6 +466,17 @@ class ShiftRepository {
       );
     }
     final currencies = await _currencies(db);
+    // Sorted out by shift ONCE: a Z report of a year reads thousands of
+    // shifts at a time (app 1.4.5), and looking through every line for
+    // every shift would take seconds there.
+    final cashOf = <int, List<Map<String, Object?>>>{};
+    for (final cash in cashRows) {
+      (cashOf[cash['shift_id'] as int] ??= []).add(cash);
+    }
+    final movesOf = <int, List<Map<String, Object?>>>{};
+    for (final move in moveRows) {
+      (movesOf[move['shift_id'] as int] ??= []).add(move);
+    }
 
     final out = <Shift>[];
     for (final row in rows) {
@@ -473,13 +485,12 @@ class ShiftRepository {
       final baseCode = row['base_currency_code'] as String;
       final baseDecimals = currencies[baseCode]?.decimals ?? 0;
       final stored = {
-        for (final cash in cashRows)
-          if (cash['shift_id'] == id)
-            cash['currency_code'] as String: _storedCash(cash, open: open),
+        for (final cash in cashOf[id] ?? const <Map<String, Object?>>[])
+          cash['currency_code'] as String: _storedCash(cash, open: open),
       };
       final movements = [
-        for (final move in moveRows)
-          if (move['shift_id'] == id) CashMovement.fromMap(move),
+        for (final move in movesOf[id] ?? const <Map<String, Object?>>[])
+          CashMovement.fromMap(move),
       ];
 
       var lines = stored;
@@ -523,9 +534,25 @@ class ShiftRepository {
 
   /// The shift [id] with everything about it: an open one with what moved
   /// so far, a closed one as it was written down.
-  Future<Shift?> byId(int id) async {
-    final rows =
-        await _db.query('shifts', where: 'id = ?', whereArgs: [id], limit: 1);
+  ///
+  /// WHO MAY SEE IT (app 1.4.5, the role's scope for shifts): with [userId]
+  /// only when it is that user's shift, with [deviceNo] only when it was
+  /// opened on that device — otherwise null, exactly as for a shift that
+  /// does not exist. Asked in the query, so that no screen can show a shift
+  /// its user may not see by knowing its number. Both null: the query is
+  /// what it always was.
+  Future<Shift?> byId(int id, {int? userId, int? deviceNo}) async {
+    final device = DeviceScope.stampWhere('opened_device_id', deviceNo);
+    final rows = await _db.query(
+      'shifts',
+      where: [
+        'id = ?',
+        if (userId != null) 'owner_key = ?',
+        ?device,
+      ].join(' AND '),
+      whereArgs: [id, ?userId],
+      limit: 1,
+    );
     final built = await _build(_db, rows, live: true);
     return built.isEmpty ? null : built.first;
   }
@@ -562,7 +589,13 @@ class ShiftRepository {
   /// shifts of another device reach this database when that device is next
   /// in reach, hours or days after they were opened, and still belong where
   /// their time puts them. (On one device the two orders are the same.)
-  /// [beforeId] continues below that shift in the same order.
+  /// [beforeId] continues below that shift in the same order. [limit] null
+  /// = all of them (a report that adds them up).
+  ///
+  /// THE ROLE'S SCOPE (app 1.4.5) is asked with the same two parameters: a
+  /// user who sees only their own shifts is [userId], one who sees only
+  /// this device's is [deviceNo] — a scope never needs a second condition
+  /// beside the filter it replaces.
   Future<List<Shift>> list({
     DateTime? from,
     DateTime? to,
@@ -570,7 +603,7 @@ class ShiftRepository {
     bool? open,
     bool byClosing = false,
     int? beforeId,
-    int limit = pageSize,
+    int? limit = pageSize,
     int? deviceNo,
   }) async {
     final where = <String>[];
@@ -621,6 +654,31 @@ class ShiftRepository {
       'WHERE l.id = 1 AND s.closed_at IS NULL '
       'AND s.opened_device_id = CAST(l.device_no AS TEXT) '
       'ORDER BY s.id DESC',
+    );
+    return _build(_db, rows, live: false);
+  }
+
+  /// THE OTHER OPEN SHIFTS (app 1.4.5): every shift that is open and is NOT
+  /// the one in front of whoever is signed in here ([current]) — on the
+  /// main device that is every other device's open drawer, as it arrived,
+  /// and the other users' on this one. Newest first, floats only.
+  ///
+  /// This is what the main device's home screen was missing: its own user
+  /// had no shift, so it said "no shift open" while a counter was selling
+  /// into one.
+  ///
+  /// [userId] / [deviceNo]: the role's scope, as in [list] — only that
+  /// user's (their shift on ANOTHER device), only that device's.
+  Future<List<Shift>> otherOpenShifts({int? userId, int? deviceNo}) async {
+    final rows = await _db.rawQuery(
+      'SELECT s.* FROM shifts s, local_state l '
+      'WHERE l.id = 1 AND s.closed_at IS NULL '
+      'AND NOT (s.owner_key = COALESCE(l.user_id, 0) '
+      'AND s.opened_device_id = CAST(l.device_no AS TEXT))'
+      '${userId == null ? '' : ' AND s.owner_key = ?'}'
+      '${DeviceScope.stamp('s.opened_device_id', deviceNo)} '
+      'ORDER BY s.opened_at DESC, s.id DESC',
+      [?userId],
     );
     return _build(_db, rows, live: false);
   }
@@ -994,6 +1052,38 @@ class ShiftRepository {
   }
 
   // ---- Reports ------------------------------------------------------------
+
+  /// THE Z REPORT OF A PERIOD (app 1.4.5): every shift OPENED in [from, to)
+  /// — the day a shift belongs to is the day it was opened, as in the list
+  /// — with its sums (`ZReport`: closed shifts are added up, an open one is
+  /// listed and left out; one line per device).
+  ///
+  /// [deviceNo]: one device's report (0 = the main device); null = every
+  /// device's, the whole shop on the main device. [userId]: one user's
+  /// shifts (0 = the shifts without a user). The role's scope uses the same
+  /// two, as in [list].
+  ///
+  /// All the shifts of the period are read — a sum of a page would be a
+  /// wrong sum.
+  Future<ZReport> zReport({
+    required DateTime from,
+    required DateTime to,
+    int? userId,
+    int? deviceNo,
+  }) async =>
+      ZReport(
+        from: from,
+        to: to,
+        deviceNo: deviceNo,
+        userId: userId,
+        shifts: await list(
+          from: from,
+          to: to,
+          userId: userId,
+          deviceNo: deviceNo,
+          limit: null,
+        ),
+      );
 
   /// Over/short per user of the shifts CLOSED in [from, to), adjustments
   /// included, largest shortage first.

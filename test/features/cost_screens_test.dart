@@ -1015,7 +1015,7 @@ void main() {
 
       await type(tester, key('bulk-cost-percent'), '10');
       await reachAndTap(tester, key('bulk-cost-preview'));
-      expect(find.text('3 of 3 costs change'), findsOneWidget);
+      expect(find.text('Costs that change: 3 of 3'), findsOneWidget);
       expect(
         find.text('Without a cost (left as they are): 1'),
         findsOneWidget,
@@ -1078,7 +1078,7 @@ void main() {
       await reachAndTap(tester, find.text('Lower'));
       await type(tester, key('bulk-cost-percent'), '5');
       await reachAndTap(tester, key('bulk-cost-preview'));
-      expect(find.text('1 of 1 costs change'), findsOneWidget);
+      expect(find.text('Costs that change: 1 of 1'), findsOneWidget);
       // One currency: a product without a cost is not in the choice at all.
       expect(key('bulk-cost-without'), findsNothing);
       expect(find.text('Apply to 1 cost'), findsOneWidget);
@@ -1170,7 +1170,7 @@ void main() {
       await pumpCatalog(tester, database, const BulkCostScreen());
       await type(tester, key('bulk-cost-percent'), '20');
       await reachAndTap(tester, key('bulk-cost-preview'));
-      expect(find.text('2 of 2 costs change'), findsOneWidget);
+      expect(find.text('Costs that change: 2 of 2'), findsOneWidget);
       expect(find.text('Rice · carton'), findsOneWidget);
       expect(
         tester.widget<Text>(key('bulk-cost-new-${rice.id}-$cartonId')).data,

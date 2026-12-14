@@ -177,8 +177,10 @@ void main() {
   });
 
   group('a phone of a shop', () {
-    syncTest('"Synced", "Syncing…", "Offline", "Needs attention": the few '
-        'words and the dot follow the sync', (tester) async {
+    syncTest('"Synced", "Syncing…", "Connecting…", "Offline", "Needs '
+        'attention": the few words and the dot follow the sync — and a '
+        'counter that is still looking for its main device does not say '
+        '"Offline" (app 1.4.5)', (tester) async {
       await pump(tester, const _Page());
       expect(syncKey('sync-chip'), findsOneWidget);
       expect(label(tester), en.syncChipSynced);
@@ -187,10 +189,13 @@ void main() {
       for (final (status, text, mark) in [
         (client.copyWith(phase: SyncPhase.syncing), 'Syncing…',
             'sync-chip-turning'),
-        (client.copyWith(phase: SyncPhase.connecting), 'Syncing…',
+        // The first tries after a start, after the app came back to the
+        // screen, after the Wi-Fi changed: under way, not "Offline".
+        (client.copyWith(phase: SyncPhase.connecting), 'Connecting…',
             'sync-chip-turning'),
-        (client.copyWith(phase: SyncPhase.searching), 'Offline',
-            'sync-chip-dot-waiting'),
+        (client.copyWith(phase: SyncPhase.searching), 'Connecting…',
+            'sync-chip-turning'),
+        // Looked for and not reached.
         (client.copyWith(phase: SyncPhase.offline), 'Offline',
             'sync-chip-dot-waiting'),
         (client.copyWith(phase: SyncPhase.off), 'Offline',
@@ -367,9 +372,10 @@ void main() {
           client.copyWith(phase: SyncPhase.offline, pending: 3),
           'sync-chip-dot-waiting',
         ),
+        // Still looking for the main device (app 1.4.5): under way.
         (
           client.copyWith(phase: SyncPhase.searching, pending: 3),
-          'sync-chip-dot-waiting',
+          'sync-chip-turning',
         ),
         (
           client.copyWith(phase: SyncPhase.off, pending: 3),

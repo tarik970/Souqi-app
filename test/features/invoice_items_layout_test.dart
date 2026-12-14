@@ -29,7 +29,10 @@ import 'package:souqi/domain/models/voucher.dart';
 import 'package:souqi/features/invoice/invoice_items_table.dart';
 import 'package:souqi/features/invoice/invoice_output.dart';
 import 'package:souqi/features/invoice/invoice_providers.dart';
+import 'package:souqi/core/text/app_fonts.dart';
+import 'package:souqi/domain/models/currency.dart';
 import 'package:souqi/features/invoice/invoice_settings_screen.dart';
+import 'package:souqi/features/invoice/invoice_text.dart';
 import 'package:souqi/features/invoice/invoice_view.dart';
 import 'package:souqi/features/invoice/legal_text.dart';
 import 'package:souqi/features/returns/return_paper.dart';
@@ -39,6 +42,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../data/db_test_utils.dart';
 import 'hub_only_test_kit.dart' as hub_only;
 import 'invoice_test_utils.dart';
+import 'items_table_144.dart' as v144;
 import 'turkish_test_kit.dart' show loadAppFonts;
 
 /// The "Items layout" setting (`invoice_items_layout`, first shipped on the
@@ -370,11 +374,56 @@ void main() {
   double centreX(WidgetTester tester, String text) =>
       tester.getCenter(inTable(find.text(text))).dx;
 
+  /// The form the table on screen is drawn in (app 1.4.5): its columns, or
+  /// — when they could not hold the numbers at a readable size — the name
+  /// over its numbers, or every number beside its label.
+  ItemsTableForm formOf(WidgetTester tester) {
+    final widths = tester.widget<Table>(theTable()).columnWidths!;
+    if (widths.length > 1) return ItemsTableForm.columns;
+    return inTable(find.byType(PaperPair)).evaluate().isEmpty
+        ? ItemsTableForm.stacked
+        : ItemsTableForm.pairs;
+  }
+
+  /// No number of the table is printed under the smallest size
+  /// ([itemsTableMinNumberFont]), and none is squeezed by a FittedBox.
+  void expectNumbersReadable(WidgetTester tester, int base) {
+    final floor = itemsTableMinNumberFont(
+      base.toDouble(),
+      width: tester.getSize(theTable()).width,
+    );
+    for (final text in tester.widgetList<Text>(inTable(find.byType(Text)))) {
+      expect(text.style?.fontSize ?? base, greaterThanOrEqualTo(floor - 0.001),
+          reason: '"${text.data}" is printed too small');
+    }
+    for (final box in tester
+        .renderObjectList<RenderFittedBox>(inTable(find.byType(FittedBox)))) {
+      final child = box.child!;
+      expect(child.size.width, lessThanOrEqualTo(box.size.width + 0.01),
+          reason: 'a number is scaled down to fit');
+    }
+  }
+
   void expectColumnOrder(WidgetTester tester, String language,
       {List<String>? headers}) {
     final rtl = language == 'ar';
+    var wanted = headers ?? headersOf(language);
+    final form = formOf(tester);
+    if (form == ItemsTableForm.pairs) {
+      // Every number beside its own label: no columns to be in order.
+      wanted = const [];
+    } else if (form == ItemsTableForm.stacked) {
+      // The item header has a line of its own, over the number headers.
+      final item = tester.getRect(inTable(find.text(wanted.first)));
+      for (final h in wanted.skip(1)) {
+        expect(tester.getRect(inTable(find.text(h))).top,
+            greaterThanOrEqualTo(item.bottom - 0.01),
+            reason: '$h is not under ${wanted.first}');
+      }
+      wanted = wanted.skip(1).toList();
+    }
     final xs = [
-      for (final h in headers ?? headersOf(language)) centreX(tester, h),
+      for (final h in wanted) centreX(tester, h),
     ];
     for (var i = 1; i < xs.length; i++) {
       expect(rtl ? xs[i] < xs[i - 1] : xs[i] > xs[i - 1], isTrue,
@@ -496,22 +545,23 @@ void main() {
       });
 
       testWidgets('$language: absurd amounts at the largest font on 58 mm '
-          'still fit — the numbers get smaller, never cut', (tester) async {
+          'still fit — the row changes, the digits stay readable',
+          (tester) async {
+        // (Until 1.4.4 the numbers got as small as it took here: 10 dots
+        // beside names of 40.)
         final settings = table(language,
             paper: 58, font: InvoiceSettings.maxFontSize);
         await pumpInvoice(
             tester, settings, bigInvoice(language, hugePrice: 9876543210));
         expect(tester.getSize(theTable()).width, closeTo(384, 0.01));
-        expectNothingCut(tester, namesWhole: false);
+        // The names are whole too: they have the table's width to
+        // themselves.
+        expectNothingCut(tester);
         expectPairsWhole(tester);
         expect(inTable(find.text(n(language, '9,876,543,210'))), findsOneWidget);
         expect(inTable(find.text(n(language, '29,629,629,630'))), findsOneWidget);
-        // Smaller, but every number still on the paper whole.
-        final sizes = {
-          for (final t in tester.widgetList<Text>(inTable(find.byType(Text))))
-            t.style?.fontSize,
-        }..remove(null);
-        expect(sizes.every((s) => s! <= InvoiceSettings.maxFontSize), isTrue);
+        expect(formOf(tester), isNot(ItemsTableForm.columns));
+        expectNumbersReadable(tester, InvoiceSettings.maxFontSize);
       });
     }
 
@@ -918,6 +968,453 @@ void main() {
     });
   });
 
+  // ---- The numbers stay readable (app 1.4.5) --------------------------------
+
+  /// An invoice by the size of its amounts: `ordinary` (tens of thousands
+  /// of SYP), `millions` (a 13,500,000 generator), `usd` (dollars and
+  /// cents), `big` (hundreds of millions — [bigInvoice]) or `absurd` (tens
+  /// of thousands of millions).
+  Invoice amounts(String language, String kind) {
+    if (kind == 'big') return bigInvoice(language);
+    if (kind == 'absurd') return bigInvoice(language, hugePrice: 9876543210);
+    final ctx = CurrencyContext.of([syp, usd], baseCode: 'SYP');
+    final sugar = say(language, 'سكر', 'Sugar', 'Şeker');
+    final generator = say(language, 'مولدة', 'Generator', 'Jeneratör');
+    final lines = switch (kind) {
+      'ordinary' => [
+          (sugar, kg(language), 15000, 2500, 'SYP'),
+          (longName(language), null, 125000, 1000, 'SYP'),
+          (say(language, 'شاي', 'Tea', 'Çay'), null, 4500, 3000, 'SYP'),
+        ],
+      'millions' => [
+          (sugar, kg(language), 15000, 2500, 'SYP'),
+          (longName(language), null, 1250000, 3000, 'SYP'),
+          (generator, null, 13500000, 2000, 'SYP'),
+        ],
+      _ => [
+          (sugar, kg(language), 125050, 2500, 'USD'),
+          (longName(language), null, 9999, 12000, 'USD'),
+        ],
+    };
+    var cart = const Cart();
+    for (final (name, unit, price, qty, currency) in lines) {
+      cart = cart.add(CartLine(
+        name: name,
+        unitName: unit,
+        unitPriceMinor: price,
+        priceCurrencyCode: currency,
+        qtyThousandths: qty,
+      ));
+    }
+    if (kind == 'usd') cart = cart.withInvoiceCurrency('USD');
+    return Invoice.fromCart(
+      cart: cart,
+      ctx: ctx,
+      createdAt: DateTime(2026, 12, 13, 9),
+    ).copyWith(invoiceNo: 77);
+  }
+
+  /// The paper's own text style, as [InvoiceView] sets it.
+  TextStyle paperStyle(String language, double base) => TextStyle(
+        fontFamily: fontFamilyFor(language),
+        fontFamilyFallback: fontFallbackFor(language),
+        fontSize: base,
+        height: 1.3,
+        color: const Color(0xFF000000),
+        fontWeight: FontWeight.w500,
+        decoration: TextDecoration.none,
+      );
+
+  Widget onPaper(String language, TextStyle body, Widget child) =>
+      Directionality(
+        textDirection: language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        child: ColoredBox(
+          color: const Color(0xFFFFFFFF),
+          child: DefaultTextStyle(style: body, child: child),
+        ),
+      );
+
+  group('the numbers stay readable (app 1.4.5)', () {
+    test('the smallest size on 58 mm: half the paper\'s font size, never '
+        'under 14 dots; on 80 mm the 14 dots of 1.4.4', () {
+      // 58 mm: the paper (384 dots) and its shared image (340).
+      for (final width in [384.0, 340.0, 304.0]) {
+        expect(itemsTableMinNumberFont(30, width: width), 15);
+        expect(itemsTableMinNumberFont(34, width: width), 17);
+        expect(itemsTableMinNumberFont(40, width: width), 20);
+        // Up to 28 it is the floor 1.4.4 had before its last step:
+        // whatever fitted its columns there prints exactly as it did.
+        for (var base = InvoiceSettings.minFontSize; base <= 28; base++) {
+          expect(itemsTableMinNumberFont(base.toDouble(), width: width),
+              InvoiceSettings.minFontSize,
+              reason: 'base $base at $width dots');
+        }
+      }
+      // 80 mm: the paper (512 dots) and its shared image (468) — at every
+      // font size the floor 1.4.4 had.
+      for (final width in [512.0, 468.0, 576.0]) {
+        for (var base = InvoiceSettings.minFontSize;
+            base <= InvoiceSettings.maxFontSize;
+            base++) {
+          expect(itemsTableMinNumberFont(base.toDouble(), width: width),
+              InvoiceSettings.minFontSize,
+              reason: 'base $base at $width dots');
+        }
+      }
+      expect(const InvoiceSettings(paperWidthMm: 58, sideMarginMm: 5)
+          .printableDots, lessThan(itemsTableNarrowPaper));
+      expect(const InvoiceSettings(paperWidthMm: 80, sideMarginMm: 7.5)
+          .printableDots, greaterThan(itemsTableNarrowPaper));
+    });
+
+    for (final language in languages) {
+      testWidgets('$language: the largest font on 58 mm, millions of SYP — '
+          'the name on a line of its own, its numbers under it in columns, '
+          'none under 20 dots', (tester) async {
+        final settings =
+            table(language, paper: 58, font: InvoiceSettings.maxFontSize);
+        await pumpInvoice(tester, settings, amounts(language, 'millions'));
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(theTable()).width, closeTo(384, 0.01));
+        expect(formOf(tester), ItemsTableForm.stacked);
+        expectNumbersReadable(tester, 40);
+        expectNothingCut(tester);
+        expectPairsWhole(tester);
+        expectColumnOrder(tester, language);
+
+        // Every item: its name, and under it the quantity at the start
+        // edge, the total at the end edge — the same edges on every row,
+        // so the numbers stand in columns.
+        final rtl = language == 'ar';
+        final rows = [
+          (say(language, 'سكر', 'Sugar', 'Şeker'),
+              '${n(language, '2.5')} ${kg(language)}', '37,500'),
+          (longName(language), '3', '3,750,000'),
+          (say(language, 'مولدة', 'Generator', 'Jeneratör'), '2', '27,000,000'),
+        ];
+        for (final (name, quantity, total) in rows) {
+          final nameBox = tester.getRect(inTable(find.text(name)));
+          final qtyBox = tester.getRect(inTable(find.text(quantity)));
+          final totalBox =
+              tester.getRect(inTable(find.text(n(language, total))));
+          expect(qtyBox.top, greaterThanOrEqualTo(nameBox.bottom - 0.01),
+              reason: '$quantity is not under $name');
+          expect(totalBox.top, greaterThanOrEqualTo(nameBox.bottom - 0.01),
+              reason: '$total is not under $name');
+          expect(rtl ? qtyBox.right : qtyBox.left,
+              closeTo(rtl ? nameBox.right : nameBox.left, 0.01));
+          expect(rtl ? totalBox.left : totalBox.right,
+              closeTo(rtl ? nameBox.left : nameBox.right, 0.01));
+        }
+        // The total stays under the table.
+        final total = find.text(totalLabelOf(language)).last;
+        expect(tester.getTopLeft(total).dy, greaterThan(tableBottom(tester)));
+      });
+
+      testWidgets('$language: the largest font on 58 mm, everyday amounts '
+          'and dollars — readable too', (tester) async {
+        for (final kind in ['ordinary', 'usd']) {
+          final settings =
+              table(language, paper: 58, font: InvoiceSettings.maxFontSize);
+          await pumpInvoice(tester, settings, amounts(language, kind));
+          expect(tester.takeException(), isNull, reason: kind);
+          expect(tester.getSize(theTable()).width, closeTo(384, 0.01));
+          expectNumbersReadable(tester, 40);
+          expectNothingCut(tester);
+          expectPairsWhole(tester);
+          expectColumnOrder(tester, language);
+        }
+      });
+
+      testWidgets('$language: the return paper at the largest font on 58 mm '
+          '— Item, Qty, Refund, readable', (tester) async {
+        final settings =
+            table(language, paper: 58, font: InvoiceSettings.maxFontSize);
+        await pump(
+          tester,
+          settings,
+          ReturnView(
+            document: returnOf(language, refund: 121603175),
+            settings: settings,
+            currencies: testCurrencies,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(theTable()).width, closeTo(384, 0.01));
+        expectNumbersReadable(tester, 40);
+        expectNothingCut(tester);
+        expectPairsWhole(tester);
+        expect(inTable(find.text(n(language, '121,603,175'))), findsOneWidget);
+        final refund = say(language, 'المردود', 'Refund', 'İade tutarı');
+        final h = headersOf(language);
+        expectColumnOrder(tester, language, headers: [h[0], h[1], refund]);
+        expect(find.text(h[2]), findsNothing);
+      });
+    }
+
+    final tryLira = Currency(
+      code: 'TRY',
+      nameAr: 'ليرة تركية',
+      nameEn: 'Turkish Lira',
+      symbol: '₺',
+      decimalPlaces: 2,
+      rate: const RateFraction(400, 1),
+      rateUpdatedAt: DateTime.utc(2026),
+      sortOrder: 2,
+    );
+
+    for (final language in ['ar', 'tr']) {
+      testWidgets('$language: three currencies on one invoice at the largest '
+          'font on 58 mm', (tester) async {
+        final ctx = CurrencyContext.of([syp, usd, tryLira], baseCode: 'SYP');
+        final cart = const Cart()
+            .add(CartLine(
+              name: say(language, 'سكر', 'Sugar', 'Şeker'),
+              unitName: kg(language),
+              unitPriceMinor: 1250000,
+              priceCurrencyCode: 'SYP',
+              qtyThousandths: 2500,
+            ))
+            .add(CartLine(
+              name: longName(language),
+              unitPriceMinor: 125050,
+              priceCurrencyCode: 'USD',
+              qtyThousandths: 12000,
+            ))
+            .add(CartLine(
+              name: say(language, 'شاي', 'Tea', 'Çay'),
+              unitPriceMinor: 4599900,
+              priceCurrencyCode: 'TRY',
+              qtyThousandths: 3000,
+            ))
+            .withInvoiceCurrency('USD');
+        final invoice = Invoice.fromCart(
+          cart: cart,
+          ctx: ctx,
+          createdAt: DateTime(2026, 12, 13, 9),
+        );
+        final settings = table(
+          language,
+          paper: 58,
+          font: InvoiceSettings.maxFontSize,
+          currencyDisplay: CurrencyDisplay.code,
+        );
+        await pump(
+          tester,
+          settings,
+          InvoiceView(
+            invoice: invoice,
+            settings: settings,
+            currencies: {...testCurrencies, 'TRY': tryLira},
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(theTable()).width, closeTo(384, 0.01));
+        expect(formOf(tester), isNot(ItemsTableForm.columns));
+        expectNumbersReadable(tester, 40);
+        expectNothingCut(tester);
+        expectPairsWhole(tester);
+        // The lines priced in another currency still say which.
+        expect(inTable(find.textContaining('SYP')), findsWidgets);
+        expect(inTable(find.textContaining('TRY')), findsWidgets);
+      });
+    }
+
+    testWidgets('numbers that no line holds at that size: each on a line of '
+        'its own beside its label, at full size', (tester) async {
+      tester.view.physicalSize = const Size(1400, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const base = 40.0;
+      for (final language in languages) {
+        final body = paperStyle(language, base);
+        final bold = body.copyWith(fontWeight: FontWeight.w700);
+        final h = headersOf(language);
+        await tester.pumpWidget(Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 384,
+            child: onPaper(
+              language,
+              body,
+              InvoiceItemsTable(
+                rows: [
+                  ItemsTableRow(
+                    name: longName(language),
+                    text: InvoiceLineText(
+                      quantity:
+                          '${n(language, '912,345,678.5')} ${kg(language)}',
+                      unitPrice: n(language, '198,765,432,100'),
+                      total: n(language, '629,629,629,630'),
+                      isCrossCurrency: false,
+                    ),
+                  ),
+                  ItemsTableRow(
+                    name: say(language, 'شاي', 'Tea', 'Çay'),
+                    text: const InvoiceLineText(
+                      quantity: '4',
+                      unitPrice: '5',
+                      total: '20',
+                      isCrossCurrency: false,
+                    ),
+                  ),
+                ],
+                headers: ItemsTableHeaders(
+                  item: h[0],
+                  qty: h[1],
+                  price: h[2],
+                  total: h[3],
+                ),
+                showCode: false,
+                showPrice: true,
+                base: base,
+                body: body,
+                bold: bold,
+              ),
+            ),
+          ),
+        ));
+        expect(tester.takeException(), isNull, reason: language);
+        expect(formOf(tester), ItemsTableForm.pairs, reason: language);
+        expect(tester.getSize(theTable()).width, closeTo(384, 0.01));
+        // Full size, every one of them: the digits were not touched.
+        for (final text
+            in tester.widgetList<Text>(inTable(find.byType(Text)))) {
+          expect(text.style?.fontSize ?? base, base, reason: text.data);
+        }
+        expectNumbersReadable(tester, 40);
+        expectNothingCut(tester);
+        for (final label in h.skip(1)) {
+          expect(inTable(find.text('$label:')), findsNWidgets(2),
+              reason: '$language $label');
+        }
+        expect(inTable(find.text(n(language, '629,629,629,630'))),
+            findsOneWidget);
+      }
+    });
+
+    for (final language in languages) {
+      // 384 and 512: the two papers. 468: the shared image of 80 mm.
+      for (final width in [384, 468, 512]) {
+        testWidgets(
+            width == 384
+                ? '$language, 58 mm: up to the default font the table is the '
+                    'one 1.4.4 printed — dot for dot, whatever the amounts; '
+                    'above it the row changes where the numbers got too small'
+                : '$language, 80 mm${width == 512 ? '' : ' (its shared image, '
+                    '$width dots)'}: at every font size the table is the one '
+                    '1.4.4 printed — dot for dot, whatever the amounts',
+            (tester) async {
+          tester.view.physicalSize = const Size(1400, 9000);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          var same = 0;
+          final changed = <String>[];
+          final h = headersOf(language);
+          final money = InvoiceMoney(
+            currencies: testCurrencies,
+            display: CurrencyDisplay.symbol,
+            locale: language,
+          );
+          for (final base in [14, 22, 30, 40]) {
+            for (final kind in ['ordinary', 'millions', 'usd', 'big', 'absurd']) {
+              for (final showPrice in [true, false]) {
+                final where = '$language, $width dots, font $base, $kind'
+                    '${showPrice ? '' : ', no unit prices'}';
+                final invoice = amounts(language, kind);
+                final lines = [
+                  for (final item in invoice.items)
+                    describeInvoiceLine(
+                      item,
+                      invoiceCurrencyCode: invoice.currencyCode,
+                      money: money,
+                      showUnit: true,
+                      showUnitPrice: showPrice,
+                    ),
+                ];
+                final body = paperStyle(language, base.toDouble());
+                final bold = body.copyWith(fontWeight: FontWeight.w700);
+                final now = onPaper(
+                  language,
+                  body,
+                  InvoiceItemsTable(
+                    rows: [
+                      for (var i = 0; i < lines.length; i++)
+                        ItemsTableRow.ofItem(invoice.items[i], lines[i]),
+                    ],
+                    headers: ItemsTableHeaders(
+                        item: h[0], qty: h[1], price: h[2], total: h[3]),
+                    showCode: false,
+                    showPrice: showPrice,
+                    base: base.toDouble(),
+                    body: body,
+                    bold: bold,
+                  ),
+                );
+                final then = onPaper(
+                  language,
+                  body,
+                  v144.InvoiceItemsTable(
+                    rows: [
+                      for (var i = 0; i < lines.length; i++)
+                        v144.ItemsTableRow.ofItem(invoice.items[i], lines[i]),
+                    ],
+                    headers: v144.ItemsTableHeaders(
+                        item: h[0], qty: h[1], price: h[2], total: h[3]),
+                    showCode: false,
+                    showPrice: showPrice,
+                    base: base.toDouble(),
+                    body: body,
+                    bold: bold,
+                  ),
+                );
+                await tester.pumpWidget(Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(width: width.toDouble(), child: now),
+                ));
+                expect(tester.takeException(), isNull, reason: where);
+                final form = formOf(tester);
+                // What must not have changed: 80 mm — the paper and its
+                // shared image — at every font size, and 58 mm up to the
+                // default font; whatever the amounts.
+                final mustBeSame = width >= 468 || base <= 22;
+                if (mustBeSame) {
+                  expect(form, ItemsTableForm.columns, reason: where);
+                }
+                if (form != ItemsTableForm.columns) {
+                  // The row changed: its numbers are readable and whole.
+                  expectNumbersReadable(tester, base);
+                  expectNothingCut(tester);
+                  changed.add(where);
+                  continue;
+                }
+                final images = await tester.runAsync(() async => [
+                      await captureWidget(then, logicalWidth: width),
+                      await captureWidget(now, logicalWidth: width),
+                    ]);
+                expect(images![1].height, images[0].height, reason: where);
+                expect(images[1].rgba, images[0].rgba, reason: where);
+                same++;
+              }
+            }
+          }
+          if (width == 384) {
+            // 2 sizes × 5 kinds, with and without prices, at the least —
+            // and the largest font is where the row changed.
+            expect(same, greaterThanOrEqualTo(2 * 5 * 2));
+            expect(changed.where((c) => c.contains('font 40')), isNotEmpty);
+            expect(changed.where((c) => c.contains('font 14')), isEmpty);
+            expect(changed.where((c) => c.contains('font 22')), isEmpty);
+          } else {
+            // 4 sizes × 5 kinds, with and without prices: every one.
+            expect(changed, isEmpty);
+            expect(same, 4 * 5 * 2);
+          }
+        });
+      }
+    }
+  });
+
   // ---- PaperPair: a number is never broken ----------------------------------
 
   group('a number is never broken beside its label', () {
@@ -1139,6 +1636,62 @@ void main() {
         expect(head, contains(',${dots ~/ 8},'));
       });
     }
+
+    testWidgets('the printer image at the largest font on 58 mm: the rows are '
+        'changed (app 1.4.5), the frame is the same solid lines edge to edge, '
+        'and both printer languages print it', (tester) async {
+      await open(tester, {
+        SettingsKeys.invoiceItemsLayout: 'table',
+        SettingsKeys.paperWidthMm: '58',
+        SettingsKeys.sideMarginMm: '5',
+        SettingsKeys.printerMac: 'AA:BB',
+        SettingsKeys.printerLanguages: jsonEncode({'AA:BB': 'ESCPOS'}),
+      });
+      final output = container.read(invoiceOutputProvider);
+      final usual =
+          await real(tester, () => output.renderForPrinter(bigInvoice('ar')));
+      await real(tester, () async {
+        await container
+            .read(invoiceSettingsProvider.notifier)
+            .change((s) => s.copyWith(baseFontSize: InvoiceSettings.maxFontSize));
+        return true;
+      });
+      expect(
+        container.read(invoiceSettingsProvider).value!.baseFontSize,
+        40,
+      );
+      final image =
+          await real(tester, () => output.renderForPrinter(bigInvoice('ar')));
+      expect(image.width, 384);
+      expect(image.height, greaterThan(usual.height));
+      final mono = toMonochrome(image);
+      // The same frame as ever: the top, the double line under the header,
+      // a line between the items, the bottom — each solid after the 1-bit
+      // cut, from the first dot of the paper to the last.
+      final rows = _fullRows(mono);
+      var runs = 0;
+      for (var i = 0; i < rows.length; i++) {
+        if (i == 0 || rows[i] != rows[i - 1] + 1) runs++;
+      }
+      expect(runs, 3 + 2, reason: 'rows: $rows');
+      expect(mono.isBlack(0, rows.first + 8), isTrue);
+      expect(mono.isBlack(383, rows.first + 8), isTrue);
+
+      final escpos = await real(tester, () => output.printJob(bigInvoice('ar')));
+      expect(escpos.sublist(2, 6), [0x1D, 0x76, 0x30, 0x00]); // GS v 0
+      expect(escpos[6] | (escpos[7] << 8), 384 ~/ 8);
+
+      await real(tester, () async {
+        await container.read(invoiceSettingsProvider.notifier).change((s) =>
+            s.copyWith(printerLanguages: {'AA:BB': PrinterLanguage.tspl}));
+        return true;
+      });
+      final tspl = await real(tester, () => output.printJob(bigInvoice('ar')));
+      final head = latin1.decode(tspl.sublist(0, 200), allowInvalid: true);
+      expect(head, contains('SIZE '));
+      expect(head, contains('BITMAP '));
+      expect(head, contains(',${384 ~/ 8},'));
+    });
 
     testWidgets('the shared image and the PDF carry the table; List has no '
         'such line', (tester) async {

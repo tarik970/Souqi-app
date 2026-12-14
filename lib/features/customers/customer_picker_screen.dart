@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../config/features.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/utils/normalize.dart';
+import '../../core/widgets/sideways.dart';
 import '../../domain/models/customer.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'customer_form_screen.dart';
@@ -55,6 +56,7 @@ class CustomerPickerScreen extends ConsumerStatefulWidget {
 class _CustomerPickerScreenState extends ConsumerState<CustomerPickerScreen> {
   // Owned by this page for its whole life.
   final _search = TextEditingController();
+  final _searchBox = GlobalKey(debugLabel: 'customer picker search box');
   String _query = '';
 
   @override
@@ -117,18 +119,34 @@ class _CustomerPickerScreenState extends ConsumerState<CustomerPickerScreen> {
       for (final option in newCustomerOptions(_typed)) _newCustomerTile(option),
     ];
 
+    // A PHONE HELD SIDEWAYS (app 1.4.5): the picker opens with the keyboard
+    // up, and under the title bar that leaves 80 dp — the search box took
+    // 68 of them, and the customers it found were a strip. Sideways the box
+    // is IN the title bar and the 80 dp are the customers'. (One box, moved
+    // by its key when the phone is turned: what was typed and the keyboard
+    // stay.)
+    final sideways = isSidewaysPhone(context);
+    final search = KeyedSubtree(
+      key: _searchBox,
+      child: QuickSearchField(
+        controller: _search,
+        autofocus: true,
+        inAppBar: sideways,
+        onChanged: (text) => setState(() => _query = text),
+      ),
+    );
+
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.customerPickerTitle)),
+      appBar: AppBar(
+        title: sideways ? search : Text(l10n.customerPickerTitle),
+      ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-            child: QuickSearchField(
-              controller: _search,
-              autofocus: true,
-              onChanged: (text) => setState(() => _query = text),
+          if (!sideways)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+              child: search,
             ),
-          ),
           Expanded(
             child: _typed.isEmpty
                 ? ListView(

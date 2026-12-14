@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../config/device_gate.dart';
 import '../../app.dart' show appNavigatorKeyProvider;
 import '../../core/security/pin_hash.dart';
+import '../../core/widgets/sideways.dart';
 import '../../data/repositories/pin_repository.dart';
 import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -52,6 +53,13 @@ class UserBackBlock with WidgetsBindingObserver {
 /// Mounted once above every screen (`SouqiApp`). In a shop without a second
 /// user it is [child] and nothing else — no listener that matters, no
 /// query, no frame of difference.
+///
+/// "ASK FOR A PIN WHEN THE APP OPENS" (app 1.4.5, a setting of each device
+/// for a shop WITHOUT users): the same cover, with the shop's PIN on it
+/// instead of the users' tiles — up when the app starts, and again when it
+/// comes back to the front after longer than the "lock again after" time
+/// away (`UserSessionNotifier`). Never while somebody is using the app: a
+/// till does not lock between two customers.
 ///
 /// In a multi-user shop:
 /// - NOBODY SIGNED IN: the sign-in screen covers the app. What is under it
@@ -200,7 +208,11 @@ class UserBadge extends StatelessWidget {
       );
 }
 
-/// WHO IS USING THE APP: a big tile per user, then that user's PIN.
+/// WHO IS SELLING: a big tile per user, then that user's PIN.
+///
+/// In a shop WITHOUT users this screen is the lock of "ask for a PIN when
+/// the app opens" (`UserSession.appLocked`): no tiles — the shop's PIN, the
+/// one the Owner's tile asks for, straight away.
 ///
 /// Wrong PINs count against the user they were typed for, with the rules of
 /// the shop's PIN (five free attempts, then a lock that doubles). The Owner
@@ -240,7 +252,8 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
     }
   }
 
-  Future<void> _submit(AppUser user) async {
+  /// [user] null = the app's lock: the shop's PIN, nobody to sign in.
+  Future<void> _submit(AppUser? user) async {
     if (_checking) return;
     final l10n = AppLocalizations.of(context);
     final pin = _pin.text;
@@ -252,8 +265,10 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
       _checking = true;
       _error = null;
     });
-    final result =
-        await ref.read(userSessionProvider.notifier).signIn(user.id!, pin);
+    final notifier = ref.read(userSessionProvider.notifier);
+    final result = user == null
+        ? await notifier.unlockApp(pin)
+        : await notifier.signIn(user.id!, pin);
     if (!mounted) return;
     switch (result) {
       case PinCorrect():
@@ -265,26 +280,31 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
           _checking = false;
           _error = l10n.pinWrong(attemptsLeft);
         });
-      case PinLocked(:final until):
+      case PinLocked(:final remaining):
         _pin.clear();
         setState(() {
           _checking = false;
           _error = l10n.pinLocked(
-            formatLockTime(until.difference(DateTime.now())),
+            formatLockTime(remaining),
           );
         });
     }
   }
 
   /// The Owner forgot the shop's PIN: the recovery code, then a new PIN —
-  /// and choosing it counts as entering it.
-  Future<void> _forgot(AppUser owner) async {
+  /// and choosing it counts as entering it. [owner] null = the app's lock.
+  Future<void> _forgot(AppUser? owner) async {
     final session = ref.read(userSessionProvider.notifier);
     final reset = await showDialog<bool>(
       context: context,
       builder: (_) => const PinRecoveryDialog(),
     );
-    if (reset == true) await session.signInVerified(owner.id!);
+    if (reset != true) return;
+    if (owner == null) {
+      session.appUnlocked();
+    } else {
+      await session.signInVerified(owner.id!);
+    }
   }
 
   @override
@@ -292,22 +312,38 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final session = ref.watch(userSessionProvider);
+    // The shop's PIN, nobody to choose (a shop without users — which
+    // usually has no user at all: the lock never needs one).
+    final appLock = !session.multiUser;
     AppUser? selected;
-    for (final user in session.users) {
-      if (user.id == _selectedId) selected = user;
+    if (!appLock) {
+      for (final user in session.users) {
+        if (user.id == _selectedId) selected = user;
+      }
     }
 
     return PopScope(
       // Back from the PIN goes to the tiles; from the tiles, nowhere.
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && selected != null && !_checking) _select(null);
+        if (!didPop && !appLock && selected != null && !_checking) {
+          _select(null);
+        }
       },
       child: Scaffold(
         key: const ValueKey('user-login'),
-        appBar: AppBar(
+        // A PHONE HELD SIDEWAYS with the keyboard up, at the PIN: the title
+        // bar gives its 56 dp to the PIN field and "Continue" — a number
+        // keyboard leaves some 90 under the status bar. (Back to the tiles
+        // is the phone's back button, and the bar returns with the
+        // keyboard gone.)
+        appBar: isSidewaysPhone(context) &&
+                MediaQuery.viewInsetsOf(context).bottom > 0 &&
+                (appLock || selected != null)
+            ? null
+            : AppBar(
           automaticallyImplyLeading: false,
-          leading: selected == null
+          leading: selected == null || appLock
               ? null
               : IconButton(
                   key: const ValueKey('user-login-back'),
@@ -318,13 +354,18 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
           title: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
-            child: Text(l10n.userLoginTitle, maxLines: 1),
+            child: Text(
+              appLock ? l10n.prmAppLockTitle : l10n.userLoginTitle,
+              maxLines: 1,
+            ),
           ),
         ),
         body: SafeArea(
-          child: selected == null
-              ? _tiles(session)
-              : _pinStep(l10n, theme, session, selected),
+          child: appLock
+              ? _pinStep(l10n, theme, null)
+              : selected == null
+                  ? _tiles(session)
+                  : _pinStep(l10n, theme, selected),
         ),
       ),
     );
@@ -393,71 +434,127 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
     );
   }
 
-  Widget _pinStep(
-    AppLocalizations l10n,
-    ThemeData theme,
-    UserSession session,
-    AppUser user,
-  ) {
+  /// [user] null = the app's lock (the shop's PIN).
+  Widget _pinStep(AppLocalizations l10n, ThemeData theme, AppUser? user) {
+    final appLock = user == null;
+    // The shop's PIN is the Owner's: "Forgot PIN?" is theirs.
+    final ownersPin = user == null || user.isPrimary;
     // With the keyboard up on a small phone there are some 300 px for this
     // step: the badge and the margins give way, so that "Continue" stays
     // above the keyboard.
     final compact = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // A PHONE HELD SIDEWAYS (app 1.4.5): the PIN field and "Continue" stand
+    // side by side — and with the keyboard up, when some 90 dp are all
+    // there is under the status bar, they are ALL that is shown: the lock
+    // or the badge give way, the name goes into the field's label and the
+    // screen's title bar is gone (see `build`). Typing a PIN and seeing
+    // "wrong PIN" then needs no scrolling.
+    final sideways = isSidewaysPhone(context);
+    final tight = sideways && compact;
     return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.all(compact ? 12 : 24),
+        padding: EdgeInsets.all(tight ? 6 : compact ? 12 : 24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
+          constraints: BoxConstraints(maxWidth: sideways ? 480 : 360),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              UserBadge(user: user, radius: compact ? 20 : 36),
-              const SizedBox(height: 8),
-              Text(
-                user.name,
-                key: const ValueKey('user-login-name'),
-                textAlign: TextAlign.center,
-                maxLines: compact ? 1 : 2,
-                overflow: TextOverflow.ellipsis,
-                style: compact
-                    ? theme.textTheme.titleMedium
-                    : theme.textTheme.titleLarge,
-              ),
-              SizedBox(height: compact ? 8 : 16),
-              TextField(
-                key: const ValueKey('user-login-pin'),
-                controller: _pin,
-                focusNode: _pinFocus,
-                enabled: !_checking,
-                obscureText: true,
-                enableSuggestions: false,
-                autocorrect: false,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.center,
-                maxLength: pinMaxLength,
-                inputFormatters: [_pinDigits],
-                onSubmitted: (_) => _submit(user),
-                decoration: InputDecoration(
-                  labelText: l10n.pinLabel,
-                  errorText: _error,
-                  errorMaxLines: 3,
-                  counterText: '',
+              // (As many widgets as below, each without a size: the PIN
+              // field must keep its place in this column while the
+              // keyboard comes and goes, or it would lose its focus — and
+              // the keyboard with it.)
+              if (tight) ...[
+                const SizedBox.shrink(),
+                if (user != null) ...const [
+                  SizedBox.shrink(),
+                  SizedBox.shrink(),
+                ],
+              ] else if (user == null)
+                Icon(
+                  Icons.lock_outline,
+                  key: const ValueKey('app-lock-icon'),
+                  size: compact ? 28 : 48,
+                  color: theme.colorScheme.primary,
+                )
+              else ...[
+                UserBadge(user: user, radius: compact ? 20 : 36),
+                const SizedBox(height: 8),
+                Text(
+                  user.name,
+                  key: const ValueKey('user-login-name'),
+                  textAlign: TextAlign.center,
+                  maxLines: compact ? 1 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: compact
+                      ? theme.textTheme.titleMedium
+                      : theme.textTheme.titleLarge,
                 ),
+              ],
+              SizedBox(height: tight ? 0 : compact ? 8 : 16),
+              // The field over the button upright, the field beside the
+              // button sideways: ONE widget of one shape either way, so
+              // turning the phone keeps what was typed and the keyboard.
+              Flex(
+                direction: sideways ? Axis.horizontal : Axis.vertical,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: sideways
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    flex: sideways ? 1 : 0,
+                    fit: sideways ? FlexFit.tight : FlexFit.loose,
+                    child: TextField(
+                      key: const ValueKey('user-login-pin'),
+                      controller: _pin,
+                      focusNode: _pinFocus,
+                      // The app lock has no tile to tap first.
+                      autofocus: appLock,
+                      enabled: !_checking,
+                      obscureText: true,
+                      enableSuggestions: false,
+                      autocorrect: false,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      maxLength: pinMaxLength,
+                      inputFormatters: [_pinDigits],
+                      onSubmitted: (_) => _submit(user),
+                      decoration: InputDecoration(
+                        // (Whose PIN, where the name above has no room.)
+                        labelText: tight && user != null
+                            ? '${user.name} · ${l10n.pinLabel}'
+                            : l10n.pinLabel,
+                        errorText: _error,
+                        errorMaxLines: 3,
+                        counterText: '',
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: sideways ? 12 : 0, height: sideways ? 0 : 12),
+                  SizedBox(
+                    width: sideways ? null : double.infinity,
+                    child: Padding(
+                      // Beside the field: level with its box.
+                      padding: EdgeInsets.only(top: sideways ? 4 : 0),
+                      child: FilledButton(
+                        key: const ValueKey('user-login-ok'),
+                        onPressed: _checking ? null : () => _submit(user),
+                        child: Text(l10n.pinConfirmAction),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const ValueKey('user-login-ok'),
-                  onPressed: _checking ? null : () => _submit(user),
-                  child: Text(l10n.pinConfirmAction),
-                ),
-              ),
+              // (Neither of the two while a sideways phone has its keyboard
+              // up: with a line more the step is taller than the 86 dp
+              // there are, and Flutter then scrolls the field's top under
+              // the status bar to make room below the cursor. They are
+              // back as soon as the keyboard is gone.)
               // (On a client of a shop the Owner's PIN is reset on the main
               // device: said here, never a reset that is refused on Save.)
-              if (user.isPrimary && DeviceGate.isClient)
+              if (!tight && ownersPin && DeviceGate.isClient)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
@@ -467,7 +564,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 )
-              else if (user.isPrimary)
+              else if (!tight && ownersPin)
                 TextButton(
                   key: const ValueKey('user-login-forgot'),
                   onPressed: _checking ? null : () => _forgot(user),

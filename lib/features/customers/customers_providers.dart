@@ -4,10 +4,14 @@ import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/customer_repository.dart';
+import '../../data/repositories/list_filter.dart';
 import '../../data/repositories/pricing_repository.dart';
 import '../../domain/models/customer.dart';
+import '../../domain/models/permission.dart' show ScopeArea;
 import '../../domain/models/product.dart';
 import '../invoice/invoice_providers.dart';
+import '../reports/list_filter_bar.dart';
+import '../users/user_session.dart';
 
 /// "Now", for everything that buckets due dates. A provider so a test can
 /// stand on either side of midnight.
@@ -202,17 +206,29 @@ final customerAccountsProvider =
   (ref, id) => ref.watch(customerRepositoryProvider).accountsOf(id),
 );
 
+/// What the customer bought, in figures — of the invoices the signed-in
+/// user's "invoices" scope covers (app 1.4.5), like the list under them
+/// ([customerHistoryProvider]). They are sales figures, not what the
+/// customer owes: the BALANCE is never narrowed.
 final customerTotalsProvider =
     FutureProvider.autoDispose.family<CustomerTotals, int>(
-  (ref, id) => ref.watch(customerRepositoryProvider).totals(id),
+  (ref, id) => ref.watch(customerRepositoryProvider).totals(
+        id,
+        who: ref.watch(listWhoProvider((ScopeArea.invoices, ListFilter.none))),
+      ),
 );
 
 /// The customer's invoices, newest first; `limit` grows with "Show more".
+/// Only the ones the signed-in user's "invoices" scope covers (app 1.4.5);
+/// in a shop with users each says who recorded it.
 final customerHistoryProvider = FutureProvider.autoDispose
     .family<List<CustomerInvoice>, ({int customerId, int limit})>(
-  (ref, args) => ref
-      .watch(customerRepositoryProvider)
-      .history(args.customerId, limit: args.limit),
+  (ref, args) => ref.watch(customerRepositoryProvider).history(
+        args.customerId,
+        limit: args.limit,
+        who: ref.watch(listWhoProvider((ScopeArea.invoices, ListFilter.none))),
+        names: ref.watch(multiUserProvider),
+      ),
 );
 
 /// The customer's SPECIAL prices (wholesale), by product name: the customer

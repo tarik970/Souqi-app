@@ -9,6 +9,7 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/fit_one_line.dart';
 import '../../core/widgets/number_pad.dart';
+import '../../core/widgets/sideways.dart';
 import '../../domain/models/cart.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/pricing.dart';
@@ -446,13 +447,13 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
         !overStock;
     final kind = _effectiveKind;
     final unitName = _shownUnit;
-    // A price changed by someone who may not manage products is this
-    // sale's price only: the catalog keeps its own.
-    // (A client of a shop too, since 1.4.1: by the same permission.)
-    final mayManageProducts = userMay(context, Permission.manageProducts);
+    // A price changed by someone who may not change product prices is
+    // this sale's price only: the catalog keeps its own. (A permission of
+    // its own since 1.4.5. A client of a shop too, since 1.4.1: by the same
+    // permission.)
     final updatesProductPrice =
         (ref.watch(saleSettingsProvider).value?.updatePrices ?? true) &&
-        mayManageProducts;
+        userMay(context, Permission.editPrices);
 
     final draft = widget.line.copyWith(
       qtyThousandths: qty != null && qty > 0 ? qty : 1,
@@ -500,62 +501,76 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     // row under them. Only when even the smallest keys do not fit — a very
     // small screen, a very large font — does the sheet scroll.
     const scrollPadding = EdgeInsets.fromLTRB(16, 12, 16, 8);
+    // A PHONE HELD SIDEWAYS (app 1.4.5): under the pinned buttons there are
+    // some 250 dp — the form OR the keypad, never both, and a seller who
+    // has to scroll to the digits for every item does not sell. There the
+    // keypad stands BESIDE the form (see [_SidewaysSheet]): both are on the
+    // screen at once and only the form scrolls.
+    final sideways = isSidewaysPhone(context);
+    NumberPad keypadOf(double padHeight) {
+      final (keyHeight, gap) = NumberPad.sizeFor(padHeight);
+      return NumberPad(
+        locale: locale,
+        separatorEnabled: _maxDecimals > 0,
+        keyHeight: keyHeight,
+        keyGap: gap,
+        onDigit: _tapDigit,
+        onSeparator: _tapSeparator,
+        onBackspace: _backspace,
+        onClear: () => _setBuffer(''),
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
           child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              key: const ValueKey('qty-sheet-scroll'),
+            builder: (context, constraints) => _SidewaysSheet(
+              sideways: sideways,
+              maxHeight: constraints.maxHeight,
               padding: scrollPadding,
-              child: KeypadFit(
-                availableHeight: constraints.maxHeight - scrollPadding.vertical,
-                minKeypadHeight: _keypadGap + NumberPad.minHeight,
-                maxKeypadHeight: _keypadGap + NumberPad.height,
-                keypad: LayoutBuilder(
-                  builder: (context, pad) {
-                    final (keyHeight, gap) = NumberPad.sizeFor(
-                      pad.maxHeight - _keypadGap,
-                    );
-                    return Padding(
+              keypad: keypadOf,
+              upright: (form) => SingleChildScrollView(
+                key: const ValueKey('qty-sheet-scroll'),
+                padding: scrollPadding,
+                child: KeypadFit(
+                  availableHeight:
+                      constraints.maxHeight - scrollPadding.vertical,
+                  minKeypadHeight: _keypadGap + NumberPad.minHeight,
+                  maxKeypadHeight: _keypadGap + NumberPad.height,
+                  keypad: LayoutBuilder(
+                    builder: (context, pad) => Padding(
                       padding: const EdgeInsets.only(top: _keypadGap),
-                      child: NumberPad(
-                        locale: locale,
-                        separatorEnabled: _maxDecimals > 0,
-                        keyHeight: keyHeight,
-                        keyGap: gap,
-                        onDigit: _tapDigit,
-                        onSeparator: _tapSeparator,
-                        onBackspace: _backspace,
-                        onClear: () => _setBuffer(''),
-                      ),
-                    );
-                  },
+                      child: keypadOf(pad.maxHeight - _keypadGap),
+                    ),
+                  ),
+                  top: form,
                 ),
-                top: _form(
-                  l10n: l10n,
-                  theme: theme,
-                  locale: locale,
-                  ctx: ctx,
-                  priceCurrency: priceCurrency,
-                  invoiceCurrency: invoiceCurrency,
-                  sellable: sellable,
-                  units: units,
-                  kind: kind,
-                  unitName: unitName,
-                  qty: qty,
-                  priceMinor: priceMinor,
-                  lineTotal: lineTotal,
-                  updatesProductPrice: updatesProductPrice,
-                  cardsLeft: cardsLeft,
-                  overStock: overStock,
-                  alsoRetailLabel: levelAboveRetail && retailName != null
-                      ? l10n.newItemAlsoRetail(
-                          saleLevel.nameFor(locale),
-                          retailName,
-                        )
-                      : null,
-                ),
+              ),
+              form: _form(
+                l10n: l10n,
+                theme: theme,
+                locale: locale,
+                ctx: ctx,
+                priceCurrency: priceCurrency,
+                invoiceCurrency: invoiceCurrency,
+                sellable: sellable,
+                units: units,
+                kind: kind,
+                unitName: unitName,
+                qty: qty,
+                priceMinor: priceMinor,
+                lineTotal: lineTotal,
+                updatesProductPrice: updatesProductPrice,
+                cardsLeft: cardsLeft,
+                overStock: overStock,
+                alsoRetailLabel: levelAboveRetail && retailName != null
+                    ? l10n.newItemAlsoRetail(
+                        saleLevel.nameFor(locale),
+                        retailName,
+                      )
+                    : null,
               ),
             ),
           ),
@@ -636,7 +651,8 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
     final lineTotalStyle = theme.textTheme.headlineSmall?.copyWith(
       fontWeight: FontWeight.bold,
     );
-    final mayManageProducts = userMay(context, Permission.manageProducts);
+    // Making a product of a new item is "add products" (1.4.5).
+    final mayManageProducts = userMay(context, Permission.addProducts);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -807,7 +823,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
                 Expanded(
                   child: InkWell(
                     key: const ValueKey('new-item-dont-save'),
-                    // Making a product of it is "manage products".
+                    // Making a product of it is "add products".
                     onTap: mayManageProducts
                         ? () => setState(() => _dontSave = !_dontSave)
                         : null,
@@ -1013,6 +1029,80 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
 
 /// Between the quantity presets and the keypad.
 const double _keypadGap = 8;
+
+/// What scrolls above the sheet's pinned buttons.
+///
+/// Upright it is [upright] — the form with the keypad under it, exactly as
+/// it always was. On a phone held sideways ([isSidewaysPhone]) the keypad
+/// stands BESIDE the form: there are some 250 dp under the status bar and
+/// above the buttons, room for the form or for the keypad but never for
+/// both, and digits the seller has to scroll to for every item are no
+/// keypad. Only the form scrolls; the keypad keeps its side (the end side,
+/// under the right thumb in English and Turkish) and takes the height there
+/// is. Only where even its smallest keys do not fit — a system keyboard
+/// raised over the sheet — does it scroll too, on its own.
+class _SidewaysSheet extends StatelessWidget {
+  const _SidewaysSheet({
+    required this.sideways,
+    required this.maxHeight,
+    required this.padding,
+    required this.form,
+    required this.keypad,
+    required this.upright,
+  });
+
+  final bool sideways;
+
+  /// The height there is for the scrolling part.
+  final double maxHeight;
+  final EdgeInsets padding;
+  final Widget form;
+
+  /// The keypad for a height.
+  final NumberPad Function(double padHeight) keypad;
+  final Widget Function(Widget form) upright;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!sideways) return upright(form);
+    final padHeight = (maxHeight - padding.vertical).clamp(
+      NumberPad.minHeight,
+      NumberPad.height,
+    );
+    return LayoutBuilder(
+      builder: (context, sheet) {
+        // Two fifths for the keypad: the form keeps the width it has on a
+        // small phone held upright.
+        final padWidth = ((sheet.maxWidth - padding.horizontal) * 0.4).clamp(
+          180.0,
+          260.0,
+        );
+        return Padding(
+          padding: padding,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  key: const ValueKey('qty-sheet-scroll'),
+                  child: form,
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: padWidth,
+                child: SingleChildScrollView(
+                  key: const ValueKey('qty-sheet-keypad-scroll'),
+                  child: keypad(padHeight),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
 
 /// Lays out [top] at its natural height, then gives [keypad] what is left of
 /// [availableHeight] — never more than [maxKeypadHeight], never less than

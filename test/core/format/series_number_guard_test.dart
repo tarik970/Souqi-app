@@ -54,10 +54,16 @@ void main() {
     // `ArchiveFilter.invoiceNo`) put back into the box; and three widget
     // keys, which must be unique in a list that holds every device's rows.
     'lib/features/archive/archive_screen.dart': (
-      4,
-      'filter.invoiceNo (is a number typed?), 3 widget keys',
+      5,
+      'filter.invoiceNo (is a number typed?), 4 widget keys (app 1.4.5: '
+          'the who-and-where line of a row has one)',
     ),
-    'lib/features/archive/invoice_detail_screen.dart': (1, 'a widget key'),
+    'lib/features/archive/invoice_detail_screen.dart': (
+      3,
+      '2 widget keys, and deviceNumberOf(invoiceNo): WHICH DEVICE recorded '
+          'it, for the who-and-where line (app 1.4.5) — never shown as a '
+          'number',
+    ),
     'lib/features/customers/customer_detail_screen.dart': (1, 'a widget key'),
     'lib/features/year_archive/archive_viewer_screen.dart': (
       2,

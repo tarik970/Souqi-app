@@ -226,8 +226,16 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
 
   Future<void> _saveOnce() async {
     if (_saving || !_formKey.currentState!.validate()) return;
-    // PERMISSIONS (app 1.3.0): "manage customers".
-    if (!await authorize(context, Permission.manageCustomers)) return;
+    // PERMISSIONS (app 1.4.5): a NEW account is part of adding a customer
+    // ("add customers"); changing one is "edit customers".
+    if (!await authorize(
+      context,
+      _initial == null
+          ? Permission.addCustomers
+          : Permission.manageCustomers,
+    )) {
+      return;
+    }
     if (!mounted) return;
     final navigator = Navigator.of(context);
     // The lists are refreshed through the container: the save must show up

@@ -1820,8 +1820,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get batchDeleteTitle => 'Bu parti silinsin mi?';
 
   @override
-  String batchDeleteMessage(String count) {
-    return 'Satılmamış $count kodu kalıcı olarak silinecek.';
+  String batchDeleteMessage(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Satılmamış $count kodu kalıcı olarak silinecek.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2812,8 +2817,14 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String deleteCarriesDebt(String count) {
-    return 'Bu fişlerin $count tanesinde borç var. Borçlar silinmez: müşterilerin hesaplarında kalır.';
+  String deleteCarriesDebt(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'Bu fişlerin $count tanesinde borç var. Borçlar silinmez: müşterilerin hesaplarında kalır.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3762,12 +3773,22 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String backupPasswordMin(int count) {
-    return 'En az $count karakter';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'En az $count karakter',
+    );
+    return '$_temp0';
   }
 
   @override
   String backupPasswordTooShort(int count) {
-    return 'Parola en az $count karakter olmalı';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Parola en az $count karakter olmalı',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5383,8 +5404,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Önce ürünün birimini seçin: koli bu birimle sayılır.';
 
   @override
-  String packageLimitReached(String count) {
-    return 'Bir ürünün en fazla $count kolisi olabilir';
+  String packageLimitReached(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Bir ürünün en fazla $count kolisi olabilir',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5767,8 +5793,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get debugExportTranslations => 'Çevirileri dışa aktar';
 
   @override
-  String debugExportTranslationsHint(String count) {
-    return '$count metin tek bir CSV dosyasında: anahtar, Arapça, İngilizce, Türkçe';
+  String debugExportTranslationsHint(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$count metin tek bir CSV dosyasında: anahtar, Arapça, İngilizce, Türkçe',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6564,8 +6596,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Fişi olan geçmiş bir yıl yok. İçinde bulunulan yıl asla arşivlenmez.';
 
   @override
-  String archiveYearRowFacts(String invoices, String total) {
-    return '$invoices fiş · $total';
+  String archiveYearRowFacts(int n, String invoices, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$invoices fiş · $total',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6692,8 +6729,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get archiveYearPendingTitle => 'Tamamlanmamış bir arşiv var';
 
   @override
-  String archiveYearPendingText(String label, String left) {
-    return '$label: dosya kaydedildi, fişlerinden $left tanesi hâlâ bu telefonda.';
+  String archiveYearPendingText(int n, String label, String left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$label: dosya kaydedildi, fişlerinden $left tanesi hâlâ bu telefonda.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6799,7 +6842,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get roleCashier => 'Kasiyer';
 
   @override
-  String get permSell => 'Satış yapma';
+  String get permSell => 'Peşin satış';
 
   @override
   String get permDiscount => 'İndirim yapma';
@@ -6811,10 +6854,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get permSellBelowCost => 'Maliyetin altında satma';
 
   @override
-  String get permSellOnCredit => 'Veresiye veya kısmi ödemeli satış';
+  String get permSellOnCredit => 'Veresiye satış';
 
   @override
-  String get permDebtPayments => 'Veresiyeyi açma ve ödeme alma';
+  String get permDebtPayments => 'Veresiye ödemesi alma';
 
   @override
   String get permDebtAdjust =>
@@ -6836,31 +6879,32 @@ class AppLocalizationsTr extends AppLocalizations {
   String get permViewStatistics => 'İstatistikleri görme';
 
   @override
-  String get permViewArchive => 'Fiş arşivini görme';
+  String get permViewArchive => 'Fişleri açma';
 
   @override
-  String get permManageProducts => 'Ürünleri ve fiyatları yönetme';
+  String get permManageProducts => 'Ürünleri düzenleme ve silme';
 
   @override
   String get permBulkPriceCost => 'Toplu fiyat ve maliyet değişikliği';
 
   @override
-  String get permManageCustomers => 'Müşterileri ve özel fiyatları yönetme';
+  String get permManageCustomers => 'Müşterileri ve özel fiyatları düzenleme';
 
   @override
   String get permCardCodes => 'Kart kodları (gösterme, iptal, yükleme)';
 
   @override
-  String get permExpenses => 'Giderler';
+  String get permExpenses => 'Gider kaydetme';
 
   @override
-  String get permShifts => 'Kendi vardiyasını açma ve kapatma';
+  String get permShifts => 'Kendi vardiyasını açma';
 
   @override
   String get permCashInOut => 'Kasaya nakit girişi ve çıkışı';
 
   @override
-  String get permManageShifts => 'Tüm vardiyaları görme ve düzeltme';
+  String get permManageShifts =>
+      'Başkalarının vardiyasını kapatma, beklenen nakdi görme, vardiya düzeltme';
 
   @override
   String get permSettings => 'Ayarlar';
@@ -6872,7 +6916,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get permManageUsers => 'Kullanıcıları ve yetkileri yönetme';
 
   @override
-  String get userLoginTitle => 'Uygulamayı kim kullanıyor?';
+  String get userLoginTitle => 'Satışı kim yapıyor?';
 
   @override
   String userLoginPin(String name) {
@@ -7120,7 +7164,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String roleEditSummary(int allowed, int total) {
-    return '$total yetkiden $allowed';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total yetkiden $allowed',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10386,4 +10435,439 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get hubrAuditDeleteKept => 'Başka bir cihazda silinen fiş korundu';
+
+  @override
+  String get prmPermSellPartial => 'Kısmi ödemeli satış';
+
+  @override
+  String get prmPermViewDebts => 'Veresiyeyi açma';
+
+  @override
+  String get prmPermViewCustomers => 'Müşterileri açma';
+
+  @override
+  String get prmPermAddCustomers => 'Müşteri ekleme';
+
+  @override
+  String get prmPermAddProducts => 'Ürün ekleme';
+
+  @override
+  String get prmPermEditPrices => 'Ürün fiyatlarını değiştirme';
+
+  @override
+  String get prmPermManageExpenses => 'Giderleri düzenleme ve silme';
+
+  @override
+  String get prmPermManageDevices => 'Cihazlar ve eşitleme';
+
+  @override
+  String get prmPermCloseShift => 'Kendi vardiyasını kapatma ve nakit sayma';
+
+  @override
+  String get prmGroupSelling => 'Satış';
+
+  @override
+  String get prmGroupInvoices => 'Fişler, iadeler ve iptaller';
+
+  @override
+  String get prmGroupDebts => 'Veresiye ve ödemeler';
+
+  @override
+  String get prmGroupCustomers => 'Müşteriler';
+
+  @override
+  String get prmGroupProducts => 'Ürünler ve fiyatlar';
+
+  @override
+  String get prmGroupCards => 'Kart kodları';
+
+  @override
+  String get prmGroupExpenses => 'Giderler';
+
+  @override
+  String get prmGroupShifts => 'Vardiyalar ve kasa';
+
+  @override
+  String get prmGroupReports => 'İstatistikler ve kâr';
+
+  @override
+  String get prmGroupAdmin => 'Ayarlar, kullanıcılar, yedekleme ve cihazlar';
+
+  @override
+  String get prmScopeTitle => 'Listelerde neleri görür';
+
+  @override
+  String get prmScopeHint =>
+      'Her liste için: tüm dükkân, yalnızca çalıştığı cihaz veya yalnızca kendi kaydettikleri.';
+
+  @override
+  String get prmScopeInvoices => 'Fişler';
+
+  @override
+  String get prmScopeReturns => 'İadeler';
+
+  @override
+  String get prmScopePayments => 'Veresiye ödemeleri';
+
+  @override
+  String get prmScopeShifts => 'Vardiyalar';
+
+  @override
+  String get prmScopeExpenses => 'Giderler';
+
+  @override
+  String get prmScopeAll => 'Tüm dükkân';
+
+  @override
+  String get prmScopeDevice => 'Yalnızca bu cihaz';
+
+  @override
+  String get prmScopeOwn => 'Yalnızca kendi kayıtları';
+
+  @override
+  String get prmScopeNoteOwn =>
+      'Yalnızca kendi kaydettiklerinizi görüyorsunuz.';
+
+  @override
+  String get prmScopeNoteDevice =>
+      'Yalnızca bu cihazda kaydedilenleri görüyorsunuz.';
+
+  @override
+  String get prmAppLockTitle => 'Uygulamayı açmak için PIN\'i girin';
+
+  @override
+  String get prmAskPinOnOpenTitle => 'Uygulama açılırken PIN iste';
+
+  @override
+  String get prmAskPinOnOpenSubtitle =>
+      'Yalnızca bu cihazda. Kapalıyken uygulama doğrudan açılır, PIN yalnızca korunan bölümlerde sorulur.';
+
+  @override
+  String get prmAskPinOnOpenUsers =>
+      'Bu dükkânda kullanıcılar var: uygulamayı açan kişi adını seçer ve kendi PIN\'ini girer.';
+
+  @override
+  String get prmCountersCatalogTitle =>
+      'Diğer cihazlar ürün ekleyebilir ve fiyat değiştirebilir';
+
+  @override
+  String get prmCountersCatalogSubtitle =>
+      'Kapalıyken ürünler ve fiyatları yalnızca ana cihazdan değiştirilir. Diğer cihazlar her şeyi satmaya devam eder.';
+
+  @override
+  String get prmCountersCatalogUsers =>
+      'Bu dükkânda kullanıcılar var: her kullanıcının rolü belirler (\"Ürün ekleme\", \"Ürün fiyatlarını değiştirme\").';
+
+  @override
+  String get prmCountersCatalogOff =>
+      'Bu cihazda ürün ekleme ve fiyat değiştirme kapalı. Ana cihazdan açılır: Ayarlar → Dükkânın diğer cihazları.';
+
+  @override
+  String get prmOpenCounterNote =>
+      'Bu dükkânda kullanıcı yok: bu cihaz PIN sormadan satış yapar, ödeme alır, iade ve gider kaydeder. Ayarlar, yedekleme ve cihazlar dükkânın PIN\'ini ister.';
+
+  @override
+  String get sfxChipConnecting => 'Bağlanılıyor…';
+
+  @override
+  String get sfxLeftTitle => 'Bu telefon dükkândan ayrıldı';
+
+  @override
+  String get sfxLeftText =>
+      'Dükkânın kullanıcıları ve sahibin PIN\'i hâlâ bu telefonda: kimin satış yaptığını sormaya devam eder ve korumalı yerlerde o PIN\'i ister.';
+
+  @override
+  String get sfxLeftResetHint =>
+      '“Kullanıcıları ve PIN\'i sıfırla” bu telefonun temiz bir başlangıç yapmasını sağlar: önce tam bir yedek alınır, sonra kullanıcılar ve PIN kaldırılır. Satışlar ve diğer tüm veriler kalır.';
+
+  @override
+  String get sfxLeftNeedsPin =>
+      'Bunun için dükkân sahibinin PIN\'i gerekir. PIN olmadan hiçbir şey değişmez: dükkân sahibi bunu bu telefonda yapabilir. Telefonu bambaşka bir iş için kullanmak isterseniz Android ayarlarından Souqi\'nin verilerini silin (Uygulamalar → Souqi → Depolama).';
+
+  @override
+  String get sfxResetAction => 'Kullanıcıları ve PIN\'i sıfırla';
+
+  @override
+  String get sfxLeftLater => 'Şimdi değil';
+
+  @override
+  String get sfxLeftHide => 'Gizle';
+
+  @override
+  String get sfxLeftHidden =>
+      'Buradan gizlendi. Ayarlar → Cihazlar ve eşitleme altında durmaya devam eder.';
+
+  @override
+  String get sfxResetConfirmTitle => 'Kullanıcılar ve PIN sıfırlansın mı?';
+
+  @override
+  String get sfxResetConfirmText =>
+      'Önce bu telefonun tam bir yedeği alınır ve Download/Souqi/Backups klasörüne kaydedilir. Sonra sahip dışındaki bütün kullanıcılar kaldırılır, PIN ve kurtarma kodu silinir. Satışlar, müşteriler ve diğer her şey kalır.';
+
+  @override
+  String get sfxResetPinReason =>
+      'Kullanıcıları ve PIN\'i sıfırlamak için dükkân sahibinin PIN\'ini girin.';
+
+  @override
+  String get sfxResetBackupSavedText =>
+      'Bu telefondaki her şey Download/Souqi/Backups klasöründeki bu dosyada. Parolasını saklayın. “Şimdi sıfırla” kullanıcıları ve PIN\'i kaldırır; vazgeçerseniz hiçbir şey değişmez.';
+
+  @override
+  String get sfxResetNow => 'Şimdi sıfırla';
+
+  @override
+  String get sfxResetNothingTitle => 'Hiçbir şey değişmedi';
+
+  @override
+  String get sfxResetBackupFailed =>
+      'Yedek alınamadı; bu yüzden kullanıcılar ve PIN sıfırlanmadı.';
+
+  @override
+  String get sfxResetDone =>
+      'Kullanıcılar ve PIN sıfırlandı. Bu telefon kimin satış yaptığını sormaz ve PIN\'i yoktur.';
+
+  @override
+  String get sfxAuditUsersPinReset => 'Kullanıcılar ve PIN sıfırlandı';
+
+  @override
+  String sfxAuditUsersRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kullanıcı kaldırıldı',
+      zero: 'Kullanıcı kaldırılmadı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sfxAuditPinCleared => 'PIN silindi';
+
+  @override
+  String get grdDamagedTitle => 'Dükkânın veri dosyası bozuk';
+
+  @override
+  String get grdDamagedBody =>
+      'Souqi bu telefondaki veri dosyasını kontrol etti ve bozuk buldu; bu yüzden açmadı. Hiçbir şey silinmedi: bozuk dosya olduğu gibi kenara alındı.';
+
+  @override
+  String grdDamagedKept(String name) {
+    return 'Bu telefonda «$name» adıyla saklanıyor. Souqi onu asla silmez; yalnızca uygulama veya verileri kaldırılırsa gider.';
+  }
+
+  @override
+  String grdDamagedReason(String reason) {
+    return 'Geliştirici için: $reason';
+  }
+
+  @override
+  String get grdDamagedRestore => 'Yedeği geri yükle';
+
+  @override
+  String get grdDamagedRestoreHint =>
+      'Bir Souqi yedek dosyası (.souqi) seçin. Dükkân, o yedek alındığı andaki hâline döner. Bu telefonun lisansı kalır.';
+
+  @override
+  String get grdDamagedRetryHint =>
+      '«Tekrar dene» dosyayı bir kez daha kontrol eder.';
+
+  @override
+  String get grdDamagedStill => 'Dosya hâlâ bozuk.';
+
+  @override
+  String get grdDamagedStartEmpty => 'Boş bir dükkânla başla';
+
+  @override
+  String get grdStartEmptyTitle => 'Boş bir dükkânla başlansın mı?';
+
+  @override
+  String get grdStartEmptyText =>
+      'Souqi yeni bir telefondaki gibi açılır: ürün, müşteri, fiş ve veresiye olmadan. Bozuk dosya kenarda saklı kalır, ama uygulama onu bir daha okuyamaz. Yedeğiniz varsa bunun yerine onu geri yükleyin.';
+
+  @override
+  String get grdStartEmptyCheck => 'Anladım: dükkân boş başlayacak';
+
+  @override
+  String get grdStartEmptyConfirm => 'Boş başla';
+
+  @override
+  String get grdDamagedCounterNote =>
+      'Bu telefon bir dükkânın cihazlarından biriydi. Sattığı ve henüz ana cihaza göndermediği şeyler yalnızca bozuk dosyada. Boş başlayın ve dükkâna yeniden katılın (Ayarlar → Cihazlar ve eşitleme → Bir dükkâna katıl) — ya da bu telefonda alınmış bir yedeği geri yükleyin: o zaman, o yedeğe kadarki verileriyle tek başına çalışır.';
+
+  @override
+  String get grdDamagedMainNote =>
+      'Bu telefon dükkânın ana cihazıydı. En güvenlisi: diğer cihazlardan birinde Ayarlar → Cihazlar ve eşitleme\'yi açıp «Bu telefonu ana cihaz yap»ı seçin, sonra burada boş başlayıp dükkâna yeniden katılın. Bunun yerine burada bir yedeği geri yüklerseniz bu telefon tek başına çalışır ve diğer cihazların ona yeniden katılması gerekir.';
+
+  @override
+  String get grdLostTitle => 'Dükkânın veri dosyası yok';
+
+  @override
+  String get grdLostBody =>
+      'Bu telefonda dükkânın verilerini tutan dosya artık yerinde değil — Android, bozuk bulduğu veri dosyasını kaldırır. Veriler yalnızca bir yedekten geri gelir.';
+
+  @override
+  String get sfxLeftKeep => 'Kullanıcılar ve PIN kalsın';
+
+  @override
+  String get sfxLeftKept =>
+      'Hiçbir şey değişmedi. Bu uyarı bir daha gösterilmeyecek.';
+
+  @override
+  String get sfxResetBackUpAndReset => 'Yedekle ve sıfırla';
+
+  @override
+  String lstUserRemoved(String name) {
+    return '$name (kaldırıldı)';
+  }
+
+  @override
+  String lstVoidedBy(String name) {
+    return 'İptal eden: $name';
+  }
+
+  @override
+  String get lstFilterDeviceTip => 'Cihaza göre filtrele';
+
+  @override
+  String get lstFilterUserTip => 'Kullanıcıya göre filtrele';
+
+  @override
+  String get lstFactDevice => 'Cihaz';
+
+  @override
+  String get lstFactUser => 'Kaydeden';
+
+  @override
+  String get lstRefusedInvoiceOwn =>
+      'Bu fişi başka bir kullanıcı kaydetti. Yalnızca kendi kaydettiğiniz fişleri açabilirsiniz.';
+
+  @override
+  String get lstRefusedInvoiceDevice =>
+      'Bu fiş başka bir cihazda kaydedildi. Bu cihazda yalnızca bu cihazın fişlerini açabilirsiniz.';
+
+  @override
+  String get lstRefusedReturnOwn =>
+      'Bu iadeyi başka bir kullanıcı kaydetti. Yalnızca kendi kaydettiğiniz iadeleri açabilirsiniz.';
+
+  @override
+  String get lstRefusedReturnDevice =>
+      'Bu iade başka bir cihazda kaydedildi. Bu cihazda yalnızca bu cihazın iadelerini açabilirsiniz.';
+
+  @override
+  String get lstRefusedReceiptOwn =>
+      'Bu ödemeyi başka bir kullanıcı kaydetti. Yalnızca kendi kaydettiğiniz ödemeleri açabilirsiniz.';
+
+  @override
+  String get lstRefusedReceiptDevice =>
+      'Bu ödeme başka bir cihazda kaydedildi. Bu cihazda yalnızca bu cihazın ödemelerini açabilirsiniz.';
+
+  @override
+  String get lstLedgerBalanceNote =>
+      'Bakiye, müşterinin dükkândaki tam bakiyesidir. Liste, kayıtlarının yalnızca bir kısmını gösterir.';
+
+  @override
+  String get lstDeleteNeedsNoFilter =>
+      'Dönem silmek için tüm cihazları ve tüm kullanıcıları seçin';
+
+  @override
+  String shxOtherOpen(String count) {
+    return 'Diğer açık vardiyalar: $count';
+  }
+
+  @override
+  String shxOtherOpenMore(String count) {
+    return 'Diğerleri: $count';
+  }
+
+  @override
+  String get shxNotYours =>
+      'Bu vardiya, görebileceğiniz vardiyalar arasında değil.';
+
+  @override
+  String get shxZTitle => 'Z raporu';
+
+  @override
+  String get shxZClosedShifts => 'Kapalı vardiyalar';
+
+  @override
+  String get shxZOpenShifts => 'Hâlâ açık';
+
+  @override
+  String get shxZOpenNote =>
+      'Açık vardiyalar listelenir, ancak toplamlara dahil değildir.';
+
+  @override
+  String get shxZByOpening => 'Vardiya, açıldığı güne sayılır.';
+
+  @override
+  String get shxZByDevice => 'Cihaza göre';
+
+  @override
+  String get shxZShopTotal => 'Dükkân toplamı';
+
+  @override
+  String get shxZShiftList => 'Bu rapordaki vardiyalar';
+
+  @override
+  String shxZNotListed(String count) {
+    return 'Burada listelenmeyen vardiyalar: $count';
+  }
+
+  @override
+  String get shxZEmpty => 'Bu dönemde vardiya yok';
+
+  @override
+  String get sfxLeftTextPin =>
+      'Dükkân sahibinin PIN\'i hâlâ bu telefonda: korumalı yerlerde o PIN\'i ister.';
+
+  @override
+  String get sfxLeftTextQuiet =>
+      'Dükkânın kullanıcıları ve sahibin PIN\'i hâlâ bu telefonda. Kimin satış yaptığını sormaz, ama korumalı yerlerde o PIN\'i ister.';
+
+  @override
+  String get sfxLeftTextUsers =>
+      'Dükkânın kullanıcıları hâlâ bu telefonda: kimin satış yaptığını sormaya devam eder.';
+
+  @override
+  String get sfxLeftTextUsersQuiet =>
+      'Dükkânın kullanıcıları hâlâ bu telefonda. Kimin satış yaptığını sormaz.';
+
+  @override
+  String get sfxLeftResetHintPin =>
+      '“Dükkânın PIN\'ini kaldır” bu telefonun temiz bir başlangıç yapmasını sağlar: önce tam bir yedek alınır, sonra PIN ve kurtarma kodu kaldırılır. Satışlar ve diğer tüm veriler kalır.';
+
+  @override
+  String get sfxResetActionPin => 'Dükkânın PIN\'ini kaldır';
+
+  @override
+  String get sfxLeftKeepPin => 'PIN kalsın';
+
+  @override
+  String get sfxResetConfirmTitlePin => 'Dükkânın PIN\'i kaldırılsın mı?';
+
+  @override
+  String get sfxResetConfirmTextPin =>
+      'Önce bu telefonun tam bir yedeği alınır ve Download/Souqi/Backups klasörüne kaydedilir. Sonra PIN ve kurtarma kodu silinir. Satışlar, müşteriler ve diğer her şey kalır.';
+
+  @override
+  String get sfxResetBackUpAndRemove => 'Yedekle ve kaldır';
+
+  @override
+  String get sfxResetPinReasonPin =>
+      'Bu telefondan kaldırmak için dükkân sahibinin PIN\'ini girin.';
+
+  @override
+  String get sfxResetBackupSavedTextPin =>
+      'Bu telefondaki her şey Download/Souqi/Backups klasöründeki bu dosyada. Parolasını saklayın. “Şimdi kaldır” PIN\'i kaldırır; vazgeçerseniz hiçbir şey değişmez.';
+
+  @override
+  String get sfxResetNowPin => 'Şimdi kaldır';
+
+  @override
+  String get sfxResetBackupFailedPin =>
+      'Yedek alınamadı; bu yüzden PIN kaldırılmadı.';
+
+  @override
+  String get sfxResetDonePin =>
+      'PIN kaldırıldı. Bu telefonun artık PIN\'i yok.';
 }

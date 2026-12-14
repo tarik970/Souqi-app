@@ -7,14 +7,18 @@ import '../../core/utils/date_ranges.dart';
 import '../../core/widgets/fit_one_line.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/save_guard.dart';
+import '../../data/repositories/list_filter.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/expense.dart';
+import '../../domain/models/permission.dart' show ScopeArea;
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart';
 import '../debts/debt_widgets.dart';
+import '../reports/list_filter_bar.dart';
 import '../security/admin_lock.dart';
 import '../security/pin_dialogs.dart';
+import '../users/authorize.dart';
 import 'expense_categories_screen.dart';
 import 'expense_dialogs.dart';
 import 'expense_form_screen.dart';
@@ -33,6 +37,14 @@ import 'recurring_expenses_screen.dart';
 /// NO SILENT DELETES: editing and deleting an expense ask for the PIN when
 /// one is set, and both are written to the audit log by the repository.
 /// Recording a new one asks for nothing.
+///
+/// WHO AND WHERE (app 1.4.5): each expense says the device it was recorded
+/// on (a shop with several) and who recorded it (a shop with users); the
+/// list — and the totals above it, which are the totals of what is listed —
+/// can be narrowed to one device (on the main device) and one user, and is
+/// narrowed by the "expenses" scope of whoever is signed in
+/// (`ListFilterBar`). The categories and the monthly list are "manage
+/// expenses", like editing and deleting.
 class ExpensesScreen extends ConsumerStatefulWidget {
   const ExpensesScreen({super.key});
 
@@ -47,6 +59,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   /// False = [_range] is a range the owner picked, not a calendar month.
   bool _isMonth = true;
+
+  /// The device and the user chosen in the bar.
+  ListFilter _who = ListFilter.none;
 
   DateRange _currentMonth() =>
       expenseMonthRange(ref.read(clockProvider)());
@@ -77,7 +92,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   Future<void> _edit(Expense expense) async {
     final l10n = AppLocalizations.of(context);
-    if (!await requirePinIfSet(context, reason: l10n.expensePinReasonEdit, permission: Permission.expenses)) {
+    if (!await requirePinIfSet(context, reason: l10n.expensePinReasonEdit, permission: Permission.manageExpenses)) {
       return;
     }
     if (!mounted) return;
@@ -89,7 +104,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final repository = container.read(expenseRepositoryProvider);
-    if (!await requirePinIfSet(context, reason: l10n.expensePinReasonDelete, permission: Permission.expenses)) {
+    if (!await requirePinIfSet(context, reason: l10n.expensePinReasonDelete, permission: Permission.manageExpenses)) {
       return;
     }
     if (!mounted) return;
@@ -115,6 +130,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       ..showSnackBar(SnackBar(content: Text(l10n.expenseDeleted)));
   }
 
+  /// The categories and the monthly list (app 1.4.5): "manage expenses",
+  /// like editing and deleting one. Nothing is asked in a shop without
+  /// users.
+  Future<void> _manage(Widget page) async {
+    if (!await authorize(context, Permission.manageExpenses)) return;
+    if (!mounted) return;
+    _push(page);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -122,7 +146,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final current = expenseMonthRange(ref.watch(clockProvider)());
     final range = _range ?? current;
     final isCurrent = _isMonth && range == current;
-    final report = ref.watch(expenseReportProvider(range));
+    final report =
+        ref.watch(expenseReportProvider((range: range, who: _who)));
     final rtl = Directionality.of(context) == TextDirection.rtl;
 
     final label = _isMonth
@@ -142,12 +167,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               itemBuilder: (_) => [
                 PopupMenuItem<void>(
                   key: const ValueKey('expenses-menu-categories'),
-                  onTap: () => _push(const ExpenseCategoriesScreen()),
+                  onTap: () => _manage(const ExpenseCategoriesScreen()),
                   child: Text(l10n.expenseCategoriesTitle),
                 ),
                 PopupMenuItem<void>(
                   key: const ValueKey('expenses-menu-recurring'),
-                  onTap: () => _push(const RecurringExpensesScreen()),
+                  onTap: () => _manage(const RecurringExpensesScreen()),
                   child: Text(l10n.expenseRecurringTitle),
                 ),
               ],
@@ -212,6 +237,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 }),
                 child: Text(l10n.expenseThisMonth),
               ),
+            // By device (the main device of a shop with several) and by
+            // user (a shop with users), and the line about the signed-in
+            // user's scope; nothing on a device on its own.
+            ListFilterBar(
+              area: ScopeArea.expenses,
+              table: 'expenses',
+              value: _who,
+              onChanged: (who) => setState(() => _who = who),
+            ),
             Expanded(
               child: report.when(
                 loading: () =>
@@ -250,6 +284,7 @@ class _ReportList extends ConsumerWidget {
     final locale = ref.watch(appLocaleProvider).languageCode;
     final currencies = ref.watch(expenseCurrenciesProvider);
     final totals = report.totals;
+    final whoWhere = ref.watch(whoWhereProvider);
 
     return ListView(
       key: const ValueKey('expenses-list'),
@@ -330,6 +365,11 @@ class _ReportList extends ConsumerWidget {
             locale: locale,
             baseCode: money.code,
             baseText: money(expense.amountBaseMinor),
+            who: whoWhere.line(
+              l10n,
+              deviceNo: expense.deviceNo,
+              userName: expense.userName,
+            ),
             onEdit: onEdit,
             onDelete: onDelete,
           ),
@@ -345,6 +385,7 @@ class _ExpenseRow extends StatelessWidget {
     required this.locale,
     required this.baseCode,
     required this.baseText,
+    this.who,
     required this.onEdit,
     required this.onDelete,
   });
@@ -353,6 +394,10 @@ class _ExpenseRow extends StatelessWidget {
   final Map<String, Currency> currencies;
   final String locale;
   final String baseCode;
+
+  /// Who recorded it and on which device ("B · Sami"); null in a shop with
+  /// one device and no users — the row is then as it always was.
+  final String? who;
 
   /// The amount in the base currency, written out.
   final String baseText;
@@ -394,6 +439,11 @@ class _ExpenseRow extends StatelessWidget {
                     formatDay(expense.spentAt, locale),
                     style: theme.textTheme.bodySmall,
                   ),
+                  if (who != null)
+                    WhoWhereLine(
+                      who!,
+                      key: ValueKey('expense-who-${expense.id}'),
+                    ),
                   if (note != null)
                     Text(
                       note,

@@ -31,18 +31,35 @@ class Approval {
 }
 
 /// Whether whoever is signed in may do [permission] — without asking
-/// anybody. Always true in a shop without users. For what a screen shows
-/// or hides; an ACTION goes through [authorize].
+/// anybody. Always true in a shop without users (but for products and
+/// prices on a counter the main device closed them on:
+/// `UserSession.allows`). For what a screen shows or hides; an ACTION goes
+/// through [authorize].
 bool userMay(BuildContext context, Permission permission) =>
     ProviderScope.containerOf(context, listen: false)
         .read(userSessionProvider)
         .allows(permission);
 
+/// [userMay] for a page two permissions open (the debts: "open the debts"
+/// or "take payments").
+bool userMayAny(BuildContext context, Iterable<Permission> permissions) =>
+    ProviderScope.containerOf(context, listen: false)
+        .read(userSessionProvider)
+        .allowsAny(permissions);
+
+/// How much of the list [area] whoever is signed in sees.
+ListScope listScopeOf(BuildContext context, ScopeArea area) =>
+    ProviderScope.containerOf(context, listen: false)
+        .read(userSessionProvider)
+        .listScope(area);
+
 /// THE PERMISSION CHECK IN FRONT OF AN ACTION (app 1.3.0).
 ///
 /// - A shop without users: true, nothing is asked — every gate that existed
 ///   before users did (the shop PIN) is still where it was, in front of
-///   this.
+///   this. (One exception, app 1.4.5: on a COUNTER, products and prices
+///   while the main device has switched them off for the other devices —
+///   said in plain words, answered false; no PIN changes it.)
 /// - The signed-in user's role has [permission]: true, nothing is asked.
 /// - It has not: the user is told, and can ASK A MANAGER — someone whose
 ///   role has the permission enters their own PIN, once, for this one
@@ -99,7 +116,13 @@ Future<Approval?> authorizeBy(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final session = container.read(userSessionProvider);
-  if (!session.multiUser) return Approval.own;
+  if (!session.multiUser) {
+    if (permission == null || session.allows(permission)) return Approval.own;
+    // A counter of a shop without users, and the main device keeps
+    // products and prices to itself.
+    showCountersCatalogOff(context);
+    return null;
+  }
   final allowed = discountBp != null
       ? session.maxDiscountBp >= discountBp
       : permission == null
@@ -134,6 +157,20 @@ const Map<Permission, HubOnlyReason> _hubOnlyOnClient = {
   Permission.bulkPriceCost: HubOnlyReason.generic,
   Permission.manageUsers: HubOnlyReason.generic,
 };
+
+/// "Adding products and changing their prices is switched off for this
+/// device" — and where it is switched on.
+void showCountersCatalogOff(BuildContext context) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        key: const ValueKey('counters-catalog-off'),
+        content: Text(AppLocalizations.of(context).prmCountersCatalogOff),
+      ),
+    );
+}
 
 /// Digits only — Western, Arabic-Indic or Persian.
 final _pinDigits = FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹]'));
@@ -228,13 +265,13 @@ class _ManagerOverrideDialogState extends ConsumerState<ManagerOverrideDialog> {
           _checking = false;
           _error = l10n.pinWrong(attemptsLeft);
         });
-      case PinLocked(:final until):
+      case PinLocked(:final remaining):
         if (!mounted) return;
         _pin.clear();
         setState(() {
           _checking = false;
           _error = l10n.pinLocked(
-            formatLockTime(until.difference(DateTime.now())),
+            formatLockTime(remaining),
           );
         });
     }

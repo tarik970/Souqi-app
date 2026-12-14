@@ -18,6 +18,7 @@ import 'package:souqi/features/hub_absence/hub_absence_gate.dart';
 import 'package:souqi/features/license/license_gate.dart';
 import 'package:souqi/core/licensing/license_status.dart';
 import 'package:souqi/features/sale/sale_screen.dart';
+import 'package:souqi/features/users/user_session.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/correction_test_kit.dart';
@@ -713,6 +714,89 @@ void main() {
       await settle(tester, 6);
       expect(key('setting-hub-absence-days'), findsOneWidget);
       expect(key('setting-credit-offline-rule'), findsNothing);
+    });
+
+    // ---- "Other devices can add products and change prices" (1.4.5) -------
+
+    SwitchListTile catalog(WidgetTester tester) => tester
+        .widget<SwitchListTile>(key('setting-counters-catalog'));
+
+    for (final locale in const ['ar', 'en', 'tr']) {
+      hubOnlyTest('[$locale] the main device of a shop without users: on '
+          'until switched off, stored for the whole shop, and the session '
+          'knows at once; it fits a small phone', (tester) async {
+        final l10n = textsOf(locale);
+        final container = await pumpAs(
+          tester,
+          shop.database,
+          As.hub,
+          page(),
+          locale: locale,
+          size: small,
+          textScale: 1.3,
+          realTheme: true,
+        );
+        await settle(tester, 8);
+        await tester.ensureVisible(key('setting-counters-catalog'));
+        await settle(tester, 4);
+        expect(tester.takeException(), isNull);
+        expect(find.text(l10n.prmCountersCatalogTitle), findsOneWidget);
+        expect(find.text(l10n.prmCountersCatalogSubtitle), findsOneWidget);
+        expect(isLocked(tester, key('setting-counters-catalog')), isFalse);
+        expect(catalog(tester).value, isTrue);
+        expect(container.read(userSessionProvider).countersCatalog, isTrue);
+
+        await tester.tap(key('setting-counters-catalog'));
+        await until(
+          tester,
+          () => !container.read(userSessionProvider).countersCatalog,
+          what: 'switched off',
+        );
+        await settle(tester, 4);
+        expect(catalog(tester).value, isFalse);
+        expect(await stored(tester, SettingsKeys.countersCatalog), '0');
+        // The main device's own products stay its own.
+        expect(
+          container.read(userSessionProvider).allows(Permission.addProducts),
+          isTrue,
+        );
+
+        await tester.tap(key('setting-counters-catalog'));
+        await until(
+          tester,
+          () => container.read(userSessionProvider).countersCatalog,
+          what: 'switched on again',
+        );
+        expect(await stored(tester, SettingsKeys.countersCatalog), '1');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    hubOnlyTest('a counter sees the switch greyed: changed on the main '
+        'device only', (tester) async {
+      await joinedSeen(tester, Duration.zero);
+      await pumpAs(tester, shop.database, As.client, page());
+      await settle(tester, 8);
+      expect(isLocked(tester, key('setting-counters-catalog')), isTrue);
+    });
+
+    hubOnlyTest('in a shop with users the roles decide: the switch is '
+        'greyed and says so', (tester) async {
+      final owner = await onDb(tester, () => seedOwner(shop.database));
+      await onDb(tester, () => seedUser(shop.database, 'Sami'));
+      await pumpAs(
+        tester,
+        shop.database,
+        As.hub,
+        page(),
+        userId: owner.id,
+      );
+      await settle(tester, 8);
+      expect(catalog(tester).onChanged, isNull);
+      expect(
+        find.text(textsOf('en').prmCountersCatalogUsers),
+        findsOneWidget,
+      );
     });
   });
 }

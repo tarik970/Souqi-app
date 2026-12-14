@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/sideways.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /// "Delete this expense?" and its like: a question with Cancel and one
@@ -104,6 +105,9 @@ class _ExpenseCategoryNameDialogState extends State<ExpenseCategoryNameDialog> {
     final l10n = AppLocalizations.of(context);
     final preset = widget.presetName;
     return AlertDialog(
+      // A phone held sideways with the keyboard up leaves a dialog 124 dp:
+      // the title scrolls there with the field, the buttons stay.
+      scrollable: isSidewaysPhone(context),
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: TextField(

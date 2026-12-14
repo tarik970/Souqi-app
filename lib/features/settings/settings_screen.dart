@@ -19,6 +19,7 @@ import '../price_check/price_check_screen.dart';
 import '../returns/void_settings.dart';
 import '../sale/sale_providers.dart';
 import '../security/admin_lock.dart';
+import '../security/app_open_lock.dart';
 import '../security/pin_session.dart';
 import '../security/security_settings.dart';
 import '../setup/setup_screen.dart';
@@ -326,6 +327,8 @@ class SettingsScreen extends ConsumerWidget {
           if (!multiUser) const HubOnly(child: AdminRequirePinTile()),
           const AuditLogTile(),
           const HubOnly(child: PinAutoLockTile()),
+          // (App 1.4.5 — this device's own choice, on a counter too.)
+          const AskPinOnOpenTile(),
           const Divider(),
           if (!demo && featureOn(Feature.backup)) ...[
             Padding(

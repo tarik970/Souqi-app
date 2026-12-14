@@ -8,9 +8,11 @@ import '../../core/licensing/license_status.dart';
 import '../../core/providers.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/debt.dart';
+import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
 import '../sale/sale_providers.dart';
+import '../users/authorize.dart';
 import 'debt_providers.dart';
 import 'debt_text.dart';
 import '../hub_absence/hub_absence_gate.dart';
@@ -112,6 +114,11 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     // and shown everywhere even if this page is closed meanwhile.
     final navigator = Navigator.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
+    // PERMISSIONS (app 1.4.5): taking a payment is a permission of its own
+    // — the debts can be open to somebody who only looks. Nothing is asked
+    // of a user who may, nor in a shop without users.
+    if (!await authorize(context, Permission.debtPayments)) return;
+    if (!mounted) return;
     setState(() => _saving = true);
     final entry = await runSave(
       context,

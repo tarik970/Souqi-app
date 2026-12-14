@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,7 @@ import '../currencies/rate_text.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../core/widgets/sideways.dart';
 import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
@@ -78,6 +81,12 @@ class SaleScreen extends ConsumerStatefulWidget {
 class _SaleScreenState extends ConsumerState<SaleScreen> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
+
+  /// The search box is in the body of an upright phone and in the app bar of
+  /// one held sideways (see [_SaleLayout]). This key is what lets it MOVE
+  /// between the two when the phone is turned, instead of being built anew:
+  /// its state, its focus and its keyboard go with it.
+  final _searchBoxKey = GlobalKey(debugLabel: 'sale search box');
   bool _saving = false;
 
   // PERMISSIONS (app 1.3.0). A manager's PIN is being asked for (Save is
@@ -213,16 +222,16 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     ).wait;
     if (!mounted) return;
     // PERMISSIONS (1.3.0): a price typed at the sale is "change price at
-    // sale"; a product made with a barcode is "manage products". A user
-    // who may is asked nothing — and one who may not add products sells
-    // the item without it becoming a product.
+    // sale"; a product made with a barcode is "add products" (1.4.5). A
+    // user who may is asked nothing — and one who may not add products
+    // sells the item without it becoming a product.
     if (!await authorize(context, Permission.changePrice)) return;
     if (!mounted) return;
     // (SEVERAL DEVICES, 1.4.1: a client makes products like any other
     // device, by the same permission — its work goes up to the main
-    // device.)
-    if (barcode != null &&
-        !await authorize(context, Permission.manageProducts)) {
+    // device. In a shop without users the main device can keep products
+    // to itself: `SettingsKeys.countersCatalog`.)
+    if (barcode != null && !await authorize(context, Permission.addProducts)) {
       return;
     }
     if (!mounted) return;
@@ -238,7 +247,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         qtyThousandths: 1000,
         saveAsProduct: barcode != null ||
             (saleSettings.saveNewItems &&
-                userMay(context, Permission.manageProducts)),
+                userMay(context, Permission.addProducts)),
         barcode: barcode,
       ),
       startAtPrice: true,
@@ -744,6 +753,11 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   /// when Save is tapped. A user who may sell sees nothing of it — a cash
   /// sale is one tap — and neither does a shop without users. Whatever the
   /// role lacks is asked of a manager, one thing at a time.
+  /// A manager allowed this sale to go on an account (the user may
+  /// neither sell on credit nor take a part payment): the payment sheet
+  /// asks nothing more.
+  bool _creditApproved = false;
+
   Future<bool> _maySave(
     Cart cart,
     CartTotals totals,
@@ -757,8 +771,18 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     try {
       if (!await authorize(context, Permission.sell)) return false;
       if (!mounted) return false;
-      if (credit && !await authorize(context, Permission.sellOnCredit)) {
-        return false;
+      // CREDIT AND PART PAYMENT ARE TWO PERMISSIONS (app 1.4.5): which of
+      // them the sale needs is only known once the payment sheet is
+      // answered, and the sheet asks for the one that is missing
+      // (`PaymentSheet.mayCredit`). A user with NEITHER is asked here,
+      // before the sheet opens — one manager's PIN for the sale.
+      _creditApproved = false;
+      if (credit &&
+          !session.allowsAny(
+            const [Permission.sellOnCredit, Permission.sellPartial],
+          )) {
+        if (!await authorize(context, Permission.sellOnCredit)) return false;
+        _creditApproved = true;
       }
       if (!mounted) return false;
       final discount = cart.discount;
@@ -924,7 +948,11 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         isScrollControlled: true,
         useSafeArea: true,
         showDragHandle: true,
-        builder: (_) => PaymentSheet(totals: totals, customer: customer),
+        builder: (_) => PaymentSheet(
+          totals: totals,
+          customer: customer,
+          creditApproved: _creditApproved,
+        ),
       );
       if (choice == null || !mounted) return;
       payment = choice.payment;
@@ -956,13 +984,14 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
               // Shop time: the date of a sale is the shop's, whichever
               // device made it (`ShopClock`).
               createdAt: ShopClock.now().toUtc(),
-              // A catalog price moves only for someone who may manage
-              // products (1.3.0); otherwise the price is this sale's.
-              // (A client too, since 1.4.1: by the same permission.)
+              // A catalog price moves only for someone who may change
+              // product prices (1.3.0; a permission of its own since
+              // 1.4.5); otherwise the price is this sale's. (A client too,
+              // since 1.4.1: by the same permission.)
               updateProductPrices: saleSettings.updatePrices &&
                   container
                       .read(userSessionProvider)
-                      .allows(Permission.manageProducts),
+                      .allows(Permission.editPrices),
               customerId: customer?.customerId,
               customerName: customer?.name,
               customerPhone: customer?.phone,
@@ -1166,9 +1195,55 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     // Read here so the menu knows it the first time it opens.
     ref.watch(priceCheckEnabledProvider);
 
+    // A PHONE HELD SIDEWAYS (app 1.4.5) has a layout of its own — see
+    // [_SaleLayout]. Upright, everything below is what it always was.
+    final sideways = isSidewaysPhone(context);
+    // ONE search box, wherever it is shown: under the favorites of an upright
+    // phone, in the app bar of one held sideways. The key moves it — with
+    // its state, its focus and its keyboard — when the phone is turned.
+    final searchBox = KeyedSubtree(
+      key: _searchBoxKey,
+      child: TextField(
+        key: const ValueKey('sale-search-field'),
+        controller: _search,
+        focusNode: _searchFocus,
+        textInputAction: TextInputAction.done,
+        onChanged: ref.read(saleSearchProvider.notifier).set,
+        onSubmitted: _submitSearch,
+        decoration: InputDecoration(
+          hintText: l10n.saleSearchHint,
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: query.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: _clearSearch,
+                ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            // In the app bar: a light box on the bar's green, no outline.
+            borderSide: sideways ? BorderSide.none : const BorderSide(),
+          ),
+          isDense: true,
+          filled: sideways ? true : null,
+          fillColor: sideways ? Theme.of(context).colorScheme.surface : null,
+          // The app bar is 56 dp high whatever the system font.
+          contentPadding: sideways
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+              : null,
+        ),
+      ),
+    );
+    final favorites = _FavoritesSlot(
+      // Sideways the favorites are the head of the cart's own list: they
+      // take nothing from it, so they never have to fold away.
+      collapsed: typing || (!sideways && !roomForFavorites),
+      onTap: _tapProduct,
+    );
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.navSale),
+        title: sideways ? searchBox : Text(l10n.navSale),
         actions: [
           if (featureOn(Feature.barcode))
             IconButton(
@@ -1249,8 +1324,13 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       // the rate shortcut each on a line of their own at a large system font
       // on a small phone — scrolls its top lines instead of pushing Save
       // under the navigation bar.
-      body: Column(
-        children: [
+      //
+      // (The column itself is built by `_SaleLayout` from these same
+      // widgets — and so is the layout of a phone held sideways.)
+      body: _SaleLayout(
+        sideways: sideways,
+        typing: typing,
+        banners: [
           // A fixed slot too, before the four: "no shift is open" while
           // shifts are on and none is — no height in every other case.
           SaleShiftBanner(collapsed: typing),
@@ -1262,92 +1342,207 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
           // A phone the main device removed (app 1.4.3): it sells nothing
           // more, and says so before anyone tries — no height elsewhere.
           RemovedDeviceBanner(flat: true, collapsed: typing),
-          _FavoritesSlot(
-            collapsed: typing || !roomForFavorites,
-            onTap: _tapProduct,
+        ],
+        // Upright: the slot above the search box. Sideways: the head of the
+        // cart's list (below).
+        favorites: sideways ? null : favorites,
+        // Upright: the slot under the favorites. Sideways it is in the app
+        // bar (above) and not here.
+        search: sideways ? null : searchBox,
+        list: (rowWidth) => query.isEmpty
+            ? _CartList(
+                totals: totals,
+                onEdit: _editLine,
+                header: sideways ? favorites : null,
+                rowWidth: rowWidth,
+              )
+            : _SearchResults(
+                // Sideways with the keyboard up the results have 80 dp.
+                compact: sideways && typing,
+                onTap: _tapProduct,
+                onPendingTap: _tapPending,
+                onAddNew: _startNewItem,
+              ),
+        totals: _TotalsSlot(
+          compact: typing,
+          compactBuilder: (_) =>
+              _CompactTotalBar(totals: totals, locale: locale),
+          fullBuilder: (_) => _TotalsPanel(
+            side: sideways,
+            totals: totals,
+            cart: cart,
+            locale: locale,
+            sellable: sellable,
+            saving: _saving,
+            onCurrencyChanged: (code) =>
+                ref.read(cartProvider.notifier).setInvoiceCurrency(code),
+            onUpdateRate: () async {
+              final base = _ctx?.baseCode;
+              if (base == null) return;
+              await openRatesQuickAction(
+                context,
+                baseCode: base,
+                currencies: allCurrencies,
+              );
+            },
+            onDiscount: _editDiscount,
+            onSave: _save,
+            // (A client too, since 1.4.1: its credit sales go up
+            // to the main device.)
+            onCredit: featureOn(Feature.debt)
+                ? () => _save(askPayment: true)
+                : null,
+            showCashReceived:
+                ref.watch(saleSettingsProvider).value?.cashReceivedField ??
+                false,
+            customer: customer,
+            accountBlocker: accountBlocker,
+            codeShortage: codeShortage,
+            onPickCustomer: _pickCustomer,
+            onRemoveCustomer: ref.read(saleCustomerProvider.notifier).clear,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// THE SALE SCREEN'S BODY, upright and sideways, from the same widgets.
+///
+/// UPRIGHT it is the column it always was — the banners, the favorites bar,
+/// the search box, then the cart (or the search results) over the totals
+/// panel — with every slot at the index it always had (see the note where
+/// it is built: the search box must not change its place in that column).
+///
+/// A PHONE HELD SIDEWAYS (app 1.4.5, [isSidewaysPhone]) is 360 dp high, and
+/// of those the status bar and the app bar take 80: under the favorites
+/// bar, the search box and the totals panel the cart was left NO height —
+/// it could not be scrolled, on any phone. Sideways the screen is two
+/// panes instead:
+///
+///   * the search box is in the APP BAR (the screen builds it there), so the
+///     body keeps its whole height — and with the keyboard up, when 80 dp
+///     are all that is left, they are the results';
+///   * the LIST side: the banners, then ONE list of the favorites bar and
+///     the cart under it — the bar scrolls away with the first lines and
+///     the cart then has the whole height — or the search results;
+///   * the TOTALS side, a fixed width over the whole height: the panel's
+///     lines scroll, Save is pinned at its foot ([_PanelLayout]). While the
+///     keyboard is up it is the one-line total, as upright.
+///
+/// Whatever the window, nothing here can overflow: under [minHeight] the two
+/// panes keep that height and the body scrolls as a whole.
+class _SaleLayout extends StatelessWidget {
+  const _SaleLayout({
+    required this.sideways,
+    required this.typing,
+    required this.banners,
+    required this.favorites,
+    required this.search,
+    required this.list,
+    required this.totals,
+  });
+
+  final bool sideways;
+
+  /// The keyboard is up.
+  final bool typing;
+
+  /// The strips above everything: each has no height while it has nothing
+  /// to say.
+  final List<Widget> banners;
+
+  /// Null sideways: the favorites are then the head of the cart's list.
+  final Widget? favorites;
+
+  /// Null sideways: the search box is then in the app bar.
+  final Widget? search;
+
+  /// The cart, or the search results — for the width its rows are given
+  /// where that is not the window's (null upright: the whole window).
+  final Widget Function(double? rowWidth) list;
+  final Widget totals;
+
+  /// The width of the totals pane in a body [width] wide: about two fifths,
+  /// never narrower than its buttons need nor wider than it has use for.
+  static double panelWidth(double width) =>
+      (width * 0.42).clamp(250.0, 340.0).toDouble();
+
+  /// The least height the two panes are given: Save, the total and a line
+  /// to scroll above them — or, while typing, the one-line total.
+  static double minHeight(BuildContext context, {required bool typing}) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return typing ? 28 + 28 * scale : 110 + 70 * scale;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!sideways) {
+      return Column(
+        children: [
+          ...banners,
+          favorites!,
           Padding(
             key: const ValueKey('sale-search'),
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-            child: TextField(
-              key: const ValueKey('sale-search-field'),
-              controller: _search,
-              focusNode: _searchFocus,
-              textInputAction: TextInputAction.done,
-              onChanged: ref.read(saleSearchProvider.notifier).set,
-              onSubmitted: _submitSearch,
-              decoration: InputDecoration(
-                hintText: l10n.saleSearchHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: _clearSearch,
-                      ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                isDense: true,
-              ),
-            ),
+            child: search,
           ),
-          Expanded(
-            child: _CartAndTotals(
-              list: query.isEmpty
-                  ? _CartList(totals: totals, onEdit: _editLine)
-                  : _SearchResults(
-                      onTap: _tapProduct,
-                      onPendingTap: _tapPending,
-                      onAddNew: _startNewItem,
-                    ),
-              totals: _TotalsSlot(
-                compact: typing,
-                compactBuilder: (_) =>
-                    _CompactTotalBar(totals: totals, locale: locale),
-                fullBuilder: (_) => _TotalsPanel(
-                  totals: totals,
-                  cart: cart,
-                  locale: locale,
-                  sellable: sellable,
-                  saving: _saving,
-                  onCurrencyChanged: (code) =>
-                      ref.read(cartProvider.notifier).setInvoiceCurrency(code),
-                  onUpdateRate: () async {
-                    final base = _ctx?.baseCode;
-                    if (base == null) return;
-                    await openRatesQuickAction(
-                      context,
-                      baseCode: base,
-                      currencies: allCurrencies,
-                    );
-                  },
-                  onDiscount: _editDiscount,
-                  onSave: _save,
-                  // (A client too, since 1.4.1: its credit sales go up
-                  // to the main device.)
-                  onCredit: featureOn(Feature.debt)
-                      ? () => _save(askPayment: true)
-                      : null,
-                  showCashReceived:
-                      ref
-                          .watch(saleSettingsProvider)
-                          .value
-                          ?.cashReceivedField ??
-                      false,
-                  customer: customer,
-                  accountBlocker: accountBlocker,
-                  codeShortage: codeShortage,
-                  onPickCustomer: _pickCustomer,
-                  onRemoveCustomer: ref
-                      .read(saleCustomerProvider.notifier)
-                      .clear,
-                ),
-              ),
-            ),
-          ),
+          Expanded(child: _CartAndTotals(list: list(null), totals: totals)),
         ],
-      ),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, body) {
+        final floor = minHeight(context, typing: typing);
+        final height = math.max(body.maxHeight, floor);
+        final panel = panelWidth(body.maxWidth);
+        return SingleChildScrollView(
+          key: const ValueKey('sale-sideways'),
+          // Scrolls only in a window too short for the panes themselves.
+          physics: body.maxHeight >= floor
+              ? const NeverScrollableScrollPhysics()
+              : null,
+          child: SizedBox(
+            height: height,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  // The list reaches the bottom of the window: its last
+                  // line stays above the phone's gesture bar.
+                  child: SafeArea(
+                    top: false,
+                    left: false,
+                    right: false,
+                    child: Column(
+                      children: [
+                        // At most half the pane, whatever the banners say.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: height / 2),
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: banners,
+                            ),
+                          ),
+                        ),
+                        Expanded(child: list(body.maxWidth - panel)),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: panel,
+                  // The one-line total sits at the top of its pane, beside
+                  // the first result; the full panel fills the pane (its
+                  // own column is as tall as it is allowed to be).
+                  child: Align(alignment: Alignment.topCenter, child: totals),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -1684,10 +1879,19 @@ class _SecondaryTotalsDialog extends ConsumerWidget {
 
 class _SearchResults extends ConsumerWidget {
   const _SearchResults({
+    this.compact = false,
     required this.onTap,
     required this.onPendingTap,
     required this.onAddNew,
   });
+
+  /// A PHONE HELD SIDEWAYS WITH THE KEYBOARD UP (app 1.4.5): the results
+  /// have some 80 dp between the search box and the keyboard. Their rows
+  /// are then as low as a row can be, and "+ Add" lower still — so that
+  /// the first product found is read whole under it, not guessed from the
+  /// top of its name. (The same rows, only their height: nothing is rebuilt
+  /// when the keyboard comes or goes.)
+  final bool compact;
 
   final ValueChanged<Product> onTap;
 
@@ -1736,6 +1940,8 @@ class _SearchResults extends ConsumerWidget {
               final currency = ctx?.lookup(pending.priceCurrencyCode);
               return ListTile(
                 key: const ValueKey('pending-item-match'),
+                dense: compact ? true : null,
+                visualDensity: compact ? VisualDensity.compact : null,
                 leading: Icon(
                   Icons.shopping_cart_outlined,
                   color: theme.colorScheme.primary,
@@ -1762,6 +1968,10 @@ class _SearchResults extends ConsumerWidget {
             if (index < offset) {
               return ListTile(
                 key: const ValueKey('add-new-item'),
+                dense: compact ? true : null,
+                visualDensity: compact ? VisualDensity.compact : null,
+                minTileHeight: compact ? 36 : null,
+                minVerticalPadding: compact ? 2 : null,
                 leading: Icon(
                   Icons.add_circle,
                   color: theme.colorScheme.primary,
@@ -1784,6 +1994,8 @@ class _SearchResults extends ConsumerWidget {
                 product.soldFromCodeStock;
             final have = stock?[product.id] ?? 0;
             return ListTile(
+              dense: compact ? true : null,
+              visualDensity: compact ? VisualDensity.compact : null,
               leading: Icon(
                 product.kind == ProductKind.goods
                     ? Icons.shopping_basket
@@ -1827,10 +2039,37 @@ class _SearchResults extends ConsumerWidget {
 }
 
 class _CartList extends ConsumerWidget {
-  const _CartList({required this.totals, required this.onEdit});
+  const _CartList({
+    required this.totals,
+    required this.onEdit,
+    this.header,
+    this.rowWidth,
+  });
 
   final CartTotals? totals;
   final ValueChanged<CartLine> onEdit;
+
+  /// A PHONE HELD SIDEWAYS: the favorites bar, as the first thing in the
+  /// cart's own list — it scrolls away with the first lines, and the cart
+  /// then has the whole height of its pane. Null upright (the bar is then a
+  /// slot of the screen's column, as always).
+  final Widget? header;
+
+  /// The width a cart line has, where that is not the window's: the list
+  /// pane of a phone held sideways.
+  final double? rowWidth;
+
+  /// [body] as it is — or, with a [header], under it in one list.
+  Widget _underHeader(Widget body) {
+    final header = this.header;
+    if (header == null) return body;
+    return ListView(
+      children: [
+        header,
+        Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: body),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1838,14 +2077,15 @@ class _CartList extends ConsumerWidget {
     final locale = ref.watch(appLocaleProvider).languageCode;
     final theme = Theme.of(context);
     final totals = this.totals;
+    final header = this.header;
     if (totals == null) {
-      return const Center(child: CircularProgressIndicator());
+      return _underHeader(const Center(child: CircularProgressIndicator()));
     }
     if (totals.isEmpty) {
       // Scrollable and min-size: with the keyboard up at a large system font
       // there is barely any room left here, and the empty-cart art overflowed
       // it by a pixel.
-      return Center(
+      return _underHeader(Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -1869,7 +2109,7 @@ class _CartList extends ConsumerWidget {
             ],
           ),
         ),
-      );
+      ));
     }
 
     final currency = totals.currency;
@@ -1947,12 +2187,18 @@ class _CartList extends ConsumerWidget {
       ].join(' ');
     }
 
+    // Sideways the favorites bar is row 0 of this list, with no rule under
+    // it; the lines follow.
+    final first = header == null ? 0 : 1;
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: 8),
-      itemCount: totals.lines.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemCount: totals.lines.length + first,
+      separatorBuilder: (_, index) => index < first
+          ? const SizedBox.shrink()
+          : const Divider(height: 1),
       itemBuilder: (context, index) {
-        final entry = totals.lines[index];
+        if (index < first) return header!;
+        final entry = totals.lines[index - first];
         final line = entry.line;
         final hint = catalogHint(line);
         final total = formatMinor(
@@ -1971,7 +2217,7 @@ class _CartList extends ConsumerWidget {
           context,
           total,
           totalStyle,
-          MediaQuery.sizeOf(context).width / 3,
+          (rowWidth ?? MediaQuery.sizeOf(context).width) / 3,
         );
         final totalText = Text(
           total,
@@ -2158,7 +2404,13 @@ class _TotalsPanel extends ConsumerWidget {
     required this.codeShortage,
     required this.onPickCustomer,
     required this.onRemoveCustomer,
+    this.side = false,
   });
+
+  /// A PHONE HELD SIDEWAYS: the panel is the pane beside the cart, as tall
+  /// as the screen — see [_PanelLayout]. Upright (false) it is what it
+  /// always was.
+  final bool side;
 
   /// A card product in the cart asks for more codes than the stock holds.
   final CodeStockShortage? codeShortage;
@@ -2236,19 +2488,15 @@ class _TotalsPanel extends ConsumerWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            // As tall as its lines, and no taller than the screen has left
-            // (`_CartAndTotals`).
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          // As tall as its lines, and no taller than the screen has left
+          // (`_CartAndTotals`). The column itself — and the pane of a phone
+          // held sideways — is put together by `_PanelLayout`.
+          child: _PanelLayout(
+            side: side,
               // Everything above the total. The total, the warnings and Save
               // always show; when the panel is held shorter than its lines,
               // these are the ones that scroll.
-              Flexible(
-                child: SingleChildScrollView(
-                  key: const ValueKey('sale-panel-top'),
-                  child: Column(
+                  top: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2411,9 +2659,7 @@ class _TotalsPanel extends ConsumerWidget {
                         ),
                     ],
                   ),
-                ),
-              ),
-              Row(
+              total: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(l10n.totalLabel, style: theme.textTheme.titleMedium),
@@ -2422,7 +2668,11 @@ class _TotalsPanel extends ConsumerWidget {
                   // flex children split the free space and the rounding of
                   // that division overflowed the row by a fraction of a pixel.
                   Expanded(
-                    child: Text(
+                    // (Sideways the pane is narrower than a phone is wide:
+                    // a total too long for it is drawn smaller, never cut.)
+                    child: _WholeAmount(
+                      shrink: side,
+                      child: Text(
                       money(totals.totalMinor),
                       key: const ValueKey('cart-total'),
                       textAlign: TextAlign.end,
@@ -2433,9 +2683,11 @@ class _TotalsPanel extends ConsumerWidget {
                         color: theme.colorScheme.primary,
                       ),
                     ),
+                    ),
                   ),
                 ],
               ),
+              after: [
               for (final extra in totals.extraTotals)
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
@@ -2524,9 +2776,9 @@ class _TotalsPanel extends ConsumerWidget {
                     ],
                   ),
                 ),
-              const SizedBox(height: 8),
-              if (accountBlocker != null)
-                FilledButton.icon(
+              ],
+              action: accountBlocker != null
+                ? FilledButton.icon(
                   key: const ValueKey('choose-account'),
                   onPressed: onPickCustomer,
                   icon: const Icon(Icons.person_search),
@@ -2541,7 +2793,7 @@ class _TotalsPanel extends ConsumerWidget {
                     ),
                   ),
                 )
-              else
+              :
                 // SAVE saves the sale as paid in full, at once: one tap, as
                 // it always was. The button beside it is for the sale that
                 // is not paid in full — it opens the payment sheet.
@@ -2617,12 +2869,124 @@ class _TotalsPanel extends ConsumerWidget {
                     ],
                   ),
                 ),
-            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// The lines of the totals panel, put together.
+///
+/// UPRIGHT (not [side]) it is the column the panel always was: as tall as
+/// its lines; held shorter than them (`_CartAndTotals`), the lines above the
+/// total ([top]) scroll, and the total, what is said under it ([after]: the
+/// total in other currencies, the cash received, the warnings) and Save
+/// ([action]) never leave the screen.
+///
+/// A PHONE HELD SIDEWAYS ([side]): the panel is the pane beside the cart
+/// and has the whole height of the screen — which is 280 dp, not enough to
+/// promise every line a place. So ONE thing is pinned, at the foot: Save.
+/// Everything else is one list above it, in the order it always had, and
+/// that list starts at its END: the total, with its warnings, is what shows
+/// first, right over Save — the customer, the price level and the discount
+/// are above it, on screen while they fit (they do on most phones) and one
+/// stroke up when they do not. With room to spare the lines above the total
+/// sit at the top of the pane and the total at its foot.
+class _PanelLayout extends StatelessWidget {
+  const _PanelLayout({
+    required this.side,
+    required this.top,
+    required this.total,
+    required this.after,
+    required this.action,
+  });
+
+  final bool side;
+
+  /// The lines above the total: customer, price level, currency, the rate
+  /// shortcut, the item count and the discount.
+  final Widget top;
+
+  /// The total.
+  final Widget total;
+
+  /// What is said under the total.
+  final List<Widget> after;
+
+  /// Save (with "Credit / Partial" beside it), or "Choose account".
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!side) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              key: const ValueKey('sale-panel-top'),
+              child: top,
+            ),
+          ),
+          total,
+          ...after,
+          const SizedBox(height: 8),
+          action,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, view) => SingleChildScrollView(
+              key: const ValueKey('sale-panel-top'),
+              reverse: true,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: view.maxHeight),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    top,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [total, ...after],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        action,
+      ],
+    );
+  }
+}
+
+/// An amount on one line. Where [shrink] is set, one too long for its place
+/// is drawn smaller instead of being cut short with "…": a total must be
+/// read whole.
+class _WholeAmount extends StatelessWidget {
+  const _WholeAmount({required this.shrink, required this.child});
+
+  final bool shrink;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => shrink
+      ? FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: child,
+        )
+      : child;
 }
 
 /// WHOLESALE: the price level of this sale, beside the customer chip. Tap to

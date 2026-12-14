@@ -8,6 +8,7 @@ import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/user_repository.dart';
 import 'package:souqi/domain/models/permission.dart';
 import 'package:souqi/features/security/security_settings.dart';
+import 'package:souqi/features/users/permission_labels.dart';
 import 'package:souqi/features/users/roles_screen.dart';
 import 'package:souqi/features/users/user_form_screen.dart';
 import 'package:souqi/features/users/user_lock.dart';
@@ -484,7 +485,9 @@ void main() {
         database,
         const RolesScreen(),
         keepUserId: asSami ? sami.id : owner.id,
-        size: const Size(600, 2600),
+        // Tall enough for the whole role editor: nothing scrolls here (the
+        // phone-sized page has its own test below).
+        size: const Size(600, 3400),
       );
     }
 
@@ -575,11 +578,235 @@ void main() {
       expect(app.session.allows(Permission.voidInvoices), isFalse);
       expect(
         find.text(
-          '${l10n.roleEditSummary(5, Permission.values.length)}'
+          '${l10n.roleEditSummary(defaultCashierPermissions.length + 2, Permission.values.length)}'
           ' · ${l10n.usersCount(1)}',
         ),
         findsOneWidget,
       );
+    });
+
+    // ---- permissions v2 (app 1.4.5) -------------------------------------
+
+    usersTest('the switches stand in groups, each under its heading — every '
+        'permission once', (tester) async {
+      await open(tester);
+      final cashier = await roleOf(tester, RolePreset.cashier);
+      await tester.tap(key('role-row-${cashier.id}'));
+      await animated(tester);
+
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      final groups = permissionGroups.keys.toList();
+      for (var i = 0; i < groups.length; i++) {
+        final heading = key('perm-group-${groups[i].name}');
+        expect(heading, findsOneWidget, reason: groups[i].name);
+        // A heading says something (not the enum's name).
+        final text = tester.widget<Text>(heading).data!;
+        expect(text.trim(), isNotEmpty);
+        expect(text, isNot(groups[i].name));
+        final next = i + 1 < groups.length
+            ? top(key('perm-group-${groups[i + 1].name}'))
+            : double.infinity;
+        for (final permission in permissionGroups[groups[i]]!) {
+          final at = top(key('perm-${permission.wire}'));
+          expect(at, greaterThan(top(heading)), reason: permission.wire);
+          expect(at, lessThan(next), reason: permission.wire);
+        }
+      }
+      expect(
+        find.byType(SwitchListTile),
+        findsNWidgets(Permission.values.length),
+      );
+    });
+
+    DataScope shown(WidgetTester tester, ScopeArea area) => tester
+        .widget<DropdownButton<DataScope>>(key('scope-${area.wire}'))
+        .value!;
+
+    Future<void> choose(
+      WidgetTester tester,
+      ScopeArea area,
+      DataScope scope,
+    ) async {
+      await tapAndWait(tester, key('scope-${area.wire}'));
+      // (The key is on the item inside the menu's own tappable row.)
+      await tester.tap(
+        key('scope-${area.wire}-${scope.wire}').last,
+        warnIfMissed: false,
+      );
+      await animated(tester);
+    }
+
+    usersTest('Save stands at the foot of a long list: refused, it goes to '
+        'what is wrong — the name at the head, the largest discount in the '
+        'middle', (tester) async {
+      owner = await onDb(tester, () => seedOwner(database));
+      sami = await onDb(tester, () => seedUser(database, 'Sami'));
+      await pumpUsersApp(
+        tester,
+        database,
+        const RolesScreen(),
+        keepUserId: owner.id,
+        size: const Size(360, 640),
+      );
+      bool shown(Finder finder) {
+        if (finder.evaluate().isEmpty) return false;
+        final list = tester.getRect(key('role-edit-list'));
+        final rect = tester.getRect(finder);
+        return rect.top >= list.top && rect.bottom <= list.bottom;
+      }
+
+      await tester.tap(key('roles-add'));
+      await animated(tester);
+      await reach(tester, key('role-save'));
+      expect(shown(key('role-name')), isFalse);
+      await tester.tap(key('role-save'));
+      await animated(tester);
+      expect(shown(key('role-name')), isTrue);
+      expect(find.text(l10n.fieldRequired), findsOneWidget);
+      expect(find.byType(RoleEditScreen), findsOneWidget);
+
+      // A largest discount that is not a percentage. (After typing, the
+      // page moves to keep the caret in sight; a tap during that move is
+      // ignored, as on a phone — so each step waits for it.)
+      await tester.enterText(key('role-name'), 'Night shift');
+      await animated(tester);
+      await reach(tester, key('perm-discount'));
+      await animated(tester);
+      await tester.tap(key('perm-discount'));
+      await animated(tester);
+      await reach(tester, key('role-discount-max'));
+      await tester.enterText(key('role-discount-max'), '150');
+      await animated(tester);
+      await reach(tester, key('role-save'));
+      await animated(tester);
+      expect(shown(key('role-discount-max')), isFalse);
+      await tester.tap(key('role-save'));
+      await animated(tester);
+      expect(shown(key('role-discount-max')), isTrue);
+      expect(find.text(l10n.roleEditDiscountInvalid), findsOneWidget);
+      expect(find.byType(RoleEditScreen), findsOneWidget);
+      expect(
+        await onDb(tester, () async => (await repository().roles()).length),
+        3,
+      );
+    });
+
+    usersTest('what the role sees: a Cashier sees their own rows; "this '
+        'device" for the invoices is saved and is what the cashier sees at '
+        'once', (tester) async {
+      final app = await open(tester, asSami: true);
+      expect(app.session.scopeOf(ScopeArea.invoices), DataScope.own);
+      final cashier = await roleOf(tester, RolePreset.cashier);
+      await tester.tap(key('role-row-${cashier.id}'));
+      await animated(tester);
+
+      await reach(tester, key('role-scopes-title'));
+      expect(find.text(l10n.prmScopeTitle), findsOneWidget);
+      for (final area in ScopeArea.values) {
+        await reach(tester, key('scope-${area.wire}'));
+        expect(shown(tester, area), DataScope.own, reason: area.wire);
+      }
+      // The three choices are words, each its own.
+      final words = {
+        for (final scope in DataScope.values) dataScopeLabel(l10n, scope),
+      };
+      expect(words, hasLength(DataScope.values.length));
+
+      await choose(tester, ScopeArea.invoices, DataScope.device);
+      await choose(tester, ScopeArea.expenses, DataScope.all);
+      expect(shown(tester, ScopeArea.invoices), DataScope.device);
+      expect(shown(tester, ScopeArea.expenses), DataScope.all);
+      await reach(tester, key('role-save'));
+      await tester.tap(key('role-save'));
+      await app.until(
+        () => find.byType(RoleEditScreen).evaluate().isEmpty,
+        what: 'the role is saved',
+      );
+      await animated(tester);
+
+      final after = await roleOf(tester, RolePreset.cashier);
+      expect(after.permissions, defaultCashierPermissions);
+      expect(after.scopes, {
+        ...defaultCashierScopes,
+        ScopeArea.invoices: DataScope.device,
+        ScopeArea.expenses: DataScope.all,
+      });
+      final stored = await onDb(
+        tester,
+        () async => (await database.db.query(
+          'roles',
+          columns: ['permissions'],
+          where: 'id = ?',
+          whereArgs: [cashier.id],
+        ))
+            .single['permissions']! as String,
+      );
+      expect(stored, contains('"@v2"'));
+      expect(stored, contains('"scope.invoices=device"'));
+      expect(stored, contains('"scope.expenses=all"'));
+      expect(stored, contains('"scope.shifts=own"'));
+      // Sami, who is signed in, sees by the new rule from this moment.
+      expect(app.session.scopeOf(ScopeArea.invoices), DataScope.device);
+      expect(
+        app.session.listScope(ScopeArea.invoices).thisDeviceOnly,
+        isTrue,
+      );
+      expect(app.session.scopeOf(ScopeArea.expenses), DataScope.all);
+      expect(app.session.listScope(ScopeArea.expenses).isAll, isTrue);
+      expect(app.session.scopeOf(ScopeArea.shifts), DataScope.own);
+      expect(app.session.listScope(ScopeArea.shifts).userId, sami.id);
+    });
+
+    usersTest('"Reset to defaults" puts the lists back too; a role of the '
+        'shop\'s own starts with every list whole; the Owner has nothing to '
+        'choose', (tester) async {
+      final app = await open(tester, before: () async {
+        final cashier = await presetRole(database, RolePreset.cashier);
+        await repository().saveRole(cashier.copyWith(
+          scopes: {
+            for (final area in ScopeArea.values) area: DataScope.all,
+          },
+        ));
+      });
+      final cashier = await roleOf(tester, RolePreset.cashier);
+      await tester.tap(key('role-row-${cashier.id}'));
+      await animated(tester);
+      await reach(tester, key('scope-payments'));
+      expect(shown(tester, ScopeArea.payments), DataScope.all);
+      await tapAndWait(tester, key('role-reset'));
+      for (final area in ScopeArea.values) {
+        await reach(tester, key('scope-${area.wire}'));
+        expect(shown(tester, area), DataScope.own, reason: area.wire);
+      }
+      await reach(tester, key('role-save'));
+      await tester.tap(key('role-save'));
+      await app.until(
+        () => find.byType(RoleEditScreen).evaluate().isEmpty,
+        what: 'saved',
+      );
+      await animated(tester);
+      expect(
+        (await roleOf(tester, RolePreset.cashier)).scopes,
+        defaultCashierScopes,
+      );
+
+      // A new role.
+      await tester.tap(key('roles-add'));
+      await animated(tester);
+      for (final area in ScopeArea.values) {
+        await reach(tester, key('scope-${area.wire}'));
+        expect(shown(tester, area), DataScope.all, reason: area.wire);
+      }
+      await tester.pageBack();
+      await animated(tester);
+
+      // The Owner.
+      final ownerRole = await roleOf(tester, RolePreset.owner);
+      await tester.tap(key('role-row-${ownerRole.id}'));
+      await animated(tester);
+      expect(key('role-owner-note'), findsOneWidget);
+      expect(key('role-scopes-title'), findsNothing);
+      expect(find.byType(DropdownButton<DataScope>), findsNothing);
     });
 
     usersTest('"Reset to defaults" puts a preset back', (tester) async {

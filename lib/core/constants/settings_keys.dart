@@ -145,6 +145,23 @@ abstract final class SettingsKeys {
   static const pinRecoveryFailedAttempts = 'pin_recovery_failed_attempts';
   static const pinRecoveryLockedUntil = 'pin_recovery_locked_until';
 
+  /// WHAT IS LEFT OF A LOCK-OUT, counted in time that really passed (app
+  /// 1.4.5): a `LockTimer` (lib/core/security/lock_clock.dart) as JSON —
+  /// how much of the lock is left and the readings of the phone's boot
+  /// clock it was noted against; '' = no lock. These decide; the two
+  /// `…_locked_until` moments above are still written, as an estimate on
+  /// the wall clock, and are read only for a lock made before 1.4.5.
+  static const pinLockTimer = 'pin_lock_timer';
+  static const pinRecoveryLockTimer = 'pin_recovery_lock_timer';
+
+  /// The same for the PINs of the shop's users, who have no settings rows
+  /// of their own: one JSON object, user id → `LockTimer`, beside the local
+  /// table `user_pin_guards` (which keeps the count of wrong attempts and
+  /// whose row is what makes an entry here mean anything). It names row
+  /// ids of this database, so it is not carried into a shop the device
+  /// joins ([notCarriedIntoAShop]).
+  static const pinUserLockTimers = 'pin_user_lock_timers';
+
   /// '1' once a PIN prompt has offered "create a recovery code now" to a PIN
   /// that has none (one chosen before recovery codes existed). The offer on
   /// the prompt is made once; the banner in the settings stays until a code
@@ -433,6 +450,35 @@ abstract final class SettingsKeys {
   /// The shop's choice, changed on the main device.
   static const codeLeaseSize = 'code_lease_size';
 
+  /// PRODUCTS AND PRICES ON THE OTHER DEVICES (app 1.4.5) — for a shop
+  /// WITHOUT users, where no role can say it: '1' (default) = a counter adds
+  /// products, edits them and changes their prices like the main device;
+  /// '0' = products and prices are changed on the main device only (a
+  /// counter still sells everything, and a new item typed at a sale is sold
+  /// without becoming a product). The shop's choice, changed on the main
+  /// device; in a shop with users each role's permissions decide instead.
+  static const countersCatalog = 'counters_catalog';
+
+  /// "ASK FOR A PIN WHEN THE APP OPENS" (app 1.4.5; a setting of EACH
+  /// DEVICE, off unless switched on): '1' = a shop without users starts
+  /// behind the shop's PIN on this device, and goes behind it again when
+  /// the app comes back after longer than the "lock again after" time.
+  /// A shop with users always starts on "Who is selling?".
+  static const askPinOnOpen = 'ask_pin_on_open';
+
+  /// THIS PHONE HAS LEFT A SHOP AND STILL HOLDS ITS USERS AND ITS PIN (app
+  /// 1.4.5; a note of this DEVICE): leaving keeps everything, so the phone
+  /// goes on asking who is selling and for a PIN its holder may not know.
+  /// Written by `DeviceRepository.leaveShop`; while it is set the app says
+  /// so and offers "Reset users and PIN" (`left_shop.dart`). Empty = no
+  /// notice; [leftShopNew] = the dialog after the start-over is still owed;
+  /// [leftShopShown] = the card on the home screen and on Devices & sync;
+  /// [leftShopQuiet] = hidden on the home screen, still on Devices & sync.
+  static const leftShopNotice = 'left_shop_notice';
+  static const String leftShopNew = 'new';
+  static const String leftShopShown = 'on';
+  static const String leftShopQuiet = 'quiet';
+
   /// Settings that belong to the DEVICE, not to the shop's data: a backup
   /// does not carry them and a restore does not replace them.
   static const List<String> deviceBoundKeys = [licenseCode];
@@ -498,12 +544,17 @@ abstract final class SettingsKeys {
     pinLockedUntil,
     pinRecoveryFailedAttempts,
     pinRecoveryLockedUntil,
+    pinLockTimer,
+    pinRecoveryLockTimer,
+    pinUserLockTimers,
     pinRecoveryOfferShown,
     faturaWarningShown,
     priceCheckEnabled,
     showCashReceived,
     licenseCode,
     licenseState,
+    askPinOnOpen,
+    leftShopNotice,
   };
 
   /// Of the device's own settings, those that hold something of ITS OLD
@@ -512,6 +563,9 @@ abstract final class SettingsKeys {
   static const Set<String> notCarriedIntoAShop = {
     lastNewItemUnitId,
     autoDeleteLastRunAt,
+    pinUserLockTimers,
+    // (The shop it left; the one it joins brings its own users and PIN.)
+    leftShopNotice,
   };
 
   /// WHOSE A SETTING IS (app 1.4.0). A key that is in neither list — every
@@ -600,6 +654,9 @@ abstract final class SettingsKeys {
     pinRecoverySalt: '',
     pinRecoveryFailedAttempts: '0',
     pinRecoveryLockedUntil: '0',
+    pinLockTimer: '',
+    pinRecoveryLockTimer: '',
+    pinUserLockTimers: '',
     pinRecoveryOfferShown: '0',
     printCodeQr: '0',
     codesOnSeparateSlips: '0',
@@ -669,6 +726,8 @@ abstract final class SettingsKeys {
     syncHubAbsenceDays: '30',
     creditOfflineRule: creditOfflineWarn,
     codeLeaseSize: '10',
+    countersCatalog: '1',
+    askPinOnOpen: '0',
   };
 }
 

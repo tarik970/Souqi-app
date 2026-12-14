@@ -46,6 +46,7 @@ import 'hub_only_test_kit.dart';
 const _settingsSwitchesOfTheDevice = <String>[
   'Switch[setting-cash-received]', // SettingsKeys.showCashReceived
   'Switch[setting-price-check]', // SettingsKeys.priceCheckEnabled
+  'Switch[setting-ask-pin-on-open]', // SettingsKeys.askPinOnOpen (app 1.4.5)
   // (Not the daily summary's, although it is this device's own: the summary
   // runs on the main device, and a client shows the switch OFF and still —
   // test/features/client_jobs_notes_test.dart.)
@@ -316,8 +317,12 @@ void main() {
         expect(find.text(en.hubOnlyMessage), findsNothing, reason: '$index');
         expect(find.text(en.saveFailedGeneric), findsNothing,
             reason: '$index');
-        // It moved and stayed — unless it asked something first.
-        if (find.byType(Dialog).evaluate().isEmpty &&
+        // It moved and stayed — unless it asked something first, or (app
+        // 1.4.5, "Ask for a PIN when the app opens" in a shop that has no
+        // PIN yet) said where the PIN is chosen.
+        final saidWhy = find.text(en.hubOnlyPinChoose).evaluate().isNotEmpty;
+        if (!saidWhy &&
+            find.byType(Dialog).evaluate().isEmpty &&
             find.byType(BottomSheet).evaluate().isEmpty) {
           expect(
             tester.widget<Switch>(openSwitches().at(index)).value,

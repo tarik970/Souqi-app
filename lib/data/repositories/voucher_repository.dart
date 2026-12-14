@@ -37,8 +37,12 @@ class VoucherRepository {
   /// Rows per `IN (…)` list — well under sqlite's bound-parameter limit.
   static const int _chunk = 400;
 
-  /// Codes a list screen loads at once.
-  static const int listLimit = 500;
+  /// Codes a list screen reads at a time (app 1.4.5; until then a list
+  /// stopped at 500 codes and the rest of a batch could not be looked
+  /// through). A list is read page by page as it is scrolled — by key, never
+  /// by OFFSET — and every row read is decrypted once, for its mask: a
+  /// screen holds only the masked rows it has shown, whatever the batch.
+  static const int pageSize = 100;
 
   static int _ms(DateTime moment) => moment.toUtc().millisecondsSinceEpoch;
 
@@ -189,24 +193,40 @@ class VoucherRepository {
        ORDER BY b.id DESC''',
       [at, at, productId],
     );
-    return [
-      for (final row in rows)
-        VoucherBatch(
-          id: row['id'] as int,
-          productId: row['product_id'] as int,
-          createdAt: _date(row['created_at'])!,
-          codeCount: row['code_count'] as int,
-          costPerCardMinor: row['cost_per_card_minor'] as int?,
-          costCurrencyCode: row['cost_currency_code'] as String?,
-          expiryAt: _date(row['expiry_at']),
-          note: row['note'] as String?,
-          available: (row['n_available'] as int?) ?? 0,
-          expired: (row['n_expired'] as int?) ?? 0,
-          sold: (row['n_sold'] as int?) ?? 0,
-          voided: (row['n_void'] as int?) ?? 0,
-        ),
-    ];
+    return [for (final row in rows) _batch(row)];
   }
+
+  /// ONE batch with what is left of it — counted over all its codes: the
+  /// head of its list, which shows them a page at a time. Null when the
+  /// batch is gone.
+  Future<VoucherBatch?> batchById(int batchId, {DateTime? now}) async {
+    final at = _ms(now ?? ShopClock.now());
+    final rows = await _db.rawQuery(
+      '''
+      SELECT b.*, $_countsSql
+        FROM voucher_batches b
+        LEFT JOIN voucher_codes c ON c.batch_id = b.id
+       WHERE b.id = ?
+       GROUP BY b.id''',
+      [at, at, batchId],
+    );
+    return rows.isEmpty ? null : _batch(rows.first);
+  }
+
+  static VoucherBatch _batch(Map<String, Object?> row) => VoucherBatch(
+        id: row['id'] as int,
+        productId: row['product_id'] as int,
+        createdAt: _date(row['created_at'])!,
+        codeCount: row['code_count'] as int,
+        costPerCardMinor: row['cost_per_card_minor'] as int?,
+        costCurrencyCode: row['cost_currency_code'] as String?,
+        expiryAt: _date(row['expiry_at']),
+        note: row['note'] as String?,
+        available: (row['n_available'] as int?) ?? 0,
+        expired: (row['n_expired'] as int?) ?? 0,
+        sold: (row['n_sold'] as int?) ?? 0,
+        voided: (row['n_void'] as int?) ?? 0,
+      );
 
   // ---- Loading ----------------------------------------------------------
 
@@ -580,36 +600,168 @@ class VoucherRepository {
     );
   }
 
+  /// The codes [where] matches, masked — ALL of them unless [limit] says
+  /// how many. (Nothing here stops at a fixed number any more: a list that
+  /// silently ended at 500 hid the rest of a batch, and whatever worked on
+  /// "the listed codes" missed them.)
   Future<List<VoucherCodeView>> _views(
     String where,
     List<Object?> args, {
     String orderBy = 'c.id ASC',
-    int limit = listLimit,
+    int? limit,
   }) async {
     final rows = await _db.rawQuery(
-      'SELECT $_viewColumns $_viewFrom WHERE $where ORDER BY $orderBy LIMIT ?',
-      [...args, limit],
+      _viewsSql(where, orderBy: orderBy, limited: limit != null),
+      [...args, ?limit],
     );
     return [for (final row in rows) await _view(row)];
   }
 
+  static String _viewsSql(
+    String where, {
+    String orderBy = 'c.id ASC',
+    bool limited = false,
+  }) =>
+      'SELECT $_viewColumns $_viewFrom WHERE $where ORDER BY $orderBy'
+      '${limited ? ' LIMIT ?' : ''}';
+
   /// Every code an invoice sold, masked — including the ones voided since.
+  /// All of them: a return has to find the cards of every line.
   Future<List<VoucherCodeView>> codesOfInvoice(int invoiceId) =>
       _views('c.invoice_id = ?', [invoiceId]);
 
-  /// The codes of one batch, masked.
-  Future<List<VoucherCodeView>> codesOfBatch(int batchId) =>
-      _views('c.batch_id = ?', [batchId]);
+  /// WHICH codes a page of a batch holds: the first N ids of the batch after
+  /// a given id. `idx_codes_batch` keeps a batch's codes by status and, in
+  /// each status, by id — so the page is the first N of each status after
+  /// that id (three short walks in the index, no row read), and of those
+  /// the first N. Three arguments per status — batch, after, limit — then
+  /// the limit once more.
+  ///
+  /// (Written from [VoucherStatus.values]: a status added one day is in the
+  /// list the day it exists.)
+  static final String _batchPageWhere = 'c.id IN (SELECT id FROM (${[
+    for (final status in VoucherStatus.values)
+      'SELECT * FROM (SELECT id FROM voucher_codes '
+          "WHERE batch_id = ? AND status = '${status.db}' AND id > ? "
+          'ORDER BY id LIMIT ?)',
+  ].join(' UNION ALL ')} ORDER BY id LIMIT ?))';
+
+  /// The statement [codesOfBatchPage] runs, for the tests that read its
+  /// query plan: a page is found in the index, wherever it lies in the
+  /// batch and however large the table is.
+  static String get batchPageSql => _viewsSql(_batchPageWhere);
+
+  /// The arguments of [batchPageSql].
+  static List<Object?> batchPageArgs(int batchId, int afterId, int limit) => [
+        for (final _ in VoucherStatus.values) ...[batchId, afterId, limit],
+        limit,
+      ];
+
+  /// A PAGE of the codes of one batch, masked, in the order they were
+  /// loaded: the [limit] codes after the code [afterId] (0 = from the
+  /// first).
+  ///
+  /// By key (see [_batchPageWhere]), never by OFFSET: a page costs the same
+  /// wherever it lies in the batch, and reads [limit] rows of the table —
+  /// the ones it returns.
+  Future<List<VoucherCodeView>> codesOfBatchPage(
+    int batchId, {
+    int afterId = 0,
+    int limit = pageSize,
+  }) =>
+      _views(_batchPageWhere, batchPageArgs(batchId, afterId, limit));
+
+  /// The codes of one batch, masked — ALL of them, read a page at a time.
+  /// A screen lists them with [codesOfBatchPage] as it is scrolled.
+  Future<List<VoucherCodeView>> codesOfBatch(int batchId) async {
+    final all = <VoucherCodeView>[];
+    for (;;) {
+      final page = await codesOfBatchPage(
+        batchId,
+        afterId: all.isEmpty ? 0 : all.last.id,
+      );
+      all.addAll(page);
+      if (page.length < pageSize) return all;
+    }
+  }
+
+  /// "Still marked AVAILABLE and past its expiry." One bound argument, the
+  /// current time.
+  static const String _expired = "c.status = 'AVAILABLE' "
+      'AND c.expiry_at IS NOT NULL AND c.expiry_at <= ?';
 
   /// AVAILABLE codes past their expiry, the longest expired first: never
-  /// sold automatically, listed for the owner to decide.
+  /// sold automatically, listed for the owner to decide. ALL of them; a
+  /// screen shows them per product, a page at a time ([expiredProducts],
+  /// [expiredCodesPage]).
   Future<List<VoucherCodeView>> expiredCodes({int? productId, DateTime? now}) =>
       _views(
-        "c.status = 'AVAILABLE' AND c.expiry_at IS NOT NULL "
-        'AND c.expiry_at <= ?'
-        '${productId == null ? '' : ' AND c.product_id = ?'}',
+        '$_expired${productId == null ? '' : ' AND c.product_id = ?'}',
         [_ms(now ?? ShopClock.now()), ?productId],
         orderBy: 'c.expiry_at ASC, c.id ASC',
+      );
+
+  /// The products that hold expired codes and HOW MANY each — counted, not
+  /// listed, so the number is right for 5 codes and for 5,000. The product
+  /// whose codes expired longest ago comes first.
+  Future<List<ExpiredProduct>> expiredProducts({DateTime? now}) async {
+    final rows = await _db.rawQuery(
+      'SELECT c.product_id, p.name AS product_name, COUNT(*) AS n, '
+      'MIN(c.expiry_at) AS oldest $_viewFrom WHERE $_expired '
+      'GROUP BY c.product_id ORDER BY oldest ASC, c.product_id ASC',
+      [_ms(now ?? ShopClock.now())],
+    );
+    return [
+      for (final row in rows)
+        ExpiredProduct(
+          productId: row['product_id'] as int,
+          productName: row['product_name'] as String,
+          count: row['n'] as int,
+        ),
+    ];
+  }
+
+  /// A PAGE of one product's expired codes, masked, the longest expired
+  /// first: the [limit] codes after [after] — the last code of the page
+  /// before (null = from the first). By key, in the order
+  /// `idx_codes_status` already keeps them in.
+  Future<List<VoucherCodeView>> expiredCodesPage(
+    int productId, {
+    VoucherCodeView? after,
+    int limit = pageSize,
+    DateTime? now,
+  }) {
+    final cursor = after?.expiryAt == null ? null : _ms(after!.expiryAt!);
+    return _views(
+      _expiredPageWhere(first: cursor == null),
+      [
+        _ms(now ?? ShopClock.now()),
+        productId,
+        if (cursor != null) ...[cursor, cursor, after!.id],
+      ],
+      orderBy: _expiredPageOrder,
+      limit: limit,
+    );
+  }
+
+  /// The first page: [_expired] of the product. A later one: the same, from
+  /// the expiry of the last row read on — where the index is entered — and
+  /// past that row (the codes of that date already read are passed over in
+  /// the index, without their rows). Arguments: now, the product — then the
+  /// last row's expiry, twice, and its id.
+  static String _expiredPageWhere({required bool first}) => first
+      ? '$_expired AND c.product_id = ?'
+      : "c.status = 'AVAILABLE' AND c.expiry_at <= ? AND c.product_id = ? "
+          'AND c.expiry_at >= ? AND (c.expiry_at > ? OR c.id > ?)';
+
+  static const String _expiredPageOrder = 'c.expiry_at ASC, c.id ASC';
+
+  /// The statement [expiredCodesPage] runs — its [first] page, or a later
+  /// one — for the tests that read its query plan.
+  static String expiredPageSql({required bool first}) => _viewsSql(
+        _expiredPageWhere(first: first),
+        orderBy: _expiredPageOrder,
+        limited: true,
       );
 
   /// The codes an invoice prints: the ones still SOLD on it, IN THE CLEAR.

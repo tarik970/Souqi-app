@@ -260,6 +260,7 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.userDeactivate => l10n.auditUserDeactivate,
       AuditAction.userActivate => l10n.auditUserActivate,
       AuditAction.userRemove => l10n.auditUserRemove,
+      AuditAction.usersPinReset => l10n.sfxAuditUsersPinReset,
       AuditAction.roleChange => l10n.auditRoleChange,
       AuditAction.managerOverride => l10n.auditManagerOverride,
       AuditAction.shiftOpen => l10n.auditShiftOpen,
@@ -378,6 +379,7 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.userDeactivate ||
       AuditAction.userRemove =>
         Icons.person_off_outlined,
+      AuditAction.usersPinReset => Icons.group_remove_outlined,
       AuditAction.roleChange => Icons.admin_panel_settings_outlined,
       AuditAction.managerOverride => Icons.verified_user_outlined,
       AuditAction.shiftOpen => Icons.login,
@@ -596,6 +598,12 @@ class _AuditTile extends ConsumerWidget {
         (details['text'] as String).isEmpty
             ? l10n.paymentQrTextNone
             : details['text'] as String,
+      // "Reset users and PIN" on a phone that had left its shop (app 1.4.5):
+      // how many users went, and that there was a PIN. (Their names and the
+      // backup's file are said above.)
+      if (details['users_removed'] is int)
+        l10n.sfxAuditUsersRemoved(details['users_removed'] as int),
+      if (details['pin_cleared'] == 1) l10n.sfxAuditPinCleared,
       // Users, roles, "allowed by a manager", shifts and cash (app 1.3.0).
       ...auditUserFacts(
         l10n,

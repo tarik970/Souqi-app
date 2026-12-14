@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/device_gate.dart';
@@ -105,7 +106,7 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
     final container = ref.container;
     final refresh = SyncRefresher(container);
     ref.onDispose(refresh.dispose);
-    runtime = _LateClient(
+    final client = _LateClient(
       (version) => ClientRuntime(
         db: database.db,
         keys: keys,
@@ -127,6 +128,7 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
       ),
       appVersion,
     );
+    runtime = client;
     // A COUNTER FOLLOWS THE MAIN DEVICE'S ARCHIVE (app 1.4.3) each time it
     // has caught up — what a finished archive removes here is known only
     // then (`HousekeepingController.followArchive`; mostly a three-row read).
@@ -134,6 +136,19 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
         .where((status) => status.phase == SyncPhase.upToDate)
         .listen((_) => unawaited(followArchiveOf(container)));
     ref.onDispose(following.cancel);
+    // THE APP IS BACK ON THE SCREEN (app 1.4.5): the main device is looked
+    // for now, not when the pause that was running is over — while the
+    // phone slept the searches found nothing, and the pauses between them
+    // had grown to half a minute. Nothing waits for it, and a counter that
+    // is connected is not touched.
+    try {
+      final lifecycle = AppLifecycleListener(
+        onResume: () => client.inner?.wake(),
+      );
+      ref.onDispose(lifecycle.dispose);
+    } on Object {
+      // No app around this scope (a test of the providers alone).
+    }
   }
   ref.onDispose(() => unawaited(runtime.stop()));
   unawaited(
@@ -239,12 +254,21 @@ class _LateHub extends _Late<HubRuntime> {
 }
 
 class _LateClient extends _Late<ClientRuntime> {
-  _LateClient(super.build, super.version) : super(role: DeviceRole.client);
+  // A COUNTER'S FIRST MOMENTS (app 1.4.5): it is about to look for its main
+  // device, and says so — not "not running", which the chip words as
+  // "Offline" before anything was tried.
+  _LateClient(super.build, super.version)
+      : super(role: DeviceRole.client, first: SyncPhase.searching);
 }
 
 abstract class _Late<T extends SyncRuntime> extends SyncRuntime {
-  _Late(this._build, this._version, {required DeviceRole role})
-      : super(SyncStatus(role: role));
+  _Late(
+    this._build,
+    this._version, {
+    required DeviceRole role,
+    SyncPhase first = SyncPhase.off,
+  })  : _first = SyncStatus(role: role, phase: first),
+        super(SyncStatus(role: role, phase: first));
 
   final T Function(String appVersion) _build;
   final Future<String> Function() _version;
@@ -254,11 +278,15 @@ abstract class _Late<T extends SyncRuntime> extends SyncRuntime {
       StreamController<SyncStatus>.broadcast();
   StreamSubscription<SyncStatus>? _forward;
 
+  /// What is said until the real runtime has said something itself.
+  SyncStatus _first;
+  bool _spoke = false;
+
   /// The real runtime once it was built.
   T? get inner => _inner;
 
   @override
-  SyncStatus get status => _inner?.status ?? super.status;
+  SyncStatus get status => _spoke ? _inner?.status ?? _first : _first;
 
   @override
   Stream<SyncStatus> get changes => _out.stream;
@@ -268,12 +296,22 @@ abstract class _Late<T extends SyncRuntime> extends SyncRuntime {
 
   @override
   Future<void> start() async {
-    final version = await _version();
-    if (_stopping) return;
-    final inner = _inner = _build(version);
-    _forward = inner.changes.listen(_out.add);
-    await inner.start();
-    if (!_out.isClosed) _out.add(inner.status);
+    try {
+      final version = await _version();
+      if (_stopping) return;
+      final inner = _inner = _build(version);
+      _forward = inner.changes.listen((status) {
+        _spoke = true;
+        _out.add(status);
+      });
+      await inner.start();
+    } finally {
+      // Started, or not: from here on it is what the runtime says — and
+      // one that did not start says "not running".
+      _spoke = true;
+      _first = SyncStatus(role: _first.role);
+      if (!_stopping && !_out.isClosed) _out.add(status);
+    }
   }
 
   @override

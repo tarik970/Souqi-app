@@ -7,6 +7,7 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/shift.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../reports/report_device.dart';
 import '../users/user_session.dart';
 import 'shift_providers.dart';
 import 'shift_text.dart';
@@ -26,6 +27,54 @@ bool expectedHidden(ShiftSettings settings, UserSession session) =>
 /// never paired.
 bool shiftOfAnotherDevice(Shift shift) =>
     DeviceGate.isClient && shift.openedDeviceId != '${DeviceGate.deviceNo}';
+
+/// THE DEVICE CONTROL OF THE SHIFT SCREENS — the list and the Z report —
+/// AND WHAT A ROLE'S SCOPE LEAVES OF IT (app 1.4.5):
+///
+/// - the MAIN DEVICE, a user who sees every shift: the chips of the devices
+///   ([ReportDeviceBar]; nothing while the shop has one device);
+/// - a COUNTER: one line — this phone's shifts, every device's are on the
+///   main device;
+/// - a user whose role narrows the shifts: no chips, and one quiet line that
+///   says so ("You see only what you recorded yourself." / "…on this
+///   device.") — a short list is never mistaken for a quiet day.
+///
+/// A device on its own, a user who sees everything: nothing, not a pixel.
+class ShiftReachBar extends ConsumerWidget {
+  const ShiftReachBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final reach = ref.watch(shiftReachProvider);
+    final note = reach.userId != null
+        ? l10n.prmScopeNoteOwn
+        // A counter already says "this phone's shifts only".
+        : (reach.deviceNo != null && DeviceGate.isHub
+            ? l10n.prmScopeNoteDevice
+            : null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (DeviceGate.isClient || reach.isAll)
+          const ReportDeviceBar(
+            area: ReportArea.shifts,
+            padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+          ),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: ReportNote(
+              note,
+              key: const ValueKey('shift-scope-note'),
+              icon: Icons.visibility_outlined,
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// The words of the screens, in the app language.
 ShiftWords screenWords(BuildContext context, WidgetRef ref) {

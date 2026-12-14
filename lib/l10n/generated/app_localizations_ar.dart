@@ -1872,8 +1872,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get batchDeleteTitle => 'حذف هذه الدفعة؟';
 
   @override
-  String batchDeleteMessage(String count) {
-    return 'ستُحذف رموزها غير المباعة ($count) نهائياً.';
+  String batchDeleteMessage(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'ستُحذف رموزها غير المباعة ($count) نهائياً.',
+      many: 'ستُحذف رموزها غير المباعة ($count) نهائياً.',
+      few: 'ستُحذف رموزها غير المباعة ($count) نهائياً.',
+      two: 'سيُحذف رمزاها غير المباعين نهائياً.',
+      one: 'سيُحذف رمزها الوحيد غير المباع نهائياً.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2896,8 +2905,20 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String deleteCarriesDebt(String count) {
-    return '$count من هذه الفواتير عليها ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.';
+  String deleteCarriesDebt(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$count من هذه الفواتير عليها ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.',
+      many:
+          '$count من هذه الفواتير عليها ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.',
+      few:
+          '$count من هذه الفواتير عليها ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.',
+      two: 'فاتورتان من هذه الفواتير عليهما ديون. الديون لا تُحذف: تبقى في حسابات الزبائن.',
+      one: 'فاتورة واحدة من هذه الفواتير عليها دين. الدين لا يُحذف: يبقى في حساب الزبون.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3804,7 +3825,7 @@ class AppLocalizationsAr extends AppLocalizations {
       two: 'منتجين',
       one: 'منتج واحد',
     );
-    return 'عادت الأسعار القديمة لـ $_temp0؛ و$skipped تغيّرت أسعارها بعد ذلك فتُركت كما هي';
+    return 'عادت الأسعار القديمة لـ $_temp0. تغيّرت بعد ذلك فتُركت كما هي: $skipped';
   }
 
   @override
@@ -3872,12 +3893,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String backupPasswordMin(int count) {
-    return '$count أحرف على الأقل';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count حرف على الأقل',
+      many: '$count حرفاً على الأقل',
+      few: '$count أحرف على الأقل',
+      two: 'حرفان على الأقل',
+      one: 'حرف واحد على الأقل',
+    );
+    return '$_temp0';
   }
 
   @override
   String backupPasswordTooShort(int count) {
-    return 'يجب أن تكون كلمة السر $count أحرف على الأقل';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'يجب أن تكون كلمة السر $count حرف على الأقل',
+      many: 'يجب أن تكون كلمة السر $count حرفاً على الأقل',
+      few: 'يجب أن تكون كلمة السر $count أحرف على الأقل',
+      two: 'يجب أن تكون كلمة السر حرفين على الأقل',
+      one: 'يجب أن تكون كلمة السر حرفاً واحداً على الأقل',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5525,8 +5564,17 @@ class AppLocalizationsAr extends AppLocalizations {
       'اختر وحدة المنتج أولاً: بها تُعدّ محتويات العبوة.';
 
   @override
-  String packageLimitReached(String count) {
-    return 'للمنتج $count عبوات على الأكثر';
+  String packageLimitReached(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'للمنتج $count عبوة على الأكثر',
+      many: 'للمنتج $count عبوة على الأكثر',
+      few: 'للمنتج $count عبوات على الأكثر',
+      two: 'للمنتج عبوتان على الأكثر',
+      one: 'للمنتج عبوة واحدة على الأكثر',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5909,8 +5957,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get debugExportTranslations => 'تصدير الترجمات';
 
   @override
-  String debugExportTranslationsHint(String count) {
-    return '$count نصاً في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية';
+  String debugExportTranslationsHint(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count نص في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية',
+      many:
+          '$count نصاً في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية',
+      few: '$count نصوص في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية',
+      two: 'نصّان في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية',
+      one: 'نص واحد في ملف CSV واحد: المفتاح، العربية، الإنجليزية، التركية',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6708,8 +6766,17 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا توجد سنة سابقة فيها فواتير. السنة الحالية لا تُؤرشف أبداً.';
 
   @override
-  String archiveYearRowFacts(String invoices, String total) {
-    return '$invoices فاتورة · $total';
+  String archiveYearRowFacts(int n, String invoices, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$invoices فاتورة · $total',
+      many: '$invoices فاتورة · $total',
+      few: '$invoices فواتير · $total',
+      two: 'فاتورتان · $total',
+      one: 'فاتورة واحدة · $total',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6833,8 +6900,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get archiveYearPendingTitle => 'هناك أرشفة لم تكتمل';
 
   @override
-  String archiveYearPendingText(String label, String left) {
-    return '$label: الملف محفوظ، وما زال $left من فواتيره على هذا الهاتف.';
+  String archiveYearPendingText(int n, String label, String left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$label: الملف محفوظ، وما زال $left من فواتيره على هذا الهاتف.',
+      many: '$label: الملف محفوظ، وما زال $left من فواتيره على هذا الهاتف.',
+      few: '$label: الملف محفوظ، وما زال $left من فواتيره على هذا الهاتف.',
+      two: '$label: الملف محفوظ، وما زالت فاتورتان من فواتيره على هذا الهاتف.',
+      one:
+          '$label: الملف محفوظ، وما زالت فاتورة واحدة من فواتيره على هذا الهاتف.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6940,7 +7017,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get roleCashier => 'كاشير';
 
   @override
-  String get permSell => 'البيع';
+  String get permSell => 'البيع نقدًا';
 
   @override
   String get permDiscount => 'منح خصم';
@@ -6952,10 +7029,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get permSellBelowCost => 'البيع بأقل من التكلفة';
 
   @override
-  String get permSellOnCredit => 'البيع بالدين أو بدفعة جزئية';
+  String get permSellOnCredit => 'البيع بالدين';
 
   @override
-  String get permDebtPayments => 'فتح الديون واستلام الدفعات';
+  String get permDebtPayments => 'استلام دفعات الديون';
 
   @override
   String get permDebtAdjust =>
@@ -6977,31 +7054,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String get permViewStatistics => 'رؤية الإحصائيات';
 
   @override
-  String get permViewArchive => 'رؤية أرشيف الفواتير';
+  String get permViewArchive => 'فتح الفواتير';
 
   @override
-  String get permManageProducts => 'إدارة المنتجات والأسعار';
+  String get permManageProducts => 'تعديل المنتجات وحذفها';
 
   @override
   String get permBulkPriceCost => 'تغيير الأسعار والتكاليف بالجملة';
 
   @override
-  String get permManageCustomers => 'إدارة الزبائن والأسعار الخاصة';
+  String get permManageCustomers => 'تعديل الزبائن والأسعار الخاصة';
 
   @override
   String get permCardCodes => 'أكواد البطاقات (إظهار، إلغاء، تحميل)';
 
   @override
-  String get permExpenses => 'المصاريف';
+  String get permExpenses => 'تسجيل المصاريف';
 
   @override
-  String get permShifts => 'فتح ورديته وإغلاقها';
+  String get permShifts => 'فتح ورديته';
 
   @override
   String get permCashInOut => 'إيداع وسحب نقدي من الدرج';
 
   @override
-  String get permManageShifts => 'رؤية كل الورديات وتصحيحها';
+  String get permManageShifts =>
+      'إغلاق ورديات الآخرين ورؤية النقد المتوقع وتصحيح الورديات';
 
   @override
   String get permSettings => 'الإعدادات';
@@ -7013,7 +7091,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get permManageUsers => 'إدارة المستخدمين والصلاحيات';
 
   @override
-  String get userLoginTitle => 'من يستخدم التطبيق؟';
+  String get userLoginTitle => 'من يبيع الآن؟';
 
   @override
   String userLoginPin(String name) {
@@ -7261,7 +7339,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String roleEditSummary(int allowed, int total) {
-    return '$allowed من $total صلاحية';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$allowed من $total صلاحية',
+      many: '$allowed من $total صلاحية',
+      few: '$allowed من $total صلاحيات',
+      two: '$allowed من صلاحيتين',
+      one: '$allowed من صلاحية واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10701,4 +10788,438 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get hubrAuditDeleteKept => 'أُبقيت فاتورة حُذفت على جهاز آخر';
+
+  @override
+  String get prmPermSellPartial => 'البيع بدفعة جزئية';
+
+  @override
+  String get prmPermViewDebts => 'فتح الديون';
+
+  @override
+  String get prmPermViewCustomers => 'فتح الزبائن';
+
+  @override
+  String get prmPermAddCustomers => 'إضافة زبائن';
+
+  @override
+  String get prmPermAddProducts => 'إضافة منتجات';
+
+  @override
+  String get prmPermEditPrices => 'تغيير أسعار المنتجات';
+
+  @override
+  String get prmPermManageExpenses => 'تعديل المصاريف وحذفها';
+
+  @override
+  String get prmPermManageDevices => 'الأجهزة والمزامنة';
+
+  @override
+  String get prmPermCloseShift => 'إغلاق ورديته وعدّ النقد';
+
+  @override
+  String get prmGroupSelling => 'البيع';
+
+  @override
+  String get prmGroupInvoices => 'الفواتير والمرتجعات والإلغاء';
+
+  @override
+  String get prmGroupDebts => 'الديون والدفعات';
+
+  @override
+  String get prmGroupCustomers => 'الزبائن';
+
+  @override
+  String get prmGroupProducts => 'المنتجات والأسعار';
+
+  @override
+  String get prmGroupCards => 'أكواد البطاقات';
+
+  @override
+  String get prmGroupExpenses => 'المصاريف';
+
+  @override
+  String get prmGroupShifts => 'الورديات ودرج النقد';
+
+  @override
+  String get prmGroupReports => 'الإحصائيات والأرباح';
+
+  @override
+  String get prmGroupAdmin => 'الإعدادات والمستخدمون والنسخ الاحتياطي والأجهزة';
+
+  @override
+  String get prmScopeTitle => 'ما الذي يراه في القوائم';
+
+  @override
+  String get prmScopeHint =>
+      'لكل قائمة: كل المحل، أو الجهاز الذي يعمل عليه فقط، أو ما سجّله هو فقط.';
+
+  @override
+  String get prmScopeInvoices => 'الفواتير';
+
+  @override
+  String get prmScopeReturns => 'المرتجعات';
+
+  @override
+  String get prmScopePayments => 'دفعات الديون';
+
+  @override
+  String get prmScopeShifts => 'الورديات';
+
+  @override
+  String get prmScopeExpenses => 'المصاريف';
+
+  @override
+  String get prmScopeAll => 'كل المحل';
+
+  @override
+  String get prmScopeDevice => 'هذا الجهاز فقط';
+
+  @override
+  String get prmScopeOwn => 'ما سجّله هو فقط';
+
+  @override
+  String get prmScopeNoteOwn => 'ترى ما سجّلته أنت فقط.';
+
+  @override
+  String get prmScopeNoteDevice => 'ترى ما سُجّل على هذا الجهاز فقط.';
+
+  @override
+  String get prmAppLockTitle => 'أدخل الرمز لفتح التطبيق';
+
+  @override
+  String get prmAskPinOnOpenTitle => 'طلب الرمز عند فتح التطبيق';
+
+  @override
+  String get prmAskPinOnOpenSubtitle =>
+      'على هذا الجهاز فقط. عند الإيقاف: يفتح التطبيق مباشرة ولا يُطلب الرمز إلا للأجزاء المحمية.';
+
+  @override
+  String get prmAskPinOnOpenUsers =>
+      'في هذا المحل مستخدمون: من يفتح التطبيق يختار اسمه ويدخل رمزه الخاص.';
+
+  @override
+  String get prmCountersCatalogTitle =>
+      'الأجهزة الأخرى يمكنها إضافة منتجات وتغيير الأسعار';
+
+  @override
+  String get prmCountersCatalogSubtitle =>
+      'عند الإيقاف: المنتجات وأسعارها تُغيَّر من الجهاز الرئيسي فقط. الأجهزة الأخرى تستمر في بيع كل شيء.';
+
+  @override
+  String get prmCountersCatalogUsers =>
+      'في هذا المحل مستخدمون: دور كل مستخدم هو الذي يحدد («إضافة منتجات»، «تغيير أسعار المنتجات»).';
+
+  @override
+  String get prmCountersCatalogOff =>
+      'إضافة المنتجات وتغيير أسعارها متوقفة على هذا الجهاز. تُفعَّل من الجهاز الرئيسي: الإعدادات ← أجهزة المحل الأخرى.';
+
+  @override
+  String get prmOpenCounterNote =>
+      'هذا المحل بلا مستخدمين: هذا الجهاز يبيع ويستلم الدفعات ويسجّل المرتجعات والمصاريف بدون رمز. الإعدادات والنسخ الاحتياطي والأجهزة تطلب رمز المحل.';
+
+  @override
+  String get sfxChipConnecting => 'جارٍ الاتصال…';
+
+  @override
+  String get sfxLeftTitle => 'غادر هذا الهاتف المحل';
+
+  @override
+  String get sfxLeftText =>
+      'ما زال عليه مستخدمو المحل ورمز قفل المالك: سيبقى يسأل «من يبيع الآن؟» ويطلب ذلك الرمز في الأماكن المحمية.';
+
+  @override
+  String get sfxLeftResetHint =>
+      '«إعادة تعيين المستخدمين والرمز» تجعل هذا الهاتف يبدأ من جديد: تُؤخذ أولاً نسخة احتياطية كاملة، ثم يُزال المستخدمون ورمز القفل. تبقى المبيعات وكل البيانات الأخرى.';
+
+  @override
+  String get sfxLeftNeedsPin =>
+      'يلزم لذلك رمز قفل مالك المحل. بدونه لا يتغيّر شيء: يستطيع مالك المحل فعل ذلك على هذا الهاتف. ولاستخدام الهاتف لشيء آخر تماماً، امسح بيانات سوقي من إعدادات أندرويد (التطبيقات ← سوقي ← التخزين).';
+
+  @override
+  String get sfxResetAction => 'إعادة تعيين المستخدمين والرمز';
+
+  @override
+  String get sfxLeftLater => 'ليس الآن';
+
+  @override
+  String get sfxLeftHide => 'إخفاء';
+
+  @override
+  String get sfxLeftHidden =>
+      'أُخفي من هنا. يبقى في الإعدادات ← الأجهزة والمزامنة.';
+
+  @override
+  String get sfxResetConfirmTitle => 'إعادة تعيين المستخدمين والرمز؟';
+
+  @override
+  String get sfxResetConfirmText =>
+      'أولاً تُؤخذ نسخة احتياطية كاملة من هذا الهاتف وتُحفظ في Download/Souqi/Backups. ثم يُزال كل المستخدمين ما عدا المالك، ويُمسح رمز القفل ورمز استرجاعه. تبقى المبيعات والعملاء وكل شيء آخر.';
+
+  @override
+  String get sfxResetPinReason =>
+      'أدخل رمز قفل مالك المحل لإعادة تعيين المستخدمين والرمز.';
+
+  @override
+  String get sfxResetBackupSavedText =>
+      'كل ما على هذا الهاتف موجود في هذا الملف، في Download/Souqi/Backups. احتفظ بكلمة سره. «إعادة التعيين الآن» تزيل المستخدمين ورمز القفل، والإلغاء لا يغيّر شيئاً.';
+
+  @override
+  String get sfxResetNow => 'إعادة التعيين الآن';
+
+  @override
+  String get sfxResetNothingTitle => 'لم يتغيّر شيء';
+
+  @override
+  String get sfxResetBackupFailed =>
+      'تعذّر أخذ النسخة الاحتياطية، فلم يُعَد تعيين المستخدمين ولا الرمز.';
+
+  @override
+  String get sfxResetDone =>
+      'أُعيد تعيين المستخدمين والرمز. هذا الهاتف لا يسأل من يبيع، ولا رمز قفل عليه.';
+
+  @override
+  String get sfxAuditUsersPinReset => 'إعادة تعيين المستخدمين ورمز القفل';
+
+  @override
+  String sfxAuditUsersRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'أُزيل $count مستخدم',
+      many: 'أُزيل $count مستخدماً',
+      few: 'أُزيل $count مستخدمين',
+      two: 'أُزيل مستخدمان',
+      one: 'أُزيل مستخدم واحد',
+      zero: 'لم يُزَل أي مستخدم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sfxAuditPinCleared => 'مُسح رمز القفل';
+
+  @override
+  String get grdDamagedTitle => 'ملف بيانات المحل تالف';
+
+  @override
+  String get grdDamagedBody =>
+      'فحص سوقي ملف بياناته على هذا الهاتف فوجده تالفاً، فلم يفتحه. لم يُحذف شيء: وُضع الملف التالف جانباً كما هو.';
+
+  @override
+  String grdDamagedKept(String name) {
+    return 'محفوظ على هذا الهاتف باسم «$name». سوقي لا يحذفه أبداً؛ لا يزول إلا بحذف التطبيق أو بياناته.';
+  }
+
+  @override
+  String grdDamagedReason(String reason) {
+    return 'للمطوّر: $reason';
+  }
+
+  @override
+  String get grdDamagedRestore => 'استعادة نسخة احتياطية';
+
+  @override
+  String get grdDamagedRestoreHint =>
+      'اختر ملف نسخة احتياطية من سوقي (.souqi). يعود المحل كما كان عند إنشاء تلك النسخة. ترخيص هذا الهاتف يبقى.';
+
+  @override
+  String get grdDamagedRetryHint => '«إعادة المحاولة» تفحص الملف مرة أخرى.';
+
+  @override
+  String get grdDamagedStill => 'ما زال الملف تالفاً.';
+
+  @override
+  String get grdDamagedStartEmpty => 'البدء بمحل فارغ';
+
+  @override
+  String get grdStartEmptyTitle => 'البدء بمحل فارغ؟';
+
+  @override
+  String get grdStartEmptyText =>
+      'سيفتح سوقي كما على هاتف جديد: بلا منتجات ولا زبائن ولا فواتير ولا ديون. يبقى الملف التالف محفوظاً جانباً، لكن التطبيق لن يستطيع قراءته. إن كانت لديك نسخة احتياطية فاستعدها بدلاً من ذلك.';
+
+  @override
+  String get grdStartEmptyCheck => 'فهمت: سيبدأ المحل فارغاً';
+
+  @override
+  String get grdStartEmptyConfirm => 'ابدأ فارغاً';
+
+  @override
+  String get grdDamagedCounterNote =>
+      'كان هذا الهاتف أحد أجهزة محل. ما باعه ولم يرسله بعد إلى الجهاز الرئيسي موجود في الملف التالف فقط. ابدأ فارغاً ثم انضمّ إلى المحل من جديد (الإعدادات ← الأجهزة والمزامنة ← الانضمام إلى محل) — أو استعد نسخة احتياطية صُنعت على هذا الهاتف: يعمل عندها وحده، ببياناته حتى تلك النسخة.';
+
+  @override
+  String get grdDamagedMainNote =>
+      'كان هذا الهاتف الجهاز الرئيسي للمحل. الأسلم: على أحد الأجهزة الأخرى افتح الإعدادات ← الأجهزة والمزامنة واختر «اجعل هذا الهاتف الجهاز الرئيسي»، ثم ابدأ هنا فارغاً وانضمّ إلى المحل من جديد. إذا استعدت نسخة احتياطية هنا فسيعمل هذا الهاتف وحده، وعلى الأجهزة الأخرى أن تنضمّ إليه من جديد.';
+
+  @override
+  String get grdLostTitle => 'ملف بيانات المحل غير موجود';
+
+  @override
+  String get grdLostBody =>
+      'الملف الذي كان يحفظ بيانات المحل على هذا الهاتف لم يعد موجوداً — أندرويد يزيل ملف البيانات الذي يجده تالفاً. لا تعود البيانات إلا من نسخة احتياطية.';
+
+  @override
+  String get sfxLeftKeep => 'إبقاء المستخدمين والرمز';
+
+  @override
+  String get sfxLeftKept => 'لم يتغيّر شيء. لن يظهر هذا التنبيه مرة أخرى.';
+
+  @override
+  String get sfxResetBackUpAndReset => 'نسخ احتياطي ثم إعادة تعيين';
+
+  @override
+  String lstUserRemoved(String name) {
+    return '$name (أُزيل)';
+  }
+
+  @override
+  String lstVoidedBy(String name) {
+    return 'ألغاها $name';
+  }
+
+  @override
+  String get lstFilterDeviceTip => 'تصفية حسب الجهاز';
+
+  @override
+  String get lstFilterUserTip => 'تصفية حسب المستخدم';
+
+  @override
+  String get lstFactDevice => 'الجهاز';
+
+  @override
+  String get lstFactUser => 'سُجّل بواسطة';
+
+  @override
+  String get lstRefusedInvoiceOwn =>
+      'هذه الفاتورة سجّلها مستخدم آخر. يمكنك فتح الفواتير التي سجّلتها أنت فقط.';
+
+  @override
+  String get lstRefusedInvoiceDevice =>
+      'هذه الفاتورة سُجّلت على جهاز آخر. على هذا الجهاز يمكنك فتح فواتيره فقط.';
+
+  @override
+  String get lstRefusedReturnOwn =>
+      'هذا المرتجع سجّله مستخدم آخر. يمكنك فتح المرتجعات التي سجّلتها أنت فقط.';
+
+  @override
+  String get lstRefusedReturnDevice =>
+      'هذا المرتجع سُجّل على جهاز آخر. على هذا الجهاز يمكنك فتح مرتجعاته فقط.';
+
+  @override
+  String get lstRefusedReceiptOwn =>
+      'هذه الدفعة سجّلها مستخدم آخر. يمكنك فتح الدفعات التي سجّلتها أنت فقط.';
+
+  @override
+  String get lstRefusedReceiptDevice =>
+      'هذه الدفعة سُجّلت على جهاز آخر. على هذا الجهاز يمكنك فتح دفعاته فقط.';
+
+  @override
+  String get lstLedgerBalanceNote =>
+      'الرصيد هو رصيد الزبون الكامل في المحل. القائمة تعرض جزءًا من حركاته فقط.';
+
+  @override
+  String get lstDeleteNeedsNoFilter =>
+      'اختر كل الأجهزة وكل المستخدمين لحذف مدة';
+
+  @override
+  String shxOtherOpen(String count) {
+    return 'ورديات أخرى مفتوحة: $count';
+  }
+
+  @override
+  String shxOtherOpenMore(String count) {
+    return 'وغيرها: $count';
+  }
+
+  @override
+  String get shxNotYours => 'هذه الوردية ليست من الورديات التي يمكنك رؤيتها.';
+
+  @override
+  String get shxZTitle => 'تقرير Z';
+
+  @override
+  String get shxZClosedShifts => 'الورديات المغلقة';
+
+  @override
+  String get shxZOpenShifts => 'ما زالت مفتوحة';
+
+  @override
+  String get shxZOpenNote =>
+      'الورديات المفتوحة مذكورة في القائمة لكنها غير محسوبة في الإجماليات.';
+
+  @override
+  String get shxZByOpening => 'تُحسب الوردية في اليوم الذي فُتحت فيه.';
+
+  @override
+  String get shxZByDevice => 'حسب الجهاز';
+
+  @override
+  String get shxZShopTotal => 'إجمالي المحل';
+
+  @override
+  String get shxZShiftList => 'ورديات هذا التقرير';
+
+  @override
+  String shxZNotListed(String count) {
+    return 'ورديات غير مذكورة هنا: $count';
+  }
+
+  @override
+  String get shxZEmpty => 'لا توجد ورديات في هذه الفترة';
+
+  @override
+  String get sfxLeftTextPin =>
+      'ما زال عليه رمز قفل مالك المحل، ويطلبه في الأماكن المحمية.';
+
+  @override
+  String get sfxLeftTextQuiet =>
+      'ما زال عليه مستخدمو المحل ورمز قفل المالك. لا يسأل «من يبيع الآن؟»، لكنه يطلب ذلك الرمز في الأماكن المحمية.';
+
+  @override
+  String get sfxLeftTextUsers =>
+      'ما زال عليه مستخدمو المحل: سيبقى يسأل «من يبيع الآن؟».';
+
+  @override
+  String get sfxLeftTextUsersQuiet =>
+      'ما زال عليه مستخدمو المحل. لا يسأل «من يبيع الآن؟».';
+
+  @override
+  String get sfxLeftResetHintPin =>
+      '«إزالة رمز قفل المحل» تجعل هذا الهاتف يبدأ من جديد: تُؤخذ أولاً نسخة احتياطية كاملة، ثم يُزال رمز القفل ورمز استرجاعه. تبقى المبيعات وكل البيانات الأخرى.';
+
+  @override
+  String get sfxResetActionPin => 'إزالة رمز قفل المحل';
+
+  @override
+  String get sfxLeftKeepPin => 'إبقاء الرمز';
+
+  @override
+  String get sfxResetConfirmTitlePin => 'إزالة رمز قفل المحل؟';
+
+  @override
+  String get sfxResetConfirmTextPin =>
+      'أولاً تُؤخذ نسخة احتياطية كاملة من هذا الهاتف وتُحفظ في Download/Souqi/Backups. ثم يُمسح رمز القفل ورمز استرجاعه. تبقى المبيعات والعملاء وكل شيء آخر.';
+
+  @override
+  String get sfxResetBackUpAndRemove => 'نسخ احتياطي ثم إزالة';
+
+  @override
+  String get sfxResetPinReasonPin =>
+      'أدخل رمز قفل مالك المحل لإزالته من هذا الهاتف.';
+
+  @override
+  String get sfxResetBackupSavedTextPin =>
+      'كل ما على هذا الهاتف موجود في هذا الملف، في Download/Souqi/Backups. احتفظ بكلمة سره. «الإزالة الآن» تزيل رمز القفل، والإلغاء لا يغيّر شيئاً.';
+
+  @override
+  String get sfxResetNowPin => 'الإزالة الآن';
+
+  @override
+  String get sfxResetBackupFailedPin =>
+      'تعذّر أخذ النسخة الاحتياطية، فلم يُزَل رمز القفل.';
+
+  @override
+  String get sfxResetDonePin =>
+      'أُزيل رمز القفل. لا رمز قفل على هذا الهاتف الآن.';
 }

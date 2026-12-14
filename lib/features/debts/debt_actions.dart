@@ -17,9 +17,11 @@ import '../archive/invoice_detail_screen.dart';
 import '../customers/contact_actions.dart';
 import '../invoice/invoice_providers.dart';
 import '../license/license_gate.dart';
+import '../reports/list_filter_bar.dart';
 import '../returns/return_screen.dart';
 import '../security/pin_dialogs.dart';
 import '../sync/sync_providers.dart' show clientRuntimeProvider;
+import '../users/user_session.dart' show multiUserProvider;
 import 'debt_providers.dart';
 import 'debt_text.dart';
 import 'debt_widgets.dart';
@@ -328,6 +330,11 @@ class _EntrySheet extends ConsumerWidget {
     // As it is shown: the invoice's number in its device's own series.
     final invoiceNo = entry.invoiceSeriesNo;
     final navigator = Navigator.of(context);
+    // Who recorded the entry and on which device (app 1.4.5): nothing in a
+    // shop with one device and no users.
+    final whoWhere = ref.watch(whoWhereProvider);
+    final device = whoWhere.deviceInFull(l10n, entry.deviceNo);
+    final recordedBy = whoWhere.user(entry.userName);
 
     Widget fact(String label, String value, {Key? key}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
@@ -388,6 +395,18 @@ class _EntrySheet extends ConsumerWidget {
             l10n.dateLabel,
             shortDateFormat(locale).add_jm().format(entry.createdAt.toLocal()),
           ),
+          if (recordedBy != null)
+            fact(
+              l10n.lstFactUser,
+              recordedBy,
+              key: const ValueKey('entry-user'),
+            ),
+          if (device != null)
+            fact(
+              l10n.lstFactDevice,
+              device,
+              key: const ValueKey('entry-device'),
+            ),
           if (origCode != null && origAmount != null)
             fact(
               l10n.receiptPaidAs,
@@ -478,9 +497,10 @@ class _EntrySheet extends ConsumerWidget {
               key: const ValueKey('entry-linked'),
               onPressed: () async {
                 final page = navigator.context;
-                final other = await ref
-                    .read(debtRepositoryProvider)
-                    .lineById(entry.reversedById ?? entry.reversesId!);
+                final other = await ref.read(debtRepositoryProvider).lineById(
+                      entry.reversedById ?? entry.reversesId!,
+                      names: ref.read(multiUserProvider),
+                    );
                 navigator.pop();
                 if (other != null && page.mounted) {
                   await showEntrySheet(page, other);

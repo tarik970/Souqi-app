@@ -1818,8 +1818,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get batchDeleteTitle => 'Delete this batch?';
 
   @override
-  String batchDeleteMessage(String count) {
-    return 'Its $count unsold codes will be deleted for good.';
+  String batchDeleteMessage(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Its $count unsold codes will be deleted for good.',
+      one: 'Its 1 unsold code will be deleted for good.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2813,8 +2819,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String deleteCarriesDebt(String count) {
-    return '$count of these invoices carry debts. The debts are not deleted: they stay in the customers\' accounts.';
+  String deleteCarriesDebt(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$count of these invoices carry debts. The debts are not deleted: they stay in the customers\' accounts.',
+      one: '1 of these invoices carries a debt. The debt is not deleted: it stays in the customer\'s account.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3636,7 +3649,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bulkPreviewCount(String changing, String total) {
-    return '$changing of $total prices change';
+    return 'Prices that change: $changing of $total';
   }
 
   @override
@@ -3698,7 +3711,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$restored products',
       one: '1 product',
     );
-    return 'The old prices are back for $_temp0; $skipped were changed again since and were left as they are';
+    return 'The old prices are back for $_temp0. Changed again since and left as they are: $skipped';
   }
 
   @override
@@ -3766,12 +3779,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupPasswordMin(int count) {
-    return 'At least $count characters';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'At least $count characters',
+      one: 'At least 1 character',
+    );
+    return '$_temp0';
   }
 
   @override
   String backupPasswordTooShort(int count) {
-    return 'The password needs at least $count characters';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The password needs at least $count characters',
+      one: 'The password needs at least 1 character',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5390,8 +5415,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose the product\'s unit first: a package is counted in it.';
 
   @override
-  String packageLimitReached(String count) {
-    return 'A product can have up to $count packages';
+  String packageLimitReached(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'A product can have up to $count packages',
+      one: 'A product can have 1 package at most',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5776,8 +5807,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debugExportTranslations => 'Export translations';
 
   @override
-  String debugExportTranslationsHint(String count) {
-    return '$count texts as one CSV: key, Arabic, English, Turkish';
+  String debugExportTranslationsHint(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count texts as one CSV: key, Arabic, English, Turkish',
+      one: '1 text as one CSV: key, Arabic, English, Turkish',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6244,7 +6281,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String costBulkPreviewCount(String changing, String total) {
-    return '$changing of $total costs change';
+    return 'Costs that change: $changing of $total';
   }
 
   @override
@@ -6574,8 +6611,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no past year with invoices. The current year is never archived.';
 
   @override
-  String archiveYearRowFacts(String invoices, String total) {
-    return '$invoices invoices · $total';
+  String archiveYearRowFacts(int n, String invoices, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$invoices invoices · $total',
+      one: '1 invoice · $total',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6701,8 +6744,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get archiveYearPendingTitle => 'An archive is not finished';
 
   @override
-  String archiveYearPendingText(String label, String left) {
-    return '$label: the file is saved, and $left of its invoices are still on this phone.';
+  String archiveYearPendingText(int n, String label, String left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$label: the file is saved, and $left of its invoices are still on this phone.',
+      one:
+          '$label: the file is saved, and 1 of its invoices is still on this phone.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6808,7 +6859,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roleCashier => 'Cashier';
 
   @override
-  String get permSell => 'Sell';
+  String get permSell => 'Sell for cash';
 
   @override
   String get permDiscount => 'Give a discount';
@@ -6820,10 +6871,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permSellBelowCost => 'Sell below cost';
 
   @override
-  String get permSellOnCredit => 'Sell on credit or with a partial payment';
+  String get permSellOnCredit => 'Sell on credit';
 
   @override
-  String get permDebtPayments => 'Open the debts and take payments';
+  String get permDebtPayments => 'Take debt payments';
 
   @override
   String get permDebtAdjust =>
@@ -6845,31 +6896,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permViewStatistics => 'See the statistics';
 
   @override
-  String get permViewArchive => 'See the invoice archive';
+  String get permViewArchive => 'Open the invoices';
 
   @override
-  String get permManageProducts => 'Manage products and prices';
+  String get permManageProducts => 'Edit and delete products';
 
   @override
   String get permBulkPriceCost => 'Bulk price and cost changes';
 
   @override
-  String get permManageCustomers => 'Manage customers and special prices';
+  String get permManageCustomers => 'Edit customers and special prices';
 
   @override
   String get permCardCodes => 'Card codes (reveal, void, load)';
 
   @override
-  String get permExpenses => 'Expenses';
+  String get permExpenses => 'Record expenses';
 
   @override
-  String get permShifts => 'Open and close their own shift';
+  String get permShifts => 'Open their own shift';
 
   @override
   String get permCashInOut => 'Cash in and cash out';
 
   @override
-  String get permManageShifts => 'See and correct every shift';
+  String get permManageShifts =>
+      'Close other people\'s shifts, see the expected cash, correct a shift';
 
   @override
   String get permSettings => 'Settings';
@@ -6881,7 +6933,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permManageUsers => 'Manage users and permissions';
 
   @override
-  String get userLoginTitle => 'Who is using the app?';
+  String get userLoginTitle => 'Who is selling?';
 
   @override
   String userLoginPin(String name) {
@@ -7129,7 +7181,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String roleEditSummary(int allowed, int total) {
-    return '$allowed of $total permissions';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$allowed of $total permissions',
+      one: '$allowed of 1 permission',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10438,4 +10496,437 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hubrAuditDeleteKept =>
       'Invoice deleted on another device was kept';
+
+  @override
+  String get prmPermSellPartial => 'Sell with a part payment';
+
+  @override
+  String get prmPermViewDebts => 'Open the debts';
+
+  @override
+  String get prmPermViewCustomers => 'Open the customers';
+
+  @override
+  String get prmPermAddCustomers => 'Add customers';
+
+  @override
+  String get prmPermAddProducts => 'Add products';
+
+  @override
+  String get prmPermEditPrices => 'Change product prices';
+
+  @override
+  String get prmPermManageExpenses => 'Edit and delete expenses';
+
+  @override
+  String get prmPermManageDevices => 'Devices & sync';
+
+  @override
+  String get prmPermCloseShift => 'Close their own shift and count the cash';
+
+  @override
+  String get prmGroupSelling => 'Selling';
+
+  @override
+  String get prmGroupInvoices => 'Invoices, returns and voids';
+
+  @override
+  String get prmGroupDebts => 'Debts and payments';
+
+  @override
+  String get prmGroupCustomers => 'Customers';
+
+  @override
+  String get prmGroupProducts => 'Products and prices';
+
+  @override
+  String get prmGroupCards => 'Card codes';
+
+  @override
+  String get prmGroupExpenses => 'Expenses';
+
+  @override
+  String get prmGroupShifts => 'Shifts and the cash drawer';
+
+  @override
+  String get prmGroupReports => 'Statistics and profit';
+
+  @override
+  String get prmGroupAdmin => 'Settings, users, backup and devices';
+
+  @override
+  String get prmScopeTitle => 'What they see in the lists';
+
+  @override
+  String get prmScopeHint =>
+      'For each list: the whole shop, only the device they work on, or only what they recorded themselves.';
+
+  @override
+  String get prmScopeInvoices => 'Invoices';
+
+  @override
+  String get prmScopeReturns => 'Returns';
+
+  @override
+  String get prmScopePayments => 'Debt payments';
+
+  @override
+  String get prmScopeShifts => 'Shifts';
+
+  @override
+  String get prmScopeExpenses => 'Expenses';
+
+  @override
+  String get prmScopeAll => 'The whole shop';
+
+  @override
+  String get prmScopeDevice => 'This device only';
+
+  @override
+  String get prmScopeOwn => 'Their own only';
+
+  @override
+  String get prmScopeNoteOwn => 'You see only what you recorded yourself.';
+
+  @override
+  String get prmScopeNoteDevice =>
+      'You see only what was recorded on this device.';
+
+  @override
+  String get prmAppLockTitle => 'Enter the PIN to open the app';
+
+  @override
+  String get prmAskPinOnOpenTitle => 'Ask for a PIN when the app opens';
+
+  @override
+  String get prmAskPinOnOpenSubtitle =>
+      'On this device only. Off: the app opens straight away and only the protected parts ask for the PIN.';
+
+  @override
+  String get prmAskPinOnOpenUsers =>
+      'This shop has users: whoever opens the app chooses their name and enters their own PIN.';
+
+  @override
+  String get prmCountersCatalogTitle =>
+      'Other devices can add products and change prices';
+
+  @override
+  String get prmCountersCatalogSubtitle =>
+      'Off: products and their prices are changed on the main device only. The other devices go on selling everything.';
+
+  @override
+  String get prmCountersCatalogUsers =>
+      'This shop has users: the role of each user decides (\"Add products\", \"Change product prices\").';
+
+  @override
+  String get prmCountersCatalogOff =>
+      'Adding products and changing their prices is switched off for this device. It is switched on on the main device: Settings → The shop\'s other devices.';
+
+  @override
+  String get prmOpenCounterNote =>
+      'This shop has no users: this device sells, takes payments and records returns and expenses without a PIN. Settings, backup and devices ask for the shop\'s PIN.';
+
+  @override
+  String get sfxChipConnecting => 'Connecting…';
+
+  @override
+  String get sfxLeftTitle => 'This phone has left the shop';
+
+  @override
+  String get sfxLeftText =>
+      'It still holds the shop\'s users and the owner\'s PIN: it goes on asking who is selling, and asks for that PIN in protected places.';
+
+  @override
+  String get sfxLeftResetHint =>
+      '“Reset users and PIN” lets this phone start fresh: a full backup is made first, then the users and the PIN are removed. Sales and all other data stay.';
+
+  @override
+  String get sfxLeftNeedsPin =>
+      'It needs the shop owner\'s PIN. Without it nothing is changed: the shop\'s owner can do it on this phone. To use the phone for something else entirely, clear Souqi\'s data in Android\'s settings (Apps → Souqi → Storage).';
+
+  @override
+  String get sfxResetAction => 'Reset users and PIN';
+
+  @override
+  String get sfxLeftLater => 'Not now';
+
+  @override
+  String get sfxLeftHide => 'Hide';
+
+  @override
+  String get sfxLeftHidden =>
+      'Hidden here. It stays in Settings → Devices & sync.';
+
+  @override
+  String get sfxResetConfirmTitle => 'Reset users and PIN?';
+
+  @override
+  String get sfxResetConfirmText =>
+      'First a full backup of this phone is made and saved to Download/Souqi/Backups. Then every user except the owner is removed, and the PIN and its recovery code are cleared. Sales, customers and everything else stay.';
+
+  @override
+  String get sfxResetPinReason =>
+      'Enter the shop owner\'s PIN to reset the users and the PIN.';
+
+  @override
+  String get sfxResetBackupSavedText =>
+      'Everything on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Reset now” removes the users and the PIN; Cancel changes nothing.';
+
+  @override
+  String get sfxResetNow => 'Reset now';
+
+  @override
+  String get sfxResetNothingTitle => 'Nothing was changed';
+
+  @override
+  String get sfxResetBackupFailed =>
+      'The backup could not be made, so the users and the PIN were not reset.';
+
+  @override
+  String get sfxResetDone =>
+      'The users and the PIN were reset. This phone does not ask who is selling and has no PIN.';
+
+  @override
+  String get sfxAuditUsersPinReset => 'Users and PIN reset';
+
+  @override
+  String sfxAuditUsersRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count users removed',
+      one: '1 user removed',
+      zero: 'No user removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sfxAuditPinCleared => 'PIN cleared';
+
+  @override
+  String get grdDamagedTitle => 'The shop\'s data file is damaged';
+
+  @override
+  String get grdDamagedBody =>
+      'Souqi checked its data file on this phone and found it damaged, so it did not open it. Nothing was deleted: the damaged file was put aside exactly as it is.';
+
+  @override
+  String grdDamagedKept(String name) {
+    return 'Kept on this phone as «$name». Souqi never deletes it; it goes only when the app or its data is removed.';
+  }
+
+  @override
+  String grdDamagedReason(String reason) {
+    return 'For the developer: $reason';
+  }
+
+  @override
+  String get grdDamagedRestore => 'Restore a backup';
+
+  @override
+  String get grdDamagedRestoreHint =>
+      'Choose a Souqi backup file (.souqi). The shop comes back as it was when that backup was made. This phone\'s licence stays.';
+
+  @override
+  String get grdDamagedRetryHint => '“Try again” checks the file once more.';
+
+  @override
+  String get grdDamagedStill => 'The file is still damaged.';
+
+  @override
+  String get grdDamagedStartEmpty => 'Start with an empty shop';
+
+  @override
+  String get grdStartEmptyTitle => 'Start with an empty shop?';
+
+  @override
+  String get grdStartEmptyText =>
+      'Souqi will open as on a new phone: no products, no customers, no invoices, no debts. The damaged file stays put aside, but the app cannot read it again. If there is a backup, restore it instead.';
+
+  @override
+  String get grdStartEmptyCheck => 'I understand: the shop starts empty';
+
+  @override
+  String get grdStartEmptyConfirm => 'Start empty';
+
+  @override
+  String get grdDamagedCounterNote =>
+      'This phone was a counter of a shop. What it sold and had not yet sent to the main device is only in the damaged file. Start empty and join the shop again (Settings → Devices & sync → Join a shop) — or restore a backup made on this phone: it then works on its own, with its data up to that backup.';
+
+  @override
+  String get grdDamagedMainNote =>
+      'This phone was the shop\'s main device. Safest: on one of the other devices open Settings → Devices & sync and choose “Make this phone the main device”, then start empty here and join the shop again. If you restore a backup here instead, this phone works on its own and the other devices have to join it again.';
+
+  @override
+  String get grdLostTitle => 'The shop\'s data file is gone';
+
+  @override
+  String get grdLostBody =>
+      'The file that held the shop\'s data on this phone is no longer there — Android removes a data file it finds damaged. The data can come back only from a backup.';
+
+  @override
+  String get sfxLeftKeep => 'Keep users and PIN';
+
+  @override
+  String get sfxLeftKept =>
+      'Nothing was changed. This notice will not be shown again.';
+
+  @override
+  String get sfxResetBackUpAndReset => 'Back up and reset';
+
+  @override
+  String lstUserRemoved(String name) {
+    return '$name (removed)';
+  }
+
+  @override
+  String lstVoidedBy(String name) {
+    return 'Voided by $name';
+  }
+
+  @override
+  String get lstFilterDeviceTip => 'Filter by device';
+
+  @override
+  String get lstFilterUserTip => 'Filter by user';
+
+  @override
+  String get lstFactDevice => 'Device';
+
+  @override
+  String get lstFactUser => 'Recorded by';
+
+  @override
+  String get lstRefusedInvoiceOwn =>
+      'This invoice was recorded by another user. You can open only the invoices you recorded yourself.';
+
+  @override
+  String get lstRefusedInvoiceDevice =>
+      'This invoice was recorded on another device. On this device you can open only its own invoices.';
+
+  @override
+  String get lstRefusedReturnOwn =>
+      'This return was recorded by another user. You can open only the returns you recorded yourself.';
+
+  @override
+  String get lstRefusedReturnDevice =>
+      'This return was recorded on another device. On this device you can open only its own returns.';
+
+  @override
+  String get lstRefusedReceiptOwn =>
+      'This payment was recorded by another user. You can open only the payments you recorded yourself.';
+
+  @override
+  String get lstRefusedReceiptDevice =>
+      'This payment was recorded on another device. On this device you can open only its own payments.';
+
+  @override
+  String get lstLedgerBalanceNote =>
+      'The balance is the customer\'s full balance in the shop. The list shows only part of its entries.';
+
+  @override
+  String get lstDeleteNeedsNoFilter =>
+      'Choose all devices and all users to delete a period';
+
+  @override
+  String shxOtherOpen(String count) {
+    return 'Other open shifts: $count';
+  }
+
+  @override
+  String shxOtherOpenMore(String count) {
+    return 'More: $count';
+  }
+
+  @override
+  String get shxNotYours => 'This shift is not among the shifts you can see.';
+
+  @override
+  String get shxZTitle => 'Z report';
+
+  @override
+  String get shxZClosedShifts => 'Closed shifts';
+
+  @override
+  String get shxZOpenShifts => 'Still open';
+
+  @override
+  String get shxZOpenNote =>
+      'Open shifts are listed, but they are not in the totals.';
+
+  @override
+  String get shxZByOpening => 'A shift counts on the day it was opened.';
+
+  @override
+  String get shxZByDevice => 'By device';
+
+  @override
+  String get shxZShopTotal => 'Shop total';
+
+  @override
+  String get shxZShiftList => 'Shifts in this report';
+
+  @override
+  String shxZNotListed(String count) {
+    return 'Shifts not listed here: $count';
+  }
+
+  @override
+  String get shxZEmpty => 'No shifts in this period';
+
+  @override
+  String get sfxLeftTextPin =>
+      'It still has the shop owner\'s PIN, and asks for it in protected places.';
+
+  @override
+  String get sfxLeftTextQuiet =>
+      'It still holds the shop\'s users and the owner\'s PIN. It does not ask who is selling, but asks for that PIN in protected places.';
+
+  @override
+  String get sfxLeftTextUsers =>
+      'It still holds the shop\'s users: it goes on asking who is selling.';
+
+  @override
+  String get sfxLeftTextUsersQuiet =>
+      'It still holds the shop\'s users. It does not ask who is selling.';
+
+  @override
+  String get sfxLeftResetHintPin =>
+      '“Remove the shop\'s PIN” lets this phone start fresh: a full backup is made first, then the PIN and its recovery code are removed. Sales and all other data stay.';
+
+  @override
+  String get sfxResetActionPin => 'Remove the shop\'s PIN';
+
+  @override
+  String get sfxLeftKeepPin => 'Keep the PIN';
+
+  @override
+  String get sfxResetConfirmTitlePin => 'Remove the shop\'s PIN?';
+
+  @override
+  String get sfxResetConfirmTextPin =>
+      'First a full backup of this phone is made and saved to Download/Souqi/Backups. Then the PIN and its recovery code are cleared. Sales, customers and everything else stay.';
+
+  @override
+  String get sfxResetBackUpAndRemove => 'Back up and remove';
+
+  @override
+  String get sfxResetPinReasonPin =>
+      'Enter the shop owner\'s PIN to remove it from this phone.';
+
+  @override
+  String get sfxResetBackupSavedTextPin =>
+      'Everything on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Remove now” removes the PIN; Cancel changes nothing.';
+
+  @override
+  String get sfxResetNowPin => 'Remove now';
+
+  @override
+  String get sfxResetBackupFailedPin =>
+      'The backup could not be made, so the PIN was not removed.';
+
+  @override
+  String get sfxResetDonePin =>
+      'The PIN was removed. This phone has no PIN now.';
 }

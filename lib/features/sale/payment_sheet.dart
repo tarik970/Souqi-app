@@ -16,6 +16,8 @@ import '../debts/debt_providers.dart';
 import '../debts/debt_text.dart';
 import '../debts/debt_widgets.dart';
 import '../security/pin_dialogs.dart';
+import '../users/authorize.dart';
+import '../users/user_session.dart';
 import 'credit_offline.dart';
 
 /// How the seller says the sale was paid.
@@ -157,7 +159,12 @@ class PaymentSheet extends ConsumerStatefulWidget {
     required this.totals,
     this.customer,
     this.initialMode = PayMode.credit,
+    this.creditApproved = false,
   });
+
+  /// A manager already allowed this sale to go on an account (asked before
+  /// the sheet opened): neither "on credit" nor "partial" asks again.
+  final bool creditApproved;
 
   /// What is chosen when the sheet opens. "On credit" by default: the sheet
   /// is opened by the "Credit / Partial" button, and putting the whole sale
@@ -265,20 +272,56 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       if (!mounted) return;
       setState(() => _confirming = false);
     }
-    if (math.overLimit || offlineApproval) {
+    // What a manager is told when this sale also needs the limit allowed.
+    final limitReason = math.overLimit
+        ? l10n.pinReasonCreditLimit
+        : offlineApproval
+            ? l10n.creditOfflinePinReason
+            : null;
+
+    // PERMISSIONS (app 1.4.5): fully on credit and a part payment are two
+    // permissions. Whoever lacks the one this sale needs asks a manager —
+    // nothing in a shop without users, nothing when a manager already
+    // allowed the sale before the sheet opened.
+    Approval? creditApproval;
+    if (_mode != PayMode.full && !widget.creditApproved) {
+      setState(() => _confirming = true);
+      creditApproval = await authorizeBy(
+        context,
+        _mode == PayMode.credit
+            ? Permission.sellOnCredit
+            : Permission.sellPartial,
+        detail: limitReason,
+      );
+      if (!mounted) return;
+      setState(() => _confirming = false);
+      if (creditApproval == null) return;
+    }
+
+    if (limitReason != null) {
       final navigator = Navigator.of(context);
       setState(() => _confirming = true);
       // With a PIN set, the PIN; without one, a plain confirmation. Either
       // way the override is written to the audit log with the sale.
       final pinSet = await container.read(pinRepositoryProvider).isSet();
       if (!mounted) return;
+      // ONE QUESTION FOR ONE SALE: the manager who has just allowed this
+      // very sale with their PIN — told that it goes over the limit, or is
+      // made out of touch — and whose role allows that too, is not asked a
+      // second time.
+      final approver = creditApproval?.approvedByUserId;
+      final alreadyAllowed = approver != null &&
+          container
+              .read(userSessionProvider)
+              .approversFor(Permission.manageCustomers)
+              .any((user) => user.id == approver);
       final bool ok;
-      if (pinSet) {
+      if (alreadyAllowed) {
+        ok = true;
+      } else if (pinSet) {
         ok = await requirePin(
           context,
-          reason: math.overLimit
-              ? l10n.pinReasonCreditLimit
-              : l10n.creditOfflinePinReason,
+          reason: limitReason,
           permission: Permission.manageCustomers,
         );
       } else {

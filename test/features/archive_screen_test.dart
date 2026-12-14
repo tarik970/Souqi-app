@@ -7,6 +7,7 @@ import 'package:souqi/app.dart';
 import 'package:souqi/core/providers.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/repositories/archive_repository.dart';
+import 'package:souqi/data/repositories/list_filter.dart';
 import 'package:souqi/features/archive/archive_screen.dart';
 import 'package:souqi/features/archive/invoice_detail_screen.dart';
 import 'package:souqi/features/invoice/invoice_actions.dart';
@@ -760,6 +761,9 @@ class _NeverCounts extends ArchiveRepository {
   _NeverCounts(super.db);
 
   @override
-  Future<ArchiveRangeSummary> summary(ArchiveFilter filter) =>
+  Future<ArchiveRangeSummary> summary(
+    ArchiveFilter filter, {
+    ListFilter who = ListFilter.none,
+  }) =>
       Completer<ArchiveRangeSummary>().future;
 }

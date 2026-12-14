@@ -483,35 +483,40 @@ class QrSourceSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return SafeArea(
-      child: Column(
-        key: const ValueKey('payment-qr-source-sheet'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(
-              l10n.paymentQrSourceTitle,
-              style: Theme.of(context).textTheme.titleMedium,
+      // (It scrolls where it is taller than the sheet may be: a sheet gets
+      // 9/16 of the window, 200 dp on a phone held sideways — "Camera" lay
+      // below the bottom of the screen.)
+      child: SingleChildScrollView(
+        child: Column(
+          key: const ValueKey('payment-qr-source-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                l10n.paymentQrSourceTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
-          ),
-          ListTile(
-            key: const ValueKey('payment-qr-source-gallery'),
-            leading: const Icon(Icons.photo_library_outlined),
-            title: Text(l10n.paymentQrSourceGallery),
-            onTap: () => Navigator.of(context).pop(QrImageSource.gallery),
-          ),
-          ListTile(
-            key: const ValueKey('payment-qr-source-file'),
-            leading: const Icon(Icons.folder_open_outlined),
-            title: Text(l10n.paymentQrSourceFile),
-            onTap: () => Navigator.of(context).pop(QrImageSource.file),
-          ),
-          ListTile(
-            key: const ValueKey('payment-qr-source-camera'),
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: Text(l10n.paymentQrSourceCamera),
-            onTap: () => Navigator.of(context).pop(QrImageSource.camera),
-          ),
-        ],
+            ListTile(
+              key: const ValueKey('payment-qr-source-gallery'),
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l10n.paymentQrSourceGallery),
+              onTap: () => Navigator.of(context).pop(QrImageSource.gallery),
+            ),
+            ListTile(
+              key: const ValueKey('payment-qr-source-file'),
+              leading: const Icon(Icons.folder_open_outlined),
+              title: Text(l10n.paymentQrSourceFile),
+              onTap: () => Navigator.of(context).pop(QrImageSource.file),
+            ),
+            ListTile(
+              key: const ValueKey('payment-qr-source-camera'),
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(l10n.paymentQrSourceCamera),
+              onTap: () => Navigator.of(context).pop(QrImageSource.camera),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -865,12 +865,8 @@
   },
   "batchDelete": "Delete batch",
   "batchDeleteTitle": "Delete this batch?",
-  "batchDeleteMessage": "Its {count} unsold codes will be deleted for good.",
-  "@batchDeleteMessage": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "batchDeleteMessage": "{n, plural, =1{Its 1 unsold code will be deleted for good.} other{Its {count} unsold codes will be deleted for good.}}",
+  "@batchDeleteMessage": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "batchDeleteBlocked": "This batch has sold codes and cannot be deleted.",
   "batchDeleted": "{n, plural, =1{1 code deleted} other{{count} codes deleted}}",
   "@batchDeleted": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
@@ -1366,12 +1362,8 @@
       "balance": {"type": "String"}
     }
   },
-  "deleteCarriesDebt": "{count} of these invoices carry debts. The debts are not deleted: they stay in the customers' accounts.",
-  "@deleteCarriesDebt": {
-    "placeholders": {
-      "count": {"type": "String"}
-    }
-  },
+  "deleteCarriesDebt": "{n, plural, =1{1 of these invoices carries a debt. The debt is not deleted: it stays in the customer's account.} other{{count} of these invoices carry debts. The debts are not deleted: they stay in the customers' accounts.}}",
+  "@deleteCarriesDebt": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "deleteInvoiceCarriesDebt": "This invoice carries a debt. The debt is not deleted: it stays in the customer's account.",
   "statsOutstandingNow": "Outstanding now",
   "statsNewDebt": "New debt",
@@ -1785,7 +1777,7 @@
   },
   "bulkRoundingHint": "In the smallest unit of each product's own currency: for SYP, to the nearest 500 pounds; for USD, to the nearest 500 cents (5.00).",
   "bulkPreview": "Preview",
-  "bulkPreviewCount": "{changing} of {total} prices change",
+  "bulkPreviewCount": "Prices that change: {changing} of {total}",
   "@bulkPreviewCount": {
     "placeholders": {
       "changing": {"type": "String"},
@@ -1802,7 +1794,7 @@
   "@bulkLast": {"placeholders":{"n":{"type":"int"},"percent":{"type":"String"},"count":{"type":"String"}}},
   "bulkUndone": "The old prices are back for {n, plural, =1{1 product} other{{count} products}}",
   "@bulkUndone": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
-  "bulkUndoneSkipped": "The old prices are back for {n, plural, =1{1 product} other{{restored} products}}; {skipped} were changed again since and were left as they are",
+  "bulkUndoneSkipped": "The old prices are back for {n, plural, =1{1 product} other{{restored} products}}. Changed again since and left as they are: {skipped}",
   "@bulkUndoneSkipped": {"placeholders":{"n":{"type":"int"},"restored":{"type":"String"},"skipped":{"type":"String"}}},
   "pinReasonBulkPrice": "Enter the PIN to change many prices at once.",
   "pinReasonBackup": "Enter the PIN to back up or change the backup settings.",
@@ -1827,13 +1819,13 @@
   "backupCreateIntro": "Choose a password for this backup. It is needed to restore it, on this phone or another one.",
   "backupPasswordLabel": "Backup password",
   "backupPasswordAgain": "The same password again",
-  "backupPasswordMin": "At least {count} characters",
+  "backupPasswordMin": "{count, plural, =1{At least 1 character} other{At least {count} characters}}",
   "@backupPasswordMin": {
     "placeholders": {
       "count": {"type": "int"}
     }
   },
-  "backupPasswordTooShort": "The password needs at least {count} characters",
+  "backupPasswordTooShort": "{count, plural, =1{The password needs at least 1 character} other{The password needs at least {count} characters}}",
   "@backupPasswordTooShort": {
     "placeholders": {
       "count": {"type": "int"}
@@ -2530,8 +2522,8 @@
   "packageAdd": "Add package",
   "packageEditTitle": "Package",
   "packageNeedsUnit": "Choose the product's unit first: a package is counted in it.",
-  "packageLimitReached": "A product can have up to {count} packages",
-  "@packageLimitReached": {"placeholders":{"count":{"type":"String"}}},
+  "packageLimitReached": "{n, plural, =1{A product can have 1 package at most} other{A product can have up to {count} packages}}",
+  "@packageLimitReached": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "packageUnitLabel": "Package (a unit: carton, pack, box)",
   "packageUnitNew": "New unit",
   "packageUnitTaken": "This product already has a package of this unit",
@@ -2661,8 +2653,8 @@
   "regionAutomatic": "Automatic ({sample})",
   "@regionAutomatic": {"placeholders":{"sample":{"type":"String"}}},
   "debugExportTranslations": "Export translations",
-  "debugExportTranslationsHint": "{count} texts as one CSV: key, Arabic, English, Turkish",
-  "@debugExportTranslationsHint": {"placeholders":{"count":{"type":"String"}}},
+  "debugExportTranslationsHint": "{n, plural, =1{1 text as one CSV: key, Arabic, English, Turkish} other{{count} texts as one CSV: key, Arabic, English, Turkish}}",
+  "@debugExportTranslationsHint": {"placeholders":{"n":{"type":"int"},"count":{"type":"String"}}},
   "debugExportTranslationsFailed": "Could not export the translations",
 
   "licenseFeatureProfit": "Profit & expenses",
@@ -2821,7 +2813,7 @@
   "costBulkHint": "Raises or lowers the saved costs — when the supplier's prices change, for example. Sales already made keep the cost they were saved with.",
   "costBulkScopeCurrency": "Products whose cost is in one currency",
   "costBulkRounding": "Round the new costs",
-  "costBulkPreviewCount": "{changing} of {total} costs change",
+  "costBulkPreviewCount": "Costs that change: {changing} of {total}",
   "@costBulkPreviewCount": {"placeholders":{"changing":{"type":"String"},"total":{"type":"String"}}},
   "costBulkWithoutCost": "Without a cost (left as they are): {count}",
   "@costBulkWithoutCost": {"placeholders":{"count":{"type":"String"}}},
@@ -2932,8 +2924,8 @@
   "archiveYearIntro": "Archiving writes the invoices of a past year, with their returns, into an encrypted file and then removes them from this phone, so the app stays light. Debts, customers, products and sold cards are never removed, and the statistics and the profit keep the totals of the archived days.",
   "archiveYearChoose": "Years that can be archived",
   "archiveYearNoYears": "There is no past year with invoices. The current year is never archived.",
-  "archiveYearRowFacts": "{invoices} invoices · {total}",
-  "@archiveYearRowFacts": {"placeholders":{"invoices":{"type":"String"},"total":{"type":"String"}}},
+  "archiveYearRowFacts": "{n, plural, =1{1 invoice · {total}} other{{invoices} invoices · {total}}}",
+  "@archiveYearRowFacts": {"placeholders":{"n":{"type":"int"},"invoices":{"type":"String"},"total":{"type":"String"}}},
   "archiveYearCustom": "Another period…",
   "archiveYearCustomHint": "Choose the first and the last day yourself",
   "archiveYearRefusedCurrent": "The current year cannot be archived. Choose a period that ends before {date}.",
@@ -2971,8 +2963,8 @@
   "archiveYearDoneKeep": "Copy this file somewhere safe as well (a computer, a memory card). It opens only with its password.",
   "archiveYearShareFile": "Share the file",
   "archiveYearPendingTitle": "An archive is not finished",
-  "archiveYearPendingText": "{label}: the file is saved, and {left} of its invoices are still on this phone.",
-  "@archiveYearPendingText": {"placeholders":{"label":{"type":"String"},"left":{"type":"String"}}},
+  "archiveYearPendingText": "{n, plural, =1{{label}: the file is saved, and 1 of its invoices is still on this phone.} other{{label}: the file is saved, and {left} of its invoices are still on this phone.}}",
+  "@archiveYearPendingText": {"placeholders":{"n":{"type":"int"},"label":{"type":"String"},"left":{"type":"String"}}},
   "archiveYearPendingContinue": "Finish now",
   "archiveYearRunsTitle": "Archived periods",
   "archiveYearRunFacts": "Invoices: {invoices} · {total} · {date}",
@@ -3009,31 +3001,31 @@
   "roleOwner": "Owner",
   "roleManager": "Manager",
   "roleCashier": "Cashier",
-  "permSell": "Sell",
+  "permSell": "Sell for cash",
   "permDiscount": "Give a discount",
   "permChangePrice": "Change a price while selling",
   "permSellBelowCost": "Sell below cost",
-  "permSellOnCredit": "Sell on credit or with a partial payment",
-  "permDebtPayments": "Open the debts and take payments",
+  "permSellOnCredit": "Sell on credit",
+  "permDebtPayments": "Take debt payments",
   "permDebtAdjust": "Write debts by hand (manual debt, opening balance, reversal)",
   "permReturns": "Returns",
   "permVoidInvoices": "Void invoices",
   "permDeleteInvoices": "Delete invoices and archive a year",
   "permViewCostProfit": "See cost and profit",
   "permViewStatistics": "See the statistics",
-  "permViewArchive": "See the invoice archive",
-  "permManageProducts": "Manage products and prices",
+  "permViewArchive": "Open the invoices",
+  "permManageProducts": "Edit and delete products",
   "permBulkPriceCost": "Bulk price and cost changes",
-  "permManageCustomers": "Manage customers and special prices",
+  "permManageCustomers": "Edit customers and special prices",
   "permCardCodes": "Card codes (reveal, void, load)",
-  "permExpenses": "Expenses",
-  "permShifts": "Open and close their own shift",
+  "permExpenses": "Record expenses",
+  "permShifts": "Open their own shift",
   "permCashInOut": "Cash in and cash out",
-  "permManageShifts": "See and correct every shift",
+  "permManageShifts": "Close other people's shifts, see the expected cash, correct a shift",
   "permSettings": "Settings",
   "permBackupRestore": "Backup, restore and archive files",
   "permManageUsers": "Manage users and permissions",
-  "userLoginTitle": "Who is using the app?",
+  "userLoginTitle": "Who is selling?",
   "userLoginPin": "PIN of {name}",
   "@userLoginPin": {"placeholders":{"name":{"type":"String"}}},
   "userLoginBack": "Another user",
@@ -3113,7 +3105,7 @@
   "roleEditDeleteTitle": "Delete the role \"{name}\"?",
   "@roleEditDeleteTitle": {"placeholders":{"name":{"type":"String"}}},
   "roleEditInUse": "Users still have this role. Give them another role first.",
-  "roleEditSummary": "{allowed} of {total} permissions",
+  "roleEditSummary": "{total, plural, =1{{allowed} of 1 permission} other{{allowed} of {total} permissions}}",
   "@roleEditSummary": {"placeholders":{"allowed":{"type":"int"},"total":{"type":"int"}}},
   "roleEditAll": "Everything",
 
@@ -4232,5 +4224,190 @@
   },
   "hubrDeleteIt": "Delete it",
   "hubrDeleteKeptConfirm": "It goes on every device, with its items and the returns this phone has. Ledger entries stay, without the link.",
-  "hubrAuditDeleteKept": "Invoice deleted on another device was kept"
+  "hubrAuditDeleteKept": "Invoice deleted on another device was kept",
+
+  "prmPermSellPartial": "Sell with a part payment",
+  "prmPermViewDebts": "Open the debts",
+  "prmPermViewCustomers": "Open the customers",
+  "prmPermAddCustomers": "Add customers",
+  "prmPermAddProducts": "Add products",
+  "prmPermEditPrices": "Change product prices",
+  "prmPermManageExpenses": "Edit and delete expenses",
+  "prmPermManageDevices": "Devices & sync",
+  "prmPermCloseShift": "Close their own shift and count the cash",
+  "prmGroupSelling": "Selling",
+  "prmGroupInvoices": "Invoices, returns and voids",
+  "prmGroupDebts": "Debts and payments",
+  "prmGroupCustomers": "Customers",
+  "prmGroupProducts": "Products and prices",
+  "prmGroupCards": "Card codes",
+  "prmGroupExpenses": "Expenses",
+  "prmGroupShifts": "Shifts and the cash drawer",
+  "prmGroupReports": "Statistics and profit",
+  "prmGroupAdmin": "Settings, users, backup and devices",
+  "prmScopeTitle": "What they see in the lists",
+  "prmScopeHint": "For each list: the whole shop, only the device they work on, or only what they recorded themselves.",
+  "prmScopeInvoices": "Invoices",
+  "prmScopeReturns": "Returns",
+  "prmScopePayments": "Debt payments",
+  "prmScopeShifts": "Shifts",
+  "prmScopeExpenses": "Expenses",
+  "prmScopeAll": "The whole shop",
+  "prmScopeDevice": "This device only",
+  "prmScopeOwn": "Their own only",
+  "prmScopeNoteOwn": "You see only what you recorded yourself.",
+  "prmScopeNoteDevice": "You see only what was recorded on this device.",
+  "prmAppLockTitle": "Enter the PIN to open the app",
+  "prmAskPinOnOpenTitle": "Ask for a PIN when the app opens",
+  "prmAskPinOnOpenSubtitle": "On this device only. Off: the app opens straight away and only the protected parts ask for the PIN.",
+  "prmAskPinOnOpenUsers": "This shop has users: whoever opens the app chooses their name and enters their own PIN.",
+  "prmCountersCatalogTitle": "Other devices can add products and change prices",
+  "prmCountersCatalogSubtitle": "Off: products and their prices are changed on the main device only. The other devices go on selling everything.",
+  "prmCountersCatalogUsers": "This shop has users: the role of each user decides (\"Add products\", \"Change product prices\").",
+  "prmCountersCatalogOff": "Adding products and changing their prices is switched off for this device. It is switched on on the main device: Settings → The shop's other devices.",
+  "prmOpenCounterNote": "This shop has no users: this device sells, takes payments and records returns and expenses without a PIN. Settings, backup and devices ask for the shop's PIN.",
+
+  "sfxChipConnecting": "Connecting…",
+  "sfxLeftTitle": "This phone has left the shop",
+  "sfxLeftText": "It still holds the shop's users and the owner's PIN: it goes on asking who is selling, and asks for that PIN in protected places.",
+  "sfxLeftResetHint": "“Reset users and PIN” lets this phone start fresh: a full backup is made first, then the users and the PIN are removed. Sales and all other data stay.",
+  "sfxLeftNeedsPin": "It needs the shop owner's PIN. Without it nothing is changed: the shop's owner can do it on this phone. To use the phone for something else entirely, clear Souqi's data in Android's settings (Apps → Souqi → Storage).",
+  "sfxResetAction": "Reset users and PIN",
+  "sfxLeftLater": "Not now",
+  "sfxLeftHide": "Hide",
+  "sfxLeftHidden": "Hidden here. It stays in Settings → Devices & sync.",
+  "sfxResetConfirmTitle": "Reset users and PIN?",
+  "sfxResetConfirmText": "First a full backup of this phone is made and saved to Download/Souqi/Backups. Then every user except the owner is removed, and the PIN and its recovery code are cleared. Sales, customers and everything else stay.",
+  "sfxResetPinReason": "Enter the shop owner's PIN to reset the users and the PIN.",
+  "sfxResetBackupSavedText": "Everything on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Reset now” removes the users and the PIN; Cancel changes nothing.",
+  "sfxResetNow": "Reset now",
+  "sfxResetNothingTitle": "Nothing was changed",
+  "sfxResetBackupFailed": "The backup could not be made, so the users and the PIN were not reset.",
+  "sfxResetDone": "The users and the PIN were reset. This phone does not ask who is selling and has no PIN.",
+  "sfxAuditUsersPinReset": "Users and PIN reset",
+  "sfxAuditUsersRemoved": "{count, plural, =0{No user removed} =1{1 user removed} other{{count} users removed}}",
+  "@sfxAuditUsersRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sfxAuditPinCleared": "PIN cleared",
+
+  "grdDamagedTitle": "The shop's data file is damaged",
+  "grdDamagedBody": "Souqi checked its data file on this phone and found it damaged, so it did not open it. Nothing was deleted: the damaged file was put aside exactly as it is.",
+  "grdDamagedKept": "Kept on this phone as «{name}». Souqi never deletes it; it goes only when the app or its data is removed.",
+  "@grdDamagedKept": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "grdDamagedReason": "For the developer: {reason}",
+  "@grdDamagedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "grdDamagedRestore": "Restore a backup",
+  "grdDamagedRestoreHint": "Choose a Souqi backup file (.souqi). The shop comes back as it was when that backup was made. This phone's licence stays.",
+  "grdDamagedRetryHint": "“Try again” checks the file once more.",
+  "grdDamagedStill": "The file is still damaged.",
+  "grdDamagedStartEmpty": "Start with an empty shop",
+  "grdStartEmptyTitle": "Start with an empty shop?",
+  "grdStartEmptyText": "Souqi will open as on a new phone: no products, no customers, no invoices, no debts. The damaged file stays put aside, but the app cannot read it again. If there is a backup, restore it instead.",
+  "grdStartEmptyCheck": "I understand: the shop starts empty",
+  "grdStartEmptyConfirm": "Start empty",
+  "grdDamagedCounterNote": "This phone was a counter of a shop. What it sold and had not yet sent to the main device is only in the damaged file. Start empty and join the shop again (Settings → Devices & sync → Join a shop) — or restore a backup made on this phone: it then works on its own, with its data up to that backup.",
+  "grdDamagedMainNote": "This phone was the shop's main device. Safest: on one of the other devices open Settings → Devices & sync and choose “Make this phone the main device”, then start empty here and join the shop again. If you restore a backup here instead, this phone works on its own and the other devices have to join it again.",
+  "grdLostTitle": "The shop's data file is gone",
+  "grdLostBody": "The file that held the shop's data on this phone is no longer there — Android removes a data file it finds damaged. The data can come back only from a backup.",
+
+  "sfxLeftKeep": "Keep users and PIN",
+  "sfxLeftKept": "Nothing was changed. This notice will not be shown again.",
+  "sfxResetBackUpAndReset": "Back up and reset",
+
+  "lstUserRemoved": "{name} (removed)",
+  "@lstUserRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lstVoidedBy": "Voided by {name}",
+  "@lstVoidedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lstFilterDeviceTip": "Filter by device",
+  "lstFilterUserTip": "Filter by user",
+  "lstFactDevice": "Device",
+  "lstFactUser": "Recorded by",
+  "lstRefusedInvoiceOwn": "This invoice was recorded by another user. You can open only the invoices you recorded yourself.",
+  "lstRefusedInvoiceDevice": "This invoice was recorded on another device. On this device you can open only its own invoices.",
+  "lstRefusedReturnOwn": "This return was recorded by another user. You can open only the returns you recorded yourself.",
+  "lstRefusedReturnDevice": "This return was recorded on another device. On this device you can open only its own returns.",
+  "lstRefusedReceiptOwn": "This payment was recorded by another user. You can open only the payments you recorded yourself.",
+  "lstRefusedReceiptDevice": "This payment was recorded on another device. On this device you can open only its own payments.",
+  "lstLedgerBalanceNote": "The balance is the customer's full balance in the shop. The list shows only part of its entries.",
+  "lstDeleteNeedsNoFilter": "Choose all devices and all users to delete a period",
+
+  "shxOtherOpen": "Other open shifts: {count}",
+  "@shxOtherOpen": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shxOtherOpenMore": "More: {count}",
+  "@shxOtherOpenMore": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shxNotYours": "This shift is not among the shifts you can see.",
+  "shxZTitle": "Z report",
+  "shxZClosedShifts": "Closed shifts",
+  "shxZOpenShifts": "Still open",
+  "shxZOpenNote": "Open shifts are listed, but they are not in the totals.",
+  "shxZByOpening": "A shift counts on the day it was opened.",
+  "shxZByDevice": "By device",
+  "shxZShopTotal": "Shop total",
+  "shxZShiftList": "Shifts in this report",
+  "shxZNotListed": "Shifts not listed here: {count}",
+  "@shxZNotListed": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shxZEmpty": "No shifts in this period",
+
+  "sfxLeftTextPin": "It still has the shop owner's PIN, and asks for it in protected places.",
+  "sfxLeftTextQuiet": "It still holds the shop's users and the owner's PIN. It does not ask who is selling, but asks for that PIN in protected places.",
+  "sfxLeftTextUsers": "It still holds the shop's users: it goes on asking who is selling.",
+  "sfxLeftTextUsersQuiet": "It still holds the shop's users. It does not ask who is selling.",
+  "sfxLeftResetHintPin": "“Remove the shop's PIN” lets this phone start fresh: a full backup is made first, then the PIN and its recovery code are removed. Sales and all other data stay.",
+  "sfxResetActionPin": "Remove the shop's PIN",
+  "sfxLeftKeepPin": "Keep the PIN",
+  "sfxResetConfirmTitlePin": "Remove the shop's PIN?",
+  "sfxResetConfirmTextPin": "First a full backup of this phone is made and saved to Download/Souqi/Backups. Then the PIN and its recovery code are cleared. Sales, customers and everything else stay.",
+  "sfxResetBackUpAndRemove": "Back up and remove",
+  "sfxResetPinReasonPin": "Enter the shop owner's PIN to remove it from this phone.",
+  "sfxResetBackupSavedTextPin": "Everything on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Remove now” removes the PIN; Cancel changes nothing.",
+  "sfxResetNowPin": "Remove now",
+  "sfxResetBackupFailedPin": "The backup could not be made, so the PIN was not removed.",
+  "sfxResetDonePin": "The PIN was removed. This phone has no PIN now."
 }

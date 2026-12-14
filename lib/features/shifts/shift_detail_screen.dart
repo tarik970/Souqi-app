@@ -2,16 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/hub_only_notice.dart';
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../data/sync/device_repository.dart';
 import '../../domain/models/shift.dart';
+import '../../domain/models/shift_z_report.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../a4/a4_output.dart';
 import '../customers/customers_providers.dart';
 import '../debts/debt_output.dart';
 import '../invoice/invoice_providers.dart';
 import '../invoice/output_messages.dart';
+import '../reports/report_device.dart';
+import '../sync/sync_providers.dart';
 import '../users/user_session.dart';
 import 'shift_paper.dart';
 import 'shift_providers.dart';
@@ -40,7 +45,10 @@ class ShiftDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Asked WITH the role's scope: a shift whoever is signed in may not see
+    // does not come back at all — whichever way its number got here.
     final loaded = ref.watch(shiftByIdProvider(shiftId));
+    final narrowed = !ref.watch(shiftReachProvider).isAll;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.shiftTitle)),
       body: loaded.when(
@@ -48,7 +56,16 @@ class ShiftDetailScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, stack) => LoadErrorView(e, stack),
         data: (shift) => shift == null
-            ? Center(child: Text(l10n.shiftListEmpty))
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    narrowed ? l10n.shxNotYours : l10n.shiftListEmpty,
+                    key: const ValueKey('shift-detail-none'),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              )
             : _Detail(shift: shift),
       ),
     );
@@ -89,6 +106,10 @@ class _Detail extends ConsumerWidget {
     final paper = open ? null : shiftReportPaper(shift, language: language);
     final muted = theme.textTheme.bodyMedium
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    // The main device of a shop with other devices says whose shift it is.
+    final devices = DeviceGate.isHub
+        ? ref.watch(shopDevicesProvider).value ?? const <ShopDevice>[]
+        : const <ShopDevice>[];
 
     return ListView(
       key: const ValueKey('shift-detail'),
@@ -104,6 +125,18 @@ class _Detail extends ConsumerWidget {
                 key: const ValueKey('shift-detail-title'),
                 style: theme.textTheme.titleLarge,
               ),
+              if (devices.length > 1)
+                Text(
+                  l10n.reportDeviceLine(
+                    reportDeviceLabelOf(
+                      l10n,
+                      devices,
+                      ZReport.deviceOf(shift),
+                    ),
+                  ),
+                  key: const ValueKey('shift-detail-device'),
+                  style: muted,
+                ),
               Text(
                 '${l10n.shiftReportOpened}: '
                 '${shiftMoment(shift.openedAt, language)}',

@@ -6,9 +6,12 @@ import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
+import '../../data/repositories/list_filter.dart';
 import '../../domain/models/debt.dart';
+import '../../domain/models/permission.dart' show ScopeArea;
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
+import '../reports/list_filter_bar.dart';
 import '../reports/report_device.dart';
 import '../security/audit_providers.dart';
 import '../security/pin_dialogs.dart';
@@ -94,6 +97,7 @@ class LedgerRequest {
     this.from,
     this.to,
     required this.limit,
+    this.who = ListFilter.none,
   });
 
   final int customerId;
@@ -103,21 +107,32 @@ class LedgerRequest {
   final DateTime? to;
   final int limit;
 
+  /// The device and the user chosen in the tab's bar (app 1.4.5).
+  final ListFilter who;
+
   @override
   bool operator ==(Object other) =>
       other is LedgerRequest &&
       other.customerId == customerId &&
       other.from == from &&
       other.to == to &&
-      other.limit == limit;
+      other.limit == limit &&
+      other.who == who;
 
   @override
-  int get hashCode => Object.hash(customerId, from, to, limit);
+  int get hashCode => Object.hash(customerId, from, to, limit, who);
 }
 
 /// One customer's ledger, newest first, with running balances. One row more
 /// than [LedgerRequest.limit] is read, so the screen knows whether there is
 /// more to show.
+///
+/// WHOSE ENTRIES (app 1.4.5): what the tab's bar chose, inside the
+/// "payments" scope of whoever is signed in (`listWho`) — the entries one
+/// device or one user recorded. THE BALANCES NEVER FOLLOW IT: the balance
+/// beside each entry stays the account's true balance, and the account's
+/// balance and its statement are not read through here at all. In a shop
+/// with users each entry says who recorded it.
 final ledgerProvider =
     FutureProvider.autoDispose.family<List<LedgerLine>, LedgerRequest>(
   (ref, request) => ref.watch(debtRepositoryProvider).ledger(
@@ -125,6 +140,8 @@ final ledgerProvider =
         from: request.from,
         to: request.to,
         limit: request.limit + 1,
+        who: ref.watch(listWhoProvider((ScopeArea.payments, request.who))),
+        names: ref.watch(multiUserProvider),
       ),
 );
 
@@ -193,8 +210,13 @@ void refreshDebtData(ProviderContainer container) {
 /// In a shop with users it is open for whoever has the permission, and
 /// opened for a while by a manager for whoever has not.
 class DebtUnlockNotifier extends PinSessionNotifier {
+  // (App 1.4.5: "open the debts" is a permission of its own; a user who
+  // takes payments gets in as well.)
   @override
-  Permission? get permission => Permission.debtPayments;
+  Permission? get permission => Permission.viewDebts;
+
+  @override
+  Set<Permission> get alsoOpenedBy => const {Permission.debtPayments};
 }
 
 final debtUnlockedProvider =
@@ -219,7 +241,7 @@ Future<bool> requireDebtAccess(BuildContext context) async {
   if (!await requirePin(
     context,
     reason: l10n.pinReasonDebtAccess,
-    permission: Permission.debtPayments,
+    permission: Permission.viewDebts,
   )) {
     return false;
   }

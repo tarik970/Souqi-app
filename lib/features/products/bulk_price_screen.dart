@@ -6,6 +6,7 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/utils/normalize.dart';
+import '../../core/widgets/sideways.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/price_change.dart';
 import '../../domain/models/pricing.dart';
@@ -626,7 +627,9 @@ class _ProductChooserScreenState extends ConsumerState<ProductChooserScreen> {
           ),
         ],
       ),
-      body: Column(
+      // (A column upright; on a phone held sideways the search box and the
+      // two buttons fold away with the first drag: see [FoldingColumn].)
+      body: FoldingColumn(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),

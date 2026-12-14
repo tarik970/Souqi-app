@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/load_error_view.dart';
+import '../../core/widgets/sideways.dart';
 import '../../core/providers.dart';
 import '../../domain/models/customer.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -21,6 +22,7 @@ class QuickSearchField extends StatelessWidget {
     required this.onChanged,
     this.focusNode,
     this.autofocus = false,
+    this.inAppBar = false,
   });
 
   final TextEditingController controller;
@@ -28,19 +30,17 @@ class QuickSearchField extends StatelessWidget {
   final FocusNode? focusNode;
   final bool autofocus;
 
+  /// Shown as the title of the page's bar (the customer picker on a phone
+  /// held sideways, see [sidewaysAppBarSearch]): a light box, no outline.
+  final bool inAppBar;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
-      builder: (context, value, _) => TextField(
-        key: const ValueKey('quick-search-field'),
-        controller: controller,
-        focusNode: focusNode,
-        autofocus: autofocus,
-        textInputAction: TextInputAction.search,
-        onChanged: onChanged,
-        decoration: InputDecoration(
+      builder: (context, value, _) {
+        final decoration = InputDecoration(
           hintText: l10n.quickSearchHint,
           prefixIcon: const Icon(Icons.person_search),
           suffixIcon: value.text.isEmpty
@@ -55,8 +55,19 @@ class QuickSearchField extends StatelessWidget {
                 ),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           isDense: true,
-        ),
-      ),
+        );
+        return TextField(
+          key: const ValueKey('quick-search-field'),
+          controller: controller,
+          focusNode: focusNode,
+          autofocus: autofocus,
+          textInputAction: TextInputAction.search,
+          onChanged: onChanged,
+          decoration: inAppBar
+              ? sidewaysAppBarSearch(context, decoration)
+              : decoration,
+        );
+      },
     );
   }
 }

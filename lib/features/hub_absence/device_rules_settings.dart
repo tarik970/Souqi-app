@@ -7,6 +7,7 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/hub_only_notice.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/user_session.dart';
 import 'hub_absence_gate.dart';
 
 /// The shop's limit of days a device may sell without meeting the main
@@ -26,8 +27,18 @@ final creditOfflineRuleProvider = FutureProvider<String>((ref) async {
       : SettingsKeys.creditOfflineWarn;
 });
 
+/// The shop's switch "Other devices can add products and change prices"
+/// (app 1.4.5; on unless switched off).
+final countersCatalogProvider = FutureProvider<bool>(
+  (ref) => ref
+      .watch(settingsRepositoryProvider)
+      .getBool(SettingsKeys.countersCatalog),
+);
+
 /// Settings → "The shop's other devices" (app 1.4.1): the two rules a shop
-/// with several devices has for the ones that are out of touch —
+/// with several devices has for the ones that are out of touch — and
+/// (1.4.5) whether the other devices change the catalogue
+/// ([CountersCatalogTile]) —
 ///
 /// - how many days a device goes on selling without meeting the main
 ///   device ([HubAbsenceDaysTile]);
@@ -63,8 +74,51 @@ class DeviceRulesSettingsSection extends StatelessWidget {
         const HubOnly(child: HubAbsenceDaysTile()),
         if (featureOn(Feature.debt))
           const HubOnly(child: CreditOfflineRuleTile()),
+        const HubOnly(child: CountersCatalogTile()),
         const Divider(),
       ],
+    );
+  }
+}
+
+/// "OTHER DEVICES CAN ADD PRODUCTS AND CHANGE PRICES" (app 1.4.5) — for a
+/// shop WITHOUT users, where no role can say it. On (the default): a counter
+/// adds products, edits them and changes their prices like the main
+/// device, and a new item typed at a sale becomes a product. Off: products
+/// and prices are changed on the main device only (`UserSession.allows`);
+/// the counters go on selling everything.
+///
+/// In a shop WITH users each role's permissions decide ("Add products",
+/// "Edit products", "Change product prices"): the switch is shown greyed
+/// and says so.
+class CountersCatalogTile extends ConsumerWidget {
+  const CountersCatalogTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final users = ref.watch(multiUserProvider);
+    final on = ref.watch(countersCatalogProvider).value ?? true;
+    return SwitchListTile(
+      key: const ValueKey('setting-counters-catalog'),
+      secondary: const Icon(Icons.inventory_2_outlined),
+      title: Text(l10n.prmCountersCatalogTitle),
+      subtitle: Text(
+        users ? l10n.prmCountersCatalogUsers : l10n.prmCountersCatalogSubtitle,
+      ),
+      value: on,
+      onChanged: users
+          ? null
+          : (value) async {
+              // The screen can be closed while the write runs.
+              final container =
+                  ProviderScope.containerOf(context, listen: false);
+              await container
+                  .read(settingsRepositoryProvider)
+                  .setBool(SettingsKeys.countersCatalog, value);
+              container.invalidate(countersCatalogProvider);
+              await container.read(userSessionProvider.notifier).reload();
+            },
     );
   }
 }

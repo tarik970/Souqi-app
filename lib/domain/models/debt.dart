@@ -93,6 +93,8 @@ class DebtEntry {
     this.seriesPrefix,
     this.invoiceSeriesPrefix,
     this.cashierName,
+    this.deviceNo,
+    this.userName,
   });
 
   final int id;
@@ -191,6 +193,15 @@ class DebtEntry {
   /// Null in a shop without users.
   final String? cashierName;
 
+  /// WHO AND WHERE IN A LIST (app 1.4.5). The device the entry comes from:
+  /// the device of the document number it carries — its receipt, its
+  /// return, the invoice of a sale on credit — and only then its stamp
+  /// (`DeviceScope.ledgerOriginSql` says the same in SQL). [userName] is
+  /// today's name of the user who recorded it, read only when a list asks
+  /// for it (`created_by_name`).
+  final int? deviceNo;
+  final String? userName;
+
   int get signedBaseMinor => direction * amountBaseMinor;
 
   bool get isDebit => direction > 0;
@@ -221,6 +232,8 @@ class DebtEntry {
     final rateNum = map['orig_rate_num'] as int?;
     final rateDen = map['orig_rate_den'] as int?;
     final reversedType = map['rv_type'] as String?;
+    final ownNumber =
+        (map['receipt_no'] ?? map['return_no'] ?? map['invoice_no']) as int?;
     return DebtEntry(
       id: map['id'] as int,
       customerId: map['customer_id'] as int,
@@ -267,6 +280,10 @@ class DebtEntry {
             )
           : null,
       cashierName: map['cashier_name'] as String?,
+      deviceNo: ownNumber != null
+          ? deviceNumberOf(ownNumber)
+          : int.tryParse('${map['device_id'] ?? ''}'),
+      userName: map['created_by_name'] as String?,
     );
   }
 }

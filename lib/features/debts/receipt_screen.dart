@@ -10,6 +10,7 @@ import '../../domain/models/debt.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../a4/a4_documents.dart';
 import '../invoice/invoice_providers.dart';
+import '../reports/list_scope_guard.dart';
 import 'debt_output.dart';
 import 'debt_papers.dart';
 import 'debt_providers.dart';
@@ -103,7 +104,12 @@ class ReceiptScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.receiptTitle)),
       body: DebtLockGate(
-        child: data.when(
+        // Whoever sees only the payments they took themselves, or only
+        // this device's, is told so here (app 1.4.5).
+        child: ScopeGuard(
+          kind: ScopedDocument.receipt,
+          id: entryId,
+          builder: (_) => data.when(
         skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),
         error: (e, stack) => LoadErrorView(e, stack),
@@ -128,6 +134,7 @@ class ReceiptScreen extends ConsumerWidget {
             ],
           );
         },
+          ),
         ),
       ),
     );

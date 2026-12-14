@@ -43,6 +43,9 @@ class PermShop {
     final database = await openTestDb();
     await PinRepository(SettingsRepository(database.db)).set(ownerPin);
     final users = UserRepository(database.db);
+    // The roles as the app has them from its first start (app 1.4.5:
+    // `AppStart.load` writes the presets nobody has yet the new way).
+    await users.upgradeRoles();
     final owner = await users.createPrimaryOwner(name: 'Tarek');
     final roles = await users.roles();
     Role preset(String key) => roles.firstWhere((r) => r.presetKey == key);

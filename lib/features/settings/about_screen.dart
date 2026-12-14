@@ -209,7 +209,10 @@ class _ExportTranslationsTileState
       leading: const Icon(Icons.translate),
       title: Text(l10n.debugExportTranslations),
       subtitle: Text(
-        l10n.debugExportTranslationsHint('${translationTable.length}'),
+        l10n.debugExportTranslationsHint(
+          translationTable.length,
+          '${translationTable.length}',
+        ),
       ),
       trailing: _busy
           ? const SizedBox(

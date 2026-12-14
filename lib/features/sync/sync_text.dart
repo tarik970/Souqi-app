@@ -56,12 +56,17 @@ SyncTone syncTone(SyncStatus status) {
   }
   return switch (status.phase) {
     SyncPhase.upToDate => SyncTone.good,
-    SyncPhase.syncing || SyncPhase.connecting => SyncTone.busy,
-    SyncPhase.searching ||
-    SyncPhase.offline ||
-    SyncPhase.off ||
-    SyncPhase.problem =>
-      SyncTone.waiting,
+    // LOOKING FOR THE MAIN DEVICE IS "UNDER WAY" (app 1.4.5): the runtime
+    // says `searching` only for the first tries after a start, after the
+    // app came back to the screen, after the Wi-Fi changed — and `offline`
+    // once it has looked and not found. Until then it said `searching`
+    // during every search, and this called both "waiting": a counter that
+    // had not tried yet read "Offline".
+    SyncPhase.syncing ||
+    SyncPhase.connecting ||
+    SyncPhase.searching =>
+      SyncTone.busy,
+    SyncPhase.offline || SyncPhase.off || SyncPhase.problem => SyncTone.waiting,
   };
 }
 
@@ -88,7 +93,10 @@ String syncChipLabel(AppLocalizations l10n, SyncStatus status) {
   if (status.pending > 0) return l10n.syncUpChipWaiting(status.pending);
   return switch (syncTone(status)) {
     SyncTone.good => l10n.syncChipSynced,
-    SyncTone.busy => l10n.syncChipSyncing,
+    // "Syncing…" once the main device talks to this one; before that it
+    // is being looked for or greeted: "Connecting…".
+    SyncTone.busy =>
+      status.isConnected ? l10n.syncChipSyncing : l10n.sfxChipConnecting,
     SyncTone.waiting => l10n.syncChipOffline,
     SyncTone.attention => l10n.syncChipAttention,
   };

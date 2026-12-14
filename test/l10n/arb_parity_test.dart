@@ -52,6 +52,84 @@ List<(String, Set<String>)> _plurals(String message) {
   return found;
 }
 
+/// The placeholders of a message that are COUNTS: declared a number in the
+/// template's @metadata, or named like one (the int beside a formatted
+/// count is called `n`, the formatted text `count`, `days`, `invoices`…).
+Set<String> _countPlaceholders(Object? metadata) {
+  final placeholders =
+      metadata is Map && metadata['placeholders'] is Map
+          ? (metadata['placeholders'] as Map)
+          : const <Object?, Object?>{};
+  return {
+    for (final MapEntry(key: name as String, value: declared)
+        in placeholders.entries)
+      if (const {'int', 'num', 'double'}
+              .contains(declared is Map ? declared['type'] : null) ||
+          _countNames.contains(name) ||
+          RegExp(r'^n[A-Z]').hasMatch(name))
+        name,
+  };
+}
+
+const _countNames = {
+  'count', 'n', 'days', 'hours', 'minutes', 'seconds', 'items', 'invoices',
+  'codes', 'cards', 'devices', 'records', 'products', 'customers', 'returns',
+};
+
+/// [message] without its `{x, plural, …}` blocks: what is said whatever the
+/// number is.
+String _outsidePlurals(String message) {
+  final head = RegExp(r'\{\s*\w+\s*,\s*plural\s*,');
+  final out = StringBuffer();
+  var i = 0;
+  while (i < message.length) {
+    if (head.matchAsPrefix(message, i) != null) {
+      var depth = 0;
+      for (; i < message.length; i++) {
+        if (message[i] == '{') depth++;
+        if (message[i] == '}' && --depth == 0) break;
+      }
+      i++;
+      continue;
+    }
+    out.write(message[i++]);
+  }
+  return out.toString();
+}
+
+/// REVIEWED: messages that take a count outside a plural and are right in
+/// every language all the same — the count is said as a label ("Invoices:
+/// 7", "On this device: 3", "(12)") or with no noun that has to agree with
+/// it ("7 added", "only 3 left"), or the placeholder is not a count at all
+/// (a device's number, a percentage, a list of names). A new message
+/// belongs here only when it is one of those; "{count} invoices" is not.
+const _countsSaidAsLabels = {
+  'itemsCount', 'archiveItemsLabel', 'historyMoreItems', 'dueSectionOverdue',
+  'dueSectionToday', 'dueSeeAll', 'auditDetailFound', 'stockCount',
+  'stockLowWarning', 'importToAdd', 'importAdded', 'scanCount',
+  'scannedCards', 'codeStockOnly', 'statsCardsProfitPartial',
+  'customerDueDaysHint', 'homeDebtsOverdue', 'openingSessionTotal',
+  'auditDetailSkipped', 'bulkChosen', 'backupInfoInvoices',
+  'backupInfoCustomers', 'backupInfoProducts', 'backupInfoCodes',
+  'backupInfoDebts', 'errorLogCount', 'statsReturnsCount',
+  'specialPricesCount', 'bulkLevelApplied', 'packagesRemoveBody',
+  'expenseDueCount', 'costBulkWithoutCost', 'costBulkApplied', 'costBulkLast',
+  'costBulkUndone', 'archiveYearConfirmFacts', 'archiveYearDoneText',
+  'archiveYearRunFacts', 'archiveFileInfoCounts', 'shiftReportWithCount',
+  'userReportReturns', 'userReportDiscounts', 'userReportVoids', 'syncSeats',
+  // A device's number, a percentage: not counts of anything.
+  'syncDeviceNo', 'syncJoinStepCopyingPercent',
+  'syncChipHub', 'syncUpWaitingToUpload', 'leaseHere', 'syncStopCodesText',
+  'syncRemoveCodesText', 'leaseFrozenText', 'leaseFrozenCount',
+  'leaseSizeLabel', 'prodHandHas', 'prodHandTooMany', 'prodAuditAsked',
+  'prodAuditLines', 'archWaitsCorrection', 'archAuditAwaited',
+  'reconCheckDone', 'hubmAuditCards',
+  // App 1.4.5, shifts ("Other open shifts: 2", "More: 3").
+  'shxOtherOpen', 'shxOtherOpenMore', 'shxZNotListed',
+  // Lists of names / of document numbers, not counts.
+  'archCardsWait', 'hubrDeleteKeptReturns',
+};
+
 void main() {
   final en = _messages(_arb('en'));
   final ar = _messages(_arb('ar'));
@@ -199,6 +277,80 @@ void main() {
       }
     });
 
+    // A COUNT IS NEVER GLUED TO A NOUN (app 1.4.5). "7 يوم" is wrong and
+    // so is "1 invoices": a message that takes a count says it through an
+    // ICU plural — or as a label ("Invoices: 7"), where no word has to
+    // agree with the number. A NEW message with a count outside a plural
+    // fails here until it is one or the other.
+    test('a count outside a plural is on the list of reviewed labels', () {
+      final template = _arb('en');
+      final offenders = <String>[];
+      final labelled = <String>{};
+      for (final MapEntry(:key, value: text) in en.entries) {
+        final counts = _countPlaceholders(template['@$key']);
+        if (counts.isEmpty) continue;
+        // English and Arabic: both make the noun agree with the number.
+        // (Turkish keeps it singular, so a bare count reads right there.)
+        for (final MapEntry(key: language, value: messages)
+            in {'en': en, 'ar': ar}.entries) {
+          final bare = _outsidePlurals(messages[key] ?? text);
+          for (final name in counts) {
+            if (!RegExp('\\{\\s*$name\\s*\\}').hasMatch(bare)) continue;
+            labelled.add(key);
+            if (!_countsSaidAsLabels.contains(key)) {
+              offenders.add('$language $key: {$name} is outside a plural');
+            }
+          }
+        }
+      }
+      expect(
+        offenders,
+        isEmpty,
+        reason: '${offenders.join('\n')}\n'
+            'Say the count through an ICU plural (Arabic needs =1, =2, few, '
+            'many and other; pass the int beside the formatted text, as '
+            'retentionNotice does) — or, when it is said as a label with no '
+            'noun to agree ("Invoices: {count}"), add the key to '
+            '_countsSaidAsLabels in this file.',
+      );
+      // The list holds only what is really said that way today.
+      expect(_countsSaidAsLabels.difference(labelled), isEmpty,
+          reason: 'no longer a count outside a plural: remove from the list');
+    });
+
+    test('the rule catches a count glued to a noun, and lets a label and a '
+        'plural through', () {
+      const numeric = {
+        'placeholders': {
+          'count': {'type': 'String'},
+          'n': {'type': 'int'},
+          'name': {'type': 'String'},
+        },
+      };
+      expect(_countPlaceholders(numeric), {'count', 'n'});
+      expect(_outsidePlurals('{count} codes of {name}'), contains('{count}'));
+      expect(
+        _outsidePlurals('{n, plural, =1{1 code} other{{count} codes}} of '
+            '{name}'),
+        ' of {name}',
+      );
+      expect(
+        _outsidePlurals('حُذف {n, plural, =1{رمز واحد} =2{رمزان} '
+            'few{{count} رموز} many{{count} رمزاً} other{{count} رمز}}'),
+        isNot(contains('{count}')),
+      );
+      // A declared number is a count whatever it is called.
+      expect(
+        _countPlaceholders(const {
+          'placeholders': {
+            'left': {'type': 'int'},
+            'label': {'type': 'String'},
+          },
+        }),
+        {'left'},
+      );
+    });
+
     test('what the app says: "7 أيام", not "7 يوم"', () {
       final arabic = lookupAppLocalizations(const Locale('ar'));
       expect(arabic.retentionDays(1, '1'), 'بعد يوم واحد');
@@ -224,6 +376,118 @@ void main() {
       final english = lookupAppLocalizations(const Locale('en'));
       expect(english.retentionDays(1, '1'), contains('1 day'));
       expect(english.retentionDays(7, '7'), contains('7 days'));
+    });
+
+    test('the counts that were glued to a noun until 1.4.5', () {
+      final arabic = lookupAppLocalizations(const Locale('ar'));
+      final turkish = lookupAppLocalizations(const Locale('tr'));
+      final english = lookupAppLocalizations(const Locale('en'));
+
+      // The backup password: "6 أحرف", "12 حرفاً".
+      expect(arabic.backupPasswordMin(1), 'حرف واحد على الأقل');
+      expect(arabic.backupPasswordMin(2), 'حرفان على الأقل');
+      expect(arabic.backupPasswordMin(6), '6 أحرف على الأقل');
+      expect(arabic.backupPasswordMin(12), '12 حرفاً على الأقل');
+      expect(arabic.backupPasswordMin(100), '100 حرف على الأقل');
+      expect(arabic.backupPasswordTooShort(6),
+          'يجب أن تكون كلمة السر 6 أحرف على الأقل');
+      expect(arabic.backupPasswordTooShort(12),
+          'يجب أن تكون كلمة السر 12 حرفاً على الأقل');
+      expect(turkish.backupPasswordMin(6), 'En az 6 karakter');
+      expect(turkish.backupPasswordTooShort(1),
+          'Parola en az 1 karakter olmalı');
+      expect(english.backupPasswordMin(1), 'At least 1 character');
+      expect(english.backupPasswordMin(6), 'At least 6 characters');
+      expect(english.backupPasswordTooShort(6),
+          'The password needs at least 6 characters');
+
+      // A role: "5 of 1 permission" is one permission, 46 are "صلاحية".
+      expect(arabic.roleEditSummary(1, 1), '1 من صلاحية واحدة');
+      expect(arabic.roleEditSummary(2, 2), '2 من صلاحيتين');
+      expect(arabic.roleEditSummary(3, 8), '3 من 8 صلاحيات');
+      expect(arabic.roleEditSummary(5, 46), '5 من 46 صلاحية');
+      expect(turkish.roleEditSummary(5, 46), '46 yetkiden 5');
+      expect(english.roleEditSummary(1, 1), '1 of 1 permission');
+      expect(english.roleEditSummary(5, 46), '5 of 46 permissions');
+
+      // Card codes of a batch about to be deleted.
+      expect(arabic.batchDeleteMessage(1, '1'),
+          'سيُحذف رمزها الوحيد غير المباع نهائياً.');
+      expect(arabic.batchDeleteMessage(2, '2'),
+          'سيُحذف رمزاها غير المباعين نهائياً.');
+      expect(arabic.batchDeleteMessage(1200, '1,200'),
+          'ستُحذف رموزها غير المباعة (1,200) نهائياً.');
+      expect(turkish.batchDeleteMessage(1, '1'),
+          'Satılmamış 1 kodu kalıcı olarak silinecek.');
+      expect(english.batchDeleteMessage(1, '1'),
+          'Its 1 unsold code will be deleted for good.');
+      expect(english.batchDeleteMessage(2, '2'),
+          'Its 2 unsold codes will be deleted for good.');
+
+      // Invoices that carry a debt.
+      expect(arabic.deleteCarriesDebt(1, '1'), startsWith('فاتورة واحدة من'));
+      expect(arabic.deleteCarriesDebt(2, '2'), startsWith('فاتورتان من'));
+      expect(arabic.deleteCarriesDebt(7, '7'), startsWith('7 من هذه الفواتير'));
+      expect(english.deleteCarriesDebt(1, '1'),
+          startsWith('1 of these invoices carries a debt.'));
+      expect(english.deleteCarriesDebt(3, '3'),
+          startsWith('3 of these invoices carry debts.'));
+      expect(turkish.deleteCarriesDebt(3, '3'),
+          startsWith('Bu fişlerin 3 tanesinde borç var.'));
+
+      // Packages of a product.
+      expect(arabic.packageLimitReached(1, '1'), 'للمنتج عبوة واحدة على الأكثر');
+      expect(arabic.packageLimitReached(2, '2'), 'للمنتج عبوتان على الأكثر');
+      expect(arabic.packageLimitReached(4, '4'), 'للمنتج 4 عبوات على الأكثر');
+      expect(arabic.packageLimitReached(12, '12'), 'للمنتج 12 عبوة على الأكثر');
+      expect(english.packageLimitReached(4, '4'),
+          'A product can have up to 4 packages');
+      expect(english.packageLimitReached(1, '1'),
+          'A product can have 1 package at most');
+      expect(turkish.packageLimitReached(4, '4'),
+          'Bir ürünün en fazla 4 kolisi olabilir');
+
+      // The texts of the translation review file.
+      expect(arabic.debugExportTranslationsHint(1, '1'), startsWith('نص واحد'));
+      expect(arabic.debugExportTranslationsHint(2, '2'), startsWith('نصّان'));
+      expect(arabic.debugExportTranslationsHint(5, '5'), startsWith('5 نصوص'));
+      expect(
+          arabic.debugExportTranslationsHint(25, '25'), startsWith('25 نصاً'));
+      expect(arabic.debugExportTranslationsHint(4300, '4300'),
+          startsWith('4300 نص '));
+      expect(english.debugExportTranslationsHint(1, '1'), startsWith('1 text '));
+      expect(turkish.debugExportTranslationsHint(4300, '4300'),
+          startsWith('4300 metin'));
+
+      // A year to archive and what is left of one.
+      expect(arabic.archiveYearRowFacts(1, '1', '500'), 'فاتورة واحدة · 500');
+      expect(arabic.archiveYearRowFacts(2, '2', '500'), 'فاتورتان · 500');
+      expect(arabic.archiveYearRowFacts(3, '3', '500'), '3 فواتير · 500');
+      expect(arabic.archiveYearRowFacts(40, '40', '500'), '40 فاتورة · 500');
+      expect(english.archiveYearRowFacts(1, '1', '500'), '1 invoice · 500');
+      expect(english.archiveYearRowFacts(3, '3', '500'), '3 invoices · 500');
+      expect(turkish.archiveYearRowFacts(3, '3', '500'), '3 fiş · 500');
+      expect(arabic.archiveYearPendingText(1, '2024', '1'),
+          contains('وما زالت فاتورة واحدة من فواتيره'));
+      expect(arabic.archiveYearPendingText(2, '2024', '2'),
+          contains('وما زالت فاتورتان من فواتيره'));
+      expect(arabic.archiveYearPendingText(30, '2024', '30'),
+          contains('وما زال 30 من فواتيره'));
+      expect(english.archiveYearPendingText(1, '2024', '1'),
+          contains('1 of its invoices is still'));
+      expect(english.archiveYearPendingText(30, '2024', '30'),
+          contains('30 of its invoices are still'));
+      expect(turkish.archiveYearPendingText(30, '2024', '30'),
+          contains('fişlerinden 30 tanesi'));
+
+      // Said as labels now: nothing has to agree with the number.
+      expect(english.bulkPreviewCount('1', '1'), 'Prices that change: 1 of 1');
+      expect(english.costBulkPreviewCount('1', '1'), 'Costs that change: 1 of 1');
+      expect(english.bulkUndoneSkipped(1, '1', '1'),
+          'The old prices are back for 1 product. Changed again since and '
+          'left as they are: 1');
+      expect(arabic.bulkUndoneSkipped(3, '3', '1'),
+          'عادت الأسعار القديمة لـ 3 منتجات. تغيّرت بعد ذلك فتُركت كما هي: 1');
     });
   });
 

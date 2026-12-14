@@ -16,6 +16,10 @@ class FakeLan {
   /// How long a connection attempt takes, answered or not.
   Duration takes = const Duration(milliseconds: 2);
 
+  /// …and at these addresses ("ip"): a host that is slow to answer, or one
+  /// that is not there and is waited for.
+  final slow = <String, Duration>{};
+
   int inFlight = 0;
   int maxInFlight = 0;
 
@@ -31,7 +35,7 @@ class FakeLan {
     maxInFlight = math.max(maxInFlight, inFlight);
     try {
       onAsk?.call(ip, port);
-      await Future<void>.delayed(takes);
+      await Future<void>.delayed(slow[ip] ?? takes);
       final failure = error;
       if (failure != null) throw failure;
       return answering.contains('$ip:$port');
@@ -50,13 +54,18 @@ void main() {
   late FakeSyncPlatform platform;
   late FakeLan lan;
 
-  HubDiscovery discovery({int maxParallel = 32, int port = _port}) =>
+  HubDiscovery discovery({
+    int maxParallel = 32,
+    int port = _port,
+    Duration lastKnownLead = const Duration(milliseconds: 250),
+  }) =>
       HubDiscovery(
         platform: platform,
         probe: lan.probe,
         port: port,
         maxParallel: maxParallel,
         nsdWait: const Duration(milliseconds: 40),
+        lastKnownLead: lastKnownLead,
       );
 
   setUp(() {
@@ -278,6 +287,144 @@ void main() {
         ),
       ]);
       expect(lan.askedIps.where((ip) => ip == '192.168.1.1'), hasLength(1));
+    });
+  });
+
+  // App 1.4.5. Until then every step waited for the one before it: a last
+  // known address that was dead (the router gave the Hub another one) cost
+  // its whole second before mDNS was even asked.
+  group('the last known address is not waited for', () {
+    setUp(() {
+      platform.info = const LanNetworkInfo(
+        wifi: true,
+        addresses: ['192.168.1.23'],
+        gateway: '192.168.1.1',
+      );
+    });
+
+    test('one that does not answer has the search to itself for its lead '
+        'only: mDNS is asked while its question is still out, and the Hub '
+        'found there is handed out before the old address has timed out',
+        () async {
+      // Nobody is at the old address: the question waits out its time.
+      lan.slow['192.168.1.50'] = const Duration(milliseconds: 600);
+      platform.announced.add(
+        const NsdService(name: _shop, host: '192.168.1.77', port: _port),
+      );
+      lan.answering.add('192.168.1.77:$_port');
+      logProbes();
+
+      final watch = Stopwatch()..start();
+      final hub = await discovery(
+        lastKnownLead: const Duration(milliseconds: 30),
+      ).first(lastKnownAddress: '192.168.1.50', nsdName: _shop);
+      final took = watch.elapsed;
+
+      expect(hub?.how, HubFoundBy.nsd);
+      expect(hub?.address, '192.168.1.77');
+      // The old address was asked first, and is still being waited for.
+      expect(platform.calls.take(4), [
+        'networkInfo',
+        'probe 192.168.1.50:$_port',
+        'nsdDiscoverStart',
+        'probe 192.168.1.77:$_port',
+      ]);
+      expect(lan.inFlight, 1, reason: 'the old address has not timed out yet');
+      expect(took, lessThan(const Duration(milliseconds: 500)));
+      // Found: the search is over, and nothing more is asked.
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      expect(lan.askedIps, ['192.168.1.50', '192.168.1.77']);
+      expect(platform.discovering, isFalse);
+    });
+
+    test('one that answers within its lead is all that is asked (the Hub '
+        'did not move: nothing is searched)', () async {
+      lan
+        ..slow['192.168.1.50'] = const Duration(milliseconds: 20)
+        ..answering.add('192.168.1.50:$_port');
+      platform.announced.add(
+        const NsdService(name: _shop, host: '192.168.1.77', port: _port),
+      );
+      lan.answering.add('192.168.1.77:$_port');
+
+      final hub = await discovery(
+        lastKnownLead: const Duration(milliseconds: 200),
+      ).first(lastKnownAddress: '192.168.1.50', nsdName: _shop);
+
+      expect(hub?.how, HubFoundBy.lastKnown);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(lan.askedIps, ['192.168.1.50']);
+      expect(platform.discoverStarts, 0);
+    });
+
+    test('one that answers late is still a candidate — and is asked once, '
+        'also when it is the gateway and the one mDNS announces', () async {
+      // The Hub runs the hotspot: its address is the gateway's, and it
+      // announces itself there. It is slow to answer (its Wi-Fi sleeps).
+      lan
+        ..slow['192.168.1.1'] = const Duration(milliseconds: 120)
+        ..answering.add('192.168.1.1:$_port');
+      platform.announced.add(
+        const NsdService(name: _shop, host: '192.168.1.1', port: _port),
+      );
+
+      final found = await discovery(
+        lastKnownLead: const Duration(milliseconds: 20),
+      ).find(lastKnownAddress: '192.168.1.1', nsdName: _shop).toList();
+
+      expect(found, [
+        const HubCandidate(
+          address: '192.168.1.1',
+          port: _port,
+          how: HubFoundBy.lastKnown,
+        ),
+      ]);
+      // One question to one address at a time: three in a row from one
+      // phone is what a main device shuts a caller out for.
+      expect(lan.askedIps.where((ip) => ip == '192.168.1.1'), hasLength(1));
+    });
+
+    test('nothing is asked while the listener checks what mDNS found — and '
+        'the old address, answering meanwhile, is the next candidate',
+        () async {
+      lan
+        ..slow['192.168.1.50'] = const Duration(milliseconds: 80)
+        ..answering.addAll(['192.168.1.50:$_port', '192.168.1.77:$_port']);
+      platform.announced.add(
+        const NsdService(name: _shop, host: '192.168.1.77', port: _port),
+      );
+
+      final seen = <HubFoundBy>[];
+      await for (final candidate in discovery(
+        lastKnownLead: const Duration(milliseconds: 10),
+      ).find(lastKnownAddress: '192.168.1.50', nsdName: _shop)) {
+        seen.add(candidate.how);
+        final before = lan.asked.length;
+        // The handshake — it fails at the announced address.
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(lan.asked.length, before, reason: '${candidate.how}');
+        if (candidate.how == HubFoundBy.lastKnown) break;
+      }
+
+      expect(seen, [HubFoundBy.nsd, HubFoundBy.lastKnown]);
+      expect(lan.askedIps, ['192.168.1.50', '192.168.1.77']);
+    });
+
+    test('cancelling while its question is out: nothing more is asked',
+        () async {
+      lan.slow['192.168.1.50'] = const Duration(milliseconds: 100);
+      final subscription = discovery(
+        lastKnownLead: const Duration(milliseconds: 300),
+      ).find(lastKnownAddress: '192.168.1.50', nsdName: _shop).listen((_) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(lan.asked, hasLength(1));
+
+      await subscription.cancel();
+
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      expect(lan.asked, hasLength(1));
+      expect(platform.discoverStarts, 0);
+      expect(lan.inFlight, 0);
     });
   });
 

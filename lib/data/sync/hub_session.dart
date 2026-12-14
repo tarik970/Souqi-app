@@ -138,6 +138,13 @@ class HubSession {
 
   bool _greeted = false;
 
+  /// THE ANSWER TO THE GREETING HAS LEFT (app 1.4.5). [_greeted] is set
+  /// while that answer is still being made (prefix, card codes to hand out —
+  /// several database round trips, and the card key); a device waits for
+  /// `helloOk` and nothing else, so "there is news" ([notify]) said in
+  /// between made it hang up and connect again. News waits for this.
+  bool _greetingSent = false;
+
   /// This connection is the HAND-IN of a removed device (app 1.4.3,
   /// `hand_in.dart`): its own work comes up and nothing else happens — no
   /// prefix, no cards, no rows down, no question but "retire".
@@ -183,9 +190,12 @@ class HubSession {
     }
   }
 
-  /// The Hub's log has grown to [head]: tell the device (once per head).
+  /// The Hub's log has grown to [head]: tell the device (once per head) —
+  /// never before the answer to its greeting: that answer carries the head
+  /// as it is then, and the device pulls up to whatever the log has grown
+  /// to by its first pull, so nothing said too early is missed.
   Future<void> notify(int head) async {
-    if (!_greeted || link.isClosed || head <= _notified) return;
+    if (!_greetingSent || link.isClosed || head <= _notified) return;
     _notified = head;
     try {
       await link.send(
@@ -509,6 +519,7 @@ class HubSession {
           },
         }),
       );
+      _greetingSent = true;
       return;
     }
     // THE EPOCH (app 1.4.3): a device that knows a NEWER main device is not
@@ -588,6 +599,7 @@ class HubSession {
         if (reconcile) 'reconcile': 1,
       }),
     );
+    _greetingSent = true;
   }
 
   /// A device of this shop's list (any state).

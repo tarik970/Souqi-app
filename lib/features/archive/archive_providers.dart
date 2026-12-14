@@ -6,6 +6,10 @@ import '../../config/features.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../data/repositories/archive_repository.dart';
+import '../../data/repositories/list_filter.dart';
+import '../../domain/models/permission.dart';
+import '../reports/list_filter_bar.dart';
+import '../users/user_session.dart';
 
 /// The archive's current filters. Changing any of them rebuilds
 /// [archiveListProvider] from the first page.
@@ -74,6 +78,33 @@ final archiveFilterProvider =
   ArchiveFilterNotifier.new,
 );
 
+/// WHOSE INVOICES THE ARCHIVE LISTS (app 1.4.5): the device and the user
+/// chosen in its bar (`ListFilterBar`). Kept like the archive's other
+/// filters — it is still chosen when the archive is opened again — and back
+/// to "everybody" when another user signs in: the choice was the other
+/// one's.
+class ArchiveWhoChoice extends Notifier<ListFilter> {
+  @override
+  ListFilter build() {
+    ref.watch(userSessionProvider.select((s) => s.currentId));
+    return ListFilter.none;
+  }
+
+  void choose(ListFilter who) => state = who;
+}
+
+final archiveWhoChoiceProvider =
+    NotifierProvider<ArchiveWhoChoice, ListFilter>(ArchiveWhoChoice.new);
+
+/// What the archive's lists run with: the choice of its bar inside the
+/// scope of whoever is signed in — `ScopeArea.invoices` for the invoices
+/// and the voided ones, `ScopeArea.returns` for the return documents
+/// (`listWho`). Nothing at all in a shop with one device and no users.
+final archiveWhoProvider = Provider.family<ListFilter, ScopeArea>(
+  (ref, area) =>
+      ref.watch(listWhoProvider((area, ref.watch(archiveWhoChoiceProvider)))),
+);
+
 /// The rows loaded so far, and whether there are more below them.
 class ArchiveList {
   const ArchiveList({
@@ -112,8 +143,13 @@ class ArchiveListNotifier extends AsyncNotifier<ArchiveList> {
   Future<ArchiveList> build() async {
     // Watched, not read: editing a filter starts the list again from the top.
     final filter = ref.watch(archiveFilterProvider);
-    final entries =
-        await ref.read(archiveRepositoryProvider).page(filter: filter);
+    // Whose invoices, and whether the rows say who recorded them (a shop
+    // with users): another choice, another user, starts again too.
+    final who = ref.watch(archiveWhoProvider(ScopeArea.invoices));
+    final names = ref.watch(multiUserProvider);
+    final entries = await ref
+        .read(archiveRepositoryProvider)
+        .page(filter: filter, who: who, names: names);
     return ArchiveList(
       entries: entries,
       hasMore: entries.length == ArchiveRepository.pageSize,
@@ -131,14 +167,21 @@ class ArchiveListNotifier extends AsyncNotifier<ArchiveList> {
       return;
     }
     final filter = ref.read(archiveFilterProvider);
+    final who = ref.read(archiveWhoProvider(ScopeArea.invoices));
     state = AsyncData(current.copyWith(loadingMore: true));
     final next = await ref.read(archiveRepositoryProvider).page(
           filter: filter,
           after: current.entries.last.cursor,
+          who: who,
+          names: ref.read(multiUserProvider),
         );
     // The filter may have changed while the page was loading, which rebuilt
     // this notifier from page one; appending now would mix two searches.
-    if (!ref.mounted || ref.read(archiveFilterProvider) != filter) return;
+    if (!ref.mounted ||
+        ref.read(archiveFilterProvider) != filter ||
+        ref.read(archiveWhoProvider(ScopeArea.invoices)) != who) {
+      return;
+    }
     state = AsyncData(ArchiveList(
       entries: [...current.entries, ...next],
       hasMore: next.length == ArchiveRepository.pageSize,
@@ -152,11 +195,15 @@ final archiveListProvider =
 );
 
 /// Count and total of everything the current filter matches — the line above
-/// the list, which does follow the search box.
+/// the list, which does follow the search box, and (app 1.4.5) the device,
+/// the user and the scope the list is narrowed to.
 final archiveRangeSummaryProvider =
     FutureProvider<ArchiveRangeSummary>((ref) async {
   final filter = ref.watch(archiveFilterProvider);
-  return ref.watch(archiveRepositoryProvider).summary(filter);
+  return ref.watch(archiveRepositoryProvider).summary(
+        filter,
+        who: ref.watch(archiveWhoProvider(ScopeArea.invoices)),
+      );
 });
 
 /// Count and total for ONE explicit set of criteria.
@@ -184,3 +231,15 @@ final deleteDebtCountProvider = FutureProvider.family<int, ArchiveFilter>(
 final archivedInvoiceProvider =
     FutureProvider.family((ref, int id) =>
         ref.watch(archiveRepositoryProvider).getById(id));
+
+/// Who recorded invoice [id] and who voided it, by name — what its own page
+/// says in a shop with users (app 1.4.5). Nothing is read in a shop
+/// without them. Read again with the invoice (a void names its voider).
+final invoiceAuthorsProvider = FutureProvider.autoDispose
+    .family<({String? recordedBy, String? voidedBy}), int>((ref, id) {
+  if (!ref.watch(multiUserProvider)) {
+    return (recordedBy: null, voidedBy: null);
+  }
+  ref.watch(archivedInvoiceProvider(id));
+  return ref.watch(archiveRepositoryProvider).authorsOf(id);
+});

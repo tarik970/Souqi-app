@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:souqi/config/features.dart';
+import 'package:souqi/data/repositories/customer_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/domain/models/permission.dart';
 import 'package:souqi/core/money/exchange.dart';
 import 'package:souqi/domain/models/currency.dart';
 import 'package:souqi/features/archive/invoice_detail_screen.dart';
@@ -117,8 +119,8 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
   });
 
-  permTest('manage customers: a new customer is the cashier\'s row, allowed '
-      'by the manager', (tester) async {
+  permTest('add customers (its own permission since app 1.4.5): a new '
+      'customer is the cashier\'s row, allowed by the manager', (tester) async {
     await pumpAs(
       tester,
       shop.database,
@@ -153,8 +155,62 @@ void main() {
       shop.cashier.id,
     );
     final log = await onDb(tester, shop.overrides);
-    expect(log.single['permission'], 'manageCustomers');
+    expect(log.single['permission'], 'addCustomers');
     expect(log.single['approved_by'], 'Mona');
+  });
+
+  permTest('"Add customers" without "Edit customers": a new customer is '
+      'saved unasked; changing one asks a manager, by its own name',
+      (tester) async {
+    final nameField = find.byKey(const ValueKey('customer-name-field'));
+    final save = find.byKey(const ValueKey('customer-save'));
+    await tester.runAsync(
+      () => shop.setRole(RolePreset.cashier, add: {Permission.addCustomers}),
+    );
+    await pumpAs(
+      tester,
+      shop.database,
+      const CustomerFormScreen(),
+      userId: shop.cashier.id,
+    );
+    await tester.enterText(nameField, 'Ahmad');
+    await reach(tester, save);
+    await tester.tap(save);
+    await settle(tester, 30);
+    expect(overrideDialog, findsNothing);
+    final added = (await rows(tester, 'customers')).single;
+    expect(added['name'], 'Ahmad');
+    expect(added['created_by_user_id'], shop.cashier.id);
+    expect(await onDb(tester, shop.overrides), isEmpty);
+    await unpump(tester);
+
+    // The same cashier changes the name: that is "Edit customers".
+    final customer = await onDb(
+      tester,
+      () async => (await CustomerRepository(shop.database.db)
+          .getById(added['id']! as int))!,
+    );
+    await pumpAs(
+      tester,
+      shop.database,
+      CustomerFormScreen(customer: customer),
+      userId: shop.cashier.id,
+    );
+    await tester.enterText(nameField, 'Ahmad Ali');
+    await reach(tester, save);
+    await tester.tap(save);
+    await animated(tester);
+    expect(overrideDialog, findsOneWidget);
+    await cancelOverride(tester);
+    expect((await rows(tester, 'customers')).single['name'], 'Ahmad');
+
+    await tester.tap(save);
+    await animated(tester);
+    await approve(tester, managerPin, approverName: 'Mona');
+    await settle(tester, 30);
+    expect((await rows(tester, 'customers')).single['name'], 'Ahmad Ali');
+    final log = await onDb(tester, shop.overrides);
+    expect(log.single['permission'], 'manageCustomers');
   });
 
   permTest('delete invoices: one invoice from its page — the Manager is '

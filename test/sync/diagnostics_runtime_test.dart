@@ -195,6 +195,10 @@ void main() {
       appVersion: version,
       retryFirst: retryFirst,
       retryMax: retryFirst * 3,
+      // (App 1.4.5 looks again sooner in the first half minute — a quarter
+      // of [retryFirst], then half of it. These tests count searches: one,
+      // until they ask for the next.)
+      retryQuick: [retryFirst],
       outboxPoll: const Duration(milliseconds: 100),
       pendingEvery: const Duration(milliseconds: 100),
       searchFor: searchFor,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/money/money_format.dart';
 import 'core/providers.dart';
 import 'core/widgets/hub_only_notice.dart';
+import 'core/widgets/sideways.dart';
 import 'features/backup/restart_notice.dart';
 import 'features/debts/report/report_launch.dart';
 import 'features/debts/report/report_providers.dart';
@@ -122,7 +123,13 @@ class SouqiApp extends ConsumerWidget {
       // USERS (app 1.3.0): the sign-in screen of a multi-user shop covers
       // everything under the banner; without a second user the gate is
       // nothing at all.
-      builder: (context, child) => DemoBanner(
+      // A PHONE HELD SIDEWAYS (app 1.4.5): all of it — the banner, the
+      // sign-in screen, every screen, dialog and sheet — stays between the
+      // phone's buttons at one side and its camera at the other
+      // (`SideSafeArea`); upright there is nothing at the sides and this
+      // is nothing.
+      builder: (context, child) => SideSafeArea(
+          child: DemoBanner(
           child: UserLockGate(
               child: PinSessionObserver(
         child: ReportLaunchListener(
@@ -150,7 +157,7 @@ class SouqiApp extends ConsumerWidget {
             ),
           ),
         ),
-      ))),
+      )))),
       // An app that is not licensed opens on the activation screen instead
       // of the home screen (`LicenseGate`). The first-launch setup comes
       // before both: the trial starts with the first launch.

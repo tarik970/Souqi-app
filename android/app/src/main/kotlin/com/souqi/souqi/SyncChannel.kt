@@ -737,7 +737,15 @@ class SyncChannel(
         if (wifiCallback == null) {
             val callback = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    main.post { if (wifiCallback === this) bind(manager, network) }
+                    main.post {
+                        if (wifiCallback !== this) return@post
+                        // (Android also says this once for the Wi-Fi that was
+                        // already there when the callback was registered: it
+                        // is bound by then, and nothing has changed.)
+                        val before = boundNetwork
+                        bind(manager, network)
+                        if (boundNetwork != before) tellWifiChanged()
+                    }
                 }
 
                 override fun onLost(network: Network) {
@@ -750,6 +758,7 @@ class SyncChannel(
                         }
                         // Another Wi-Fi may already be up.
                         currentWifi(manager)?.let { bind(manager, it) }
+                        tellWifiChanged()
                     }
                 }
             }
@@ -769,6 +778,20 @@ class SyncChannel(
         if (boundNetwork == network) return
         try {
             if (manager.bindProcessToNetwork(network)) boundNetwork = network
+        } catch (_: RuntimeException) {
+        }
+    }
+
+    /**
+     * The Wi-Fi came or went (app 1.4.5): the Dart side looks for the main
+     * device again at once instead of at its next turn. Whether a Wi-Fi is
+     * bound now goes with it. A hint and nothing more — nobody waits for an
+     * answer, and a Dart side that is not listening drops it.
+     */
+    private fun tellWifiChanged() {
+        if (disposed) return
+        try {
+            channel.invokeMethod("wifiChanged", boundNetwork != null)
         } catch (_: RuntimeException) {
         }
     }

@@ -81,10 +81,19 @@ class Expense {
     this.fromDrawer = false,
     this.recurringId,
     this.recurringMonth,
+    this.deviceNo,
+    this.userName,
   });
 
   final int id;
   final int categoryId;
+
+  /// WHO AND WHERE (app 1.4.5): the device the expense was recorded on (its
+  /// `device_id` stamp — an edit on another device puts it back, so it
+  /// stays its maker's), and today's name of the user who recorded it, read
+  /// only when a list asks for it (`created_by_name`).
+  final int? deviceNo;
+  final String? userName;
 
   /// The category as it is NOW (joined in by the list queries).
   final String? categoryPresetKey;
@@ -125,6 +134,8 @@ class Expense {
         fromDrawer: map['from_drawer'] == 1,
         recurringId: map['recurring_id'] as int?,
         recurringMonth: map['recurring_month'] as String?,
+        deviceNo: int.tryParse('${map['device_id'] ?? ''}'),
+        userName: map['created_by_name'] as String?,
       );
 }
 

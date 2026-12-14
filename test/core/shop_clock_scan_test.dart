@@ -38,7 +38,11 @@ void main() {
   const deviceClock = <String, (int, String)>{
     // The lock-out of the shop PIN is counted on the phone where the wrong
     // PINs were typed; shop time moving at a sync must not shorten it.
-    'pin_repository.dart': (1, 'PIN lock-out timers'),
+    // From 1.4.5 no clock a person can set decides a lock-out at all
+    // (lib/core/security/lock_clock.dart): the two reads left are the
+    // moment a lock WOULD end, to show, and `PinLocked.remaining` for a
+    // `PinLocked` made the old way, from a moment alone.
+    'pin_repository.dart': (2, 'PIN lock-out: the moment shown, never judged'),
     // The same for a user's own PIN (`_now`); what it writes into a user's
     // row (`removed_at`) goes through `_shopNow`.
     'user_repository.dart': (1, 'user PIN lock-out timers'),

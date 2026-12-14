@@ -6,6 +6,7 @@ import '../../core/money/exchange.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/numeric_input.dart';
+import '../../core/widgets/sideways.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -29,11 +30,11 @@ Future<bool> showUpdateRateDialog(
   // dialog do not offer it on a client; this is the net under them.
   if (refusedOnClient(context)) return false;
   // PERMISSIONS (app 1.3.0): a rate reprices everything sold in that
-  // currency — it is "manage products & prices". Whoever is in the settings
-  // (where the currencies are) by right may as well.
+  // currency — it is "change product prices" (1.4.5). Whoever is in the
+  // settings (where the currencies are) by right may as well.
   final session = container.read(userSessionProvider);
   if (!session.allows(Permission.settings) &&
-      !await authorize(context, Permission.manageProducts)) {
+      !await authorize(context, Permission.editPrices)) {
     return false;
   }
   if (!context.mounted) return false;
@@ -134,6 +135,9 @@ class _UpdateRateDialogState extends State<UpdateRateDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
+      // A phone held sideways with the keyboard up leaves a dialog 124 dp:
+      // the title and the field scroll there, the buttons stay.
+      scrollable: isSidewaysPhone(context),
       title: Text(l10n.updateRate),
       content: SelectAllOnFocus(
         controller: _controller,

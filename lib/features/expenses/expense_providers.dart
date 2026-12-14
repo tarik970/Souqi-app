@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/features.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
+import '../../data/repositories/list_filter.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/expense.dart';
+import '../../domain/models/permission.dart' show ScopeArea;
 import '../customers/customers_providers.dart';
+import '../reports/list_filter_bar.dart';
+import '../users/user_session.dart';
 
 /// Everything the Expenses screen draws for one period.
 class ExpenseReport {
@@ -22,17 +26,39 @@ class ExpenseReport {
   final List<Expense> expenses;
 }
 
+/// What the Expenses screen asks for: a period, and the device and the user
+/// chosen in its bar (app 1.4.5).
+typedef ExpenseRequest = ({DateRange range, ListFilter who});
+
 /// The expenses of a period: its total, the total per category and the
 /// list. Thrown away by [refreshExpenseData] whenever an expense changes.
+///
+/// WHOSE EXPENSES (app 1.4.5): what the bar chose, inside the "expenses"
+/// scope of whoever is signed in (`listWho`) — the list AND the totals
+/// above it, which are the totals of what is listed. In a shop with users
+/// each expense says who recorded it. Nothing of this in a shop with one
+/// device and no users: the three queries run as they always did.
 final expenseReportProvider =
-    FutureProvider.autoDispose.family<ExpenseReport, DateRange>(
-  (ref, range) async {
+    FutureProvider.autoDispose.family<ExpenseReport, ExpenseRequest>(
+  (ref, request) async {
     final expenses = ref.watch(expenseRepositoryProvider);
+    final range = request.range;
+    final who = ref.watch(listWhoProvider((ScopeArea.expenses, request.who)));
+    final names = ref.watch(multiUserProvider);
     return ExpenseReport(
       range: range,
-      totals: await expenses.totals(from: range.from, to: range.to),
-      byCategory: await expenses.byCategory(from: range.from, to: range.to),
-      expenses: await expenses.list(from: range.from, to: range.to),
+      totals: await expenses.totals(from: range.from, to: range.to, who: who),
+      byCategory: await expenses.byCategory(
+        from: range.from,
+        to: range.to,
+        who: who,
+      ),
+      expenses: await expenses.list(
+        from: range.from,
+        to: range.to,
+        who: who,
+        names: names,
+      ),
     );
   },
 );

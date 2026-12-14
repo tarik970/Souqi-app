@@ -924,11 +924,19 @@ void main() {
       // The same for app 1.4.2 (protocol 3) at a 1.4.3 Hub (protocol 4):
       // the two do not mix — a 1.4.2 device does not know that it may be
       // let in to hand in, nor how to ask for an invoice.
-      expect(SyncProtocol.version, 5);
+      expect(SyncProtocol.version, 6);
       final last = await hello({...good(), 'v': 3, 'app': '1.4.2+10'});
       expect(last!.reason, SyncRefusal.version);
       expect(last.details['app'], Sim.appVersion);
       expect(last.details['handed_in'], isNull);
+      // And for app 1.4.4 (protocol 5) at a 1.4.5 main device (protocol
+      // 6, permissions v2): a 1.4.4 counter would read the new roles as if
+      // nothing had changed — "update the app", it stays a device of the
+      // shop and goes on selling.
+      final before145 = await hello({...good(), 'v': 5, 'app': '1.4.4+12'});
+      expect(before145!.reason, SyncRefusal.version);
+      expect(before145.details['app'], Sim.appVersion);
+      expect(before145.details['handed_in'], isNull);
       expect(
         (await hello({...good(), 'shop': '00' * 16}))!.reason,
         SyncRefusal.wrongShop,

@@ -1,5 +1,6 @@
-/// USERS & PERMISSIONS (app 1.3.0): what a user may do, the roles that say
-/// so, and the users themselves. Pure Dart — no database, no widgets.
+/// USERS & PERMISSIONS (app 1.3.0; permissions v2 in app 1.4.5): what a
+/// user may do and see, the roles that say so, and the users themselves.
+/// Pure Dart — no database, no widgets.
 library;
 
 import 'dart:convert';
@@ -7,8 +8,29 @@ import 'dart:convert';
 /// One thing a role may or may not do. [wire] is the name stored in
 /// `roles.permissions` and in the audit log: never rename one, never reuse
 /// one for something else.
+///
+/// PERMISSIONS V2 (app 1.4.5): one permission for every screen and every
+/// action. Nine were added, and what a few of the old ones cover became
+/// narrower — the part that left each got a permission of its own:
+///
+/// | 1.3.0 – 1.4.4                  | 1.4.5                                |
+/// |--------------------------------|--------------------------------------|
+/// | `sellOnCredit` credit + partial| `sellOnCredit` + [sellPartial]       |
+/// | `debtPayments` open + pay      | [viewDebts] + `debtPayments`         |
+/// | `manageCustomers` add + edit   | [addCustomers] + `manageCustomers`   |
+/// | (the customers page: anybody)  | [viewCustomers]                      |
+/// | `manageProducts` add/edit/price| [addProducts] + `manageProducts` + [editPrices] |
+/// | `expenses` record/edit/delete  | `expenses` + [manageExpenses]        |
+/// | `shifts` open + close          | `shifts` + [closeShift]              |
+/// | (devices: the Owner)           | [manageDevices]                      |
+///
+/// A role stored by an older version is read with the right-hand column
+/// filled in ([RoleGrants.fromV1]): NOBODY LOSES WHAT THEY COULD DO.
+///
+/// New values go at the END of the enum (what is stored are the names, but
+/// the order of the old ones is in tests and in people's heads).
 enum Permission {
-  /// Save a sale.
+  /// Save a sale that is paid in full.
   sell('sell'),
 
   /// Give a discount on an invoice — up to the role's `discountMaxBp`.
@@ -20,11 +42,12 @@ enum Permission {
   /// Save a sale with a line priced below its cost.
   sellBelowCost('sellBelowCost'),
 
-  /// Sell on credit or with a partial payment.
+  /// Sell fully on credit (nothing paid now). A part payment is
+  /// [sellPartial].
   sellOnCredit('sellOnCredit'),
 
-  /// Open the debts (the debtors list, a customer's account, statements)
-  /// and take payments.
+  /// Take a payment on a customer's debt. Opening the debts is [viewDebts]
+  /// (a user who takes payments gets in as well).
   debtPayments('debtPayments'),
 
   /// Write the ledger by hand: manual debts, opening balances, reversing an
@@ -46,31 +69,36 @@ enum Permission {
   /// Open the statistics (and the daily summary).
   viewStatistics('viewStatistics'),
 
-  /// Open the invoice archive.
+  /// Open the invoices page (the archive). WHICH invoices it shows is the
+  /// role's scope ([ScopeArea.invoices]).
   viewArchive('viewArchive'),
 
-  /// Add, edit and delete products, their prices, units and packages.
+  /// Edit and delete products, their units and packages. Adding one is
+  /// [addProducts]; changing a price is [editPrices].
   manageProducts('manageProducts'),
 
   /// The bulk price change and the bulk cost change.
   bulkPriceCost('bulkPriceCost'),
 
-  /// Add and edit customers, their accounts and their special prices.
+  /// Edit customers, their accounts and their special prices. Adding one is
+  /// [addCustomers]; the page itself is [viewCustomers].
   manageCustomers('manageCustomers'),
 
   /// Card codes: load, reveal, void, return to stock, export, look up.
   cardCodes('cardCodes'),
 
-  /// Record, edit and delete expenses.
+  /// Open the expenses and record one. Which ones the list shows is the
+  /// role's scope; editing and deleting is [manageExpenses].
   expenses('expenses'),
 
-  /// Open and close one's own shift.
+  /// Open one's own shift. Closing it is [closeShift].
   shifts('shifts'),
 
   /// Cash in / cash out of the drawer during a shift.
   cashInOut('cashInOut'),
 
-  /// See every user's shifts and the expected cash, correct a closed shift.
+  /// Close somebody else's shift, see the expected cash, correct a closed
+  /// shift. (Whose shifts the list shows is the role's scope.)
   manageShifts('manageShifts'),
 
   /// Open the settings.
@@ -80,7 +108,38 @@ enum Permission {
   backupRestore('backupRestore'),
 
   /// Add, edit and remove users; edit roles and their permissions.
-  manageUsers('manageUsers');
+  manageUsers('manageUsers'),
+
+  // ---- app 1.4.5 ---------------------------------------------------------
+
+  /// Save a sale with a part payment (the rest goes on the customer's
+  /// account).
+  sellPartial('sellPartial'),
+
+  /// Open the debts: the debtors list, a customer's account, statements.
+  viewDebts('viewDebts'),
+
+  /// Open the customers page.
+  viewCustomers('viewCustomers'),
+
+  /// Add a customer.
+  addCustomers('addCustomers'),
+
+  /// Add a product (also: a new item typed at the sale becomes a product).
+  addProducts('addProducts'),
+
+  /// Change a product's price in the catalogue (also: keep a price typed
+  /// at the sale as the product's price).
+  editPrices('editPrices'),
+
+  /// Edit and delete expenses, their categories and the recurring ones.
+  manageExpenses('manageExpenses'),
+
+  /// Close one's own shift and count the cash.
+  closeShift('closeShift'),
+
+  /// Devices & sync: add and remove devices, move the main device.
+  manageDevices('manageDevices');
 
   const Permission(this.wire);
 
@@ -89,6 +148,149 @@ enum Permission {
   static Permission? fromWire(String? wire) {
     for (final permission in values) {
       if (permission.wire == wire) return permission;
+    }
+    return null;
+  }
+}
+
+/// How the role editor groups the permissions — every permission is in
+/// exactly one group (a test keeps it so).
+enum PermissionGroup {
+  selling,
+  invoices,
+  debts,
+  customers,
+  products,
+  cards,
+  expenses,
+  shifts,
+  reports,
+  admin,
+}
+
+const Map<PermissionGroup, List<Permission>> permissionGroups = {
+  PermissionGroup.selling: [
+    Permission.sell,
+    Permission.sellOnCredit,
+    Permission.sellPartial,
+    Permission.discount,
+    Permission.changePrice,
+    Permission.sellBelowCost,
+  ],
+  PermissionGroup.invoices: [
+    Permission.viewArchive,
+    Permission.returns,
+    Permission.voidInvoices,
+    Permission.deleteInvoices,
+  ],
+  PermissionGroup.debts: [
+    Permission.viewDebts,
+    Permission.debtPayments,
+    Permission.debtAdjust,
+  ],
+  PermissionGroup.customers: [
+    Permission.viewCustomers,
+    Permission.addCustomers,
+    Permission.manageCustomers,
+  ],
+  PermissionGroup.products: [
+    Permission.addProducts,
+    Permission.manageProducts,
+    Permission.editPrices,
+    Permission.bulkPriceCost,
+  ],
+  PermissionGroup.cards: [Permission.cardCodes],
+  PermissionGroup.expenses: [
+    Permission.expenses,
+    Permission.manageExpenses,
+  ],
+  PermissionGroup.shifts: [
+    Permission.shifts,
+    Permission.closeShift,
+    Permission.cashInOut,
+    Permission.manageShifts,
+  ],
+  PermissionGroup.reports: [
+    Permission.viewStatistics,
+    Permission.viewCostProfit,
+  ],
+  PermissionGroup.admin: [
+    Permission.settings,
+    Permission.manageUsers,
+    Permission.backupRestore,
+    Permission.manageDevices,
+  ],
+};
+
+/// THE OWNER'S PART OF THE APP: the settings, the users, backup and
+/// restore, the devices — and what rewrites the whole shop. In a shop
+/// WITHOUT users a counter does everything else without a PIN; these ask
+/// for the shop's PIN (`UserSession.openCounter`).
+const Set<Permission> ownerAreaPermissions = {
+  Permission.settings,
+  Permission.manageUsers,
+  Permission.backupRestore,
+  Permission.manageDevices,
+  Permission.deleteInvoices,
+  Permission.bulkPriceCost,
+};
+
+/// What "Other devices can add products and change prices" (a setting of
+/// the main device, for a shop without users) switches off on the counters.
+const Set<Permission> catalogPermissions = {
+  Permission.addProducts,
+  Permission.manageProducts,
+  Permission.editPrices,
+};
+
+/// A LIST WHOSE ROWS A ROLE MAY SEE IN PART (app 1.4.5): each has a
+/// [DataScope] in the role.
+enum ScopeArea {
+  /// The invoices page (voided ones with their invoice).
+  invoices('invoices'),
+
+  /// Return documents.
+  returns('returns'),
+
+  /// Debt payments (receipts) and the other ledger entries.
+  payments('payments'),
+
+  /// Shifts and their Z reports.
+  shifts('shifts'),
+
+  /// Expenses.
+  expenses('expenses');
+
+  const ScopeArea(this.wire);
+
+  final String wire;
+
+  static ScopeArea? fromWire(String? wire) {
+    for (final area in values) {
+      if (area.wire == wire) return area;
+    }
+    return null;
+  }
+}
+
+/// HOW MUCH OF A LIST a role sees.
+enum DataScope {
+  /// Every device's and every user's rows.
+  all('all'),
+
+  /// What was recorded on the device the user is working on.
+  device('device'),
+
+  /// What the user recorded themselves (on any device).
+  own('own');
+
+  const DataScope(this.wire);
+
+  final String wire;
+
+  static DataScope? fromWire(String? wire) {
+    for (final scope in values) {
+      if (scope.wire == wire) return scope;
     }
     return null;
   }
@@ -103,8 +305,67 @@ abstract final class RolePreset {
 
 /// What a Manager may do until the Owner says otherwise: everything but
 /// deleting invoices, cost and profit, the settings, backup and restore,
-/// and the users.
+/// the users and the devices.
 const Set<Permission> defaultManagerPermissions = {
+  Permission.sell,
+  Permission.discount,
+  Permission.changePrice,
+  Permission.sellBelowCost,
+  Permission.sellOnCredit,
+  Permission.sellPartial,
+  Permission.viewDebts,
+  Permission.debtPayments,
+  Permission.debtAdjust,
+  Permission.returns,
+  Permission.voidInvoices,
+  Permission.viewStatistics,
+  Permission.viewArchive,
+  Permission.addProducts,
+  Permission.manageProducts,
+  Permission.editPrices,
+  Permission.bulkPriceCost,
+  Permission.viewCustomers,
+  Permission.addCustomers,
+  Permission.manageCustomers,
+  Permission.cardCodes,
+  Permission.expenses,
+  Permission.manageExpenses,
+  Permission.shifts,
+  Permission.closeShift,
+  Permission.cashInOut,
+  Permission.manageShifts,
+};
+
+/// A Manager sees every list whole.
+const Map<ScopeArea, DataScope> defaultManagerScopes = {
+  ScopeArea.invoices: DataScope.all,
+  ScopeArea.returns: DataScope.all,
+  ScopeArea.payments: DataScope.all,
+  ScopeArea.shifts: DataScope.all,
+  ScopeArea.expenses: DataScope.all,
+};
+
+/// A Cashier sells for cash, sees their own invoices and opens and closes
+/// their own shift. Everything else is off until the Owner switches it on.
+const Set<Permission> defaultCashierPermissions = {
+  Permission.sell,
+  Permission.viewArchive,
+  Permission.shifts,
+  Permission.closeShift,
+};
+
+/// A Cashier sees their own rows only.
+const Map<ScopeArea, DataScope> defaultCashierScopes = {
+  ScopeArea.invoices: DataScope.own,
+  ScopeArea.returns: DataScope.own,
+  ScopeArea.payments: DataScope.own,
+  ScopeArea.shifts: DataScope.own,
+  ScopeArea.expenses: DataScope.own,
+};
+
+/// What the Manager and Cashier presets were made with before app 1.4.5
+/// (schema version 13 wrote exactly these lists).
+const Set<Permission> v1ManagerPermissions = {
   Permission.sell,
   Permission.discount,
   Permission.changePrice,
@@ -126,9 +387,7 @@ const Set<Permission> defaultManagerPermissions = {
   Permission.manageShifts,
 };
 
-/// A Cashier sells, takes debt payments and opens and closes their own
-/// shift. Everything else is off.
-const Set<Permission> defaultCashierPermissions = {
+const Set<Permission> v1CashierPermissions = {
   Permission.sell,
   Permission.debtPayments,
   Permission.shifts,
@@ -137,13 +396,190 @@ const Set<Permission> defaultCashierPermissions = {
 /// 100 % in basis points.
 const int fullDiscountBp = 10000;
 
-/// A role: a name and what it may do.
+/// WHAT A ROLE GRANTS: its permissions and how much of each list it sees —
+/// and how that is stored in `roles.permissions` (one JSON list, as since
+/// 1.3.0; no schema change):
+///
+///     ["@v2", "sell", "viewArchive", …, "scope.invoices=own", …]
+///
+/// - `@v2` says the list was written by app 1.4.5 or later: its names mean
+///   what [Permission] says today.
+/// - a list WITHOUT it is from 1.3.0 – 1.4.4 and is read through [fromV1].
+/// - names this version does not know (a newer app's) are left out.
+class RoleGrants {
+  const RoleGrants({
+    this.permissions = const {},
+    this.scopes = const {},
+    this.v2 = true,
+  });
+
+  final Set<Permission> permissions;
+
+  /// Missing = [DataScope.all].
+  final Map<ScopeArea, DataScope> scopes;
+
+  /// The stored list carried the `@v2` mark.
+  final bool v2;
+
+  static const String v2Mark = '@v2';
+  static const String _scopePrefix = 'scope.';
+
+  DataScope scopeOf(ScopeArea area) => scopes[area] ?? DataScope.all;
+
+  /// The built-in grants of a preset role; null for any other role (and
+  /// for the Owner, who may do everything whatever is stored).
+  static RoleGrants? defaultsOf(String? presetKey) => switch (presetKey) {
+        RolePreset.manager => const RoleGrants(
+            permissions: defaultManagerPermissions,
+            scopes: defaultManagerScopes,
+          ),
+        RolePreset.cashier => const RoleGrants(
+            permissions: defaultCashierPermissions,
+            scopes: defaultCashierScopes,
+          ),
+        _ => null,
+      };
+
+  /// The largest discount of a preset role nobody changed.
+  static int? defaultDiscountOf(String? presetKey) => switch (presetKey) {
+        RolePreset.manager => fullDiscountBp,
+        RolePreset.cashier => 0,
+        _ => null,
+      };
+
+  /// A role of app 1.3.0 – 1.4.4, read as what it MEANT: every permission
+  /// it had, plus the new permission of each part that left one of them.
+  /// It saw every list whole — except the shifts, which only
+  /// `manageShifts` showed in full.
+  static RoleGrants fromV1(Set<Permission> v1) {
+    final permissions = <Permission>{
+      ...v1,
+      // The customers page was open to everybody.
+      Permission.viewCustomers,
+      if (v1.contains(Permission.sellOnCredit)) Permission.sellPartial,
+      if (v1.contains(Permission.debtPayments)) Permission.viewDebts,
+      if (v1.contains(Permission.manageCustomers)) Permission.addCustomers,
+      if (v1.contains(Permission.manageProducts)) ...[
+        Permission.addProducts,
+        Permission.editPrices,
+      ],
+      if (v1.contains(Permission.expenses)) Permission.manageExpenses,
+      if (v1.contains(Permission.shifts)) Permission.closeShift,
+    };
+    return RoleGrants(
+      permissions: permissions,
+      scopes: {
+        ScopeArea.invoices: DataScope.all,
+        ScopeArea.returns: DataScope.all,
+        ScopeArea.payments: DataScope.all,
+        ScopeArea.expenses: DataScope.all,
+        ScopeArea.shifts: v1.contains(Permission.manageShifts)
+            ? DataScope.all
+            : DataScope.own,
+      },
+      v2: false,
+    );
+  }
+
+  /// What is stored in `roles.permissions` ([stored]) as grants.
+  ///
+  /// A v1 list is read as WHAT IT MEANT ([fromV1]) — nothing lost, and
+  /// nothing new shown to somebody who works in the shop today (a cashier
+  /// who took debt payments yesterday takes them today, opens the same
+  /// invoices from a customer's page, and does not suddenly see the
+  /// invoices page).
+  ///
+  /// The one exception: a PRESET NOBODY CHANGED (exactly the list and the
+  /// largest discount schema 13 wrote) that NO USER HAS ([inUse] false)
+  /// simply becomes today's default ([defaultsOf]) — a new shop's Cashier
+  /// is the 1.4.5 Cashier. Whenever it is not known whether somebody has
+  /// the role, somebody has.
+  static RoleGrants decode(
+    String? stored, {
+    String? presetKey,
+    int? discountMaxBp,
+    bool inUse = true,
+  }) {
+    final permissions = <Permission>{};
+    final scopes = <ScopeArea, DataScope>{};
+    var v2 = false;
+    if (stored != null && stored.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(stored);
+        if (decoded is List) {
+          for (final token in decoded) {
+            if (token is! String) continue;
+            if (token == v2Mark) {
+              v2 = true;
+            } else if (token.startsWith(_scopePrefix)) {
+              final parts = token.substring(_scopePrefix.length).split('=');
+              if (parts.length != 2) continue;
+              final area = ScopeArea.fromWire(parts[0]);
+              final scope = DataScope.fromWire(parts[1]);
+              if (area != null && scope != null) scopes[area] = scope;
+            } else {
+              final permission = Permission.fromWire(token);
+              if (permission != null) permissions.add(permission);
+            }
+          }
+        }
+      } on FormatException {
+        // Text that is not a list: nothing allowed.
+      }
+    }
+    if (v2) return RoleGrants(permissions: permissions, scopes: scopes);
+    // The Owner's row says nothing and never did: `Role.allows` and
+    // `Role.scopeOf` answer for it.
+    if (presetKey == RolePreset.owner) {
+      return RoleGrants(permissions: permissions, v2: false);
+    }
+
+    final defaults = defaultsOf(presetKey);
+    if (!inUse &&
+        defaults != null &&
+        _isUntouchedV1(presetKey, permissions, discountMaxBp)) {
+      return defaults;
+    }
+    return fromV1(permissions);
+  }
+
+  static bool _isUntouchedV1(
+    String? presetKey,
+    Set<Permission> v1,
+    int? discountMaxBp,
+  ) {
+    final was = switch (presetKey) {
+      RolePreset.manager => v1ManagerPermissions,
+      RolePreset.cashier => v1CashierPermissions,
+      _ => null,
+    };
+    if (was == null) return false;
+    if (discountMaxBp != null &&
+        discountMaxBp != defaultDiscountOf(presetKey)) {
+      return false;
+    }
+    return v1.length == was.length && v1.containsAll(was);
+  }
+
+  /// The stored form: the mark, the permissions in the order of the enum,
+  /// then the scope of every list.
+  String encode() => jsonEncode([
+        v2Mark,
+        for (final permission in Permission.values)
+          if (permissions.contains(permission)) permission.wire,
+        for (final area in ScopeArea.values)
+          '$_scopePrefix${area.wire}=${scopeOf(area).wire}',
+      ]);
+}
+
+/// A role: a name, what it may do and how much of each list it sees.
 class Role {
   const Role({
     this.id,
     this.presetKey,
     this.name,
     this.permissions = const {},
+    this.scopes = const {},
     this.discountMaxBp = 0,
     this.isActive = true,
     this.sortOrder = 0,
@@ -162,6 +598,10 @@ class Role {
   /// everything whatever this holds.
   final Set<Permission> permissions;
 
+  /// How much of each list the role sees; missing = the whole list. Read
+  /// through [scopeOf]: the Owner sees everything.
+  final Map<ScopeArea, DataScope> scopes;
+
   /// The largest discount the role may give, in basis points of the
   /// subtotal (10000 = no limit). Only means something with
   /// [Permission.discount].
@@ -176,6 +616,10 @@ class Role {
   bool allows(Permission permission) =>
       isOwner || permissions.contains(permission);
 
+  /// How much of the list [area] the role sees. The Owner: everything.
+  DataScope scopeOf(ScopeArea area) =>
+      isOwner ? DataScope.all : (scopes[area] ?? DataScope.all);
+
   /// The largest discount, in basis points: 0 without the permission.
   int get maxDiscountBp => isOwner
       ? fullDiscountBp
@@ -183,10 +627,14 @@ class Role {
           ? discountMaxBp
           : 0;
 
+  RoleGrants get grants =>
+      RoleGrants(permissions: permissions, scopes: scopes);
+
   Role copyWith({
     String? name,
     bool clearName = false,
     Set<Permission>? permissions,
+    Map<ScopeArea, DataScope>? scopes,
     int? discountMaxBp,
     bool? isActive,
     int? sortOrder,
@@ -196,48 +644,56 @@ class Role {
         presetKey: presetKey,
         name: clearName ? null : (name ?? this.name),
         permissions: permissions ?? this.permissions,
+        scopes: scopes ?? this.scopes,
         discountMaxBp: discountMaxBp ?? this.discountMaxBp,
         isActive: isActive ?? this.isActive,
         sortOrder: sortOrder ?? this.sortOrder,
       );
 
-  /// The stored form of [permissions]: a JSON list of wire names, in the
-  /// order of the enum.
-  static String encodePermissions(Set<Permission> permissions) => jsonEncode([
-        for (final permission in Permission.values)
-          if (permissions.contains(permission)) permission.wire,
-      ]);
+  /// The stored form of [permissions] and [scopes] (missing = every list
+  /// whole): see [RoleGrants.encode].
+  static String encodePermissions(
+    Set<Permission> permissions, [
+    Map<ScopeArea, DataScope> scopes = const {},
+  ]) =>
+      RoleGrants(permissions: permissions, scopes: scopes).encode();
 
-  /// Names this version does not know (a permission of a newer app) are
-  /// left out; text that is not a list is "nothing allowed".
-  static Set<Permission> decodePermissions(String? stored) {
-    if (stored == null || stored.isEmpty) return const {};
-    try {
-      final decoded = jsonDecode(stored);
-      if (decoded is! List) return const {};
-      return {
-        for (final wire in decoded)
-          if (wire is String) ?Permission.fromWire(wire),
-      };
-    } on FormatException {
-      return const {};
-    }
+  /// The permissions of a stored list, read as [RoleGrants.decode] reads
+  /// them (a list of an older version with what it meant then). Names this
+  /// version does not know are left out; text that is not a list holds no
+  /// permission of its own.
+  static Set<Permission> decodePermissions(String? stored) =>
+      RoleGrants.decode(stored).permissions;
+
+  /// [inUse]: whether a user has the role — only asked for a preset of an
+  /// older version that nobody changed ([RoleGrants.decode]).
+  factory Role.fromMap(Map<String, Object?> row, {bool inUse = true}) {
+    final presetKey = row['preset_key'] as String?;
+    final discountMaxBp = (row['discount_max_bp'] as int?) ?? 0;
+    final grants = RoleGrants.decode(
+      row['permissions'] as String?,
+      presetKey: presetKey,
+      discountMaxBp: discountMaxBp,
+      inUse: inUse,
+    );
+    return Role(
+      id: row['id'] as int?,
+      presetKey: presetKey,
+      name: row['name'] as String?,
+      permissions: grants.permissions,
+      scopes: {
+        for (final area in ScopeArea.values) area: grants.scopeOf(area),
+      },
+      discountMaxBp: discountMaxBp,
+      isActive: (row['is_active'] as int?) != 0,
+      sortOrder: (row['sort_order'] as int?) ?? 0,
+    );
   }
-
-  factory Role.fromMap(Map<String, Object?> row) => Role(
-        id: row['id'] as int?,
-        presetKey: row['preset_key'] as String?,
-        name: row['name'] as String?,
-        permissions: decodePermissions(row['permissions'] as String?),
-        discountMaxBp: (row['discount_max_bp'] as int?) ?? 0,
-        isActive: (row['is_active'] as int?) != 0,
-        sortOrder: (row['sort_order'] as int?) ?? 0,
-      );
 
   Map<String, Object?> toRow() => {
         'preset_key': presetKey,
         'name': name,
-        'permissions': encodePermissions(permissions),
+        'permissions': encodePermissions(permissions, scopes),
         'discount_max_bp': discountMaxBp.clamp(0, fullDiscountBp),
         'is_active': isActive ? 1 : 0,
         'sort_order': sortOrder,

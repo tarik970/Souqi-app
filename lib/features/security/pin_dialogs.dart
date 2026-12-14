@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/security/pin_hash.dart';
+import '../../core/widgets/sideways.dart';
 import '../../data/repositories/pin_repository.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/voucher.dart';
@@ -94,6 +95,14 @@ bool _pinIsTheMainDevices(BuildContext context) {
 /// an unlocked phone, but are not card codes: bulk price changes, backups.
 ///
 /// In a shop with users: the permission check of [requirePin].
+///
+/// ON A COUNTER OF A SHOP WITHOUT USERS (app 1.4.5,
+/// `UserSession.openCounter`) nothing is asked for what is not the
+/// owner's part of the app: a return, a void, an expense, a shift are the
+/// till's daily work, and whoever stands at a counter does not know the
+/// owner's PIN. What [permission] names decides: the owner's part
+/// (`ownerAreaPermissions`) — and an action that names nothing — asks as
+/// on any device.
 Future<bool> requirePinIfSet(
   BuildContext context, {
   String? reason,
@@ -102,6 +111,14 @@ Future<bool> requirePinIfSet(
   final container = ProviderScope.containerOf(context, listen: false);
   if (container.read(multiUserProvider)) {
     return authorize(context, permission, opensAScreen: true);
+  }
+  final session = container.read(userSessionProvider);
+  if (session.openCounter &&
+      permission != null &&
+      !ownerAreaPermissions.contains(permission)) {
+    if (session.allows(permission)) return true;
+    showCountersCatalogOff(context);
+    return false;
   }
   final pins = container.read(pinRepositoryProvider);
   if (!await pins.isSet()) return true;
@@ -291,13 +308,13 @@ class _PinEntryDialogState extends ConsumerState<PinEntryDialog> {
           _checking = false;
           _error = l10n.pinWrong(attemptsLeft);
         });
-      case PinLocked(:final until):
+      case PinLocked(:final remaining):
         if (!mounted) return;
         _controller.clear();
         setState(() {
           _checking = false;
           _error = l10n.pinLocked(
-            formatLockTime(until.difference(DateTime.now())),
+            formatLockTime(remaining),
           );
         });
     }
@@ -330,6 +347,13 @@ class _PinEntryDialogState extends ConsumerState<PinEntryDialog> {
       // 360×640 phone with the keyboard up there are under 300 px for the
       // whole dialog, and what the title and the buttons do not take is
       // what is left for the PIN field.
+      //
+      // A PHONE HELD SIDEWAYS (app 1.4.5) is the exception: with the
+      // keyboard up the whole dialog has 124 dp, the title and the buttons
+      // take 104 of them, and the PIN field was a strip that could not be
+      // typed in. There the title scrolls away with the content — the
+      // field is what is shown while typing, "Forgot PIN?" a drag above it.
+      scrollable: isSidewaysPhone(context),
       titlePadding: const EdgeInsetsDirectional.fromSTEB(24, 16, 16, 0),
       contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

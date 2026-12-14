@@ -667,6 +667,7 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
                     const SizedBox(height: 4),
                     Text(
                       l10n.archiveYearPendingText(
+                        pending.left,
                         localizeDigits(pending.run.label, locale),
                         n(pending.left),
                       ),
@@ -718,6 +719,7 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
                   ),
                   subtitle: Text(
                     l10n.archiveYearRowFacts(
+                      year.facts.invoices,
                       n(year.facts.invoices),
                       amount(year.facts.totalBaseMinor),
                     ),

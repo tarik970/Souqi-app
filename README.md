@@ -20,6 +20,7 @@ releasing and maintaining it.
 - [Profit and reports (1.2.0)](#profit-and-reports-120)
 - [Users, shifts and sync groundwork (1.3.0)](#users-shifts-and-sync-groundwork-130)
 - [Several devices in one shop (1.4.0 – 1.4.4)](#several-devices-in-one-shop-140--144)
+- [Who is selling, permissions, lists and shifts across devices (1.4.5)](#who-is-selling-permissions-lists-and-shifts-across-devices-145)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -352,7 +353,9 @@ show a "Users" tile and nothing else changes. What turns the app into a
 multi-user app is the shop itself — **the license bit and two or more users
 who can sign in** (`UserSession.multiUser`). With the Owner alone, or
 without the bit, there is no sign-in screen and every PIN gate behaves as it
-did in 1.2.0.
+did in 1.2.0. (Since 1.4.5 a COUNTER follows its shop: it asks who is
+selling as soon as the main device has a second user, whatever the
+counter's own license says.)
 
 ## Database versions
 
@@ -442,7 +445,10 @@ What each version did:
 17. **No user row is ever deleted** (`removed_at` hides one), and the primary
     owner is never deactivated, removed or given another role — the database
     refuses too. A permission's stored name (`Permission.wire`) is never
-    renamed or reused.
+    renamed or reused. Since 1.4.5 a role's list starts with `@v2` and
+    also carries what the role sees of each list (`scope.<list>=…`); a
+    list without the mark was written by 1.3.0 – 1.4.4 and is read as
+    what it meant (`RoleGrants`). No schema step.
 
 18. **A row's uuid is a 16-byte BLOB and its `device_id` a device number**
     (version 14). Text for a screen or a message comes from
@@ -731,17 +737,20 @@ on sees nothing of shifts.
   had keeps working, with its recovery code and the developer's PIN reset.
   The Owner can never be deactivated, removed or given another role.
 - With the Owner alone nothing changes. **The second user who can sign in is
-  what makes the app ask "Who is using the app?"** — a tile per user, then
+  what makes the app ask "Who is selling?"** — a tile per user, then
   that user's own PIN (4 to 6 digits, stored as a salted hash; five free
   attempts, then a lock that doubles, counted per user). A forgotten PIN is
   replaced by someone who manages users; it is never shown.
 - **Roles**: Owner, Manager and Cashier are built in; the shop can rename
   them, change what Manager and Cashier may do ("Reset to defaults" puts them
   back) and add its own. A role is a list of permissions and the largest
-  discount it may give. The Owner role always allows everything. As shipped,
-  a Manager may do everything but delete invoices, see cost and profit, open
-  the settings, back up / restore and manage users; a Cashier sells, takes
-  debt payments and opens and closes their own shift.
+  discount it may give. The Owner role always allows everything. As shipped
+  until 1.4.4, a Manager may do everything but delete invoices, see cost and
+  profit, open the settings, back up / restore and manage users; a Cashier
+  sells, takes debt payments and opens and closes their own shift. **1.4.5
+  split nine permissions out of these, added what a role SEES of each list,
+  and ships a narrower Cashier — see "Who is selling, permissions, lists
+  and shifts across devices (1.4.5)".**
 - **What a permission gates**: selling, discounts (up to the role's
   maximum), changing a price at the sale, selling below cost, selling on
   credit, debt payments, writing the ledger by hand, returns, voids, deleting
@@ -1242,6 +1251,333 @@ The main device does not hand its app to an out-of-date phone over Wi-Fi
 a Windows computer. A customer is merged only from "To review", not by
 hand.
 
+## Who is selling, permissions, lists and shifts across devices (1.4.5)
+
+What real phones showed on 1.4.4, fixed. Still database version 14 — no
+migration: a role's permissions are the same one JSON list in
+`roles.permissions`, written in a new form. **Protocol version 6: 1.4.4 and
+1.4.5 do not sync with each other** — each says "update the app", naming
+the phone, and both keep selling; update every phone of a shop, the main
+device first or last, it does not matter. (No message changed: what
+changed is what a role's list MEANS, and a 1.4.4 counter reading a 1.4.5
+role would take away what the Owner gave.)
+
+### Opening the app never needs the Owner's PIN to sell
+
+1.4.4 treated a counter like the Owner's phone: closed and opened again, it
+asked for the shop's PIN before anything, and a cashier cannot know it.
+
+- **A shop with users** (two or more who can sign in): the app opens on
+  **"Who is selling?"** — a tile per user, then that user's own PIN. On a
+  counter this follows the SHOP (the users came down from the main
+  device), not the counter's own license: `UserSession.multiUser`.
+- **A shop without users**: the app opens straight on the home screen and
+  sells. Only the Owner's part of the app asks for the shop's PIN (below).
+- **"Ask for a PIN when the app opens"** (Settings → Security; this device
+  only, off by default; `SettingsKeys.askPinOnOpen`,
+  `lib/features/security/app_open_lock.dart`): for a phone that should not
+  open at all without the shop's PIN. It locks at start and again after
+  the "lock again after" time in the background — never on a short trip
+  out of the app. Switching it on needs a PIN to exist; switching it off
+  asks for it. In a shop with users the tile says that users sign in
+  instead.
+
+### A permission for every screen and every action
+
+`lib/domain/models/permission.dart`, `lib/features/users/authorize.dart`,
+`roles_screen.dart`, `user_session.dart`.
+
+- **33 permissions in ten groups** (the role editor shows them under these
+  headings): *Selling* — sell for cash, on credit, with a part payment,
+  discount (with the role's largest), change a price at the sale, sell
+  below cost. *Invoices, returns and voids* — open the invoices page,
+  returns, voids, delete invoices. *Debts and payments* — open the debts,
+  take a payment, write the ledger by hand. *Customers* — open, add, edit.
+  *Products and prices* — add, edit and delete, change prices, the bulk
+  changes. *Card codes*. *Expenses* — record, edit and delete. *Shifts and
+  the cash drawer* — open one's own, close it and count, cash in / out,
+  manage every shift. *Statistics and profit*. *Settings, users, backup
+  and devices*.
+- Nine are new, each a part that left an older permission:
+
+  | 1.3.0 – 1.4.4 | 1.4.5 |
+  |---|---|
+  | sell on credit (credit and partial) | sell on credit + **sell with a part payment** |
+  | debt payments (open and pay) | **open the debts** + debt payments |
+  | manage customers (add and edit) | **add customers** + manage customers |
+  | the customers page (anybody) | **open the customers** |
+  | manage products (add, edit, price) | **add products** + manage products + **change product prices** |
+  | expenses (record, edit, delete) | expenses + **edit and delete expenses** |
+  | own shift (open and close) | own shift + **close their own shift and count the cash** |
+  | devices (the Owner) | **devices & sync** |
+
+- **What a role sees in the lists** — for invoices, returns, debt
+  payments, shifts and expenses, each on its own: **the whole shop**,
+  **this device only**, or **their own only** (`ScopeArea` × `DataScope`;
+  the role editor's last section). A list that is cut says so in one line
+  ("You see only what you recorded yourself.").
+- **The roles as shipped**: the Owner may do and sees everything, always.
+  A **Manager** may do everything but delete invoices, see cost and
+  profit, open the settings, back up / restore, manage users and manage
+  devices, and sees every list whole. A **Cashier** sells for cash, opens
+  the invoices page (their own invoices), opens and closes their own
+  shift — nothing else until the Owner switches it on. "Reset to
+  defaults" puts either back.
+- **NOBODY LOSES WHAT THEY HAD.** A role stored by 1.3.0 – 1.4.4 is read
+  with the right-hand column filled in (`RoleGrants.fromV1`) and sees
+  every list whole (shifts: whole only with "manage shifts", as before).
+  At the first start of 1.4.5 on the main device or a phone on its own
+  the roles are rewritten once in the new form
+  (`UserRepository.upgradeRoles`, logged as `ROLE_UPDATED`; a counter
+  never rewrites, it receives). So yesterday's cashier still takes debt
+  payments and still opens an invoice from a customer's page — and is
+  not handed the invoices page unasked. The one exception: a Manager or
+  Cashier preset that nobody changed AND no user has simply becomes the
+  new default (a new shop starts with the 1.4.5 Cashier). **An existing
+  shop gets the new Cashier with "Reset to defaults"** in the role
+  editor, or switch by switch.
+- **In a shop with users no gate asks for the shop's PIN**: the gate is
+  the permission, and "Ask a manager" lets one action through with
+  another user's PIN, logged with both names — as since 1.3.0.
+- **A counter in a shop WITHOUT users** (`UserSession.openCounter`) does
+  the daily work without a PIN: selling in every form, payments, returns,
+  voids, expenses, shifts, customers, the invoices page. What asks for
+  the shop's PIN there is the Owner's part: settings, users, backup and
+  restore, devices, deleting invoices, the bulk price and cost changes
+  (`ownerAreaPermissions`). Two switches of the shop still hold on every
+  device: "PIN to open the debts" and "PIN to open settings, archive and
+  statistics". The three hard PIN questions stay everywhere — showing or
+  reprinting a card code, reversing a ledger entry, a sale over the
+  customer's limit. The main device and a phone on its own are as before.
+- **"Other devices can add products and change prices"** (Settings → The
+  shop's other devices, on the main device; on by default;
+  `SettingsKeys.countersCatalog`): for a shop without users. On, a new
+  item typed at a counter's sale is saved as a product and a price changed
+  there is kept — until 1.4.4 it was silently not saved, because the
+  permission it needed could be given nowhere. Off, counters go on selling
+  everything and are told where the switch is. With users the tile is
+  greyed: each role's "Add products" / "Change product prices" decides.
+
+### What the main device changes applies on a running counter
+
+`lib/features/sync/live_apply.dart`, called by `SyncRefresher` when
+settings, users or roles arrive.
+
+- Feature switches (shifts, wholesale, profit, A4, tax …), the shop's
+  settings, users, roles and permissions take effect on a counter **while
+  it runs** — until 1.4.4 only after the app was closed and opened.
+- Nothing a person is doing is lost and nothing starts over: the cart, a
+  text being typed, the open screen and whoever is signed in stay. A
+  changed role is in force at the next tap; a user who was removed is
+  back at "Who is selling?". The sale's Save waits for none of it.
+- `test/sync/live_apply_test.dart` reads the source: a provider that
+  reads a setting must be refreshed by `refreshSettingsProviders` (or be
+  on its list of this device's own) — a new one that is forgotten fails
+  the test.
+
+### Lists say who and where
+
+`lib/data/repositories/list_filter.dart`,
+`lib/features/reports/list_filter_bar.dart`, `list_scope_guard.dart`.
+
+- **Every row names its device and its user**: invoices (and voided
+  ones: "Voided by …"), returns, the entries of a customer's account
+  (credit sales, payments, returns, adjustments), expenses and shifts.
+  The user is shown in a shop with users, the device in a shop with more
+  than one — by its prefix ("B") when it has one, else its name. A phone
+  on its own without users shows what it always showed, and reads its
+  lists with the very same SQL (pinned by
+  `test/data/list_filter_test.dart`).
+- **Filters**: each list has a bar with **device** and **user** beside the
+  period control it already had. The device filter is on the main device
+  only; a counter lists what it holds and what the role's scope allows.
+  The expenses page — which had neither — has both, and the names on each
+  row.
+- **The role's scope is applied in the query** (`ListFilter`, `listWho`),
+  not by hiding rows on the screen, and a single document checks it
+  itself: an invoice, a return or a payment receipt opened from anywhere
+  (a customer's page, a ledger entry, the profit list, a card code) is
+  refused in plain words when the scope does not cover it.
+- **A customer's balance is never narrowed.** Under "own" or "this
+  device" the account lists only the entries in scope and says so; the
+  balance on top, the running balance beside each entry, the statement
+  and the limit check are the customer's whole account.
+- "Delete these invoices" (by period) is not offered while a device or a
+  user is chosen, nor to a role whose scope hides part of the period.
+- There is no shop-wide list of payments (a payment is seen in its
+  customer's account): none was added.
+
+### Shifts across devices, and Z reports
+
+`lib/features/shifts/`, `lib/domain/models/shift_z_report.dart`,
+`lib/data/repositories/shift_repository.dart`.
+
+- 1.4.4 showed "No shift open" on the main device while a counter had one
+  open: the home card only knew the signed-in user's own shift on this
+  device. It now adds **"Other open shifts: N"** — device, user and since
+  when — on the main device for every device, on a counter for the other
+  users of that counter.
+- **The list of shifts** on the main device holds every device's shifts,
+  open and closed, each with its device and user; filters by period,
+  state, user and device. A counter lists its own device (every device's
+  shifts are complete on the main device only). The list no longer goes
+  blank when a shift changes or arrives: what is on screen stays until
+  the answer is there.
+- **Scope**: the role's "Shifts" scope (whole shop / this device / their
+  own) narrows the list, the home card, a shift opened by its number and
+  the Z reports. SEEING is the scope; DOING stays the permission: closing
+  somebody else's shift, the expected cash under a blind close and
+  correcting a closed shift still need "manage shifts".
+- **Z report** (the list's app bar): closed shifts of the chosen period,
+  user and device added up — per currency the floats, cash sales,
+  refunds, payments, expenses, cash in / out, expected, counted and over
+  / short; in the base currency the invoices, sales, credit sales,
+  discounts, returns and voids. On the main device for the whole shop: a
+  block per device and the shop total. A shift counts on the day it was
+  opened; a shift still open is listed and is in no total (so a total is
+  exactly the sum of the single shifts' own reports, and a blind close
+  stays blind). Prints on the receipt printer (58 / 80 mm) and shares as
+  a picture or PDF. It needs no permission of its own: it is the sum of
+  shifts the user may already see.
+
+### A counter reconnects within seconds
+
+`lib/core/sync/discovery.dart`, `lib/data/sync/sync_runtime.dart`,
+`lib/features/sync/sync_providers.dart`, `android/.../SyncChannel.kt`.
+Nothing on the wire changed for it.
+
+- The **last known address** is asked first and given 250 ms; then the
+  search (mDNS, gateway, the walk) runs beside it instead of after it.
+- After a start, a return to the app or a **Wi-Fi change** the counter
+  retries after 0.5, 1 and 2 seconds for half a minute before it falls
+  back to the slow doubling; any of the three also ends the ten-minute
+  pause after a refusal.
+- The chip says **"Connecting…"** while it looks, and "Offline" only
+  after it looked and did not reach — a counter no longer starts by
+  saying "Offline".
+- On the main device: a new session of a device closes its older one at
+  once (it used to linger a minute), a search probe that says nothing is
+  no longer counted as a failed handshake (three of them locked a
+  counter's address out for 30 s, which the counter read as "does not
+  know me" — ten minutes), and "there is news" is never sent before the
+  greeting (the race behind the "cards by hand" test that failed now and
+  then; on a phone it dropped a fresh connection for about four seconds).
+
+### A removed phone leaves by itself, and can start fresh
+
+`lib/features/sync/removed_device.dart`, `leave_shop.dart`,
+`left_shop_notice.dart`, `lib/data/sync/left_shop.dart`.
+
+- **"Leave the shop" is on the "This phone was removed" card itself** —
+  no settings, no Owner's PIN. The PIN is asked only before "leave
+  anyway" gives up work that was never sent.
+- After leaving, the phone says what it still holds of the shop — its
+  users and the Owner's PIN — once in a dialog, then on a card on the
+  home screen (until "Hide") and on Devices & sync. It says only what is
+  true of that phone (`LeftShopWords`): a shop with no users, only a
+  PIN, hears nothing about users or "who is selling", and its button is
+  "Remove the shop's PIN".
+- **"Reset users and PIN"**: the question, the shop's PIN, a **full
+  backup first** (into `Download/Souqi/Backups`, as when joining), then
+  one transaction: every user but the Owner is taken off the lists (no
+  row is deleted — what they sold keeps their name), the PIN and its
+  recovery code are cleared, the lock-outs forgotten, one line in the
+  audit log (`USERS_PIN_RESET`). Sales, customers and everything else
+  stay. Only on a phone on its own; without the PIN nothing is reset —
+  the notice says so, and that a phone meant for something else is
+  emptied in Android's settings.
+
+### Sideways (landscape)
+
+`lib/core/widgets/sideways.dart`, `test/features/landscape/`.
+
+- A phone held sideways has some 330 dp of height. The **sale screen**
+  stacked favourites, search and totals until the cart had no height
+  left; sideways it is two panes — the cart (with the favourites in the
+  same list) beside the totals with Save pinned — and the search box
+  moves into the app bar. The **quantity sheet** puts its number pad
+  beside the form.
+- A page that is a column — a search box and bars over a list (invoices,
+  products, bulk prices) — is a `FoldingColumn`: upright it is that
+  column to the pixel; sideways the bars scroll away with the first drag
+  and the list has the page.
+- **The screens and the dialogs are in a test matrix** at 640 × 360 and
+  780 × 360, with and without the keyboard (`test/features/landscape/`,
+  some 280 checks): nothing may overflow and every control must be
+  reached by scrolling. The side insets (the camera cut-out, the
+  navigation bar) are kept clear for the whole app (`SideSafeArea`).
+- Known: on the smallest phone at the large font, with the keyboard up, a
+  product name of three lines in the sale's search results shows its
+  first line above the keyboard; the rest is one drag away.
+- Tablets and split windows keep the upright layout
+  (`isSidewaysPhone`: wider than tall, under 500 dp high, at least 560 dp
+  wide).
+
+### Smaller things, from the earlier list
+
+- **A PIN lock-out counts elapsed time**, not the clock on the wall
+  (`lib/core/security/lock_clock.dart`): moving the phone's date forward
+  ends nothing and moving it back lengthens nothing. After a restart of
+  the phone only the time since it started counts.
+- **Card code lists have no end at 500**: a batch, the expired codes and
+  an invoice's codes are read a page at a time by key
+  (`VoucherRepository.codesOfBatchPage`), with the batch's true counts on
+  top.
+- **Plurals** in Arabic, Turkish and English go through ICU everywhere a
+  number stands beside a noun; `test/l10n/arb_parity_test.dart` fails a
+  new message that glues a count to a word.
+- **A trial's invoice count survives a restore**: both copies of the
+  license memory keep the highest count (`LicenseMemory.trialPeak`).
+- **A damaged database is found before it is opened**
+  (`lib/data/db/database_health.dart`): the file is set aside under a
+  name with its date — never deleted — and a screen offers "Restore a
+  backup", "Try again", "Share error log" and "Start with an empty
+  shop". Android's own handler used to delete a corrupt file without a
+  word.
+- **The items table on 58 mm** keeps its numbers readable at the largest
+  font: they never go under half the font (20 dots at font 40); when the
+  columns cannot hold them the name takes a line of its own, and at
+  worst each number its own line beside its label. 80 mm prints exactly
+  what 1.4.4 printed.
+
+### Where it lives (1.4.5)
+
+| What | Where |
+|---|---|
+| Permissions, groups, scopes, the mapping of old roles | `lib/domain/models/permission.dart` |
+| Who is signed in, what they may do and see | `lib/features/users/user_session.dart`, `authorize.dart` |
+| The role editor | `lib/features/users/roles_screen.dart`, `permission_labels.dart` |
+| "Who is selling?" and the app's PIN at open | `lib/features/users/user_lock.dart`, `lib/features/security/app_open_lock.dart` |
+| The PIN gates | `lib/features/security/pin_dialogs.dart`, `admin_lock.dart` |
+| "Other devices can add products and change prices" | `lib/features/hub_absence/device_rules_settings.dart` |
+| Applied on a running counter | `lib/features/sync/live_apply.dart`, `sync_refresh.dart` |
+| Who and where in the lists, the filter bar, the scope of one document | `lib/data/repositories/list_filter.dart`, `lib/features/reports/list_filter_bar.dart`, `list_scope_guard.dart` |
+| Shifts of every device, Z reports | `lib/features/shifts/`, `lib/domain/models/shift_z_report.dart` |
+| Reconnecting | `lib/core/sync/discovery.dart`, `lib/data/sync/sync_runtime.dart` |
+| Leaving, the notice after it, "Reset users and PIN" | `lib/features/sync/leave_shop.dart`, `left_shop_notice.dart`, `lib/data/sync/left_shop.dart` |
+| Sideways layouts | `lib/core/widgets/sideways.dart` |
+| Lock-outs by elapsed time | `lib/core/security/lock_clock.dart`, `lib/core/platform/boot_clock.dart` |
+| A damaged database at start | `lib/data/db/database_health.dart`, `lib/features/startup/` |
+
+### What 1.4.5 does not do
+
+- There is no shop-wide list of payments; a payment is found in its
+  customer's account.
+- A user whose role sees only "their own" invoices cannot open — and so
+  cannot return or void — an invoice another user recorded. Give that
+  role "this device only" or "the whole shop" where one cashier takes
+  back what another sold.
+- A counter lists and reports its own shifts; every device's shifts and
+  the whole shop's Z report are on the main device.
+- The combined Z report has no A4 form (a single shift keeps its own).
+- Damage first met by a query while the app runs — not at a start —
+  still reaches Android's own handler, which deletes the file; the next
+  start says the shop's file is gone and offers a restore.
+- A trial's count is lost only when the phone's Keystore copy is gone
+  AND an older backup is restored.
+- Nothing was tried on a real phone by the people who built it: the
+  steps are `docs/phone-test-1.4.5.md`.
+
 ## Printers
 
 Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
@@ -1278,7 +1614,15 @@ for the printable width before it is drawn: numbers stay whole — when they
 do not fit on one line they break between the number and its unit or
 currency, then the item column gives up its share, then they get smaller
 (not below the smallest invoice font before a long word of a name may
-break). Since 1.4.4 `PaperPair` (the "label … value" lines under the items,
+break). **Since 1.4.5 the numbers have a floor**
+(`itemsTableMinNumberFont`: on 58 mm half the invoice font, never under
+the smallest font; on 80 mm the smallest font, as 1.4.4 printed): when the
+columns cannot hold them at that size the row is *stacked* — the name on
+a line of its own across the table, the numbers under it in their columns
+— and at worst each number takes a line beside its label. 80 mm and 58 mm
+up to font 22 print exactly what 1.4.4 printed
+(`test/features/items_table_144.dart` is the frozen 1.4.4 table the
+tests compare pixels with). Since 1.4.4 `PaperPair` (the "label … value" lines under the items,
 on every paper) never breaks inside a number either: the label wraps, or the
 value takes a line of its own.
 
@@ -1369,6 +1713,24 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       switched on — its sale is on the main device once, on "To review",
       and the phone then says "handed in". The full list is
       `docs/phone-test-1.4.md`.
+- [ ] 1.4.5, two phones, a shop WITHOUT users: the counter is closed and
+      opened — it sells at once, no PIN; a credit sale, a payment, a
+      return, an expense and a shift ask for no PIN there; Settings asks
+      for the shop's PIN. A new item typed at the counter's sale is a
+      product on both phones.
+- [ ] 1.4.5, the same shop gets two users on the main device: the counter
+      shows "Who is selling?" without being restarted; the cashier signs
+      in with their own PIN, sees their own invoices only, and "Ask a
+      manager" lets one refused action through.
+- [ ] 1.4.5: a shift opened on the counter shows on the main device's
+      home screen as "Other open shifts: 1"; the Z report of the day has
+      a block per device and the shop total.
+- [ ] 1.4.5: the counter's app is closed and opened beside the main
+      device — "Connecting…", then "Synced" within seconds. Sideways,
+      the sale's cart scrolls. The full list is
+      `docs/phone-test-1.4.5.md`.
+- [ ] 1.4.4 and 1.4.5 side by side refuse each other with "update the
+      app" and both keep selling: every phone of a shop gets 1.4.5.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

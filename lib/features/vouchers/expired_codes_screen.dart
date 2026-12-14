@@ -22,13 +22,13 @@ class ExpiredCodesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final codes = ref.watch(expiredCodesProvider(null));
+    final products = ref.watch(expiredProductsProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.expiredCodesTitle)),
       body: HubOnlyBody(
         text: l10n.hubOnlyCardCodes,
-        child: codes.when(
+        child: products.when(
         skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),
         error: (e, stack) => LoadErrorView(e, stack),
@@ -45,17 +45,14 @@ class ExpiredCodesScreen extends ConsumerWidget {
               ),
             );
           }
-          // Grouped by product, in the order the list arrives in.
-          final groups = <int, List<VoucherCodeView>>{};
-          for (final code in items) {
-            groups.putIfAbsent(code.productId, () => []).add(code);
-          }
-          return ListView(
+          // One card per product, the longest expired first — each with
+          // ITS count, whatever part of its codes has been read.
+          return ListView.builder(
             key: const ValueKey('expired-list'),
             padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              for (final group in groups.values) _ExpiredGroup(codes: group),
-            ],
+            itemCount: items.length,
+            itemBuilder: (context, index) =>
+                _ExpiredGroup(product: items[index]),
           );
         },
       ),
@@ -64,17 +61,20 @@ class ExpiredCodesScreen extends ConsumerWidget {
   }
 }
 
+/// One product's expired codes: how many there are — ALL of them, counted
+/// by the database (app 1.4.5: the list used to stop at 500 codes and the
+/// count with it, while "Void expired" voided every one) — and the codes
+/// themselves a page at a time.
 class _ExpiredGroup extends ConsumerWidget {
-  const _ExpiredGroup({required this.codes});
+  const _ExpiredGroup({required this.product});
 
-  final List<VoucherCodeView> codes;
+  final ExpiredProduct product;
 
   Future<void> _voidAll(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final locale = container.read(appLocaleProvider).languageCode;
-    final first = codes.first;
     String count(int value) => formatMinor(value, decimals: 0, locale: locale);
 
     final reason = await showDialog<String>(
@@ -82,9 +82,9 @@ class _ExpiredGroup extends ConsumerWidget {
       builder: (_) => ReasonDialog(
         title: l10n.voidExpiredTitle,
         message: l10n.voidExpiredMessage(
-          codes.length,
-          count(codes.length),
-          first.productName,
+          product.count,
+          count(product.count),
+          product.productName,
         ),
         confirmLabel: l10n.voidExpiredAction,
       ),
@@ -94,7 +94,7 @@ class _ExpiredGroup extends ConsumerWidget {
 
     final voided = await container
         .read(voucherRepositoryProvider)
-        .voidExpired(productId: first.productId, reason: reason);
+        .voidExpired(productId: product.productId, reason: reason);
     refreshVoucherData(container);
     messenger
       ..hideCurrentSnackBar()
@@ -108,10 +108,11 @@ class _ExpiredGroup extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final locale = ref.watch(appLocaleProvider).languageCode;
     final theme = Theme.of(context);
-    final first = codes.first;
+    final list = ref.watch(expiredCodesProvider(product.productId)).value;
+    final codes = list?.codes ?? const <VoucherCodeView>[];
 
     return Card(
-      key: ValueKey('expired-product-${first.productId}'),
+      key: ValueKey('expired-product-${product.productId}'),
       margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,7 +120,7 @@ class _ExpiredGroup extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Text(
-              first.productName,
+              product.productName,
               style: theme.textTheme.titleMedium,
             ),
           ),
@@ -127,17 +128,31 @@ class _ExpiredGroup extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
             child: Text(
               l10n.cardsCount(
-                codes.length,
-                formatMinor(codes.length, decimals: 0, locale: locale),
+                product.count,
+                formatMinor(product.count, decimals: 0, locale: locale),
               ),
+              key: ValueKey('expired-count-${product.productId}'),
               style: theme.textTheme.bodySmall,
             ),
           ),
           for (final code in codes) CodeTile(code: code, dense: true),
+          if (list != null && list.hasMore)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+              child: TextButton(
+                key: ValueKey('expired-more-${product.productId}'),
+                onPressed: list.loadingMore
+                    ? null
+                    : () => ref
+                        .read(expiredCodesProvider(product.productId).notifier)
+                        .loadMore(),
+                child: Text(l10n.loadMore),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
             child: OutlinedButton.icon(
-              key: ValueKey('expired-void-${first.productId}'),
+              key: ValueKey('expired-void-${product.productId}'),
               // (Written off on the main device only.)
               onPressed: DeviceGate.isClient ? null : () => _voidAll(context),
               icon: const Icon(Icons.block),

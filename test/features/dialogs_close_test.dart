@@ -133,6 +133,8 @@ import 'package:souqi/features/shifts/shift_list_screen.dart';
 import 'package:souqi/features/shifts/shift_screen.dart';
 import 'package:souqi/features/shifts/shift_settings.dart';
 import 'package:souqi/features/shifts/shift_sheets.dart';
+import 'package:souqi/features/startup/damaged_database_app.dart'
+    show StartEmptyDialog;
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:souqi/data/repositories/sync_repository.dart' show DeviceRole;
@@ -143,6 +145,7 @@ import 'package:souqi/features/sync/devices_screen.dart';
 import 'package:souqi/features/sync/hand_in_review.dart';
 import 'package:souqi/features/sync/hub_change_widgets.dart';
 import 'package:souqi/features/sync/join_shop_screen.dart';
+import 'package:souqi/features/sync/left_shop_notice.dart';
 import 'package:souqi/features/sync/sync_dialogs.dart';
 import 'package:souqi/features/sync/sync_providers.dart'
     show syncStatusProvider;
@@ -218,6 +221,27 @@ class Closable {
 
   /// Extra checks once it is closed.
   final Step? after;
+}
+
+/// A PHONE HELD SIDEWAYS (app 1.4.5): test/features/landscape/ looks at this
+/// file's whole list a second way — each dialog, sheet and page opened
+/// exactly as here and then turned on its side. It sets this and calls
+/// [main]; the close matrix and the groups under it are then not registered.
+DialogMatrixUse? dialogMatrixUse;
+
+/// See [dialogMatrixUse].
+class DialogMatrixUse {
+  const DialogMatrixUse({required this.app, required this.run});
+
+  /// The app drawn around a target's home screen (its theme, its fonts).
+  final Widget Function(Widget home) app;
+
+  /// Registers the tests. `open` seeds a target's rows, draws its home
+  /// screen and opens the target, in English.
+  final void Function(
+    List<Closable> targets,
+    Future<void> Function(WidgetTester tester, Closable target) open,
+  ) run;
 }
 
 /// Every dialog, bottom sheet and form page in the app is opened and then
@@ -298,15 +322,17 @@ void main() {
           secretKeyStoreProvider.overrideWithValue(keyStore),
           ...overrides,
         ],
-        child: MaterialApp(
-          locale: Locale(testLanguage),
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: home,
-        ),
+        // (Sideways: the app of the landscape matrix — see dialogMatrixUse.)
+        child: dialogMatrixUse?.app(home) ??
+            MaterialApp(
+              locale: Locale(testLanguage),
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: home,
+            ),
       ),
     );
     await settle(tester);
@@ -1714,6 +1740,18 @@ void main() {
           )),
       open: openHost,
       shown: find.byKey(const ValueKey('restore-confirm-dialog')),
+      button: cancel,
+    ),
+    // The damaged-database screen (app 1.4.5): the second confirmation of
+    // "Start with an empty shop".
+    Closable(
+      'start-empty confirmation of the damaged-database screen',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const StartEmptyDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('start-empty-dialog')),
       button: cancel,
     ),
     Closable(
@@ -3195,6 +3233,17 @@ void main() {
       shown: find.byType(JoinBackupSavedDialog),
       button: find.byKey(const ValueKey('sync-join-backup-cancel')),
     ),
+    // App 1.4.5: what a phone says right after it left its shop.
+    Closable(
+      'a phone that left its shop: the notice',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => const LeftShopNoticeDialog(pinSet: true),
+          )),
+      open: openHost,
+      shown: find.byType(LeftShopNoticeDialog),
+      button: find.byKey(const ValueKey('left-shop-later')),
+    ),
     for (final notice in const [
       AppRestartNotice.joinedShop,
       AppRestartNotice.joinFailed,
@@ -3388,6 +3437,25 @@ void main() {
         }
       });
     }
+  }
+
+  // A PHONE HELD SIDEWAYS (app 1.4.5): the same list, opened the same way
+  // and then turned on its side — see [dialogMatrixUse]. Nothing below is
+  // registered then.
+  final use = dialogMatrixUse;
+  if (use != null) {
+    use.run(targets, (tester, target) async {
+      testLanguage = 'en';
+      final seed = target.seed;
+      if (seed != null) {
+        await tester.runAsync(() => seed(database));
+      }
+      await pumpHome(tester, target.home, overrides: target.overrides);
+      await target.open(tester);
+      expect(tester.takeException(), isNull);
+      expect(target.shown, findsOneWidget);
+    });
+    return;
   }
 
   matrix('en');

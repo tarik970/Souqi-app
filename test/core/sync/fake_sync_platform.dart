@@ -201,6 +201,20 @@ class FakeSyncPlatform implements SyncPlatform {
     return on && wifiToBind;
   }
 
-  /// Ends the event stream (a test's tear-down).
-  Future<void> dispose() => _events.close();
+  final StreamController<bool> _wifi = StreamController<bool>.broadcast();
+
+  @override
+  Stream<bool> get wifiChanges => _wifi.stream;
+
+  /// The Wi-Fi came ([on]) or went, as Android would say it.
+  void wifiChanged(bool on) {
+    wifiToBind = on;
+    if (!_wifi.isClosed) _wifi.add(on);
+  }
+
+  /// Ends the event streams (a test's tear-down).
+  Future<void> dispose() async {
+    await _events.close();
+    await _wifi.close();
+  }
 }

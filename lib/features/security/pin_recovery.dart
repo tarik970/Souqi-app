@@ -303,9 +303,9 @@ class _PinRecoveryDialogState extends ConsumerState<PinRecoveryDialog> {
           reset = PinReset.recovery(text);
         case PinWrong(:final attemptsLeft):
           return _fail(l10n.recoveryWrong(attemptsLeft));
-        case PinLocked(:final until):
+        case PinLocked(:final remaining):
           return _fail(l10n.pinLocked(
-            formatLockTime(until.difference(DateTime.now())),
+            formatLockTime(remaining),
           ));
       }
     } else if (authority != null && text.isNotEmpty) {

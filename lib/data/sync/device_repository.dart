@@ -12,6 +12,7 @@ import 'code_leases.dart';
 import 'correction_claims.dart';
 import 'hand_in.dart';
 import 'hub_change.dart' show ReplacedDevice;
+import 'left_shop.dart';
 import 'sync_protocol.dart';
 import 'sync_receiver.dart';
 import 'sync_store.dart';
@@ -770,6 +771,9 @@ class DeviceRepository {
           throw UnsentWorkException(unsent);
         }
         await _standalone(txn);
+        // The shop's users and its PIN stay on this phone (app 1.4.5): it
+        // remembers to say so, and to offer "Reset users and PIN".
+        await LeftShop.noteLeft(txn);
         if (!unsent.isEmpty) {
           await AuditRepository(txn).log(
             AuditAction.deviceUnsentLost,
