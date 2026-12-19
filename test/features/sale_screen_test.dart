@@ -13,6 +13,7 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import '../settle.dart';
 
 /// Drives the real sale screen end to end: favorite → quantity sheet → cart
 /// → save, so the wiring between the UI, the cart math and the invoice
@@ -33,15 +34,8 @@ void main() {
 
   late AppDatabase database;
 
-  Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+      settleRounds(tester, rounds);
 
   /// Runs real database work, which only makes progress outside fake async.
   Future<T> db<T extends Object>(

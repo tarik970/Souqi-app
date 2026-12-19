@@ -26,6 +26,7 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/correction_test_kit.dart';
+import '../settle.dart';
 import 'invoice_test_utils.dart';
 import 'sync_test_kit.dart' show FakeClient;
 
@@ -146,15 +147,8 @@ void main() {
       (await database().query('voucher_batches', columns: ['id'])).first['id']!
           as int;
 
-  Future<void> settle(WidgetTester tester, [int rounds = 14]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 14]) =>
+      settleRounds(tester, rounds);
 
   Future<void> until(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 1500 && !done(); i++) {

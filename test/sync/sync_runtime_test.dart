@@ -43,6 +43,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/sync/fake_sync_platform.dart';
 import '../data/db_test_utils.dart';
+import '../data/quick_database.dart';
 
 /// THE SYNC AS THE APP RUNS IT, OVER REAL SOCKETS (this machine's
 /// loopback): the Hub's listener, the encrypted handshake, the code for
@@ -70,7 +71,7 @@ void main() {
     final dir = Directory(p.join(root.path, name, 'databases'));
     await dir.create(recursive: true);
     final db = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: p.join(dir.path, AppDatabase.fileName),
     );
     open.add(db);

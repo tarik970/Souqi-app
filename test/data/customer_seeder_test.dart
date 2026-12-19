@@ -14,18 +14,18 @@ import 'db_test_utils.dart';
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  late AppDatabase appDb;
-  late Database db;
-  late CustomerRepository customers;
-
-  setUp(() async {
-    appDb = await openTestDb();
-    db = appDb.db;
-    customers = CustomerRepository(db);
-  });
-  tearDown(() => appDb.close());
-
   group('seedTestCustomers', () {
+    late AppDatabase appDb;
+    late Database db;
+    late CustomerRepository customers;
+
+    setUp(() async {
+      appDb = await openTestDb();
+      db = appDb.db;
+      customers = CustomerRepository(db);
+    });
+    tearDown(() => appDb.close());
+
     test('writes the asked-for customers, each with two accounts', () async {
       expect(await seedTestCustomers(db, customers: 40), 40);
       expect(await db.query('customers'), hasLength(40));
@@ -168,23 +168,45 @@ void main() {
   });
 
   group('at 5,000 customers and 10,000 accounts', () {
-    // Generous on purpose: this guards against a quadratic plan (seconds),
-    // not against a slow test machine. Typical is a few milliseconds.
-    const budget = Duration(milliseconds: 400);
     final now = DateTime(2026, 11, 25, 12);
 
-    Future<Duration> timed(Future<void> Function() action) async {
-      // One warm-up run, so the first query's statement compilation is not
-      // what gets measured.
-      await action();
-      final watch = Stopwatch()..start();
-      await action();
-      return watch.elapsed;
-    }
+    // One shop for the whole group: nothing here writes.
+    late AppDatabase bigDb;
+    late Database db;
+    late CustomerRepository customers;
 
-    setUp(() async {
+    setUpAll(() async {
+      bigDb = await openTestDb();
+      db = bigDb.db;
+      customers = CustomerRepository(db);
       await seedTestCustomers(db, customers: 5000, now: now);
     });
+    tearDownAll(() => bigDb.close());
+
+    /// What a cashier may type into the quick search.
+    Future<(String number, List<String> queries)> typed() async {
+      final sample = (await db.query(
+        'customer_accounts',
+        where: 'id = ?',
+        whereArgs: [7777],
+      ))
+          .single;
+      final number = sample['account_number'] as String;
+      return (
+        number,
+        <String>[
+          'احمد', // a name thousands of rows match
+          'Haddad 12',
+          '0944', // the start of a phone
+          '٠٩٤٤ ١٢', // the same, in Arabic-Indic digits
+          '+963 94',
+          number, // one exact account
+          number.substring(number.length - 5), // the tail of a number
+          'AB-00', // letters and a dash
+          'zzzz-nothing', // no match: the whole table is read
+        ],
+      );
+    }
 
     test('the seed really is that size', () async {
       final customerCount =
@@ -195,35 +217,15 @@ void main() {
       expect(accountCount.single['n'], 10000);
     });
 
-    test('the quick search stays instant, whatever is typed', () async {
-      final sample = (await db.query(
-        'customer_accounts',
-        where: 'id = ?',
-        whereArgs: [7777],
-      ))
-          .single;
-      final number = sample['account_number'] as String;
-      final queries = <String>[
-        'احمد', // a name thousands of rows match
-        'Haddad 12',
-        '0944', // the start of a phone
-        '٠٩٤٤ ١٢', // the same, in Arabic-Indic digits
-        '+963 94',
-        number, // one exact account
-        number.substring(number.length - 5), // the tail of a number
-        'AB-00', // letters and a dash
-        'zzzz-nothing', // no match: the whole table is read
-      ];
+    test('the quick search, whatever is typed: never more than its limit, '
+        'the account that is there, nothing for what is not', () async {
+      final (number, queries) = await typed();
       for (final query in queries) {
-        late int found;
-        final elapsed = await timed(() async {
-          found = (await customers.quickSearch(query)).length;
-        });
-        // ignore: avoid_print
-        print('quick search "$query": ${elapsed.inMilliseconds} ms, '
-            '$found rows');
-        expect(elapsed, lessThan(budget), reason: query);
-        expect(found, lessThanOrEqualTo(CustomerRepository.quickSearchLimit));
+        expect(
+          (await customers.quickSearch(query)).length,
+          lessThanOrEqualTo(CustomerRepository.quickSearchLimit),
+          reason: query,
+        );
       }
       expect(await customers.quickSearch(number), isNotEmpty);
       expect(await customers.quickSearch('zzzz-nothing'), isEmpty);
@@ -238,19 +240,7 @@ void main() {
       expect(detail, isNot(contains('SCAN p')), reason: detail);
     });
 
-    test('the due list and its counts stay instant', () async {
-      final list = await timed(() async {
-        await customers.dueList(now: now, soonDays: 3);
-      });
-      final counts = await timed(() async {
-        await customers.dueCounts(now: now, soonDays: 3);
-      });
-      // ignore: avoid_print
-      print('due list: ${list.inMilliseconds} ms, '
-          'due counts: ${counts.inMilliseconds} ms');
-      expect(list, lessThan(budget));
-      expect(counts, lessThan(budget));
-
+    test('the due list reads its index, in its order', () async {
       final (sql, args) = customers.dueListQuery(now: now, soonDays: 3);
       final rows = await db.rawQuery('EXPLAIN QUERY PLAN $sql', args);
       final detail = rows.map((r) => r['detail']).join(' | ');
@@ -258,25 +248,54 @@ void main() {
       expect(detail, isNot(contains('TEMP B-TREE')), reason: detail);
     });
 
-    test('the customers list pages stay instant', () async {
-      final first = await timed(() async {
-        await customers.list();
-      });
-      final searched = await timed(() async {
-        await customers.list(query: '0944 12');
-      });
-      // ignore: avoid_print
-      print('customers page: ${first.inMilliseconds} ms, '
-          'searched: ${searched.inMilliseconds} ms');
-      expect(first, lessThan(budget));
-      expect(searched, lessThan(budget));
-    });
+    // How fast that is: true on a quiet machine only (tag `slow`).
+    group('stays instant:', () {
+      // Generous on purpose: this guards against a quadratic plan (seconds),
+      // not against a slow test machine. Typical is a few milliseconds.
+      const budget = Duration(milliseconds: 400);
 
-    test('the duplicate check stays instant', () async {
-      final elapsed = await timed(() async {
-        await customers.findDuplicateAccounts('0000007777', provider: 'MTN');
+      Future<void> instant(
+        String what,
+        Future<void> Function() action,
+      ) async {
+        // One warm-up run, so the first query's statement compilation is not
+        // what gets measured.
+        await action();
+        final watch = Stopwatch()..start();
+        await action();
+        final elapsed = watch.elapsed;
+        // ignore: avoid_print
+        print('$what: ${elapsed.inMilliseconds} ms');
+        expect(elapsed, lessThan(budget), reason: what);
+      }
+
+      test('the quick search, whatever is typed', tags: 'slow', () async {
+        final (_, queries) = await typed();
+        for (final query in queries) {
+          await instant(
+              'quick search "$query"', () => customers.quickSearch(query));
+        }
       });
-      expect(elapsed, lessThan(budget));
+
+      test('the due list and its counts', tags: 'slow', () async {
+        await instant(
+            'due list', () => customers.dueList(now: now, soonDays: 3));
+        await instant(
+            'due counts', () => customers.dueCounts(now: now, soonDays: 3));
+      });
+
+      test('the customers list\'s pages', tags: 'slow', () async {
+        await instant('customers page', () => customers.list());
+        await instant(
+            'customers searched', () => customers.list(query: '0944 12'));
+      });
+
+      test('the duplicate check', tags: 'slow', () async {
+        await instant(
+          'duplicate check',
+          () => customers.findDuplicateAccounts('0000007777', provider: 'MTN'),
+        );
+      });
     });
   });
 }

@@ -27,6 +27,7 @@ import '../core/licensing/license_test_kit.dart';
 import '../features/invoice_test_utils.dart';
 import '../features/report_test_utils.dart';
 import 'db_test_utils.dart';
+import 'quick_database.dart';
 
 /// LICENSING WHERE THE DATA IS WRITTEN — not on the screens: what a phone
 /// without a license can and cannot do with the shop's database, what a
@@ -66,7 +67,7 @@ void main() {
     final dir = Directory(p.join(root.path, name, 'databases'));
     await dir.create(recursive: true);
     final db = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: p.join(dir.path, AppDatabase.fileName),
     );
     return _Phone(

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/core/sync/discovery.dart';
 import 'package:souqi/core/sync/sync_platform.dart';
 
+import '../../fake_time.dart';
 import 'fake_sync_platform.dart';
 
 /// The shop's Wi-Fi as the probe sees it: which "ip:port" accept a
@@ -79,7 +80,7 @@ void main() {
       lan.onAsk = (ip, port) => platform.calls.add('probe $ip:$port');
 
   group('the order of the steps', () {
-    test('last known, mDNS, gateway, then the walk — when nothing answers',
+    testInFakeTime('last known, mDNS, gateway, then the walk — when nothing answers',
         () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
@@ -117,7 +118,7 @@ void main() {
       expect(lan.asked[2].timeout, const Duration(milliseconds: 300));
     });
 
-    test('the last known address answers: nothing else is tried', () async {
+    testInFakeTime('the last known address answers: nothing else is tried', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],
@@ -145,14 +146,14 @@ void main() {
       expect(platform.discoverStarts, 0);
     });
 
-    test('the last known port defaults to the sync port', () async {
+    testInFakeTime('the last known port defaults to the sync port', () async {
       lan.answering.add('10.0.0.9:$_port');
       final hub = await discovery().first(lastKnownAddress: '10.0.0.9');
       expect(hub?.port, _port);
       expect(hub?.how, HubFoundBy.lastKnown);
     });
 
-    test('mDNS: the shop\'s own name, with its port and TXT', () async {
+    testInFakeTime('mDNS: the shop\'s own name, with its port and TXT', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],
@@ -188,7 +189,7 @@ void main() {
       expect(platform.nsdListeners, 0);
     });
 
-    test('mDNS: an answer that comes a little later is still heard',
+    testInFakeTime('mDNS: an answer that comes a little later is still heard',
         () async {
       const service = NsdService(name: _shop, host: '192.168.1.77', port: _port);
       platform.onDiscoverStart = () => Timer(
@@ -203,7 +204,7 @@ void main() {
       expect(hub?.address, '192.168.1.77');
     });
 
-    test('mDNS: every address of the announcement is tried, in order',
+    testInFakeTime('mDNS: every address of the announcement is tried, in order',
         () async {
       platform.announced.add(
         const NsdService(
@@ -221,7 +222,7 @@ void main() {
       expect(lan.askedIps, ['192.168.1.77', '192.168.43.1']);
     });
 
-    test('the gateway at the sync port', () async {
+    testInFakeTime('the gateway at the sync port', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.43.57'],
@@ -244,7 +245,7 @@ void main() {
       expect(lan.askedIps, ['192.168.43.1']);
     });
 
-    test('the walk finds a Hub that nothing else found', () async {
+    testInFakeTime('the walk finds a Hub that nothing else found', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.43.57'],
@@ -263,7 +264,7 @@ void main() {
       );
     });
 
-    test('a hit is handed out once, and not asked again', () async {
+    testInFakeTime('a hit is handed out once, and not asked again', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],
@@ -302,7 +303,7 @@ void main() {
       );
     });
 
-    test('one that does not answer has the search to itself for its lead '
+    testInFakeTime('one that does not answer has the search to itself for its lead '
         'only: mDNS is asked while its question is still out, and the Hub '
         'found there is handed out before the old address has timed out',
         () async {
@@ -314,11 +315,9 @@ void main() {
       lan.answering.add('192.168.1.77:$_port');
       logProbes();
 
-      final watch = Stopwatch()..start();
       final hub = await discovery(
         lastKnownLead: const Duration(milliseconds: 30),
       ).first(lastKnownAddress: '192.168.1.50', nsdName: _shop);
-      final took = watch.elapsed;
 
       expect(hub?.how, HubFoundBy.nsd);
       expect(hub?.address, '192.168.1.77');
@@ -330,14 +329,13 @@ void main() {
         'probe 192.168.1.77:$_port',
       ]);
       expect(lan.inFlight, 1, reason: 'the old address has not timed out yet');
-      expect(took, lessThan(const Duration(milliseconds: 500)));
       // Found: the search is over, and nothing more is asked.
       await Future<void>.delayed(const Duration(milliseconds: 650));
       expect(lan.askedIps, ['192.168.1.50', '192.168.1.77']);
       expect(platform.discovering, isFalse);
     });
 
-    test('one that answers within its lead is all that is asked (the Hub '
+    testInFakeTime('one that answers within its lead is all that is asked (the Hub '
         'did not move: nothing is searched)', () async {
       lan
         ..slow['192.168.1.50'] = const Duration(milliseconds: 20)
@@ -357,7 +355,7 @@ void main() {
       expect(platform.discoverStarts, 0);
     });
 
-    test('one that answers late is still a candidate — and is asked once, '
+    testInFakeTime('one that answers late is still a candidate — and is asked once, '
         'also when it is the gateway and the one mDNS announces', () async {
       // The Hub runs the hotspot: its address is the gateway's, and it
       // announces itself there. It is slow to answer (its Wi-Fi sleeps).
@@ -384,7 +382,7 @@ void main() {
       expect(lan.askedIps.where((ip) => ip == '192.168.1.1'), hasLength(1));
     });
 
-    test('nothing is asked while the listener checks what mDNS found — and '
+    testInFakeTime('nothing is asked while the listener checks what mDNS found — and '
         'the old address, answering meanwhile, is the next candidate',
         () async {
       lan
@@ -410,7 +408,7 @@ void main() {
       expect(lan.askedIps, ['192.168.1.50', '192.168.1.77']);
     });
 
-    test('cancelling while its question is out: nothing more is asked',
+    testInFakeTime('cancelling while its question is out: nothing more is asked',
         () async {
       lan.slow['192.168.1.50'] = const Duration(milliseconds: 100);
       final subscription = discovery(
@@ -429,7 +427,7 @@ void main() {
   });
 
   group('a step that has nothing is skipped', () {
-    test('no last known address, no name, no gateway, no address: nothing',
+    testInFakeTime('no last known address, no name, no gateway, no address: nothing',
         () async {
       logProbes();
       final found = await discovery().find().toList();
@@ -438,7 +436,7 @@ void main() {
       expect(lan.asked, isEmpty);
     });
 
-    test('no mDNS on this platform: on to the gateway', () async {
+    testInFakeTime('no mDNS on this platform: on to the gateway', () async {
       platform
         ..nsdAvailable = false
         ..info = const LanNetworkInfo(
@@ -455,7 +453,7 @@ void main() {
       expect(platform.nsdListeners, 0);
     });
 
-    test('mDNS fails on this phone: on to the gateway', () async {
+    testInFakeTime('mDNS fails on this phone: on to the gateway', () async {
       platform
         ..nsdError = const SyncPlatformException('NSD_DISCOVERY_FAILED')
         ..info = const LanNetworkInfo(
@@ -471,7 +469,7 @@ void main() {
       expect(platform.nsdListeners, 0);
     });
 
-    test('the network cannot be read: the last known address still is',
+    testInFakeTime('the network cannot be read: the last known address still is',
         () async {
       platform.networkInfoError = const SyncPlatformException('FAILED');
       lan.answering.add('192.168.1.50:$_port');
@@ -483,7 +481,7 @@ void main() {
       expect(lan.asked, hasLength(1));
     });
 
-    test('a probe that throws is an address that did not answer', () async {
+    testInFakeTime('a probe that throws is an address that did not answer', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],
@@ -500,7 +498,7 @@ void main() {
       expect(lan.asked.length, greaterThan(250));
     });
 
-    test('mDNS: a service without an address is not a candidate', () async {
+    testInFakeTime('mDNS: a service without an address is not a candidate', () async {
       platform.announced.add(const NsdService(name: _shop, port: _port));
       final found = await discovery().find(nsdName: _shop).toList();
       expect(found, isEmpty);
@@ -509,7 +507,7 @@ void main() {
   });
 
   group('the walk', () {
-    test('254 hosts of the own /24, never the device itself', () async {
+    testInFakeTime('254 hosts of the own /24, never the device itself', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.43.57'],
@@ -528,7 +526,7 @@ void main() {
       }
     });
 
-    test('at most 32 at a time', () async {
+    testInFakeTime('at most 32 at a time', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.43.57'],
@@ -537,7 +535,7 @@ void main() {
       expect(lan.maxInFlight, 32);
     });
 
-    test('the bound is the caller\'s to lower', () async {
+    testInFakeTime('the bound is the caller\'s to lower', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.43.57'],
@@ -548,7 +546,7 @@ void main() {
       expect(lan.asked, hasLength(253));
     });
 
-    test('each /24 the device is in, once', () async {
+    testInFakeTime('each /24 the device is in, once', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         hotspot: true,
@@ -571,7 +569,7 @@ void main() {
       expect(lan.askedIps, isNot(contains('10.0.0.5')));
     });
 
-    test('uses the port it was given', () async {
+    testInFakeTime('uses the port it was given', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.43.57'],
@@ -584,7 +582,7 @@ void main() {
   });
 
   group('only private addresses are ever asked', () {
-    test('a public last known address, gateway or announcement is not',
+    testInFakeTime('a public last known address, gateway or announcement is not',
         () async {
       platform
         ..info = const LanNetworkInfo(
@@ -608,7 +606,7 @@ void main() {
       expect(lan.asked, isEmpty);
     });
 
-    test('the four private ranges are', () async {
+    testInFakeTime('the four private ranges are', () async {
       for (final ip in [
         '10.1.2.3',
         '172.16.0.9',
@@ -642,7 +640,7 @@ void main() {
       }
     });
 
-    test('this device\'s own address is never a candidate', () async {
+    testInFakeTime('this device\'s own address is never a candidate', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         hotspot: true,
@@ -665,7 +663,7 @@ void main() {
 
   group('first hit wins — and the next one follows when it was not the Hub',
       () {
-    test('nothing is asked while the listener checks a candidate', () async {
+    testInFakeTime('nothing is asked while the listener checks a candidate', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],
@@ -696,7 +694,7 @@ void main() {
       expect(platform.discovering, isFalse);
     });
 
-    test('the walk waits too, and goes on to the next answer', () async {
+    testInFakeTime('the walk waits too, and goes on to the next answer', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],
@@ -722,7 +720,7 @@ void main() {
   });
 
   group('cancelling', () {
-    test('stops the mDNS search', () async {
+    testInFakeTime('stops the mDNS search', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],
@@ -746,7 +744,7 @@ void main() {
       expect(lan.asked, isEmpty);
     });
 
-    test('stops the questions the walk has not asked yet', () async {
+    testInFakeTime('stops the questions the walk has not asked yet', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],
@@ -764,7 +762,7 @@ void main() {
       expect(lan.inFlight, 0);
     });
 
-    test('first() gives up after its timeout and stops the search', () async {
+    testInFakeTime('first() gives up after its timeout and stops the search', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],
@@ -784,7 +782,7 @@ void main() {
       expect(lan.asked.length, asked);
     });
 
-    test('a search nobody listens to asks nothing', () async {
+    testInFakeTime('a search nobody listens to asks nothing', () async {
       platform.info = const LanNetworkInfo(
         wifi: true,
         addresses: ['192.168.1.23'],

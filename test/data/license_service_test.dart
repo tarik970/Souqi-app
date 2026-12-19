@@ -18,6 +18,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/licensing/license_test_kit.dart';
 import 'db_test_utils.dart';
+import 'quick_database.dart';
 
 /// OFFLINE LICENSING, as the service does it: activation, the device
 /// binding, the trial, the clock that cannot be turned back, the build's
@@ -52,7 +53,7 @@ void main() {
   /// time is the SAME in-memory database: one instance per path.)
   Future<AppDatabase> anotherDb() async {
     final other = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: inMemoryDatabasePath,
       ownConnection: true,
     );

@@ -1,17 +1,22 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pdf/widgets.dart' as pw;
 
+import '../../config/wholesale.dart';
 import '../../data/sync/device_repository.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../domain/models/shift_z_report.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../a4/a4_layout.dart';
+import '../a4/a4_output.dart';
 import '../debts/debt_output.dart';
 import '../debts/debt_papers.dart';
 import '../invoice/invoice_text.dart';
 import '../invoice/invoice_view.dart';
 import '../reports/report_device.dart';
+import 'shift_paper.dart';
 import 'shift_text.dart';
 
 /// THE Z REPORT OF SEVERAL SHIFTS ON THE RECEIPT STRIP (app 1.4.5): one
@@ -205,6 +210,212 @@ class ShiftZReportView extends StatelessWidget {
   }
 }
 
+/// The A4 page lists this many shifts: a whole month of a shop with several
+/// devices.
+const int zReportA4ListedShifts = 500;
+
+/// THE SAME Z REPORT ON A4 — for the office: each device's part as rows of
+/// one table, the shop's drawers with one column per currency, the figures
+/// in base currency, and every shift with its difference. The same words and
+/// the same sums as the strip ([ShiftZReportView]).
+pw.Document buildA4ZReport(
+  ZReport report, {
+  required ZReportHeader header,
+  required A4Context context,
+  required String language,
+  bool copy = false,
+}) {
+  final kit = A4Kit(
+    A4Context(
+      settings: context.settings.copyWith(language: language),
+      currencies: context.currencies,
+      fonts: context.fonts,
+    ),
+  );
+  final l10n = kit.l10n;
+  final words = ShiftWords(l10n, language: language, money: kit.money.amount);
+  final total = report.total;
+  final deviceNo = report.deviceNo;
+  final userName = header.userName?.trim() ?? '';
+  final parts =
+      header.tellDevices && deviceNo == null && report.devices.length > 1
+          ? report.devices
+          : const <ZDevice>[];
+  final listed = report.shifts.take(zReportA4ListedShifts).toList();
+  final notListed = report.shifts.length - listed.length;
+
+  String deviceName(int number) =>
+      reportDeviceLabelOf(l10n, header.devices, number);
+  pw.Widget end(String value, {bool bold = false}) =>
+      kit.cellText(value, bold: bold, align: A4Align.end);
+
+  /// One row per currency of a device's drawers; its name, its shifts and
+  /// its sales stand in the first of them.
+  List<List<pw.Widget>> deviceRows(ZDevice part) {
+    final totals = part.totals;
+    final sales = [
+      for (final base in totals.base)
+        words.money(base.summary.salesBaseMinor, base.currencyCode),
+    ];
+    final rows = totals.cash.length > sales.length
+        ? totals.cash.length
+        : sales.length;
+    return [
+      for (var i = 0; i < (rows == 0 ? 1 : rows); i++)
+        [
+          kit.cellText(i == 0 ? deviceName(part.deviceNo) : '', bold: true),
+          end(i == 0 ? words.count(totals.closedCount) : ''),
+          end(i == 0 ? words.count(totals.openCount) : ''),
+          end(i < sales.length ? sales[i] : ''),
+          if (i < totals.cash.length) ...[
+            end(words.money(
+              totals.cash[i].expectedMinor,
+              totals.cash[i].currencyCode,
+            )),
+            end(words.money(
+              totals.cash[i].countedMinor,
+              totals.cash[i].currencyCode,
+            )),
+            end(
+              words.difference(
+                totals.cash[i].differenceMinor,
+                totals.cash[i].currencyCode,
+              ),
+              bold: true,
+            ),
+          ] else ...[
+            end(''),
+            end(''),
+            end(''),
+          ],
+        ],
+    ];
+  }
+
+  return buildA4Document(
+    kit,
+    heading: l10n.shxZTitle,
+    subheading: zPeriodText(l10n, report.from, report.to, language),
+    meta: [
+      for (final line in words.zCounts(total)) A4Field(line.label, line.value),
+    ],
+    party: [
+      if (header.tellDevices)
+        A4Field(
+          l10n.shxZDevice,
+          deviceNo == null ? l10n.reportDeviceAll : deviceName(deviceNo),
+          bold: true,
+        ),
+      if (userName.isNotEmpty) A4Field(l10n.shiftReportUser, userName),
+    ],
+    copy: copy,
+    signatures: false,
+    body: [
+      if (parts.isNotEmpty) ...[
+        ...a4Section(
+          kit,
+          l10n.shxZByDevice,
+          kit.table(
+            [
+              A4Column(l10n.shxZDevice, flex: 2.6),
+              A4Column(l10n.shxZClosedShifts, flex: 1.3, align: A4Align.end),
+              A4Column(l10n.shxZOpenShifts, flex: 1.2, align: A4Align.end),
+              A4Column(l10n.dailySummarySales, flex: 2.3, align: A4Align.end),
+              A4Column(l10n.shiftExpected, flex: 2.3, align: A4Align.end),
+              A4Column(l10n.shiftCounted, flex: 2.3, align: A4Align.end),
+              A4Column(l10n.shiftDifference, flex: 2.6, align: A4Align.end),
+            ],
+            [for (final part in parts) ...deviceRows(part)],
+          ),
+        ),
+      ],
+      if (total.cash.isNotEmpty)
+        ...a4Section(
+          kit,
+          parts.isEmpty ? l10n.shxZClosedShifts : l10n.shxZShopTotal,
+          a4DrawerTable(
+            kit,
+            words,
+            [for (final cash in total.cash) cash.asShiftCash],
+            adjustments: {
+              for (final cash in total.cash)
+                cash.currencyCode: cash.adjustmentMinor,
+            },
+          ),
+        ),
+      if (listed.isNotEmpty)
+        ...a4Section(
+          kit,
+          l10n.shxZShiftList,
+          kit.table(
+            [
+              A4Column(l10n.shiftsTitle, flex: 3),
+              if (parts.isNotEmpty) A4Column(l10n.shxZDevice, flex: 2.4),
+              A4Column(l10n.dateLabel, flex: 3.4),
+              A4Column(l10n.shiftDifference, flex: 2.4, align: A4Align.end),
+            ],
+            [
+              for (final shift in listed)
+                [
+                  kit.cellText(
+                    '${words.number(shift)} · ${words.owner(shift)}',
+                  ),
+                  if (parts.isNotEmpty)
+                    kit.cellText(deviceName(ZReport.deviceOf(shift))),
+                  kit.cellText(words.zShiftTimes(shift)),
+                  end(words.zShiftState(shift)),
+                ],
+            ],
+          ),
+        ),
+    ],
+    totalsWidth: 290,
+    notes: [
+      l10n.shxZByOpening,
+      if (total.openCount > 0) l10n.shxZOpenNote,
+      if (notListed > 0) l10n.shxZNotListed(words.count(notListed)),
+    ],
+    totals: [
+      for (final base in total.base) ...[
+        if (base != total.base.first) kit.rule(space: 2),
+        for (final line in words.zBase(base))
+          kit.pair(
+            line.label,
+            kit.text(line.value, bold: line.strong),
+            bold: line.strong,
+          ),
+      ],
+    ],
+  );
+}
+
+/// The Z report as an A4 document, offered beside the strip while the A4
+/// feature is on — like one shift's (`shiftReportA4Paper`).
+A4Paper shiftZReportA4Paper(
+  ZReport report, {
+  required ZReportHeader header,
+  required String language,
+}) =>
+    A4Paper(
+      // Only names the family of the paper; the format setting is not asked.
+      kind: DocumentKind.statement,
+      fileName: zReportFileName(report),
+      caption: (_) => _caption(report, language),
+      build: (context, {required copy}) async => buildA4ZReport(
+        report,
+        header: header,
+        context: context,
+        language: language,
+        copy: copy,
+      ),
+    );
+
+String _caption(ZReport report, String language) {
+  final l10n = lookupAppLocalizations(Locale(language));
+  return '${l10n.shxZTitle} '
+      '${zPeriodText(l10n, report.from, report.to, language)}';
+}
+
 String _two(int value) => value.toString().padLeft(2, '0');
 
 String _day(DateTime day) => '${day.year}${_two(day.month)}${_two(day.day)}';
@@ -231,11 +442,7 @@ LedgerPaper shiftZReportPaper(
     LedgerPaper(
       fileName: zReportFileName(report),
       // In the app language whatever the invoice language is.
-      caption: (_) {
-        final l10n = lookupAppLocalizations(Locale(language));
-        return '${l10n.shxZTitle} '
-            '${zPeriodText(l10n, report.from, report.to, language)}';
-      },
+      caption: (_) => _caption(report, language),
       build: (c, {padding, required copy}) => ShiftZReportView(
         report: report,
         header: header,

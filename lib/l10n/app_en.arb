@@ -4314,6 +4314,14 @@
   },
   "grdDamagedRestore": "Restore a backup",
   "grdDamagedRestoreHint": "Choose a Souqi backup file (.souqi). The shop comes back as it was when that backup was made. This phone's licence stays.",
+  "grdDamagedLatestWhere": "That backup is in: {where}",
+  "@grdDamagedLatestWhere": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
   "grdDamagedRetryHint": "“Try again” checks the file once more.",
   "grdDamagedStill": "The file is still damaged.",
   "grdDamagedStartEmpty": "Start with an empty shop",
@@ -4382,6 +4390,7 @@
   "shxZOpenNote": "Open shifts are listed, but they are not in the totals.",
   "shxZByOpening": "A shift counts on the day it was opened.",
   "shxZByDevice": "By device",
+  "shxZDevice": "Device",
   "shxZShopTotal": "Shop total",
   "shxZShiftList": "Shifts in this report",
   "shxZNotListed": "Shifts not listed here: {count}",

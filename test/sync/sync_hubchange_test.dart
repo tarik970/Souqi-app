@@ -1560,6 +1560,58 @@ void main() {
       expect(moves.where((m) => m['took_over'] == 1), hasLength(1));
     });
 
+    // Chaos seed 3060 of `SOUQI_14D=all`: the device that took over kept no
+    // note of the deletes it had carried out, and the reconcile of a counter
+    // that had not heard of them brought the rows back for the whole shop.
+    test('WHAT THE OWNER DELETED BEFORE THE MOVE stays deleted: a counter '
+        'that had not heard of it loses it too, and brings nothing back',
+        () async {
+      final gone = await shop.sell(main, {tea: 5});
+      final stays = await shop.sell(main, {tea: 2});
+      final unused = await shop.product(main, 'Never sold');
+      await settleShop(sim, [c1, c2, c3]);
+      expect(await ArchiveRepository(main.db).deleteInvoice(gone.id), isTrue);
+      await main.db.delete(
+        'products',
+        where: 'uuid = ?',
+        whereArgs: [SyncSchema.uuidFromText(unused)],
+      );
+      // Counter 1 hears of it; Counters 2 and 3 are away.
+      await settleShop(sim, [c1]);
+      expect(await holds(c1, 'invoices', gone.uuid), isFalse);
+      expect(await holds(c2, 'invoices', gone.uuid), isTrue);
+      expect(await holds(c2, 'products', unused), isTrue);
+
+      final target = await LiveLink.open(sim, c1, hostFor(sim, main));
+      await target.caughtUp;
+      await HubChange.startMove(main.db, 1, approvedBy: 'Owner');
+      await target.news(main);
+      await target.done;
+      expect(target.promoted, isTrue);
+      // Tidying the log does not lose it while somebody has not heard.
+      await SyncRepository(c1.db).compact();
+      if (await Reconcile.replaced(main.db) == null) {
+        expect(await tell(sim, c1, main), isTrue);
+      }
+      expect(await HubChange.finishMove(main.db), isTrue);
+      seat(sim, c1, [c2, c3, main]);
+      for (final device in [c2, c3]) {
+        await HubChange.follow(device.db, await codeOf(c1));
+      }
+      await settleShop(sim, [c2, c3, main]);
+      for (final device in [c1, c2, c3, main]) {
+        expect(await holds(device, 'invoices', gone.uuid), isFalse,
+            reason: '${device.name}: the deleted sale');
+        expect(await holds(device, 'products', unused), isFalse,
+            reason: '${device.name}: the deleted product');
+        expect(await holds(device, 'invoices', stays.uuid), isTrue,
+            reason: '${device.name}: the other sale');
+      }
+      // Everybody has heard: the notes go like any other.
+      await SyncRepository(c1.db).compact();
+      expect(await c1.db.query('deleted_rows'), isEmpty);
+    });
+
     test('the target greeting again STILL A COUNTER ends the move', () async {
       await HubChange.startMove(main.db, 1, approvedBy: 'Owner');
       final again = await sim.sync(c1);
@@ -1725,6 +1777,30 @@ void main() {
       for (final device in [main, c1, c3]) {
         expect(await list(device), shopList, reason: device.name);
       }
+    });
+
+    test('a counter that was GREETED by Counter 1 and cut before the two '
+        'reconciled is promoted: it goes ABOVE the epoch it was greeted '
+        'with — Counter 1, back, is told and yields (chaos seed 3089)',
+        () async {
+      await moveToC1();
+      final c1Epoch = (await c1.identity()).epoch;
+      seat(sim, c1, [main, c2, c3]);
+      // Counter 2 follows without being told the epoch; one greeting, then
+      // the connection is lost.
+      await HubChange.follow(c2.db, await codeOf(c1));
+      final cut = await sim.sync(c2, cutAfter: 1);
+      expect(cut.cut, isTrue);
+      expect(cut.caughtUp, isFalse);
+      expect((await c2.identity()).epoch, lessThan(c1Epoch),
+          reason: 'it never reconciled');
+
+      final result = await HubChange.promote(c2.db, approvedBy: 'Owner');
+      expect(result.epoch, greaterThan(c1Epoch));
+      expect(await tell(sim, c2, c1), isTrue,
+          reason: 'Counter 1 is told that Counter 2 is the main device');
+      expect(await HubChange.retireReplaced(c1.db), isTrue);
+      expect(await roleCount([main, c1, c2, c3], DeviceRole.hub), 1);
     });
   });
 

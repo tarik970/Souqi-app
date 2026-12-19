@@ -1138,8 +1138,7 @@ class _Receive {
         );
         return null;
       }
-      if (local['status'] == 'SOLD' &&
-          local['sold_invoice_no'] != incoming['sold_invoice_no'] &&
+      if (CodeLeases.soldElsewhere(local, incoming['sold_invoice_no']) &&
           // Told again (a row that rode along before an answer was lost, a
           // greeting's `sold`), noted once.
           !await CodeLeases.soldTwiceNoted(

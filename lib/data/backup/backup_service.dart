@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -51,6 +52,14 @@ class UnlockedBackup {
   BackupManifest get manifest => extracted.manifest;
 }
 
+/// No copy of the database could be made for the automatic backup.
+class NoStillCopyException implements Exception {
+  const NoStillCopyException();
+
+  @override
+  String toString() => 'NoStillCopyException';
+}
+
 /// The restored database does not hold what the manifest says.
 class RestoreCheckFailedException implements Exception {
   const RestoreCheckFailedException(this.detail);
@@ -71,6 +80,31 @@ String manualBackupName(DateTime localNow) {
       '${two(localNow.hour)}${two(localNow.minute)}.$backupExtension';
 }
 
+Future<List<BackupFileInfo>> _describe(Map<String, File> files) async => [
+      for (final entry in files.entries)
+        await describeFile(entry.key, entry.value),
+    ];
+
+// Checksums and the zip read every byte of the shop. An automatic backup
+// that catches up in the open app would freeze the sale on the screen, so it
+// does both in another isolate. (Functions of their own: what is sent there
+// is their arguments and nothing else.)
+Future<List<BackupFileInfo>> _describeAside(Map<String, File> files) =>
+    Isolate.run(() => _describe(files));
+
+Future<void> _packAside(
+  String path, {
+  required List<int> manifest,
+  required String signature,
+  required Map<String, File> files,
+}) =>
+    Isolate.run(() => writeBackupZip(
+          path,
+          manifest: manifest,
+          signature: signature,
+          files: files,
+        ));
+
 /// Making, opening and restoring backups. No Flutter, no platform: the same
 /// code runs in the app, in the background engine (the daily backup) and in
 /// the tests.
@@ -81,6 +115,8 @@ class BackupService {
     required this.workDir,
     this.clock = DateTime.now,
     this.lockFree = false,
+    this.runSql,
+    this.stillTries = 60,
     this.stillPause = const Duration(seconds: 2),
   });
 
@@ -91,9 +127,19 @@ class BackupService {
   final Future<Directory> Function() workDir;
   final DateTime Function() clock;
 
-  /// Read the shop from a copy of its file, so that no sale waits for the
-  /// backup ([_snapshotOf]); [stillPause] between two tries for one.
+  /// THE AUTOMATIC BACKUP: no sale waits for it, not for a moment. The shop
+  /// is read from a copy of its file ([_snapshotOf]), by [runSql], which on
+  /// a phone has a thread of its own; the file is packed in an isolate of
+  /// its own ([create]).
   final bool lockFree;
+
+  /// Runs the statements on the copy; null = through [factory] (the tests).
+  final SqlRunner? runSql;
+
+  /// How often a still moment is looked for, and the pause between two
+  /// tries. A copy takes a second or less: even a busy till leaves such a
+  /// moment within these two minutes.
+  final int stillTries;
   final Duration stillPause;
 
   Future<Directory> _fresh(String what) async {
@@ -112,32 +158,40 @@ class BackupService {
   /// The snapshot of [db] — with [lockFree] made from a copy of the file
   /// that no lock was needed for (`copyWhileStill`, app 1.4.6): the
   /// automatic backup reads the whole shop, and a sale saved meanwhile
-  /// waited for it. Without such a copy (no still moment, no room, a
-  /// database without a file) the live one is read, as always.
+  /// waited for it. Without such a copy (no still moment, no room) there is
+  /// no backup this time ([NoStillCopyException]): the job says it failed
+  /// and is run again — the live database is never read instead.
   Future<SnapshotInfo> _snapshotOf(
     Database db,
     String target,
     Directory work,
   ) async {
-    if (lockFree) {
-      final still = p.join(work.path, 'still.db');
-      if (await copyWhileStill(db.path, still, pause: stillPause)) {
-        final copy = await factory.openDatabase(
-          still,
-          options: OpenDatabaseOptions(singleInstance: false),
-        );
-        try {
-          return await snapshotDatabase(copy, target, factory: factory);
-        } finally {
-          await copy.close();
-          for (final suffix in databaseSidecars) {
-            final file = File('$still$suffix');
-            if (await file.exists()) await file.delete();
-          }
-        }
+    // (A database in memory has no file to copy: only in the tests.)
+    if (!lockFree || db.path == inMemoryDatabasePath) {
+      return snapshotDatabase(db, target, factory: factory);
+    }
+    final still = p.join(work.path, 'still.db');
+    if (!await copyWhileStill(
+      db.path,
+      still,
+      tries: stillTries,
+      pause: stillPause,
+    )) {
+      throw const NoStillCopyException();
+    }
+    try {
+      return await snapshotStillCopy(
+        still,
+        target,
+        run: runSql ?? sqlRunnerOf(factory),
+      );
+    } finally {
+      // As large as the shop: gone before the backup is packed.
+      for (final suffix in databaseSidecars) {
+        final file = File('$still$suffix');
+        if (await file.exists()) await file.delete();
       }
     }
-    return snapshotDatabase(db, target, factory: factory);
   }
 
   /// Writes a complete backup of [db] to [outPath]: a snapshot of the whole
@@ -186,18 +240,16 @@ class BackupService {
         schemaVersion: snapshot.schemaVersion,
         createdAt: clock().toUtc(),
         counts: snapshot.counts,
-        files: [
-          for (final entry in files.entries)
-            await describeFile(entry.key, entry.value),
-        ],
+        files: await (lockFree ? _describeAside : _describe)(files),
         kdf: BackupKdf(iterations: key.iterations, salt: key.salt),
       );
       final bytes = manifest.toBytes();
       await File(outPath).parent.create(recursive: true);
-      await writeBackupZip(
+      final signature = key.sign(bytes);
+      await (lockFree ? _packAside : writeBackupZip)(
         outPath,
         manifest: bytes,
-        signature: key.sign(bytes),
+        signature: signature,
         files: files,
       );
       return CreatedBackup(path: outPath, manifest: manifest);

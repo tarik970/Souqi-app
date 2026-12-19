@@ -784,7 +784,7 @@ class HubSession {
         // main-device state, the peers' keys.
         final cipher = host.codeCipher;
         answer = await HubChange.moving(db) == device && cipher != null
-            ? await HubChange.handOverPayload(db, cipher)
+            ? await HubChange.handOverPayload(db, cipher, deletes: true)
             : const {'ok': 0, 'why': 'moving'};
       case 'moved':
         // …and has made itself the main device.

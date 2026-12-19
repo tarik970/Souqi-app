@@ -1,4 +1,4 @@
-@Tags(['performance'])
+@Tags(['slow'])
 library;
 
 import 'dart:io';

@@ -16,6 +16,7 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../data/db_test_utils.dart';
+import '../../settle.dart';
 import '../invoice_test_utils.dart' show FakeNativeBridge;
 import '../turkish_test_kit.dart' show loadAppFonts;
 
@@ -139,15 +140,8 @@ void resetSidewaysAtEnd(WidgetTester tester) {
 }
 
 /// Frames interleaved with real time, for what a sqflite future needs.
-Future<void> sidewaysSettle(WidgetTester tester, [int rounds = 12]) async {
-  for (var i = 0; i < rounds; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
-  }
-  await tester.pump();
-}
+Future<void> sidewaysSettle(WidgetTester tester, [int rounds = 12]) =>
+    settleRounds(tester, rounds);
 
 /// A change of window, font or keyboard, drawn to its end: the animations a
 /// keyboard starts (a dialog moves up over 100 ms) and nothing from the

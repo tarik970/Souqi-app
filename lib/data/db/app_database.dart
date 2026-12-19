@@ -1,6 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'damage_watch.dart';
 import 'migrations/migration.dart';
 import 'migrations/migration_v1.dart';
 import 'migrations/migration_v10.dart';
@@ -75,7 +76,9 @@ class AppDatabase {
     String? path,
     bool ownConnection = false,
   }) async {
-    final f = factory ?? databaseFactory;
+    // (Watched: a statement that finds the file damaged is heard by the app
+    // even when the code that ran it says nothing — DamageWatch.)
+    final f = DamageWatch.over(factory ?? databaseFactory);
     final dbPath = path ?? p.join(await f.getDatabasesPath(), fileName);
     final db = await f.openDatabase(
       dbPath,

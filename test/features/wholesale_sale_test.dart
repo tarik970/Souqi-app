@@ -15,6 +15,7 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import '../settle.dart';
 
 /// WHOLESALE on the sale screen: the price-level chip, re-pricing when the
 /// level or the customer changes (lines priced by hand keep their price),
@@ -40,15 +41,8 @@ void main() {
   const cartonBarcode = '5901234123457';
   const sugarBarcode = '6221234567890';
 
-  Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+      settleRounds(tester, rounds);
 
   /// The bottom sheet slides in over 250 ms.
   Future<void> sheetSettled(WidgetTester tester) => settle(tester, 24);

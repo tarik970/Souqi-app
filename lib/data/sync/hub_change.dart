@@ -21,6 +21,7 @@ import 'hand_in.dart';
 import 'reconcile.dart';
 import 'review_list.dart';
 import 'sync_protocol.dart';
+import 'sync_spec.dart';
 import 'sync_store.dart';
 
 /// What the screen shows before a counter is made the main device.
@@ -621,6 +622,7 @@ abstract final class HubChange {
 
     var locked = 0;
     if (handOver != null) {
+      await _takeDeletes(txn, handOver['gone'], own);
       await _applyState(txn, handOver);
     } else if (oldNo != null) {
       locked = await poolSize(txn, oldNo);
@@ -1129,10 +1131,14 @@ abstract final class HubChange {
   /// Keystore entry), the device number of the pool, the main-device state
   /// ([handedOverPrefixes]; review lines and hand-in lines by their audit
   /// uuid), the peers' keys and the next device number.
+  ///
+  /// [deletes] (a move): what was deleted here and not every device has
+  /// heard of yet ([_deletesToHandOver]).
   static Future<Map<String, Object?>> handOverPayload(
     Database db,
     CodeCipher cipher, {
     String approvedBy = '',
+    bool deletes = false,
   }) async {
     final identity = (await SyncRepository(db).identity())!;
     final store = SyncStore(db);
@@ -1181,7 +1187,91 @@ abstract final class HubChange {
       },
       if (next.isNotEmpty) 'next_device': next.first['value'],
       if (approvedBy.isNotEmpty) 'approved_by': approvedBy,
+      if (deletes) 'gone': await _deletesToHandOver(db),
     };
+  }
+
+  /// At most this many deletes go with a move, the newest first (one is 20
+  /// bytes; the answer must fit a message). Beyond it a deleted row comes
+  /// back with a counter that still holds it, as after a promote.
+  static const int maxDeletesHandedOver = 15000;
+
+  /// THE DELETES SOMEBODY HAS NOT HEARD OF GO WITH A MOVE (chaos seed 3060
+  /// of `SOUQI_14D=all`). The device that takes over carried the deletes
+  /// out like every counter and kept no note of them; a counter that was
+  /// away still holds the rows, and its epoch reconcile — which deletes
+  /// nothing — brought them back for the whole shop: an invoice the owner
+  /// had deleted was there again, its debt with it, and nobody was told.
+  /// With the tombstones the new main device answers such a row as the old
+  /// one would have: the delete stands and is said again (`_Receive
+  /// ._upsert`). (A PROMOTE has nobody to ask: there the row comes back,
+  /// the safe direction.)
+  ///
+  /// Table number → its rows, each uuid (16 bytes) and version (4). Not the
+  /// tables whose rows are known by a key (prices by level…): another row
+  /// may stand under that key. An older app does not read this and does
+  /// what it did: no change of the protocol.
+  static Future<Map<String, String>> _deletesToHandOver(
+    DatabaseExecutor db,
+  ) async {
+    final tables = [
+      for (final MapEntry(key: name, value: number) in SyncSchema.tableNo.entries)
+        if (SyncSpec.keyOf(name) == null) number,
+    ];
+    final rows = await db.rawQuery(
+      'SELECT tbl, row_uuid, row_version FROM deleted_rows '
+      'WHERE tbl IN (${tables.join(', ')}) '
+      'ORDER BY deleted_at DESC LIMIT $maxDeletesHandedOver',
+    );
+    final packed = <int, BytesBuilder>{};
+    for (final row in rows) {
+      final uuid = row['row_uuid'];
+      if (uuid is! Uint8List || uuid.length != 16) continue;
+      final version = ByteData(4)
+        ..setUint32(0, (row['row_version'] as int?) ?? 1);
+      (packed[row['tbl']! as int] ??= BytesBuilder(copy: false))
+        ..add(uuid)
+        ..add(version.buffer.asUint8List());
+    }
+    return {
+      for (final MapEntry(key: table, value: bytes) in packed.entries)
+        '$table': base64Encode(bytes.takeBytes()),
+    };
+  }
+
+  /// The new main device after a move: [deletes] of the old one
+  /// ([_deletesToHandOver]) stand here as its own — the tombstone, and a
+  /// line in the log, which keeps it until every device has heard of it
+  /// (`SyncRepository.compact`). Never for a row this device holds.
+  static Future<void> _takeDeletes(
+    DatabaseExecutor txn,
+    Object? deletes,
+    int own,
+  ) async {
+    if (deletes is! Map) return;
+    for (final MapEntry(key: name, value: table) in SyncSchema.tableNo.entries) {
+      final text = deletes['$table'];
+      if (text is! String || SyncSpec.keyOf(name) != null) continue;
+      final bytes = base64Decode(text);
+      for (var i = 0; i + 20 <= bytes.length; i += 20) {
+        final uuid = Uint8List.fromList(bytes.sublist(i, i + 16));
+        final version = ByteData.sublistView(bytes, i + 16, i + 20).getUint32(0);
+        // (`rawUpdate`: how many were written — the table has no rowid.)
+        final taken = await txn.rawUpdate(
+          'INSERT OR IGNORE INTO deleted_rows (tbl, row_uuid, row_version, '
+          'deleted_at, device_no, deleted_by_user_id, natural_key) '
+          'SELECT ?, ?, ?, ${SyncSchema.shopNowSql}, ?, NULL, NULL '
+          'WHERE NOT EXISTS (SELECT 1 FROM "$name" WHERE uuid = ?)',
+          [table, uuid, version, own, uuid],
+        );
+        if (taken == 0) continue;
+        await txn.rawInsert(
+          'INSERT INTO change_log (tbl, row_uuid, op, at, device_no) '
+          'VALUES (?, ?, ?, ${SyncSchema.shopNowSql}, ?)',
+          [table, uuid, SyncSchema.opDelete, own],
+        );
+      }
+    }
   }
 
   static Future<String?> _auditUuid(DatabaseExecutor db, int id) async {
@@ -1636,6 +1726,18 @@ abstract final class HubChange {
         await noteNewHub(txn, address, port);
         return const {'ok': 1};
       });
+
+  /// COUNTER: the main device it follows said [epoch] (its greeting) — kept
+  /// for a promote before the two have reconciled ([mainEpochKey]; chaos
+  /// seed 3089 of `SOUQI_14D=all`). Without it the promoted device took the
+  /// epoch the main device already had: its "I replaced you" was taken for
+  /// an old word there, and the shop had two main devices.
+  static Future<void> noteMainEpoch(DatabaseExecutor db, int epoch) async {
+    final store = SyncStore(db);
+    if (epoch > await store.readInt(mainEpochKey)) {
+      await store.write(mainEpochKey, epoch);
+    }
+  }
 
   /// What a replaced main device says when it refuses a device: the epoch
   /// it knows of — and, when it MOVED (the device that replaced it is the

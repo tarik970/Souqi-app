@@ -433,7 +433,9 @@ Everything new that a device must remember is a key in its own `sync_state`
     numbers. **A released code is sold on the Hub only** (`rel:<uuid>`,
     never leased again), so the one way a card can be sold twice — released
     too early, sold by the Hub AND by the lost phone — always ends at the
-    Hub, which finds it and says so (`CODE_SOLD_TWICE`, on the review list).
+    Hub, which finds it and says so (`CODE_SOLD_TWICE`, on the review list
+    — after 1.4.6 also when the Hub's customer had brought it back and it
+    was taken as used; chaos seed 3025).
   - *Stopping the Hub* takes every unsold code back, frozen ones included;
     the question says how many and what that risks.
   - *Not built*: correcting a card sale on a client (void / return of an
@@ -769,7 +771,12 @@ versions `skew:<N>` (main), `hub_app` (device); main device change
   and the main-only keys (`rev:`, `rel:`, `hold:`, `alias:`, `merged:`,
   `merge:`, `renew:`, `pgone:`, `gone:`, `retired:`, `dev:`, `repl:`; not
   `recon:`, `held:`, `wait:`, `claim:`, `sure:`, `guard:`, `skew:`,
-  `replpend:`) and becomes main; connected counters follow without a scan,
+  `replpend:`) and becomes main. The hand-over also carries WHAT WAS
+  DELETED (`gone`: the tombstones of tables without a natural key, the
+  newest 15,000; after 1.4.6): a reconcile "deletes nothing", so a delete
+  that a counter had not heard of would otherwise come back through it
+  (chaos seed 3060). A main device that does not send the field moves as
+  before. Connected counters follow without a scan,
   absent ones scan the new code; a cut at any message leaves exactly one
   main device and nothing lost; it can be cancelled until the take-over.
   `HUB_MOVE` / `HUB_PROMOTE`. *Replace*: "Replace with a new phone" pairs a
@@ -786,8 +793,11 @@ versions `skew:<N>` (main), `hub_app` (device); main device change
   the delete-invoices permission) deletes it everywhere. *Limits*: the old main
   device is looked for only at its last address; a shop without a PIN
   confirms with the typed word only. A promoted counter goes above the
-  epoch of the main device it was last told of (`hubepoch`), not only its
-  own, and every follow makes the followed device the only main in the
+  epoch of the main device it was last told of (`hubepoch`) — by the code
+  it followed or by the main device's greeting, kept from the greeting on
+  (after 1.4.6): a connection cut before the two reconciled, then a promote,
+  took an epoch already in use and was not believed (chaos seed 3089) — not
+  only its own, and every follow makes the followed device the only main in the
   counter's `devices` list. THE SHOP HAS ONE OWNER: when two main devices
   each switched users on while apart, the main device's owner wins — the
   other owner's uuid becomes an alias and its sales and stamps follow;
@@ -1081,9 +1091,11 @@ and `correctOthers` / `@v2.1` in `roles.permissions`.
   meanwhile; `DatabaseCheck.kt` runs `quick_check` on the copy, on a
   thread of its own. No still moment in five tries, or no room: not checked
   that night (the app's start checks once in 24 h). The automatic backup
-  reads from such a copy too (`BackupService.lockFree`): it holds no lock,
-  but it runs through sqflite's one thread, so a sale may still wait for
-  the one table that is being copied — no longer for the whole backup.
+  reads from such a copy too (`BackupService.lockFree`); since after 1.4.6
+  its statements run on a thread of their own (`DatabaseScript.kt`) and
+  not through sqflite's one, so a sale never waits for it. Without a still
+  moment (looked for during two minutes) there is no backup that time, and
+  the job runs again.
 
 ---
 
@@ -2493,9 +2505,9 @@ RTL, 360 × 640 at font 1.3, dialogs-close test.
 Random programs: 2–6 devices, 200–2,000 random actions, random faults,
 random partitions, random crashes, random clock skew up to years; then heal
 and check the eight invariants. The seed is printed; a failing seed becomes a
-permanent regression test. Because the suite already takes ~44 minutes at
-`--concurrency=1` on the development machine, the long chaos runs sit behind
-an environment switch (like `SOUQI_PERF=1`); a short fixed set of seeds runs
+permanent regression test. The long chaos runs carry the tag `slow` and are
+run by `tool/run_slow_suite.ps1 -Part chaos` (at least 200 seeds before a
+customer gets a version whose sync changed); one fixed seed of each kind runs
 in the normal suite. Targeted cases beside the random ones: each row of the
 table in §16.1, each row of §6.5, the fuzz of the frame parser, snapshot at
 50,000 invoices (timing and lock time), reconcile after a restore, promotion

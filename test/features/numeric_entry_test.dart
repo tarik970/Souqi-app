@@ -11,6 +11,7 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import '../settle.dart';
 
 /// "The first keystroke replaces the value": every numeric entry in the app,
 /// whether it is typed on the quantity sheet's own keypad or on the OS
@@ -32,15 +33,8 @@ void main() {
   // The sale screen reads a real sqflite database, whose futures only make
   // progress inside runAsync; pumpAndSettle would wait forever on the
   // loading spinner, so real async and pumped frames are interleaved.
-  Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+      settleRounds(tester, rounds);
 
   /// A sheet slides in over 250 ms; its lowest buttons only take a tap once
   /// it has stopped moving.

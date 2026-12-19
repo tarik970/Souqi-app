@@ -549,7 +549,14 @@ class ClientSession {
       if (hubEpoch is int && hubEpoch < identity.epoch) {
         throw SyncRefusedException(SyncRefusal.stale, {'epoch': hubEpoch});
       }
-      if (hubEpoch is int) _hubEpoch = hubEpoch;
+      if (hubEpoch is int) {
+        _hubEpoch = hubEpoch;
+        // Kept from this moment, not only once the two have reconciled: the
+        // connection may end first, and this device be promoted next.
+        if (hubEpoch > identity.epoch) {
+          await HubChange.noteMainEpoch(db, hubEpoch);
+        }
+      }
       _mustReconcile = ok['reconcile'] == 1;
       // Greeted as a device of the shop — also one that believed it had
       // been removed (it was added again in place): it writes again.

@@ -230,6 +230,31 @@ class MethodChannelReportPlatform implements ReportPlatform {
           .whereType<String>()
           .toList();
 
+  /// Runs [steps] on the database FILE at [path] — one nobody else has
+  /// open — with the phone's own SQLite on a thread of its own, and answers
+  /// the rows of the steps that read (`snapshotStillCopy`). sqflite has one
+  /// thread for the whole app; nothing long may run on it while the shop
+  /// sells.
+  Future<List<List<Map<String, Object?>>>> runSql(
+    String path,
+    List<({String sql, List<Object?> args, bool read})> steps,
+  ) async {
+    final answers = await _call<List<Object?>>('runSql', {
+      'path': path,
+      'steps': [
+        for (final step in steps)
+          {'sql': step.sql, 'args': step.args, 'read': step.read},
+      ],
+    });
+    return [
+      for (final rows in answers ?? const [])
+        [
+          for (final row in rows! as List<Object?>)
+            (row! as Map<Object?, Object?>).cast<String, Object?>(),
+        ],
+    ];
+  }
+
   @override
   Future<bool> tryBeginRun() async => await _call<bool>('tryBeginRun') ?? false;
 

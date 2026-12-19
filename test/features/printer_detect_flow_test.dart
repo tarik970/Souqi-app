@@ -16,6 +16,7 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import '../settle.dart';
 import 'invoice_test_utils.dart';
 
 /// PRINTING OUT OF THE BOX: the language of a printer is found out — by its
@@ -41,15 +42,8 @@ void main() {
     await outputDir.delete(recursive: true);
   });
 
-  Future<void> settle(WidgetTester tester, [int rounds = 14]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 14]) =>
+      settleRounds(tester, rounds);
 
   Future<void> until(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 1500 && !done(); i++) {

@@ -12,6 +12,7 @@ import 'package:souqi/features/customers/customer_detail_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import '../settle.dart';
 
 /// The tabs of the app, as the phone draws them: the real [SouqiApp] with its
 /// own theme, in Arabic and in English, with the system in light and in dark
@@ -29,15 +30,8 @@ void main() {
   const details = ValueKey('customer-tab-details');
   const account = ValueKey('customer-tab-account');
 
-  Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+      settleRounds(tester, rounds);
 
   /// Long enough for a page to slide in or the indicator to cross the bar.
   Future<void> animated(WidgetTester tester) async {

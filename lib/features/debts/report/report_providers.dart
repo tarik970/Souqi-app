@@ -126,6 +126,11 @@ final dailyReportJobProvider = Provider<DailyReportJob>((ref) {
         factory: ref.read(databaseFactoryProvider),
         workDir: ref.read(backupWorkDirProvider),
         appVersion: ref.read(appVersionProvider),
+        // On the phone the copy is read on a thread of its own.
+        runSql: switch (ref.read(reportPlatformProvider)) {
+          final MethodChannelReportPlatform phone => phone.runSql,
+          _ => null,
+        },
       );
     },
   );

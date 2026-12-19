@@ -66,8 +66,8 @@ import 'simulator.dart';
 /// With every switch off the run draws exactly the random numbers it drew
 /// in 1.4.2.
 ///
-/// By default a few seeds. A LONG RUN (cmd.exe; through the lock wrapper
-/// while agents share the tree):
+/// By default one seed. A LONG RUN: `pwsh tool/run_slow_suite.ps1 -Part
+/// chaos -Seeds 100 -From 1000`, or by hand:
 ///   `set SOUQI_CHAOS=100`        how many seeds
 ///   `set SOUQI_CHAOS_FROM=1000`  the first one
 ///   `set SOUQI_14D=handIn,cardCorrections,cardHandOver`   (or `all`)
@@ -77,12 +77,16 @@ import 'simulator.dart';
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  final seeds = int.tryParse(Platform.environment['SOUQI_CHAOS'] ?? '') ?? 3;
+  // ONE day is in the full suite, so that a broken simulator or a broken
+  // law is noticed there; the long runs are the slow suite's
+  // (tool/run_slow_suite.ps1, tag `slow`).
+  final asked = int.tryParse(Platform.environment['SOUQI_CHAOS'] ?? '');
+  final seeds = asked ?? 1;
   final from =
       int.tryParse(Platform.environment['SOUQI_CHAOS_FROM'] ?? '') ?? 500;
 
   for (var seed = from; seed < from + seeds; seed++) {
-    test('cards, seed $seed', () async {
+    test('cards, seed $seed', tags: asked == null ? null : 'slow', () async {
       final sim = await Sim.open(seed: seed);
       addTearDown(sim.close);
       await _LeaseChaos(sim, Random(seed)).run();
@@ -589,8 +593,14 @@ class _LeaseChaos {
       expect(result.refused, SyncRefusal.revoked);
       state.back = true;
       final books = await cards.soldOnTheBooks();
+      // (A released card that the main device sold first and took back as
+      // used stays used there: it went to two customers, and
+      // [_expectTwiceIsKnown] wants it before the owner. Seed 3025.)
+      final usedSince = cards.used.intersection(cards.soldTwice.keys.toSet());
       expect(
-        (soldBy[device] ?? const <String>{}).difference(books),
+        (soldBy[device] ?? const <String>{})
+            .difference(books)
+            .difference(usedSince),
         isEmpty,
         reason: 'every card ${device.name} handed out is sold on the books',
       );

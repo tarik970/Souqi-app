@@ -22,6 +22,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'correction_test_kit.dart';
 import 'db_test_utils.dart';
+import 'quick_database.dart';
 import 'v13_test_kit.dart';
 import 'year_archive_test_kit.dart';
 
@@ -56,7 +57,7 @@ void main() {
     final dir = Directory(p.join(root.path, name, 'databases'));
     await dir.create(recursive: true);
     final db = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: p.join(dir.path, AppDatabase.fileName),
     );
     final keys = InMemoryKeyStore();

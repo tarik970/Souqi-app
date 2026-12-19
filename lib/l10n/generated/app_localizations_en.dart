@@ -10725,6 +10725,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose a Souqi backup file (.souqi). The shop comes back as it was when that backup was made. This phone\'s licence stays.';
 
   @override
+  String grdDamagedLatestWhere(String where) {
+    return 'That backup is in: $where';
+  }
+
+  @override
   String get grdDamagedRetryHint => '“Try again” checks the file once more.';
 
   @override
@@ -10856,6 +10861,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shxZByDevice => 'By device';
+
+  @override
+  String get shxZDevice => 'Device';
 
   @override
   String get shxZShopTotal => 'Shop total';

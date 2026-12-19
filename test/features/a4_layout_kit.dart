@@ -19,6 +19,7 @@ import 'package:souqi/features/invoice/invoice_settings_screen.dart';
 import 'package:souqi/features/sale/sale_invoice_screen.dart';
 import 'package:souqi/l10n/generated/app_localizations.dart';
 
+import '../settle.dart';
 import 'invoice_test_utils.dart';
 
 /// The A4 side of the app on the smallest phone it targets — 360×640, the
@@ -39,15 +40,8 @@ void a4LayoutTests(AppDatabase Function() database) {
     setUp(() => FeatureGate.switchOn([Feature.a4, Feature.priceLevels]));
     tearDown(FeatureGate.reset);
 
-    Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-      for (var i = 0; i < rounds; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-      }
-      await tester.pump();
-    }
+    Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+        settleRounds(tester, rounds);
 
     Future<T> db<T extends Object>(
       WidgetTester tester,

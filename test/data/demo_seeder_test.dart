@@ -55,8 +55,12 @@ void main() {
 
         tearDownAll(() => database.close());
 
-        test('is fast and a full year long', () async {
+        // (A fact about a quiet machine: the slow suite measures it.)
+        test('is fast', tags: 'slow', () {
           expect(summary.elapsed.inMilliseconds, lessThan(3000));
+        });
+
+        test('is a full year long', () async {
           expect(summary.invoices, greaterThan(1500));
           expect(summary.returns, greaterThan(10));
           expect(summary.expenses, greaterThan(60));

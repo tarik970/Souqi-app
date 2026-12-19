@@ -26,6 +26,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/sync/fake_sync_platform.dart';
 import '../data/db_test_utils.dart';
+import '../data/quick_database.dart';
 
 /// A phone whose Android never answers: which Wi-Fi this is, the search on
 /// it, the announcement — every call hangs for ever.
@@ -77,7 +78,7 @@ void main() {
     final dir = Directory(p.join(root.path, name, 'databases'));
     await dir.create(recursive: true);
     final db = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: p.join(dir.path, AppDatabase.fileName),
     );
     open.add(db);

@@ -15,6 +15,7 @@ import 'core/security/secure_key_store.dart';
 import 'data/backup/backup_service.dart';
 import 'data/backup/restore_journal.dart';
 import 'data/db/app_database.dart';
+import 'data/db/damage_watch.dart';
 import 'data/db/database_health.dart';
 import 'features/backup/auto_backup.dart';
 import 'features/backup/backup_providers.dart';
@@ -23,6 +24,7 @@ import 'features/demo/demo_mode.dart';
 import 'features/license/background_license.dart';
 import 'features/startup/damaged_database_app.dart';
 import 'features/startup/database_guard.dart';
+import 'features/startup/running_damage.dart';
 import 'features/startup/startup_failure_app.dart';
 import 'features/users/user_lock.dart';
 
@@ -36,7 +38,23 @@ Future<void> main() async {
   // From here on, an error nobody catches is written to the local error
   // log (Settings → About → "Share error log").
   await startErrorLog();
+  // Before the first database is opened: a statement that finds the shop's
+  // file damaged while the app runs leads to the same screen as a start.
+  DamageWatch.onDamage = RunningDamage(
+    leaveApp: _leaveApp,
+    showTrouble: _showDamagedDatabase,
+    startAgain: _startApp,
+    jobs: const MethodChannelReportPlatform(),
+  ).heard;
   await _startApp();
+}
+
+/// Takes the app off the screen: its scope ends, and the sync with it. (A
+/// main device in the background draws no frames: the wait has an end.)
+Future<void> _leaveApp() async {
+  runApp(const ClosingApp());
+  await WidgetsBinding.instance.endOfFrame
+      .timeout(const Duration(seconds: 2), onTimeout: () {});
 }
 
 /// Opens the shop's data and shows the app — or, when that fails, a screen
@@ -44,6 +62,8 @@ Future<void> main() async {
 /// still on the phone, "Try again" runs this again, and the error log can
 /// be sent to the developer from there.
 Future<void> _startApp() async {
+  DatabaseHealth? checked;
+  AppDatabase? opened;
   try {
     final dbPath = await AppDatabase.defaultPath();
     // A restore the app was killed in the middle of (battery, force stop)
@@ -76,7 +96,8 @@ Future<void> _startApp() async {
       return;
     }
 
-    final appDb = await AppDatabase.open();
+    checked = health;
+    final appDb = opened = await AppDatabase.open();
     // The license of this phone is checked here, on every start, before
     // the first screen exists (`AppStart.load`).
     final start = await AppStart.load(appDb);
@@ -92,7 +113,32 @@ Future<void> _startApp() async {
     runApp(SouqiRoot(start: start));
   } on Object catch (error, stack) {
     reportError(error, stack, context: 'startup');
+    if (checked != null && await _damagedWhileOpening(checked, opened, error)) {
+      return;
+    }
     runApp(StartupFailureApp(error: error, onRetry: _startApp));
+  }
+}
+
+/// The short look of an ordinary start found nothing, and then the app's own
+/// first statements met a damaged page: the file is set aside as if the
+/// check had found it. False = that is not what went wrong.
+Future<bool> _damagedWhileOpening(
+  DatabaseHealth health,
+  AppDatabase? opened,
+  Object error,
+) async {
+  if (!saysDatabaseIsDamaged(error)) return false;
+  try {
+    DatabaseGuard.instance?.database = null;
+    await opened?.close();
+    final trouble = await health.setAsideIfDamaged();
+    if (trouble == null) return false;
+    _showDamagedDatabase(health, trouble);
+    return true;
+  } on Object catch (failure, stack) {
+    reportError(failure, stack, context: 'setting the database aside');
+    return false;
   }
 }
 
@@ -173,8 +219,12 @@ Future<void> debtReportWorkerMain() async {
   await startErrorLog(engine: 'worker');
   const platform = MethodChannelReportPlatform();
   var locked = false;
+  String? damagedPath;
   try {
     final dbPath = await AppDatabase.defaultPath();
+    // A page that goes bad during the job: the job fails and says so, and
+    // the app's next start (or its own next statement) finds the damage.
+    DamageWatch.onDamage = (_) => damagedPath = dbPath;
     if (await RestoreJournal.pending(dbPath)) return;
     if (!await platform.tryBeginRun()) return;
     locked = true;
@@ -208,6 +258,7 @@ Future<void> debtReportWorkerMain() async {
           factory: databaseFactory,
           workDir: appBackupWorkDir,
           appVersion: platformAppVersion,
+          runSql: platform.runSql,
         ),
       );
     } finally {
@@ -217,6 +268,11 @@ Future<void> debtReportWorkerMain() async {
     // The worker records the failure when no status was written.
     reportError(error, stack, context: 'daily job');
   } finally {
+    final suspect = damagedPath;
+    if (suspect != null) {
+      await DatabaseHealth(dbPath: suspect, onEvent: _logDatabaseCheck)
+          .noteSuspect();
+    }
     // Nothing is written after the worker is told it may end the engine.
     await ErrorLog.instance.flush();
     if (locked) await platform.endRun();

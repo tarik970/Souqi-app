@@ -1,8 +1,15 @@
-# `performance` marks the timing run in
-# test/data/archive_performance_test.dart. It seeds 50,000 invoices into a
-# real file and takes minutes, so it skips itself unless SOUQI_PERF=1 is in
-# the environment:
+# THE TAG `slow`: the long chaos runs and every test that MEASURES TIME —
+# true on a quiet machine, false for no reason on a busy one — or that needs
+# minutes (50,000 invoices).
 #
-#   SOUQI_PERF=1 flutter test test/data/archive_performance_test.dart
+#   pwsh tool/run_full_suite.ps1    everything but `slow`
+#   pwsh tool/run_slow_suite.ps1    `slow` (timing, chaos)
+#
+# The scripts pass --exclude-tags / --tags themselves. What needs minutes
+# also skips itself unless SOUQI_PERF=1 is set, so a plain `flutter test` of
+# one file never starts it by accident.
+#
+# A test that has a time limit only to be sure it ends (a `until` that
+# waits, a `timeout:`) is NOT slow.
 tags:
-  performance:
+  slow:

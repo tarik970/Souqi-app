@@ -10664,6 +10664,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bir Souqi yedek dosyası (.souqi) seçin. Dükkân, o yedek alındığı andaki hâline döner. Bu telefonun lisansı kalır.';
 
   @override
+  String grdDamagedLatestWhere(String where) {
+    return 'Bu yedek şurada: $where';
+  }
+
+  @override
   String get grdDamagedRetryHint =>
       '«Tekrar dene» dosyayı bir kez daha kontrol eder.';
 
@@ -10797,6 +10802,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get shxZByDevice => 'Cihaza göre';
+
+  @override
+  String get shxZDevice => 'Cihaz';
 
   @override
   String get shxZShopTotal => 'Dükkân toplamı';

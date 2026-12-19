@@ -14,6 +14,7 @@ import 'package:souqi/data/repositories/user_repository.dart';
 import 'package:souqi/data/sync/sync_runtime.dart';
 import 'package:souqi/domain/models/permission.dart';
 import 'package:souqi/domain/models/shift.dart';
+import 'package:souqi/features/a4/a4_output.dart';
 import 'package:souqi/features/home/home_screen.dart';
 import 'package:souqi/features/reports/report_device.dart';
 import 'package:souqi/features/shifts/home_shift_card.dart';
@@ -26,6 +27,7 @@ import 'package:souqi/features/users/user_session.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../data/device_reports_kit.dart';
+import '../../data/quick_database.dart';
 import '../permissions/permissions_test_kit.dart' show PermShop;
 import '../sync_test_kit.dart';
 import '../turkish_test_kit.dart' show loadAppFonts;
@@ -171,6 +173,7 @@ void main() {
     Size size = const Size(600, 1300),
     double textScale = 1.0,
     bool realTheme = false,
+    A4Output Function(Ref ref)? a4Output,
   }) async {
     final session = await onDb(tester, () async {
       await local().setCurrentUser(user.id);
@@ -188,6 +191,7 @@ void main() {
       overrides: [
         state.override,
         userSessionProvider.overrideWith(() => UserSessionNotifier(session)),
+        if (a4Output != null) a4OutputProvider.overrideWith(a4Output),
       ],
     );
   }
@@ -1082,6 +1086,38 @@ void main() {
       expectDifference(tester, 'z-difference-SYP', 'Short', '50');
     });
 
+    syncTest('on A4: only in a shop that has the A4 forms — its buttons hand '
+        'over the report that is on screen', (tester) async {
+      await asHub(tester);
+      await pump(tester, const ShiftZReportScreen(), user: shop.owner);
+      await zLoaded(tester);
+      expect(there('shift-a4-actions'), isFalse,
+          reason: 'the A4 forms are not part of this shop\'s plan');
+
+      FeatureGate.switchOn([Feature.shifts, Feature.a4]);
+      late _HandedOver output;
+      await pump(
+        tester,
+        const ShiftZReportScreen(),
+        user: shop.owner,
+        a4Output: (ref) => output = _HandedOver(ref),
+      );
+      await zLoaded(tester);
+      await tap(tester, 'shift-a4-print');
+      expect(output.printed, hasLength(1));
+      await tap(tester, 'shift-a4-share');
+      expect(output.shared, hasLength(1));
+
+      // One device chosen: that one's report is another paper.
+      await tester.drag(vertical().first, const Offset(0, 20000));
+      await settle(tester, 4);
+      await tap(tester, 'report-device-1');
+      await zLoaded(tester);
+      await tap(tester, 'shift-a4-share');
+      expect(output.shared, hasLength(2));
+      expect(output.shared.last.fileName, isNotEmpty);
+    });
+
     syncTest('LIVE: a shift closed on the counter moves the totals without '
         'leaving the screen', (tester) async {
       await asHub(tester);
@@ -1315,6 +1351,7 @@ void main() {
 
       syncTest('the Z report of the whole shop fits ($locale), upright and '
           'on its side', (tester) async {
+        FeatureGate.switchOn([Feature.shifts, Feature.a4]);
         await heavy(tester, locale);
         for (final size in [phone, Size(phone.height, phone.width)]) {
           await pump(
@@ -1359,7 +1396,7 @@ void main() {
       // process, and the shop above (with its users) lives in it.
       folder = await Directory.systemTemp.createTemp('souqi-shifts-plain-');
       plain = await AppDatabase.open(
-        factory: databaseFactoryFfi,
+        factory: quickDatabaseFactory,
         path: p.join(folder.path, AppDatabase.fileName),
       );
       plainState = FakeSyncState(const SyncStatus());
@@ -1419,4 +1456,22 @@ void main() {
       );
     });
   });
+}
+
+/// What the A4 buttons hand over, instead of Android's print dialog.
+class _HandedOver extends A4Output {
+  _HandedOver(super.ref);
+
+  final printed = <A4Paper>[];
+  final shared = <A4Paper>[];
+
+  @override
+  Future<bool> printDocument(A4Paper paper, {bool copy = false}) async {
+    printed.add(paper);
+    return true;
+  }
+
+  @override
+  Future<void> sharePdf(A4Paper paper, {bool copy = false}) async =>
+      shared.add(paper);
 }

@@ -23,6 +23,8 @@ import 'package:souqi/data/sync/sync_spec.dart';
 import 'package:souqi/data/sync/sync_store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../data/quick_database.dart';
+
 /// SEVERAL DEVICES OF ONE SHOP IN ONE PROCESS.
 ///
 /// Every device is a REAL database file (the app's own schema, triggers and
@@ -107,7 +109,7 @@ class Sim {
 
   HubHost get host => HubHost(
         appVersion: appVersion,
-        factory: databaseFactoryFfi,
+        factory: quickDatabaseFactory,
         workDir: () async => Directory(p.join(root.path, 'hub', 'work')),
         maxDevices: () async => maxDevices,
         shopName: () async => 'Sim shop',
@@ -142,7 +144,7 @@ class Sim {
     try {
       final identity = (await SyncRepository(device.db).identity())!;
       final joined = await ShopJoiner(
-        factory: databaseFactoryFfi,
+        factory: quickDatabaseFactory,
         keys: device.keys,
       ).join(
         live: device.database,
@@ -430,7 +432,7 @@ class SimDevice {
     await dir.create(recursive: true);
     final path = p.join(dir.path, AppDatabase.fileName);
     final database =
-        await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+        await AppDatabase.open(factory: quickDatabaseFactory, path: path);
     final key = Uint8List.fromList(
       List<int>.generate(32, (_) => sim.random.nextInt(256)),
     );
@@ -441,7 +443,7 @@ class SimDevice {
   /// database at a start is done here too).
   Future<void> restart() async {
     await database.close();
-    database = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+    database = await AppDatabase.open(factory: quickDatabaseFactory, path: path);
     await SyncRepository(db).adoptVersion();
   }
 

@@ -31,6 +31,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/licensing/license_test_kit.dart';
 import '../data/db_test_utils.dart';
+import '../data/quick_database.dart';
 import 'invoice_test_utils.dart' show FakeNativeBridge;
 import 'report_test_utils.dart';
 import 'sync_test_kit.dart';
@@ -58,7 +59,7 @@ void main() {
     final dir = Directory(p.join(root.path, name, 'databases'));
     await dir.create(recursive: true);
     final db = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: p.join(dir.path, AppDatabase.fileName),
     );
     open.add(db);

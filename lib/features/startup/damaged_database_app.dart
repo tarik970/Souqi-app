@@ -13,6 +13,9 @@ import '../../data/db/database_health.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_actions.dart' show BackupBusyException;
 import '../backup/backup_dialogs.dart';
+import '../debts/report/debt_report_settings_screen.dart'
+    show formatReportWhen;
+import '../debts/report/report_settings.dart' show DebtReportStatus;
 import 'startup_failure_app.dart' show shareErrorLogDirectly;
 
 /// WHAT THE OWNER CAN DO when the shop's database was found damaged and
@@ -59,6 +62,19 @@ class DamagedDatabaseFlow {
 
   /// Hands the error log to the share sheet; false when it did not open.
   final Future<bool> Function() shareLog;
+
+  /// The last automatic backup and where it was written — kept by Android,
+  /// not in the database, so it is known although the database cannot be
+  /// read. Null = none was ever made on this phone.
+  Future<({DateTime at, String? where})?> latestBackup() async {
+    try {
+      final status = DebtReportStatus.fromJson(await jobs?.loadStatus());
+      final at = status.lastBackupAt;
+      return at == null ? null : (at: at, where: status.backupLocation);
+    } on Object {
+      return null;
+    }
+  }
 
   /// "TRY AGAIN": the set-aside file is checked once more. Null = it is
   /// sound and back in its place, and the app has been started on it.
@@ -195,6 +211,16 @@ class _DamagedDatabaseScreenState extends State<DamagedDatabaseScreen> {
 
   /// "Try again" found the file as damaged as before.
   bool _still = false;
+
+  ({DateTime at, String? where})? _latest;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.flow.latestBackup().then((latest) {
+      if (mounted && latest != null) setState(() => _latest = latest);
+    });
+  }
 
   void _say(String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -408,6 +434,25 @@ class _DamagedDatabaseScreenState extends State<DamagedDatabaseScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(l10n.grdDamagedRestoreHint, style: small),
+                if (_latest case final latest?) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      l10n.backupAutoLast(
+                        formatReportWhen(
+                          l10n,
+                          latest.at,
+                          now: DateTime.now(),
+                          locale: Localizations.localeOf(context).languageCode,
+                        ),
+                      ),
+                      if (latest.where case final where?)
+                        l10n.grdDamagedLatestWhere(where),
+                    ].join('\n'),
+                    key: const ValueKey('damaged-latest-backup'),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   key: const ValueKey('damaged-retry'),

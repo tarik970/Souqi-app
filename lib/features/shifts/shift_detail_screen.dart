@@ -297,7 +297,9 @@ class _Detail extends ConsumerWidget {
           PaperActions(paper: paper!),
           if (featureOn(Feature.a4)) ...[
             const SizedBox(height: 8),
-            ShiftA4Actions(shift: shift, language: language),
+            ShiftA4Actions(
+              paper: shiftReportA4Paper(shift, language: language),
+            ),
           ],
           const SizedBox(height: 16),
           if (render != null)
@@ -375,7 +377,9 @@ class ShiftReportScreen extends ConsumerWidget {
               PaperActions(paper: paper),
               if (featureOn(Feature.a4)) ...[
                 const SizedBox(height: 8),
-                ShiftA4Actions(shift: shift, language: words.language),
+                ShiftA4Actions(
+                  paper: shiftReportA4Paper(shift, language: words.language),
+                ),
               ],
               const SizedBox(height: 16),
               if (render != null)
@@ -396,14 +400,10 @@ class ShiftReportScreen extends ConsumerWidget {
 /// Only while the A4 feature is on — beside the strip's own buttons, never
 /// instead of them.
 class ShiftA4Actions extends ConsumerStatefulWidget {
-  const ShiftA4Actions({
-    super.key,
-    required this.shift,
-    required this.language,
-  });
+  const ShiftA4Actions({super.key, required this.paper});
 
-  final Shift shift;
-  final String language;
+  /// One shift's report, or the Z report of several.
+  final A4Paper paper;
 
   @override
   ConsumerState<ShiftA4Actions> createState() => _ShiftA4ActionsState();
@@ -417,7 +417,7 @@ class _ShiftA4ActionsState extends ConsumerState<ShiftA4Actions> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final output = ref.read(a4OutputProvider);
-    final paper = shiftReportA4Paper(widget.shift, language: widget.language);
+    final paper = widget.paper;
     setState(() => _busy = true);
     try {
       if (print) {

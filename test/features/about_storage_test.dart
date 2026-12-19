@@ -13,6 +13,7 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import '../settle.dart';
 
 /// Settings → About reads its figures from the database, so its futures only
 /// progress inside [WidgetTester.runAsync] — see [settle].
@@ -24,15 +25,8 @@ void main() {
   setUp(() async => database = await openTestDb());
   tearDown(() async => database.close());
 
-  Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+      settleRounds(tester, rounds);
 
   Future<void> pump(WidgetTester tester, Widget home,
       {double textScale = 1.0}) async {

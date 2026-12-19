@@ -2,7 +2,7 @@ name: souqi
 description: "Souqi — offline point-of-sale and invoice app for small shops."
 publish_to: 'none'
 
-version: 1.4.6+14
+version: 1.4.7+15
 
 environment:
   sdk: ^3.14.0
@@ -22,6 +22,9 @@ dependencies:
 
   flutter_riverpod: ^3.0.0
   sqflite: ^2.4.2
+  # Part of sqflite; named because the app uses its call logger
+  # (lib/data/db/damage_watch.dart).
+  sqflite_common: ^2.5.17
   path: ^1.9.0
   path_provider: ^2.1.5
   # 10.x+ required: older versions apply the Kotlin Gradle Plugin, which
@@ -64,6 +67,8 @@ dev_dependencies:
 
   flutter_lints: ^6.0.0
   sqflite_common_ffi: ^2.3.6
+  # The fake clock of tests that only wait on timers (test/fake_time.dart).
+  fake_async: ^1.3.3
 
   # Icon/splash generation (dev-time only; fetched from pub.dev, the Android
   # side builds through the Aliyun mirrors like everything else).
@@ -71,6 +76,14 @@ dev_dependencies:
   flutter_native_splash: ^2.4.6
   # Used by tool/make_brand_icons.dart to derive icon variants.
   image: ^4.5.4
+
+dependency_overrides:
+  # sqflite_android 2.4.6 with ONE change (third_party/sqflite_android/
+  # README.md): a database SQLite reports as corrupt is not deleted by
+  # Android. Upgrading sqflite means copying the new version there and making
+  # that change again.
+  sqflite_android:
+    path: third_party/sqflite_android
 
 flutter_launcher_icons:
   android: true

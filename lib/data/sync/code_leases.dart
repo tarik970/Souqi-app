@@ -654,6 +654,17 @@ class CodeLeases {
     return false;
   }
 
+  /// Whether the main device's row of a card ([code]) says that it went to
+  /// ANOTHER customer than the one of invoice [invoiceNo]: it is sold
+  /// there — or it was, and the customer brought it back and it was taken
+  /// as USED (void, still naming the sale it was on; chaos seed 3025 of the
+  /// cards). Either way two customers were handed the same card.
+  static bool soldElsewhere(Map<String, Object?> code, Object? invoiceNo) {
+    final on = code['sold_invoice_no'];
+    return on != invoiceNo &&
+        (code['status'] == 'SOLD' || (code['status'] == 'VOID' && on != null));
+  }
+
   /// A DEVICE THAT WAS REMOVED COMES BACK and says which codes it sold
   /// without ever uploading the sale ([sold]: uuid, time, invoice number).
   /// The Hub takes its word for every code nobody else has sold — frozen,
@@ -710,8 +721,7 @@ class CodeLeases {
               whereArgs: [row['id']],
             );
             recorded++;
-          } else if (row['status'] == 'SOLD' &&
-              row['sold_invoice_no'] != invoiceNo) {
+          } else if (soldElsewhere(row, invoiceNo)) {
             if (await soldTwiceNoted(
               txn,
               row['id'],

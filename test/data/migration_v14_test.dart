@@ -1506,6 +1506,7 @@ void main() {
       // shows up as minutes.
       expect(watch.elapsed, lessThan(const Duration(minutes: 2)));
     },
+    tags: 'slow',
     skip: Platform.environment['SOUQI_PERF'] == '1'
         ? null
         : 'set SOUQI_PERF=1 to run',

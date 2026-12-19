@@ -28,6 +28,10 @@ class DatabaseGuard with WidgetsBindingObserver {
 
   final DatabaseHealth health;
 
+  /// The shop's database the app runs on; null once it was closed for good
+  /// (`RunningDamage`).
+  AppDatabase? database;
+
   /// The guard of this process; null in tests and in the background
   /// engine, where every call site is then a no-op.
   static DatabaseGuard? instance;
@@ -58,7 +62,9 @@ class DatabaseGuard with WidgetsBindingObserver {
   }
 
   /// The database was opened and the app's start has read from it.
-  void opened(AppDatabase database) => _enqueue(() async {
+  void opened(AppDatabase database) {
+    this.database = database;
+    _enqueue(() async {
         final db = database.db;
         _role = (await SyncRepository(db).role()).db;
         await health.noteOpened(
@@ -67,6 +73,13 @@ class DatabaseGuard with WidgetsBindingObserver {
           inUse: _onScreen || _role == DeviceRole.hub.db,
         );
       });
+  }
+
+  /// A statement found the file damaged: the next start checks in full.
+  Future<void> suspect() {
+    _enqueue(health.noteSuspect);
+    return _queue;
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

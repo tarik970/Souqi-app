@@ -16636,6 +16636,12 @@ abstract class AppLocalizations {
   /// **'Choose a Souqi backup file (.souqi). The shop comes back as it was when that backup was made. This phone\'s licence stays.'**
   String get grdDamagedRestoreHint;
 
+  /// No description provided for @grdDamagedLatestWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'That backup is in: {where}'**
+  String grdDamagedLatestWhere(String where);
+
   /// No description provided for @grdDamagedRetryHint.
   ///
   /// In en, this message translates to:
@@ -16857,6 +16863,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'By device'**
   String get shxZByDevice;
+
+  /// No description provided for @shxZDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get shxZDevice;
 
   /// No description provided for @shxZShopTotal.
   ///

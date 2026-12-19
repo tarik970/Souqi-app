@@ -13,7 +13,7 @@ import 'turkish_test_kit.dart' show loadAppFonts;
 
 /// A flow that touches no file: "Try again" finds the file as it was.
 class _StillDamaged extends DamagedDatabaseFlow {
-  _StillDamaged(this.trouble)
+  _StillDamaged(this.trouble, {this.latest})
       : super(
           health: DatabaseHealth(
             dbPath: 'nowhere/souqi.db',
@@ -32,6 +32,12 @@ class _StillDamaged extends DamagedDatabaseFlow {
         );
 
   final DatabaseTrouble trouble;
+
+  /// The last automatic backup, as Android remembers it.
+  final ({DateTime at, String? where})? latest;
+
+  @override
+  Future<({DateTime at, String? where})?> latestBackup() async => latest;
 
   @override
   Future<DatabaseTrouble?> tryAgain() async => trouble;
@@ -69,6 +75,7 @@ void main() {
     WidgetTester tester,
     DatabaseTrouble shown, {
     required String locale,
+    ({DateTime at, String? where})? latest,
   }) async {
     const dpr = 2.0;
     tester.view.devicePixelRatio = dpr;
@@ -82,7 +89,7 @@ void main() {
       DamagedDatabaseApp(
         key: UniqueKey(),
         trouble: shown,
-        flow: _StillDamaged(shown),
+        flow: _StillDamaged(shown, latest: latest),
         locale: Locale(locale),
       ),
     );
@@ -133,6 +140,30 @@ void main() {
         }
       });
     }
+
+    testWidgets('the latest backup and where it is, $locale', (tester) async {
+      final l10n = await AppLocalizations.delegate.load(Locale(locale));
+      await pumpPhone(tester, trouble('S'), locale: locale);
+      expect(find.byKey(const ValueKey('damaged-latest-backup')), findsNothing,
+          reason: 'no automatic backup was ever made');
+
+      const where = 'Download/Souqi/backups of the whole shop/'
+          'souqi-auto-backup-20261218-233000.souqi';
+      await pumpPhone(
+        tester,
+        trouble('H'),
+        locale: locale,
+        latest: (at: DateTime(2026, 12, 18, 23, 30), where: where),
+      );
+      await reachable(tester, 'damaged-latest-backup');
+      final said = tester
+          .widget<Text>(find.byKey(const ValueKey('damaged-latest-backup')))
+          .data!;
+      expect(said, contains(l10n.grdDamagedLatestWhere(where)));
+      for (final key in buttons) {
+        await reachable(tester, key);
+      }
+    });
 
     testWidgets('the file is gone, $locale', (tester) async {
       final l10n = await AppLocalizations.delegate.load(Locale(locale));

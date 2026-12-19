@@ -8,6 +8,7 @@ import '../../core/backup/backup_file.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/security/code_cipher.dart';
 import '../../data/backup/backup_service.dart';
+import '../../data/backup/database_snapshot.dart' show SqlRunner;
 import '../debts/report/daily_job.dart';
 import '../debts/report/report_schedule.dart';
 
@@ -126,6 +127,7 @@ Future<DailyOutput?> autoBackupOutput(
   required DatabaseFactory factory,
   required Future<Directory> Function() workDir,
   required Future<String> Function() appVersion,
+  SqlRunner? runSql,
 }) async {
   final settings = AutoBackupSettings.fromMap(stored);
   if (!settings.enabled) return null;
@@ -139,6 +141,7 @@ Future<DailyOutput?> autoBackupOutput(
       workDir: workDir,
       // At night or while the shop sells: no sale waits for the backup.
       lockFree: true,
+      runSql: runSql,
     ),
     key: key,
     appVersion: await appVersion(),

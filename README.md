@@ -34,14 +34,14 @@ Needs Flutter 3.50 (Dart 3.14), JDK 17 and the Android SDK.
 flutter pub get
 flutter gen-l10n                  # after editing lib/l10n/app_*.arb
 flutter analyze                   # must report no issues
-flutter test --concurrency=1      # the full suite, about 20 minutes
+pwsh tool/run_full_suite.ps1      # the full test suite (below)
 flutter run                       # debug build on a connected phone
 ```
 
 Things this project depends on that are easy to break:
 
 - **`--concurrency=1`** for the whole test suite on the development machine:
-  several test processes at once run out of memory.
+  several test processes at once run out of memory. The scripts pass it.
 - **Never run `flutter test` and `flutter build`/`flutter run` at the same
   time.** Both regenerate `lib/l10n/generated/`; `flutter gen-l10n` restores
   it.
@@ -55,6 +55,23 @@ Things this project depends on that are easy to break:
 - No printer plugin, no scheduler plugin: Bluetooth printing, the daily job
   and licensing go through the app's own platform channels in
   `android/app/src/main/kotlin/com/souqi/souqi/`.
+
+The tests are run with two scripts:
+
+- `pwsh tool/run_full_suite.ps1` — every test but those tagged `slow`, one
+  file at a time, at most 120 s a test. The output is in
+  `build/full-suite-<time>.log`; a run whose log stops growing for 15
+  minutes is stopped and reported as hung; at the end it prints how long it
+  took, how many passed and the names of what failed. (About an hour for
+  7,331 tests after 1.4.6.)
+  `-Paths test/sync,test/data/backup_test.dart` runs only those.
+- `pwsh tool/run_slow_suite.ps1` — the tag `slow`: `-Part timing` (every
+  test that measures time; nothing else may run on the machine) and `-Part
+  chaos -Seeds 100 -From 4000` (the long sync and card chaos, below).
+
+`third_party/sqflite_android` is sqflite's Android half with one change: a
+database SQLite calls corrupt is not deleted by Android (its README says how
+to upgrade it).
 
 A Kotlin-only check without a full build:
 `cd android; ./gradlew :app:compileDebugKotlin --offline`.
@@ -1186,7 +1203,8 @@ app", naming the phone), both keep selling. Also the Items layout setting
 flutter test --concurrency=1 test/sync test/core/sync test/data/sync_spec_test.dart test/data/migration_v14_test.dart
 ```
 
-(About 25 minutes for `test/sync` alone since 1.4.2.)
+(Or `pwsh tool/run_full_suite.ps1 -Paths …` with the same files, which also
+stops a run that hangs.)
 
 - `test/sync/simulator.dart` runs several devices in one process: real
   database files, the app's own sessions, links that can be cut after any
@@ -1200,8 +1218,11 @@ flutter test --concurrency=1 test/sync test/core/sync test/data/sync_spec_test.d
 - The chaos test plays seeded random days of a three-device shop in which
   every device works: uploads, cuts on either side, lost answers, batches
   repeated and out of turn, kills, clocks hours apart, removals. A long
-  run: `set SOUQI_CHAOS=200` (and `set SOUQI_CHAOS_FROM=1000` for other
-  seeds) before `flutter test test/sync/sync_chaos_test.dart`. A failure
+  run: `pwsh tool/run_slow_suite.ps1 -Part chaos -Seeds 100 -From 4000`
+  (100 days of each kind, every feature on; the same as `SOUQI_CHAOS`,
+  `SOUQI_CHAOS_FROM` and `SOUQI_14D=all` in the environment). REQUIRED,
+  with at least 200 seeds in all, before a customer gets a version whose
+  sync changed. A failure
   prints its seed, the last steps and — for a row one device has and
   another has not — everything each device knows about it; that seed fails
   the same way again, and `set SOUQI_CHAOS_TRACE=1` adds after which step
@@ -1567,10 +1588,8 @@ Nothing on the wire changed for it.
   sales came with 1.4.6, below.)
 - A counter lists and reports its own shifts; every device's shifts and
   the whole shop's Z report are on the main device.
-- The combined Z report has no A4 form (a single shift keeps its own).
-- Damage first met by a query while the app runs — not at a start —
-  still reaches Android's own handler, which deletes the file; the next
-  start says the shop's file is gone and offers a restore.
+- (The combined Z report on A4, and the recovery screen for damage that is
+  first met while the app runs, came after 1.4.6, below.)
 - A trial's count is lost only when the phone's Keystore copy is gone
   AND an older backup is restored.
 - Nothing was tried on a real phone by the people who built it: the
@@ -1637,11 +1656,35 @@ the steps for two phones are `docs/phone-test-1.4.6.md`.
 - Two payments taken OFFLINE for the same debt are both saved; the review
   list on the main device says so once they arrive.
 - The whole shop's Z report and the review list are on the main device.
-- The automatic backup still copies its tables through the app's one
-  database thread: a sale saved in that moment waits for the table being
-  copied (no longer for the whole backup).
 - A nightly check that finds no still moment, or no room for a copy of the
   database, is skipped; the app's next start checks at least once a day.
+  An automatic backup without one is not made then: the job says it failed
+  and is run again.
+
+### After 1.4.6 (not released yet)
+
+- **A database that turns out damaged while the app runs** shows the same
+  recovery screen as at a start — the file set aside, never deleted,
+  "Restore a backup" with the date and place of the latest automatic one
+  (`lib/data/db/damage_watch.dart`,
+  `lib/features/startup/running_damage.dart`).
+- **The automatic backup never makes a sale wait**: it is made from a copy
+  of the file, on a thread of its own (`DatabaseScript.kt`,
+  `lib/data/backup/database_snapshot.dart`).
+- **The Z report on A4** — the whole shop, a device or a user — beside its
+  receipt buttons, for shops with the A4 forms
+  (`lib/features/shifts/shift_z_paper.dart`).
+- **A card of a lost phone that was released too early**: sold on the main
+  device, brought back and taken as used there, and sold by the phone as
+  well — the owner is now told that it was sold twice (card chaos, seed
+  3025).
+- **Two faults of moving the main device**, found by the long chaos runs
+  (seeds 3060 and 3089): what the owner had deleted just before a move came
+  back through a counter that had not heard of it; and a counter that had
+  only just been greeted by the new main device, promoted in its turn, was
+  not believed by it — the shop had two main devices. No protocol change:
+  it works with 1.4.6 devices, and what each part does needs the new
+  version on the device that does it.
 
 ## Printers
 
@@ -1730,8 +1773,10 @@ Before the build:
 
 - [ ] `version:` raised in `pubspec.yaml`; the version code is higher than
       the last release.
-- [ ] `flutter analyze` — no issues. `flutter test --concurrency=1` — all
-      green.
+- [ ] `flutter analyze` — no issues. `pwsh tool/run_full_suite.ps1` — all
+      green; `pwsh tool/run_slow_suite.ps1 -Part timing` on a quiet machine.
+- [ ] Did the sync change? `pwsh tool/run_slow_suite.ps1 -Part chaos`, at
+      least 200 seeds in all, from a seed no run used before.
 - [ ] `git status` clean; the commit is pushed.
 - [ ] `licensePublicKeyHex` and `expectedSigningCertSha256` are filled in;
       `developerWhatsApp` is your number.

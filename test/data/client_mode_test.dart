@@ -36,6 +36,7 @@ import '../core/licensing/license_test_kit.dart';
 import 'correction_test_kit.dart';
 import 'db_test_utils.dart';
 import 'profit_test_kit.dart' show returnOfLine;
+import 'quick_database.dart';
 
 /// "THIS DEVICE IS A CLIENT" (app 1.4a): a read copy of the shop plus its
 /// own cash sales — and, since app 1.4.1, its own credit sales, products,
@@ -952,7 +953,7 @@ void main() {
         await dir.create(recursive: true);
         return (
           db: await AppDatabase.open(
-            factory: databaseFactoryFfi,
+            factory: quickDatabaseFactory,
             path: p.join(dir.path, AppDatabase.fileName),
           ),
           service: BackupService(

@@ -34,6 +34,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../features/report_test_utils.dart';
 import 'db_test_utils.dart';
+import 'quick_database.dart';
 
 /// Backup and restore, end to end on real database FILES: a populated shop
 /// on "phone A" is backed up and restored onto "phone B", which has its own
@@ -79,7 +80,7 @@ void main() {
     final dir = Directory(p.join(root.path, name, 'databases'));
     await dir.create(recursive: true);
     final db = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: p.join(dir.path, AppDatabase.fileName),
     );
     final keys = InMemoryKeyStore();
@@ -689,7 +690,7 @@ void main() {
       expect(await journal.recover(), RestoreRecovery.rolledBack);
       expect(await RestoreJournal.pending(path), isFalse);
       expect(b.keys.values[CodeCipher.keyName], bKey);
-      final db = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+      final db = await AppDatabase.open(factory: quickDatabaseFactory, path: path);
       expect(
         await db.db.query('products', where: 'code = ?', whereArgs: ['B1']),
         hasLength(1),

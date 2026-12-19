@@ -77,6 +77,15 @@ class ReportChannel(
                 }
                 background(result) { DatabaseCheck.quickCheck(path) }
             }
+            "runSql" -> {
+                val path = call.argument<String>("path")
+                val steps = call.argument<List<Map<String, Any?>>>("steps")
+                if (path.isNullOrEmpty() || steps == null) {
+                    result.error("FAILED", "missing path or steps", null)
+                    return
+                }
+                background(result) { DatabaseScript.run(path, steps) }
+            }
             "folderAvailable" -> background(result) {
                 uri != null && ReportFiles.treeAvailable(context, uri)
             }

@@ -8,6 +8,7 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import '../settle.dart';
 
 /// The search field must survive the keyboard.
 ///
@@ -37,15 +38,8 @@ void main() {
   /// The sale screen reads from a real sqflite database, whose futures only
   /// progress inside [WidgetTester.runAsync]; pumpAndSettle would wait on the
   /// loading spinner forever.
-  Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+      settleRounds(tester, rounds);
 
   Future<void> pumpSale(WidgetTester tester, {double textScale = 1.0}) async {
     tester.view.devicePixelRatio = 2;

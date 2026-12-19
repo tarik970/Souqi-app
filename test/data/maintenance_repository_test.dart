@@ -7,6 +7,7 @@ import 'package:souqi/data/repositories/maintenance_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'db_test_utils.dart';
+import 'quick_database.dart';
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -76,7 +77,7 @@ void main() {
     final directory = await Directory.systemTemp.createTemp('souqi-vacuum');
     addTearDown(() => directory.delete(recursive: true));
     final onDisk = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: '${directory.path}/souqi.db',
     );
     addTearDown(onDisk.close);

@@ -11019,6 +11019,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'اختر ملف نسخة احتياطية من سوقي (.souqi). يعود المحل كما كان عند إنشاء تلك النسخة. ترخيص هذا الهاتف يبقى.';
 
   @override
+  String grdDamagedLatestWhere(String where) {
+    return 'تلك النسخة موجودة في: $where';
+  }
+
+  @override
   String get grdDamagedRetryHint => '«إعادة المحاولة» تفحص الملف مرة أخرى.';
 
   @override
@@ -11149,6 +11154,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shxZByDevice => 'حسب الجهاز';
+
+  @override
+  String get shxZDevice => 'الجهاز';
 
   @override
   String get shxZShopTotal => 'إجمالي المحل';

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/device_gate.dart';
+import '../../config/features.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../data/sync/device_repository.dart';
@@ -397,6 +398,16 @@ class _Report extends ConsumerWidget {
           if (paper != null) ...[
             const SizedBox(height: 8),
             PaperActions(paper: paper),
+            if (featureOn(Feature.a4)) ...[
+              const SizedBox(height: 12),
+              ShiftA4Actions(
+                paper: shiftZReportA4Paper(
+                  report,
+                  header: header,
+                  language: language,
+                ),
+              ),
+            ],
           ],
           if (listed.isNotEmpty)
             ShiftBlock(

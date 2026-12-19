@@ -40,6 +40,7 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import '../settle.dart';
 import 'hub_only_test_kit.dart' as hub_only;
 import 'invoice_test_utils.dart';
 import 'items_table_144.dart' as v144;
@@ -1727,15 +1728,8 @@ void main() {
   group('the settings screen', () {
     late AppDatabase database;
 
-    Future<void> settle(WidgetTester tester, [int rounds = 14]) async {
-      for (var i = 0; i < rounds; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-      }
-      await tester.pump();
-    }
+    Future<void> settle(WidgetTester tester, [int rounds = 14]) =>
+        settleRounds(tester, rounds);
 
     Future<String> stored(WidgetTester tester, String key) async {
       final value = await tester.runAsync(() async {

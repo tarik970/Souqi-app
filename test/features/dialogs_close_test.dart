@@ -156,6 +156,7 @@ import 'package:souqi/domain/models/hub_absence.dart';
 import 'package:souqi/features/hub_absence/hub_absence_gate.dart';
 
 import '../data/db_test_utils.dart';
+import '../settle.dart';
 import 'expense_test_kit.dart'
     show presetCategory, seedExpense, seedRecurring;
 import 'sync_test_kit.dart'
@@ -276,15 +277,8 @@ void main() {
   /// the app).
   late InMemoryKeyStore keyStore;
 
-  Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+      settleRounds(tester, rounds);
 
   /// Long enough for a dialog or sheet to finish sliding in or out; a page
   /// transition takes longer, so keep going while an animation is running.

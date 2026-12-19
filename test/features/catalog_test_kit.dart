@@ -5,6 +5,8 @@ import 'package:souqi/core/providers.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/l10n/generated/app_localizations.dart';
 
+import '../settle.dart';
+
 /// What the wholesale CATALOG widget tests share (price levels, the product
 /// form's level prices and packages, the bulk change per level).
 ///
@@ -12,15 +14,8 @@ import 'package:souqi/l10n/generated/app_localizations.dart';
 /// progress in [WidgetTester.runAsync]; [settle] therefore interleaves real
 /// async with pumped frames instead of using `pumpAndSettle`, which would
 /// wait forever on a loading spinner.
-Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-  for (var i = 0; i < rounds; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
-  }
-  await tester.pump();
-}
+Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+    settleRounds(tester, rounds);
 
 /// Long enough for a dialog, a menu or a page to finish sliding in or out.
 Future<void> animated(WidgetTester tester) async {

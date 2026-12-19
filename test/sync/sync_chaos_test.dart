@@ -91,9 +91,10 @@ import 'simulator.dart';
 /// With every switch off a seed is the day it was in 1.4.2 up to that
 /// removal, and the laws above (5 included) are checked on it.
 ///
-/// By default a handful of seeds (a few minutes). A LONG RUN (cmd.exe; one
-/// flutter command at a time — through the lock wrapper while agents
-/// share the tree):
+/// By default one seed. A LONG RUN:
+///   `pwsh tool/run_slow_suite.ps1 -Part chaos -Seeds 200 -From 1000`
+/// (both chaos files, every feature on, with a watchdog), or by hand (one
+/// flutter command at a time):
 ///   `set SOUQI_CHAOS=200`        how many seeds
 ///   `set SOUQI_CHAOS_FROM=1000`  the first one
 ///   `set SOUQI_14D=all`          the 1.4d features for this run (names of
@@ -108,12 +109,16 @@ import 'simulator.dart';
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  final seeds = int.tryParse(Platform.environment['SOUQI_CHAOS'] ?? '') ?? 4;
+  // ONE day is in the full suite, so that a broken simulator or a broken
+  // law is noticed there; the long runs are the slow suite's
+  // (tool/run_slow_suite.ps1, tag `slow`).
+  final asked = int.tryParse(Platform.environment['SOUQI_CHAOS'] ?? '');
+  final seeds = asked ?? 1;
   final from =
       int.tryParse(Platform.environment['SOUQI_CHAOS_FROM'] ?? '') ?? 100;
 
   for (var seed = from; seed < from + seeds; seed++) {
-    test('seed $seed', () async {
+    test('seed $seed', tags: asked == null ? null : 'slow', () async {
       final sim = await Sim.open(seed: seed);
       addTearDown(sim.close);
       final chaos = _Chaos(sim, Random(seed));

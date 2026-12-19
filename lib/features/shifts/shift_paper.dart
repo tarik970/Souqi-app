@@ -208,41 +208,34 @@ class ShiftReportView extends StatelessWidget {
   }
 }
 
-/// The shift report on A4: the same figures as the strip, the currencies
-/// side by side in one table.
-pw.Document buildA4ShiftReport(
-  Shift shift, {
-  required A4Context context,
-  required String language,
-  bool copy = false,
-}) {
-  final kit = A4Kit(
-    A4Context(
-      settings: context.settings.copyWith(language: language),
-      currencies: context.currencies,
-      fonts: context.fonts,
-    ),
-  );
-  final l10n = kit.l10n;
-  final words = ShiftWords(l10n, language: language, money: kit.money.amount);
-  final closedAt = shift.closedAt;
-  final closedBy = shift.closedByName?.trim() ?? '';
-  final summary = shift.summary;
-  final baseCode = shift.baseCurrencyCode;
-  final movements = [
-    for (final move in shift.movements)
-      if (move.kind != CashMovementKind.adjustment) move,
-  ];
-  final adjustments = shift.adjustments.toList();
-  final total = shift.differenceBaseMinor;
+/// A heading and its table as TWO pieces of the page's flow, never one
+/// column around both: a table inside a column cannot break over pages, and
+/// a long day's movements (eighty of them) never came out of the layout.
+List<pw.Widget> a4Section(A4Kit kit, String title, pw.Widget child) => [
+      pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 10),
+        child: kit.heading(title),
+      ),
+      child,
+    ];
 
-  // ---- The drawer: one row per figure, one column per currency. ---------
+/// THE DRAWER ON AN A4 PAGE: one row per figure, one column per currency —
+/// one shift's, or several shifts' added up (the Z report), where
+/// [adjustments] are the corrections made since closing, per currency.
+pw.Widget a4DrawerTable(
+  A4Kit kit,
+  ShiftWords words,
+  List<ShiftCash> cash, {
+  Map<String, int> adjustments = const {},
+}) {
+  final l10n = kit.l10n;
+  int adjustment(ShiftCash line) => adjustments[line.currencyCode] ?? 0;
+  final adjusted = cash.any((line) => adjustment(line) != 0);
   pw.Widget amount(int minor, String code, {bool bold = false}) => kit.cell(
         kit.amount(minor, code, withCurrency: false, size: 9, bold: bold),
       );
   pw.Widget words_(String value, {bool bold = false}) =>
       kit.cellText(value, bold: bold, align: A4Align.end);
-  final cash = shift.cash;
   List<pw.Widget> row(
     String label,
     pw.Widget Function(ShiftCash line) cell, {
@@ -308,8 +301,25 @@ pw.Document buildA4ShiftReport(
         bold: true,
       ),
     ],
+    if (adjusted) ...[
+      row(
+        l10n.shiftReportAdjustments,
+        (line) => amount(adjustment(line), line.currencyCode),
+      ),
+      row(
+        l10n.shiftAdjustedDifference,
+        (line) => words_(
+          words.difference(
+            (line.differenceMinor ?? 0) + adjustment(line),
+            line.currencyCode,
+          ),
+          bold: true,
+        ),
+        bold: true,
+      ),
+    ],
   ];
-  final drawer = kit.table(
+  return kit.table(
     [
       const A4Column('', flex: 3.2),
       for (final line in cash)
@@ -322,10 +332,41 @@ pw.Document buildA4ShiftReport(
     drawerRows,
     shadedLast: closed ? 1 : 0,
   );
+}
+
+/// The shift report on A4: the same figures as the strip, the currencies
+/// side by side in one table.
+pw.Document buildA4ShiftReport(
+  Shift shift, {
+  required A4Context context,
+  required String language,
+  bool copy = false,
+}) {
+  final kit = A4Kit(
+    A4Context(
+      settings: context.settings.copyWith(language: language),
+      currencies: context.currencies,
+      fonts: context.fonts,
+    ),
+  );
+  final l10n = kit.l10n;
+  final words = ShiftWords(l10n, language: language, money: kit.money.amount);
+  final closedAt = shift.closedAt;
+  final closedBy = shift.closedByName?.trim() ?? '';
+  final summary = shift.summary;
+  final baseCode = shift.baseCurrencyCode;
+  final movements = [
+    for (final move in shift.movements)
+      if (move.kind != CashMovementKind.adjustment) move,
+  ];
+  final adjustments = shift.adjustments.toList();
+  final total = shift.differenceBaseMinor;
+
+  final drawer = a4DrawerTable(kit, words, shift.cash);
 
   // ---- The count by notes, when one was made. ----------------------------
   final counts = [
-    for (final line in cash)
+    for (final line in shift.cash)
       for (final note in words.denominations(line))
         [
           kit.cellText(note.label),
@@ -348,16 +389,8 @@ pw.Document buildA4ShiftReport(
             ],
         ],
       );
-  // A heading and its table as TWO pieces of the page's flow, never one
-  // column around both: a table inside a column cannot break over pages, and
-  // a long day's movements (eighty of them) never came out of the layout.
-  List<pw.Widget> section(String title, pw.Widget child) => [
-        pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 10),
-          child: kit.heading(title),
-        ),
-        child,
-      ];
+  List<pw.Widget> section(String title, pw.Widget child) =>
+      a4Section(kit, title, child);
 
   return buildA4Document(
     kit,

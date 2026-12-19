@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:souqi/core/utils/normalize.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'quick_database.dart';
 
 /// Opens a fresh in-memory database with the full v1 schema and seeds.
 /// What the sync triggers keep about a row and move with EVERY change of
@@ -16,7 +19,7 @@ const syncBookkeepingColumns = {
 
 Future<AppDatabase> openTestDb() {
   return AppDatabase.open(
-    factory: databaseFactoryFfi,
+    factory: quickDatabaseFactory,
     path: inMemoryDatabasePath,
   );
 }
@@ -160,4 +163,29 @@ Future<int> insertVoucherCode(
     'code_hash': codeHash,
     'created_at': DateTime.now().millisecondsSinceEpoch,
   });
+}
+
+/// Damages the first page of [table] in the file at [path] UNDER the open
+/// connection [db], which meets it at its next read of that table: the
+/// header's change counter is raised as by another connection's write, so
+/// SQLite drops the pages it still has in memory.
+Future<void> damageTableUnder(Database db, String path, String table) async {
+  final page = (await db.rawQuery(
+    'SELECT rootpage FROM sqlite_master WHERE name = ?',
+    [table],
+  ))
+      .single['rootpage']! as int;
+  final size =
+      (await db.rawQuery('PRAGMA page_size')).single.values.single! as int;
+  final file = File(path);
+  final bytes = file.readAsBytesSync();
+  for (var i = 0; i < size; i++) {
+    bytes[(page - 1) * size + i] = (i * 31 + 7) & 0xff;
+  }
+  final view = ByteData.sublistView(bytes);
+  final counter = view.getUint32(24) + 1;
+  view
+    ..setUint32(24, counter)
+    ..setUint32(92, counter);
+  file.writeAsBytesSync(bytes, flush: true);
 }

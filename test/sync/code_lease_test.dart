@@ -543,6 +543,37 @@ void main() {
       expect(await audit(AuditAction.codeSoldTwice), hasLength(1));
     });
 
+    test('released too early, sold here, brought back and taken as USED — and '
+        'the phone had sold it too: that is a card sold twice as well (chaos '
+        'seed 3025)', () async {
+      await setSize(2);
+      await cards.load(card, 6);
+      await everybody();
+      final device = await no(c2);
+      await DeviceRepository(hub()).revoke(device);
+      await leases().releaseFrozen(device);
+      while (await cards.trySell(sim.hub, card) == 1) {}
+      // Every sale made here is voided, its card taken as used.
+      for (final sale in [...cards.sales.values]) {
+        await cards.takeBack(sim.hub, sale, voidIt: true, toShelf: false);
+      }
+      expect((await cards.census())['void'], isPositive);
+      await cards.sell(c2, card);
+      expect(cards.soldTwice, hasLength(1));
+
+      expect((await sim.sync(c2)).refused, SyncRefusal.revoked);
+      expect(await audit(AuditAction.codeSoldTwice), hasLength(1));
+      expect(
+        (await ReviewList(hub()).items()).map((item) => item.action),
+        contains(AuditAction.codeSoldTwice.db),
+      );
+      // The card stays used: it is nobody's to sell again.
+      expect(await cards.trySell(sim.hub, card), 0);
+      await sim.sync(c2);
+      expect(await audit(AuditAction.codeSoldTwice), hasLength(1),
+          reason: 'told again, noted once');
+    });
+
     test('released, and the phone comes back before the code is sold again: '
         'not sold twice', () async {
       await setSize(2);

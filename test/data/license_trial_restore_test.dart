@@ -23,6 +23,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/licensing/license_test_kit.dart';
 import 'db_test_utils.dart';
+import 'quick_database.dart';
 
 /// A TRIAL'S INVOICE COUNT SURVIVES A RESTORE (app 1.4.5).
 ///
@@ -76,7 +77,7 @@ void main() {
     final dir = Directory(p.join(root.path, 'databases'));
     await dir.create(recursive: true);
     database = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: p.join(dir.path, AppDatabase.fileName),
     );
     keys = InMemoryKeyStore();
@@ -491,7 +492,7 @@ void main() {
       // The swap: another database file with the numbers of device 6, the
       // same phone and Keystore.
       final other = await AppDatabase.open(
-        factory: databaseFactoryFfi,
+        factory: quickDatabaseFactory,
         path: p.join(root.path, 'joined.db'),
       );
       addTearDown(other.close);

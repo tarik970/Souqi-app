@@ -42,6 +42,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/licensing/license_test_kit.dart';
 import '../data/db_test_utils.dart';
+import '../data/quick_database.dart';
+import '../settle.dart';
 import 'invoice_test_utils.dart';
 import 'report_test_utils.dart';
 
@@ -92,15 +94,8 @@ void main() {
 
   const banner = ValueKey('demo-banner');
 
-  Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+      settleRounds(tester, rounds);
 
   Future<void> animated(WidgetTester tester) => settle(tester, 30);
 
@@ -355,7 +350,7 @@ void main() {
     dir = Directory.systemTemp.createTempSync('souqi_demo_test_');
     realPath = p.join(dir.path, 'souqi.db');
     demoPath = p.join(dir.path, demoDatabaseFileName);
-    real = await AppDatabase.open(factory: databaseFactoryFfi, path: realPath);
+    real = await AppDatabase.open(factory: quickDatabaseFactory, path: realPath);
     // A shop of its own: a name, a product, a customer and a sale.
     final settings = SettingsRepository(real.db);
     await settings.setString(SettingsKeys.appLanguage, 'en');

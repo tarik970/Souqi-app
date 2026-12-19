@@ -24,6 +24,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../data/correction_test_kit.dart';
 import '../data/db_test_utils.dart';
 import '../data/profit_test_kit.dart';
+import '../settle.dart';
 import 'invoice_test_utils.dart';
 import 'stats_test_utils.dart';
 
@@ -54,15 +55,8 @@ void main() {
     if (outputDir.existsSync()) outputDir.deleteSync(recursive: true);
   });
 
-  Future<void> settle(WidgetTester tester, [int rounds = 12]) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-    }
-    await tester.pump();
-  }
+  Future<void> settle(WidgetTester tester, [int rounds = 12]) =>
+      settleRounds(tester, rounds);
 
   Future<void> animated(WidgetTester tester) async {
     await settle(tester, 28);

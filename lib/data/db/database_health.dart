@@ -253,16 +253,26 @@ String? _quickCheckFault(List<Map<String, Object?>> rows) {
   return _short('quick_check: ${lines.take(3).join('; ')}');
 }
 
+String _fullCheck(bool deep) =>
+    deep ? 'PRAGMA integrity_check' : 'PRAGMA quick_check';
+
 /// STEPS 2 AND 3 on the file at [path], through a READ-ONLY connection of
 /// its own: the schema is read, and with [full] every page is walked.
 ///
 /// Returns [FileState.unsure] with [FileLook.hotJournal] when SQLite will
 /// not read the file without rolling a journal back first — the caller
 /// then looks at a copy ([inspectCopy]); the original is not written.
+///
+/// [deep]: `PRAGMA integrity_check` in place of `quick_check` — the same
+/// walk, and every index held against its table as well. A missing index
+/// entry stops a sale with "malformed" although `quick_check` finds
+/// nothing wrong, so this is the one that is asked when a statement has
+/// already failed.
 Future<FileLook> probeReadOnly(
   String path, {
   required DatabaseFactory factory,
   required bool full,
+  bool deep = false,
 }) async {
   final Database db;
   try {
@@ -284,7 +294,7 @@ Future<FileLook> probeReadOnly(
     await db.rawQuery('PRAGMA user_version');
     await db.rawQuery('SELECT count(*) FROM sqlite_master');
     if (full) {
-      final fault = _quickCheckFault(await db.rawQuery('PRAGMA quick_check'));
+      final fault = _quickCheckFault(await db.rawQuery(_fullCheck(deep)));
       if (fault != null) return FileLook(FileState.damaged, reason: fault);
     }
     return FileLook(FileState.sound, full: full);
@@ -319,6 +329,7 @@ Future<FileLook> inspectCopy(
   String path, {
   required DatabaseFactory factory,
   required bool expectTables,
+  bool deep = false,
 }) async {
   final scratch = Directory(p.join(p.dirname(path), 'souqi.health-check'));
   try {
@@ -347,7 +358,7 @@ Future<FileLook> inspectCopy(
             await db.rawQuery('SELECT count(*) FROM sqlite_master'),
           ) ??
           0;
-      final fault = _quickCheckFault(await db.rawQuery('PRAGMA quick_check'));
+      final fault = _quickCheckFault(await db.rawQuery(_fullCheck(deep)));
       if (fault != null) {
         return FileLook(FileState.damaged, reason: 'copy, $fault');
       }
@@ -775,17 +786,23 @@ class DatabaseHealth {
 
   /// One look at the database file at [path]: its bytes, a read-only open,
   /// and with [full] every page — on a throwaway copy when a hot journal
-  /// lies beside it.
+  /// lies beside it. [deep]: the indexes too ([probeReadOnly]).
   Future<FileLook> look(
     String path, {
     required bool full,
     bool expectTables = false,
+    bool deep = false,
   }) async {
     final signs = await readHeaderSigns(path);
     if (!signs.isSound) return signs;
     var onCopy = signs.hotJournal;
     if (!onCopy) {
-      final probe = await probeReadOnly(path, factory: factory, full: full);
+      final probe = await probeReadOnly(
+        path,
+        factory: factory,
+        full: full,
+        deep: deep,
+      );
       if (probe.state != FileState.unsure || !probe.hotJournal) return probe;
       onCopy = true;
     }
@@ -795,6 +812,7 @@ class DatabaseHealth {
       // More than a page or two is more than an empty database.
       expectTables:
           expectTables || signs.lengthBytes > 2 * signs.pageSize,
+      deep: deep,
     );
   }
 
@@ -879,6 +897,28 @@ class DatabaseHealth {
         }
         return null;
     }
+  }
+
+  /// A STATEMENT FOUND THE FILE DAMAGED while the app ran: whatever happens
+  /// next — the app may be killed before anything is done about it — the
+  /// next start runs the full check.
+  Future<void> noteSuspect() =>
+      _updateNote((note) => note.copyWith(suspect: true));
+
+  /// The same in a running app, ONCE ITS DATABASE IS CLOSED: the file is
+  /// looked at in full, indexes included, and set aside when it is damaged
+  /// — as at a start ([checkAtStart]), with the same answer. Null = nothing
+  /// wrong was found, or it could not be looked at: the app may open it.
+  Future<DatabaseTrouble?> setAsideIfDamaged() async {
+    final waiting = await trouble();
+    if (waiting != null) return waiting;
+    final found = await look(dbPath, full: true, expectTables: true, deep: true);
+    if (found.state != FileState.damaged) {
+      // (A file that is gone is the next check's to report.)
+      _say('running: the file was not set aside ($found)');
+      return null;
+    }
+    return _setAside(found.reason, (await readNote())?.role ?? '');
   }
 
   /// Whether a sound database WITH A SHOP IN IT is at [dbPath] although a
@@ -1040,7 +1080,8 @@ class DatabaseHealth {
     final kept = marker.keptAs;
     if (marker.state == 'lost' || kept == null) return marker.trouble;
     final keptPath = p.join(_dir, kept);
-    final found = await look(keptPath, full: true, expectTables: true);
+    final found =
+        await look(keptPath, full: true, expectTables: true, deep: true);
     if (!found.isSound) {
       _say('try again: still damaged (${found.reason})');
       return marker.trouble;

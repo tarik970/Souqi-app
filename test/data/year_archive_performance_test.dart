@@ -1,6 +1,3 @@
-@Tags(['performance'])
-library;
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -100,7 +97,9 @@ void main() {
     return elapsed;
   }
 
-  test('archiving a year of $invoices invoices', () async {
+  // (3,000 invoices are a test like any other; 50,000 are measured.)
+  test('archiving a year of $invoices invoices', tags: big ? 'slow' : null,
+      () async {
     final db = appDb.db;
     final repository = YearArchiveRepository(db);
     final maintenance = MaintenanceRepository(db, filePath: appDb.path);

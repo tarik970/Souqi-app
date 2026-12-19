@@ -11,12 +11,14 @@ import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/domain/models/invoice_settings.dart';
 import 'package:souqi/domain/models/shift.dart';
 import 'package:souqi/domain/models/shift_z_report.dart';
+import 'package:souqi/features/a4/a4_layout.dart';
 import 'package:souqi/features/debts/debt_output.dart';
 import 'package:souqi/features/invoice/invoice_providers.dart';
 import 'package:souqi/features/shifts/shift_text.dart';
 import 'package:souqi/features/shifts/shift_z_paper.dart';
 import 'package:souqi/l10n/generated/app_localizations.dart';
 
+import '../a4_test_kit.dart';
 import '../invoice_test_utils.dart';
 import '../turkish_test_kit.dart';
 
@@ -543,6 +545,198 @@ void main() {
         range.caption(lookupAppLocalizations(const Locale('en'))),
         'Z raporu 28.11.2026 — 05.12.2026',
       );
+    });
+  });
+
+  group('on A4', () {
+    late A4Probe probe;
+    setUpAll(() => probe = A4Probe(a4RealFonts()));
+
+    Future<A4Capture> capture(
+      String language,
+      ZReport report, {
+      ZReportHeader? header,
+    }) =>
+        A4Capture.of(
+          (fonts) => buildA4ZReport(
+            report,
+            header: header ??
+                ZReportHeader(
+                  devices: devicesOf(language),
+                  tellDevices: true,
+                ),
+            context: A4Context(
+              // The invoice language is the other one.
+              settings: settingsOf(language == 'ar' ? 'en' : 'ar', 80),
+              currencies: testCurrencies,
+              fonts: fonts,
+            ),
+            language: language,
+          ),
+        );
+
+    void expectClean(A4Capture capture) {
+      expect(capture.warnings, isEmpty);
+      for (final word in capture.words) {
+        expect(
+          word.runes.any(isUnshapedArabicLetter),
+          isFalse,
+          reason: 'unshaped Arabic was drawn: "$word"',
+        );
+      }
+    }
+
+    test('English: each device, the drawers of the shop, the bottom line',
+        () async {
+      final paper = await capture('en', shop('en'));
+      expectClean(paper);
+      expect(String.fromCharCodes(paper.bytes.sublist(0, 5)), '%PDF-');
+      expect(paper.pageCount, 1);
+      final text = paper.text;
+      for (final part in [
+        'Z report',
+        '2026/12/05',
+        'Device: All devices',
+        // The devices: closed, open, sales, expected, counted, difference.
+        'A · Main device 1 0 69,000 SYP 28,500 SYP 28,000 SYP Short 500 SYP',
+        '18.00 USD 18.10 USD Over 0.10 USD',
+        'B · Counter 2 1 1 24,000 SYP 17,000 SYP 17,200 SYP Over 200 SYP',
+        // The shop's drawers, one column per currency.
+        'SYP USD',
+        'Opening cash 6,000 20.00',
+        'Cash sales 36,000 2.50',
+        'Cash refunds -8,000 0.00',
+        'Expected 45,500 18.00',
+        'Counted 45,200 18.10',
+        'Over / short Short 300 SYP Over 0.10 USD',
+        'Over / short after adjustments Short 600 SYP Over 0.10 USD',
+        // In base currency.
+        'Invoices 8',
+        'Sales 93,000 SYP',
+        'Total over / short Over 1,000 SYP',
+        'Over / short after adjustments Over 700 SYP',
+        // The shifts, the open one said to be open.
+        'Shift A-12 · Sami',
+        'Shift B-3 · Mona',
+        'Shift B-4 · Sami',
+      ]) {
+        expect(text, contains(part));
+      }
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(text, contains(l10n.shxZByOpening));
+      expect(text, contains(l10n.shxZOpenNote));
+      expect(text, isNot(contains('Received by')));
+    });
+
+    test('Turkish: its own letters and its own numbers', () async {
+      final paper = await capture('tr', shop('tr'));
+      expectClean(paper);
+      final l10n = lookupAppLocalizations(const Locale('tr'));
+      for (final part in [
+        l10n.shxZTitle,
+        '05.12.2026',
+        'B · Kasa 2',
+        'Şükrü Özgür',
+        'Müge Işık',
+        '${l10n.shiftExpected} 45.500 18,00',
+        '${l10n.shiftCounted} 45.200 18,10',
+        l10n.shiftTotalDifference,
+      ]) {
+        expect(paper.text, contains(part));
+      }
+    });
+
+    test('Arabic: shaped, right to left, nothing drawn as a box', () async {
+      final paper = await capture('ar', shop('ar'));
+      expectClean(paper);
+      expect(paper.pageCount, 1);
+      final l10n = lookupAppLocalizations(const Locale('ar'));
+      for (final phrase in [
+        l10n.shxZTitle,
+        l10n.shxZByDevice,
+        l10n.shxZShopTotal,
+        l10n.shxZShiftList,
+        l10n.shiftExpected,
+        l10n.shiftCounted,
+        l10n.shiftTotalDifference,
+        cashiers['ar']!,
+        counters['ar']!,
+      ]) {
+        expect(
+          paper.words,
+          containsAll(probe.shaped(phrase)),
+          reason: '"$phrase" is not drawn (shaped)',
+        );
+      }
+    });
+
+    test('a device on its own: no word about devices; one person only: the '
+        'name is on it', () async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final paper = await capture(
+        'en',
+        ZReport(
+          from: DateTime(2026, 12, 5),
+          to: DateTime(2026, 12, 6),
+          userId: 3,
+          shifts: [mainShift('en')],
+        ),
+        header: const ZReportHeader(userName: 'Sami'),
+      );
+      expectClean(paper);
+      expect(paper.text, isNot(contains(l10n.shxZByDevice)));
+      expect(paper.text, isNot(contains(l10n.reportDeviceAll)));
+      expect(paper.text, contains('${l10n.shiftReportUser}: Sami'));
+      expect(paper.text, contains('Expected 28,500 18.00'));
+    });
+
+    test('no shift in the period: a page that says zero, no empty table',
+        () async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final paper = await capture(
+        'en',
+        ZReport(
+          from: DateTime(2026, 12, 5),
+          to: DateTime(2026, 12, 6),
+          shifts: const [],
+        ),
+      );
+      expectClean(paper);
+      expect(paper.pageCount, 1);
+      expect(paper.text, contains('${l10n.shxZClosedShifts}: 0'));
+      expect(paper.text, isNot(contains(l10n.shxZShiftList)));
+    });
+
+    test('a whole month: every shift over several pages, and beyond the '
+        'limit the paper says how many are not listed', () async {
+      final paper = await capture(
+        'en',
+        ZReport(
+          from: DateTime(2026, 12),
+          to: DateTime(2027),
+          shifts: [
+            for (var i = zReportA4ListedShifts + 7; i > 0; i--)
+              counterShift('en', id: i, shiftNo: i),
+          ],
+        ),
+      );
+      expectClean(paper);
+      expect(paper.pageCount, greaterThan(5));
+      expect(paper.text, contains('Shift B-507 · Mona'));
+      expect(paper.text, contains('Shift B-8 · Mona'));
+      expect(paper.text, isNot(contains('Shift B-7 · Mona')));
+      expect(paper.text, contains('Shifts not listed here: 7'));
+      // 507 × 17,200 counted: in the totals all the same.
+      expect(paper.text, contains('8,720,400'));
+    });
+
+    test('the file is named like the strip', () {
+      final paper = shiftZReportA4Paper(
+        shop('en'),
+        header: const ZReportHeader(),
+        language: 'en',
+      );
+      expect(paper.fileName, 'z-report-20261205');
     });
   });
 

@@ -22,6 +22,7 @@ import 'package:souqi/domain/models/voucher.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
+import '../data/quick_database.dart';
 import 'ops_14d.dart';
 import 'sim_cards.dart';
 import 'simulator.dart';
@@ -47,7 +48,7 @@ void main() {
     final copy = File('${device.path}.backup-${DateTime.now().microsecondsSinceEpoch}');
     await File(device.path).copy(copy.path);
     device.database =
-        await AppDatabase.open(factory: databaseFactoryFfi, path: device.path);
+        await AppDatabase.open(factory: quickDatabaseFactory, path: device.path);
     return copy;
   }
 
@@ -64,7 +65,7 @@ void main() {
     await hub.database.close();
     await copy.copy(hub.path);
     hub.database =
-        await AppDatabase.open(factory: databaseFactoryFfi, path: hub.path);
+        await AppDatabase.open(factory: quickDatabaseFactory, path: hub.path);
     await hub.db.transaction((txn) async {
       for (final name in const [
         CounterRepository.invoiceNo,
@@ -1178,7 +1179,7 @@ void main() {
   // ---- How long, how much --------------------------------------------------
 
   group('measured at 50,000 invoices (SOUQI_PERF=1)', () {
-    test('nothing differs; 1% differs', () async {
+    test('nothing differs; 1% differs', tags: 'slow', () async {
       final sim = await Sim.open();
       addTearDown(sim.close);
       final shop = SimShop(sim);

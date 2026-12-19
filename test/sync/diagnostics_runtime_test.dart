@@ -32,6 +32,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../core/sync/fake_sync_platform.dart';
 import '../data/db_test_utils.dart';
+import '../data/quick_database.dart';
 
 /// "CHECK THE CONNECTION" AND "UPDATE THE APP — ON WHICH DEVICE?" (app
 /// 1.4.3) AS THE APP RUNS THEM, over real sockets on this machine's
@@ -65,7 +66,7 @@ void main() {
     final dir = Directory(p.join(root.path, name, 'databases'));
     await dir.create(recursive: true);
     final db = await AppDatabase.open(
-      factory: databaseFactoryFfi,
+      factory: quickDatabaseFactory,
       path: p.join(dir.path, AppDatabase.fileName),
     );
     open.add(db);

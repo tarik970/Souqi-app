@@ -13743,6 +13743,11 @@ const Map<String, List<String>> translationTable = {
     'Choose a Souqi backup file (.souqi). The shop comes back as it was when that backup was made. This phone\'s licence stays.',
     'Bir Souqi yedek dosyası (.souqi) seçin. Dükkân, o yedek alındığı andaki hâline döner. Bu telefonun lisansı kalır.',
   ],
+  'grdDamagedLatestWhere': [
+    'تلك النسخة موجودة في: {where}',
+    'That backup is in: {where}',
+    'Bu yedek şurada: {where}',
+  ],
   'grdDamagedRetryHint': [
     '«إعادة المحاولة» تفحص الملف مرة أخرى.',
     '“Try again” checks the file once more.',
@@ -13927,6 +13932,11 @@ const Map<String, List<String>> translationTable = {
     'حسب الجهاز',
     'By device',
     'Cihaza göre',
+  ],
+  'shxZDevice': [
+    'الجهاز',
+    'Device',
+    'Cihaz',
   ],
   'shxZShopTotal': [
     'إجمالي المحل',
