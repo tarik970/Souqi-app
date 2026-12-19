@@ -15,6 +15,7 @@ import 'device_repository.dart';
 import 'diagnostics.dart';
 import 'hand_in.dart';
 import 'hub_change.dart';
+import 'payment_intents.dart';
 import 'reconcile.dart';
 import 'shop_copy.dart';
 import 'sync_outbox.dart';
@@ -759,6 +760,10 @@ class HubSession {
           '${ask['kind']}',
           '${ask['uuid']}',
         );
+      case 'pay':
+        // The device is about to take a customer's payment (app 1.4.6):
+        // what they owe NOW, without what others have just announced.
+        answer = await PaymentIntents.answer(db, device, ask, now: host.now());
       case 'hold':
         // The device is about to leave the shop (or did not, after all):
         // it gives its cards back and is handed none meanwhile.

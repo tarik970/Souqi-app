@@ -13,6 +13,7 @@ import 'code_leases.dart' show CodeLeases;
 import 'correction_claims.dart';
 import 'customer_twins.dart';
 import 'hand_in.dart';
+import 'payment_intents.dart';
 import 'product_revival.dart';
 import 'review_list.dart';
 import 'sync_outbox.dart';
@@ -285,6 +286,7 @@ class SyncReceiver {
           run.nowMs,
         );
         await run.checkLimits();
+        await run.checkOverpaid();
         await txn.rawUpdate('UPDATE local_state SET paused = 0 WHERE id = 1');
         // CUSTOMERS ACROSS DEVICES (app 1.4.3, `CustomerRules` — a device's
         // batch and a removed device's hand-in alike): rows for a customer
@@ -445,6 +447,10 @@ class _Receive {
 
   /// The customers a debt of this batch was written for.
   final Set<int> _owing = {};
+
+  /// The payments of this batch (app 1.4.6, [checkOverpaid]), by customer.
+  final Map<int, List<({Uint8List uuid, int amount, int before, Object? no})>>
+      _payments = {};
   int written = 0;
   int dropped = 0;
   int returned = 0;
@@ -906,6 +912,25 @@ class _Receive {
       if (incoming['direction'] == 1) {
         final customer = incoming['customer_id'];
         if (customer is int) _owing.add(customer);
+      }
+      if (incoming['type'] == 'PAYMENT') {
+        // What the device announced is here ([PaymentIntents]).
+        await PaymentIntents.arrived(
+          txn,
+          row.parents['customer_id'],
+          device,
+        );
+        final customer = incoming['customer_id'];
+        final amount = incoming['amount_base_minor'];
+        if (customer is int && amount is int) {
+          _payments.putIfAbsent(customer, () => []).add((
+            uuid: row.uuid,
+            amount: amount,
+            // (Nothing said = nobody knows better: no question about it.)
+            before: (incoming['balance_before_base_minor'] as int?) ?? 0,
+            no: incoming['receipt_no'],
+          ));
+        }
       }
       // The correction a device had asked for has arrived.
       final reversed = row.parents['reverses_id'];
@@ -1689,6 +1714,73 @@ class _Receive {
         ),
       );
     }
+  }
+
+  /// A PAYMENT TAKEN OFFLINE STANDS — the money is in the drawer. When the
+  /// customer owed less by then than the device knew (another device had
+  /// taken the same debt, app 1.4.6), the owner is told how much of it was
+  /// too much, once per payment. What the cashier KNEW was too much (the
+  /// receipt itself says so: more than its own "balance before") is no
+  /// question, nor is a credit the customer has from something else.
+  Future<void> checkOverpaid() async {
+    for (final MapEntry(key: customer, value: payments)
+        in _payments.entries) {
+      final rows = await txn.rawQuery(
+        'SELECT c.uuid, c.name, '
+        '(SELECT COALESCE(SUM(d.direction * d.amount_base_minor), 0) '
+        'FROM debt_transactions d WHERE d.customer_id = c.id) AS balance '
+        'FROM customers c WHERE c.id = ?',
+        [customer],
+      );
+      if (rows.isEmpty) continue;
+      final balance = (rows.first['balance'] as int?) ?? 0;
+      if (balance >= 0) continue;
+      // The credit there is now, less what was credit knowingly.
+      var tooMuch = -balance;
+      final counted =
+          <({Uint8List uuid, int amount, int before, Object? no})>[];
+      for (final payment in payments) {
+        final undone = await txn.rawQuery(
+          'SELECT 1 FROM debt_transactions t '
+          'JOIN debt_transactions rv ON rv.reverses_id = t.id '
+          'WHERE t.uuid = ? LIMIT 1',
+          [payment.uuid],
+        );
+        if (undone.isNotEmpty) continue;
+        counted.add(payment);
+        tooMuch -= _knownExtra(payment.amount, payment.before);
+      }
+      for (final payment in counted.reversed) {
+        if (tooMuch <= 0) break;
+        final most =
+            payment.amount - _knownExtra(payment.amount, payment.before);
+        final extra = tooMuch < most ? tooMuch : most;
+        if (extra <= 0) continue;
+        tooMuch -= extra;
+        notes.add(
+          _Note(
+            AuditAction.syncOverpaid,
+            'customers',
+            rows.first['uuid'] as Uint8List?,
+            {
+              'customer': rows.first['name'],
+              'amount': extra,
+              'paid': payment.amount,
+              'new_balance': balance,
+              'receipt_no': payment.no,
+              'payment': SyncSchema.uuidText(payment.uuid),
+            },
+          ),
+        );
+      }
+    }
+  }
+
+  /// How much of a payment of [amount] was more than the balance [before] it
+  /// — said on its receipt, so the cashier knew.
+  static int _knownExtra(int amount, int before) {
+    final owed = before > 0 ? before : 0;
+    return amount > owed ? amount - owed : 0;
   }
 
   static const Map<String, String> _entityTypes = {

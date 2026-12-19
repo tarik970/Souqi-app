@@ -37,6 +37,7 @@ String permissionLabel(AppLocalizations l10n, Permission permission) =>
       Permission.manageExpenses => l10n.prmPermManageExpenses,
       Permission.closeShift => l10n.prmPermCloseShift,
       Permission.manageDevices => l10n.prmPermManageDevices,
+      Permission.correctOthers => l10n.fixPermCorrectOthers,
     };
 
 /// The heading of a group of permissions in the role editor.

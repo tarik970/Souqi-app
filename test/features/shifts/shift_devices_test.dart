@@ -943,6 +943,40 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    syncTest('the main device: "Z report per device" and "Z report for the '
+        'whole shop" stand above the list (app 1.4.6)', (tester) async {
+      await asHub(tester);
+      await pump(tester, const ShiftListScreen(), user: shop.owner);
+      await listLoaded(tester);
+      await tester.tap(syncKey('shift-z-shop'));
+      await animated(tester);
+      await zLoaded(tester);
+      expect(textOf(tester, 'z-device'), 'All devices');
+      expect(there('z-device-0'), isTrue);
+      expect(there('z-device-1'), isTrue);
+      await tester.pageBack();
+      await animated(tester);
+
+      await tester.tap(syncKey('shift-z-per-device'));
+      await animated(tester);
+      await zLoaded(tester);
+      expect(textOf(tester, 'z-device'), 'Device: Main device');
+      await toTop(tester);
+      await tap(tester, 'report-device-1');
+      await until(
+        tester,
+        () => textOf(tester, 'z-device') == 'Device: B · Counter 2',
+        what: 'the counter\'s report, one tap away',
+      );
+      await tester.pageBack();
+      await animated(tester);
+      // The list shows what it showed before: every device.
+      expect(
+        tester.widget<ChoiceChip>(syncKey('report-device-all')).selected,
+        isTrue,
+      );
+    });
+
     syncTest('the list\'s user filter goes with it; yesterday has no shifts',
         (tester) async {
       await asHub(tester);

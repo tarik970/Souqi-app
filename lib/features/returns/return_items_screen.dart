@@ -20,6 +20,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../archive/archive_providers.dart';
 import '../license/license_gate.dart';
 import '../security/pin_dialogs.dart';
+import 'others_sale.dart';
 import 'return_paper.dart';
 import 'return_screen.dart';
 import 'returns_providers.dart';
@@ -232,11 +233,18 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
         ),
       );
       if (choice == null || !mounted) return;
-      if (!await requirePinIfSet(
+      final others = await checkOthersSale(
         context,
-        reason: l10n.pinReasonReturn,
-        permission: Permission.returns,
-      )) {
+        invoiceId: widget.invoiceId,
+        action: Permission.returns,
+      );
+      if (others == OthersSale.refused || !mounted) return;
+      if (others != OthersSale.approved &&
+          !await requirePinIfSet(
+            context,
+            reason: l10n.pinReasonReturn,
+            permission: Permission.returns,
+          )) {
         return;
       }
       final saved = await repository.saveReturn(

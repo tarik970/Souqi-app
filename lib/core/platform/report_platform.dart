@@ -222,6 +222,14 @@ class MethodChannelReportPlatform implements ReportPlatform {
     }
   }
 
+  /// The lines `PRAGMA quick_check` answers for the database file at
+  /// [path] — a COPY nobody else has open — read by the phone's own SQLite
+  /// on a thread of its own (app 1.4.6; `DatabaseHealth.safeForBackground`).
+  Future<List<String>> quickCheck(String path) async =>
+      (await _call<List<Object?>>('quickCheck', {'path': path}) ?? const [])
+          .whereType<String>()
+          .toList();
+
   @override
   Future<bool> tryBeginRun() async => await _call<bool>('tryBeginRun') ?? false;
 

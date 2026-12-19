@@ -81,6 +81,7 @@ void main() {
     expect(cashier.maxDiscountBp, 0);
     expect(await stored(RolePreset.cashier), [
       '@v2',
+      '@v2.1',
       'sell',
       'viewArchive',
       'shifts',
@@ -175,6 +176,7 @@ void main() {
     expect(after.scopeOf(ScopeArea.shifts), DataScope.own);
     expect(await stored(RolePreset.cashier), [
       '@v2',
+      '@v2.1',
       'sell',
       'debtPayments',
       'shifts',
@@ -265,6 +267,7 @@ void main() {
     expect(cashier.permissions, {
       Permission.sell,
       Permission.returns,
+      Permission.correctOthers,
       Permission.manageProducts,
       Permission.addProducts,
       Permission.editPrices,

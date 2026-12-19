@@ -256,6 +256,25 @@ class FakeClient implements ClientRuntime {
     return claimAnswer;
   }
 
+  /// What the main device says a customer owes (app 1.4.6; null = it
+  /// cannot be asked); what was asked, as `uuid:amount` (`!` = sure).
+  int? owes;
+  final paymentsAsked = <String>[];
+  int pushes = 0;
+
+  @override
+  Future<int?> askPayment(
+    String customerUuid,
+    int amountBaseMinor, {
+    bool sure = false,
+  }) async {
+    paymentsAsked.add('$customerUuid:$amountBaseMinor${sure ? '!' : ''}');
+    return connected ? owes : null;
+  }
+
+  @override
+  void pushNow() => pushes++;
+
   @override
   Future<void> release(String kind, String uuid) async {
     released.add('$kind:$uuid');

@@ -181,9 +181,10 @@ Future<void> debtReportWorkerMain() async {
     // A DAMAGED DATABASE IS NOT THIS ENGINE'S TO OPEN (app 1.4.5): one
     // that was set aside and waits for the owner's decision, or one that
     // looks damaged now. It is looked at read-only first; what is done
-    // about it is the app's next start's, on the screen.
+    // about it is the app's next start's, on the screen. (App 1.4.6: a
+    // copy is looked at, on a thread of its own — no sale waits for it.)
     if (!await DatabaseHealth(dbPath: dbPath, onEvent: _logDatabaseCheck)
-        .safeForBackground()) {
+        .safeForBackground(quickCheck: platform.quickCheck)) {
       return;
     }
     // A CONNECTION OF ITS OWN: the app may be open in this same process,

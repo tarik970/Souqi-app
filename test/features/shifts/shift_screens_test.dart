@@ -71,7 +71,10 @@ void main() {
                         .startsWith('shift-row-') &&
                     !(widget.key! as ValueKey<String>)
                         .value
-                        .startsWith('shift-row-state-'),
+                        .startsWith('shift-row-state-') &&
+                    !(widget.key! as ValueKey<String>)
+                        .value
+                        .startsWith('shift-row-z-'),
               )
               .evaluate())
             int.parse(
@@ -159,6 +162,37 @@ void main() {
       );
       expect(find.byType(ShiftDetailScreen), findsOneWidget);
       expect(textOf(tester, 'shift-detail-title'), 'Shift 2 · Shop');
+    });
+
+    shiftTest('a closed shift has its "Z report" button, an open one has not; '
+        'it opens the report of that shift at once', (tester) async {
+      late Shift closed;
+      late Shift open;
+      await tester.runAsync(() async {
+        closed = await seedShift(
+          database,
+          from: DateTime(2026, 12, 5, 7),
+          to: DateTime(2026, 12, 5, 10),
+          counted: 990,
+        );
+        open = await seedShift(database, from: DateTime(2026, 12, 5, 10, 30));
+      });
+      await pumpShifts(tester, database, const ShiftListScreen());
+      expect(key('shift-row-z-${open.id}'), findsNothing);
+      // One device: nothing about devices.
+      expect(key('shift-z-per-device'), findsNothing);
+      expect(key('shift-z-shop'), findsNothing);
+      await tester.tap(key('shift-row-z-${closed.id}'));
+      await settle(tester, 40);
+      expect(find.byType(ShiftReportScreen), findsOneWidget);
+      expect(key('shift-report-title'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // And at the top of the shift's own page.
+      await pumpShifts(tester, database, ShiftDetailScreen(shiftId: closed.id));
+      await tester.tap(key('shift-detail-z'));
+      await settle(tester, 40);
+      expect(find.byType(ShiftReportScreen), findsOneWidget);
     });
 
     shiftTest('nothing to show says so', (tester) async {

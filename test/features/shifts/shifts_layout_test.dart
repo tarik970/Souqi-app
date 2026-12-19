@@ -249,6 +249,18 @@ void main() {
       await scrollThrough(tester);
     });
 
+    testWidgets('the Z report of one closed shift fits (app 1.4.6, $locale)',
+        (tester) async {
+      final shift = await heavyShift(tester, locale, closed: true);
+      await pumpPhone(
+        tester,
+        ShiftReportScreen(shiftId: shift.id),
+        locale: locale,
+      );
+      expect(key('shift-report'), findsOneWidget);
+      await scrollThrough(tester);
+    });
+
     testWidgets('the sheets fit with the keyboard up: opening cash in two '
         'currencies, cash out, an adjustment ($locale)', (tester) async {
       await tester.runAsync(() => rateDollar(database));

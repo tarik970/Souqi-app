@@ -190,6 +190,23 @@ void _say(ScaffoldMessengerState messenger, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
+/// "This payment was already reversed on «Counter 2»" ([by] '' = on which
+/// device is not known).
+void _sayReversed(
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+  DebtEntry entry,
+  String by,
+) =>
+    _say(
+      messenger,
+      by.isEmpty
+          ? l10n.reverseAlreadyDone
+          : entry.type == DebtEntryType.payment
+              ? l10n.fixPaymentReversedOn(by)
+              : l10n.fixEntryReversedOn(by),
+    );
+
 /// Reverses [entry]: the reason, then the PIN, then the REVERSAL entry and
 /// its line in the audit log (one transaction). Returns whether it was done.
 Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
@@ -238,7 +255,7 @@ Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
       case ClaimResult.done:
         // The list is behind: it reloads and shows the entry as cancelled.
         refreshDebtData(container);
-        _say(messenger, l10n.reverseAlreadyDone);
+        _sayReversed(messenger, l10n, entry, answer.by);
         return false;
       case ClaimResult.unreachable:
         _sayReversalRefused(
@@ -276,10 +293,13 @@ Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
   }
   try {
     await debts.reverse(entry.id, reason: reason);
-  } on NotReversibleException {
-    // Reversed from another screen meanwhile: the list reloads and shows it.
+  } on NotReversibleException catch (refused) {
+    // SOMEBODY ELSE WAS FASTER — another device, or another screen: said, and
+    // never in silence (app 1.4.6: the list reloaded and showed the entry as
+    // reversed, which read like "done" on both phones).
     await letGo();
     refreshDebtData(container);
+    _sayReversed(messenger, l10n, entry, refused.by ?? '');
     return false;
   } on HubOnlyException catch (refusal) {
     await letGo();
@@ -287,6 +307,8 @@ Future<bool> reverseEntryFlow(BuildContext context, DebtEntry entry) async {
     _sayReversalRefused(messenger, l10n, refusal);
     return false;
   }
+  // The other devices hear of it now, not at the next look.
+  client?.pushNow();
   refreshDebtData(container);
   if (messenger.mounted) {
     messenger

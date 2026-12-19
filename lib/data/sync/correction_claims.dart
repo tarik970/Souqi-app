@@ -231,7 +231,9 @@ abstract final class CorrectionClaims {
         }
         final paper = await _paper(txn, kind, uuid);
         if (paper == null) return {'ok': 0, 'why': 'gone'};
-        if (paper['done'] != null) return {'ok': 0, 'why': 'done'};
+        if (paper['done'] != null) {
+          return {'ok': 0, 'why': 'done', 'by': await _doneOn(txn, kind, uuid)};
+        }
         // Somebody else is at it — or its maker may still think it its own,
         // and be correcting it.
         final other = await _whoIsAt(txn, kind, uuid, paper, asker: deviceNo);
@@ -241,6 +243,26 @@ abstract final class CorrectionClaims {
         await SyncStore(txn).write(key(kind, uuidHex), deviceNo);
         return {'ok': 1};
       });
+
+  /// The name of the device that corrected the paper [uuid] already (app
+  /// 1.4.6: whoever comes second is told by whom); '' = not known — an
+  /// invoice does not say who voided it on which device.
+  static Future<String> _doneOn(
+    DatabaseExecutor db,
+    String kind,
+    Object uuid,
+  ) async {
+    if (kind != debt) return '';
+    final rows = await db.rawQuery(
+      'SELECT rv.device_id FROM debt_transactions t '
+      'JOIN debt_transactions rv ON rv.reverses_id = t.id '
+      'WHERE t.uuid = ? LIMIT 1',
+      [uuid],
+    );
+    final device =
+        rows.isEmpty ? null : int.tryParse('${rows.first['device_id']}');
+    return device == null ? '' : _nameOf(db, device);
+  }
 
   /// MAIN DEVICE — A CARD CODE TAKEN OUT OF A SALE BY A DEVICE THAT DOES
   /// NOT OWN IT (app 1.4.3). A code that is SOLD here ([code], the main
@@ -390,6 +412,29 @@ abstract final class CorrectionClaims {
   static Future<void> made(DatabaseExecutor db, String kind, Object? uuid) =>
       SyncStore(db).write(key(kind, uuid), _made);
 
+  /// The correction of [uuid] was made HERE, with the right to it or without
+  /// needing one: a device that had asked keeps the paper until its
+  /// correction has gone up ([made]); for everybody else nothing is held
+  /// any more ([done]). (App 1.4.6, for the reversal of a ledger entry.)
+  static Future<void> used(
+    DatabaseExecutor db,
+    String kind,
+    Object? uuid,
+  ) async {
+    final role = await db.query(
+      'local_state',
+      columns: ['role'],
+      where: 'id = 1',
+      limit: 1,
+    );
+    if (role.isNotEmpty &&
+        role.first['role'] == 'C' &&
+        await holds(db, kind, uuid)) {
+      return made(db, kind, uuid);
+    }
+    return done(db, kind, uuid);
+  }
+
   /// What this device holds, as `kind:uuid` — said in every greeting: what
   /// it was told yes for, and what it has corrected and not sent yet. (A
   /// correction that has gone up is forgotten here.)
@@ -416,9 +461,19 @@ abstract final class CorrectionClaims {
   static Future<bool> _unsent(DatabaseExecutor db, String name) async {
     final at = name.indexOf(':');
     final uuid = SyncSchema.uuidFromText(name.substring(at + 1));
-    if (at < 0 || uuid == null || name.substring(0, at) != invoice) {
-      return false;
+    if (at < 0 || uuid == null) return false;
+    if (name.substring(0, at) == debt) {
+      // The REVERSAL of the entry (app 1.4.6).
+      return (await db.rawQuery(
+        'SELECT 1 FROM debt_transactions t '
+        'JOIN debt_transactions rv ON rv.reverses_id = t.id '
+        'JOIN change_log l ON l.tbl = ? AND l.row_uuid = rv.uuid '
+        'WHERE t.uuid = ? LIMIT 1',
+        [SyncSchema.tableNo['debt_transactions'], uuid],
+      ))
+          .isNotEmpty;
     }
+    if (name.substring(0, at) != invoice) return false;
     final rows = await db.rawQuery(
       'SELECT 1 FROM change_log l WHERE l.tbl = ? AND l.row_uuid = ? '
       'UNION ALL '

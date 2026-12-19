@@ -47,6 +47,8 @@ const _settingsSwitchesOfTheDevice = <String>[
   'Switch[setting-cash-received]', // SettingsKeys.showCashReceived
   'Switch[setting-price-check]', // SettingsKeys.priceCheckEnabled
   'Switch[setting-ask-pin-on-open]', // SettingsKeys.askPinOnOpen (app 1.4.5)
+  // (In its place in a shop with users: 'setting-ask-who-every-time',
+  // SettingsKeys.askWhoEveryTime, app 1.4.6.)
   // (Not the daily summary's, although it is this device's own: the summary
   // runs on the main device, and a client shows the switch OFF and still —
   // test/features/client_jobs_notes_test.dart.)

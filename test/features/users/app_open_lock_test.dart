@@ -408,8 +408,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    usersTest('a shop with users has no choice to make: on, greyed, and it '
-        'says why', (tester) async {
+    usersTest('a shop with users has the other question in its place: "Ask '
+        'who is selling every time", off', (tester) async {
       final owner = await onDb(tester, () => seedOwner(database, pin: pin));
       await onDb(tester, () => seedUser(database, 'Sami', pin: '5678'));
       await pumpUsersApp(
@@ -418,9 +418,13 @@ void main() {
         host(tile: const AskPinOnOpenTile()),
         keepUserId: owner.id,
       );
-      expect(widgetOf(tester).value, isTrue);
-      expect(widgetOf(tester).onChanged, isNull);
-      expect(find.text(l10n.prmAskPinOnOpenUsers), findsOneWidget);
+      expect(tile, findsNothing);
+      final who = tester.widget<SwitchListTile>(
+        key('setting-ask-who-every-time'),
+      );
+      expect(who.value, isFalse);
+      expect(who.onChanged, isNotNull);
+      expect(find.text(l10n.fixAskWhoTitle), findsOneWidget);
     });
   });
 }

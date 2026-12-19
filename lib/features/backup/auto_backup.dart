@@ -133,7 +133,13 @@ Future<DailyOutput?> autoBackupOutput(
   if (key == null) return null;
   return BackupOutput(
     settings: settings,
-    service: BackupService(factory: factory, keys: keys, workDir: workDir),
+    service: BackupService(
+      factory: factory,
+      keys: keys,
+      workDir: workDir,
+      // At night or while the shop sells: no sale waits for the backup.
+      lockFree: true,
+    ),
     key: key,
     appVersion: await appVersion(),
   );

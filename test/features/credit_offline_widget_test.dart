@@ -443,6 +443,92 @@ void main() {
     expect(chosen!.payment.overrideCreditLimit, isFalse);
   });
 
+  // ---- App 1.4.6: the rule is about EVERY sale over the limit --------------
+
+  for (final device in const [As.client, As.hub]) {
+    hubOnlyTest('strict, over the limit, ${device.name} — connected, nothing '
+        'old about its balance: the shop\'s PIN, or no sale', (tester) async {
+      await onDb(tester, () async {
+        await PinRepository(SettingsRepository(db())).set('1234');
+        await db().update(
+          'customers',
+          {'credit_limit_base_minor': 5000},
+          where: 'id = ?',
+          whereArgs: [shop.ahmad],
+        );
+        return true;
+      });
+      await strict(tester);
+      if (device.isClient) {
+        await joined(tester, synced: Duration.zero, connected: true);
+      }
+      await pumpAs(tester, shop.database, device, host(ahmad()));
+      await open(tester);
+      expect(key('pay-offline-balance'), findsNothing);
+      expect(key('pay-limit-warning'), findsOneWidget);
+      await save(tester);
+      await until(tester, () => shown('pin-entry-dialog'), what: 'PIN asked');
+      expect(closed, isFalse);
+      await tester.enterText(key('pin-entry-field'), '1234');
+      await tester.tap(key('pin-entry-ok'));
+      await until(tester, () => closed, what: 'approved with the PIN');
+      expect(chosen!.payment.overrideCreditLimit, isTrue);
+    });
+
+    hubOnlyTest('strict, over the limit, ${device.name}, a shop with users: a '
+        'cashier asks a manager; a manager confirms, and is not asked for a '
+        'PIN', (tester) async {
+      await onDb(tester, () => seedOwner(shop.database, name: 'Rami'));
+      final mona = await onDb(
+        tester,
+        () => seedUser(shop.database, 'Mona',
+            presetKey: RolePreset.manager, pin: '2222'),
+      );
+      final sami = await onDb(
+        tester,
+        () async {
+          final user = await seedUser(shop.database, 'Sami', pin: '3333');
+          await db().update(
+            'customers',
+            {'credit_limit_base_minor': 5000},
+            where: 'id = ?',
+            whereArgs: [shop.ahmad],
+          );
+          return user;
+        },
+      );
+      await strict(tester);
+      if (device.isClient) {
+        await joined(tester, synced: Duration.zero, connected: true);
+      }
+      await pumpAs(tester, shop.database, device, host(ahmad()),
+          userId: sami.id);
+      await open(tester);
+      await save(tester);
+      await until(
+        tester,
+        () => shown('manager-override-dialog'),
+        what: 'ask a manager',
+      );
+      await tester.tap(key('manager-override-cancel'));
+      await animated(tester);
+      expect(closed, isFalse, reason: 'not allowed: nothing is saved');
+
+      await pumpAs(tester, shop.database, device, host(ahmad()),
+          userId: mona.id);
+      await open(tester);
+      await save(tester);
+      await until(
+        tester,
+        () => shown('credit-limit-confirm'),
+        what: 'she is told, and says yes',
+      );
+      await tester.tap(key('credit-limit-confirm-yes'));
+      await until(tester, () => closed, what: 'approved');
+      expect(chosen!.payment.overrideCreditLimit, isTrue);
+    });
+  }
+
   hubOnlyTest('the main device and a device on its own show nothing of it',
       (tester) async {
     await strict(tester);

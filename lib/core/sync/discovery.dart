@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'lan.dart' show LanSockets;
 import 'sync_platform.dart';
 
 /// How a [HubCandidate] was found.
@@ -104,6 +105,7 @@ class HubDiscovery {
     this.nsdWait = const Duration(seconds: 2),
     this.lastKnownLead = const Duration(milliseconds: 250),
     this.maxParallel = 32,
+    this.platformWait = const Duration(seconds: 1),
     this.onTried,
   })  : assert(port > 0 && port < 65536),
         assert(maxParallel > 0);
@@ -134,6 +136,11 @@ class HubDiscovery {
 
   /// Connections at a time in the walk.
   final int maxParallel;
+
+  /// How long Android is waited for — which network this is, starting and
+  /// stopping the mDNS search (app 1.4.6). A call that never comes back
+  /// must not hold up the steps that do not need it.
+  final Duration platformWait;
 
   /// Told of every address that was asked and whether anything answered
   /// there (app 1.4.3, the connection check): what lets "the main device
@@ -332,7 +339,7 @@ class _Search {
 
   Future<LanNetworkInfo> _networkInfo() async {
     try {
-      return await _d.platform.networkInfo();
+      return await _d.platform.networkInfo().timeout(_d.platformWait);
     } catch (_) {
       return LanNetworkInfo.none;
     }
@@ -435,7 +442,9 @@ class _Search {
         onError: (Object _) {},
       );
       _nsdStarted = true;
-      if (!await _d.platform.nsdDiscoverStart()) return;
+      if (!await _d.platform.nsdDiscoverStart().timeout(_d.platformWait)) {
+        return;
+      }
       patience = Timer(_d.nsdWait, () {
         timeUp = true;
         _nsdWakeUp();
@@ -476,7 +485,9 @@ class _Search {
     _nsdStarted = false;
     try {
       await events?.cancel();
-      if (started) await _d.platform.nsdDiscoverStop();
+      if (started) {
+        await _d.platform.nsdDiscoverStop().timeout(_d.platformWait);
+      }
     } catch (_) {
       // It is stopped as far as this search is concerned.
     }
@@ -536,6 +547,8 @@ String? _privateIpv4(String text) {
   final private = bytes[0] == 10 ||
       (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
       (bytes[0] == 192 && bytes[1] == 168) ||
-      (bytes[0] == 169 && bytes[1] == 254);
+      (bytes[0] == 169 && bytes[1] == 254) ||
+      // A test with real sockets on one machine: the app's own search.
+      (bytes[0] == 127 && LanSockets.allowLoopbackForTests);
   return private ? bytes.join('.') : null;
 }

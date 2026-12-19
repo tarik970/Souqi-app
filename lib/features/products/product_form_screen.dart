@@ -26,6 +26,7 @@ import '../vouchers/product_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
 import 'cost_providers.dart';
 import 'package_edit_screen.dart';
+import 'product_enable.dart';
 import 'products_providers.dart';
 import '../../domain/models/tax.dart';
 import '../invoice/invoice_providers.dart';
@@ -101,6 +102,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   String? _nameError;
   String? _codeError;
   String? _barcodeError;
+
+  /// The switched-off product the typed barcode belongs to: offered back
+  /// under the field (app 1.4.6).
+  Product? _barcodeOwnerOff;
   String? _unitError;
   bool _saving = false;
 
@@ -256,6 +261,32 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     });
   }
 
+  /// "Restore it": the product the barcode belongs to is on sale again. A
+  /// NEW product that was being typed is that product — the form closes.
+  Future<void> _restoreOwner(Product owner) async {
+    if (!await enableProduct(context, id: owner.id!, name: owner.name)) return;
+    if (!mounted) return;
+    if (_initial == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _barcodeOwnerOff = null;
+      _barcodeError =
+          AppLocalizations.of(context).packageBarcodeTaken(owner.name);
+    });
+  }
+
+  /// "Re-enable" at the top of a switched-off product's page: at once, what
+  /// else was typed waits for Save as ever.
+  Future<void> _enable() async {
+    final product = _initial!;
+    if (!await enableProduct(context, id: product.id!, name: product.name)) {
+      return;
+    }
+    if (mounted) setState(() => _active = true);
+  }
+
   Currency? _selectedCurrency(Map<String, Currency> currencies, String base) {
     return currencies[_currencyCode ?? _initial?.currencyCode ?? base];
   }
@@ -370,6 +401,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _nameError = null;
       _codeError = null;
       _barcodeError = null;
+      _barcodeOwnerOff = null;
       _unitError = null;
     });
     if (!_formKey.currentState!.validate()) return;
@@ -508,7 +540,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         return;
       }
       if (owner != null && !own) {
-        setState(() => _barcodeError = l10n.productBarcodeTaken);
+        // A product the shop deleted (one that was sold is only switched
+        // off) or switched off is in no list: named, and offered back.
+        setState(() {
+          _barcodeError = owner.isActive
+              ? l10n.packageBarcodeTaken(owner.name)
+              : l10n.fixBarcodeOfInactive(owner.name);
+          _barcodeOwnerOff = owner.isActive ? null : owner;
+        });
         return;
       }
     }
@@ -845,6 +884,27 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (_initial != null && !_initial!.isActive && !_active)
+            Card(
+              key: const ValueKey('product-off-banner'),
+              margin: const EdgeInsets.only(bottom: 16),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l10n.fixProductOffNote),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      key: const ValueKey('product-enable'),
+                      onPressed: _enable,
+                      icon: const Icon(Icons.restore),
+                      label: Text(l10n.fixProductEnable),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           TextFormField(
             controller: _name,
             decoration: InputDecoration(
@@ -873,6 +933,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 labelText: l10n.productBarcode,
                 helperText: l10n.productBarcodeHint,
                 errorText: _barcodeError,
+                errorMaxLines: 4,
                 suffixIcon: IconButton(
                   key: const ValueKey('product-barcode-scan'),
                   tooltip: l10n.scanBarcodeTitle,
@@ -882,6 +943,20 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               ),
               textInputAction: TextInputAction.next,
             ),
+            if (_barcodeOwnerOff case final owner?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FilledButton.icon(
+                  key: const ValueKey('product-barcode-restore'),
+                  onPressed: () => _restoreOwner(owner),
+                  icon: const Icon(Icons.restore),
+                  label: Text(
+                    l10n.fixProductRestore(owner.name),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
           ],
           const SizedBox(height: 16),
           Text(l10n.productKind, style: Theme.of(context).textTheme.titleSmall),

@@ -157,6 +157,21 @@ class _Detail extends ConsumerWidget {
             ],
           ),
         ),
+        // The report is at the end of this page; nobody should have to look
+        // for it (app 1.4.6).
+        if (!open)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: FilledButton.tonalIcon(
+              key: const ValueKey('shift-detail-z'),
+              onPressed: () => openShiftReport(context, shift.id),
+              icon: const Icon(Icons.summarize_outlined),
+              label: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(l10n.shxZTitle),
+              ),
+            ),
+          ),
         if (total != null)
           ShiftBlock(
             key: const ValueKey('shift-detail-total'),
@@ -293,6 +308,86 @@ class _Detail extends ConsumerWidget {
             ),
         ],
       ],
+    );
+  }
+}
+
+/// Opens the Z report of closed shift [shiftId].
+void openShiftReport(BuildContext context, int shiftId) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ShiftReportScreen(shiftId: shiftId),
+    ),
+  );
+}
+
+/// THE Z REPORT OF ONE CLOSED SHIFT (app 1.4.6), straight away: print,
+/// share — the strip and, with the A4 feature, the page — and the paper as
+/// it comes out. The same report as at the end of [ShiftDetailScreen], and
+/// with the same scope: a shift whoever is signed in may not see does not
+/// come back.
+class ShiftReportScreen extends ConsumerWidget {
+  const ShiftReportScreen({super.key, required this.shiftId});
+
+  final int shiftId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final loaded = ref.watch(shiftByIdProvider(shiftId));
+    final narrowed = !ref.watch(shiftReachProvider).isAll;
+    final words = screenWords(context, ref);
+    final render = ref.watch(invoiceRenderContextProvider).value;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.shxZTitle)),
+      body: loaded.when(
+        skipLoadingOnReload: true,
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, stack) => LoadErrorView(e, stack),
+        data: (shift) {
+          if (shift == null || shift.isOpen) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  shift != null
+                      ? l10n.shiftStatusOpen
+                      : narrowed
+                          ? l10n.shxNotYours
+                          : l10n.shiftListEmpty,
+                  key: const ValueKey('shift-report-none'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
+          final paper = shiftReportPaper(shift, language: words.language);
+          return ListView(
+            key: const ValueKey('shift-report'),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+            children: [
+              Text(
+                '${words.number(shift)} · ${words.owner(shift)}',
+                key: const ValueKey('shift-report-title'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              PaperActions(paper: paper),
+              if (featureOn(Feature.a4)) ...[
+                const SizedBox(height: 8),
+                ShiftA4Actions(shift: shift, language: words.language),
+              ],
+              const SizedBox(height: 16),
+              if (render != null)
+                LedgerPaperPreview(
+                  key: const ValueKey('shift-report-paper'),
+                  paper: paper,
+                  context_: render,
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

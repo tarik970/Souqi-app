@@ -21,6 +21,7 @@ import '../users/user_session.dart';
 import '../debts/debt_providers.dart';
 import '../debts/debt_widgets.dart';
 import '../reports/list_filter_bar.dart';
+import '../reports/report_device.dart';
 import '../returns/returns_providers.dart';
 import '../security/admin_lock.dart';
 import '../settings/storage_providers.dart';
@@ -277,6 +278,14 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
             value: ref.watch(archiveWhoChoiceProvider),
             onChanged: ref.read(archiveWhoChoiceProvider.notifier).choose,
           ),
+          if (!returns && ref.watch(othersByNumberProvider))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: ReportNote(
+                l10n.fixOthersHint,
+                key: const ValueKey('archive-others-note'),
+              ),
+            ),
           // "Returns" lists the return documents of the period, not its
           // invoices; everything else lists invoices.
           if (returns) ...[

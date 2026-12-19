@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -137,6 +139,8 @@ class _OpenShiftSheetState extends ConsumerState<OpenShiftSheet> {
     });
     refreshShiftData(container);
     if (result is Shift) {
+      // At work again: remembered until this shift is closed (app 1.4.6).
+      unawaited(container.read(userSessionProvider.notifier).remember(true));
       if (navigator.mounted) navigator.pop(result);
       return;
     }

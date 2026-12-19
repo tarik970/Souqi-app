@@ -1314,6 +1314,32 @@ void main() {
         textOf(tester, 'payment-over-balance'),
         'More than the balance: the customer will have a credit of 2,000 ل.س.',
       );
+
+      // App 1.4.6: said once more before it is saved, and cancelling saves
+      // nothing.
+      await tester.tap(find.byKey(const ValueKey('payment-save')));
+      await animated(tester);
+      expect(
+        find.byKey(const ValueKey('payment-over-dialog')),
+        findsOneWidget,
+      );
+      expect(textOf(tester, 'payment-over-owes'), contains('3,000'));
+      await tester.tap(find.byKey(const ValueKey('payment-over-cancel')));
+      await animated(tester);
+      expect(find.byType(ReceiptScreen), findsNothing);
+      expect(await balance(tester, ahmad), 3000);
+
+      await tester.tap(find.byKey(const ValueKey('payment-save')));
+      await animated(tester);
+      await tester.tap(find.byKey(const ValueKey('payment-over-save')));
+      await animated(tester);
+      expect(find.byType(ReceiptScreen), findsOneWidget);
+      expect(await balance(tester, ahmad), -2000);
+      expect(
+        (await rows(tester, 'debt_transactions'))
+            .where((row) => row['type'] == 'PAYMENT'),
+        hasLength(1),
+      );
     });
 
     testWidgets('a receipt opened again from the ledger is a COPY',

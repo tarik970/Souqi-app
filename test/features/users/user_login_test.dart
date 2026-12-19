@@ -202,9 +202,17 @@ void main() {
       Widget home = const HomeScreen(),
       int? keepUserId,
       int idleMinutes = 5,
+      bool askEveryTime = false,
     }) async {
       owner = await onDb(tester, () => seedOwner(database));
       sami = await onDb(tester, () => seedUser(database, 'Sami'));
+      if (askEveryTime) {
+        await onDb(tester, () async {
+          await SettingsRepository(database.db)
+              .setBool(SettingsKeys.askWhoEveryTime, true);
+          return true;
+        });
+      }
       return pumpUsersApp(
         tester,
         database,
@@ -437,10 +445,17 @@ void main() {
       }
     });
 
+    // (App 1.4.6: the device's switch "Ask who is selling every time"; what
+    // happens without it is in remembered_user_test.dart.)
     group('the auto-lock', () {
       usersTest('locks after the "lock again after" time without a touch',
           (tester) async {
-        final app = await open(tester, keepUserId: -2, idleMinutes: 5);
+        final app = await open(
+          tester,
+          keepUserId: -2,
+          idleMinutes: 5,
+          askEveryTime: true,
+        );
         await app.pass(minutes * 4);
         expect(login, findsNothing);
         await app.pass(minutes * 1 + const Duration(seconds: 1));
@@ -453,7 +468,12 @@ void main() {
       });
 
       usersTest('every touch starts the time over', (tester) async {
-        final app = await open(tester, keepUserId: -2, idleMinutes: 5);
+        final app = await open(
+          tester,
+          keepUserId: -2,
+          idleMinutes: 5,
+          askEveryTime: true,
+        );
         await app.pass(minutes * 4);
         await tester.tapAt(const Offset(300, 60));
         await settle(tester, 2);
@@ -465,7 +485,12 @@ void main() {
       });
 
       usersTest('a short trip to the background does not lock', (tester) async {
-        final app = await open(tester, keepUserId: -2, idleMinutes: 5);
+        final app = await open(
+          tester,
+          keepUserId: -2,
+          idleMinutes: 5,
+          askEveryTime: true,
+        );
         await app.pass(minutes * 1);
         app.leave();
         app.asleepFor(minutes * 2);
@@ -476,7 +501,12 @@ void main() {
 
       usersTest('a phone left asleep longer than that is locked when it wakes',
           (tester) async {
-        final app = await open(tester, keepUserId: -2, idleMinutes: 5);
+        final app = await open(
+          tester,
+          keepUserId: -2,
+          idleMinutes: 5,
+          askEveryTime: true,
+        );
         await app.pass(minutes * 1);
         app.leave();
         // No timer runs while Android has the app frozen.
@@ -489,7 +519,12 @@ void main() {
 
       usersTest('the time is the "lock again after" setting of the PIN: 15 '
           'minutes means 15', (tester) async {
-        final app = await open(tester, keepUserId: -2, idleMinutes: 15);
+        final app = await open(
+          tester,
+          keepUserId: -2,
+          idleMinutes: 15,
+          askEveryTime: true,
+        );
         await app.pass(minutes * 14);
         expect(login, findsNothing);
         await app.pass(minutes * 1 + const Duration(seconds: 1));

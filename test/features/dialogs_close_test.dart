@@ -1421,6 +1421,36 @@ void main() {
       keyboard: true,
     ),
     Closable(
+      'the PIN of the signed-in user, asked for again (app 1.4.6)',
+      home: host(
+        (context) => showDialog<bool>(
+          context: context,
+          builder: (_) => const OwnPinDialog(),
+        ),
+      ),
+      seed: withPin,
+      open: openHost,
+      shown: find.byType(OwnPinDialog),
+      button: find.byKey(const ValueKey('own-pin-cancel')),
+      keyboard: true,
+    ),
+    Closable(
+      '"The customer owes only …" (app 1.4.6)',
+      home: host(
+        (context) => showDialog<bool>(
+          context: context,
+          builder: (_) => OverpaymentDialog(
+            owesBaseMinor: 50000,
+            paidBaseMinor: 80000,
+            money: (minor) => '$minor',
+          ),
+        ),
+      ),
+      open: openHost,
+      shown: find.byType(OverpaymentDialog),
+      button: find.byKey(const ValueKey('payment-over-cancel')),
+    ),
+    Closable(
       '"Forgot PIN?" dialog, on top of the PIN dialog',
       home: host((context) => requirePin(context)),
       seed: withPin,

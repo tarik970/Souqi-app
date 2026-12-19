@@ -55,7 +55,18 @@ abstract final class SyncProtocol {
   /// a 1.4.4 main device would hand a 1.4.5 counter roles it must guess
   /// the meaning of. The two do not talk until both are updated ("update
   /// the app" on both); each goes on selling meanwhile.
-  static const int version = 6;
+  ///
+  /// 7 = app 1.4.6: a counter asks the main device before it saves a payment
+  /// (`ask` `pay`: what does the customer owe right now; the main device
+  /// answers with every payment it has said yes to counted in); the answer
+  /// to a claim on a paper that is already reversed is `done` with the
+  /// device that did it (`by`); `roles.permissions` carries
+  /// `correctOthers` and the mark `@v2.1`. A 1.4.5 main device would not
+  /// answer `pay` — a payment over the debt would be saved unasked again —
+  /// and a 1.4.5 counter would return other users' sales without the
+  /// permission. The two do not talk until both are updated ("update the
+  /// app" on both); each goes on selling meanwhile.
+  static const int version = 7;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

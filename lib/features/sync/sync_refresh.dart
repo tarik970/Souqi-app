@@ -12,6 +12,7 @@ import '../settings/storage_providers.dart' show continueArchiveOf;
 import '../settings/wholesale_settings.dart' show refreshWholesaleState;
 import '../year_archive/archive_sync_widgets.dart' show cardsAwaitedProvider;
 import '../shifts/shift_providers.dart';
+import '../users/user_session.dart';
 import '../users/users_providers.dart';
 import 'live_apply.dart';
 import 'sync_providers.dart';
@@ -44,6 +45,18 @@ class SyncRefresher {
   void tablesChanged(Set<String> tables) {
     if (_disposed || tables.isEmpty) return;
     _tables.addAll(tables);
+    // WHO MAY BE SIGNED IN HERE IS NOT KEPT WAITING (app 1.4.6): a user the
+    // main device stopped, or whose PIN it changed, is signed out at once —
+    // batches arriving one after the other put the timer off every time.
+    if (tables.any(_people.contains) || tables.contains('settings')) {
+      unawaited(
+        _container.read(userSessionProvider.notifier).reload().catchError(
+          (Object _) {
+            // The scope is going away: nobody is signed in to it.
+          },
+        ),
+      );
+    }
     _timer?.cancel();
     _timer = Timer(quiet, _run);
   }

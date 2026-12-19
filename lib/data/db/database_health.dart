@@ -381,6 +381,65 @@ Future<FileLook> inspectCopy(
   }
 }
 
+/// THE CHECK OF A COPY, as [DatabaseHealth.safeForBackground] wants it: the
+/// lines `PRAGMA quick_check` answers for the database file at [path] —
+/// "ok" alone when it is sound. Throws when the file cannot be read.
+typedef QuickCheck = Future<List<String>> Function(String path);
+
+/// A COPY OF THE DATABASE THAT HOLDS NOBODY UP (app 1.4.6): the file at
+/// [path] is copied to [target] as it lies there — no SQLite, so no lock: a
+/// sale is saved meanwhile as if nothing were going on. Such a copy is only
+/// worth something when nothing was written while it was made, and that is
+/// PROVED, not hoped for: no transaction open before or after (no hot
+/// journal, no write-ahead log), and the header's change counter — every
+/// transaction that writes raises it — the size and the time of the file
+/// the same at both ends. Otherwise it is made again, a moment later; after
+/// [tries] the answer is false and nothing is left at [target].
+///
+/// (The order of the looks matters. Before: the counter, then the journal;
+/// after: the journal, then the counter. A transaction that was running at
+/// either look is seen as a journal, one that ended by then as a counter.)
+Future<bool> copyWhileStill(
+  String path,
+  String target, {
+  int tries = 5,
+  Duration pause = const Duration(seconds: 2),
+}) async {
+  final file = File(path);
+  Future<String> mark() async {
+    final stat = await file.stat();
+    final head = await _firstBytes(file, 100);
+    if (head.length < 100) return '';
+    return '${stat.size}:${stat.modified.microsecondsSinceEpoch}:'
+        '${_be32(head, 24)}:${_be32(head, 28)}:${_be32(head, 92)}';
+  }
+
+  Future<bool> writing() async {
+    if (await _startsWith(File('$path-journal'), _journalMagic)) return true;
+    final log = File('$path-wal');
+    return await log.exists() && await log.length() > 0;
+  }
+
+  for (var i = 0; i < tries; i++) {
+    if (i > 0) await Future<void>.delayed(pause);
+    try {
+      await File(target).parent.create(recursive: true);
+      final before = await mark();
+      if (before.isEmpty || await writing()) continue;
+      await file.copy(target);
+      if (!await writing() && await mark() == before) return true;
+    } on FileSystemException {
+      // No room, or the file moved: no copy this time.
+    }
+  }
+  try {
+    if (await File(target).exists()) await File(target).delete();
+  } on FileSystemException {
+    // Whoever asked deletes the folder it is in.
+  }
+  return false;
+}
+
 /// What the app remembers about its database between starts
 /// (`souqi.health.json`, beside the database): when the full check last
 /// passed, whether the app was in use when it was last seen, and two facts
@@ -760,6 +819,7 @@ class DatabaseHealth {
   /// lies beside the file, nothing is known about the file yet (the first
   /// start of this version) — and otherwise once in [fullCheckEvery].
   Future<DatabaseTrouble?> checkAtStart() async {
+    await _sweepNightCopy();
     final marker = await _readMarker();
     if (marker != null) {
       // Still undecided from an earlier start. Nothing is looked at and
@@ -868,13 +928,25 @@ class DatabaseHealth {
   /// It has the time for the full check, and runs it every night: a
   /// damaged page that a query of the job would have tripped over (on a
   /// connection that Android answers by deleting the file) is found here
-  /// first, read-only. ALWAYS in full — also when the note says the app is
-  /// in use: a note left by an app that was killed says so for ever, and
-  /// that is the very night the file may be damaged. (The check holds a
-  /// read lock while it runs, like the job's own reading after it; a sale
-  /// saved in that moment waits for it, within the database's busy
-  /// timeout.)
-  Future<bool> safeForBackground() async {
+  /// first. ALWAYS in full — also when the note says the app is in use: a
+  /// note left by an app that was killed says so for ever, and that is the
+  /// very night the file may be damaged.
+  ///
+  /// NO SALE WAITS FOR IT (app 1.4.6). Until 1.4.5 the live file was
+  /// checked, under a read lock: a sale saved in that moment waited up to
+  /// the database's busy timeout. Now a COPY is checked
+  /// ([copyWhileStill]), which touches no lock at all — and by
+  /// [quickCheck], the phone's own SQLite on a thread of its own: sqflite
+  /// has ONE thread for all the connections of the process, so a long check
+  /// through it would hold up the sale although the copy is nobody's. (In
+  /// the tests, without [quickCheck], it goes through [factory].) A shop so
+  /// busy that no still moment is found, or a phone without room for a
+  /// copy: not checked tonight — the app's next start checks once a day by
+  /// itself.
+  Future<bool> safeForBackground({
+    QuickCheck? quickCheck,
+    Duration pause = const Duration(seconds: 2),
+  }) async {
     if (await pending()) return false;
     final signs = await readHeaderSigns(dbPath);
     if (signs.state == FileState.damaged) {
@@ -887,13 +959,68 @@ class DatabaseHealth {
       // as before this check existed.
       return true;
     }
-    final probe = await probeReadOnly(dbPath, factory: factory, full: true);
-    if (probe.state == FileState.damaged) {
+    var fault = await _faultOfACopy(quickCheck, pause);
+    // (A copy that looks damaged is judged twice: the shop's nightly job
+    // does not stop for a copy that went wrong.)
+    if (fault != null) fault = await _faultOfACopy(quickCheck, pause) ?? fault;
+    if (fault != null) {
       await _updateNote((note) => note.copyWith(suspect: true));
-      _say('background: database looks damaged (${probe.reason})');
+      _say('background: database looks damaged ($fault)');
       return false;
     }
     return true;
+  }
+
+  Directory get _nightDir => Directory(p.join(_dir, 'souqi.night-check'));
+
+  /// What is wrong with a fresh copy of the database; null = nothing, or it
+  /// could not be looked at.
+  Future<String?> _faultOfACopy(QuickCheck? quickCheck, Duration pause) async {
+    final scratch = _nightDir;
+    try {
+      if (await scratch.exists()) await scratch.delete(recursive: true);
+      final copy = p.join(scratch.path, 'copy.db');
+      if (!await copyWhileStill(dbPath, copy, pause: pause)) {
+        _say('background: no still copy, the database was not checked');
+        return null;
+      }
+      if (quickCheck == null) {
+        final probe = await probeReadOnly(copy, factory: factory, full: true);
+        return probe.state == FileState.damaged ? probe.reason : null;
+      }
+      try {
+        return _quickCheckFault([
+          for (final line in await quickCheck(copy)) {'quick_check': line},
+        ]);
+      } on Object catch (error) {
+        if (saysDatabaseIsDamaged(error)) return _short(error);
+        _say('background: the copy was not checked (${_short(error)})');
+        return null;
+      }
+    } on FileSystemException catch (error) {
+      _say('background: the database was not copied (${_short(error)})');
+      return null;
+    } finally {
+      try {
+        if (await scratch.exists()) await scratch.delete(recursive: true);
+      } on FileSystemException {
+        // The next check starts by deleting it.
+      }
+    }
+  }
+
+  /// A copy a killed nightly check left behind (it is as large as the
+  /// shop): gone with the next start of the app. One of the last hour may
+  /// still be in use.
+  Future<void> _sweepNightCopy() async {
+    try {
+      final scratch = _nightDir;
+      if (!await scratch.exists()) return;
+      final age = DateTime.now().difference((await scratch.stat()).modified);
+      if (age.inMinutes.abs() >= 60) await scratch.delete(recursive: true);
+    } on FileSystemException {
+      // The next night deletes it.
+    }
   }
 
   // ---- The owner's choices -----------------------------------------------

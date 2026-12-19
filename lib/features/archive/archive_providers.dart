@@ -100,9 +100,29 @@ final archiveWhoChoiceProvider =
 /// scope of whoever is signed in — `ScopeArea.invoices` for the invoices
 /// and the voided ones, `ScopeArea.returns` for the return documents
 /// (`listWho`). Nothing at all in a shop with one device and no users.
-final archiveWhoProvider = Provider.family<ListFilter, ScopeArea>(
-  (ref, area) =>
-      ref.watch(listWhoProvider((area, ref.watch(archiveWhoChoiceProvider)))),
+///
+/// AN INVOICE NUMBER TYPED IN THE SEARCH (app 1.4.6) finds every user's
+/// invoice for whoever may correct other users' sales
+/// (`Permission.correctOthers`): the list stays their own, the one sale a
+/// customer brings back is found by its number.
+final archiveWhoProvider = Provider.family<ListFilter, ScopeArea>((ref, area) {
+  final who =
+      ref.watch(listWhoProvider((area, ref.watch(archiveWhoChoiceProvider))));
+  if (who.isNone || area != ScopeArea.invoices) return who;
+  if (!ref.watch(othersByNumberProvider)) return who;
+  return ref.watch(
+    archiveFilterProvider.select((filter) => filter.invoiceNo != null),
+  )
+      ? ListFilter.none
+      : who;
+});
+
+/// The signed-in user's invoice list leaves other users' (or devices')
+/// sales out, and they may correct them: found by the invoice number.
+final othersByNumberProvider = Provider<bool>(
+  (ref) =>
+      !ref.watch(listScopeProvider(ScopeArea.invoices)).isAll &&
+      ref.watch(allowsProvider(Permission.correctOthers)),
 );
 
 /// The rows loaded so far, and whether there are more below them.

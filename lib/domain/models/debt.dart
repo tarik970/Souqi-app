@@ -296,6 +296,31 @@ class LedgerLine {
   final int balanceAfterBaseMinor;
 }
 
+/// One payment of the shop's payments list: the entry and whose account.
+class ShopPayment {
+  const ShopPayment({required this.entry, required this.customerName});
+
+  final DebtEntry entry;
+  final String customerName;
+}
+
+/// A page of the shop's payments (`DebtRepository.payments`): [rows] newest
+/// first; [count] and [totalBaseMinor] are of the WHOLE period, without the
+/// reversed ones.
+class ShopPayments {
+  const ShopPayments({
+    required this.rows,
+    required this.hasMore,
+    required this.count,
+    required this.totalBaseMinor,
+  });
+
+  final List<ShopPayment> rows;
+  final bool hasMore;
+  final int count;
+  final int totalBaseMinor;
+}
+
 /// How a sale was paid, as chosen in the payment sheet. Travels with the
 /// draft invoice into `InvoiceRepository.save`, which writes the invoice and
 /// the ledger entry in one transaction.
@@ -414,12 +439,48 @@ class CreditLimitExceededException implements Exception {
 /// The entry cannot be reversed: it is a reversal itself, or it was already
 /// reversed.
 class NotReversibleException implements Exception {
-  const NotReversibleException(this.entryId);
+  const NotReversibleException(this.entryId, {this.by});
 
   final int entryId;
 
+  /// The device that reversed it, by name (app 1.4.6) — null when that is
+  /// not known, or in a shop of one device.
+  final String? by;
+
   @override
   String toString() => 'NotReversibleException: entry $entryId';
+}
+
+/// A payment of more than the customer owes that nobody has confirmed (app
+/// 1.4.6, `DebtRepository.recordPayment`): nothing was written. The cashier
+/// is told what the customer owes and may save it all the same — the rest is
+/// then the customer's credit.
+class OverpaymentException implements Exception {
+  const OverpaymentException({
+    required this.owesBaseMinor,
+    required this.amountBaseMinor,
+  });
+
+  /// What the customer owes; 0 or less = nothing (they are in credit).
+  final int owesBaseMinor;
+  final int amountBaseMinor;
+
+  @override
+  String toString() =>
+      'OverpaymentException: $amountBaseMinor of $owesBaseMinor owed';
+}
+
+/// WHAT IS STILL UNPAID OF ONE SALE (app 1.4.6): the debt the sale left on
+/// its customer's account and what is left of it today, oldest debts paid
+/// first — in base minor units. Worked out from the ledger every time, so
+/// it is the same on every device that has the same entries.
+class InvoiceDebt {
+  const InvoiceDebt({required this.debtBaseMinor, required this.leftBaseMinor});
+
+  final int debtBaseMinor;
+  final int leftBaseMinor;
+
+  bool get isPaid => leftBaseMinor <= 0;
 }
 
 /// The four aging buckets, by the age of a debt in days.
@@ -479,11 +540,15 @@ class FifoDebit {
     required this.amountBaseMinor,
     required this.createdAt,
     this.dueAt,
+    this.entryId,
   });
 
   final int amountBaseMinor;
   final DateTime createdAt;
   final DateTime? dueAt;
+
+  /// The ledger entry, where the caller asks about one of them.
+  final int? entryId;
 }
 
 /// What is still unpaid of one debit after the FIFO allocation.

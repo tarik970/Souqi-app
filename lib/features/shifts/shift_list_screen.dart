@@ -5,6 +5,7 @@ import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../core/widgets/sideways.dart';
 import '../../data/repositories/shift_repository.dart';
 import '../../data/sync/device_repository.dart';
 import '../../domain/models/shift.dart';
@@ -42,6 +43,11 @@ enum ShiftPeriod { all, today, thisWeek, thisMonth, custom }
 ///
 /// "Z report" (the app bar) adds up what the filters show: the period (the
 /// whole list → today), the user and the device ([ShiftZReportScreen]).
+///
+/// EASY TO FIND (app 1.4.6): every closed shift has its own "Z report"
+/// button ([ShiftReportScreen]), and on the main device of a shop with
+/// other devices two buttons stand above the list — "Z report per device"
+/// and "Z report for the whole shop".
 class ShiftListScreen extends ConsumerStatefulWidget {
   const ShiftListScreen({super.key, this.initialOpen = false});
 
@@ -105,14 +111,14 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
 
   /// The Z report of what the list shows: its period (the whole list →
   /// today), its user; the device is the one both screens share.
-  void _openZReport() {
+  Future<void> _openZReport() async {
     final period = switch (_period) {
       ShiftPeriod.all || ShiftPeriod.today => ZPeriod.today,
       ShiftPeriod.thisWeek => ZPeriod.thisWeek,
       ShiftPeriod.thisMonth => ZPeriod.thisMonth,
       ShiftPeriod.custom => _custom == null ? ZPeriod.today : ZPeriod.custom,
     };
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ShiftZReportScreen(
           period: period,
@@ -121,6 +127,19 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
         ),
       ),
     );
+  }
+
+  /// The main device's two ways in: the report of ONE device — the one the
+  /// list is narrowed to, else this one; the others are a tap away at the
+  /// top of the report — or of the whole shop. The list shows afterwards
+  /// what it showed before.
+  Future<void> _openShopZReport({required bool perDevice}) async {
+    final choice =
+        ref.read(reportDeviceChoiceProvider(ReportArea.shifts).notifier);
+    final before = ref.read(reportDeviceChoiceProvider(ReportArea.shifts));
+    choice.choose(perDevice ? before ?? DeviceGate.deviceNo : null);
+    await _openZReport();
+    if (mounted) choice.choose(before);
   }
 
   /// [quiet] (with [reset]): the same question again because something
@@ -242,7 +261,9 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: Column(
+      // (A column upright; on a phone held sideways the filters and the two
+      // report buttons scroll off with the list — app 1.4.6.)
+      body: FoldingColumn(
         children: [
           // Each row scrolls sideways: the chips of a long language never
           // push one another off a small screen.
@@ -316,6 +337,41 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
               ),
             ),
           const ShiftReachBar(),
+          if (tellDevice && reach.isAll)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Row(
+                children: [
+                  for (final (perDevice, label) in [
+                    (true, l10n.fixZPerDevice),
+                    (false, l10n.fixZWholeShop),
+                  ]) ...[
+                    if (!perDevice) const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.tonal(
+                        key: ValueKey(
+                          perDevice ? 'shift-z-per-device' : 'shift-z-shop',
+                        ),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                        onPressed: () =>
+                            _openShopZReport(perDevice: perDevice),
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           const SizedBox(height: 4),
           Expanded(
             child: _error != null
@@ -394,6 +450,20 @@ class _ShiftListScreenState extends ConsumerState<ShiftListScreen> {
                                         : differenceColor(context, difference),
                                   ),
                                 ),
+                                if (closedAt != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: OutlinedButton.icon(
+                                      key: ValueKey('shift-row-z-${shift.id}'),
+                                      onPressed: () =>
+                                          openShiftReport(context, shift.id),
+                                      icon: const Icon(
+                                        Icons.summarize_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(l10n.shxZTitle),
+                                    ),
+                                  ),
                               ],
                             ),
                             trailing: const Icon(Icons.chevron_right),

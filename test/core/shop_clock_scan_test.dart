@@ -61,8 +61,14 @@ void main() {
     // "Is this client out of touch with the shop's books" (the offline
     // credit rule, app 1.4.1): how long ago THIS device last synced — the
     // stamp it is compared with is the one the connection wrote on this
-    // device's own clock (`SyncStore.lastSyncAt`).
-    'debt_repository.dart': (1, 'how long ago this device last synced'),
+    // device's own clock (`SyncStore.lastSyncAt`). And "was this payment
+    // announced in the last two minutes" (`PaymentIntents`, app 1.4.6): the
+    // main device wrote that stamp on its own clock too.
+    'debt_repository.dart': (
+      2,
+      'how long ago this device last synced; how long ago a payment was '
+          'announced to it',
+    ),
     // "Days since the main device was met" (app 1.4.1): the stamps are this
     // device's own, and the app hands in the licensing clock — the device
     // clock is only what a caller without one falls back to.

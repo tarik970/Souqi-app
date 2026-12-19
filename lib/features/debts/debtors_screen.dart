@@ -14,6 +14,7 @@ import 'debt_providers.dart';
 import 'debt_widgets.dart';
 import 'opening_balances_screen.dart';
 import 'payment_form_screen.dart';
+import 'payments_screen.dart';
 
 enum DebtorSort { amount, oldestDebt, lastPayment }
 
@@ -158,6 +159,15 @@ class _DebtorsScreenState extends ConsumerState<DebtorsScreen> {
       appBar: AppBar(
         title: Text(l10n.debtorsTitle),
         actions: [
+          // Every customer's payments in one list (app 1.4.6).
+          IconButton(
+            key: const ValueKey('debtors-payments'),
+            tooltip: l10n.fixPaymentsTitle,
+            icon: const Icon(Icons.receipt_long_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PaymentsScreen()),
+            ),
+          ),
           IconButton(
             key: const ValueKey('debtors-opening-balances'),
             tooltip: l10n.openingBalancesTitle,

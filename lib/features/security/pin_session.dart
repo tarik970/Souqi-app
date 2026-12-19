@@ -324,8 +324,12 @@ class PinSessionNotifier extends Notifier<bool> {
       // Somebody else signed in: whatever was opened starts over.
       ref.watch(userSessionProvider.select((s) => s.currentId));
       final any = {needed, ...alsoOpenedBy};
+      // (App 1.4.6: the owner's part of the app wants the PIN of a user
+      // this device only remembers — `UserSession.needsOwnPin`.)
       _always = ref.watch(
-        userSessionProvider.select((s) => s.multiUser && s.allowsAny(any)),
+        userSessionProvider.select(
+          (s) => s.multiUser && s.allowsAny(any) && !s.needsOwnPin(needed),
+        ),
       );
     }
     ref

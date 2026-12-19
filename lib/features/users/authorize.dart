@@ -60,7 +60,9 @@ ListScope listScopeOf(BuildContext context, ScopeArea area) =>
 ///   this. (One exception, app 1.4.5: on a COUNTER, products and prices
 ///   while the main device has switched them off for the other devices —
 ///   said in plain words, answered false; no PIN changes it.)
-/// - The signed-in user's role has [permission]: true, nothing is asked.
+/// - The signed-in user's role has [permission]: true, nothing is asked —
+///   but for the owner's part of the app and the card codes when they
+///   entered their PIN long ago ([OwnPinDialog], `UserSession.needsOwnPin`).
 /// - It has not: the user is told, and can ASK A MANAGER — someone whose
 ///   role has the permission enters their own PIN, once, for this one
 ///   action. That is written to the audit log with both names
@@ -128,6 +130,16 @@ Future<Approval?> authorizeBy(
       : permission == null
           ? session.isOwner
           : session.allows(permission);
+  if (allowed && session.needsOwnPin(permission)) {
+    // REMEMBERED SINCE A WHILE (app 1.4.6): the owner's part of the app and
+    // the card codes are not open to whoever picked the phone up.
+    if (!context.mounted) return null;
+    final entered = await showDialog<bool>(
+      context: context,
+      builder: (_) => const OwnPinDialog(),
+    );
+    return entered == true ? Approval.own : null;
+  }
   if (allowed) return Approval.own;
   if (!context.mounted) return null;
   return showDialog<Approval>(
@@ -389,6 +401,120 @@ class _ManagerOverrideDialogState extends ConsumerState<ManagerOverrideDialog> {
             onPressed: _checking ? null : () => _allow(approvers),
             child: Text(l10n.overrideAllow),
           ),
+      ],
+    );
+  }
+}
+
+/// THE SIGNED-IN USER'S OWN PIN AGAIN (app 1.4.6): this device remembered
+/// them, and what they want to open is the owner's part of the app or a
+/// card code (`UserSession.needsOwnPin`). Wrong attempts count as on the
+/// sign-in screen. Pops true once it was entered.
+class OwnPinDialog extends ConsumerStatefulWidget {
+  const OwnPinDialog({super.key});
+
+  @override
+  ConsumerState<OwnPinDialog> createState() => _OwnPinDialogState();
+}
+
+class _OwnPinDialogState extends ConsumerState<OwnPinDialog> {
+  final _pin = TextEditingController();
+  String? _error;
+  bool _checking = false;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enter() async {
+    final user = ref.read(userSessionProvider).current;
+    if (_checking || user == null) return;
+    final l10n = AppLocalizations.of(context);
+    final pin = _pin.text;
+    if (!isValidPin(pin)) {
+      setState(() => _error = l10n.pinInvalid);
+      return;
+    }
+    final container = ProviderScope.containerOf(context, listen: false);
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    final result =
+        await container.read(userRepositoryProvider).verifyPin(user.id!, pin);
+    if (!mounted) return;
+    switch (result) {
+      case PinCorrect():
+        // (Signed out meanwhile: nothing was confirmed.)
+        final same = container.read(userSessionProvider).currentId == user.id;
+        if (same) container.read(userSessionProvider.notifier).ownPinEntered();
+        Navigator.of(context).pop(same);
+      case PinWrong(:final attemptsLeft):
+        _pin.clear();
+        setState(() {
+          _checking = false;
+          _error = l10n.pinWrong(attemptsLeft);
+        });
+      case PinLocked(:final remaining):
+        _pin.clear();
+        setState(() {
+          _checking = false;
+          _error = l10n.pinLocked(formatLockTime(remaining));
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final name =
+        ref.watch(userSessionProvider.select((s) => s.current?.name)) ?? '';
+    return AlertDialog(
+      key: const ValueKey('own-pin-dialog'),
+      scrollable: true,
+      title: Text(l10n.fixOwnPinTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.fixOwnPinText),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('own-pin-field'),
+            controller: _pin,
+            autofocus: true,
+            enabled: !_checking,
+            obscureText: true,
+            enableSuggestions: false,
+            autocorrect: false,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            textDirection: TextDirection.ltr,
+            maxLength: pinMaxLength,
+            inputFormatters: [_pinDigits],
+            onSubmitted: (_) => _enter(),
+            decoration: InputDecoration(
+              labelText: l10n.userLoginPin(name),
+              errorText: _error,
+              errorMaxLines: 3,
+              counterText: '',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('own-pin-cancel'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('own-pin-ok'),
+          onPressed: _checking ? null : _enter,
+          child: Text(l10n.pinConfirmAction),
+        ),
       ],
     );
   }

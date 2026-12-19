@@ -202,6 +202,21 @@ ReviewText reviewText(
           _money(details['limit'], baseCode, currencies, locale),
         ),
       );
+    // A payment of more than the customer still owed (app 1.4.6).
+    case AuditAction.syncOverpaid:
+      return ReviewText(
+        title: l10n.fixOverpaidTitle(name(details['customer'])),
+        body: l10n.fixOverpaidText(
+          _money(details['paid'], baseCode, currencies, locale),
+          _money(details['amount'], baseCode, currencies, locale),
+        ),
+        restore: ReviewList.canRestore(line)
+            ? l10n.fixOverpaidRefund(
+                _money(details['amount'], baseCode, currencies, locale),
+              )
+            : null,
+        keep: l10n.fixOverpaidKeep,
+      );
     case AuditAction.syncProductKept:
       return ReviewText(
         title: l10n.reviewProductKeptTitle(label),
@@ -647,6 +662,18 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
         AuditAction.fromDb(widget.line.action) == AuditAction.syncDeleteKept;
     if (deleting && !await _mayDeleteKept()) return;
     if (!mounted) return;
+    // "Refund" (app 1.4.6) takes a payment back: what reversing one asks.
+    final refunding =
+        AuditAction.fromDb(widget.line.action) == AuditAction.syncOverpaid;
+    if (refunding &&
+        !await requirePin(
+          context,
+          reason: AppLocalizations.of(context).pinReasonReverse,
+          permission: Permission.debtAdjust,
+        )) {
+      return;
+    }
+    if (!mounted) return;
     if (AuditAction.fromDb(widget.line.action) ==
         AuditAction.syncCustomerTwin) {
       // "They are one — merge": behind the PIN, with words for the ledger.
@@ -668,7 +695,10 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
     try {
       final result = await runSave<ReviewRestore>(
         context,
-        () => ReviewList(db).restore(widget.line),
+        () => ReviewList(db).restore(
+          widget.line,
+          refundNote: l10n.fixOverpaidNote,
+        ),
         what: 'review restore',
       );
       if (result == null) return;
@@ -677,6 +707,7 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
         'audit_log',
         if (table is String) table,
         if (deleting) ...{'invoice_items', 'invoice_returns'},
+        if (refunding) 'debt_transactions',
         if (widget.line.productId != null || broughtBack) 'products',
       });
       refreshReview(container);
@@ -693,6 +724,14 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
               currencies: const [],
               baseCode: '',
             ).invoice,
+          ),
+        ReviewRestore.done when refunding => l10n.fixOverpaidRefunded(
+            _money(
+              widget.line.details['amount'],
+              ref.read(baseCurrencyProvider).value?.code ?? '',
+              ref.read(currenciesProvider).value ?? const [],
+              ref.read(appLocaleProvider).languageCode,
+            ),
           ),
         ReviewRestore.done => l10n.reviewRestoredSnack,
         ReviewRestore.gone => l10n.reviewGoneSnack,

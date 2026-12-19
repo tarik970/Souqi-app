@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/widgets/save_guard.dart';
 import '../../core/money/exchange.dart';
 import '../../core/money/money_format.dart';
@@ -11,7 +12,9 @@ import '../../domain/models/debt.dart';
 import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
+import '../sale/credit_offline.dart';
 import '../sale/sale_providers.dart';
+import '../sync/sync_providers.dart' show clientRuntimeProvider;
 import '../users/authorize.dart';
 import 'debt_providers.dart';
 import 'debt_text.dart';
@@ -25,6 +28,14 @@ import 'receipt_screen.dart';
 /// shortcut), currency — converted to the base currency with the rate shown,
 /// which can be changed for this payment and is stored with it — method and
 /// note. Saving opens the receipt ("سند قبض"), ready to print or send.
+///
+/// MORE THAN THE CUSTOMER OWES (app 1.4.6) is never taken in silence: the
+/// form says "The customer owes only X" and asks ([OverpaymentDialog]); the
+/// extra is the customer's credit, on the receipt too. A counter that is
+/// connected asks the MAIN DEVICE what the customer owes at that moment
+/// (`ClientRuntime.askPayment`) — another device may have taken the money
+/// a second ago; one that is not says "Balance as of …" and goes by its own
+/// books, and the main device's review list hears of an overpayment.
 ///
 /// Reached from the customer's Account tab and from the debtors list.
 class RecordPaymentScreen extends ConsumerStatefulWidget {
@@ -120,31 +131,98 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     if (!await authorize(context, Permission.debtPayments)) return;
     if (!mounted) return;
     setState(() => _saving = true);
-    final entry = await runSave(
-      context,
-      what: 'payment',
-      () => container.read(debtRepositoryProvider).recordPayment(
-          customerId: widget.customerId,
-          amountMinor: amount,
-          currencyCode: currency.code,
-          currencyDecimals: currency.decimalPlaces,
-          rate: rate,
-          baseCode: base.code,
-          baseDecimals: base.decimalPlaces,
-          method: _method,
-          note: _note.text,
-        ),
-    );
+    final debts = container.read(debtRepositoryProvider);
+    final method = _method;
+    final note = _note.text;
+    final client =
+        DeviceGate.isClient ? container.read(clientRuntimeProvider) : null;
+    String? uuid;
+    int? owes;
+    var sure = false;
+    if (client != null && client.isConnected) {
+      uuid = await debts.customerUuid(widget.customerId);
+      if (uuid != null) owes = await client.askPayment(uuid, value);
+      if (owes != null && value > (owes > 0 ? owes : 0)) {
+        if (!mounted) return;
+        if (!await _moreThanOwed(owes, value)) {
+          if (mounted) setState(() => _saving = false);
+          return;
+        }
+        sure = true;
+        // Said yes: the main device counts it for whoever asks next.
+        owes = await client.askPayment(uuid!, value, sure: true) ?? owes;
+      }
+    }
+    // (Looked at inside the write: the balance may change in between.)
+    OverpaymentException? over;
+    Future<DebtEntry?> record() async {
+      over = null;
+      // (The page cannot be left while it saves: `PopScope`.)
+      if (!mounted) return null;
+      final result = await runSave<Object>(
+        context,
+        what: 'payment',
+        () async {
+          try {
+            return await debts.recordPayment(
+              customerId: widget.customerId,
+              amountMinor: amount,
+              currencyCode: currency.code,
+              currencyDecimals: currency.decimalPlaces,
+              rate: rate,
+              baseCode: base.code,
+              baseDecimals: base.decimalPlaces,
+              method: method,
+              note: note,
+              refuseOverpayment: !sure,
+              owesBaseMinor: owes,
+            );
+          } on OverpaymentException catch (refused) {
+            return refused;
+          }
+        },
+      );
+      if (result is OverpaymentException) over = result;
+      return result is DebtEntry ? result : null;
+    }
+
+    var entry = await record();
+    if (over case final refused? when entry == null && mounted) {
+      if (await _moreThanOwed(
+        refused.owesBaseMinor,
+        refused.amountBaseMinor,
+      )) {
+        sure = true;
+        entry = await record();
+      }
+    }
     if (entry == null) {
       if (mounted) setState(() => _saving = false);
       return;
     }
+    // The main device — and through it every other one — hears of it now.
+    client?.pushNow();
+    final entryId = entry.id;
     refreshDebtData(container);
     if (!navigator.mounted) return;
     navigator.pushReplacement(MaterialPageRoute<void>(
-      builder: (_) => ReceiptScreen(entryId: entry.id),
+      builder: (_) => ReceiptScreen(entryId: entryId),
     ));
   }
+
+  /// "The customer owes only X": whether the payment is saved all the same.
+  Future<bool> _moreThanOwed(int owes, int value) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (_) => ClosesWithDebtSession(
+          child: OverpaymentDialog(
+            owesBaseMinor: owes,
+            paidBaseMinor: value,
+            money: ref.read(baseMoneyProvider).call,
+          ),
+        ),
+      ) ==
+      true;
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +263,10 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     final absent = hubAbsentScreen(ref, l10n.recordPayment);
     if (absent != null) return absent;
 
-    return Scaffold(
+    return PopScope(
+      // What is being saved is finished first: seconds at most.
+      canPop: !_saving,
+      child: Scaffold(
       appBar: AppBar(title: Text(l10n.recordPayment)),
       body: DebtLockGate(
         child: ListView(
@@ -199,6 +280,11 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
               padding: const EdgeInsets.only(top: 4),
               child: BalanceText(balance, key: const ValueKey('payment-balance')),
             ),
+          // A counter that is not connected: how old that balance is.
+          CreditOfflineLine(
+            offline:
+                ref.watch(creditOfflineProvider).value ?? CreditOffline.none,
+          ),
           const SizedBox(height: 16),
           AmountField(
             key: const ValueKey('payment-amount'),
@@ -328,12 +414,82 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             onPressed: _saving ? null : () => _save(currency, base),
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(l10n.save),
+              child: Text(
+                _saving && DeviceGate.isClient
+                    ? l10n.fixPayChecking
+                    : l10n.save,
+              ),
             ),
           ),
         ],
         ),
       ),
+      ),
+    );
+  }
+}
+
+/// A PAYMENT OF MORE THAN THE CUSTOMER OWES (app 1.4.6): "The customer owes
+/// only 4,000. This payment is 10,000. The extra 6,000 becomes the
+/// customer's credit." Pops true when the cashier saves it all the same.
+class OverpaymentDialog extends StatelessWidget {
+  const OverpaymentDialog({
+    super.key,
+    required this.owesBaseMinor,
+    required this.paidBaseMinor,
+    required this.money,
+  });
+
+  /// What the customer owes right now; negative = the shop owes them.
+  final int owesBaseMinor;
+  final int paidBaseMinor;
+  final String Function(int minor) money;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final owes = owesBaseMinor > 0 ? owesBaseMinor : 0;
+    return AlertDialog(
+      key: const ValueKey('payment-over-dialog'),
+      scrollable: true,
+      icon: Icon(Icons.error_outline, color: theme.colorScheme.error),
+      title: Text(l10n.fixPayOverTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            owesBaseMinor > 0
+                ? l10n.fixPayOwesOnly(money(owesBaseMinor))
+                : owesBaseMinor < 0
+                    ? l10n.fixPayHasCredit(money(-owesBaseMinor))
+                    : l10n.fixPayOwesNothing,
+            key: const ValueKey('payment-over-owes'),
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.fixPayExtraCredit(
+              money(paidBaseMinor),
+              money(paidBaseMinor - owes),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('payment-over-cancel'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('payment-over-save'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.fixPaySaveCredit),
+        ),
+      ],
     );
   }
 }

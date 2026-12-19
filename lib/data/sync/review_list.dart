@@ -2,10 +2,12 @@ import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/customer_merge_repository.dart';
+import '../repositories/debt_repository.dart';
 import '../repositories/document_prefix_repository.dart';
 import 'code_leases.dart';
 import 'product_revival.dart';
@@ -67,6 +69,8 @@ class ReviewList {
     AuditAction.syncLateSale,
     // App 1.4.4.
     AuditAction.syncDeleteKept,
+    // App 1.4.6.
+    AuditAction.syncOverpaid,
   };
 
   static final Set<String> _kindNames = {for (final kind in kinds) kind.db};
@@ -235,6 +239,9 @@ class ReviewList {
       // it was away goes here too (app 1.4.4) — the screen asks the
       // permission to delete invoices first.
       AuditAction.syncDeleteKept => details['row'] is String,
+      // "Refund it" (app 1.4.6): what the payment was too much is given back.
+      AuditAction.syncOverpaid =>
+        details['payment'] is String && details['amount'] is int,
       _ => false,
     };
   }
@@ -258,11 +265,13 @@ class ReviewList {
   /// the row is [gone].
   ///
   /// [mergeNotes]: what the two ledger entries of a customer merge say
-  /// (the screen words them; `CustomerMergeRepository.merge`).
+  /// (the screen words them; `CustomerMergeRepository.merge`). [refundNote]:
+  /// what the ledger entries of a refund say.
   Future<ReviewRestore> restore(
     AuditEntry line, {
     String? approvedBy,
     ({String merged, String kept})? mergeNotes,
+    String refundNote = 'refund',
   }) async {
     if (!canRestore(line)) return ReviewRestore.notPossible;
     final action = AuditAction.fromDb(line.action);
@@ -293,6 +302,17 @@ class ReviewList {
               notes: mergeNotes,
             ),
           AuditAction.syncDeleteKept => await _deleteKept(txn, line),
+          // (0 = it was reversed, or the credit has been used since.)
+          AuditAction.syncOverpaid => await DebtRepository.refundPayment(
+                txn,
+                uuidHex: line.details['payment']! as String,
+                amountBaseMinor: line.details['amount']! as int,
+                reason: refundNote,
+                approvedBy: approvedBy,
+              ) >
+                  0
+              ? ReviewRestore.done
+              : ReviewRestore.gone,
           _ => ReviewRestore.notPossible,
         };
         if (result == ReviewRestore.done || result == ReviewRestore.gone) {
@@ -306,6 +326,9 @@ class ReviewList {
         return result;
       });
     } on DatabaseException {
+      return ReviewRestore.refused;
+    } on HubOnlyException {
+      // A device is correcting that very payment right now.
       return ReviewRestore.refused;
     }
   }

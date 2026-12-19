@@ -139,7 +139,15 @@ enum Permission {
   closeShift('closeShift'),
 
   /// Devices & sync: add and remove devices, move the main device.
-  manageDevices('manageDevices');
+  manageDevices('manageDevices'),
+
+  // ---- app 1.4.6 ---------------------------------------------------------
+
+  /// Return or void a sale ANOTHER USER made — besides [returns] and
+  /// [voidInvoices], which say what may be done at all. It also opens
+  /// another user's (another device's) invoice to a user whose scope leaves
+  /// it out: they find it by its number.
+  correctOthers('correctOthers');
 
   const Permission(this.wire);
 
@@ -181,6 +189,7 @@ const Map<PermissionGroup, List<Permission>> permissionGroups = {
     Permission.viewArchive,
     Permission.returns,
     Permission.voidInvoices,
+    Permission.correctOthers,
     Permission.deleteInvoices,
   ],
   PermissionGroup.debts: [
@@ -318,6 +327,7 @@ const Set<Permission> defaultManagerPermissions = {
   Permission.debtAdjust,
   Permission.returns,
   Permission.voidInvoices,
+  Permission.correctOthers,
   Permission.viewStatistics,
   Permission.viewArchive,
   Permission.addProducts,
@@ -400,12 +410,16 @@ const int fullDiscountBp = 10000;
 /// and how that is stored in `roles.permissions` (one JSON list, as since
 /// 1.3.0; no schema change):
 ///
-///     ["@v2", "sell", "viewArchive", …, "scope.invoices=own", …]
+///     ["@v2", "@v2.1", "sell", "viewArchive", …, "scope.invoices=own", …]
 ///
 /// - `@v2` says the list was written by app 1.4.5 or later: its names mean
 ///   what [Permission] says today.
 /// - a list WITHOUT it is from 1.3.0 – 1.4.4 and is read through [fromV1].
 /// - names this version does not know (a newer app's) are left out.
+/// - `@v2.1` says the list was written by app 1.4.6 or later, which knows
+///   [Permission.correctOthers]. A 1.4.5 list without it gets that
+///   permission when the role could correct others' sales then: it returns
+///   or voids, and sees more than its own invoices. NOBODY LOSES ANYTHING.
 class RoleGrants {
   const RoleGrants({
     this.permissions = const {},
@@ -422,6 +436,7 @@ class RoleGrants {
   final bool v2;
 
   static const String v2Mark = '@v2';
+  static const String v21Mark = '@v2.1';
   static const String _scopePrefix = 'scope.';
 
   DataScope scopeOf(ScopeArea area) => scopes[area] ?? DataScope.all;
@@ -465,6 +480,8 @@ class RoleGrants {
       ],
       if (v1.contains(Permission.expenses)) Permission.manageExpenses,
       if (v1.contains(Permission.shifts)) Permission.closeShift,
+      // Every invoice was open to everybody who returns or voids.
+      if (_corrects(v1)) Permission.correctOthers,
     };
     return RoleGrants(
       permissions: permissions,
@@ -480,6 +497,10 @@ class RoleGrants {
       v2: false,
     );
   }
+
+  static bool _corrects(Set<Permission> permissions) =>
+      permissions.contains(Permission.returns) ||
+      permissions.contains(Permission.voidInvoices);
 
   /// What is stored in `roles.permissions` ([stored]) as grants.
   ///
@@ -503,6 +524,7 @@ class RoleGrants {
     final permissions = <Permission>{};
     final scopes = <ScopeArea, DataScope>{};
     var v2 = false;
+    var v21 = false;
     if (stored != null && stored.isNotEmpty) {
       try {
         final decoded = jsonDecode(stored);
@@ -511,6 +533,8 @@ class RoleGrants {
             if (token is! String) continue;
             if (token == v2Mark) {
               v2 = true;
+            } else if (token == v21Mark) {
+              v21 = true;
             } else if (token.startsWith(_scopePrefix)) {
               final parts = token.substring(_scopePrefix.length).split('=');
               if (parts.length != 2) continue;
@@ -527,7 +551,14 @@ class RoleGrants {
         // Text that is not a list: nothing allowed.
       }
     }
-    if (v2) return RoleGrants(permissions: permissions, scopes: scopes);
+    if (v2) {
+      if (!v21 &&
+          _corrects(permissions) &&
+          scopes[ScopeArea.invoices] != DataScope.own) {
+        permissions.add(Permission.correctOthers);
+      }
+      return RoleGrants(permissions: permissions, scopes: scopes);
+    }
     // The Owner's row says nothing and never did: `Role.allows` and
     // `Role.scopeOf` answer for it.
     if (presetKey == RolePreset.owner) {
@@ -565,6 +596,7 @@ class RoleGrants {
   /// then the scope of every list.
   String encode() => jsonEncode([
         v2Mark,
+        v21Mark,
         for (final permission in Permission.values)
           if (permissions.contains(permission)) permission.wire,
         for (final area in ScopeArea.values)

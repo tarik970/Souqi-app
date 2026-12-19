@@ -11,6 +11,7 @@ import '../../core/security/code_cipher.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/voucher.dart';
 import '../db/app_database.dart';
+import '../db/database_health.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/sync_repository.dart';
@@ -79,6 +80,8 @@ class BackupService {
     required this.keys,
     required this.workDir,
     this.clock = DateTime.now,
+    this.lockFree = false,
+    this.stillPause = const Duration(seconds: 2),
   });
 
   final DatabaseFactory factory;
@@ -87,6 +90,11 @@ class BackupService {
   /// A folder of the app's own for the temporary files.
   final Future<Directory> Function() workDir;
   final DateTime Function() clock;
+
+  /// Read the shop from a copy of its file, so that no sale waits for the
+  /// backup ([_snapshotOf]); [stillPause] between two tries for one.
+  final bool lockFree;
+  final Duration stillPause;
 
   Future<Directory> _fresh(String what) async {
     final base = await workDir();
@@ -100,6 +108,37 @@ class BackupService {
   }
 
   // ---- Create --------------------------------------------------------
+
+  /// The snapshot of [db] — with [lockFree] made from a copy of the file
+  /// that no lock was needed for (`copyWhileStill`, app 1.4.6): the
+  /// automatic backup reads the whole shop, and a sale saved meanwhile
+  /// waited for it. Without such a copy (no still moment, no room, a
+  /// database without a file) the live one is read, as always.
+  Future<SnapshotInfo> _snapshotOf(
+    Database db,
+    String target,
+    Directory work,
+  ) async {
+    if (lockFree) {
+      final still = p.join(work.path, 'still.db');
+      if (await copyWhileStill(db.path, still, pause: stillPause)) {
+        final copy = await factory.openDatabase(
+          still,
+          options: OpenDatabaseOptions(singleInstance: false),
+        );
+        try {
+          return await snapshotDatabase(copy, target, factory: factory);
+        } finally {
+          await copy.close();
+          for (final suffix in databaseSidecars) {
+            final file = File('$still$suffix');
+            if (await file.exists()) await file.delete();
+          }
+        }
+      }
+    }
+    return snapshotDatabase(db, target, factory: factory);
+  }
 
   /// Writes a complete backup of [db] to [outPath]: a snapshot of the whole
   /// database, the logo, and BOTH card-code keys sealed with [key].
@@ -115,7 +154,7 @@ class BackupService {
     final work = await _fresh('create');
     try {
       final dbFile = File(p.join(work.path, BackupEntry.database));
-      final snapshot = await snapshotDatabase(db, dbFile.path, factory: factory);
+      final snapshot = await _snapshotOf(db, dbFile.path, work);
       final files = <String, File>{BackupEntry.database: dbFile};
 
       if (snapshot.logoBase64.isNotEmpty) {

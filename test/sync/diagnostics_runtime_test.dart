@@ -433,10 +433,14 @@ void main() {
     expect(search.announced, isTrue);
     expect(search.anyAnswered, isFalse);
     expect(search.announcedButSilent, isTrue);
+    // (The address the main device had last is tried as well, app 1.4.6.)
     expect(
       search.tries.map((t) => '${t.how.name} ${t.address}:${t.port} '
           '${t.answered}'),
-      ['nsd 169.254.211.87:48621 false'],
+      unorderedEquals([
+        'nsd 169.254.211.87:48621 false',
+        matches(r'^lastKnown 127\.0\.0\.1:\d+ false$'),
+      ]),
     );
 
     var check = await checker(db, platform).client(client);

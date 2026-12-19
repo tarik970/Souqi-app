@@ -19,6 +19,7 @@ import 'package:souqi/domain/models/shift.dart' show ShiftCount;
 import 'package:souqi/features/archive/archive_screen.dart';
 import 'package:souqi/features/backup/backup_providers.dart';
 import 'package:souqi/features/customers/customer_detail_screen.dart';
+import 'package:souqi/features/debts/payments_screen.dart';
 import 'package:souqi/features/expenses/expenses_screen.dart';
 import 'package:souqi/features/home/home_screen.dart';
 import 'package:souqi/features/hub_absence/hub_absence_gate.dart';
@@ -28,6 +29,7 @@ import 'package:souqi/features/price_check/price_check_screen.dart';
 import 'package:souqi/features/sale/sale_invoice_screen.dart';
 import 'package:souqi/features/security/admin_lock.dart';
 import 'package:souqi/features/security/audit_log_screen.dart';
+import 'package:souqi/features/shifts/shift_detail_screen.dart';
 import 'package:souqi/features/shifts/shift_list_screen.dart';
 import 'package:souqi/features/shifts/shift_z_report_screen.dart';
 import 'package:souqi/features/startup/startup_failure_app.dart';
@@ -260,6 +262,20 @@ void main() {
       features: withShifts,
       overrides: signedInOnTheMainDevice,
       build: () => const ShiftZReportScreen(),
+    ),
+    SidewaysScreen(
+      'the Z report of one closed shift',
+      seed: shiftsOfTheShop,
+      features: withShifts,
+      overrides: signedInOnTheMainDevice,
+      // The first shift of [shiftsOfTheShop]: the one that was closed.
+      build: () => const ShiftReportScreen(shiftId: 1),
+    ),
+    SidewaysScreen(
+      'payments of the shop: the main device of a shop with users',
+      seed: whoAndWhere,
+      overrides: signedInOnTheMainDevice,
+      build: () => const PaymentsScreen(),
     ),
     SidewaysScreen(
       'home, the main device with shifts open on other devices',

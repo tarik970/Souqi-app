@@ -3,7 +3,8 @@
 Status: **APPROVED by the owner on 2026-12-06 with the answers in
 "Decisions" below. Phases 1.4a (app 1.4.0+8), 1.4b (1.4.1+9), 1.4c
 (1.4.2+10) and 1.4d (1.4.3+11) are built, all on schema 14; 1.4.4+12 and
-1.4.5+13 (protocol 6) followed real-phone testing.** Where
+1.4.5+13 (protocol 6) and 1.4.6+14 (protocol 7) followed real-phone
+testing.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -997,6 +998,92 @@ version step ("update the app", §13); each keeps selling on its own.
   (`LockTimer`, device keys `pin_lock_timer`, `pin_recovery_lock_timer`,
   `pin_user_lock_timers`), so neither the wall clock nor shop time can
   shorten or lengthen it.
+
+### What building 1.4.6 settled
+
+Twelve fixes after real-phone testing of 1.4.5. No schema step — the
+database stays at version 14; new memory is again only `sync_state` keys.
+**Protocol 7** (`SyncProtocol.version`): 1.4.5 and 1.4.6 refuse each
+other ("update the app", §13). What changed on the wire: the question
+`pay`, the name of the device (`by`) in a `done` answer to a claim,
+and `correctOthers` / `@v2.1` in `roles.permissions`.
+
+- **§9.1, two payments at one moment (`PaymentIntents`).** Before a
+  connected counter saves a payment it asks the Hub `pay` (customer,
+  amount). The Hub answers what the customer owes NOW, less what OTHER
+  devices announced a moment ago and have not sent yet
+  (`pay:<customer uuid>:<device>` = amount@time, two minutes; gone when
+  the payment arrives, in the same transaction). More than that: "The
+  customer owes only X", and a person decides; the second question
+  carries `sure`. The Hub's own payment form leaves the announced
+  payments out as well. An intent is a HINT, never a lock: no payment is
+  refused or delayed by it, no balance is worked out from it, and no
+  answer within five seconds = the counter goes by its own books.
+  (`DebtRepository.recordPayment(refuseOverpayment:)` looks again inside
+  the write, so a balance that changed meanwhile is caught on one device
+  too.)
+- **§9.1, an overpayment that was made offline** stands — the money is in
+  the drawer. `SyncReceiver.checkOverpaid` (after a batch) puts
+  `SYNC_OVERPAID` on the review list with the part that was too much:
+  "Refund it" (`DebtRepository.refundPayment`, an ordinary ledger entry)
+  or "Keep as credit". What a cashier knew was too much — the receipt says
+  so itself: more than its own `balance_before` — is no question.
+- **Paid / remaining of an invoice is derived, never stored**: it is the
+  FIFO allocation of the ledger (`domain/models/debt.dart`), read again
+  when ledger rows arrive. `DebtRepository.invoiceDebt` gives the invoice
+  page the same answer on every device.
+- **§9.3, the second reversal is told by whom.** Reversing takes the claim
+  on every device — the Hub's own reversal too — and the claim ends with
+  the reversal (`CorrectionClaims.used`), not with the dialog. The
+  second device hears `done` + `by` ("already reversed on «device»")
+  or `busy`, and never a success. When the answer does not come in time
+  the claim is given back (`release`): the Hub may have said yes to a
+  device that will not go through with it.
+- **§9.2, "require manager approval" means every sale over the limit** in
+  a shop with several devices, connected or not, on the Hub too
+  (`credit_offline_rule` = `STRICT`). A device out of touch for over an
+  hour asks for every credit sale to a customer with a limit besides, as
+  before. It is asked on the device, from its own books — the sale does
+  not wait for the network.
+- **§10, a stopped user is signed out where they stand.** `users` rows
+  that arrive reload the session; a user who cannot sign in any more, or
+  whose PIN hash is not the one they signed in with
+  (`SessionMemory.pinMark`), is signed out and everything a PIN opened
+  closes. Offline: as soon as the rows arrive after reconnecting. A shop
+  whose last cashier was STOPPED stays a shop with users on its counters
+  (`UserSession.stopped`); when the last one was REMOVED the counter goes
+  behind the shop's PIN once.
+- **§10, who is selling is remembered** (`session_user` in `sync_state`,
+  this device only, empty after a restore) until "Switch user", a closed
+  shift, or the point above. Remembered is not "has entered a PIN": the
+  Owner's part and card codes ask for the user's own PIN again when it was
+  entered longer ago than "lock again after" (`UserSession.needsOwnPin`).
+  `ask_who_every_time` (device key, off) brings the 1.4.5 behaviour back.
+- **§10, `correctOthers`**: returning or voiding a sale somebody else
+  recorded, for a role that sees only its own invoices. Such a sale is
+  found by its exact invoice number, never listed. The mark `@v2.1` in the
+  list says the role was written by a version that knows the permission; a
+  `@v2` list without it keeps what it could do (returns or voids with a
+  wider invoice scope = `correctOthers`).
+- **§2.1, a reopened counter connects by itself.** The search never waited
+  for the Hub; it waited for ANDROID: a call for the network, the binding
+  or the mDNS search that did not come back held everything up until
+  something woke the process. Every platform call now has a time limit
+  (1–2 s; the Keystore 10 s) and the last known address is tried at once
+  without any of them. Retries 0.5 / 1 / 2 s for 30 s, then doubling to at
+  most TEN seconds. On the Hub the foreground service starts BEFORE the
+  mDNS announcement: an announcement that hung left a Hub listening with
+  nothing to keep it awake.
+- **§12, the nightly check takes no lock.** sqflite on Android runs all
+  connections of the process on ONE thread, so even a check of a copy
+  through it would hold up a sale. `copyWhileStill` copies the FILE and
+  proves by its change counter and journal that nothing was written
+  meanwhile; `DatabaseCheck.kt` runs `quick_check` on the copy, on a
+  thread of its own. No still moment in five tries, or no room: not checked
+  that night (the app's start checks once in 24 h). The automatic backup
+  reads from such a copy too (`BackupService.lockFree`): it holds no lock,
+  but it runs through sqflite's one thread, so a sale may still wait for
+  the one table that is being copied — no longer for the whole backup.
 
 ---
 

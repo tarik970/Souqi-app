@@ -18,7 +18,8 @@ import 'list_filter_bar.dart';
 /// and the refusal is said in plain words on that screen.
 ///
 /// Whoever sees the whole shop (and every shop without users) is asked
-/// nothing and nothing is read for it.
+/// nothing and nothing is read for it. Neither is whoever may correct other
+/// users' sales (`Permission.correctOthers`), for an invoice.
 enum ScopedDocument {
   invoice(ScopeArea.invoices),
   returnDocument(ScopeArea.returns),
@@ -39,6 +40,11 @@ final documentCoveredProvider =
   final (kind, id) = key;
   final who = ref.watch(listWhoProvider((kind.area, ListFilter.none)));
   if (who.isNone) return true;
+  // Whoever may correct other users' sales opens them (app 1.4.6).
+  if (kind == ScopedDocument.invoice &&
+      ref.watch(allowsProvider(Permission.correctOthers))) {
+    return true;
+  }
   return switch (kind) {
     ScopedDocument.invoice =>
       ref.watch(archiveRepositoryProvider).covers(id, who),

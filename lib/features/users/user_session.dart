@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -11,6 +13,7 @@ import '../../data/repositories/pin_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../data/repositories/user_repository.dart';
+import '../../data/sync/sync_store.dart';
 import '../../domain/models/permission.dart';
 import '../security/pin_session.dart';
 
@@ -41,8 +44,22 @@ import '../security/pin_session.dart';
 /// - THE PIN WHEN THE APP OPENS ([pinAtOpen], a setting of each device, off
 ///   unless switched on): a shop without users opens straight on the home
 ///   screen; with the setting on — and a PIN to ask for — the app starts
-///   behind the shop's PIN ([appLocked]). A shop WITH users always starts on
-///   "Who is selling?".
+///   behind the shop's PIN ([appLocked]).
+///
+/// WHO STAYS SIGNED IN (app 1.4.6). Whoever entered their PIN stays signed
+/// in on this device — when the app is closed and opened again too — until
+/// they close their shift or somebody taps "Switch user" ([remembered]);
+/// with the device's setting "Ask who is selling every time"
+/// ([askEveryTime]) it is as it was: at every start, and after the "lock
+/// again after" time. Being remembered is not having entered a PIN just
+/// now: after a restart or that idle time the owner's part of the app and
+/// the card codes ask for the user's own PIN again ([needsOwnPin]).
+///
+/// SIGNED OUT ON A COUNTER, whatever the setting (app 1.4.6): a user the
+/// main device stopped or removed, or whose PIN it changed — as soon as the
+/// change arrives. A shop whose LAST cashier was stopped still asks who is
+/// there ([stopped]): its counters must not turn into open tills for the
+/// very person who was shut out.
 class UserSession {
   const UserSession({
     this.users = const [],
@@ -51,6 +68,10 @@ class UserSession {
     this.countersCatalog = true,
     this.pinAtOpen = false,
     this.appLocked = false,
+    this.stopped = 0,
+    this.askEveryTime = false,
+    this.remembered = false,
+    this.pinStale = false,
   });
 
   /// No users: a shop as it always was.
@@ -74,8 +95,24 @@ class UserSession {
   /// has a PIN to ask for.
   final bool pinAtOpen;
 
-  /// The app is behind the shop's PIN (a shop without users, [pinAtOpen]).
+  /// The app is behind the shop's PIN (a shop without users: [pinAtOpen], or
+  /// a counter whose shop had users until a moment ago).
   final bool appLocked;
+
+  /// Users who were stopped but not removed: on a counter they still make
+  /// this a shop that asks who is there.
+  final int stopped;
+
+  /// "Ask who is selling every time" is on for this device.
+  final bool askEveryTime;
+
+  /// The signed-in user stays signed in when the app starts again, and
+  /// however long nobody touches it.
+  final bool remembered;
+
+  /// The signed-in user was remembered, or has not touched the app for the
+  /// "lock again after" time: see [needsOwnPin].
+  final bool pinStale;
 
   AppUser? get current {
     for (final user in users) {
@@ -90,13 +127,15 @@ class UserSession {
 
   /// Whether a shop with [count] users who can sign in asks who is there:
   /// two or more, and the license has the feature — or this device is a
-  /// counter, which follows its shop.
-  static bool _asksWho(int count) =>
-      count >= 2 && (featureOn(Feature.users) || DeviceGate.isClient);
+  /// counter, which follows its shop. (A counter also counts the users who
+  /// were [stopped]: see the class.)
+  static bool _asksWho(int count, int stopped) => DeviceGate.isClient
+      ? count >= 1 && count + stopped >= 2
+      : count >= 2 && featureOn(Feature.users);
 
   /// Two or more users can sign in (and the license has the feature, or
   /// this is a counter of a shop that has users).
-  bool get multiUser => _asksWho(users.length);
+  bool get multiUser => _asksWho(users.length, stopped);
 
   /// The sign-in screen is up: nobody is signed in although somebody must
   /// be — or, without users, the app is behind the shop's PIN.
@@ -114,6 +153,17 @@ class UserSession {
         !DeviceGate.isClient ||
         !catalogPermissions.contains(permission);
   }
+
+  /// [permission] (null = an Owner's action) is theirs — but their PIN was
+  /// entered too long ago for it: the owner's part of the app and the card
+  /// codes ask for it again (`authorize`).
+  bool needsOwnPin(Permission? permission) =>
+      pinStale &&
+      multiUser &&
+      current != null &&
+      (permission == null ||
+          permission == Permission.cardCodes ||
+          ownerAreaPermissions.contains(permission));
 
   /// Either of [permissions] is enough.
   bool allowsAny(Iterable<Permission> permissions) => permissions.any(allows);
@@ -157,31 +207,60 @@ class UserSession {
                 user,
       ];
 
-  UserSession withCurrent(int? userId) => UserSession(
-        users: users,
-        roles: roles,
-        currentId: userId,
-        countersCatalog: countersCatalog,
-        pinAtOpen: pinAtOpen,
-        // Signing in is entering a PIN.
-        appLocked: userId == null && appLocked,
-      );
-
-  UserSession withAppLocked(bool locked) => UserSession(
+  UserSession _with({
+    int? currentId,
+    bool? appLocked,
+    bool? remembered,
+    bool? pinStale,
+  }) =>
+      UserSession(
         users: users,
         roles: roles,
         currentId: currentId,
         countersCatalog: countersCatalog,
         pinAtOpen: pinAtOpen,
+        appLocked: appLocked ?? this.appLocked,
+        stopped: stopped,
+        askEveryTime: askEveryTime,
+        remembered: remembered ?? this.remembered,
+        pinStale: pinStale ?? this.pinStale,
+      );
+
+  /// [userId] has just entered their PIN; null = nobody is signed in.
+  UserSession withCurrent(int? userId) => _with(
+        currentId: userId,
+        // Signing in is entering a PIN.
+        appLocked: userId == null && appLocked,
+        remembered: userId != null && !askEveryTime,
+        pinStale: false,
+      );
+
+  UserSession withAppLocked(bool locked) => _with(
+        currentId: currentId,
         appLocked: locked && pinAtOpen && !multiUser,
       );
+
+  UserSession withRemembered(bool value) => _with(
+        currentId: currentId,
+        remembered: value && currentId != null && !askEveryTime,
+      );
+
+  UserSession withPinStale(bool value) =>
+      _with(currentId: currentId, pinStale: value);
 
   /// Reads the users and roles of [db] and decides who is signed in:
   /// - no user can sign in: nobody;
   /// - ONE user: that one — there is nobody to tell them apart from, so
   ///   nobody is asked, and what they write carries their name;
   /// - several: [keepUserId] when that user can still sign in, otherwise
-  ///   nobody (the sign-in screen).
+  ///   nobody (the sign-in screen). With [lockAtOpen] (the app starts) it is
+  ///   the user this device remembers ([SessionMemory]), unless it asks
+  ///   every time.
+  ///
+  /// ANOTHER PIN THAN THE ONE THEY SIGNED IN WITH signs a user out — on a
+  /// counter at once, where it can only have come from the main device; on
+  /// the main device, where a PIN is changed by whoever is signed in, at
+  /// the next start if at all.
   ///
   /// The answer is written to `local_state.user_id`: it is what the
   /// database stamps on every row from now on (`SyncSchema`).
@@ -196,29 +275,66 @@ class UserSession {
     bool appLocked = false,
   }) async {
     final repository = UserRepository(db);
+    final everybody = await repository.users();
     final users = [
-      for (final user in await repository.users())
+      for (final user in everybody)
         if (user.canSignIn) user,
     ];
+    final stopped = everybody.length - users.length;
     final roles = {
       for (final role in await repository.roles()) role.id!: role,
     };
+    final settings = SettingsRepository(db);
+    final stored = await settings.getAll();
+    bool on(String key) =>
+        (stored[key] ?? SettingsKeys.defaults[key] ?? '0') == '1';
+    final hasPin = (stored[SettingsKeys.pinHash] ?? '').isNotEmpty;
+    final askEveryTime = on(SettingsKeys.askWhoEveryTime);
+    final asks = _asksWho(users.length, stopped);
+    final memory = await SessionMemory.read(db);
     int? current;
-    if (users.length == 1) {
+    var remembered = false;
+    var pinStale = false;
+    if (asks) {
+      var keep = keepUserId;
+      if (keep == null && lockAtOpen && !askEveryTime && memory.goesOn) {
+        keep = memory.userId;
+        pinStale = true;
+      }
+      current = users.any((u) => u.id == keep) ? keep : null;
+      if (current != null) {
+        final pin = await SessionMemory.pinMark(db, current);
+        final known = memory.userId == current;
+        if (known &&
+            memory.pin != pin &&
+            (lockAtOpen || DeviceGate.isClient)) {
+          current = null;
+        } else {
+          remembered = !askEveryTime && (!known || memory.goesOn);
+          await SessionMemory(current, pin, goesOn: !known || memory.goesOn)
+              .write(db);
+        }
+      }
+      if (current == null) {
+        pinStale = false;
+        await SessionMemory.nobody.write(db);
+      }
+    } else if (users.length == 1) {
       current = users.first.id;
-    } else if (_asksWho(users.length)) {
-      current = users.any((u) => u.id == keepUserId) ? keepUserId : null;
+    }
+    // A COUNTER WHOSE SHOP HAD USERS until now (the last one was removed,
+    // not only stopped): the person who was signed in there must not find
+    // an open till. It goes behind the shop's PIN, once.
+    var shutOut = false;
+    if (!asks && memory.shopHadUsers) {
+      shutOut = DeviceGate.isClient && hasPin;
+      if (!shutOut) await SessionMemory.forget(db);
     }
     final sync = SyncRepository(db);
     if (await sync.currentUserId() != current) {
       await sync.setCurrentUser(current);
     }
-    final settings = SettingsRepository(db);
-    final stored = await settings.getAll();
-    bool on(String key) =>
-        (stored[key] ?? SettingsKeys.defaults[key] ?? '0') == '1';
-    final pinAtOpen = on(SettingsKeys.askPinOnOpen) &&
-        (stored[SettingsKeys.pinHash] ?? '').isNotEmpty;
+    final pinAtOpen = on(SettingsKeys.askPinOnOpen) && hasPin;
     return UserSession(
       users: users,
       roles: roles,
@@ -227,9 +343,74 @@ class UserSession {
       pinAtOpen: pinAtOpen,
       // (A shop without users usually has no user row at all: the lock is
       // the SHOP's PIN, whoever — if anybody — is in `users`.)
-      appLocked:
-          (lockAtOpen || appLocked) && pinAtOpen && !_asksWho(users.length),
+      appLocked: shutOut || (lockAtOpen || appLocked) && pinAtOpen && !asks,
+      stopped: stopped,
+      askEveryTime: askEveryTime,
+      remembered: remembered,
+      pinStale: pinStale,
     );
+  }
+}
+
+/// WHO WAS SIGNED IN ON THIS DEVICE, as its own `sync_state` keeps it
+/// (`SyncStore.sessionUser`; never copied to another device, emptied by a
+/// restore): the user, a mark of the PIN they had, and whether the next
+/// start of the app goes on with them.
+class SessionMemory {
+  const SessionMemory(this.userId, this.pin, {this.goesOn = true});
+
+  /// The shop has users; nobody is signed in.
+  static const SessionMemory nobody = SessionMemory(0, '', goesOn: false);
+
+  /// Nothing is kept: a shop without users, a new or restored database.
+  static const SessionMemory none = SessionMemory(-1, '', goesOn: false);
+
+  final int userId;
+
+  /// [pinMark] when they signed in.
+  final String pin;
+  final bool goesOn;
+
+  bool get shopHadUsers => userId >= 0;
+
+  static Future<SessionMemory> read(DatabaseExecutor db) async {
+    final parts =
+        (await SyncStore(db).readString(SyncStore.sessionUser))?.split(':');
+    final id = parts == null ? null : int.tryParse(parts.first);
+    if (id == null) return none;
+    if (id == 0 || parts!.length != 3) return nobody;
+    return SessionMemory(id, parts[1], goesOn: parts[2] == '1');
+  }
+
+  Future<void> write(DatabaseExecutor db) async {
+    final value = userId <= 0 ? '0' : '$userId:$pin:${goesOn ? 1 : 0}';
+    final store = SyncStore(db);
+    if (await store.readString(SyncStore.sessionUser) == value) return;
+    await store.write(SyncStore.sessionUser, value);
+  }
+
+  static Future<void> forget(DatabaseExecutor db) =>
+      SyncStore(db).write(SyncStore.sessionUser, null);
+
+  /// A mark that changes when the PIN of user [userId] does: of the salted
+  /// hash that is stored, never of the PIN. (The primary owner's PIN is the
+  /// shop's.)
+  static Future<String> pinMark(DatabaseExecutor db, int userId) async {
+    final rows = await db.query(
+      'users',
+      columns: ['is_primary', 'pin_hash'],
+      where: 'id = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return '';
+    final hash = rows.first['is_primary'] == 1
+        ? await SettingsRepository(db).getStringOrNull(SettingsKeys.pinHash)
+        : rows.first['pin_hash'] as String?;
+    return crypto.sha256
+        .convert(utf8.encode('souqi-session:${hash ?? ''}'))
+        .toString()
+        .substring(0, 24);
   }
 }
 
@@ -288,6 +469,10 @@ final customerScreenProvider =
 /// with its screen off for longer than that is locked when it wakes. It
 /// does NOT lock on every trip to the background: a cashier who lets the
 /// screen sleep between two customers would be typing a PIN all day.
+///
+/// APP 1.4.6: that is the device's setting "Ask who is selling every time".
+/// Without it (the default) the user stays ([UserSession.remembered]) and
+/// only the PIN they entered grows old ([UserSession.pinStale]).
 class UserSessionNotifier extends Notifier<UserSession> {
   UserSessionNotifier([this._initial = UserSession.none]);
 
@@ -325,8 +510,58 @@ class UserSessionNotifier extends Notifier<UserSession> {
         state.multiUser &&
         state.currentId != null &&
         ref.read(pinClockProvider).passed(touched, _timeout)) {
-      unawaited(lock());
+      _idle();
     }
+  }
+
+  /// Nobody touched the app for the "lock again after" time.
+  void _idle() {
+    if (!state.remembered) {
+      unawaited(lock());
+      return;
+    }
+    _timer?.cancel();
+    _timer = null;
+    _touchedAt = null;
+    if (state.pinStale) return;
+    state = state.withPinStale(true);
+    // Whatever a PIN or a manager opened closes, as it would with the user.
+    ref.read(pinLockSignalProvider.notifier).lockNow();
+  }
+
+  /// The signed-in user has entered their own PIN again ([UserSession
+  /// .needsOwnPin]).
+  void ownPinEntered() {
+    if (!ref.mounted || state.currentId == null) return;
+    state = state.withPinStale(false);
+    touch();
+  }
+
+  /// WHOEVER CLOSES THEIR SHIFT GOES HOME (app 1.4.6): they finish what they
+  /// are looking at — the report of the shift — but the next start of the
+  /// app, and the idle time, ask who is selling. [on] = they opened a new
+  /// one after all.
+  Future<void> remember(bool on) async {
+    final id = state.currentId;
+    if (!state.multiUser || id == null) return;
+    state = state.withRemembered(on);
+    if (on) touch();
+    await _oneAfterTheOther(() async {
+      final db = ref.read(databaseProvider).db;
+      final memory = await SessionMemory.read(db);
+      if (memory.userId != id) return;
+      await SessionMemory(id, memory.pin, goesOn: on).write(db);
+    });
+  }
+
+  /// What is written about the session is written in order: a user signing
+  /// in while the main device's change of the users is being read.
+  Future<void> _writing = Future<void>.value();
+
+  Future<T> _oneAfterTheOther<T>(Future<T> Function() work) {
+    final turn = _writing.then((_) => work());
+    _writing = turn.then((_) {}, onError: (Object _) {});
+    return turn;
   }
 
   /// The user did something. Only means anything while somebody is signed
@@ -335,16 +570,20 @@ class UserSessionNotifier extends Notifier<UserSession> {
     if (!ref.mounted) return;
     if (!state.multiUser || state.currentId == null) return;
     _timer?.cancel();
-    _timer = Timer(_timeout, () => unawaited(lock()));
+    _timer = Timer(_timeout, _idle);
     _touchedAt = ref.read(pinClockProvider).stamp();
   }
 
-  Future<void> _enter(int userId) async {
-    await ref.read(syncRepositoryProvider).setCurrentUser(userId);
-    if (!ref.mounted) return;
-    state = state.withCurrent(userId).withAppLocked(false);
-    touch();
-  }
+  Future<void> _enter(int userId) => _oneAfterTheOther(() async {
+        if (!ref.mounted) return;
+        final db = ref.read(databaseProvider).db;
+        await ref.read(syncRepositoryProvider).setCurrentUser(userId);
+        await SessionMemory(userId, await SessionMemory.pinMark(db, userId))
+            .write(db);
+        if (!ref.mounted) return;
+        state = state.withCurrent(userId).withAppLocked(false);
+        touch();
+      });
 
   /// The app is in front again after having been away since [since]: with
   /// "ask for a PIN when the app opens" on (a shop without users), longer
@@ -400,6 +639,10 @@ class UserSessionNotifier extends Notifier<UserSession> {
   void appUnlocked() {
     if (!ref.mounted || !state.appLocked) return;
     state = state.withAppLocked(false);
+    // (A counter whose last user was removed: the PIN was entered, it is a
+    // shop without users from now on.)
+    final db = ref.read(databaseProvider).db;
+    unawaited(_oneAfterTheOther(() => SessionMemory.forget(db)));
   }
 
   /// One PIN attempt of [userId] on the sign-in screen. Signed in when the
@@ -427,7 +670,14 @@ class UserSessionNotifier extends Notifier<UserSession> {
     state = state.withCurrent(null);
     // Whatever a PIN or a manager opened closes with the session.
     ref.read(pinLockSignalProvider.notifier).lockNow();
-    await ref.read(syncRepositoryProvider).setCurrentUser(null);
+    final sync = ref.read(syncRepositoryProvider);
+    final db = ref.read(databaseProvider).db;
+    await _oneAfterTheOther(() async {
+      // (Somebody may have signed in since.)
+      if (ref.mounted && state.currentId != null) return;
+      await sync.setCurrentUser(null);
+      await SessionMemory.nobody.write(db);
+    });
   }
 
   /// Reads the users and roles again (after one was added, changed,
@@ -439,25 +689,36 @@ class UserSessionNotifier extends Notifier<UserSession> {
   /// person at the counter must not become the Owner of a shop with users
   /// because the second user was made on the main device. (On the main
   /// device it is the Owner who made that user, behind the PIN: they stay.)
-  Future<void> reload() async {
-    final keep = DeviceGate.isClient && !state.multiUser
-        ? null
-        : state.currentId;
-    final next = await UserSession.load(
-      ref.read(databaseProvider).db,
-      keepUserId: keep,
-      appLocked: state.appLocked,
-    );
-    if (!ref.mounted) return;
-    state = next;
-    if (next.multiUser && next.currentId != null) {
-      touch();
-    } else {
-      _timer?.cancel();
-      _timer = null;
-      _touchedAt = null;
-    }
-  }
+  ///
+  /// (App 1.4.6) A user the main device stopped or removed, or whose PIN it
+  /// changed, is signed out here — with everything a PIN had opened.
+  Future<void> reload() => _oneAfterTheOther(() async {
+        UserSession next;
+        int? before;
+        do {
+          if (!ref.mounted) return;
+          before = state.currentId;
+          next = await UserSession.load(
+            ref.read(databaseProvider).db,
+            keepUserId: DeviceGate.isClient && !state.multiUser ? null : before,
+            appLocked: state.appLocked,
+          );
+          if (!ref.mounted) return;
+          // "Switch user" was tapped while this was read: once more.
+        } while (state.currentId != before);
+        final signedOut =
+            state.multiUser && before != null && next.currentId != before;
+        final stale = state.pinStale && next.currentId == before;
+        state = stale ? next.withPinStale(true) : next;
+        if (signedOut) ref.read(pinLockSignalProvider.notifier).lockNow();
+        if (next.multiUser && next.currentId != null) {
+          touch();
+        } else {
+          _timer?.cancel();
+          _timer = null;
+          _touchedAt = null;
+        }
+      });
 }
 
 final userSessionProvider =

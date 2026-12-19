@@ -275,6 +275,98 @@ void main() {
           reason: 'a clock that went back does not skip a check');
     });
 
+    test('the nightly check holds nobody up (app 1.4.6): it runs on a copy — '
+        'a sale is saved while it runs, and nothing of the copy stays',
+        () async {
+      await makeShop(invoices: 40);
+      await appRan();
+      final live = await databaseFactoryFfi.openDatabase(path);
+      addTearDown(live.close);
+      String? checked;
+      var sales = 0;
+      final sound = await health().safeForBackground(
+        pause: Duration.zero,
+        quickCheck: (copy) async {
+          checked = copy;
+          expect(File(copy).existsSync(), isTrue);
+          // A long check of a large shop — and the shop goes on selling.
+          for (var i = 0; i < 20; i++) {
+            final watch = Stopwatch()..start();
+            await live.transaction(
+              (txn) => txn.insert('customers', {
+                'name': 'Sale $i',
+                'name_norm': 'sale $i',
+                'created_at': 1,
+              }),
+            );
+            expect(watch.elapsedMilliseconds, lessThan(1000));
+            sales++;
+          }
+          return ['ok'];
+        },
+      );
+      expect(sound, isTrue);
+      expect(sales, 20);
+      expect(p.basename(p.dirname(checked!)), 'souqi.night-check');
+      expect(Directory(p.dirname(checked!)).existsSync(), isFalse);
+    });
+
+    test('a shop that writes all the time is not checked tonight — and not '
+        'kept waiting; a fault is believed only when a second copy has it',
+        () async {
+      await makeShop();
+      await appRan();
+      final copy = p.join(dir, 'copy.db');
+      // Somebody saves while each copy is made.
+      var writes = 0;
+      final live = await databaseFactoryFfi.openDatabase(path);
+      addTearDown(live.close);
+      var going = true;
+      final writer = () async {
+        while (going) {
+          await live.insert('customers', {
+            'name': 'x$writes',
+            'name_norm': 'x$writes',
+            'created_at': 1,
+          });
+          writes++;
+        }
+      }();
+      final made = await copyWhileStill(
+        path,
+        copy,
+        tries: 3,
+        pause: const Duration(milliseconds: 50),
+      );
+      going = false;
+      await writer;
+      expect(writes, greaterThan(0));
+      // Either a still moment was found — then the copy is whole — or none.
+      if (made) {
+        final probe = await probeReadOnly(
+          copy,
+          factory: databaseFactoryFfi,
+          full: true,
+        );
+        expect(probe.state, isNot(FileState.damaged));
+      } else {
+        expect(File(copy).existsSync(), isFalse);
+      }
+
+      var looks = 0;
+      expect(
+        await health().safeForBackground(
+          pause: Duration.zero,
+          quickCheck: (_) async {
+            looks++;
+            return ['Page 7 is never used'];
+          },
+        ),
+        isFalse,
+      );
+      expect(looks, 2);
+    });
+
     test('a look that cannot be taken decides nothing: the app starts as it '
         'always did, and the file stays where it is', () async {
       await makeShop();

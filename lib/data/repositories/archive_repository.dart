@@ -502,6 +502,16 @@ class ArchiveRepository {
     );
   }
 
+  /// The user who made the sale of invoice [id]; null = nobody was signed
+  /// in (or it is not there).
+  Future<int?> soldBy(int id) async {
+    final rows = await _db.rawQuery(
+      'SELECT created_by_user_id FROM invoices WHERE id = ?',
+      [id],
+    );
+    return rows.isEmpty ? null : rows.first['created_by_user_id'] as int?;
+  }
+
   /// WHETHER INVOICE [id] IS ONE [who] COVERS (app 1.4.5): what stands in
   /// front of opening a single invoice — from a search, a customer's page,
   /// a ledger entry, a card code — for a user who sees only their own

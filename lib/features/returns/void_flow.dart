@@ -16,6 +16,7 @@ import '../debts/debt_providers.dart';
 import '../license/license_gate.dart';
 import '../security/pin_dialogs.dart';
 import 'correction_claim.dart';
+import 'others_sale.dart';
 import 'return_items_screen.dart' show invoiceMoney;
 import 'returns_providers.dart';
 import '../../core/format/region_format.dart';
@@ -416,7 +417,18 @@ Future<bool> voidInvoiceFlow(BuildContext context, Invoice invoice) async {
       ),
     );
     if (choice == null || !context.mounted) return false;
-    if (!await requirePinIfSet(context, reason: l10n.pinReasonVoid, permission: Permission.voidInvoices)) {
+    final others = await checkOthersSale(
+      context,
+      invoiceId: invoice.id!,
+      action: Permission.voidInvoices,
+    );
+    if (others == OthersSale.refused || !context.mounted) return false;
+    if (others != OthersSale.approved &&
+        !await requirePinIfSet(
+          context,
+          reason: l10n.pinReasonVoid,
+          permission: Permission.voidInvoices,
+        )) {
       return false;
     }
     if (!context.mounted) return false;

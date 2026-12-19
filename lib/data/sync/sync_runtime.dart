@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart' show SimpleKeyPair;
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/security/code_cipher.dart';
@@ -387,7 +388,10 @@ class HubRuntime extends SyncRuntime {
     );
     unawaited(_tellFormerHub());
     unawaited(_replacedNow());
-    await _announce();
+    // THE NOTIFICATION THAT KEEPS THE HUB REACHABLE COMES FIRST (app 1.4.6):
+    // the announcement on the Wi-Fi waits for Android's answer, and a phone
+    // that does not give one left the Hub listening with nothing to keep it
+    // awake — devices then found it only while somebody used it.
     final texts = notice;
     if (texts != null) {
       try {
@@ -395,20 +399,23 @@ class HubRuntime extends SyncRuntime {
           title: texts.title,
           text: texts.text,
           channelName: texts.channelName,
-        );
+        ).timeout(const Duration(seconds: 5));
       } on Object {
         // Without the notification the Hub still serves while it is on
         // screen; the Devices screen says so.
       }
     }
     _publish();
+    await _announce();
   }
 
   /// This device's addresses on the Wi-Fi: what Android says (it knows
   /// which network is the Wi-Fi or the hotspot), else every private one.
   Future<List<InternetAddress>> _ownAddresses() async {
     try {
-      final info = await platform.networkInfo();
+      // (A main device whose Android does not answer still has to listen.)
+      final info =
+          await platform.networkInfo().timeout(const Duration(seconds: 2));
       final found = [
         for (final text in info.addresses) ?LanAddress.parsePrivate(text),
       ];
@@ -446,7 +453,7 @@ class HubRuntime extends SyncRuntime {
       await platform.nsdRegister(
         name: HubDiscovery.serviceNameFor(SyncSchema.uuidText(shop)),
         port: server.port,
-      );
+      ).timeout(const Duration(seconds: 5));
       _announced = key;
     } on Object {
       // No mDNS on this phone: the devices find the Hub by its address.
@@ -910,10 +917,14 @@ class HubRuntime extends SyncRuntime {
     await _server?.close();
     _server = null;
     try {
-      await platform.nsdUnregister();
-      await platform.hubServiceStop();
+      await platform.nsdUnregister().timeout(const Duration(seconds: 2));
     } on Object {
       // Nothing was announced.
+    }
+    try {
+      await platform.hubServiceStop().timeout(const Duration(seconds: 2));
+    } on Object {
+      // No notification was up.
     }
     _set(_status.copyWith(phase: SyncPhase.off, connected: 0));
     await _changes.close();
@@ -993,12 +1004,13 @@ class ClientRuntime extends SyncRuntime {
     this.outboxPoll = const Duration(seconds: 2),
     this.pendingEvery = const Duration(seconds: 3),
     this.retryFirst = const Duration(seconds: 2),
-    this.retryMax = const Duration(seconds: 30),
+    this.retryMax = const Duration(seconds: 10),
     this.retryQuick,
     this.quickFor = const Duration(seconds: 30),
     this.offlineAfter = const Duration(seconds: 6),
     this.retryProblem = const Duration(minutes: 10),
     this.searchFor = const Duration(seconds: 20),
+    this.platformWait = const Duration(seconds: 2),
     this.strangerFor = const Duration(seconds: 35),
     this.onRoleChanged,
   }) : super(const SyncStatus(role: DeviceRole.client));
@@ -1040,7 +1052,8 @@ class ClientRuntime extends SyncRuntime {
   final Duration pendingEvery;
 
   /// THE SLOW RHYTHM: the pause after a search that found nothing doubles
-  /// from this up to [retryMax].
+  /// from this up to [retryMax] — ten seconds since app 1.4.6 (it was half
+  /// a minute): a counter is open on the screen when it searches at all.
   final Duration retryFirst;
   final Duration retryMax;
 
@@ -1064,6 +1077,12 @@ class ClientRuntime extends SyncRuntime {
   final Duration retryProblem;
   final Duration searchFor;
 
+  /// HOW LONG ANDROID IS WAITED FOR (app 1.4.6): which Wi-Fi this is, the
+  /// binding to it, this device's key. A call that never comes back must
+  /// not keep a counter on "Connecting…": the search goes on without the
+  /// answer (the key: the next search asks again).
+  final Duration platformWait;
+
   /// A Hub that answers but will not shake hands this often in a row — and
   /// for at least [strangerFor], which is longer than a main device shuts a
   /// caller out after wrong codes ([HubRuntime.lockOut]) — does not know
@@ -1074,6 +1093,7 @@ class ClientRuntime extends SyncRuntime {
   final Duration strangerFor;
 
   Future<void>? _loop;
+  SimpleKeyPair? _keyPair;
   Completer<void>? _wake;
   SyncLink? _link;
   ClientSession? _session0;
@@ -1182,18 +1202,58 @@ class ClientRuntime extends SyncRuntime {
       {'kind': kind, 'uuid': uuid},
       pullAfter: true,
     );
-    if (answer == null) return const ClaimAnswer(ClaimResult.unreachable);
+    if (answer == null) {
+      // No answer in time — the main device may have said yes all the same:
+      // the paper is not left to a device that is not going to correct it.
+      // (Questions go one after the other: this one is heard after that
+      // yes. A connection that ended says the same at its next greeting.)
+      if (_session0 != null) {
+        unawaited(_ask('release', {'kind': kind, 'uuid': uuid}));
+      }
+      return const ClaimAnswer(ClaimResult.unreachable);
+    }
     if (answer['ok'] == 1) {
       await CorrectionClaims.take(db, kind, uuid);
       return const ClaimAnswer(ClaimResult.granted);
     }
     return switch (answer['why']) {
       'held' => ClaimAnswer(ClaimResult.held, by: '${answer['by'] ?? ''}'),
-      'done' => const ClaimAnswer(ClaimResult.done),
+      'done' => ClaimAnswer(ClaimResult.done, by: '${answer['by'] ?? ''}'),
       'gone' => const ClaimAnswer(ClaimResult.done),
       _ => const ClaimAnswer(ClaimResult.unreachable),
     };
   }
+
+  /// WHAT DOES THE CUSTOMER OWE RIGHT NOW? (app 1.4.6, `PaymentIntents`) —
+  /// asked before this device saves a payment of [amountBaseMinor] from the
+  /// customer [customerUuid]: in base minor units, what other devices are
+  /// taking at this moment left out; negative = in credit. With [sure] the
+  /// cashier knows it is more than that. Null = the main device cannot be
+  /// asked (or does not know the customer yet): this device's own balance
+  /// counts, and the form says as of when it is.
+  Future<int?> askPayment(
+    String customerUuid,
+    int amountBaseMinor, {
+    bool sure = false,
+  }) async {
+    final answer = await _ask(
+      'pay',
+      {
+        'customer': customerUuid,
+        'amount': amountBaseMinor,
+        if (sure) 'sure': 1,
+      },
+      pullAfter: true,
+      wait: const Duration(seconds: 5),
+    );
+    final owes = answer?['owes'];
+    return answer?['ok'] == 1 && owes is int ? owes : null;
+  }
+
+  /// Something was saved that the other devices should know NOW (a payment,
+  /// a reversal): it goes up at once instead of at the next look
+  /// ([outboxPoll]). Nothing on a device that is not connected.
+  void pushNow() => _session0?.lookNow();
 
   /// The correction was not made after all: the paper is free again (here
   /// at once; the main device is told when it can be).
@@ -1301,9 +1361,9 @@ class ClientRuntime extends SyncRuntime {
     try {
       // The shop's Wi-Fi often has no internet; Android would send this
       // app's connections through mobile data instead. Not these.
-      await platform.bindToWifi(true);
+      await platform.bindToWifi(true).timeout(platformWait);
     } on Object {
-      // Not on a phone.
+      // Not on a phone, or Android does not answer: looked for all the same.
     }
     if (_stopped) return;
     try {
@@ -1532,7 +1592,9 @@ class ClientRuntime extends SyncRuntime {
     final again = _searchAgain = Completer<void>();
     final search = trace.begin(now());
     final credentials = await NoiseCredentials.sessionFor(
-      deviceKeyPair: await keys.deviceKeyPair(),
+      // Read from the Keystore once, not for every search.
+      deviceKeyPair: _keyPair ??=
+          await keys.deviceKeyPair().timeout(platformWait * 5),
       remoteStatic: hubKey,
       prologue: SyncWire.sessionPrologue(shop),
     );
@@ -1541,13 +1603,13 @@ class ClientRuntime extends SyncRuntime {
     );
     InternetAddress? source;
     try {
-      final info = await platform.networkInfo();
+      final info = await platform.networkInfo().timeout(platformWait);
       for (final text in info.addresses) {
         source = LanAddress.parsePrivate(text);
         if (source != null) break;
       }
     } on Object {
-      // Not on a phone: the system picks the way.
+      // Not on a phone, or no answer: the system picks the way.
     }
     // This phone is on a network: a search that finds nothing has looked.
     _lookedSomewhere = source != null;
@@ -1619,7 +1681,9 @@ class ClientRuntime extends SyncRuntime {
           }
           continue;
         }
-        await candidates.cancel();
+        // (Not waited for: stopping the search asks Android, and the main
+        // device is at the other end of [link] already.)
+        unawaited(candidates.cancel());
         _handshakesRefused = 0;
         trace.connected(search, candidate);
         trace.end(search, now());
@@ -1771,7 +1835,7 @@ class ClientRuntime extends SyncRuntime {
     // open keeps its network; closing the link needs no binding.)
     final unbound = () async {
       try {
-        await platform.bindToWifi(false);
+        await platform.bindToWifi(false).timeout(platformWait);
       } on Object {
         // Not on a phone.
       }
@@ -1874,8 +1938,13 @@ abstract final class PairingDialer {
     InternetAddress? source;
     if (platform != null) {
       try {
-        await platform.bindToWifi(true);
-        final info = await platform.networkInfo();
+        await platform.bindToWifi(true).timeout(const Duration(seconds: 2));
+      } on Object {
+        // Not on a phone, or no answer.
+      }
+      try {
+        final info =
+            await platform.networkInfo().timeout(const Duration(seconds: 2));
         for (final text in info.addresses) {
           source = LanAddress.parsePrivate(text);
           if (source != null) break;

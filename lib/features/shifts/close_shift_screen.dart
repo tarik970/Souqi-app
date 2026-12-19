@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -176,6 +178,16 @@ class _CloseShiftScreenState extends ConsumerState<CloseShiftScreen> {
     });
     refreshShiftData(container);
     if (result is Shift || result == false) {
+      // Whoever closed their own shift goes home: the next start of the app
+      // asks who is selling (app 1.4.6).
+      if (result is Shift) {
+        final session = container.read(userSessionProvider);
+        if (session.multiUser && session.currentId == result.userId) {
+          unawaited(
+            container.read(userSessionProvider.notifier).remember(false),
+          );
+        }
+      }
       if (result is Shift && messenger.mounted) {
         messenger
           ..hideCurrentSnackBar()

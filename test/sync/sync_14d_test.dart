@@ -210,10 +210,11 @@ void main() {
       return said;
     }
 
-    test('this is app 1.4.3, protocol 6 (app 1.4.4: a replaced old main '
-        'device hands in; app 1.4.5: permissions v2)', () {
+    test('this is app 1.4.3, protocol 7 (app 1.4.4: a replaced old main '
+        'device hands in; app 1.4.5: permissions v2; app 1.4.6: a payment '
+        'asks what the customer owes)', () {
       expect(Sim.appVersion, '1.4.3+11');
-      expect(SyncProtocol.version, 6);
+      expect(SyncProtocol.version, 7);
       expect(AppDatabase.schemaVersion, 14, reason: 'no new schema in 1.4d');
     });
 

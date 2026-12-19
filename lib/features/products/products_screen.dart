@@ -19,6 +19,7 @@ import '../vouchers/voucher_providers.dart';
 import 'bulk_cost_screen.dart';
 import 'bulk_price_screen.dart';
 import 'merge_duplicates_screen.dart';
+import 'product_enable.dart';
 import 'product_form_screen.dart';
 import 'products_providers.dart';
 
@@ -247,27 +248,44 @@ class _ProductTile extends ConsumerWidget {
           ],
         ],
       ),
-      subtitle: stock == null
+      subtitle: stock == null && product.isActive
           ? Text(details)
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(details),
-                Text(
-                  have == 0
-                      ? l10n.stockOut
-                      : l10n.stockCount(
-                          formatMinor(have, decimals: 0, locale: locale),
-                        ),
-                  key: ValueKey('product-stock-${product.id}'),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: lowStock
-                        ? theme.colorScheme.error
-                        : theme.colorScheme.primary,
+                if (stock != null)
+                  Text(
+                    have == 0
+                        ? l10n.stockOut
+                        : l10n.stockCount(
+                            formatMinor(have, decimals: 0, locale: locale),
+                          ),
+                    key: ValueKey('product-stock-${product.id}'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: lowStock
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.primary,
+                    ),
                   ),
-                ),
+                // Switched off — by its owner, or because it was deleted
+                // and had been sold: one tap puts it back (app 1.4.6).
+                if (!product.isActive)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: FilledButton.tonalIcon(
+                      key: ValueKey('product-enable-${product.id}'),
+                      onPressed: () => enableProduct(
+                        context,
+                        id: product.id!,
+                        name: product.name,
+                      ),
+                      icon: const Icon(Icons.restore, size: 18),
+                      label: Text(l10n.fixProductEnable),
+                    ),
+                  ),
               ],
             ),
       onTap: () => ProductsScreen._openForm(context, product),

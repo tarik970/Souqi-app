@@ -632,7 +632,12 @@ enum AuditAction {
   /// A replaced old main device handed in the delete of an invoice the
   /// main device keeps (app 1.4.4; on the review list, with the returns
   /// that went with the delete there).
-  syncDeleteKept('SYNC_DELETE_KEPT');
+  syncDeleteKept('SYNC_DELETE_KEPT'),
+
+  /// A payment that arrived from a device took a customer past what they
+  /// owed, and whoever took it did not know (app 1.4.6): two devices had
+  /// taken the same debt while they were apart (on the review list).
+  syncOverpaid('SYNC_OVERPAID');
 
   const AuditAction(this.db);
 

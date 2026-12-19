@@ -11254,14 +11254,14 @@ const Map<String, List<String>> translationTable = {
     'Bu süre boyunca ana cihaza ulaşmayan cihaz, yeniden bağlanana kadar satışı durdurur. Sahip o cihazda ek gün verebilir.',
   ],
   'creditOfflineRuleTitle': [
-    'البيع بالدين على جهاز غير متصل',
-    'Credit sales on an offline device',
-    'Bağlı olmayan cihazda veresiye satış',
+    'البيع بالدين فوق الحد',
+    'Credit sales over the limit',
+    'Limit üstü veresiye satış',
   ],
   'creditOfflineRuleHint': [
-    'للجهاز الذي لم يزامن مع الجهاز الرئيسي منذ أكثر من ساعة، عند البيع بالدين لزبون له حد دين.',
-    'For a device that has not synced with the main device for over an hour, when it sells on credit to a customer who has a credit limit.',
-    'Bir saatten uzun süredir ana cihazla eşitlenmemiş bir cihaz, limiti olan bir müşteriye veresiye sattığında.',
+    'عندما تتجاوز فاتورة حد دين الزبون، على كل جهاز، متصلاً كان أم لا. مع الموافقة، الجهاز الذي لم يزامن منذ أكثر من ساعة يطلبها أيضاً لكل بيع بالدين لزبون له حد.',
+    'When a sale takes a customer over their credit limit — on every device, connected or not. With approval, a device that has not synced for over an hour also asks for every credit sale to a customer with a limit.',
+    'Bir satış müşterinin veresiye limitini aştığında — bağlı olsun olmasın her cihazda. Onay istenirse, bir saatten uzun süredir eşitlenmemiş bir cihaz limiti olan müşteriye her veresiye satışta da sorar.',
   ],
   'creditOfflineRuleWarn': [
     'تنبيه فقط',
@@ -13588,11 +13588,6 @@ const Map<String, List<String>> translationTable = {
     'On this device only. Off: the app opens straight away and only the protected parts ask for the PIN.',
     'Yalnızca bu cihazda. Kapalıyken uygulama doğrudan açılır, PIN yalnızca korunan bölümlerde sorulur.',
   ],
-  'prmAskPinOnOpenUsers': [
-    'في هذا المحل مستخدمون: من يفتح التطبيق يختار اسمه ويدخل رمزه الخاص.',
-    'This shop has users: whoever opens the app chooses their name and enters their own PIN.',
-    'Bu dükkânda kullanıcılar var: uygulamayı açan kişi adını seçer ve kendi PIN\'ini girer.',
-  ],
   'prmCountersCatalogTitle': [
     'الأجهزة الأخرى يمكنها إضافة منتجات وتغيير الأسعار',
     'Other devices can add products and change prices',
@@ -14027,5 +14022,185 @@ const Map<String, List<String>> translationTable = {
     'أُزيل رمز القفل. لا رمز قفل على هذا الهاتف الآن.',
     'The PIN was removed. This phone has no PIN now.',
     'PIN kaldırıldı. Bu telefonun artık PIN\'i yok.',
+  ],
+  'fixAuditOverpaid': [
+    'دفعة أكبر من الدين',
+    'Payment larger than the debt',
+    'Borçtan fazla ödeme',
+  ],
+  'fixOverpaidTitle': [
+    '«{customer}» دفع أكثر من الدين',
+    '«{customer}» paid more than the debt',
+    '«{customer}» borcundan fazla ödedi',
+  ],
+  'fixOverpaidText': [
+    'سجّل جهازان دفعة دون أن يعلم أحدهما بالآخر. كانت الدفعة الأخيرة {paid}؛ منها {extra} أكثر مما على الزبون وأصبحت رصيداً له.',
+    'Two devices took a payment without knowing of each other. The last payment was {paid}; {extra} of it is more than the customer owed and is now the customer\'s credit.',
+    'İki cihaz birbirinden habersiz ödeme aldı. Son ödeme {paid}; bunun {extra} kadarı müşterinin borcundan fazla ve şimdi müşterinin alacağı.',
+  ],
+  'fixOverpaidRefund': [
+    'إرجاع {amount}',
+    'Refund {amount}',
+    '{amount} iade et',
+  ],
+  'fixOverpaidKeep': [
+    'إبقاؤه رصيداً للزبون',
+    'Keep as credit',
+    'Alacak olarak bırak',
+  ],
+  'fixOverpaidNote': [
+    'إرجاع مبلغ زائد',
+    'Overpayment refunded',
+    'Fazla ödeme iade edildi',
+  ],
+  'fixOverpaidRefunded': [
+    'أعد {amount} للزبون. تم تصحيح الحساب.',
+    'Give {amount} back to the customer. The account is corrected.',
+    'Müşteriye {amount} geri verin. Hesap düzeltildi.',
+  ],
+  'fixPaymentReversedOn': [
+    'هذه الدفعة أُلغيت من قبل على «{device}».',
+    'This payment was already reversed on «{device}».',
+    'Bu ödeme «{device}» cihazında zaten iptal edildi.',
+  ],
+  'fixEntryReversedOn': [
+    'هذه الحركة أُلغيت من قبل على «{device}».',
+    'This entry was already reversed on «{device}».',
+    'Bu kayıt «{device}» cihazında zaten iptal edildi.',
+  ],
+  'fixPayOverTitle': [
+    'أكثر مما على الزبون',
+    'More than the customer owes',
+    'Müşterinin borcundan fazla',
+  ],
+  'fixPayOwesOnly': [
+    'على الزبون {amount} فقط.',
+    'The customer owes only {amount}.',
+    'Müşterinin borcu yalnızca {amount}.',
+  ],
+  'fixPayOwesNothing': [
+    'ليس على الزبون أي دين.',
+    'The customer owes nothing.',
+    'Müşterinin borcu yok.',
+  ],
+  'fixPayHasCredit': [
+    'ليس على الزبون أي دين، وله رصيد {amount}.',
+    'The customer owes nothing and already has a credit of {amount}.',
+    'Müşterinin borcu yok, {amount} alacağı var.',
+  ],
+  'fixPayExtraCredit': [
+    'هذه الدفعة {paid}. الزائد {extra} يصبح رصيداً للزبون.',
+    'This payment is {paid}. The extra {extra} becomes the customer\'s credit.',
+    'Bu ödeme {paid}. Fazla olan {extra} müşterinin alacağı olur.',
+  ],
+  'fixPaySaveCredit': [
+    'حفظ مع الرصيد',
+    'Save with credit',
+    'Alacakla kaydet',
+  ],
+  'fixInvoicePaid': [
+    'مدفوعة بالكامل',
+    'Paid in full',
+    'Tamamı ödendi',
+  ],
+  'fixInvoiceRemaining': [
+    'المتبقي {left} من {total}',
+    'Remaining {left} of {total}',
+    'Kalan {left} / {total}',
+  ],
+  'fixInvoiceUnpaid': [
+    'غير مدفوعة بعد: {left}',
+    'Not paid yet: {left}',
+    'Henüz ödenmedi: {left}',
+  ],
+  'fixPayChecking': [
+    'جارٍ التحقق من الرصيد…',
+    'Checking the balance…',
+    'Bakiye denetleniyor…',
+  ],
+  'fixAskWhoTitle': [
+    'السؤال عمن يبيع في كل مرة',
+    'Ask who is selling every time',
+    'Satışı kimin yaptığını her seferinde sor',
+  ],
+  'fixAskWhoSubtitle': [
+    'على هذا الجهاز فقط. عند الإيقاف: يبقى المستخدم مسجلاً حتى يغلق ورديته أو يضغط «تبديل المستخدم». الأماكن المحمية تطلب الرمز من جديد.',
+    'On this device only. Off: whoever signed in stays signed in until they close their shift or tap “Switch user”. Protected places still ask for the PIN again.',
+    'Yalnızca bu cihazda. Kapalıyken giriş yapan kişi vardiyasını kapatana ya da «Kullanıcı değiştir»e dokunana kadar oturumda kalır. Korunan yerler PIN\'i yeniden sorar.',
+  ],
+  'fixOwnPinTitle': [
+    'رمزك من جديد',
+    'Your PIN again',
+    'PIN\'iniz yeniden',
+  ],
+  'fixOwnPinText': [
+    'سجلت الدخول منذ مدة. هذا الجزء من التطبيق يطلب رمزك من جديد.',
+    'You signed in a while ago. This part of the app asks for your PIN again.',
+    'Bir süre önce giriş yaptınız. Uygulamanın bu bölümü PIN\'inizi yeniden ister.',
+  ],
+  'fixZPerDevice': [
+    'تقرير Z لكل جهاز',
+    'Z report per device',
+    'Cihaz başına Z raporu',
+  ],
+  'fixZWholeShop': [
+    'تقرير Z للمحل كله',
+    'Z report for the whole shop',
+    'Tüm dükkân için Z raporu',
+  ],
+  'fixProductEnable': [
+    'إعادة التفعيل',
+    'Re-enable',
+    'Yeniden etkinleştir',
+  ],
+  'fixProductEnabled': [
+    '«{name}» معروض للبيع من جديد.',
+    '«{name}» is on sale again.',
+    '«{name}» yeniden satışta.',
+  ],
+  'fixProductOffNote': [
+    'هذا المنتج معطّل: لا يظهر عند البيع.',
+    'This product is switched off: it is not offered at a sale.',
+    'Bu ürün kapalı: satışta görünmez.',
+  ],
+  'fixBarcodeOfInactive': [
+    'هذا الباركود يخص المنتج المحذوف أو المعطّل «{name}».',
+    'This barcode belongs to the deleted or switched-off product «{name}».',
+    'Bu barkod silinmiş veya kapatılmış «{name}» ürününe ait.',
+  ],
+  'fixProductRestore': [
+    'استعادة «{name}»',
+    'Restore «{name}»',
+    '«{name}» ürününü geri getir',
+  ],
+  'fixPermCorrectOthers': [
+    'إرجاع أو إلغاء مبيعات مستخدمين آخرين',
+    'Return or void other users\' sales',
+    'Diğer kullanıcıların satışlarını iade/iptal etme',
+  ],
+  'fixOthersHint': [
+    'لإرجاع أو إلغاء عملية بيع لمستخدم آخر، ابحث برقم فاتورتها.',
+    'To return or void another user\'s sale, search for its invoice number.',
+    'Başka bir kullanıcının satışını iade veya iptal etmek için fiş numarasını arayın.',
+  ],
+  'fixPaymentsTitle': [
+    'المدفوعات',
+    'Payments',
+    'Ödemeler',
+  ],
+  'fixPaymentsTotal': [
+    'المقبوض',
+    'Received',
+    'Tahsil edilen',
+  ],
+  'fixPaymentsCount': [
+    '{count, plural, =0{لا دفعات} =1{دفعة واحدة} =2{دفعتان} few{{shown} دفعات} many{{shown} دفعة} other{{shown} دفعة}}',
+    '{count, plural, =0{No payments} =1{1 payment} other{{shown} payments}}',
+    '{count, plural, =0{Ödeme yok} =1{1 ödeme} other{{shown} ödeme}}',
+  ],
+  'fixPaymentsEmpty': [
+    'لا توجد دفعات في هذه الفترة.',
+    'No payments in this period.',
+    'Bu dönemde ödeme yok.',
   ],
 };

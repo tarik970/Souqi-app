@@ -162,14 +162,43 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
 });
 
 /// Where the sync stands — `SyncStatus()` (off) on a device on its own.
-final syncStatusProvider = StreamProvider<SyncStatus>((ref) async* {
+///
+/// WHAT IS SAID WHILE NOBODY LISTENS IS NOT LOST (app 1.4.6). Under the
+/// sign-in screen ("Who is selling?") the app stands still, and Riverpod
+/// pauses this stream with it — which is when a counter that was just
+/// opened connects. Until 1.4.5 this was "yield the status, then follow the
+/// changes": paused between the two, it began to follow only after somebody
+/// had signed in, and the chip said "Connecting…" on a connected counter
+/// until the main device had something new to say (a sale). Now the changes
+/// are heard from the first moment, and whoever comes back is told where
+/// the sync stands THEN — the last word, not everything in between.
+final syncStatusProvider = StreamProvider<SyncStatus>((ref) {
   final runtime = ref.watch(syncRuntimeProvider);
-  if (runtime == null) {
-    yield const SyncStatus();
-    return;
+  if (runtime == null) return Stream.value(const SyncStatus());
+  late final StreamController<SyncStatus> out;
+  var missed = false;
+  void say() {
+    if (out.isClosed) return;
+    if (out.isPaused || !out.hasListener) {
+      missed = true;
+    } else {
+      missed = false;
+      out.add(runtime.status);
+    }
   }
-  yield runtime.status;
-  yield* runtime.changes;
+
+  out = StreamController<SyncStatus>(
+    onListen: say,
+    onResume: () {
+      if (missed) say();
+    },
+  );
+  final changes = runtime.changes.listen((_) => say(), onDone: out.close);
+  ref.onDispose(() {
+    unawaited(changes.cancel());
+    unawaited(out.close());
+  });
+  return out.stream;
 });
 
 /// MAIN DEVICE: how many lines of the review list wait for the owner (the

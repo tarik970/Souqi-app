@@ -96,6 +96,7 @@ class WhoWhereShop {
   Future<void> setRole(
     String presetKey, {
     Set<Permission> add = const {},
+    Set<Permission> without = const {},
     Map<ScopeArea, DataScope> scopes = const {},
   }) async {
     final users = UserRepository(db);
@@ -103,7 +104,7 @@ class WhoWhereShop {
         (await users.roles()).firstWhere((r) => r.presetKey == presetKey);
     await users.saveRole(
       role.copyWith(
-        permissions: {...role.permissions, ...add},
+        permissions: {...role.permissions, ...add}.difference(without),
         scopes: {...role.scopes, ...scopes},
       ),
     );

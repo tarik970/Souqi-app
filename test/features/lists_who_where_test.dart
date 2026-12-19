@@ -711,6 +711,9 @@ void main() {
           scopes: {
             for (final area in ScopeArea.values) area: DataScope.device,
           },
+          // (With it — app 1.4.6 — a single invoice of another device opens:
+          // payments_list_test.dart.)
+          without: {Permission.correctOthers},
         );
         return true;
       });

@@ -8531,11 +8531,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu süre boyunca ana cihaza ulaşmayan cihaz, yeniden bağlanana kadar satışı durdurur. Sahip o cihazda ek gün verebilir.';
 
   @override
-  String get creditOfflineRuleTitle => 'Bağlı olmayan cihazda veresiye satış';
+  String get creditOfflineRuleTitle => 'Limit üstü veresiye satış';
 
   @override
   String get creditOfflineRuleHint =>
-      'Bir saatten uzun süredir ana cihazla eşitlenmemiş bir cihaz, limiti olan bir müşteriye veresiye sattığında.';
+      'Bir satış müşterinin veresiye limitini aştığında — bağlı olsun olmasın her cihazda. Onay istenirse, bir saatten uzun süredir eşitlenmemiş bir cihaz limiti olan müşteriye her veresiye satışta da sorar.';
 
   @override
   String get creditOfflineRuleWarn => 'Yalnızca uyar';
@@ -10543,10 +10543,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yalnızca bu cihazda. Kapalıyken uygulama doğrudan açılır, PIN yalnızca korunan bölümlerde sorulur.';
 
   @override
-  String get prmAskPinOnOpenUsers =>
-      'Bu dükkânda kullanıcılar var: uygulamayı açan kişi adını seçer ve kendi PIN\'ini girer.';
-
-  @override
   String get prmCountersCatalogTitle =>
       'Diğer cihazlar ürün ekleyebilir ve fiyat değiştirebilir';
 
@@ -10870,4 +10866,153 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get sfxResetDonePin =>
       'PIN kaldırıldı. Bu telefonun artık PIN\'i yok.';
+
+  @override
+  String get fixAuditOverpaid => 'Borçtan fazla ödeme';
+
+  @override
+  String fixOverpaidTitle(String customer) {
+    return '«$customer» borcundan fazla ödedi';
+  }
+
+  @override
+  String fixOverpaidText(String paid, String extra) {
+    return 'İki cihaz birbirinden habersiz ödeme aldı. Son ödeme $paid; bunun $extra kadarı müşterinin borcundan fazla ve şimdi müşterinin alacağı.';
+  }
+
+  @override
+  String fixOverpaidRefund(String amount) {
+    return '$amount iade et';
+  }
+
+  @override
+  String get fixOverpaidKeep => 'Alacak olarak bırak';
+
+  @override
+  String get fixOverpaidNote => 'Fazla ödeme iade edildi';
+
+  @override
+  String fixOverpaidRefunded(String amount) {
+    return 'Müşteriye $amount geri verin. Hesap düzeltildi.';
+  }
+
+  @override
+  String fixPaymentReversedOn(String device) {
+    return 'Bu ödeme «$device» cihazında zaten iptal edildi.';
+  }
+
+  @override
+  String fixEntryReversedOn(String device) {
+    return 'Bu kayıt «$device» cihazında zaten iptal edildi.';
+  }
+
+  @override
+  String get fixPayOverTitle => 'Müşterinin borcundan fazla';
+
+  @override
+  String fixPayOwesOnly(String amount) {
+    return 'Müşterinin borcu yalnızca $amount.';
+  }
+
+  @override
+  String get fixPayOwesNothing => 'Müşterinin borcu yok.';
+
+  @override
+  String fixPayHasCredit(String amount) {
+    return 'Müşterinin borcu yok, $amount alacağı var.';
+  }
+
+  @override
+  String fixPayExtraCredit(String paid, String extra) {
+    return 'Bu ödeme $paid. Fazla olan $extra müşterinin alacağı olur.';
+  }
+
+  @override
+  String get fixPaySaveCredit => 'Alacakla kaydet';
+
+  @override
+  String get fixInvoicePaid => 'Tamamı ödendi';
+
+  @override
+  String fixInvoiceRemaining(String left, String total) {
+    return 'Kalan $left / $total';
+  }
+
+  @override
+  String fixInvoiceUnpaid(String left) {
+    return 'Henüz ödenmedi: $left';
+  }
+
+  @override
+  String get fixPayChecking => 'Bakiye denetleniyor…';
+
+  @override
+  String get fixAskWhoTitle => 'Satışı kimin yaptığını her seferinde sor';
+
+  @override
+  String get fixAskWhoSubtitle =>
+      'Yalnızca bu cihazda. Kapalıyken giriş yapan kişi vardiyasını kapatana ya da «Kullanıcı değiştir»e dokunana kadar oturumda kalır. Korunan yerler PIN\'i yeniden sorar.';
+
+  @override
+  String get fixOwnPinTitle => 'PIN\'iniz yeniden';
+
+  @override
+  String get fixOwnPinText =>
+      'Bir süre önce giriş yaptınız. Uygulamanın bu bölümü PIN\'inizi yeniden ister.';
+
+  @override
+  String get fixZPerDevice => 'Cihaz başına Z raporu';
+
+  @override
+  String get fixZWholeShop => 'Tüm dükkân için Z raporu';
+
+  @override
+  String get fixProductEnable => 'Yeniden etkinleştir';
+
+  @override
+  String fixProductEnabled(String name) {
+    return '«$name» yeniden satışta.';
+  }
+
+  @override
+  String get fixProductOffNote => 'Bu ürün kapalı: satışta görünmez.';
+
+  @override
+  String fixBarcodeOfInactive(String name) {
+    return 'Bu barkod silinmiş veya kapatılmış «$name» ürününe ait.';
+  }
+
+  @override
+  String fixProductRestore(String name) {
+    return '«$name» ürününü geri getir';
+  }
+
+  @override
+  String get fixPermCorrectOthers =>
+      'Diğer kullanıcıların satışlarını iade/iptal etme';
+
+  @override
+  String get fixOthersHint =>
+      'Başka bir kullanıcının satışını iade veya iptal etmek için fiş numarasını arayın.';
+
+  @override
+  String get fixPaymentsTitle => 'Ödemeler';
+
+  @override
+  String get fixPaymentsTotal => 'Tahsil edilen';
+
+  @override
+  String fixPaymentsCount(int count, String shown) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$shown ödeme',
+      one: '1 ödeme',
+      zero: 'Ödeme yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fixPaymentsEmpty => 'Bu dönemde ödeme yok.';
 }

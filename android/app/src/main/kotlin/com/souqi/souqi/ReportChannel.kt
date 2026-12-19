@@ -69,6 +69,14 @@ class ReportChannel(
                 ReportRunLock.release()
                 result.success(null)
             }
+            "quickCheck" -> {
+                val path = call.argument<String>("path")
+                if (path.isNullOrEmpty()) {
+                    result.error("FAILED", "missing path", null)
+                    return
+                }
+                background(result) { DatabaseCheck.quickCheck(path) }
+            }
             "folderAvailable" -> background(result) {
                 uri != null && ReportFiles.treeAvailable(context, uri)
             }

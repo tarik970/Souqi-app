@@ -12,6 +12,7 @@ import '../../domain/models/invoice.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../sync/correction_claims.dart';
+import '../sync/payment_intents.dart';
 import '../sync/sync_outbox.dart';
 import '../sync/sync_store.dart';
 import 'audit_repository.dart';
@@ -258,7 +259,16 @@ class DebtRepository {
   /// entered) and both the original amount and the rate are stored.
   ///
   /// A payment larger than the debt is allowed: the customer then has a
-  /// credit balance.
+  /// credit balance. But not by accident (app 1.4.6): with
+  /// [refuseOverpayment] nothing is written and [OverpaymentException] says
+  /// what the customer owes — decided inside the transaction, so that two
+  /// payments saved in the same moment cannot both pass.
+  ///
+  /// [owesBaseMinor]: what the MAIN DEVICE has just said the customer owes
+  /// (a connected counter asks: `ClientRuntime.askPayment`). It is what the
+  /// receipt prints as the balance before, and what the amount is measured
+  /// against. Null = this device's own books — on the main device without
+  /// what counters have announced and not sent yet (`PaymentIntents`).
   Future<DebtEntry> recordPayment({
     required int customerId,
     required int amountMinor,
@@ -270,6 +280,8 @@ class DebtRepository {
     PaymentMethod method = PaymentMethod.cash,
     String? note,
     DateTime? at,
+    bool refuseOverpayment = false,
+    int? owesBaseMinor,
   }) async {
     await guard?.ensureCanRecordDebt();
     final amountBase = _toBase(
@@ -283,7 +295,19 @@ class DebtRepository {
     final foreign = currencyCode != baseCode;
     final now = ShopClock.now();
     final id = await _db.transaction((txn) async {
-      final before = await _balance(txn, customerId);
+      final before = owesBaseMinor ??
+          await _balance(txn, customerId) -
+              await PaymentIntents.announcedHere(
+                txn,
+                customerId,
+                now: DateTime.now(),
+              );
+      if (refuseOverpayment && amountBase > (before > 0 ? before : 0)) {
+        throw OverpaymentException(
+          owesBaseMinor: before,
+          amountBaseMinor: amountBase,
+        );
+      }
       final receiptNo = await _counters.next(txn, CounterRepository.receiptNo);
       return _insert(
         txn,
@@ -513,7 +537,12 @@ class DebtRepository {
       );
       if (rows.isEmpty) throw NotReversibleException(entryId);
       final entry = DebtEntry.fromMap(rows.first);
-      if (!entry.canBeReversed) throw NotReversibleException(entryId);
+      if (!entry.canBeReversed) {
+        throw NotReversibleException(
+          entryId,
+          by: await reversedOn(txn, entryId),
+        );
+      }
       final refusal = await _clientRefusal(
         txn,
         rows.first['uuid'],
@@ -521,8 +550,11 @@ class DebtRepository {
       );
       if (refusal != null) throw HubOnlyException(refusal);
       final reversalId = await postReversal(txn, entry, reason: why, at: now);
-      // The right to cancel it has done its work (a device of a shop).
-      await CorrectionClaims.done(
+      // The right to cancel it has done its work (a device of a shop) — on a
+      // counter that was given it the main device keeps the entry for it
+      // until this reversal has gone up (app 1.4.6: a greeting in between
+      // freed the entry, and another device was told yes as well).
+      await CorrectionClaims.used(
         txn,
         CorrectionClaims.debt,
         rows.first['uuid'],
@@ -543,6 +575,128 @@ class DebtRepository {
       return reversalId;
     });
     return (await entryById(id))!;
+  }
+
+  /// The device on which entry [entryId] was reversed, by the name the shop
+  /// gave it; null when it was not reversed or the device is not known (a
+  /// shop of one device).
+  static Future<String?> reversedOn(DatabaseExecutor db, int entryId) async {
+    final rows = await db.rawQuery(
+      'SELECT d.name FROM debt_transactions rv '
+      'JOIN devices d ON d.device_no = CAST(rv.device_id AS INTEGER) '
+      'WHERE rv.reverses_id = ? AND rv.device_id IS NOT NULL LIMIT 1',
+      [entryId],
+    );
+    final name = rows.isEmpty ? null : (rows.first['name'] as String?)?.trim();
+    return name == null || name.isEmpty ? null : name;
+  }
+
+  /// GIVES BACK WHAT A PAYMENT WAS TOO MUCH (app 1.4.6, the review list's
+  /// "Refund"): payment [uuidHex] is reversed, and where only a part of it
+  /// was too much the rest is recorded again as a payment of its own — the
+  /// ledger is never edited, and the drawer gives out exactly
+  /// [amountBaseMinor]. Never more than the customer's credit today.
+  /// Returns what was given back; 0 = there is nothing to give back any more
+  /// (it was reversed, or the credit has been used).
+  static Future<int> refundPayment(
+    Transaction txn, {
+    required String uuidHex,
+    required int amountBaseMinor,
+    required String reason,
+    String? approvedBy,
+  }) async {
+    final uuid = SyncSchema.uuidFromText(uuidHex);
+    final rows = await txn.rawQuery(
+      'SELECT t.*, '
+      '(SELECT rv.id FROM debt_transactions rv WHERE rv.reverses_id = t.id) '
+      'AS reversed_by_id '
+      "FROM debt_transactions t WHERE t.uuid = ? AND t.type = 'PAYMENT'",
+      [uuid],
+    );
+    if (rows.isEmpty) return 0;
+    final payment = DebtEntry.fromMap(rows.first);
+    if (!payment.canBeReversed) return 0;
+    final credit = -await _balance(txn, payment.customerId);
+    var give = amountBaseMinor;
+    if (give > credit) give = credit;
+    if (give > payment.amountBaseMinor) give = payment.amountBaseMinor;
+    if (give <= 0) return 0;
+    if (await CorrectionClaims.busy(txn, uuid)) {
+      throw const HubOnlyException(HubOnlyReason.beingCorrected);
+    }
+    final now = ShopClock.now();
+    await postReversal(txn, payment, reason: reason, at: now);
+    final rest = payment.amountBaseMinor - give;
+    if (rest > 0) {
+      final before = await _balance(txn, payment.customerId);
+      await _insert(
+        txn,
+        customerId: payment.customerId,
+        type: DebtEntryType.payment,
+        direction: -1,
+        amountBaseMinor: rest,
+        paymentMethod: payment.paymentMethod,
+        receiptNo: await _counters.next(txn, CounterRepository.receiptNo),
+        balanceBeforeBaseMinor: before,
+        note: reason,
+        createdAt: now,
+        recordedAt: now,
+      );
+    }
+    await AuditRepository(txn).log(
+      AuditAction.debtReversal,
+      entityType: 'debt_entry',
+      entityId: payment.id,
+      details: {
+        'customer': await _customerName(txn, payment.customerId),
+        'entry': payment.type.db,
+        'amount': payment.signedBaseMinor,
+        'receipt_no': payment.receiptNo,
+        'refunded': give,
+        'reason': reason,
+        'approved_by': approvedBy,
+      },
+    );
+    return give;
+  }
+
+  /// What is unpaid TODAY of the sale [invoiceId]; null when it left no debt
+  /// that still counts (paid at once, voided), or when its customer was
+  /// merged into another one — the debt is settled on that account.
+  Future<InvoiceDebt?> invoiceDebt(int invoiceId) async {
+    final entry = await saleEntryOf(_db, invoiceId);
+    if (entry == null) return null;
+    final customer = await _db.query(
+      'customers',
+      columns: ['uuid'],
+      where: 'id = ?',
+      whereArgs: [entry.customerId],
+      limit: 1,
+    );
+    if (customer.isEmpty) return null;
+    final own = SyncSchema.uuidText(customer.first['uuid']);
+    if (await CustomerMergeRepository.keptOf(_db, own) != own) return null;
+    final balance = await _balance(_db, entry.customerId);
+    if (balance <= 0) {
+      return InvoiceDebt(
+        debtBaseMinor: entry.amountBaseMinor,
+        leftBaseMinor: 0,
+      );
+    }
+    final debits = await debitsIn(_db, entry.customerId);
+    var total = 0;
+    for (final debit in debits) {
+      total += debit.amountBaseMinor;
+    }
+    var left = 0;
+    for (final open
+        in fifoUnpaid(debits, total > balance ? total - balance : 0)) {
+      if (open.debit.entryId == entry.id) left = open.unpaidBaseMinor;
+    }
+    return InvoiceDebt(
+      debtBaseMinor: entry.amountBaseMinor,
+      leftBaseMinor: left,
+    );
   }
 
   /// AN ENTRY IS CANCELLED ONCE, IN A SHOP WITH SEVERAL DEVICES TOO (app
@@ -579,6 +733,19 @@ class DebtRepository {
           : HubOnlyReason.needsHub;
     }
     return await sync.hubReachable() ? null : HubOnlyReason.needsHub;
+  }
+
+  /// The uuid (text) of customer [customerId]: what one device calls the
+  /// customer when it asks another; null = no such customer.
+  Future<String?> customerUuid(int customerId) async {
+    final rows = await _db.query(
+      'customers',
+      columns: ['uuid'],
+      where: 'id = ?',
+      whereArgs: [customerId],
+    );
+    final uuid = rows.firstOrNull?['uuid'];
+    return uuid == null ? null : SyncSchema.uuidText(uuid);
   }
 
   /// CLIENT: the uuid (text) of entry [entryId] when cancelling it needs
@@ -1049,6 +1216,50 @@ class DebtRepository {
     return lines;
   }
 
+  /// THE SHOP'S PAYMENTS (app 1.4.6), of every customer: the payments of
+  /// the period [from] (inclusive) – [to] (exclusive), newest first, each
+  /// with its customer's name — and how many there are and what they come
+  /// to. A reversed payment is listed (struck through) and not counted.
+  /// Read along `idx_debt_created`.
+  Future<ShopPayments> payments({
+    DateTime? from,
+    DateTime? to,
+    required int limit,
+    ListFilter who = ListFilter.none,
+    bool names = false,
+  }) async {
+    final where = "t.type = 'PAYMENT'"
+        '${from == null ? '' : ' AND t.created_at >= ?'}'
+        '${to == null ? '' : ' AND t.created_at < ?'}${who.ledger('t')}';
+    final args = [if (from != null) _ms(from), if (to != null) _ms(to)];
+    final rows = await _db.rawQuery(
+      'SELECT t.*, r.id AS reversed_by_id, c.name AS customer_name'
+      '${names ? RowAuthor.select('t.created_by_user_id') : ''} '
+      'FROM debt_transactions t '
+      'LEFT JOIN debt_transactions r ON r.reverses_id = t.id '
+      'LEFT JOIN customers c ON c.id = t.customer_id '
+      'WHERE $where ORDER BY t.created_at DESC, t.id DESC LIMIT ?',
+      [...args, limit + 1],
+    );
+    final total = await _db.rawQuery(
+      'SELECT COUNT(*) AS n, COALESCE(SUM(t.amount_base_minor), 0) AS total '
+      'FROM debt_transactions t WHERE $where AND ${_notReversed('t')}',
+      args,
+    );
+    return ShopPayments(
+      rows: [
+        for (final row in rows.take(limit))
+          ShopPayment(
+            entry: DebtEntry.fromMap(row),
+            customerName: (row['customer_name'] as String?) ?? '',
+          ),
+      ],
+      hasMore: rows.length > limit,
+      count: total.first['n']! as int,
+      totalBaseMinor: total.first['total']! as int,
+    );
+  }
+
   /// THE ACCOUNT'S BALANCE RIGHT AFTER EACH OF [rows] — entries of
   /// [customerId], newest first, that are only A PART of the account (a
   /// list narrowed to one device or one user): counted back from the
@@ -1161,7 +1372,7 @@ class DebtRepository {
     int customerId,
   ) async {
     final rows = await db.rawQuery(
-      'SELECT t.amount_base_minor, t.created_at, t.due_at '
+      'SELECT t.id, t.amount_base_minor, t.created_at, t.due_at '
       'FROM debt_transactions t '
       "WHERE t.customer_id = ? AND t.direction = 1 AND t.type != 'REVERSAL' "
       'AND ${_notReversed('t')} '
@@ -1171,6 +1382,7 @@ class DebtRepository {
     return [
       for (final row in rows)
         FifoDebit(
+          entryId: row['id'] as int?,
           amountBaseMinor: row['amount_base_minor'] as int,
           createdAt: DateTime.fromMillisecondsSinceEpoch(
             row['created_at'] as int,

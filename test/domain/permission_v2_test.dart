@@ -47,6 +47,8 @@ void main() {
           'manageExpenses',
           'closeShift',
           'manageDevices',
+          // app 1.4.6
+          'correctOthers',
         ],
       );
       // A name is what is stored: none twice.
@@ -204,6 +206,7 @@ void main() {
       );
       expect(jsonDecode(stored), [
         '@v2',
+        '@v2.1',
         'sell',
         'viewArchive',
         'closeShift',
@@ -237,6 +240,36 @@ void main() {
       final none = RoleGrants.decode(Role.encodePermissions(const {}));
       expect(none.permissions, isEmpty);
       expect(none.v2, isTrue);
+    });
+
+    test('a 1.4.5 list (no `@v2.1`) that returns or voids and sees more than '
+        'its own invoices could correct others\' sales: it still can — one '
+        'that sees its own only could not, and a 1.4.6 list is read as '
+        'written', () {
+      Set<Permission> read(List<String> stored) =>
+          RoleGrants.decode(jsonEncode(stored)).permissions;
+      for (final right in ['returns', 'voidInvoices']) {
+        for (final scope in ['all', 'device']) {
+          expect(
+            read(['@v2', 'sell', right, 'scope.invoices=$scope']),
+            contains(Permission.correctOthers),
+            reason: '$right, $scope',
+          );
+        }
+        expect(
+          read(['@v2', 'sell', right, 'scope.invoices=own']),
+          isNot(contains(Permission.correctOthers)),
+        );
+        // The owner took it away in 1.4.6.
+        expect(
+          read(['@v2', '@v2.1', 'sell', right, 'scope.invoices=all']),
+          isNot(contains(Permission.correctOthers)),
+        );
+      }
+      expect(
+        read(['@v2', 'sell', 'scope.invoices=all']),
+        isNot(contains(Permission.correctOthers)),
+      );
     });
 
     test('a v2 list is read as written: nothing is added to it', () {
@@ -311,6 +344,9 @@ void main() {
         },
         Permission.expenses: {Permission.manageExpenses},
         Permission.shifts: {Permission.closeShift},
+        // (App 1.4.6.) Every invoice was open to them.
+        Permission.returns: {Permission.correctOthers},
+        Permission.voidInvoices: {Permission.correctOthers},
       };
       for (final permission in Permission.values.take(24)) {
         expect(
@@ -453,6 +489,7 @@ void main() {
         Permission.debtPayments,
         Permission.shifts,
         Permission.returns,
+        Permission.correctOthers,
         Permission.viewDebts,
         Permission.viewCustomers,
         Permission.closeShift,

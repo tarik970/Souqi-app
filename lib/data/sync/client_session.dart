@@ -359,6 +359,12 @@ class ClientSession {
     if (wake != null && !wake.isCompleted) wake.complete();
   }
 
+  /// Ends a wait, so that what this device has just made goes up now.
+  void lookNow() {
+    final wake = _wake;
+    if (wake != null && !wake.isCompleted) wake.complete();
+  }
+
   /// The main device said at its greeting that this device must RECONCILE
   /// (app 1.4.3, `reconcile.dart`): its position is one in another log (the
   /// main device changed, or was restored), or one the log no longer
@@ -435,6 +441,9 @@ class ClientSession {
     }
   }
 
+  /// How long the answer to this device's greeting is waited for.
+  static const Duration greetingWait = Duration(seconds: 20);
+
   /// A clock that differs from the Hub's by less than this is left alone
   /// (the measurement itself is not better than that).
   static const int clockTolerance = 2000;
@@ -492,7 +501,14 @@ class ClientSession {
           'main_at': ?mainAt,
         }),
       );
-      final ok = (await inbox.expect(SyncMessageType.helloOk)).json;
+      // A MAIN DEVICE THAT TOOK THE CONNECTION AND DOES NOT ANSWER THE
+      // GREETING (app 1.4.6: its app was frozen in the middle) is hung up on
+      // and called again — not waited for until the link is found dead.
+      final ok = (await inbox.expect(SyncMessageType.helloOk).timeout(
+        greetingWait,
+        onTimeout: () => throw const SyncLinkClosed('no greeting'),
+      ))
+          .json;
       if (ok['handin'] == 1) {
         // THIS DEVICE WAS REMOVED FROM THE SHOP (app 1.4.3, `hand_in.dart`):
         // it stops writing, hands in everything it never sent — the upload

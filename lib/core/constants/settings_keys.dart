@@ -436,8 +436,12 @@ abstract final class SettingsKeys {
   /// this device knows, and the payment sheet says how old that is) or
   /// [creditOfflineStrict] ("require manager approval": once the last sync
   /// is older than [creditOfflineStaleMinutes], such a sale needs the same
-  /// override as a sale over the limit). The shop's choice: one value for
-  /// all its devices, changed on the main device.
+  /// override as a sale over the limit).
+  ///
+  /// STRICT SINCE APP 1.4.6 ALSO MEANS: a credit sale OVER THE LIMIT needs a
+  /// manager's approval on every device of the shop, connected or not
+  /// (`PaymentSheet`). The shop's choice: one value for all its devices,
+  /// changed on the main device.
   static const creditOfflineRule = 'credit_offline_rule';
   static const String creditOfflineWarn = 'WARN';
   static const String creditOfflineStrict = 'STRICT';
@@ -463,8 +467,17 @@ abstract final class SettingsKeys {
   /// DEVICE, off unless switched on): '1' = a shop without users starts
   /// behind the shop's PIN on this device, and goes behind it again when
   /// the app comes back after longer than the "lock again after" time.
-  /// A shop with users always starts on "Who is selling?".
+  /// (A shop with users has [askWhoEveryTime] instead.)
   static const askPinOnOpen = 'ask_pin_on_open';
+
+  /// "ASK WHO IS SELLING EVERY TIME" (app 1.4.6; a setting of EACH DEVICE,
+  /// off unless switched on), for a shop WITH users. Off: whoever signed in
+  /// on this device stays signed in — when the app is closed and opened
+  /// again too — until they close their shift or somebody taps "Switch
+  /// user". On ('1'): "Who is selling?" at every start and after the "lock
+  /// again after" time. Either way a user who was stopped or removed, or
+  /// got another PIN, is signed out (`UserSession.load`).
+  static const askWhoEveryTime = 'ask_who_every_time';
 
   /// THIS PHONE HAS LEFT A SHOP AND STILL HOLDS ITS USERS AND ITS PIN (app
   /// 1.4.5; a note of this DEVICE): leaving keeps everything, so the phone
@@ -554,6 +567,7 @@ abstract final class SettingsKeys {
     licenseCode,
     licenseState,
     askPinOnOpen,
+    askWhoEveryTime,
     leftShopNotice,
   };
 
@@ -728,6 +742,7 @@ abstract final class SettingsKeys {
     codeLeaseSize: '10',
     countersCatalog: '1',
     askPinOnOpen: '0',
+    askWhoEveryTime: '0',
   };
 }
 

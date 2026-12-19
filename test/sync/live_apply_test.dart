@@ -130,6 +130,7 @@ void main() {
       'priceCheckEnabledProvider': 'the price checker of one device',
       'newItemUnitProvider': 'the unit this device used last',
       'askPinOnOpenProvider': 'asked on this device only',
+      'askWhoEveryTimeProvider': 'asked on this device only',
       'dailySummarySettingsProvider': 'the daily summary of one device: its '
           'switch and its hour are device keys',
       // Read once for what they do.
@@ -445,9 +446,15 @@ void main() {
       await app.until(() => app.session.currentId != cashier.id,
           what: 'signed out');
       await settle(tester, 6);
-      // One user is left: a shop without users again — no sign-in screen
-      // for a name nobody can choose.
+      // One user is left: a shop without users again — but whoever was shut
+      // out does not find an open till (app 1.4.6): the counter is behind
+      // the shop's PIN until it was entered once.
       expect(app.session.multiUser, isFalse);
+      expect(app.session.locked, isTrue);
+      await onDb(tester, () => app.notifier.unlockApp(ownerPin));
+      await settle(tester, 6);
+      expect(app.session.locked, isFalse);
+      expect(app.session.openCounter, isTrue);
       expect(login, findsNothing);
     });
 

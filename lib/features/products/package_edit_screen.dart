@@ -337,7 +337,11 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
       // form above is what will be saved.
       if (product != null &&
           (widget.productId == null || product.id != widget.productId)) {
-        setState(() => _barcodeError = l10n.packageBarcodeTaken(product.name));
+        setState(
+          () => _barcodeError = product.isActive
+              ? l10n.packageBarcodeTaken(product.name)
+              : l10n.fixBarcodeOfInactive(product.name),
+        );
         return;
       }
       navigator.pop(_result(unitId, factor, barcode, own));

@@ -8560,11 +8560,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'A device that has not reached the main device for this long stops selling until it connects again. The owner can allow more days on that device.';
 
   @override
-  String get creditOfflineRuleTitle => 'Credit sales on an offline device';
+  String get creditOfflineRuleTitle => 'Credit sales over the limit';
 
   @override
   String get creditOfflineRuleHint =>
-      'For a device that has not synced with the main device for over an hour, when it sells on credit to a customer who has a credit limit.';
+      'When a sale takes a customer over their credit limit — on every device, connected or not. With approval, a device that has not synced for over an hour also asks for every credit sale to a customer with a limit.';
 
   @override
   String get creditOfflineRuleWarn => 'Warn only';
@@ -10603,10 +10603,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'On this device only. Off: the app opens straight away and only the protected parts ask for the PIN.';
 
   @override
-  String get prmAskPinOnOpenUsers =>
-      'This shop has users: whoever opens the app chooses their name and enters their own PIN.';
-
-  @override
   String get prmCountersCatalogTitle =>
       'Other devices can add products and change prices';
 
@@ -10929,4 +10925,153 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sfxResetDonePin =>
       'The PIN was removed. This phone has no PIN now.';
+
+  @override
+  String get fixAuditOverpaid => 'Payment larger than the debt';
+
+  @override
+  String fixOverpaidTitle(String customer) {
+    return '«$customer» paid more than the debt';
+  }
+
+  @override
+  String fixOverpaidText(String paid, String extra) {
+    return 'Two devices took a payment without knowing of each other. The last payment was $paid; $extra of it is more than the customer owed and is now the customer\'s credit.';
+  }
+
+  @override
+  String fixOverpaidRefund(String amount) {
+    return 'Refund $amount';
+  }
+
+  @override
+  String get fixOverpaidKeep => 'Keep as credit';
+
+  @override
+  String get fixOverpaidNote => 'Overpayment refunded';
+
+  @override
+  String fixOverpaidRefunded(String amount) {
+    return 'Give $amount back to the customer. The account is corrected.';
+  }
+
+  @override
+  String fixPaymentReversedOn(String device) {
+    return 'This payment was already reversed on «$device».';
+  }
+
+  @override
+  String fixEntryReversedOn(String device) {
+    return 'This entry was already reversed on «$device».';
+  }
+
+  @override
+  String get fixPayOverTitle => 'More than the customer owes';
+
+  @override
+  String fixPayOwesOnly(String amount) {
+    return 'The customer owes only $amount.';
+  }
+
+  @override
+  String get fixPayOwesNothing => 'The customer owes nothing.';
+
+  @override
+  String fixPayHasCredit(String amount) {
+    return 'The customer owes nothing and already has a credit of $amount.';
+  }
+
+  @override
+  String fixPayExtraCredit(String paid, String extra) {
+    return 'This payment is $paid. The extra $extra becomes the customer\'s credit.';
+  }
+
+  @override
+  String get fixPaySaveCredit => 'Save with credit';
+
+  @override
+  String get fixInvoicePaid => 'Paid in full';
+
+  @override
+  String fixInvoiceRemaining(String left, String total) {
+    return 'Remaining $left of $total';
+  }
+
+  @override
+  String fixInvoiceUnpaid(String left) {
+    return 'Not paid yet: $left';
+  }
+
+  @override
+  String get fixPayChecking => 'Checking the balance…';
+
+  @override
+  String get fixAskWhoTitle => 'Ask who is selling every time';
+
+  @override
+  String get fixAskWhoSubtitle =>
+      'On this device only. Off: whoever signed in stays signed in until they close their shift or tap “Switch user”. Protected places still ask for the PIN again.';
+
+  @override
+  String get fixOwnPinTitle => 'Your PIN again';
+
+  @override
+  String get fixOwnPinText =>
+      'You signed in a while ago. This part of the app asks for your PIN again.';
+
+  @override
+  String get fixZPerDevice => 'Z report per device';
+
+  @override
+  String get fixZWholeShop => 'Z report for the whole shop';
+
+  @override
+  String get fixProductEnable => 'Re-enable';
+
+  @override
+  String fixProductEnabled(String name) {
+    return '«$name» is on sale again.';
+  }
+
+  @override
+  String get fixProductOffNote =>
+      'This product is switched off: it is not offered at a sale.';
+
+  @override
+  String fixBarcodeOfInactive(String name) {
+    return 'This barcode belongs to the deleted or switched-off product «$name».';
+  }
+
+  @override
+  String fixProductRestore(String name) {
+    return 'Restore «$name»';
+  }
+
+  @override
+  String get fixPermCorrectOthers => 'Return or void other users\' sales';
+
+  @override
+  String get fixOthersHint =>
+      'To return or void another user\'s sale, search for its invoice number.';
+
+  @override
+  String get fixPaymentsTitle => 'Payments';
+
+  @override
+  String get fixPaymentsTotal => 'Received';
+
+  @override
+  String fixPaymentsCount(int count, String shown) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$shown payments',
+      one: '1 payment',
+      zero: 'No payments',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fixPaymentsEmpty => 'No payments in this period.';
 }

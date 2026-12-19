@@ -58,11 +58,14 @@ void main() {
       'authorize:debtAdjust',
       'DebtLockGate:-',
     ],
+    'debts/payments_screen.dart': ['DebtLockGate:-'],
     'debts/debt_settings.dart': ['ensurePinIsSet:settings', 'requirePin:settings'],
     'debts/report/debt_report_settings_screen.dart': ['requirePin:settings'],
     // ---- Returns, voids, deleting -----------------------------------------
     'returns/return_items_screen.dart': ['requirePinIfSet:returns'],
     'returns/void_flow.dart': ['requirePinIfSet:voidInvoices'],
+    // Another user's sale, in front of either (app 1.4.6).
+    'returns/others_sale.dart': ['authorizeBy:correctOthers'],
     'returns/void_settings.dart': ['requirePinIfSet:settings'],
     'archive/archive_screen.dart': [
       'AdminLockGate:viewArchive',

@@ -3527,8 +3527,8 @@
   "hubAbsenceSettingsSection": "The shop's other devices",
   "hubAbsenceSettingTitle": "Stop selling without the main device",
   "hubAbsenceSettingHint": "A device that has not reached the main device for this long stops selling until it connects again. The owner can allow more days on that device.",
-  "creditOfflineRuleTitle": "Credit sales on an offline device",
-  "creditOfflineRuleHint": "For a device that has not synced with the main device for over an hour, when it sells on credit to a customer who has a credit limit.",
+  "creditOfflineRuleTitle": "Credit sales over the limit",
+  "creditOfflineRuleHint": "When a sale takes a customer over their credit limit — on every device, connected or not. With approval, a device that has not synced for over an hour also asks for every credit sale to a customer with a limit.",
   "creditOfflineRuleWarn": "Warn only",
   "creditOfflineRuleStrict": "Require a manager's approval",
   "creditOfflineBalanceAsOf": "Balance as of {time} — this device is offline",
@@ -4260,7 +4260,6 @@
   "prmAppLockTitle": "Enter the PIN to open the app",
   "prmAskPinOnOpenTitle": "Ask for a PIN when the app opens",
   "prmAskPinOnOpenSubtitle": "On this device only. Off: the app opens straight away and only the protected parts ask for the PIN.",
-  "prmAskPinOnOpenUsers": "This shop has users: whoever opens the app chooses their name and enters their own PIN.",
   "prmCountersCatalogTitle": "Other devices can add products and change prices",
   "prmCountersCatalogSubtitle": "Off: products and their prices are changed on the main device only. The other devices go on selling everything.",
   "prmCountersCatalogUsers": "This shop has users: the role of each user decides (\"Add products\", \"Change product prices\").",
@@ -4409,5 +4408,164 @@
   "sfxResetBackupSavedTextPin": "Everything on this phone is in this file, in Download/Souqi/Backups. Keep its password. “Remove now” removes the PIN; Cancel changes nothing.",
   "sfxResetNowPin": "Remove now",
   "sfxResetBackupFailedPin": "The backup could not be made, so the PIN was not removed.",
-  "sfxResetDonePin": "The PIN was removed. This phone has no PIN now."
+  "sfxResetDonePin": "The PIN was removed. This phone has no PIN now.",
+
+  "fixAuditOverpaid": "Payment larger than the debt",
+  "fixOverpaidTitle": "«{customer}» paid more than the debt",
+  "@fixOverpaidTitle": {
+    "placeholders": {
+      "customer": {
+        "type": "String"
+      }
+    }
+  },
+  "fixOverpaidText": "Two devices took a payment without knowing of each other. The last payment was {paid}; {extra} of it is more than the customer owed and is now the customer's credit.",
+  "@fixOverpaidText": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "extra": {
+        "type": "String"
+      }
+    }
+  },
+  "fixOverpaidRefund": "Refund {amount}",
+  "@fixOverpaidRefund": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "fixOverpaidKeep": "Keep as credit",
+  "fixOverpaidNote": "Overpayment refunded",
+  "fixOverpaidRefunded": "Give {amount} back to the customer. The account is corrected.",
+  "@fixOverpaidRefunded": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "fixPaymentReversedOn": "This payment was already reversed on «{device}».",
+  "@fixPaymentReversedOn": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "fixEntryReversedOn": "This entry was already reversed on «{device}».",
+  "@fixEntryReversedOn": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "fixPayOverTitle": "More than the customer owes",
+  "fixPayOwesOnly": "The customer owes only {amount}.",
+  "@fixPayOwesOnly": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "fixPayOwesNothing": "The customer owes nothing.",
+  "fixPayHasCredit": "The customer owes nothing and already has a credit of {amount}.",
+  "@fixPayHasCredit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "fixPayExtraCredit": "This payment is {paid}. The extra {extra} becomes the customer's credit.",
+  "@fixPayExtraCredit": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "extra": {
+        "type": "String"
+      }
+    }
+  },
+  "fixPaySaveCredit": "Save with credit",
+  "fixInvoicePaid": "Paid in full",
+  "fixInvoiceRemaining": "Remaining {left} of {total}",
+  "@fixInvoiceRemaining": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "fixInvoiceUnpaid": "Not paid yet: {left}",
+  "@fixInvoiceUnpaid": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+
+  "fixPayChecking": "Checking the balance…",
+
+  "fixAskWhoTitle": "Ask who is selling every time",
+  "fixAskWhoSubtitle": "On this device only. Off: whoever signed in stays signed in until they close their shift or tap “Switch user”. Protected places still ask for the PIN again.",
+  "fixOwnPinTitle": "Your PIN again",
+  "fixOwnPinText": "You signed in a while ago. This part of the app asks for your PIN again.",
+
+  "fixZPerDevice": "Z report per device",
+  "fixZWholeShop": "Z report for the whole shop",
+
+  "fixProductEnable": "Re-enable",
+  "fixProductEnabled": "«{name}» is on sale again.",
+  "@fixProductEnabled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fixProductOffNote": "This product is switched off: it is not offered at a sale.",
+  "fixBarcodeOfInactive": "This barcode belongs to the deleted or switched-off product «{name}».",
+  "@fixBarcodeOfInactive": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fixProductRestore": "Restore «{name}»",
+  "@fixProductRestore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+
+  "fixPermCorrectOthers": "Return or void other users' sales",
+  "fixOthersHint": "To return or void another user's sale, search for its invoice number.",
+  "fixPaymentsTitle": "Payments",
+  "fixPaymentsTotal": "Received",
+  "fixPaymentsCount": "{count, plural, =0{No payments} =1{1 payment} other{{shown} payments}}",
+  "@fixPaymentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "shown": {
+        "type": "String"
+      }
+    }
+  },
+  "fixPaymentsEmpty": "No payments in this period."
 }

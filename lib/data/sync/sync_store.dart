@@ -10,6 +10,13 @@ class SyncStore {
 
   final DatabaseExecutor _db;
 
+  /// WHO IS SIGNED IN ON THIS DEVICE (app 1.4.6, `SessionMemory`): the
+  /// user, what their PIN was when they entered it, and whether the next
+  /// start of the app may go on with them. "0" = the shop has users and
+  /// nobody is signed in. Absent = a shop without users, a new or restored
+  /// database: asked as ever.
+  static const String sessionUser = 'session_user';
+
   /// CLIENT: the line of the Hub's change log this device has applied
   /// everything up to. Moved only in the transaction that applied the rows.
   static const String cursor = 'cursor';

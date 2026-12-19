@@ -13637,13 +13637,13 @@ abstract class AppLocalizations {
   /// No description provided for @creditOfflineRuleTitle.
   ///
   /// In en, this message translates to:
-  /// **'Credit sales on an offline device'**
+  /// **'Credit sales over the limit'**
   String get creditOfflineRuleTitle;
 
   /// No description provided for @creditOfflineRuleHint.
   ///
   /// In en, this message translates to:
-  /// **'For a device that has not synced with the main device for over an hour, when it sells on credit to a customer who has a credit limit.'**
+  /// **'When a sale takes a customer over their credit limit — on every device, connected or not. With approval, a device that has not synced for over an hour also asks for every credit sale to a customer with a limit.'**
   String get creditOfflineRuleHint;
 
   /// No description provided for @creditOfflineRuleWarn.
@@ -16450,12 +16450,6 @@ abstract class AppLocalizations {
   /// **'On this device only. Off: the app opens straight away and only the protected parts ask for the PIN.'**
   String get prmAskPinOnOpenSubtitle;
 
-  /// No description provided for @prmAskPinOnOpenUsers.
-  ///
-  /// In en, this message translates to:
-  /// **'This shop has users: whoever opens the app chooses their name and enters their own PIN.'**
-  String get prmAskPinOnOpenUsers;
-
   /// No description provided for @prmCountersCatalogTitle.
   ///
   /// In en, this message translates to:
@@ -16977,6 +16971,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The PIN was removed. This phone has no PIN now.'**
   String get sfxResetDonePin;
+
+  /// No description provided for @fixAuditOverpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment larger than the debt'**
+  String get fixAuditOverpaid;
+
+  /// No description provided for @fixOverpaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{customer}» paid more than the debt'**
+  String fixOverpaidTitle(String customer);
+
+  /// No description provided for @fixOverpaidText.
+  ///
+  /// In en, this message translates to:
+  /// **'Two devices took a payment without knowing of each other. The last payment was {paid}; {extra} of it is more than the customer owed and is now the customer\'s credit.'**
+  String fixOverpaidText(String paid, String extra);
+
+  /// No description provided for @fixOverpaidRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund {amount}'**
+  String fixOverpaidRefund(String amount);
+
+  /// No description provided for @fixOverpaidKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as credit'**
+  String get fixOverpaidKeep;
+
+  /// No description provided for @fixOverpaidNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Overpayment refunded'**
+  String get fixOverpaidNote;
+
+  /// No description provided for @fixOverpaidRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Give {amount} back to the customer. The account is corrected.'**
+  String fixOverpaidRefunded(String amount);
+
+  /// No description provided for @fixPaymentReversedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment was already reversed on «{device}».'**
+  String fixPaymentReversedOn(String device);
+
+  /// No description provided for @fixEntryReversedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry was already reversed on «{device}».'**
+  String fixEntryReversedOn(String device);
+
+  /// No description provided for @fixPayOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More than the customer owes'**
+  String get fixPayOverTitle;
+
+  /// No description provided for @fixPayOwesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer owes only {amount}.'**
+  String fixPayOwesOnly(String amount);
+
+  /// No description provided for @fixPayOwesNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer owes nothing.'**
+  String get fixPayOwesNothing;
+
+  /// No description provided for @fixPayHasCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer owes nothing and already has a credit of {amount}.'**
+  String fixPayHasCredit(String amount);
+
+  /// No description provided for @fixPayExtraCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment is {paid}. The extra {extra} becomes the customer\'s credit.'**
+  String fixPayExtraCredit(String paid, String extra);
+
+  /// No description provided for @fixPaySaveCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save with credit'**
+  String get fixPaySaveCredit;
+
+  /// No description provided for @fixInvoicePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in full'**
+  String get fixInvoicePaid;
+
+  /// No description provided for @fixInvoiceRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {left} of {total}'**
+  String fixInvoiceRemaining(String left, String total);
+
+  /// No description provided for @fixInvoiceUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid yet: {left}'**
+  String fixInvoiceUnpaid(String left);
+
+  /// No description provided for @fixPayChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the balance…'**
+  String get fixPayChecking;
+
+  /// No description provided for @fixAskWhoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask who is selling every time'**
+  String get fixAskWhoTitle;
+
+  /// No description provided for @fixAskWhoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device only. Off: whoever signed in stays signed in until they close their shift or tap “Switch user”. Protected places still ask for the PIN again.'**
+  String get fixAskWhoSubtitle;
+
+  /// No description provided for @fixOwnPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your PIN again'**
+  String get fixOwnPinTitle;
+
+  /// No description provided for @fixOwnPinText.
+  ///
+  /// In en, this message translates to:
+  /// **'You signed in a while ago. This part of the app asks for your PIN again.'**
+  String get fixOwnPinText;
+
+  /// No description provided for @fixZPerDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Z report per device'**
+  String get fixZPerDevice;
+
+  /// No description provided for @fixZWholeShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Z report for the whole shop'**
+  String get fixZWholeShop;
+
+  /// No description provided for @fixProductEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enable'**
+  String get fixProductEnable;
+
+  /// No description provided for @fixProductEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» is on sale again.'**
+  String fixProductEnabled(String name);
+
+  /// No description provided for @fixProductOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is switched off: it is not offered at a sale.'**
+  String get fixProductOffNote;
+
+  /// No description provided for @fixBarcodeOfInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This barcode belongs to the deleted or switched-off product «{name}».'**
+  String fixBarcodeOfInactive(String name);
+
+  /// No description provided for @fixProductRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore «{name}»'**
+  String fixProductRestore(String name);
+
+  /// No description provided for @fixPermCorrectOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Return or void other users\' sales'**
+  String get fixPermCorrectOthers;
+
+  /// No description provided for @fixOthersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To return or void another user\'s sale, search for its invoice number.'**
+  String get fixOthersHint;
+
+  /// No description provided for @fixPaymentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get fixPaymentsTitle;
+
+  /// No description provided for @fixPaymentsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get fixPaymentsTotal;
+
+  /// No description provided for @fixPaymentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No payments} =1{1 payment} other{{shown} payments}}'**
+  String fixPaymentsCount(int count, String shown);
+
+  /// No description provided for @fixPaymentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments in this period.'**
+  String get fixPaymentsEmpty;
 }
 
 class _AppLocalizationsDelegate

@@ -58,6 +58,12 @@ void main() {
       'filter.invoiceNo (is a number typed?), 4 widget keys (app 1.4.5: '
           'the who-and-where line of a row has one)',
     ),
+    // The search's own number again: is one typed? (app 1.4.6, finding
+    // another user's sale by its number).
+    'lib/features/archive/archive_providers.dart': (
+      1,
+      'filter.invoiceNo != null (is a number typed?)',
+    ),
     'lib/features/archive/invoice_detail_screen.dart': (
       3,
       '2 widget keys, and deviceNumberOf(invoiceNo): WHICH DEVICE recorded '

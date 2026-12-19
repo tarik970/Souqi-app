@@ -21,6 +21,7 @@ releasing and maintaining it.
 - [Users, shifts and sync groundwork (1.3.0)](#users-shifts-and-sync-groundwork-130)
 - [Several devices in one shop (1.4.0 – 1.4.4)](#several-devices-in-one-shop-140--144)
 - [Who is selling, permissions, lists and shifts across devices (1.4.5)](#who-is-selling-permissions-lists-and-shifts-across-devices-145)
+- [Payments, connecting and who is signed in (1.4.6)](#payments-connecting-and-who-is-signed-in-146)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -1280,7 +1281,8 @@ asked for the shop's PIN before anything, and a cashier cannot know it.
   the "lock again after" time in the background — never on a short trip
   out of the app. Switching it on needs a PIN to exist; switching it off
   asks for it. In a shop with users the tile says that users sign in
-  instead.
+  instead. (Since 1.4.6 that shop has "Ask who is selling every time"
+  there.)
 
 ### A permission for every screen and every action
 
@@ -1561,12 +1563,8 @@ Nothing on the wire changed for it.
 
 ### What 1.4.5 does not do
 
-- There is no shop-wide list of payments; a payment is found in its
-  customer's account.
-- A user whose role sees only "their own" invoices cannot open — and so
-  cannot return or void — an invoice another user recorded. Give that
-  role "this device only" or "the whole shop" where one cashier takes
-  back what another sold.
+- (A shop-wide list of payments and a permission to return other users'
+  sales came with 1.4.6, below.)
 - A counter lists and reports its own shifts; every device's shifts and
   the whole shop's Z report are on the main device.
 - The combined Z report has no A4 form (a single shift keeps its own).
@@ -1577,6 +1575,73 @@ Nothing on the wire changed for it.
   AND an older backup is restored.
 - Nothing was tried on a real phone by the people who built it: the
   steps are `docs/phone-test-1.4.5.md`.
+
+## Payments, connecting and who is signed in (1.4.6)
+
+Twelve fixes after testing 1.4.5 on real phones. Still database version
+14. **Protocol version 7: 1.4.5 and 1.4.6 do not sync with each other** —
+each says "update the app" and keeps selling; update every phone of a shop.
+The reasons are in `docs/sync-design.md`, "What building 1.4.6 settled";
+the steps for two phones are `docs/phone-test-1.4.6.md`.
+
+- **A payment larger than the debt is never saved in silence.** A connected
+  counter asks the main device what the customer owes at that moment
+  (`lib/data/sync/payment_intents.dart`), and two counters taking the same
+  debt at once do not both get "fits". The form says "The customer owes
+  only X"; saved all the same, the extra is the customer's credit, on the
+  receipt too. Offline the form shows "Balance as of …", and an
+  overpayment that comes out of it is on the main device's "To review":
+  **Refund it** or **Keep as credit**. The invoice page shows paid and
+  remaining from the same ledger on every device.
+- **A payment is reversed once.** The second device hears "This payment was
+  already reversed on «device»" instead of a success.
+- **A cashier who is switched off, or gets another PIN, on the main
+  device** is signed out on every counter when the change arrives (a
+  counter that is offline: when it reconnects).
+- **"Require manager approval"** asks for every credit sale over the limit
+  in a shop with several devices, connected or offline, on the main device
+  too. (Until 1.4.5: only after an hour without the main device.)
+- **The nightly database check never makes a sale wait**: it reads a copy
+  of the file, on a thread of its own
+  (`lib/data/db/database_health.dart`, `DatabaseCheck.kt`). The automatic
+  backup reads from such a copy too and holds no lock any more.
+- **A reopened counter reaches the main device by itself**: the last known
+  address at once, then the search; retries after 0.5, 1 and 2 s for half a
+  minute, then at most every 10 s; at once when the Wi-Fi changes. No
+  answer from Android holds it up any more.
+- **"Who is selling?" is asked once**: the user stays signed in across
+  restarts until "Switch user" or until they close their shift. The Owner's
+  part of the app and card codes ask for the user's own PIN again when it
+  was not entered lately. Settings → Security → **"Ask who is selling every
+  time"** (this device only, off) asks at every start and after the "lock
+  again after" time, as 1.4.5 did.
+- **Z report buttons**: on every closed shift, and on the main device "Z
+  report per device" and "Z report for the whole shop" on the shifts page.
+- **A product that is switched off** has a "Re-enable" button in the list
+  and in its form; its barcode typed on a new product names it and offers
+  "Restore «name»" (`lib/features/products/product_enable.dart`).
+- **Permission "Return or void other users' sales"** (34 permissions now).
+  A role that sees only its own invoices finds another user's sale by
+  typing its invoice number, and returns or voids it. Roles that could do
+  it on 1.4.5 still can.
+- **A list of every payment** (Debts → the payments button): period,
+  device and user filters, the sum, scoped like the other lists by what the
+  role sees under "Debt payments"
+  (`lib/features/debts/payments_screen.dart`).
+
+### What 1.4.6 does not do
+
+- The approval for a sale over the limit is asked from the balance this
+  device knows; a connected counter's is seconds old, an offline one's is
+  as old as it says. The sale never waits for the main device.
+- Two payments taken OFFLINE for the same debt are both saved; the review
+  list on the main device says so once they arrive.
+- The whole shop's Z report and the review list are on the main device.
+- The automatic backup still copies its tables through the app's one
+  database thread: a sale saved in that moment waits for the table being
+  copied (no longer for the whole backup).
+- A nightly check that finds no still moment, or no room for a copy of the
+  database, is skipped; the app's next start checks at least once a day.
 
 ## Printers
 
@@ -1729,8 +1794,13 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       device — "Connecting…", then "Synced" within seconds. Sideways,
       the sale's cart scrolls. The full list is
       `docs/phone-test-1.4.5.md`.
-- [ ] 1.4.4 and 1.4.5 side by side refuse each other with "update the
-      app" and both keep selling: every phone of a shop gets 1.4.5.
+- [ ] 1.4.6, two phones: both take the whole debt of one customer at the
+      same moment — the second is told "The customer owes only …"; the
+      counter's app is closed and opened — nobody is asked who is selling,
+      and it says "Synced" within seconds without touching the main device.
+      The full list is `docs/phone-test-1.4.6.md`.
+- [ ] 1.4.5 and 1.4.6 side by side refuse each other with "update the
+      app" and both keep selling: every phone of a shop gets 1.4.6.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

@@ -582,8 +582,8 @@ void main() {
     await type(tester, key('product-barcode'), upcA);
     await reachAndTap(tester, saveButton);
     expect(find.byType(ProductFormScreen), findsOneWidget);
-    expect(find.text('Another product already has this barcode'),
-        findsOneWidget);
+    // (Named since app 1.4.6.)
+    expect(find.text('This barcode belongs to «Tea»'), findsOneWidget);
     expect(await onDb(tester, () => pricing.packagesOf(sugar.id!)), isEmpty);
 
     await type(tester, key('product-barcode'), otherEan);

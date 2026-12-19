@@ -300,6 +300,10 @@ class _Body extends ConsumerWidget {
           ),
           textAlign: TextAlign.center,
         ),
+        // PAID OR NOT, TODAY (app 1.4.6): the paper below says what was
+        // paid when it was sold; this line follows the customer's account.
+        if (!voided && featureOn(Feature.debt) && invoice.customerId != null)
+          _DebtStatus(invoiceId: invoice.id!),
         const SizedBox(height: 16),
         // Said in words before anything is printed, because the mark on the
         // paper is only seen after the paper comes out.
@@ -383,6 +387,45 @@ class _Body extends ConsumerWidget {
             maxWidth: 380,
           ),
       ],
+    );
+  }
+}
+
+/// "Paid in full" / "Remaining 4,000 of 10,000" / "Not paid yet: 10,000" —
+/// only for a sale that went onto the customer's account. Whoever may open
+/// the invoice may know whether it is paid: nothing else of the account is
+/// shown.
+class _DebtStatus extends ConsumerWidget {
+  const _DebtStatus({required this.invoiceId});
+
+  final int invoiceId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final debt = ref.watch(invoiceDebtProvider(invoiceId)).value;
+    if (debt == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final money = ref.watch(baseMoneyProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final color = debt.isPaid ? scheme.primary : scheme.error;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        debt.isPaid
+            ? l10n.fixInvoicePaid
+            : debt.leftBaseMinor == debt.debtBaseMinor
+                ? l10n.fixInvoiceUnpaid(money(debt.leftBaseMinor))
+                : l10n.fixInvoiceRemaining(
+                    money(debt.leftBaseMinor),
+                    money(debt.debtBaseMinor),
+                  ),
+        key: const ValueKey('archive-invoice-debt'),
+        style: Theme.of(context)
+            .textTheme
+            .titleSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.bold),
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }

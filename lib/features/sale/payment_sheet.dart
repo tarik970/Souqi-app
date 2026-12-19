@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/device_gate.dart';
+import '../../core/constants/settings_keys.dart';
 import '../../core/money/exchange.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -15,6 +16,8 @@ import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart';
 import '../debts/debt_text.dart';
 import '../debts/debt_widgets.dart';
+import '../hub_absence/device_rules_settings.dart'
+    show creditOfflineRuleProvider;
 import '../security/pin_dialogs.dart';
 import '../users/authorize.dart';
 import '../users/user_session.dart';
@@ -272,6 +275,23 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       if (!mounted) return;
       setState(() => _confirming = false);
     }
+    // "REQUIRE A MANAGER'S APPROVAL" IS ABOUT EVERY SALE OVER THE LIMIT (app
+    // 1.4.6; until 1.4.5 only a device out of touch for an hour asked): on
+    // the main device and on a connected counter too. A shop of one device
+    // has no such setting.
+    var strict = false;
+    if (math.overLimit && DeviceGate.isPaired) {
+      setState(() => _confirming = true);
+      try {
+        strict = await container.read(creditOfflineRuleProvider.future) ==
+            SettingsKeys.creditOfflineStrict;
+      } on Object {
+        // Not known: the strict way is the safe one.
+        strict = true;
+      }
+      if (!mounted) return;
+      setState(() => _confirming = false);
+    }
     // What a manager is told when this sale also needs the limit allowed.
     final limitReason = math.overLimit
         ? l10n.pinReasonCreditLimit
@@ -315,10 +335,18 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
               .read(userSessionProvider)
               .approversFor(Permission.manageCustomers)
               .any((user) => user.id == approver);
+      // Whoever is signed in may allow it themselves: with the strict rule
+      // they still SAY so — nobody sells over the limit without noticing.
+      final session = container.read(userSessionProvider);
+      final ownApproval = strict &&
+          session.multiUser &&
+          session.allows(Permission.manageCustomers);
       final bool ok;
       if (alreadyAllowed) {
         ok = true;
-      } else if (pinSet) {
+      } else if (!ownApproval && (pinSet || strict)) {
+        // (Strict and no PIN yet: one is chosen first — on the main device;
+        // a counter says that it is chosen there, and the sale waits.)
         ok = await requirePin(
           context,
           reason: limitReason,

@@ -6,6 +6,7 @@ import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
+import '../../core/utils/date_ranges.dart';
 import '../../data/repositories/list_filter.dart';
 import '../../domain/models/debt.dart';
 import '../../domain/models/permission.dart' show ScopeArea;
@@ -145,6 +146,24 @@ final ledgerProvider =
       ),
 );
 
+/// What the shop's payments list shows (app 1.4.6).
+typedef PaymentsRequest = ({DateRange? range, ListFilter who, int limit});
+
+/// THE PAYMENTS OF EVERY CUSTOMER, newest first: the period and what the bar
+/// chose, inside the "payments" scope of whoever is signed in (`listWho`).
+final shopPaymentsProvider =
+    FutureProvider.autoDispose.family<ShopPayments, PaymentsRequest>(
+        (ref, request) {
+  ref.watch(ledgerRevisionProvider);
+  return ref.watch(debtRepositoryProvider).payments(
+        from: request.range?.from,
+        to: request.range?.to,
+        limit: request.limit,
+        who: ref.watch(listWhoProvider((ScopeArea.payments, request.who))),
+        names: ref.watch(multiUserProvider),
+      );
+});
+
 /// The shop's default number of days to pay (default 30).
 final debtDefaultDueDaysProvider = FutureProvider<int>((ref) async {
   final days = await ref
@@ -171,6 +190,17 @@ final debtReminderTemplateProvider = FutureProvider<String>(
       .watch(settingsRepositoryProvider)
       .getString(SettingsKeys.debtReminderText),
 );
+
+/// WHAT IS STILL TO BE PAID of the sale with this invoice id (app 1.4.6),
+/// as the customer's account says it TODAY — on this device and, through
+/// the sync, on every one: a payment taken anywhere, a reversal, a return.
+/// Null = nothing to say (paid at once, voided, settled on another
+/// account).
+final invoiceDebtProvider =
+    FutureProvider.autoDispose.family<InvoiceDebt?, int>((ref, invoiceId) {
+  ref.watch(ledgerRevisionProvider);
+  return ref.watch(debtRepositoryProvider).invoiceDebt(invoiceId);
+});
 
 /// Goes up by one every time the ledger is written to. Providers that read
 /// the ledger and are not listed in [refreshDebtData] (a statement, a

@@ -35,6 +35,7 @@ import 'package:souqi/features/sale/sale_invoice_screen.dart';
 import 'package:souqi/features/security/audit_log_screen.dart';
 import 'package:souqi/features/settings/settings_screen.dart';
 import 'package:souqi/features/stats/stats_screen.dart';
+import 'package:souqi/features/users/authorize.dart' show OwnPinDialog;
 import 'package:souqi/l10n/generated/app_localizations.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -305,6 +306,29 @@ void main() {
           expect(tester.takeException(), isNull,
               reason: '${line.entry.type} ${line.entry.id}');
           expect(find.byKey(const ValueKey('entry-sheet')), findsOneWidget);
+        }
+      });
+
+      testWidgets('"The customer owes only …", and the PIN asked for again '
+          '(app 1.4.6)', (tester) async {
+        for (final dialog in [
+          OverpaymentDialog(
+            owesBaseMinor: 987654321,
+            paidBaseMinor: 1987654321,
+            money: (minor) => '$minor ل.س',
+          ),
+          const OwnPinDialog(),
+        ]) {
+          await pumpPhone(
+            tester,
+            host((context) => showDialog<bool>(
+                  context: context,
+                  builder: (_) => dialog,
+                )),
+            locale: locale,
+            keyboard: false,
+          );
+          await openHost(tester);
         }
       });
 

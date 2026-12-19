@@ -8766,11 +8766,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'الجهاز الذي لم يتصل بالجهاز الرئيسي هذه المدة يتوقف عن البيع إلى أن يتصل من جديد. يمكن للمالك السماح بأيام إضافية على ذلك الجهاز.';
 
   @override
-  String get creditOfflineRuleTitle => 'البيع بالدين على جهاز غير متصل';
+  String get creditOfflineRuleTitle => 'البيع بالدين فوق الحد';
 
   @override
   String get creditOfflineRuleHint =>
-      'للجهاز الذي لم يزامن مع الجهاز الرئيسي منذ أكثر من ساعة، عند البيع بالدين لزبون له حد دين.';
+      'عندما تتجاوز فاتورة حد دين الزبون، على كل جهاز، متصلاً كان أم لا. مع الموافقة، الجهاز الذي لم يزامن منذ أكثر من ساعة يطلبها أيضاً لكل بيع بالدين لزبون له حد.';
 
   @override
   String get creditOfflineRuleWarn => 'تنبيه فقط';
@@ -10894,10 +10894,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'على هذا الجهاز فقط. عند الإيقاف: يفتح التطبيق مباشرة ولا يُطلب الرمز إلا للأجزاء المحمية.';
 
   @override
-  String get prmAskPinOnOpenUsers =>
-      'في هذا المحل مستخدمون: من يفتح التطبيق يختار اسمه ويدخل رمزه الخاص.';
-
-  @override
   String get prmCountersCatalogTitle =>
       'الأجهزة الأخرى يمكنها إضافة منتجات وتغيير الأسعار';
 
@@ -11222,4 +11218,155 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get sfxResetDonePin =>
       'أُزيل رمز القفل. لا رمز قفل على هذا الهاتف الآن.';
+
+  @override
+  String get fixAuditOverpaid => 'دفعة أكبر من الدين';
+
+  @override
+  String fixOverpaidTitle(String customer) {
+    return '«$customer» دفع أكثر من الدين';
+  }
+
+  @override
+  String fixOverpaidText(String paid, String extra) {
+    return 'سجّل جهازان دفعة دون أن يعلم أحدهما بالآخر. كانت الدفعة الأخيرة $paid؛ منها $extra أكثر مما على الزبون وأصبحت رصيداً له.';
+  }
+
+  @override
+  String fixOverpaidRefund(String amount) {
+    return 'إرجاع $amount';
+  }
+
+  @override
+  String get fixOverpaidKeep => 'إبقاؤه رصيداً للزبون';
+
+  @override
+  String get fixOverpaidNote => 'إرجاع مبلغ زائد';
+
+  @override
+  String fixOverpaidRefunded(String amount) {
+    return 'أعد $amount للزبون. تم تصحيح الحساب.';
+  }
+
+  @override
+  String fixPaymentReversedOn(String device) {
+    return 'هذه الدفعة أُلغيت من قبل على «$device».';
+  }
+
+  @override
+  String fixEntryReversedOn(String device) {
+    return 'هذه الحركة أُلغيت من قبل على «$device».';
+  }
+
+  @override
+  String get fixPayOverTitle => 'أكثر مما على الزبون';
+
+  @override
+  String fixPayOwesOnly(String amount) {
+    return 'على الزبون $amount فقط.';
+  }
+
+  @override
+  String get fixPayOwesNothing => 'ليس على الزبون أي دين.';
+
+  @override
+  String fixPayHasCredit(String amount) {
+    return 'ليس على الزبون أي دين، وله رصيد $amount.';
+  }
+
+  @override
+  String fixPayExtraCredit(String paid, String extra) {
+    return 'هذه الدفعة $paid. الزائد $extra يصبح رصيداً للزبون.';
+  }
+
+  @override
+  String get fixPaySaveCredit => 'حفظ مع الرصيد';
+
+  @override
+  String get fixInvoicePaid => 'مدفوعة بالكامل';
+
+  @override
+  String fixInvoiceRemaining(String left, String total) {
+    return 'المتبقي $left من $total';
+  }
+
+  @override
+  String fixInvoiceUnpaid(String left) {
+    return 'غير مدفوعة بعد: $left';
+  }
+
+  @override
+  String get fixPayChecking => 'جارٍ التحقق من الرصيد…';
+
+  @override
+  String get fixAskWhoTitle => 'السؤال عمن يبيع في كل مرة';
+
+  @override
+  String get fixAskWhoSubtitle =>
+      'على هذا الجهاز فقط. عند الإيقاف: يبقى المستخدم مسجلاً حتى يغلق ورديته أو يضغط «تبديل المستخدم». الأماكن المحمية تطلب الرمز من جديد.';
+
+  @override
+  String get fixOwnPinTitle => 'رمزك من جديد';
+
+  @override
+  String get fixOwnPinText =>
+      'سجلت الدخول منذ مدة. هذا الجزء من التطبيق يطلب رمزك من جديد.';
+
+  @override
+  String get fixZPerDevice => 'تقرير Z لكل جهاز';
+
+  @override
+  String get fixZWholeShop => 'تقرير Z للمحل كله';
+
+  @override
+  String get fixProductEnable => 'إعادة التفعيل';
+
+  @override
+  String fixProductEnabled(String name) {
+    return '«$name» معروض للبيع من جديد.';
+  }
+
+  @override
+  String get fixProductOffNote => 'هذا المنتج معطّل: لا يظهر عند البيع.';
+
+  @override
+  String fixBarcodeOfInactive(String name) {
+    return 'هذا الباركود يخص المنتج المحذوف أو المعطّل «$name».';
+  }
+
+  @override
+  String fixProductRestore(String name) {
+    return 'استعادة «$name»';
+  }
+
+  @override
+  String get fixPermCorrectOthers => 'إرجاع أو إلغاء مبيعات مستخدمين آخرين';
+
+  @override
+  String get fixOthersHint =>
+      'لإرجاع أو إلغاء عملية بيع لمستخدم آخر، ابحث برقم فاتورتها.';
+
+  @override
+  String get fixPaymentsTitle => 'المدفوعات';
+
+  @override
+  String get fixPaymentsTotal => 'المقبوض';
+
+  @override
+  String fixPaymentsCount(int count, String shown) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$shown دفعة',
+      many: '$shown دفعة',
+      few: '$shown دفعات',
+      two: 'دفعتان',
+      one: 'دفعة واحدة',
+      zero: 'لا دفعات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fixPaymentsEmpty => 'لا توجد دفعات في هذه الفترة.';
 }
