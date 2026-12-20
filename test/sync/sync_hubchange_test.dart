@@ -28,7 +28,9 @@ import 'package:souqi/data/sync/hub_change.dart';
 import 'package:souqi/data/sync/hub_session.dart';
 import 'package:souqi/data/sync/reconcile.dart';
 import 'package:souqi/data/sync/review_list.dart';
+import 'package:souqi/data/sync/sync_applier.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
+import 'package:souqi/data/sync/sync_reader.dart';
 import 'package:souqi/data/sync/sync_runtime.dart' show ClientRuntime;
 import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/permission.dart' show Role, RolePreset;
@@ -485,6 +487,29 @@ void main() {
       }
       await cards.expectOneOwner([c1, c2, c3, c4]);
       cards.expectNeverTwice();
+    });
+
+    test('THE SAME EPOCH TWICE (chaos seed 21021): the new main device had '
+        'not heard that the old one went up — the follower reconciles all '
+        'the same, and what only it and the old one had arrives', () async {
+      await settleShop(sim, [c1, c2, c3]);
+      // Counter 1 syncs no more from here on.
+      final sale = await shop.sell(c2, {tea: 8});
+      await sim.sync(c2);
+      await sim.raiseEpoch();
+      await sim.sync(c2);
+      final there = (await c2.identity()).epoch;
+      expect((await SyncRepository(c2.db).pendingUploads()).shown, 0);
+      await HubChange.promote(c1.db, approvedBy: 'Owner');
+      expect((await c1.identity()).epoch, there, reason: 'the same number');
+      seat(sim, c1, [c2, c3]);
+      await followOverCode(sim, c2, c1);
+      await HubChange.follow(c3.db, await codeOf(c1));
+      await settleShop(sim, [c2, c3]);
+      for (final device in [c1, c2, c3]) {
+        expect(await holds(device, 'invoices', sale.uuid), isTrue,
+            reason: device.name);
+      }
     });
 
     test('WITH NO SYNC RUNNING the app follows over the code too '
@@ -1157,6 +1182,49 @@ void main() {
         await ReviewList(c1.db).restore(withReturn, approvedBy: 'Owner'),
         isNot(ReviewRestore.done),
       );
+    });
+
+    test('A SALE WHOSE LINES ARRIVED AND WHOSE OWN ROW DID NOT (chaos '
+        '22061: voided since, the connection cut before it) comes whole with '
+        'the hand-in', () async {
+      await settleShop(sim, [c1, c2, c3]);
+      final sale = await shop.sell(main, {tea: 3});
+      await shop.voidSale(main, sale.uuid);
+      // Row by row, until the next one is the sale itself.
+      final reader = SyncReader(main.db);
+      for (;;) {
+        final batch = await reader.read(
+          after: await SyncStore(c1.db).readInt(SyncStore.cursor),
+          limit: 1,
+          forDevice: (await c1.identity()).deviceNo,
+        );
+        expect(batch.rows, isNotEmpty);
+        if (batch.rows.any((row) => row.uuidHex == sale.uuid)) break;
+        expect((await SyncApplier(c1.db).apply(batch)).accepted, isTrue);
+      }
+      expect(await SyncStore(c1.db).pendingCount(), greaterThan(0));
+      expect(await holds(c1, 'invoices', sale.uuid), isFalse);
+      await HubChange.promote(c1.db, approvedBy: 'Owner');
+      seat(sim, c1, [c2, c3]);
+      for (final device in [c2, c3]) {
+        await HubChange.follow(device.db, await codeOf(c1));
+      }
+      await settleShop(sim, [c2, c3]);
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3]);
+      for (final device in [c1, c2, c3]) {
+        expect(await holds(device, 'invoices', sale.uuid), isTrue,
+            reason: device.name);
+        expect(
+          await device.db.rawQuery(
+            'SELECT 1 FROM invoice_items t JOIN invoices i '
+            'ON i.id = t.invoice_id WHERE i.uuid = ?',
+            [SyncSchema.uuidFromText(sale.uuid)],
+          ),
+          hasLength(1),
+          reason: '${device.name}: with its line',
+        );
+      }
     });
 
     test('A SALE IT DELETED that the new main device did not have yet: '

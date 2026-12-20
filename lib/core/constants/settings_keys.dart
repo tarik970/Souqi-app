@@ -463,6 +463,30 @@ abstract final class SettingsKeys {
   /// device; in a shop with users each role's permissions decide instead.
   static const countersCatalog = 'counters_catalog';
 
+  // Stock (app version 2.0.0, docs/inventory-design.md). All of it the
+  // SHOP'S choice: made on the main device, the same on every device.
+  /// The shop's own switch of the opt-in feature `Feature.inventory`. A
+  /// sale writes stock movements while this is '1' — read in the sale's own
+  /// transaction (`StockLedger.switchedOnAt`), whatever the licence of the
+  /// device that sells.
+  static const inventoryEnabled = 'inventory_enabled';
+
+  /// Epoch milliseconds of the last time it was switched on. A count from
+  /// before that moment does not count any more.
+  static const inventorySince = 'inventory_since';
+
+  /// "Other devices can receive, count and move stock" — for a shop WITHOUT
+  /// users, where no role can say it ([countersCatalog]'s sibling): '1'
+  /// (default) = a counter counts and writes off like the main device.
+  static const countersStock = 'counters_stock';
+
+  /// '1' once the owner was asked "Give managers the stock permissions?".
+  static const inventoryRolesAsked = 'inventory_roles_asked';
+
+  /// Epoch milliseconds of this device's last daily check of its stock
+  /// numbers against their movements (app 2.0.0).
+  static const stockCheckedAt = 'stock_checked_at';
+
   /// "ASK FOR A PIN WHEN THE APP OPENS" (app 1.4.5; a setting of EACH
   /// DEVICE, off unless switched on): '1' = a shop without users starts
   /// behind the shop's PIN on this device, and goes behind it again when
@@ -536,6 +560,7 @@ abstract final class SettingsKeys {
     debtReportFolderKind,
     lastNewItemUnitId,
     autoDeleteLastRunAt,
+    stockCheckedAt,
     // The automatic backup, the daily debt report and the daily summary
     // are JOBS OF ONE DEVICE: each writes into that device's own folder,
     // with a password in that device's own Keystore, at the hour its owner
@@ -577,6 +602,7 @@ abstract final class SettingsKeys {
   static const Set<String> notCarriedIntoAShop = {
     lastNewItemUnitId,
     autoDeleteLastRunAt,
+    stockCheckedAt,
     pinUserLockTimers,
     // (The shop it left; the one it joins brings its own users and PIN.)
     leftShopNotice,
@@ -728,6 +754,11 @@ abstract final class SettingsKeys {
     taxPricesInclude: '1',
     faturaWarningShown: '0',
     profitEnabled: '0',
+    inventoryEnabled: '0',
+    inventorySince: '',
+    countersStock: '1',
+    inventoryRolesAsked: '0',
+    stockCheckedAt: '0',
     warnBelowCost: '0',
     dailySummaryEnabled: '0',
     dailySummaryEnabledAt: '0',

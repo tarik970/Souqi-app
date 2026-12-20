@@ -71,6 +71,9 @@ class ReviewList {
     AuditAction.syncDeleteKept,
     // App 1.4.6.
     AuditAction.syncOverpaid,
+    // App 2.0.0.
+    AuditAction.syncOversold,
+    AuditAction.syncCountAgain,
   };
 
   static final Set<String> _kindNames = {for (final kind in kinds) kind.db};
@@ -90,6 +93,21 @@ class ReviewList {
     if (role.isEmpty || role.first['role'] != 'H') return;
     await SyncStore(db).write(_key(line), 1);
   }
+
+  /// Whether a line of this kind about the product [productId] still waits
+  /// for an answer.
+  static Future<bool> waitsFor(
+    DatabaseExecutor db,
+    AuditAction action,
+    int productId,
+  ) async =>
+      (await db.rawQuery(
+        'SELECT 1 FROM audit_log a WHERE a.product_id = ? AND a.action = ? '
+        "AND EXISTS (SELECT 1 FROM sync_state s WHERE s.key = '$prefix' "
+        "|| substr('000000000000' || a.id, -12)) LIMIT 1",
+        [productId, action.db],
+      ))
+          .isNotEmpty;
 
   /// How many lines wait for the owner (the badge).
   Future<int> count() => SyncStore(_db).countPrefix(prefix);

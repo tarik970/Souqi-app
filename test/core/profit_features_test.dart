@@ -26,7 +26,8 @@ void main() {
       expect(Feature.profit.wire, 'profit');
       // Version 1.3.0 added two more bits (users, shifts) above them.
       expect(allLicenseFeatures & 0x3FFF, 0x3FFF);
-      expect(allLicenseFeatures, 0xFFFF);
+      // Version 2.0.0: inventory, purchases, multiLocation.
+      expect(allLicenseFeatures, 0x7FFFF);
       expect(featureMaskOf(['profit']), 1 << 12);
       expect(featureMaskOf(['PROFIT']), 1 << 12);
       expect(featureMaskOf(['standard']) & (1 << 12), 1 << 12);
@@ -113,12 +114,13 @@ void main() {
 
     test('has a key of its own among the shop\'s switches', () {
       expect(featureSwitchKeys[Feature.profit], SettingsKeys.profitEnabled);
-      // Every opt-in feature has a switch, and nothing else does.
+      // Every opt-in feature of this build has a switch, and nothing else
+      // does.
       expect(
         featureSwitchKeys.keys.toSet(),
         {
           for (final feature in Feature.values)
-            if (feature.optIn) feature,
+            if (feature.optIn && feature.compiledIn) feature,
         },
       );
       // No two features share a key.
@@ -126,8 +128,9 @@ void main() {
         featureSwitchKeys.values.toSet(),
         hasLength(featureSwitchKeys.length),
       );
-      // Three wholesale ones, profit, and since 1.3.0 the shifts.
-      expect(featureSwitchKeys, hasLength(5));
+      // Three wholesale ones, profit, since 1.3.0 the shifts, and since
+      // 2.0.0 stock.
+      expect(featureSwitchKeys, hasLength(6));
     });
 
     test('a fresh shop: off, the setting unset', () async {

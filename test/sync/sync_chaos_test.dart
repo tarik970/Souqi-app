@@ -22,6 +22,7 @@ import 'ops_14d.dart';
 import 'shop_ops.dart';
 import 'sim_cards.dart';
 import 'simulator.dart';
+import 'stock_sim.dart';
 
 /// CHAOS: A SHOP OF THREE DEVICES, A SEEDED RANDOM DAY (app 1.4b).
 ///
@@ -86,6 +87,13 @@ import 'simulator.dart';
 ///    counter, reconciles and hands its card key and pool over), and the
 ///    Hub is MOVED to a connected counter, now and then cut half-way. One
 ///    more law: EXACTLY ONE MAIN DEVICE at rest, the one everybody follows.
+/// APP 2.0.0: IN MOST SEEDS THE SHOP KEEPS STOCK ([_Chaos.stock]: four of
+/// five; `set SOUQI_STOCK=off` — none): the owner switches inventory on
+/// somewhere in the day, and now and then off and on again; everybody
+/// counts, writes off and takes a mistake back; goods come in with a cost.
+/// THE GOODS LAW (docs/inventory-design.md §19.3) holds at every rest —
+/// `SimStock.expectGoodsLaw` — and no movement any device ever wrote is
+/// missing (`StockBook`).
 /// The end of the day always has a device removed while it sends, that
 /// comes back and hands in (app 1.4.3 — 1.4.2 refused it for good).
 /// With every switch off a seed is the day it was in 1.4.2 up to that
@@ -121,17 +129,32 @@ void main() {
     test('seed $seed', tags: asked == null ? null : 'slow', () async {
       final sim = await Sim.open(seed: seed);
       addTearDown(sim.close);
-      final chaos = _Chaos(sim, Random(seed));
+      final chaos = _Chaos(
+        sim,
+        Random(seed),
+        stock: seed % 5 != 4 && Platform.environment['SOUQI_STOCK'] != 'off',
+      );
       await chaos.run();
     }, timeout: const Timeout(Duration(minutes: 15)));
   }
 }
 
 class _Chaos {
-  _Chaos(this.sim, this.random) {
-    ops[sim.hub] =
-        ShopOps(sim.hub.db, random, name: 'h', cipher: sim.hub.cipher);
+  _Chaos(this.sim, this.random, {required this.stock}) {
+    ops[sim.hub] = ShopOps(
+      sim.hub.db,
+      random,
+      name: 'h',
+      cipher: sim.hub.cipher,
+      stock: stock,
+    );
   }
+
+  /// The shop keeps stock some of the day (app 2.0.0).
+  final bool stock;
+
+  /// Every movement any device ever wrote.
+  final StockBook goods = StockBook();
 
   final Sim sim;
   final Random random;
@@ -407,6 +430,7 @@ class _Chaos {
       client: !hub,
       name: before.name,
       cipher: device.cipher,
+      stock: stock,
     )
       ..deletedInvoices.addAll(before.deletedInvoices)
       ..deletedExpenses.addAll(before.deletedExpenses)
@@ -452,6 +476,7 @@ class _Chaos {
       random,
       name: _formerBefore!.name,
       cipher: old.cipher,
+      stock: stock,
     );
     // What the old Hub deleted and a counter of the shop still holds is
     // not deleted in the shop [chosen] leads now: an epoch reconcile
@@ -735,6 +760,7 @@ class _Chaos {
       }}, invoices on the Hub: ${(await sim.hub.db.rawQuery('SELECT COUNT(*) AS n FROM invoices')).first['n']}, '
           'ledger: ${(await sim.hub.db.rawQuery('SELECT COUNT(*) AS n FROM debt_transactions')).first['n']}, '
           'shifts: ${(await sim.hub.db.rawQuery('SELECT COUNT(*) AS n FROM shifts')).first['n']}, '
+          'stock movements made ${goods.length}, '
           '1.4d steps done ${more.done}, devices retired ${retired.length}, '
           'main device changes $hubChanges');
     }
@@ -764,7 +790,9 @@ class _Chaos {
     }
     if (Chaos14d.any && random.nextInt(4) == 0) {
       final devices = [sim.hub, ...active];
-      await more.step(devices[random.nextInt(devices.length)]);
+      final device = devices[random.nextInt(devices.length)];
+      await more.step(device);
+      await goods.note(device);
       return;
     }
     if (active.isEmpty) {
@@ -841,6 +869,7 @@ class _Chaos {
       client: before.client,
       name: before.name,
       cipher: before.cipher,
+      stock: stock,
     )
       ..deletedInvoices.addAll(before.deletedInvoices)
       ..deletedExpenses.addAll(before.deletedExpenses)
@@ -857,6 +886,7 @@ class _Chaos {
     story.add('   ${work.journal.sublist(from).join(' | ')}');
     // Whatever it made is written down before anybody else can have it.
     await more.books.note(device);
+    await goods.note(device);
   }
 
   Future<void> _join(String name) async {
@@ -868,6 +898,7 @@ class _Chaos {
       client: true,
       name: 'c${sim.clients.length}x',
       cipher: device.cipher,
+      stock: stock,
     );
   }
 
@@ -911,6 +942,7 @@ class _Chaos {
       if (product != null) {
         await insertInvoiceItem(txn, invoiceId: invoice, productId: product);
       }
+      await SimStock.soldByHand(txn, invoice);
       if (customer != null) {
         final now = DateTime.now().toUtc().millisecondsSinceEpoch;
         await txn.insert('debt_transactions', {
@@ -934,6 +966,7 @@ class _Chaos {
     sales[SyncSchema.uuidText(row['uuid'])] =
         (maker: client, header: _header(row));
     await more.books.note(client);
+    await goods.note(client);
   }
 
   /// What of a sale never changes, whoever touches it afterwards.
@@ -1245,6 +1278,13 @@ class _Chaos {
       deletedReturns:
           await _deleted((work) => work.deletedReturns, 'invoice_returns'),
       apart: formerHub,
+      when: when,
+    );
+    // THE GOODS LAW (app 2.0.0), and no movement is lost.
+    await SimStock.expectGoodsLaw(sim.hub, active, when: when);
+    await goods.expectOnMain(
+      sim.hub,
+      excused: {...away, ?formerHub},
       when: when,
     );
     // The two laws of the cards: no two devices can sell the same card,

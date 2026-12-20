@@ -6,6 +6,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
 import 'audit_repository.dart';
 import 'product_repository.dart';
+import 'stock_ledger.dart';
 
 /// One product of a [DuplicateGroup], with what the owner needs to choose
 /// the one to keep.
@@ -239,6 +240,14 @@ class ProductMergeRepository {
         where: 'id = ?',
         whereArgs: [keepId],
       );
+
+      // Their stock is the kept product's now (app 2.0.0).
+      final stock = await StockLedger.open(txn);
+      if (stock != null) {
+        for (final product in others) {
+          await stock.merged(fromId: product.id!, toId: keepId);
+        }
+      }
 
       final otherIds = [for (final p in others) p.id!];
       final marks = List.filled(otherIds.length, '?').join(', ');

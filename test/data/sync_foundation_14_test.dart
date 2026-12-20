@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/core/constants/settings_keys.dart';
 import 'package:souqi/core/format/document_number.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/db/migrations/migration_v15.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
@@ -15,6 +16,7 @@ import 'package:souqi/domain/models/hub_only.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'db_test_utils.dart';
+import 'stock_rows.dart';
 
 /// THE GROUND THE MULTI-DEVICE SYNC STANDS ON (schema 14), rule by rule, on
 /// the database itself:
@@ -288,6 +290,9 @@ class _World {
       case 'audit_log':
         return db.insert('audit_log', {'created_at': 6000, 'action': 'ZZ'});
     }
+    if (MigrationV15.newTables.contains(table)) {
+      return insertStockRow(db, table);
+    }
     throw ArgumentError.value(table, 'table', 'no row for this table');
   }
 
@@ -307,6 +312,7 @@ class _World {
 
   /// A change the database accepts on a row of each table: column → value.
   static const Map<String, (String, Object?)> change = {
+    ...stockRowChange,
     'settings': ('value', 'b'),
     'currencies': ('rate_num', 2),
     'units': ('name_en', 'kilo'),
@@ -343,7 +349,8 @@ class _World {
 
   /// The tables whose rows the database never lets go, whoever asks
   /// (users, shifts and their cash, the ledger).
-  static const Set<String> neverDeleted = {
+  static final Set<String> neverDeleted = {
+    ...stockNeverDeleted.keys,
     'users',
     'shifts',
     'shift_cash',
@@ -516,6 +523,50 @@ void main() {
           });
           return (parent: 'invoice_returns', parentId: parent, childId: child);
         },
+        // Stock (schema 15): a product, or a paper, that is gone.
+        for (final (table, column, parent) in const [
+          ('products', 'supplier_id', 'suppliers'),
+          ('products', 'group_id', 'product_groups'),
+          ('product_groups', 'parent_id', 'product_groups'),
+          ('stocktake_lines', 'product_id', 'products'),
+          ('stock_transfer_items', 'product_id', 'products'),
+          ('transfer_receipt_items', 'product_id', 'products'),
+          ('purchase_items', 'product_id', 'products'),
+          ('purchase_items', 'package_id', 'product_packages'),
+          ('purchase_return_items', 'product_id', 'products'),
+        ])
+          '$table.$column': () async {
+            final parentId = await world.insert(parent);
+            final child = await world.insert(table);
+            await set(table, child, {column: parentId});
+            return (parent: parent, parentId: parentId, childId: child);
+          },
+        'stock_movements.product_id': () async {
+          final parent = await insertProduct(db, name: 'Counted once');
+          final child = await insertMovement(db,
+              productId: parent, locationId: await insertLocation(db));
+          return (parent: 'products', parentId: parent, childId: child);
+        },
+        'stock_movements.invoice_id': () async {
+          final parent = await world.newInvoice();
+          final child = await insertMovement(db,
+              productId: world.product,
+              locationId: await insertLocation(db),
+              invoiceId: parent);
+          return (parent: 'invoices', parentId: parent, childId: child);
+        },
+        'stock_movements.return_id': () async {
+          final invoice = await world.newInvoice();
+          final parent = await db.insert(
+              'invoice_returns', world.returnRow(invoice, 8000 + invoice));
+          final child = await insertMovement(db,
+              productId: world.product,
+              locationId: await insertLocation(db),
+              type: 'RETURN',
+              qty: 1000,
+              returnId: parent);
+          return (parent: 'invoice_returns', parentId: parent, childId: child);
+        },
         'expenses.recurring_id': () async {
           final parent = await world.insert('recurring_expenses');
           return (
@@ -581,6 +632,15 @@ void main() {
         final head = await sync.head();
         final tombstones = await count('deleted_rows');
 
+        if (link == 'stock_movements.product_id') {
+          // A product with movements is switched off, not deleted.
+          await expectLater(
+            db.delete('products', where: 'id = ?', whereArgs: [made.parentId]),
+            refusedWith('a product with stock movements is never deleted'),
+          );
+          expect(await sync.head(), head, reason: link);
+          continue;
+        }
         expect(
           await db.delete(made.parent,
               where: 'id = ?', whereArgs: [made.parentId]),
@@ -821,9 +881,11 @@ void main() {
       expect(merge.length, widest);
       final invoice = await insertInvoice(db, invoiceNo: 1);
       final last = merge.last;
+      expect(last, 'location_id', reason: 'the newest column');
+      final place = await insertLocation(db);
       final head = await sync.head();
       await db.rawUpdate(
-          'UPDATE invoices SET "$last" = ? WHERE id = ?', [987654, invoice]);
+          'UPDATE invoices SET "$last" = ? WHERE id = ?', [place, invoice]);
       final line = (await linesAfter(head)).single;
       expect(line.table, 'invoices');
       expect(line.cols, 1 << (merge.length - 1));

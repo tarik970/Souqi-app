@@ -14,6 +14,7 @@ import 'debt_repository.dart';
 import 'pricing_repository.dart';
 import 'product_repository.dart';
 import 'sale_costing.dart';
+import 'stock_ledger.dart';
 import 'voucher_repository.dart';
 
 /// Reads and writes invoices.
@@ -102,8 +103,13 @@ class InvoiceRepository {
               limit: 1,
             )
           : const <Map<String, Object?>>[];
+      // STOCK (app 2.0.0): where the goods leave from; null = this shop
+      // does not keep stock, and nothing below is different.
+      final stock = await StockLedger.open(txn);
+      final place = await stock?.sellsFrom();
       final id = await txn.insert('invoices', {
         ...draft.toRow(invoiceNo: invoiceNo),
+        'location_id': ?place,
         if (renewalBefore.isNotEmpty) ...{
           'renewal_prev_stored': 1,
           'prev_last_renewal_at': renewalBefore.first['last_renewal_at'],
@@ -205,6 +211,14 @@ class InvoiceRepository {
           item
               .saved(id: itemId, productId: productId)
               .withProfit(cost: cost, netBaseMinor: nets[i]),
+        );
+      }
+      // THE GOODS LEAVE THE STOCK, in the sale's own transaction: one small
+      // row per counted line. Nothing here can refuse the sale.
+      if (stock != null && place != null) {
+        await stock.settleAsMain(
+          await stock.sold(id, locationId: place),
+          movedAt: draft.createdAt,
         );
       }
       // What the database stamped on the row (app 1.3.0): the device's

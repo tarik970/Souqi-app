@@ -351,6 +351,12 @@ class DailySummaryBody extends ConsumerWidget {
             title: l10n.dailySummaryTopProducts,
             children: [for (final line in top) _Line(line)],
           ),
+        // Stock (2.0.0): one line, and only while something is low.
+        if (lines.lowStock case final low?)
+          _Block(
+            keyName: 'daily-summary-low-stock',
+            children: [_Line(low)],
+          ),
       ],
     );
   }

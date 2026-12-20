@@ -20,6 +20,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../archive/archive_providers.dart';
 import '../license/license_gate.dart';
 import '../security/pin_dialogs.dart';
+import '../stock/stock_providers.dart';
 import 'others_sale.dart';
 import 'return_paper.dart';
 import 'return_screen.dart';
@@ -88,6 +89,10 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
   /// The ticked card codes: code id → what becomes of it.
   final _codes = <int, CodeDisposal>{};
 
+  /// Invoice items that come back damaged: refunded like any other, but
+  /// not put back on the shelf (app 2.0.0, only in a shop that keeps stock).
+  final _damaged = <int>{};
+
   bool _saving = false;
 
   static const int _maxDigits = 9;
@@ -114,6 +119,18 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
   bool _isInvalid(ReturnableLine line) {
     final qty = _qtyOf(line);
     return qty < 0 || qty > line.remainingThousandths;
+  }
+
+  /// Whether the shop keeps the stock of [line]'s product: only then does
+  /// the line ask where the goods go. Nothing is asked — or read — while
+  /// stock is off.
+  bool _asksShelf(ReturnableLine line) {
+    final productId = line.item.productId;
+    return featureOn(Feature.inventory) &&
+        productId != null &&
+        !line.hasCodes &&
+        line.item.kind == ProductKind.goods &&
+        ref.read(stockTrackingProvider(productId)).value != false;
   }
 
   /// The line the pad types into: the one that was tapped, else the first
@@ -211,6 +228,7 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
           ReturnLineRequest(
             invoiceItemId: line.item.id!,
             qtyThousandths: _qtyOf(line),
+            damaged: _asksShelf(line) && _damaged.contains(line.item.id),
             codes: {
               for (final code in line.codes)
                 if (_codes.containsKey(code.id)) code.id: _codes[code.id]!,
@@ -323,6 +341,15 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
     );
   }
 
+  /// [_asksShelf], building again once the product's own switch is read.
+  bool _watchTracking(ReturnableLine line) {
+    final productId = line.item.productId;
+    if (featureOn(Feature.inventory) && productId != null && !line.hasCodes) {
+      ref.watch(stockTrackingProvider(productId));
+    }
+    return _asksShelf(line);
+  }
+
   Widget _body(
     BuildContext context,
     Invoice invoice,
@@ -400,6 +427,14 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
                   selected: _pristine.contains(line.item.id),
                   invalid: _isInvalid(line),
                   codes: _codes,
+                  damaged: _watchTracking(line) && _qtyOf(line) > 0
+                      ? _damaged.contains(line.item.id)
+                      : null,
+                  onDamaged: (damaged) => setState(() {
+                    damaged
+                        ? _damaged.add(line.item.id!)
+                        : _damaged.remove(line.item.id);
+                  }),
                   onTap: () => _focus(line.item.id!),
                   onCode: (codeId, disposal) => setState(() {
                     if (disposal == null) {
@@ -543,6 +578,8 @@ class _LineCard extends StatelessWidget {
     required this.selected,
     required this.invalid,
     required this.codes,
+    required this.damaged,
+    required this.onDamaged,
     required this.onTap,
     required this.onCode,
   });
@@ -562,6 +599,10 @@ class _LineCard extends StatelessWidget {
   final bool selected;
   final bool invalid;
   final Map<int, CodeDisposal> codes;
+
+  /// Whether the goods come back damaged; null = not asked of this line.
+  final bool? damaged;
+  final ValueChanged<bool> onDamaged;
   final VoidCallback onTap;
   final void Function(int codeId, CodeDisposal? disposal) onCode;
 
@@ -641,6 +682,28 @@ class _LineCard extends StatelessWidget {
                 onChanged: (disposal) => onCode(code.id, disposal),
               ),
           if (line.hasCodes) const SizedBox(height: 4),
+          if (damaged case final damaged?)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    key: ValueKey('return-shelf-$index'),
+                    label: Text(l10n.stkReturnShelf),
+                    selected: !damaged,
+                    onSelected: (_) => onDamaged(false),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    key: ValueKey('return-damaged-$index'),
+                    label: Text(l10n.stkReturnDamaged),
+                    selected: damaged,
+                    onSelected: (_) => onDamaged(true),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

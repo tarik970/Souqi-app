@@ -16,6 +16,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../customers/customer_merge_actions.dart';
 import '../customers/customer_merge_text.dart';
 import '../security/pin_dialogs.dart';
+import '../stock/stock_text.dart';
 import '../users/authorize.dart';
 import '../users/user_session.dart';
 import '../vouchers/voucher_providers.dart';
@@ -326,6 +327,10 @@ ReviewText reviewText(
         body: kept.body,
         restore: ReviewList.canRestore(line) ? l10n.hubrDeleteIt : null,
       );
+    // Stock (app 2.0.0, `stock_text.dart`).
+    case AuditAction.syncOversold || AuditAction.syncCountAgain:
+      final stock = stockReviewText(l10n, line, name: label, locale: locale);
+      return ReviewText(title: stock.title, body: stock.body);
     default:
       return ReviewText(title: label, body: '');
   }

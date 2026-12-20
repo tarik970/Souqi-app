@@ -126,7 +126,11 @@ const _countsSaidAsLabels = {
   'reconCheckDone', 'hubmAuditCards',
   // App 1.4.5, shifts ("Other open shifts: 2", "More: 3").
   'shxOtherOpen', 'shxOtherOpenMore', 'shxZNotListed',
+  // App 2.0.0, stock ("Low (3)", "Low stock: 3").
+  'stkFilterLow', 'stkFilterNotCounted', 'stkFilterBelow', 'stkHomeLow',
+  'stkValueUnknown', 'stkRestZeroText', 'stkRestZeroDone',
   // Lists of names / of document numbers, not counts.
+  'stkForbidden', 'stkPinReason',
   'archCardsWait', 'hubrDeleteKeptReturns',
 };
 

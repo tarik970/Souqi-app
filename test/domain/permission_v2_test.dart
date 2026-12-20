@@ -49,6 +49,11 @@ void main() {
           'manageDevices',
           // app 1.4.6
           'correctOthers',
+          // app 2.0.0
+          'viewStock',
+          'countStock',
+          'adjustStock',
+          'sellBelowStock',
         ],
       );
       // A name is what is stored: none twice.
@@ -106,6 +111,11 @@ void main() {
         Permission.manageUsers,
         Permission.backupRestore,
         Permission.manageDevices,
+        // app 2.0.0
+        Permission.viewStock,
+        Permission.countStock,
+        Permission.adjustStock,
+        Permission.sellBelowStock,
       };
       expect(Permission.values.toSet().containsAll(asked), isTrue);
     });
@@ -207,6 +217,7 @@ void main() {
       expect(jsonDecode(stored), [
         '@v2',
         '@v2.1',
+        '@v2.2',
         'sell',
         'viewArchive',
         'closeShift',
@@ -470,7 +481,11 @@ void main() {
         presetKey: RolePreset.manager,
         discountMaxBp: fullDiscountBp,
       );
-      expect(manager.permissions, defaultManagerPermissions);
+      // (The stock permissions of 2.0.0 the owner gives: asked once.)
+      expect(
+        manager.permissions,
+        defaultManagerPermissions.difference(stockPermissions),
+      );
       for (final area in ScopeArea.values) {
         expect(manager.scopeOf(area), DataScope.all, reason: area.name);
       }

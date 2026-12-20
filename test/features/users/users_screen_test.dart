@@ -498,7 +498,7 @@ void main() {
     usersTest('the three presets, what each allows and who has it',
         (tester) async {
       await open(tester);
-      final total = Permission.values.length;
+      final total = Permission.values.length - stockPermissions.length;
       expect(find.text(l10n.roleOwner), findsOneWidget);
       expect(find.text(l10n.roleManager), findsOneWidget);
       expect(find.text(l10n.roleCashier), findsOneWidget);
@@ -508,7 +508,7 @@ void main() {
       );
       expect(
         find.text(
-          '${l10n.roleEditSummary(defaultManagerPermissions.length, total)}'
+          '${l10n.roleEditSummary(defaultManagerPermissions.difference(stockPermissions).length, total)}'
           ' · ${l10n.usersCount(0)}',
         ),
         findsOneWidget,
@@ -527,6 +527,7 @@ void main() {
         (tester) async {
       final app = await open(tester, asSami: true);
       expect(app.session.allows(Permission.returns), isFalse);
+      FeatureGate.switchOn([Feature.inventory]);
       final cashier = await roleOf(tester, RolePreset.cashier);
       await tester.tap(key('role-row-${cashier.id}'));
       await animated(tester);
@@ -578,7 +579,7 @@ void main() {
       expect(app.session.allows(Permission.voidInvoices), isFalse);
       expect(
         find.text(
-          '${l10n.roleEditSummary(defaultCashierPermissions.length + 2, Permission.values.length)}'
+          '${l10n.roleEditSummary(defaultCashierPermissions.length + 2, Permission.values.length - (featureOn(Feature.inventory) ? 0 : stockPermissions.length))}'
           ' · ${l10n.usersCount(1)}',
         ),
         findsOneWidget,
@@ -590,6 +591,7 @@ void main() {
     usersTest('the switches stand in groups, each under its heading — every '
         'permission once', (tester) async {
       await open(tester);
+      FeatureGate.switchOn([Feature.inventory]);
       final cashier = await roleOf(tester, RolePreset.cashier);
       await tester.tap(key('role-row-${cashier.id}'));
       await animated(tester);
@@ -615,6 +617,21 @@ void main() {
       expect(
         find.byType(SwitchListTile),
         findsNWidgets(Permission.values.length),
+      );
+    });
+
+    usersTest('A SHOP THAT KEEPS NO STOCK reads nothing about it', (tester) async {
+      await open(tester);
+      final manager = await roleOf(tester, RolePreset.manager);
+      await tester.tap(key('role-row-${manager.id}'));
+      await animated(tester);
+      expect(key('perm-group-stock'), findsNothing);
+      for (final permission in stockPermissions) {
+        expect(key('perm-${permission.wire}'), findsNothing);
+      }
+      expect(
+        find.byType(SwitchListTile),
+        findsNWidgets(Permission.values.length - stockPermissions.length),
       );
     });
 
@@ -848,6 +865,7 @@ void main() {
 
     usersTest('the Owner role is shown and cannot be changed', (tester) async {
       await open(tester);
+      FeatureGate.switchOn([Feature.inventory]);
       final ownerRole = await roleOf(tester, RolePreset.owner);
       await tester.tap(key('role-row-${ownerRole.id}'));
       await animated(tester);

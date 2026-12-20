@@ -189,6 +189,7 @@ class ReturnLineRequest {
     required this.invoiceItemId,
     required this.qtyThousandths,
     this.codes = const {},
+    this.damaged = false,
   });
 
   final int invoiceItemId;
@@ -196,6 +197,10 @@ class ReturnLineRequest {
 
   /// Code id → what happens to it.
   final Map<int, CodeDisposal> codes;
+
+  /// The goods go into the bin and not back on the shelf (app 2.0.0, while
+  /// the shop keeps stock): they come back and are written off.
+  final bool damaged;
 }
 
 /// A return about to be saved.

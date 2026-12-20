@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/hub_only_notice.dart';
 import '../../config/features.dart';
+import '../../core/logging/error_log.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
@@ -21,6 +22,11 @@ import '../../data/repositories/pricing_repository.dart';
 import '../../data/repositories/product_repository.dart';
 import '../pricing/price_levels_screen.dart';
 import '../security/admin_lock.dart';
+import '../stock/stock_dialogs.dart';
+import '../stock/stock_product_screen.dart';
+import '../stock/stock_providers.dart';
+import '../stock/stock_text.dart';
+import '../users/user_session.dart';
 import '../vouchers/code_scan_screen.dart';
 import '../vouchers/product_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
@@ -58,10 +64,20 @@ enum _PackageAction { up, down, remove }
 /// Save writes the product, its level prices and its packages in ONE
 /// transaction (`ProductCatalogRepository.saveProduct`).
 class ProductFormScreen extends ConsumerStatefulWidget {
-  const ProductFormScreen({super.key, this.product});
+  const ProductFormScreen({
+    super.key,
+    this.product,
+    this.newName,
+    this.newBarcode,
+  });
 
   /// Null when adding a new product.
   final Product? product;
+
+  /// What a new product starts with: the name and the barcode somebody has
+  /// just given for an unknown barcode (counting the stock).
+  final String? newName;
+  final String? newBarcode;
 
   @override
   ConsumerState<ProductFormScreen> createState() => _ProductFormScreenState();
@@ -128,6 +144,36 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   Object? _extrasError;
   StackTrace? _extrasStack;
 
+  // ---- Stock (app 2.0.0) ----------------------------------------------------
+
+  /// The product's own answer to "keep its stock", as stored; null = by its
+  /// kind.
+  bool? _storedTracking;
+
+  /// The switch as it was moved here; null = not touched.
+  bool? _tracking;
+
+  /// What a product of this kind does when nobody said otherwise: goods are
+  /// counted, services are not.
+  bool get _trackedByKind => _kind == ProductKind.goods;
+
+  bool get _tracked => _tracking ?? _storedTracking ?? _trackedByKind;
+
+  /// Card products have their own stock: the codes.
+  bool get _showsTracking =>
+      featureOn(Feature.inventory) && !(_offersCodeStock && _codeStock);
+
+  Future<void> _loadTracking(int productId) async {
+    try {
+      final stored =
+          await ref.read(stockRepositoryProvider).trackingOf(productId);
+      if (mounted) setState(() => _storedTracking = stored);
+    } on Object {
+      // The switch then shows what its kind does, and nothing is written
+      // unless it is moved.
+    }
+  }
+
   bool get _levelsOn => featureOn(Feature.priceLevels);
 
   bool get _packagesOn => featureOn(Feature.packages);
@@ -170,9 +216,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _extrasLoaded = false;
       _loadExtras(id);
     }
-    _name = TextEditingController(text: p?.name ?? '');
+    if (id != null && featureOn(Feature.inventory)) _loadTracking(id);
+    _name = TextEditingController(text: p?.name ?? widget.newName ?? '');
     _code = TextEditingController(text: p?.code ?? '');
-    _barcode = TextEditingController(text: p?.barcode ?? '');
+    _barcode = TextEditingController(
+      text: p?.barcode ?? widget.newBarcode ?? '',
+    );
     _price = TextEditingController();
     _threshold = TextEditingController(
       text: p?.lowStockThreshold == null ? '' : '${p!.lowStockThreshold}',
@@ -218,6 +267,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _taxRateBp != p.taxRateBp ||
       _requiresAccount != p.requiresAccount ||
       _codeStock != p.soldFromCodeStock ||
+      _tracking != null ||
       _active != p.isActive;
 
   /// Whether a price of the product being edited was changed: its price,
@@ -632,9 +682,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     // is said in the app's language; anything else that goes wrong is the
     // save guard's to report.
     Object? refused;
+    final tracking = _showsTracking ? _tracking : null;
+    final trackingByKind = _trackedByKind;
     final saved = await runSave<bool>(context, () async {
       try {
-        await catalog.saveProduct(
+        final id = await catalog.saveProduct(
           product,
           // Only what the form showed is written: with a feature off its
           // tables are left exactly as they are.
@@ -647,6 +699,13 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               : null,
           packages: _showsPackages ? _packages : null,
         );
+        if (tracking != null) {
+          await container.read(stockRepositoryProvider).setTracking(
+                id,
+                // As its kind has it: no answer of its own is kept.
+                tracked: tracking == trackingByKind ? null : tracking,
+              );
+        }
         return true;
       } on PackageBarcodeTakenException catch (e) {
         refused = e;
@@ -693,7 +752,68 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     container.invalidate(productCostProvider);
     // The switch decides whether the product is on the stock screen at all.
     refreshVoucherData(container);
+    if (featureOn(Feature.inventory)) {
+      refreshStockData(container);
+      if (mounted) await _countInNewUnit(container, product);
+    }
     if (mounted) Navigator.of(context).pop();
+  }
+
+  /// THE UNIT WAS CHANGED (design §9.1): "240" in pieces is not 240 cartons.
+  /// A product that was counted here is counted again, at once, in the new
+  /// unit — asked of whoever may count it. Left unanswered, the number stays
+  /// as it is until somebody counts.
+  Future<void> _countInNewUnit(
+    ProviderContainer container,
+    Product saved,
+  ) async {
+    final before = _initial;
+    final id = before?.id;
+    if (before == null ||
+        id == null ||
+        before.unitId == null ||
+        saved.unitId == null ||
+        before.unitId == saved.unitId ||
+        !container.read(userSessionProvider).allows(Permission.adjustStock)) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final locale = ref.read(appLocaleProvider).languageCode;
+    try {
+      final repository = container.read(stockRepositoryProvider);
+      final place = await container.read(stockPlaceProvider.future);
+      final units = await container.read(unitMapProvider.future);
+      if (place == null) return;
+      final stock = (await repository.stockOf([id], locationId: place.id))[id];
+      if (stock == null || !stock.isCounted || !mounted) return;
+      String unitName(int? unitId) => units[unitId]?.nameFor(locale) ?? '';
+      final counted = await showDialog<int>(
+        context: context,
+        builder: (_) => StockCountDialog(
+          name: saved.name,
+          unitName: unitName(saved.unitId),
+          message: l10n.stkUnitChangedText(
+            stockQty(
+              stock.qtyThousandths,
+              unitName(before.unitId),
+              locale: locale,
+            ),
+            unitName(saved.unitId),
+          ),
+        ),
+      );
+      if (counted == null) return;
+      await repository.count(
+        productId: id,
+        locationId: place.id,
+        countedThousandths: counted,
+      );
+      refreshStockData(container);
+    } on Object catch (error, stack) {
+      // The product is saved; only the count is missing, and the stock list
+      // has it.
+      reportError(error, stack, context: 'count after a unit change');
+    }
   }
 
   @override
@@ -1385,6 +1505,35 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ),
             ],
           ],
+          // STOCK (app 2.0.0): nothing here while the shop keeps none.
+          if (_showsTracking)
+            SwitchListTile(
+              key: const ValueKey('product-track-stock'),
+              title: Text(l10n.stkTrack),
+              value: _tracked,
+              onChanged: (v) => setState(() => _tracking = v),
+            ),
+          if (_showsTracking &&
+              _initial != null &&
+              (_storedTracking ?? _initial!.kind == ProductKind.goods) &&
+              ref.watch(
+                userSessionProvider.select(
+                  (session) => session.allows(Permission.viewStock),
+                ),
+              ))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('product-stock-page'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => StockProductScreen(product: _initial!),
+                  ),
+                ),
+                icon: const Icon(Icons.warehouse_outlined),
+                label: Text(l10n.stkTitle),
+              ),
+            ),
           if (_initial != null && !_initial!.isActive)
             SwitchListTile(
               title: Text(l10n.activeLabel),

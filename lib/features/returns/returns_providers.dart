@@ -14,6 +14,7 @@ import '../security/audit_providers.dart';
 import '../settings/storage_providers.dart';
 import '../stats/stats_providers.dart';
 import '../users/user_session.dart';
+import '../stock/stock_providers.dart';
 import '../vouchers/voucher_providers.dart';
 
 /// The return documents made from one invoice, oldest first — the "Returns"
@@ -116,4 +117,5 @@ void refreshAfterCorrection(ProviderContainer container) {
   refreshCustomerData(container);
   refreshDebtData(container);
   refreshVoucherData(container);
+  refreshStockData(container);
 }

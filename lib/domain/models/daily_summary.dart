@@ -29,6 +29,7 @@ class DailySummary {
     this.shifts = const [],
     this.deviceNo,
     this.archivedLeftOut = false,
+    this.lowStockCount = 0,
   });
 
   /// SEVERAL DEVICES IN ONE SHOP (app 1.4.1): null = the summary of the
@@ -41,6 +42,11 @@ class DailySummary {
   /// keeps of such a day is one sum for the whole shop, so the day's
   /// removed invoices are not in these figures.
   final bool archivedLeftOut;
+
+  /// STOCK (app 2.0.0): how many products are at or under their minimum NOW.
+  /// Only on the summary of today — of an earlier day nobody knows — and 0
+  /// in a shop that keeps no stock: the line is then not there at all.
+  final int lowStockCount;
 
   /// The local midnight that starts the day.
   final DateTime day;

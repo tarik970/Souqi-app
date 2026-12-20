@@ -265,6 +265,15 @@ class SyncOutbox {
     ('invoices', 'voucher_codes', 'invoice_id'),
     ('invoice_returns', 'invoice_return_items', 'return_id'),
     ('invoice_returns', 'debt_transactions', 'return_id'),
+    // What a paper moved in the stock (app 2.0.0).
+    ('invoices', 'stock_movements', 'invoice_id'),
+    ('invoice_returns', 'stock_movements', 'return_id'),
+    ('purchases', 'purchase_items', 'purchase_id'),
+    ('purchases', 'supplier_transactions', 'purchase_id'),
+    ('purchase_returns', 'purchase_return_items', 'purchase_return_id'),
+    ('purchase_returns', 'supplier_transactions', 'purchase_return_id'),
+    ('stock_transfers', 'stock_transfer_items', 'transfer_id'),
+    ('transfer_receipts', 'transfer_receipt_items', 'receipt_id'),
     ('shifts', 'shift_cash', 'shift_id'),
     ('shifts', 'cash_movements', 'shift_id'),
   ];

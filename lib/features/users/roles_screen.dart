@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/hub_only_notice.dart';
 import '../../config/device_gate.dart';
+import '../../config/features.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/providers.dart';
 import '../../core/utils/normalize.dart';
@@ -55,6 +56,11 @@ int? parseDiscountPercent(String input) {
     scopes: grants.scopes,
   );
 }
+
+/// A shop that keeps no stock reads no word about it, and is not told of
+/// permissions it cannot see.
+bool _shown(Permission permission) =>
+    featureOn(Feature.inventory) || !stockPermissions.contains(permission);
 
 /// THE ROLES: Owner, Manager, Cashier and the shop's own — each with what
 /// it may do. The Owner's alone is not editable.
@@ -120,8 +126,8 @@ class _RolesScreenState extends ConsumerState<RolesScreen> {
                     role.isOwner
                         ? l10n.roleEditAll
                         : l10n.roleEditSummary(
-                            role.permissions.length,
-                            Permission.values.length,
+                            role.permissions.where(_shown).length,
+                            Permission.values.where(_shown).length,
                           ),
                     l10n.usersCount(
                       users.where((u) => u.roleId == role.id).length,
@@ -394,7 +400,8 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
               ),
             ),
             for (final MapEntry(key: group, value: members)
-                in permissionGroups.entries) ...[
+                in permissionGroups.entries)
+              if (members.any(_shown)) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Text(

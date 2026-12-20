@@ -30,6 +30,12 @@ const bool profitEnabled = true;
 const bool dailySummaryEnabled = true;
 const bool usersEnabled = true;
 const bool shiftsEnabled = true;
+const bool inventoryEnabled = true;
+
+/// The two later parts of 2.0: a license can carry them already, this
+/// build has no screen of them (purchases: 2.0b, several locations: 2.0c).
+const bool purchasesEnabled = false;
+const bool multiLocationEnabled = false;
 
 /// Accounts and debt both require customers. Asserted at startup.
 const bool featureFlagsConsistent =
@@ -96,7 +102,21 @@ enum Feature {
 
   /// SHIFTS & THE CASH DRAWER (app 1.3.0). OPT-IN: Settings → Shifts →
   /// "Use shifts".
-  shifts('shifts', shiftsEnabled, optIn: true);
+  shifts('shifts', shiftsEnabled, optIn: true),
+
+  /// STOCK (app 2.0.0): how many are left — counting, write-offs, low
+  /// stock, the stock value. OPT-IN: Settings → Stock. Its switch does more
+  /// than the others': `StockRepository.switchOn` makes the shop's place and
+  /// remembers since when. THE LEDGER FOLLOWS THE SHOP'S SWITCH, NEVER THE
+  /// LICENSE OF THE DEVICE ([StockLedger.open] reads the setting): a counter
+  /// whose license ended still moves the goods it sells.
+  inventory('inventory', inventoryEnabled, optIn: true),
+
+  /// Suppliers, goods received, what we owe, average cost.
+  purchases('purchases', purchasesEnabled, optIn: true),
+
+  /// Warehouses, transfers, vans.
+  multiLocation('multiLocation', multiLocationEnabled, optIn: true);
 
   const Feature(this.wire, this.compiledIn, {this.optIn = false});
 
@@ -120,7 +140,7 @@ enum Feature {
   int get bit => licenseFeatureBits[wire]!;
 
   /// What it cannot work without (accounts and debt need customers, the
-  /// daily report needs the ledger).
+  /// daily report needs the ledger, purchases and locations need stock).
   List<Feature> get requires => [
         for (final name in licenseFeatureRequires[wire] ?? const <String>[])
           Feature.values.firstWhere((f) => f.wire == name),

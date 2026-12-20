@@ -127,6 +127,11 @@ extension ReconcileReceive on SyncReceiver {
               await txn.rawQuery('SELECT MAX(seq) FROM change_log'),
             ) ??
             0;
+        // Rows of earlier messages that get in with this one — what the main
+        // device does about a row once it is in, it does about these too
+        // (app 2.0.0, chaos 24002: a counter's goods had waited for their
+        // sale, and the count they came before was never put right).
+        final late = <WireRow>[];
         final why = <String, String>{};
         var skipped = 0;
         // The rows this main device did not have: customers among them are
@@ -173,7 +178,10 @@ extension ReconcileReceive on SyncReceiver {
             if (refused == null) {
               waiting.remove(key);
               progress = true;
-              if (earlier.contains(key)) await _toldAgain(txn, run, row, mark);
+              if (earlier.contains(key)) {
+                late.add(row);
+                await _toldAgain(txn, run, row, mark);
+              }
             } else {
               why[key] = refused;
             }
@@ -192,7 +200,9 @@ extension ReconcileReceive on SyncReceiver {
         }
         // What a PUSH of this device left waiting may have waited for a row
         // that has just arrived: tried again, under a push's rules.
-        if (run.written > 0) await _retryPushed(txn, run, store, deviceNo);
+        if (run.written > 0) {
+          late.addAll(await _retryPushed(txn, run, store, deviceNo));
+        }
         var back = 0;
         if (backPrefix != null) {
           for (final sent in absent) {
@@ -216,9 +226,11 @@ extension ReconcileReceive on SyncReceiver {
         await CustomerRules.afterBatch(txn, deviceNo, [
           for (final row in rows)
             if (row.table != 'customers' || fresh.contains(row.uuidHex)) row,
+          ...late,
         ]);
         await run.writeNotes();
         await run.revival.finish();
+        await StockKeeper.afterBatch(txn, deviceNo, [...rows, ...late]);
         return ReconcileTaken(
           written: run.written,
           waiting: waiting.length,
@@ -258,7 +270,8 @@ extension ReconcileReceive on SyncReceiver {
     await run._line(row.table, row.uuid, SyncSchema.opUpdate, asSent: false);
   }
 
-  Future<void> _retryPushed(
+  /// Returns the rows that got in.
+  Future<List<WireRow>> _retryPushed(
     Transaction txn,
     _Receive run,
     SyncStore store,
@@ -266,7 +279,8 @@ extension ReconcileReceive on SyncReceiver {
   ) async {
     final prefix = SyncStore.waitKeyPrefix(deviceNo);
     final stored = await store.readPrefix(prefix);
-    if (stored.isEmpty) return;
+    final done = <WireRow>[];
+    if (stored.isEmpty) return done;
     run.reconcile = false;
     try {
       var progress = true;
@@ -278,6 +292,7 @@ extension ReconcileReceive on SyncReceiver {
           );
           if (await run.apply(row) == null) {
             stored.remove(key);
+            done.add(row);
             await store.write(key, null);
             progress = true;
           }
@@ -286,6 +301,7 @@ extension ReconcileReceive on SyncReceiver {
     } finally {
       run.reconcile = true;
     }
+    return done;
   }
 
   /// [row] as the main device takes it; null = it does not take it.

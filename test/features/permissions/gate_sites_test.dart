@@ -33,6 +33,8 @@ void main() {
       'authorize:sell', // Save
       'authorize:sellOnCredit', // Credit asked for with neither credit right
       'authorize:sellBelowCost', // Save, a line below its cost
+      'authorizeBy:sellBelowStock', // Save, more than in stock (2.0.0)
+      'requirePin:-', // …in a shop without users: its PIN
       'authorize:expenses', // "Record an expense" from the sale
       'authorize:changePrice', // another price level for the sale
     ],
@@ -118,6 +120,24 @@ void main() {
       'requirePinIfSet:bulkPriceCost',
       'requirePinIfSet:bulkPriceCost',
     ],
+    // ---- Stock (app 2.0.0) -------------------------------------------------
+    'stock/stock_list_screen.dart': [
+      'authorize:viewStock', // the tile, the home card
+      'authorize:countStock', // "Count"
+      'requireAdminAccess:viewCostProfit', // the stock value
+    ],
+    'stock/stock_product_screen.dart': [
+      'authorize:adjustStock', // "I counted…"
+      'authorizeBy:adjustStock', // a write-off
+      'authorizeBy:adjustStock', // …taken back
+      'authorize:adjustStock', // the minimum
+    ],
+    'stock/stock_count_screen.dart': [
+      'authorize:manageProducts', // a barcode onto a saved product
+      'requireAdminAccess:viewCostProfit', // the cost…
+      'authorize:manageProducts', // …is the product edited
+    ],
+    'stock/stock_value_screen.dart': ['AdminLockGate:viewCostProfit'],
     // ---- Customers --------------------------------------------------------
     'home/home_screen.dart': [
       'requireAdminAccess:-', // the tile's own permission, handed on

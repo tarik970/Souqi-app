@@ -50,8 +50,8 @@ void main() {
   test('the fixture is what 1.4.0+8 left: schema 14, a client with seven '
       'sales of its own that the Hub has never seen, held to 1.4.0\'s '
       'rules', () async {
-    expect(AppDatabase.schemaVersion, 14,
-        reason: 'no schema step between 1.4.0 and 1.4.1');
+    // (Opened by today's app: its database has been brought up to date.)
+    expect(AppDatabase.schemaVersion, greaterThanOrEqualTo(14));
     expect((await client.identity()).role, DeviceRole.client);
     expect((await sim.hub.identity()).role, DeviceRole.hub);
     final sales = await ownSales();

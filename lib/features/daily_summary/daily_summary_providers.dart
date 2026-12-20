@@ -44,6 +44,7 @@ final dailySummaryProvider =
         day,
         withProfit: featureOn(Feature.profit),
         withShifts: featureOn(Feature.shifts),
+        withStock: featureOn(Feature.inventory),
         deviceNo: ref.watch(reportDeviceProvider(ReportArea.dailySummary)),
       ),
 );

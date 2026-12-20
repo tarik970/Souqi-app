@@ -5,14 +5,68 @@ import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/repositories/customer_repository.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
+import 'package:souqi/data/repositories/stock_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
 import 'package:souqi/domain/models/customer.dart';
+import 'package:souqi/domain/models/product.dart';
+import 'package:souqi/domain/models/stock.dart';
 
 import '../../data/db_test_utils.dart';
 import 'landscape_kit.dart';
 
 /// A customer's name as long as real ones get.
 const sidewaysCustomer = 'عبد الرحمن محمد الأحمد — سوبر ماركت النور';
+
+/// Product 1 of [busyShop], as a page is given it.
+final sidewaysStockProduct = Product(
+  id: 1,
+  name: sidewaysProduct(1),
+  kind: ProductKind.goods,
+  unitId: 4,
+  priceMinor: 5250001,
+  currencyCode: 'SYP',
+);
+
+/// [busyShop] KEEPS STOCK (app 2.0.0): the first five products counted — one
+/// in the hundred thousands, one below its minimum, one below zero —, with
+/// costs and a long history; the others are not counted yet.
+Future<void> busyStock(AppDatabase database) async {
+  await busyShop(database);
+  final stock = StockRepository(database.db);
+  await stock.switchOn();
+  final place = (await stock.here())!.id;
+  for (final (id, qty) in [
+    (1, 123456789),
+    (2, 2000),
+    (3, 0),
+    (4, 40500),
+    (5, 1000),
+  ]) {
+    await database.db.update(
+      'products',
+      {'cost_minor': 4125000 + id, 'cost_currency_code': 'SYP'},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    await stock.count(
+      productId: id,
+      locationId: place,
+      countedThousandths: qty,
+    );
+    await stock.writeOff(
+      productId: id,
+      locationId: place,
+      qtyThousandths: 1500,
+      reason: WriteOffReason.damaged,
+      note: 'كسر أثناء التنزيل من السيارة — 2 من كل كرتونة',
+    );
+  }
+  await stock.setMinimum(
+    productId: 2,
+    locationId: place,
+    minThousandths: 24000,
+  );
+}
 
 /// The name of product [i] of [busyShop] (1–12; its code is 100 + i).
 String sidewaysProduct(int i) => 'Sunflower oil $i L, imported';

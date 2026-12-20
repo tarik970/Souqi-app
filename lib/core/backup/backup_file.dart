@@ -5,9 +5,20 @@
 ///                     how the password key is derived)
 ///     manifest.sig    HMAC-SHA256 of manifest.json with the password's
 ///                     signing key — checked once the password is entered
-///     souqi.db        a consistent snapshot of the whole database
-///     logo.png        the shop logo (also inside the database)
+///     souqi.db        a consistent snapshot of the whole database, SEALED
+///                     with the password (`sealed_file.dart`)
 ///     secrets.bin     the card-code keys, sealed with the password
+///
+/// THE FILE SHOWS NOBODY THE SHOP WITHOUT THE PASSWORD (format version 2, app
+/// 2.0.0): what can be read is the manifest — when it was made, by which
+/// version, how many rows it holds.
+///
+/// FORMAT VERSION 1 (every app before 2.0.0) sealed only the card-code keys:
+/// its `souqi.db` is the database in the clear, and `logo.png` lay beside it.
+/// Such a file restores as it always did; none is written any more. The
+/// entry kept its name so that an older app takes the file apart, reads the
+/// newer schema version and says "made by a newer version" — and not
+/// "damaged".
 ///
 /// Only these names are ever read out of the zip, and each is written to a
 /// fixed file name: nothing in a crafted file can choose where it lands.
@@ -20,16 +31,26 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:path/path.dart' as p;
 
+import 'sealed_file.dart';
+
 const String backupExtension = 'souqi';
 const String backupMimeType = 'application/octet-stream';
 
 const String backupFormatName = 'souqi-backup';
-const int backupFormatVersion = 1;
+const int backupFormatVersion = 2;
+
+/// The first format version whose database is sealed.
+const int backupSealedFormat = 2;
+
+/// What the chunks of the sealed database are bound to. NEVER CHANGE IT.
+const String backupSealLabel = 'souqi-backup-db-v1';
 
 abstract final class BackupEntry {
   static const manifest = 'manifest.json';
   static const signature = 'manifest.sig';
   static const database = 'souqi.db';
+
+  /// Only in a file of format version 1.
   static const logo = 'logo.png';
   static const secrets = 'secrets.bin';
 
@@ -53,12 +74,14 @@ class CorruptBackupException implements Exception {
 class NewerBackupException implements Exception {
   const NewerBackupException({
     required this.backupSchema,
-    required this.appSchema,
+    this.appSchema,
     this.appVersion,
   });
 
   final int backupSchema;
-  final int appSchema;
+
+  /// Null when it is the FILE that has a newer format.
+  final int? appSchema;
 
   /// The app version that made it, as the manifest says.
   final String? appVersion;
@@ -164,10 +187,15 @@ class BackupManifest {
     required this.counts,
     required this.files,
     required this.kdf,
-    this.formatVersion = backupFormatVersion,
+    required this.seal,
   });
 
-  final int formatVersion;
+  /// 2 with a sealed database, 1 without.
+  int get formatVersion => seal == null ? 1 : backupFormatVersion;
+
+  /// The sealed database; null in a file of format version 1, whose
+  /// database is in the clear.
+  final SealedFileInfo? seal;
   final String appVersion;
   final int schemaVersion;
   final DateTime createdAt;
@@ -204,6 +232,7 @@ class BackupManifest {
           'files': [for (final f in files) f.toJson()],
           'checksum': checksum,
           'kdf': kdf.toJson(),
+          if (seal != null) 'seal': seal!.toJson(),
         }),
       );
 
@@ -236,6 +265,12 @@ class BackupManifest {
         files is! List) {
       throw const CorruptBackupException('manifest fields');
     }
+    if (formatVersion > backupFormatVersion) {
+      throw NewerBackupException(
+        backupSchema: schema,
+        appVersion: appVersion,
+      );
+    }
     if (kdf['name'] != BackupKdf.name ||
         kdf['iterations'] is! int ||
         kdf['salt'] is! String) {
@@ -261,8 +296,12 @@ class BackupManifest {
         sha256: entry['sha256'] as String,
       ));
     }
+    // A file that says it is sealed and does not say how is damaged; it is
+    // never taken for one in the clear.
+    final seal =
+        formatVersion >= backupSealedFormat ? _sealOf(json['seal']) : null;
     final manifest = BackupManifest(
-      formatVersion: formatVersion,
+      seal: seal,
       appVersion: appVersion,
       schemaVersion: schema,
       createdAt: DateTime.fromMillisecondsSinceEpoch(created, isUtc: true),
@@ -277,7 +316,36 @@ class BackupManifest {
         manifest.file(BackupEntry.secrets) == null) {
       throw const CorruptBackupException('missing files');
     }
+    final database = manifest.file(BackupEntry.database)!;
+    if (seal != null &&
+        (seal.sealedSize != database.size ||
+            seal.sealedSha256 != database.sha256)) {
+      throw const CorruptBackupException('seal');
+    }
     return manifest;
+  }
+
+  static SealedFileInfo _sealOf(Object? json) {
+    if (json is! Map) throw const CorruptBackupException('seal');
+    int size(String key) {
+      final value = json[key];
+      if (value is int && value >= 0) return value;
+      throw CorruptBackupException('seal.$key');
+    }
+
+    String hash(String key) {
+      final value = json[key];
+      if (value is String && value.length == 64) return value;
+      throw CorruptBackupException('seal.$key');
+    }
+
+    return SealedFileInfo(
+      plainSize: size('plainSize'),
+      plainSha256: hash('plainSha256'),
+      sealedSize: size('sealedSize'),
+      sealedSha256: hash('sealedSha256'),
+      chunks: size('chunks'),
+    );
   }
 }
 
@@ -287,12 +355,14 @@ Future<BackupFileInfo> describeFile(String name, File file) async => BackupFileI
       sha256: (await crypto.sha256.bind(file.openRead()).first).toString(),
     );
 
-/// Writes the zip. [files] maps entry names to the files on disk.
+/// Writes the zip. [files] maps entry names to the files on disk; those in
+/// [stored] are not compressed.
 Future<void> writeBackupZip(
   String path, {
   required List<int> manifest,
   required String signature,
   required Map<String, File> files,
+  Set<String> stored = const {},
 }) async {
   final target = File(path);
   if (await target.exists()) await target.delete();
@@ -304,7 +374,12 @@ Future<void> writeBackupZip(
       ArchiveFile.bytes(BackupEntry.signature, utf8.encode(signature)),
     );
     for (final entry in files.entries) {
-      await encoder.addFile(entry.value, entry.key);
+      // What is sealed does not get smaller: stored as it is.
+      await encoder.addFile(
+        entry.value,
+        entry.key,
+        stored.contains(entry.key) ? ZipFileEncoder.store : null,
+      );
     }
   } finally {
     await encoder.close();
@@ -326,6 +401,8 @@ class ExtractedBackup {
   final List<int> manifestBytes;
   final String signature;
 
+  /// `souqi.db` as it is in the zip: sealed, or (format version 1) the
+  /// database itself. `BackupService.unlock` gives the database of either.
   File get database => File(p.join(dir.path, BackupEntry.database));
   File get secrets => File(p.join(dir.path, BackupEntry.secrets));
   File? get logo {

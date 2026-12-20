@@ -24,6 +24,7 @@ import 'list_filter.dart';
 import '../sync/correction_claims.dart';
 import '../sync/renewal_chain.dart';
 import '../sync/sync_outbox.dart';
+import 'stock_ledger.dart';
 import 'sync_repository.dart';
 import 'voucher_repository.dart';
 
@@ -578,6 +579,11 @@ class InvoiceCorrectionRepository {
         whereArgs: [invoiceId],
       );
       if (marked != 1) throw InvoiceVoidedException(invoice.invoiceNo);
+      // Its goods never left (app 2.0.0).
+      final stock = await StockLedger.open(txn);
+      if (stock != null) {
+        await stock.settleAsMain(await stock.voided(invoiceId));
+      }
       await _corrected(txn, loaded.row['uuid']);
 
       await AuditRepository(txn).log(
@@ -840,6 +846,9 @@ class InvoiceCorrectionRepository {
         'codes_voided': voided,
         'codes_restocked': disposals.length - voided,
       });
+      // STOCK (app 2.0.0): the goods go back where they were sold from.
+      final stock = await StockLedger.open(txn);
+      final places = await stock?.placesOf(invoiceId) ?? const <int, int>{};
       for (var i = 0; i < refund.lines.length; i++) {
         final line = refund.lines[i];
         // A line sold by the package comes back by the package; what that
@@ -848,6 +857,7 @@ class InvoiceCorrectionRepository {
         await txn.insert('invoice_return_items', {
           'return_id': id,
           'invoice_item_id': line.item.id,
+          'location_id': ?places[line.item.id],
           'sort_order': i,
           'product_id': line.item.productId,
           'product_name': line.item.productName,
@@ -880,6 +890,20 @@ class InvoiceCorrectionRepository {
             before[line.item.id!] ?? 0,
           ),
         });
+      }
+
+      if (stock != null) {
+        await stock.settleAsMain(
+          await stock.returned(
+            id,
+            damaged: {
+              for (final line in requests.values)
+                if (line.damaged) line.invoiceItemId,
+            },
+            note: reason,
+          ),
+          movedAt: at,
+        );
       }
 
       if (ledgerBase > 0) {

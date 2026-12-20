@@ -31,6 +31,7 @@ import 'about_screen.dart';
 import 'device_settings.dart';
 import 'profit_settings.dart';
 import '../shifts/shift_settings.dart';
+import '../stock/stock_settings.dart';
 import 'renewal_settings.dart';
 import 'retention_tile.dart';
 import '../year_archive/year_archive_screen.dart';
@@ -374,6 +375,7 @@ class SettingsScreen extends ConsumerWidget {
           // Shifts & the cash drawer (1.3.0): the same — the shop's own
           // switch, and nothing at all without the feature.
           const ShiftSettingsSection(),
+          const StockSettingsSection(),
           // The shop's rules for its other devices (1.4.1): how long one
           // sells without meeting the main device, and what it does with a
           // credit sale while it is out of touch. Nothing at all on a

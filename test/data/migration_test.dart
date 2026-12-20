@@ -66,8 +66,8 @@ void main() {
   group('schema', () {
     test('user_version is the latest migration', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
-      expect(rows.first.values.first, 14);
-      expect(AppDatabase.schemaVersion, 14);
+      expect(rows.first.values.first, 15);
+      expect(AppDatabase.schemaVersion, 15);
     });
 
     test('foreign keys are enforced', () async {
@@ -2094,6 +2094,7 @@ void main() {
       // every row it had, and every column it had holds what it held.
       final after = await dump(db);
       dropSchema14Notes(after);
+      dropSchema15(after);
       expect(after.keys, containsAll(before.keys));
       for (final MapEntry(key: table, value: rows) in before.entries) {
         expect(after[table], hasLength(rows.length), reason: table);
@@ -2481,6 +2482,7 @@ void main() {
       // (never the name itself), checked right below.
       final after = await dump(db);
       dropSchema14Notes(after);
+      dropSchema15(after);
       expect(after.keys.toSet().containsAll(before.keys), isTrue,
           reason: 'version 11 adds no table (later versions do)');
       for (final MapEntry(key: table, value: rows) in before.entries) {
@@ -2668,6 +2670,7 @@ void main() {
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final after = await dump(upgraded.db);
       dropSchema14Notes(after);
+      dropSchema15(after);
       for (final MapEntry(key: table, value: rows) in before.entries) {
         expect(after[table], hasLength(rows.length), reason: table);
         for (var i = 0; i < rows.length; i++) {
@@ -2942,6 +2945,7 @@ void main() {
       // had and every column holds what it held.
       final after = await dump(db);
       dropSchema14Notes(after);
+      dropSchema15(after);
       expect(
         after.keys.toSet(),
         {...before.keys, ...newTables, ...v13NewTables, ...v14NewTables},

@@ -404,6 +404,7 @@ void main() {
 
       final after = await dump(db);
       dropSchema14Notes(after);
+      dropSchema15(after);
       expect(
         after.keys.toSet(),
         {...before.keys, ...v13NewTables, ...v14NewTables},
@@ -452,7 +453,9 @@ void main() {
       final uuids = <String>{};
       var stamped = 0;
       for (final table in SyncSchema.tables) {
-        if (v13NewTables.contains(table) || v14NewTables.contains(table)) {
+        if (v13NewTables.contains(table) ||
+            v14NewTables.contains(table) ||
+            v15NewTables.contains(table)) {
           continue;
         }
         expect(before.keys, contains(table));
@@ -465,7 +468,9 @@ void main() {
       }
       // (Each populated table holds at least one row.)
       for (final table in SyncSchema.tables) {
-        if (v13NewTables.contains(table) || v14NewTables.contains(table)) {
+        if (v13NewTables.contains(table) ||
+            v14NewTables.contains(table) ||
+            v15NewTables.contains(table)) {
           continue;
         }
         expect(after[table], isNotEmpty, reason: table);
@@ -481,7 +486,9 @@ void main() {
 
       // The tables that never travel got no uuid at all.
       for (final table in SyncSchema.localTables) {
-        if (v13NewTables.contains(table) || v14NewTables.contains(table)) {
+        if (v13NewTables.contains(table) ||
+            v14NewTables.contains(table) ||
+            v15NewTables.contains(table)) {
           continue;
         }
         for (final row in after[table]!) {

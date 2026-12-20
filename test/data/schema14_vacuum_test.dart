@@ -53,8 +53,10 @@ void main() {
     return rows.isEmpty ? null : rows.single['value'] as int?;
   }
 
-  /// A shop of 1.3 on a file, migrated by this version: flagged.
-  Future<AppDatabase> migratedShop(String name, {int invoices = 3000}) async {
+  /// A shop of 1.3 on a file, migrated by this version: flagged. (Large
+  /// enough that the new tables of schema 15 — a fixed hundred pages or so,
+  /// whatever the shop — do not use up what schema 14 freed.)
+  Future<AppDatabase> migratedShop(String name, {int invoices = 10000}) async {
     final path = pathOf(name);
     await writeShop13(path, invoices: invoices);
     return AppDatabase.open(factory: databaseFactoryFfi, path: path);
@@ -99,7 +101,7 @@ void main() {
       await (await openAtVersion(emptyPath, 13)).close();
       final empty =
           await AppDatabase.open(factory: databaseFactoryFfi, path: emptyPath);
-      expect(await pragmaOf(empty.db, 'user_version'), 14);
+      expect(await pragmaOf(empty.db, 'user_version'), AppDatabase.schemaVersion);
       expect(await flag(empty.db), isNull);
       await empty.close();
 

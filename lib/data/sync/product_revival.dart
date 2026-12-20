@@ -9,6 +9,7 @@ import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/product_repository.dart';
+import '../repositories/stock_ledger.dart';
 import 'review_list.dart';
 import 'sync_spec.dart';
 import 'sync_store.dart';
@@ -100,6 +101,7 @@ abstract final class ProductRevival {
     'tax_rate_bp',
     'cost_minor',
     'cost_currency_code',
+    'track_stock',
   ];
 
   static Future<bool> _isHub(DatabaseExecutor db) async {
@@ -230,6 +232,7 @@ abstract final class ProductRevival {
         '(SELECT id FROM invoice_items WHERE uuid = ?)',
         [productId, uuid],
       );
+      await StockLedger.relinked(db, productId: productId, saleLine: uuid);
     }
     return linked;
   }
@@ -577,7 +580,7 @@ abstract final class ProductRevival {
     if (barcode != null && await products.isBarcodeTaken(barcode)) {
       barcode = null;
     }
-    return products.insert(
+    final id = await products.insert(
       Product(
         name: (memory['name'] as String?) ?? '',
         code: code,
@@ -596,6 +599,16 @@ abstract final class ProductRevival {
       // The caller links the lines itself, and says so once.
       revive: false,
     );
+    // Counted or not (app 2.0.0): as it was.
+    if (was['track_stock'] case final int tracked) {
+      await txn.update(
+        'products',
+        {'track_stock': tracked},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    }
+    return id;
   }
 
   // ---- On a counter: a delete that waits for the sale ----------------------
@@ -624,7 +637,11 @@ abstract final class ProductRevival {
     );
     if (product.isEmpty) return null;
     final id = product.first['id'];
-    for (final table in const ['invoice_items', 'invoice_return_items']) {
+    for (final table in const [
+      'invoice_items',
+      'invoice_return_items',
+      'stock_movements',
+    ]) {
       // (On a counter every line of its log is one it has not sent.)
       final unsent = await db.rawQuery(
         'SELECT 1 FROM "$table" t WHERE t.product_id = ? AND EXISTS '

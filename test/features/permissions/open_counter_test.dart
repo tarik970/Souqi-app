@@ -336,6 +336,32 @@ void main() {
       }
     });
 
+    testWidgets('counting stock switched OFF on the main device (app 2.0.0): '
+        'refused in its own words; selling goes on', (tester) async {
+      await shop(
+        tester,
+        As.client,
+        settings: {SettingsKeys.countersStock: '0'},
+      );
+      await pumpAs(tester, database, As.client, home);
+      for (final permission in countersStockPermissions) {
+        expect(userMay(host(tester), permission), isFalse);
+        expect(await authorize(host(tester), permission), isFalse);
+        await settle(tester, 4);
+        expect(find.byKey(const ValueKey('counters-stock-off')),
+            findsOneWidget);
+        expect(find.text(textsOf('en').stkCountersOff), findsOneWidget);
+      }
+      for (final permission in const [
+        Permission.sell,
+        Permission.viewStock,
+        Permission.addProducts,
+      ]) {
+        expect(await authorize(host(tester), permission), isTrue,
+            reason: permission.wire);
+      }
+    });
+
     for (final device in [As.hub, As.standalone]) {
       testWidgets('OFF means nothing on ${device.name}: its own products are '
           'its own', (tester) async {

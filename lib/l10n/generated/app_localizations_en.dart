@@ -3759,7 +3759,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupCreateHint =>
-      'One .souqi file with everything: invoices, products, customers, debts, card codes, settings and the logo. Card codes can only be opened with the backup password.';
+      'One .souqi file with everything: invoices, products, customers, debts, card codes, settings and the logo. The whole file is encrypted and opens only with the backup password.';
 
   @override
   String get backupCreateButton => 'Create backup';
@@ -3804,7 +3804,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupPasswordWarning =>
-      'If you forget this password, the card codes in the backup can NEVER be restored — nobody can recover it. Write it down and keep it away from the phone.';
+      'If you forget this password, NOTHING in the backup can ever be restored — nobody can recover it. Write it down and keep it away from the phone.';
 
   @override
   String get backupPasswordShow => 'Show the password';
@@ -11082,4 +11082,513 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fixPaymentsEmpty => 'No payments in this period.';
+
+  @override
+  String get stkAuditWriteOff => 'Goods written off';
+
+  @override
+  String get stkAuditWriteOffCancel => 'Write-off cancelled';
+
+  @override
+  String get stkAuditSettings => 'Stock settings changed';
+
+  @override
+  String get stkAuditRestZero => 'Everything not counted set to 0';
+
+  @override
+  String get stkAuditBelowZero =>
+      'Sold more than in stock, allowed by a manager';
+
+  @override
+  String get stkAuditOversold => 'More sold than there was';
+
+  @override
+  String get stkAuditCountAgain => 'A product must be counted again';
+
+  @override
+  String stkReviewOversoldTitle(String name) {
+    return '«$name»: more sold than there was';
+  }
+
+  @override
+  String stkReviewOversoldText(String qty) {
+    return '$qty more sold than there was. The sales stay as they are. Count the product on the shelf.';
+  }
+
+  @override
+  String stkReviewCountAgainTitle(String name) {
+    return 'Count «$name» again';
+  }
+
+  @override
+  String stkReviewCountAgainText(String old, String unit) {
+    return 'Another device recorded it in «$old»; its unit is now «$unit». The number may be wrong until you count it.';
+  }
+
+  @override
+  String stkHandInCount(String name, String qty) {
+    return 'Count of «$name»: $qty';
+  }
+
+  @override
+  String stkHandInWriteOff(String name, String qty) {
+    return 'Write-off of «$name»: $qty';
+  }
+
+  @override
+  String stkHandInOther(String name) {
+    return 'Stock movement of «$name»';
+  }
+
+  @override
+  String get stkReasonDamaged => 'Damaged';
+
+  @override
+  String get stkReasonExpired => 'Expired';
+
+  @override
+  String get stkReasonOwnUse => 'Own use';
+
+  @override
+  String get stkReasonTheft => 'Theft';
+
+  @override
+  String get stkReasonOther => 'Other';
+
+  @override
+  String get stkFactOn => 'Stock switched on';
+
+  @override
+  String get stkFactOff => 'Stock switched off';
+
+  @override
+  String get stkBelowWarn => 'Warn';
+
+  @override
+  String get stkBelowForbid => 'Forbid';
+
+  @override
+  String get stkBelowOff => 'No warning';
+
+  @override
+  String stkFactBelow(String mode) {
+    return 'Selling more than in stock: $mode';
+  }
+
+  @override
+  String get stkFactCountersOn => 'Other devices count stock';
+
+  @override
+  String get stkFactCountersOff => 'Other devices do not count stock';
+
+  @override
+  String get licenseFeatureInventory => 'Stock';
+
+  @override
+  String get licenseFeaturePurchases => 'Suppliers & purchases';
+
+  @override
+  String get licenseFeatureMultiLocation => 'Several locations';
+
+  @override
+  String get stkPermView => 'Open the stock list and a product\'s history';
+
+  @override
+  String get stkPermCount => 'Count the opening stock';
+
+  @override
+  String get stkPermAdjust =>
+      'Count one product, write goods off, set minimums';
+
+  @override
+  String get stkPermSellBelow =>
+      'Sell more than there is where it is forbidden';
+
+  @override
+  String get stkTitle => 'Stock';
+
+  @override
+  String get stkSettingsUse => 'Keep stock';
+
+  @override
+  String get stkSettingsUseHint =>
+      'How many of each product are left. Every product starts as “not counted yet”; nothing changes at the sale until you count it.';
+
+  @override
+  String get stkSwitchOffTitle => 'Switch stock off?';
+
+  @override
+  String get stkSwitchOffText =>
+      'The numbers are hidden, nothing is deleted. If you switch it on again later, everything must be counted again, because sales in between are not subtracted.';
+
+  @override
+  String get stkSwitchOff => 'Switch off';
+
+  @override
+  String get stkSettingsBelowZero => 'Selling more than in stock';
+
+  @override
+  String get stkForbidOffline =>
+      'Each device goes by the numbers it knows: without a connection two devices may both sell the last piece. Both sales stand, and the main device tells you.';
+
+  @override
+  String get stkSettingsCounters => 'Other devices can count stock';
+
+  @override
+  String get stkSettingsCountersHint =>
+      'For a shop without users. With users, the roles decide.';
+
+  @override
+  String get stkCountersOff =>
+      'Counting stock is switched off for this device. It is switched on on the main device: Settings → Stock.';
+
+  @override
+  String get stkRestZero => 'Everything not counted is 0';
+
+  @override
+  String get stkRestZeroHint =>
+      'For a new shop with empty shelves, or at the end of the first count.';
+
+  @override
+  String stkRestZeroText(String count) {
+    return 'Products not counted yet: $count. They get the number 0. What you counted stays as it is.';
+  }
+
+  @override
+  String get stkRestZeroNone => 'Every product is counted.';
+
+  @override
+  String stkRestZeroDone(String count) {
+    return 'Products set to 0: $count';
+  }
+
+  @override
+  String get stkSetZero => 'Set to 0';
+
+  @override
+  String get stkAskRolesTitle => 'Give managers the stock permissions?';
+
+  @override
+  String get stkAskRolesText =>
+      'The roles you have get nothing new by themselves. Managers could then see the stock, count, write goods off and sell more than there is.';
+
+  @override
+  String get stkAskRolesCosts => 'Also see costs and the stock value';
+
+  @override
+  String get stkAskRolesYes => 'Give them';
+
+  @override
+  String get stkAskRolesNo => 'No';
+
+  @override
+  String stkProgress(String counted, String total) {
+    return '$counted of $total counted';
+  }
+
+  @override
+  String stkFilterLow(String count) {
+    return 'Low ($count)';
+  }
+
+  @override
+  String stkFilterNotCounted(String count) {
+    return 'Not counted ($count)';
+  }
+
+  @override
+  String stkFilterBelow(String count) {
+    return 'Below zero ($count)';
+  }
+
+  @override
+  String get stkNotCounted => 'Not counted yet';
+
+  @override
+  String stkMinimumIs(String qty) {
+    return 'Minimum $qty';
+  }
+
+  @override
+  String get stkListEmpty => 'No products here';
+
+  @override
+  String get stkCountAction => 'Count';
+
+  @override
+  String get stkInStock => 'In stock';
+
+  @override
+  String stkCountedOn(String date) {
+    return 'Counted $date';
+  }
+
+  @override
+  String stkLastSale(String date) {
+    return 'Last sold $date';
+  }
+
+  @override
+  String get stkICounted => 'I counted…';
+
+  @override
+  String get stkWriteOff => 'Write off';
+
+  @override
+  String get stkMinimum => 'Minimum';
+
+  @override
+  String get stkMinimumHint =>
+      'The app tells you when this many or fewer are left.';
+
+  @override
+  String get stkMinimumNone => 'None: tells you at 0';
+
+  @override
+  String get stkMinimumRemove => 'No minimum';
+
+  @override
+  String get stkHistory => 'History';
+
+  @override
+  String get stkHistoryEmpty => 'Nothing yet';
+
+  @override
+  String stkLeft(String qty) {
+    return '$qty left';
+  }
+
+  @override
+  String get stkMoveOpening => 'First count';
+
+  @override
+  String get stkMoveCount => 'Count';
+
+  @override
+  String get stkMoveCountFix => 'Correction of a count';
+
+  @override
+  String get stkMoveSale => 'Sale';
+
+  @override
+  String get stkMoveSaleVoid => 'Sale voided';
+
+  @override
+  String get stkMoveReturn => 'Return';
+
+  @override
+  String get stkMovePurchase => 'Purchase';
+
+  @override
+  String get stkMovePurchaseVoid => 'Purchase voided';
+
+  @override
+  String get stkMovePurchaseReturn => 'Returned to the supplier';
+
+  @override
+  String get stkMoveTransferOut => 'Moved to another place';
+
+  @override
+  String get stkMoveTransferIn => 'Moved from another place';
+
+  @override
+  String get stkMoveWriteOff => 'Write-off';
+
+  @override
+  String get stkMoveMerge => 'Products merged';
+
+  @override
+  String get stkMoveCost => 'Cost changed';
+
+  @override
+  String get stkMoveReversal => 'Write-off cancelled';
+
+  @override
+  String get stkMoveOther => 'Stock movement';
+
+  @override
+  String get stkCancelWriteOff => 'Cancel the write-off';
+
+  @override
+  String stkCancelWriteOffText(String qty) {
+    return '$qty goes back into the stock.';
+  }
+
+  @override
+  String get stkCancelled => 'Cancelled';
+
+  @override
+  String get stkCountTitle => 'How many are there?';
+
+  @override
+  String stkCountNow(String qty) {
+    return 'In the app now: $qty';
+  }
+
+  @override
+  String get stkCountedLabel => 'Counted';
+
+  @override
+  String get stkQtyInvalid => 'Enter a number';
+
+  @override
+  String get stkHowMany => 'How many';
+
+  @override
+  String get stkReason => 'Why';
+
+  @override
+  String get stkNote => 'Note (optional)';
+
+  @override
+  String get stkCountTitlePage => 'Count stock';
+
+  @override
+  String get stkCountHint =>
+      'Scan a product, type how many, scan the next one.';
+
+  @override
+  String get stkModeType => 'Type the number';
+
+  @override
+  String get stkModeOne => '+1 per scan';
+
+  @override
+  String get stkSaveScan => 'Save, scan next';
+
+  @override
+  String get stkNotThisOne => 'Not this one';
+
+  @override
+  String stkAlreadyTitle(String name, String qty) {
+    return '«$name»: already $qty';
+  }
+
+  @override
+  String get stkAlreadyText =>
+      'Add what you count now to it (a second shelf), or replace it?';
+
+  @override
+  String get stkAlreadyAdd => 'Add';
+
+  @override
+  String get stkAlreadyReplace => 'Replace';
+
+  @override
+  String stkAddsTo(String qty) {
+    return 'Added to $qty';
+  }
+
+  @override
+  String stkPerPackage(String package, String qty) {
+    return 'In $package: each = $qty';
+  }
+
+  @override
+  String stkIsInAll(String qty) {
+    return '= $qty';
+  }
+
+  @override
+  String get stkCountedJustNow => 'Counted just now';
+
+  @override
+  String get stkNextUncounted => 'Not counted yet';
+
+  @override
+  String get stkAllCounted => 'Every product is counted';
+
+  @override
+  String stkNotTracked(String name) {
+    return 'The stock of «$name» is not kept. Change that on the product\'s page.';
+  }
+
+  @override
+  String get stkNotFound => 'No product with this name or barcode';
+
+  @override
+  String stkSavedLine(String name, String qty) {
+    return '«$name»: $qty';
+  }
+
+  @override
+  String stkCostOne(String currency) {
+    return 'Cost of one ($currency)';
+  }
+
+  @override
+  String get stkValueTitle => 'Stock value';
+
+  @override
+  String get stkValueTotal => 'Value at cost';
+
+  @override
+  String stkValueUnknown(String count) {
+    return 'Without a cost, not in the total: $count';
+  }
+
+  @override
+  String get stkValueBelow => 'Below zero: count these again';
+
+  @override
+  String get stkValueBelowHint =>
+      'These numbers are a mistake, not goods. They are not subtracted.';
+
+  @override
+  String get stkValueEmpty => 'Nothing is counted yet';
+
+  @override
+  String stkValueDevice(String time) {
+    return 'As this device knows it, $time';
+  }
+
+  @override
+  String stkHomeLow(String count) {
+    return 'Low stock: $count';
+  }
+
+  @override
+  String stkOnlyLeft(String qty) {
+    return 'Only $qty left';
+  }
+
+  @override
+  String stkWillBe(String qty) {
+    return 'Stock will be $qty';
+  }
+
+  @override
+  String stkShortLine(String name, String qty) {
+    return '$name: $qty in stock';
+  }
+
+  @override
+  String stkForbidden(String items) {
+    return 'Not enough in stock. $items';
+  }
+
+  @override
+  String stkPinReason(String items) {
+    return 'Sell more than in stock. $items';
+  }
+
+  @override
+  String get stkReturnShelf => 'Back on the shelf';
+
+  @override
+  String get stkReturnDamaged => 'Damaged';
+
+  @override
+  String get stkTrack => 'Keep the stock of this product';
+
+  @override
+  String get stkUnitChangedTitle => 'Count it in the new unit';
+
+  @override
+  String stkUnitChangedText(String qty, String unit) {
+    return 'The stock was $qty. The unit is «$unit» now, so the old number is not right any more.';
+  }
+
+  @override
+  String get stkSummaryLow => 'Products low in stock';
 }

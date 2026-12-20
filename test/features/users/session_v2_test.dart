@@ -149,6 +149,33 @@ void main() {
       expect(back.allows(Permission.addProducts), isTrue);
     });
 
+    test('"Other devices can count stock" OFF (app 2.0.0) closes exactly '
+        'counting and write-offs, and only on a counter', () async {
+      expect(SettingsKeys.defaults[SettingsKeys.countersStock], '1');
+      expect(SettingsKeys.scopeOf(SettingsKeys.countersStock),
+          SettingScope.shop);
+      await setting(SettingsKeys.countersStock, '0');
+      for (final as in As.values) {
+        await device(as);
+        final session = await UserSession.load(db());
+        for (final permission in Permission.values) {
+          expect(
+            session.allows(permission),
+            !(as.isClient && countersStockPermissions.contains(permission)),
+            reason: '${as.name} ${permission.wire}',
+          );
+        }
+        // Seeing the numbers is never refused by it.
+        expect(session.allows(Permission.viewStock), isTrue);
+      }
+      await setting(SettingsKeys.countersStock, '1');
+      await device(As.client);
+      expect(
+        (await UserSession.load(db())).allows(Permission.countStock),
+        isTrue,
+      );
+    });
+
     test('the switch is ON unless somebody switched it off', () async {
       expect(SettingsKeys.defaults[SettingsKeys.countersCatalog], '1');
       // A setting of the SHOP: the main device's, sent to every counter.

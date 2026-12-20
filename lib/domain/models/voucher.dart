@@ -637,7 +637,32 @@ enum AuditAction {
   /// A payment that arrived from a device took a customer past what they
   /// owed, and whoever took it did not know (app 1.4.6): two devices had
   /// taken the same debt while they were apart (on the review list).
-  syncOverpaid('SYNC_OVERPAID');
+  syncOverpaid('SYNC_OVERPAID'),
+
+  // ---- Stock (app 2.0.0) --------------------------------------------------
+  /// Goods written off (damaged, expired, own use, theft): the product, how
+  /// many, why; and a write-off that was cancelled.
+  stockWriteOff('STOCK_WRITE_OFF'),
+  stockWriteOffCancel('STOCK_WRITE_OFF_CANCEL'),
+
+  /// Inventory switched on or off, what a place does about selling below
+  /// zero, whether the other devices count.
+  stockSettings('STOCK_SETTINGS'),
+
+  /// "Everything that was not counted is 0": how many products.
+  stockRestZero('STOCK_REST_ZERO'),
+
+  /// More sold than there was, where the shop forbids it, on a manager's
+  /// yes.
+  stockBelowZero('STOCK_BELOW_ZERO'),
+
+  /// Two devices sold the last piece where selling below zero is forbidden:
+  /// both sales stand (on the review list).
+  syncOversold('SYNC_OVERSOLD'),
+
+  /// A device sold or counted a product in a unit it does not have any more
+  /// (on the review list: count it again).
+  syncCountAgain('SYNC_COUNT_AGAIN');
 
   const AuditAction(this.db);
 

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/platform/storage_space.dart';
@@ -10,6 +11,7 @@ import '../../core/utils/temp_files.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../data/repositories/maintenance_repository.dart';
 import '../../data/repositories/schema14_followup.dart';
+import '../../data/repositories/stock_levels.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../data/repositories/year_archive_repository.dart';
 import '../../data/sync/archive_mirror.dart';
@@ -17,6 +19,7 @@ import '../year_archive/year_archive_providers.dart';
 import '../archive/archive_providers.dart';
 import '../customers/customers_providers.dart';
 import '../invoice/invoice_output.dart';
+import '../stock/stock_providers.dart';
 
 final maintenanceRepositoryProvider = Provider<MaintenanceRepository>((ref) {
   final database = ref.watch(databaseProvider);
@@ -458,7 +461,49 @@ class HousekeepingController extends Notifier<HousekeepingState> {
     } on Object {
       // A locked database: the log is cut at the next launch.
     }
+    await checkStockDaily();
     await afterSchema14();
+  }
+
+  /// THE STOCK NUMBERS, CHECKED ONCE A DAY (app 2.0.0, design §5.2): every
+  /// number must be the sum of its movements; one that is not is put right,
+  /// in small steps, so that a sale never waits for it. Nothing is read in a
+  /// shop that keeps no stock. Null = not due. Never throws.
+  Future<StockCheck?> checkStockDaily({DateTime? now}) async {
+    if (!featureOn(Feature.inventory)) return null;
+    try {
+      final settings = ref.read(settingsRepositoryProvider);
+      final moment = now ?? DateTime.now();
+      final last = await settings.getInt(SettingsKeys.stockCheckedAt);
+      if (last > 0 &&
+          startOfDay(DateTime.fromMillisecondsSinceEpoch(last)) ==
+              startOfDay(moment)) {
+        return null;
+      }
+      await settings.setInt(
+        SettingsKeys.stockCheckedAt,
+        moment.millisecondsSinceEpoch,
+      );
+      final database = ref.read(databaseProvider).db;
+      final check = await StockLevels.check(database);
+      if (check.wrong > 0 || check.countFixes > 0) {
+        reportError(
+          StateError('stock: ${check.wrong} numbers put right, '
+              '${check.countFixes} counts corrected'),
+          StackTrace.current,
+          context: 'stock check',
+        );
+        if (ref.mounted) {
+          ref
+            ..invalidate(stockListProvider)
+            ..invalidate(stockLowCountProvider);
+        }
+      }
+      return check;
+    } on Object catch (error, stack) {
+      reportError(error, stack, context: 'stock check');
+      return null;
+    }
   }
 
   /// WHAT SCHEMA 14 LEFT TO DO ONCE THE DATABASE IS OPEN (app 1.4.1;

@@ -11,6 +11,7 @@ import '../db/app_database.dart';
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/counter_repository.dart';
+import '../repositories/stock_levels.dart';
 import '../repositories/sync_repository.dart';
 import 'sync_protocol.dart';
 import 'sync_store.dart';
@@ -90,6 +91,7 @@ abstract final class ShopCopy {
     'deleted_rows',
     'counters',
     'local_setting_keys',
+    'stock_drafts',
   ];
 
   /// HUB: writes the copy to [path].
@@ -280,6 +282,8 @@ abstract final class ShopCopy {
         await store.write(SyncStore.lastSyncAt, at);
         await store.write(SyncStore.lastSeenAt, at);
         await store.write(SyncStore.rulesVersion, SyncRepository.clientRules);
+        // What the shop's stock movements add up to, worked out here.
+        await StockLevels.rebuild(txn);
         await txn.update('local_state', {'paused': 0}, where: 'id = 1');
         // The first line this device writes in its shop — its own row, in
         // its own change log.

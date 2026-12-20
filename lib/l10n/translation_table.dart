@@ -5004,9 +5004,9 @@ const Map<String, List<String>> translationTable = {
     'Yedek al',
   ],
   'backupCreateHint': [
-    'ملف \u{200e}.souqi واحد فيه كل شيء: الفواتير والمنتجات والزبائن والديون وأكواد البطاقات والإعدادات والشعار. لا تُفتح أكواد البطاقات إلا بكلمة سر النسخة.',
-    'One .souqi file with everything: invoices, products, customers, debts, card codes, settings and the logo. Card codes can only be opened with the backup password.',
-    'Her şeyi içeren tek bir .souqi dosyası: fişler, ürünler, müşteriler, borçlar, kart kodları, ayarlar ve logo. Kart kodları yalnızca yedek parolasıyla açılır.',
+    'ملف \u{200e}.souqi واحد فيه كل شيء: الفواتير والمنتجات والزبائن والديون وأكواد البطاقات والإعدادات والشعار. الملف كله مشفّر ولا يُفتح إلا بكلمة سر النسخة.',
+    'One .souqi file with everything: invoices, products, customers, debts, card codes, settings and the logo. The whole file is encrypted and opens only with the backup password.',
+    'Her şeyi içeren tek bir .souqi dosyası: fişler, ürünler, müşteriler, borçlar, kart kodları, ayarlar ve logo. Dosyanın tamamı şifrelidir ve yalnızca yedek parolasıyla açılır.',
   ],
   'backupCreateButton': [
     'إنشاء نسخة احتياطية',
@@ -5049,9 +5049,9 @@ const Map<String, List<String>> translationTable = {
     'İki parola aynı değil',
   ],
   'backupPasswordWarning': [
-    'إذا نسيت كلمة السر هذه فلن يمكن استعادة أكواد البطاقات من النسخة أبداً، ولا أحد يستطيع استرجاعها. اكتبها واحفظها بعيداً عن الهاتف.',
-    'If you forget this password, the card codes in the backup can NEVER be restored — nobody can recover it. Write it down and keep it away from the phone.',
-    'Bu parolayı unutursanız yedekteki kart kodları ASLA geri yüklenemez — kimse kurtaramaz. Bir yere yazın ve telefondan uzakta saklayın.',
+    'إذا نسيت كلمة السر هذه فلن يمكن استعادة أي شيء من النسخة أبداً، ولا أحد يستطيع استرجاعها. اكتبها واحفظها بعيداً عن الهاتف.',
+    'If you forget this password, NOTHING in the backup can ever be restored — nobody can recover it. Write it down and keep it away from the phone.',
+    'Bu parolayı unutursanız yedekteki HİÇBİR ŞEY bir daha geri yüklenemez — kimse kurtaramaz. Bir yere yazın ve telefondan uzakta saklayın.',
   ],
   'backupPasswordShow': [
     'إظهار كلمة السر',
@@ -14212,5 +14212,710 @@ const Map<String, List<String>> translationTable = {
     'لا توجد دفعات في هذه الفترة.',
     'No payments in this period.',
     'Bu dönemde ödeme yok.',
+  ],
+  'stkAuditWriteOff': [
+    'شطب بضاعة',
+    'Goods written off',
+    'Mal fire olarak düşüldü',
+  ],
+  'stkAuditWriteOffCancel': [
+    'إلغاء شطب بضاعة',
+    'Write-off cancelled',
+    'Fire kaydı iptal edildi',
+  ],
+  'stkAuditSettings': [
+    'تغيير إعدادات المخزون',
+    'Stock settings changed',
+    'Stok ayarları değişti',
+  ],
+  'stkAuditRestZero': [
+    'ما لم يُجرد أصبح صفراً',
+    'Everything not counted set to 0',
+    'Sayılmayanlar 0 yapıldı',
+  ],
+  'stkAuditBelowZero': [
+    'بيع أكثر من الموجود بإذن مدير',
+    'Sold more than in stock, allowed by a manager',
+    'Stoktan fazla satış, yönetici onayıyla',
+  ],
+  'stkAuditOversold': [
+    'بيع أكثر من الموجود',
+    'More sold than there was',
+    'Stoktan fazla satıldı',
+  ],
+  'stkAuditCountAgain': [
+    'يلزم جرد منتج من جديد',
+    'A product must be counted again',
+    'Bir ürün yeniden sayılmalı',
+  ],
+  'stkReviewOversoldTitle': [
+    '«{name}»: بيع أكثر من الموجود',
+    '«{name}»: more sold than there was',
+    '«{name}»: olandan fazla satıldı',
+  ],
+  'stkReviewOversoldText': [
+    'بيع {qty} زيادة عمّا كان موجوداً. عمليات البيع باقية كما هي. عُدّ المنتج عند الرف.',
+    '{qty} more sold than there was. The sales stay as they are. Count the product on the shelf.',
+    'Olandan {qty} fazla satıldı. Satışlar olduğu gibi kalır. Ürünü rafta sayın.',
+  ],
+  'stkReviewCountAgainTitle': [
+    'اجرد «{name}» من جديد',
+    'Count «{name}» again',
+    '«{name}» ürününü yeniden sayın',
+  ],
+  'stkReviewCountAgainText': [
+    'سجّله جهاز آخر بوحدة «{old}»، ووحدته الآن «{unit}». قد لا يكون العدد صحيحاً حتى تعدّه.',
+    'Another device recorded it in «{old}»; its unit is now «{unit}». The number may be wrong until you count it.',
+    'Başka bir cihaz onu «{old}» biriminde kaydetti; birimi artık «{unit}». Sayana kadar miktar yanlış olabilir.',
+  ],
+  'stkHandInCount': [
+    'جرد «{name}»: {qty}',
+    'Count of «{name}»: {qty}',
+    '«{name}» sayımı: {qty}',
+  ],
+  'stkHandInWriteOff': [
+    'شطب «{name}»: {qty}',
+    'Write-off of «{name}»: {qty}',
+    '«{name}» firesi: {qty}',
+  ],
+  'stkHandInOther': [
+    'حركة مخزون «{name}»',
+    'Stock movement of «{name}»',
+    '«{name}» stok hareketi',
+  ],
+  'stkReasonDamaged': [
+    'تالف',
+    'Damaged',
+    'Hasarlı',
+  ],
+  'stkReasonExpired': [
+    'منتهي الصلاحية',
+    'Expired',
+    'Süresi geçmiş',
+  ],
+  'stkReasonOwnUse': [
+    'استعمال المحل',
+    'Own use',
+    'Kendi kullanım',
+  ],
+  'stkReasonTheft': [
+    'سرقة',
+    'Theft',
+    'Hırsızlık',
+  ],
+  'stkReasonOther': [
+    'سبب آخر',
+    'Other',
+    'Diğer',
+  ],
+  'stkFactOn': [
+    'تم تشغيل المخزون',
+    'Stock switched on',
+    'Stok açıldı',
+  ],
+  'stkFactOff': [
+    'تم إيقاف المخزون',
+    'Stock switched off',
+    'Stok kapatıldı',
+  ],
+  'stkBelowWarn': [
+    'تنبيه فقط',
+    'Warn',
+    'Uyar',
+  ],
+  'stkBelowForbid': [
+    'منع',
+    'Forbid',
+    'Yasakla',
+  ],
+  'stkBelowOff': [
+    'بلا تنبيه',
+    'No warning',
+    'Uyarma',
+  ],
+  'stkFactBelow': [
+    'البيع بأكثر من الموجود: {mode}',
+    'Selling more than in stock: {mode}',
+    'Stoktan fazla satış: {mode}',
+  ],
+  'stkFactCountersOn': [
+    'الأجهزة الأخرى تجرد المخزون',
+    'Other devices count stock',
+    'Diğer cihazlar stok sayar',
+  ],
+  'stkFactCountersOff': [
+    'الأجهزة الأخرى لا تجرد المخزون',
+    'Other devices do not count stock',
+    'Diğer cihazlar stok saymaz',
+  ],
+  'licenseFeatureInventory': [
+    'المخزون',
+    'Stock',
+    'Stok',
+  ],
+  'licenseFeaturePurchases': [
+    'الموردون والمشتريات',
+    'Suppliers & purchases',
+    'Tedarikçiler ve alışlar',
+  ],
+  'licenseFeatureMultiLocation': [
+    'عدة مستودعات',
+    'Several locations',
+    'Birden fazla depo',
+  ],
+  'stkPermView': [
+    'فتح قائمة المخزون وسجل حركة المنتج',
+    'Open the stock list and a product\'s history',
+    'Stok listesini ve ürün geçmişini açma',
+  ],
+  'stkPermCount': [
+    'جرد المخزون الأول',
+    'Count the opening stock',
+    'Açılış stokunu sayma',
+  ],
+  'stkPermAdjust': [
+    'جرد منتج وشطب البضاعة وتحديد الحد الأدنى',
+    'Count one product, write goods off, set minimums',
+    'Tek ürün sayma, fire yazma, alt sınır belirleme',
+  ],
+  'stkPermSellBelow': [
+    'البيع بأكثر من المتوفر حيث يكون ممنوعاً',
+    'Sell more than there is where it is forbidden',
+    'Yasak olduğu yerde stoktan fazla satma',
+  ],
+  'stkTitle': [
+    'المخزون',
+    'Stock',
+    'Stok',
+  ],
+  'stkSettingsUse': [
+    'متابعة المخزون',
+    'Keep stock',
+    'Stok takibi',
+  ],
+  'stkSettingsUseHint': [
+    'كم بقي من كل منتج. كل منتج يبدأ «لم يُجرد بعد»، ولا يتغير شيء في البيع حتى تجرده.',
+    'How many of each product are left. Every product starts as “not counted yet”; nothing changes at the sale until you count it.',
+    'Her üründen kaç tane kaldığı. Her ürün “henüz sayılmadı” olarak başlar; siz sayana kadar satışta hiçbir şey değişmez.',
+  ],
+  'stkSwitchOffTitle': [
+    'إيقاف متابعة المخزون؟',
+    'Switch stock off?',
+    'Stok takibi kapatılsın mı?',
+  ],
+  'stkSwitchOffText': [
+    'تختفي الأعداد ولا يُحذف شيء. إذا فعّلتها لاحقًا يجب جرد كل المنتجات من جديد، لأن المبيعات في هذه الفترة لا تُحسب.',
+    'The numbers are hidden, nothing is deleted. If you switch it on again later, everything must be counted again, because sales in between are not subtracted.',
+    'Sayılar gizlenir, hiçbir şey silinmez. Daha sonra yeniden açarsanız her şeyin yeniden sayılması gerekir, çünkü bu aradaki satışlar düşülmez.',
+  ],
+  'stkSwitchOff': [
+    'إيقاف',
+    'Switch off',
+    'Kapat',
+  ],
+  'stkSettingsBelowZero': [
+    'البيع بأكثر من الموجود',
+    'Selling more than in stock',
+    'Stoktan fazla satış',
+  ],
+  'stkForbidOffline': [
+    'كل جهاز يعرف أعداده فقط: إذا انقطع الاتصال قد يبيع جهازان آخر قطعة. يبقى البيعان صحيحين ويخبرك الجهاز الرئيسي بذلك.',
+    'Each device goes by the numbers it knows: without a connection two devices may both sell the last piece. Both sales stand, and the main device tells you.',
+    'Her cihaz kendi bildiği sayılara bakar: bağlantı yokken iki cihaz son parçayı ayrı ayrı satabilir. İki satış da geçerli kalır ve ana cihaz size bildirir.',
+  ],
+  'stkSettingsCounters': [
+    'الأجهزة الأخرى تجرد المخزون',
+    'Other devices can count stock',
+    'Diğer cihazlar stok sayabilir',
+  ],
+  'stkSettingsCountersHint': [
+    'لمحل بلا مستخدمين. مع وجود مستخدمين تحدد الأدوار ذلك.',
+    'For a shop without users. With users, the roles decide.',
+    'Kullanıcısı olmayan dükkân için. Kullanıcı varsa roller belirler.',
+  ],
+  'stkCountersOff': [
+    'جرد المخزون متوقف على هذا الجهاز. يُفعَّل من الجهاز الرئيسي: الإعدادات ← المخزون.',
+    'Counting stock is switched off for this device. It is switched on on the main device: Settings → Stock.',
+    'Bu cihazda stok sayımı kapalı. Ana cihazdan açılır: Ayarlar → Stok.',
+  ],
+  'stkRestZero': [
+    'كل ما لم يُجرد = 0',
+    'Everything not counted is 0',
+    'Sayılmayan her şey 0',
+  ],
+  'stkRestZeroHint': [
+    'لمحل جديد رفوفه فارغة، أو في نهاية الجرد الأول.',
+    'For a new shop with empty shelves, or at the end of the first count.',
+    'Rafları boş yeni bir dükkân için ya da ilk sayımın sonunda.',
+  ],
+  'stkRestZeroText': [
+    'منتجات لم تُجرد بعد: {count}. سيُسجَّل عددها 0. ما جردته يبقى كما هو.',
+    'Products not counted yet: {count}. They get the number 0. What you counted stays as it is.',
+    'Henüz sayılmayan ürün: {count}. Sayıları 0 olur. Saydıklarınız olduğu gibi kalır.',
+  ],
+  'stkRestZeroNone': [
+    'كل المنتجات مجرودة.',
+    'Every product is counted.',
+    'Bütün ürünler sayılmış.',
+  ],
+  'stkRestZeroDone': [
+    'منتجات سُجِّل عددها 0: {count}',
+    'Products set to 0: {count}',
+    '0 olarak kaydedilen ürün: {count}',
+  ],
+  'stkSetZero': [
+    'سجّل 0',
+    'Set to 0',
+    '0 yap',
+  ],
+  'stkAskRolesTitle': [
+    'إعطاء المديرين صلاحيات المخزون؟',
+    'Give managers the stock permissions?',
+    'Yöneticilere stok izinleri verilsin mi?',
+  ],
+  'stkAskRolesText': [
+    'الأدوار الموجودة لا تأخذ شيئًا جديدًا وحدها. يستطيع المديرون بعدها رؤية المخزون والجرد وتسجيل التالف والبيع بأكثر من الموجود.',
+    'The roles you have get nothing new by themselves. Managers could then see the stock, count, write goods off and sell more than there is.',
+    'Mevcut roller kendiliğinden yeni izin almaz. Yöneticiler böylece stoku görebilir, sayabilir, zayiat düşebilir ve stoktan fazla satabilir.',
+  ],
+  'stkAskRolesCosts': [
+    'ورؤية التكلفة وقيمة المخزون أيضًا',
+    'Also see costs and the stock value',
+    'Maliyetleri ve stok değerini de görsün',
+  ],
+  'stkAskRolesYes': [
+    'أعطهم',
+    'Give them',
+    'Ver',
+  ],
+  'stkAskRolesNo': [
+    'لا',
+    'No',
+    'Hayır',
+  ],
+  'stkProgress': [
+    'جُرد {counted} من {total}',
+    '{counted} of {total} counted',
+    '{total} üründen {counted} sayıldı',
+  ],
+  'stkFilterLow': [
+    'قارب النفاد ({count})',
+    'Low ({count})',
+    'Azalan ({count})',
+  ],
+  'stkFilterNotCounted': [
+    'لم يُجرد ({count})',
+    'Not counted ({count})',
+    'Sayılmadı ({count})',
+  ],
+  'stkFilterBelow': [
+    'تحت الصفر ({count})',
+    'Below zero ({count})',
+    'Sıfırın altında ({count})',
+  ],
+  'stkNotCounted': [
+    'لم يُجرد بعد',
+    'Not counted yet',
+    'Henüz sayılmadı',
+  ],
+  'stkMinimumIs': [
+    'الحد الأدنى {qty}',
+    'Minimum {qty}',
+    'En az {qty}',
+  ],
+  'stkListEmpty': [
+    'لا منتجات هنا',
+    'No products here',
+    'Burada ürün yok',
+  ],
+  'stkCountAction': [
+    'جرد',
+    'Count',
+    'Say',
+  ],
+  'stkInStock': [
+    'الموجود',
+    'In stock',
+    'Stokta',
+  ],
+  'stkCountedOn': [
+    'جُرد في {date}',
+    'Counted {date}',
+    '{date} tarihinde sayıldı',
+  ],
+  'stkLastSale': [
+    'آخر بيع {date}',
+    'Last sold {date}',
+    'Son satış {date}',
+  ],
+  'stkICounted': [
+    'جردتُ…',
+    'I counted…',
+    'Saydım…',
+  ],
+  'stkWriteOff': [
+    'تسجيل تالف أو فاقد',
+    'Write off',
+    'Zayiat düş',
+  ],
+  'stkMinimum': [
+    'الحد الأدنى',
+    'Minimum',
+    'En az',
+  ],
+  'stkMinimumHint': [
+    'ينبّهك التطبيق عندما يبقى هذا العدد أو أقل.',
+    'The app tells you when this many or fewer are left.',
+    'Bu kadar ya da daha az kalınca uygulama haber verir.',
+  ],
+  'stkMinimumNone': [
+    'بلا حد: ينبّهك عند 0',
+    'None: tells you at 0',
+    'Yok: 0 olunca haber verir',
+  ],
+  'stkMinimumRemove': [
+    'بلا حد',
+    'No minimum',
+    'Sınır yok',
+  ],
+  'stkHistory': [
+    'الحركات',
+    'History',
+    'Hareketler',
+  ],
+  'stkHistoryEmpty': [
+    'لا حركات بعد',
+    'Nothing yet',
+    'Henüz hareket yok',
+  ],
+  'stkLeft': [
+    'بقي {qty}',
+    '{qty} left',
+    '{qty} kaldı',
+  ],
+  'stkMoveOpening': [
+    'الجرد الأول',
+    'First count',
+    'İlk sayım',
+  ],
+  'stkMoveCount': [
+    'جرد',
+    'Count',
+    'Sayım',
+  ],
+  'stkMoveCountFix': [
+    'تصحيح جرد',
+    'Correction of a count',
+    'Sayım düzeltmesi',
+  ],
+  'stkMoveSale': [
+    'بيع',
+    'Sale',
+    'Satış',
+  ],
+  'stkMoveSaleVoid': [
+    'إلغاء بيع',
+    'Sale voided',
+    'Satış iptali',
+  ],
+  'stkMoveReturn': [
+    'مرتجع',
+    'Return',
+    'İade',
+  ],
+  'stkMovePurchase': [
+    'شراء',
+    'Purchase',
+    'Alış',
+  ],
+  'stkMovePurchaseVoid': [
+    'إلغاء شراء',
+    'Purchase voided',
+    'Alış iptali',
+  ],
+  'stkMovePurchaseReturn': [
+    'مرتجع إلى المورّد',
+    'Returned to the supplier',
+    'Tedarikçiye iade',
+  ],
+  'stkMoveTransferOut': [
+    'نقل إلى مكان آخر',
+    'Moved to another place',
+    'Başka yere gönderildi',
+  ],
+  'stkMoveTransferIn': [
+    'نقل من مكان آخر',
+    'Moved from another place',
+    'Başka yerden geldi',
+  ],
+  'stkMoveWriteOff': [
+    'تالف أو فاقد',
+    'Write-off',
+    'Zayiat',
+  ],
+  'stkMoveMerge': [
+    'دمج منتجين',
+    'Products merged',
+    'Ürünler birleştirildi',
+  ],
+  'stkMoveCost': [
+    'تغيير التكلفة',
+    'Cost changed',
+    'Maliyet değişti',
+  ],
+  'stkMoveReversal': [
+    'إلغاء تالف أو فاقد',
+    'Write-off cancelled',
+    'Zayiat iptali',
+  ],
+  'stkMoveOther': [
+    'حركة مخزون',
+    'Stock movement',
+    'Stok hareketi',
+  ],
+  'stkCancelWriteOff': [
+    'إلغاء التسجيل',
+    'Cancel the write-off',
+    'Zayiatı iptal et',
+  ],
+  'stkCancelWriteOffText': [
+    'تعود {qty} إلى المخزون.',
+    '{qty} goes back into the stock.',
+    '{qty} stoka geri döner.',
+  ],
+  'stkCancelled': [
+    'أُلغي',
+    'Cancelled',
+    'İptal edildi',
+  ],
+  'stkCountTitle': [
+    'كم الموجود؟',
+    'How many are there?',
+    'Kaç tane var?',
+  ],
+  'stkCountNow': [
+    'في التطبيق الآن: {qty}',
+    'In the app now: {qty}',
+    'Şu an uygulamada: {qty}',
+  ],
+  'stkCountedLabel': [
+    'العدد',
+    'Counted',
+    'Sayılan',
+  ],
+  'stkQtyInvalid': [
+    'اكتب عددًا',
+    'Enter a number',
+    'Bir sayı girin',
+  ],
+  'stkHowMany': [
+    'الكمية',
+    'How many',
+    'Kaç tane',
+  ],
+  'stkReason': [
+    'السبب',
+    'Why',
+    'Neden',
+  ],
+  'stkNote': [
+    'ملاحظة (اختياري)',
+    'Note (optional)',
+    'Not (isteğe bağlı)',
+  ],
+  'stkCountTitlePage': [
+    'جرد المخزون',
+    'Count stock',
+    'Stok sayımı',
+  ],
+  'stkCountHint': [
+    'امسح منتجًا، اكتب عدده، ثم امسح التالي.',
+    'Scan a product, type how many, scan the next one.',
+    'Bir ürün okutun, sayısını yazın, sonrakini okutun.',
+  ],
+  'stkModeType': [
+    'اكتب العدد',
+    'Type the number',
+    'Sayıyı yaz',
+  ],
+  'stkModeOne': [
+    '+1 لكل مسحة',
+    '+1 per scan',
+    'Her okutmada +1',
+  ],
+  'stkSaveScan': [
+    'احفظ وامسح التالي',
+    'Save, scan next',
+    'Kaydet, sonrakini okut',
+  ],
+  'stkNotThisOne': [
+    'ليس هذا',
+    'Not this one',
+    'Bu değil',
+  ],
+  'stkAlreadyTitle': [
+    '«{name}»: الموجود {qty}',
+    '«{name}»: already {qty}',
+    '«{name}»: zaten {qty}',
+  ],
+  'stkAlreadyText': [
+    'هل تضيف إليه ما تجرده الآن (رف ثانٍ)، أم تستبدله؟',
+    'Add what you count now to it (a second shelf), or replace it?',
+    'Şimdi saydığınız üzerine mi eklensin (ikinci raf), yoksa yerine mi geçsin?',
+  ],
+  'stkAlreadyAdd': [
+    'أضف',
+    'Add',
+    'Ekle',
+  ],
+  'stkAlreadyReplace': [
+    'استبدل',
+    'Replace',
+    'Değiştir',
+  ],
+  'stkAddsTo': [
+    'يُضاف إلى {qty}',
+    'Added to {qty}',
+    '{qty} üzerine eklenir',
+  ],
+  'stkPerPackage': [
+    'بالـ {package}: كل واحد = {qty}',
+    'In {package}: each = {qty}',
+    '{package} olarak: her biri = {qty}',
+  ],
+  'stkIsInAll': [
+    '= {qty}',
+    '= {qty}',
+    '= {qty}',
+  ],
+  'stkCountedJustNow': [
+    'جُرد الآن',
+    'Counted just now',
+    'Az önce sayıldı',
+  ],
+  'stkNextUncounted': [
+    'لم يُجرد بعد',
+    'Not counted yet',
+    'Henüz sayılmadı',
+  ],
+  'stkAllCounted': [
+    'كل المنتجات مجرودة',
+    'Every product is counted',
+    'Bütün ürünler sayıldı',
+  ],
+  'stkNotTracked': [
+    '«{name}» لا يُتابَع مخزونه. غيّر ذلك في صفحة المنتج.',
+    'The stock of «{name}» is not kept. Change that on the product\'s page.',
+    '«{name}» için stok tutulmuyor. Bunu ürünün sayfasında değiştirin.',
+  ],
+  'stkNotFound': [
+    'لا منتج بهذا الاسم أو الباركود',
+    'No product with this name or barcode',
+    'Bu ad veya barkodla ürün yok',
+  ],
+  'stkSavedLine': [
+    '«{name}»: {qty}',
+    '«{name}»: {qty}',
+    '«{name}»: {qty}',
+  ],
+  'stkCostOne': [
+    'تكلفة الواحد ({currency})',
+    'Cost of one ({currency})',
+    'Birinin maliyeti ({currency})',
+  ],
+  'stkValueTitle': [
+    'قيمة المخزون',
+    'Stock value',
+    'Stok değeri',
+  ],
+  'stkValueTotal': [
+    'القيمة بالتكلفة',
+    'Value at cost',
+    'Maliyet değeri',
+  ],
+  'stkValueUnknown': [
+    'بلا تكلفة وغير محسوبة: {count}',
+    'Without a cost, not in the total: {count}',
+    'Maliyeti olmayan, toplama girmeyen: {count}',
+  ],
+  'stkValueBelow': [
+    'تحت الصفر: اجردها من جديد',
+    'Below zero: count these again',
+    'Sıfırın altında: bunları yeniden sayın',
+  ],
+  'stkValueBelowHint': [
+    'هذه الأعداد خطأ وليست بضاعة، ولا تُطرح من القيمة.',
+    'These numbers are a mistake, not goods. They are not subtracted.',
+    'Bu sayılar mal değil, hatadır. Değerden düşülmez.',
+  ],
+  'stkValueEmpty': [
+    'لا شيء مجرود بعد',
+    'Nothing is counted yet',
+    'Henüz hiçbir şey sayılmadı',
+  ],
+  'stkValueDevice': [
+    'كما يعرفها هذا الجهاز، الساعة {time}',
+    'As this device knows it, {time}',
+    'Bu cihazın bildiği kadarıyla, saat {time}',
+  ],
+  'stkHomeLow': [
+    'قارب النفاد: {count}',
+    'Low stock: {count}',
+    'Azalan ürün: {count}',
+  ],
+  'stkOnlyLeft': [
+    'بقي {qty} فقط',
+    'Only {qty} left',
+    'Yalnızca {qty} kaldı',
+  ],
+  'stkWillBe': [
+    'سيصبح المخزون {qty}',
+    'Stock will be {qty}',
+    'Stok {qty} olacak',
+  ],
+  'stkShortLine': [
+    '{name}: الموجود {qty}',
+    '{name}: {qty} in stock',
+    '{name}: stokta {qty}',
+  ],
+  'stkForbidden': [
+    'لا يكفي المخزون. {items}',
+    'Not enough in stock. {items}',
+    'Stok yetmiyor. {items}',
+  ],
+  'stkPinReason': [
+    'البيع بأكثر من الموجود. {items}',
+    'Sell more than in stock. {items}',
+    'Stoktan fazla satış. {items}',
+  ],
+  'stkReturnShelf': [
+    'إلى الرف',
+    'Back on the shelf',
+    'Rafa geri',
+  ],
+  'stkReturnDamaged': [
+    'تالف',
+    'Damaged',
+    'Hasarlı',
+  ],
+  'stkTrack': [
+    'متابعة مخزون هذا المنتج',
+    'Keep the stock of this product',
+    'Bu ürünün stokunu tut',
+  ],
+  'stkUnitChangedTitle': [
+    'اجرده بالوحدة الجديدة',
+    'Count it in the new unit',
+    'Yeni birimle sayın',
+  ],
+  'stkUnitChangedText': [
+    'كان المخزون {qty}. الوحدة الآن «{unit}»، والعدد القديم لم يعد صحيحًا.',
+    'The stock was {qty}. The unit is «{unit}» now, so the old number is not right any more.',
+    'Stok {qty} idi. Birim artık «{unit}», bu yüzden eski sayı doğru değil.',
+  ],
+  'stkSummaryLow': [
+    'منتجات قاربت النفاد',
+    'Products low in stock',
+    'Stoku azalan ürünler',
   ],
 };

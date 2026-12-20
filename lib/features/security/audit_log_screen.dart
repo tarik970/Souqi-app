@@ -11,6 +11,7 @@ import '../../data/repositories/archive_repository.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customer_merge_text.dart';
+import '../stock/stock_text.dart';
 import '../sync/hand_in_review.dart';
 import 'audit_providers.dart';
 import 'audit_user_facts.dart';
@@ -311,6 +312,13 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.syncDeleteKept => l10n.hubrAuditDeleteKept,
       AuditAction.syncOverpaid => l10n.fixAuditOverpaid,
       AuditAction.reviewDecision => l10n.auditReviewDecision,
+      AuditAction.stockWriteOff => l10n.stkAuditWriteOff,
+      AuditAction.stockWriteOffCancel => l10n.stkAuditWriteOffCancel,
+      AuditAction.stockSettings => l10n.stkAuditSettings,
+      AuditAction.stockRestZero => l10n.stkAuditRestZero,
+      AuditAction.stockBelowZero => l10n.stkAuditBelowZero,
+      AuditAction.syncOversold => l10n.stkAuditOversold,
+      AuditAction.syncCountAgain => l10n.stkAuditCountAgain,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -431,6 +439,13 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.syncDeleteKept => Icons.restore_page_outlined,
       AuditAction.syncOverpaid => Icons.price_check_outlined,
       AuditAction.reviewDecision => Icons.fact_check_outlined,
+      AuditAction.stockWriteOff => Icons.delete_sweep_outlined,
+      AuditAction.stockWriteOffCancel => Icons.undo,
+      AuditAction.stockSettings => Icons.inventory_2_outlined,
+      AuditAction.stockRestZero => Icons.exposure_zero,
+      AuditAction.stockBelowZero => Icons.production_quantity_limits,
+      AuditAction.syncOversold => Icons.production_quantity_limits,
+      AuditAction.syncCountAgain => Icons.pin_outlined,
       null => Icons.info_outline,
     };
 
@@ -618,7 +633,10 @@ class _AuditTile extends ConsumerWidget {
       ...custAuditFacts(l10n, entry, locale: locale),
       // A removed device's hand-in (app 1.4.3): what came, how much.
       ...handInAuditFacts(l10n, entry, locale: locale),
-      if (details['reason'] is String &&
+      // Stock (app 2.0.0): how many, in which unit, why.
+      ...stockAuditFacts(l10n, entry, locale: locale),
+      if (!isStockAudit(entry) &&
+          details['reason'] is String &&
           (details['reason'] as String).isNotEmpty)
         l10n.auditDetailReason(details['reason'] as String),
     ];

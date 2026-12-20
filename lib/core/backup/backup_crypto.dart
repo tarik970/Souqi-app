@@ -1,17 +1,17 @@
 /// The backup password and what it protects.
 ///
-/// A backup carries the two card-code keys (AES ‖ HMAC, see `CodeCipher`) —
-/// whoever has them and the database can read every card in stock. So they
-/// are never written in the clear: they travel sealed with AES-256-GCM under
-/// a key DERIVED from the backup password,
+/// A backup carries the whole shop and the two card-code keys (AES ‖ HMAC,
+/// see `CodeCipher`). Neither is ever written in the clear (the database
+/// since app 2.0.0, `sealed_file.dart`): they travel sealed with AES-256-GCM
+/// under a key DERIVED from the backup password,
 ///
 ///     master = PBKDF2-HMAC-SHA256(password, salt, iterations)   (32 bytes)
 ///     enc    = HMAC-SHA256(master, "souqi-backup-enc-v1")
 ///     mac    = HMAC-SHA256(master, "souqi-backup-mac-v1")
 ///
 /// with a random 16-byte salt per password and [backupKdfIterations] rounds
-/// (both recorded in the manifest, so they can change later). `enc` seals the
-/// secrets; `mac` signs the manifest, whose checksums cover every file — a
+/// (both recorded in the manifest, so they can change later). `enc` seals
+/// them; `mac` signs the manifest, whose checksums cover every file — a
 /// file altered after the fact fails once the password is entered.
 ///
 /// GCM's tag is what tells a wrong password: it fails safely, before anything

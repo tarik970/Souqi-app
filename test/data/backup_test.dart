@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:souqi/core/backup/backup_crypto.dart';
 import 'package:souqi/core/backup/backup_file.dart';
+import 'package:souqi/core/backup/sealed_file.dart';
 import 'package:souqi/core/constants/settings_keys.dart';
 import 'package:souqi/core/money/exchange.dart';
 import 'package:souqi/core/providers.dart';
@@ -20,6 +22,8 @@ import 'package:souqi/data/repositories/archive_repository.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
 import 'package:souqi/data/repositories/invoice_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
+import 'package:souqi/data/repositories/stock_ledger.dart';
+import 'package:souqi/data/repositories/stock_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
 import 'package:souqi/domain/models/cart.dart';
 import 'package:souqi/domain/models/currency.dart';
@@ -252,7 +256,8 @@ void main() {
       expect(created.manifest.schemaVersion, AppDatabase.schemaVersion);
       expect(created.name, matches(RegExp(r'^souqi-backup-\d{4}-\d\d-\d\d-\d{4}\.souqi$')));
 
-      // The keys are in the file, but never in the clear.
+      // The keys are in the file, but never in the clear — and neither is
+      // anything else of the shop (app 2.0.0).
       final zip = ZipDecoder().decodeBytes(File(created.path).readAsBytesSync());
       final aKey = a.keys.values[CodeCipher.keyName]!;
       for (final entry in zip) {
@@ -260,7 +265,18 @@ void main() {
         expect(latin1.decode(bytes, allowInvalid: true), isNot(contains(aKey)),
             reason: entry.name);
       }
-      expect(zip.find(BackupEntry.logo)!.readBytes(), [137, 80, 78, 71, 1, 2, 3]);
+      _expectNothingReadable(File(created.path), [
+        'Al-Baraka',
+        'Ahmad',
+        'Sara',
+        'Card 5000',
+        'Sugar',
+        'Bread',
+        'SQLite format 3',
+        'CREATE TABLE',
+      ]);
+      expect(zip.find(BackupEntry.logo), isNull,
+          reason: 'the logo is in the database; no copy lies beside it');
       await a.db.close();
 
       final b = await phone('b');
@@ -483,22 +499,31 @@ void main() {
       final extracted = await b.service.inspect(created.path);
       // Change the data and repack it with fresh checksums — without the
       // password there is no way to sign the new manifest.
-      final raw = await databaseFactoryFfi.openDatabase(extracted.database.path);
-      await raw.update('settings', {'value': 'Someone else'},
-          where: 'key = ?', whereArgs: [SettingsKeys.shopName]);
-      await raw.close();
-      final forged = await _repack(
-        extracted,
-        p.join(root.path, 'forged.souqi'),
-        sign: (bytes) => 'f' * 64,
-      );
+      //
+      // A database of another shop, sealed with another password; and one
+      // in the clear, in a manifest that says "format version 1", which an
+      // old backup would be.
+      final other = await phone('other');
+      await insertProduct(other.db.db, name: 'Someone else', code: 'X');
+      await other.db.close();
+      final wrongKey = await newBackupKey('another', iterations: iterations);
+      for (final (name, key) in [('sealed', wrongKey), ('clear', null)]) {
+        final forged = await _repack(
+          extracted,
+          p.join(root.path, 'forged-$name.souqi'),
+          database: File(other.db.path),
+          key: key,
+          sign: (bytes) => 'f' * 64,
+        );
+        final reopened = await b.service.inspect(forged);
+        expect(reopened.manifest.formatVersion, key == null ? 1 : 2);
+        await expectLater(
+          b.service.unlock(reopened, password),
+          throwsA(isA<CorruptBackupException>()),
+          reason: name,
+        );
+      }
       await extracted.discard();
-
-      final reopened = await b.service.inspect(forged);
-      await expectLater(
-        b.service.unlock(reopened, password),
-        throwsA(isA<CorruptBackupException>()),
-      );
       await untouched();
     });
 
@@ -513,6 +538,7 @@ void main() {
       final newer = await _repack(
         extracted,
         p.join(root.path, 'newer.souqi'),
+        database: null,
         schemaVersion: AppDatabase.schemaVersion + 1,
         sign: key.sign,
       );
@@ -536,12 +562,15 @@ void main() {
       await a.db.close();
 
       final extracted = await b.service.inspect(created.path);
-      final raw = await databaseFactoryFfi.openDatabase(extracted.database.path);
+      final inside = (await b.service.unlock(extracted, password)).database;
+      final raw = await databaseFactoryFfi.openDatabase(inside.path);
       await raw.execute('PRAGMA user_version = 99');
       await raw.close();
       final lying = await _repack(
         extracted,
         p.join(root.path, 'lying.souqi'),
+        database: inside,
+        key: key,
         sign: key.sign,
       );
       await extracted.discard();
@@ -554,6 +583,182 @@ void main() {
       );
       await untouched();
       expect(leftovers(b.db), isEmpty);
+    });
+  });
+
+  group('the whole database is encrypted (app 2.0.0)', () {
+    test('a sealed database damaged where its checksum was recomputed, cut '
+        'short, or with two chunks traded: never opened, nothing left behind',
+        () async {
+      final dir = await Directory(p.join(root.path, 'seal')).create();
+      File file(String name) => File(p.join(dir.path, name));
+      final key = await newBackupKey(password, iterations: iterations);
+      // Three chunks, the last one short; nothing in it repeats.
+      final bytes = Uint8List(2 * sealedChunkSize + 12345);
+      final random = Random(7);
+      for (var i = 0; i < bytes.length; i++) {
+        bytes[i] = random.nextInt(256);
+      }
+      await file('plain').writeAsBytes(bytes);
+      final info = await sealFile(
+        plain: file('plain'),
+        sealed: file('sealed'),
+        key: key,
+        label: backupSealLabel,
+      );
+      expect(info.chunks, 3);
+      Future<void> open(List<int> sealed,
+          {SealedFileInfo? as, String label = backupSealLabel}) async {
+        await file('try').writeAsBytes(sealed);
+        await openSealedFile(
+          sealed: file('try'),
+          plain: file('out'),
+          key: key,
+          info: as ?? info,
+          label: label,
+        );
+      }
+
+      final sealed = await file('sealed').readAsBytes();
+      await open(sealed);
+      expect(await file('out').readAsBytes(), bytes);
+
+      final starts = <int>[0];
+      while (starts.last < sealed.length) {
+        starts.add(starts.last +
+            4 +
+            ByteData.sublistView(sealed, starts.last).getUint32(0));
+      }
+      expect(starts, hasLength(4));
+      List<int> chunk(int i) => sealed.sublist(starts[i], starts[i + 1]);
+      final flipped = Uint8List.fromList(sealed)..[starts[1] + 500] ^= 1;
+      final corrupt = throwsA(isA<CorruptSealedFileException>());
+      await expectLater(open(flipped), corrupt);
+      await expectLater(open([...chunk(0), ...chunk(2), ...chunk(1)]), corrupt);
+      await expectLater(open([...chunk(0), ...chunk(1)]), corrupt);
+      await expectLater(
+        open(
+          [...chunk(0), ...chunk(1)],
+          as: SealedFileInfo(
+            plainSize: info.plainSize,
+            plainSha256: info.plainSha256,
+            sealedSize: info.sealedSize,
+            sealedSha256: info.sealedSha256,
+            chunks: 2,
+          ),
+        ),
+        corrupt,
+        reason: 'the last chunk knows it is the last',
+      );
+      await expectLater(open([...sealed, 0]), corrupt);
+      // Sealed for something else (a year archive): not a backup database.
+      await expectLater(
+        open(sealed, label: 'souqi-archive-v1'),
+        throwsA(isA<WrongBackupPasswordException>()),
+      );
+      expect(file('out').existsSync(), isFalse);
+    });
+
+    test('a file of a format this version does not know says "made by a '
+        'newer version", not "damaged"', () async {
+      final a = await phone('a');
+      await insertProduct(a.db.db, name: 'Rice');
+      final (created, _) = await backUp(a);
+      await a.db.close();
+      final zip = ZipDecoder().decodeBytes(File(created.path).readAsBytesSync());
+      final manifest = jsonDecode(
+        utf8.decode(zip.find(BackupEntry.manifest)!.readBytes()!),
+      ) as Map<String, Object?>;
+      expect(manifest['formatVersion'], 2);
+      manifest['formatVersion'] = 3;
+      final future = File(p.join(root.path, 'future.souqi'));
+      await future.writeAsBytes(ZipEncoder().encodeBytes(Archive()
+        ..add(ArchiveFile.string(BackupEntry.manifest, jsonEncode(manifest)))
+        ..add(ArchiveFile.string(BackupEntry.signature, 'x'))));
+      final b = await phone('b');
+      await expectLater(
+        b.service.inspect(future.path),
+        throwsA(isA<NewerBackupException>()),
+      );
+      await b.db.close();
+    });
+
+    // `plain-backup.souqi` was written by the code of app 1.4.7 itself
+    // (test/fixtures/sync_1_4_7/README.md): its database is in the clear.
+    const oldBackup = 'test/fixtures/sync_1_4_7/plain-backup.souqi';
+
+    test('AN OLD BACKUP, NOT ENCRYPTED, STILL RESTORES: made by 1.4.7, with '
+        'its card codes', () async {
+      final b = await phone('b');
+      await ownData(b);
+      final extracted = await b.service.inspect(oldBackup);
+      expect(extracted.manifest.formatVersion, 1);
+      expect(extracted.manifest.appVersion, '1.4.7+15');
+      expect(extracted.manifest.schemaVersion, 14);
+      await expectLater(
+        b.service.unlock(extracted, 'not the password'),
+        throwsA(isA<WrongBackupPasswordException>()),
+      );
+      final unlocked = await b.service.unlock(extracted, password);
+      final restored = await b.service
+          .restore(unlocked, live: b.db, closeLive: b.db.close);
+      final db = restored.db;
+      expect(
+        (await db.rawQuery('PRAGMA user_version')).first.values.first,
+        AppDatabase.schemaVersion,
+      );
+      expect(await SettingsRepository(db).getString(SettingsKeys.shopName),
+          'Al-Baraka');
+      expect((await db.query('invoices')).single['customer_name'], 'Sara');
+      expect((await db.query('invoice_items')).single['qty_thousandths'], 7000);
+      // Stock is new to it: nothing is counted, no paper names a place, and
+      // the shop can switch it on.
+      expect(await StockLedger.switchedOnAt(db), isNull);
+      for (final table in const [
+        'stock_locations',
+        'stock_movements',
+        'stock_levels',
+      ]) {
+        expect(await db.query(table), isEmpty, reason: table);
+      }
+      expect((await db.query('invoices')).single['location_id'], isNull);
+      expect((await db.query('invoice_items')).single['location_id'], isNull);
+      await StockRepository(db).switchOn();
+      expect(await StockLedger.switchedOnAt(db), isNotNull);
+      expect(await db.query('stock_locations'), hasLength(1));
+      expect(await db.query('stock_movements'), isEmpty);
+      final sara = (await db.query('customers')).single['id']! as int;
+      expect(await DebtRepository(db).balanceOf(sara), 9000);
+      final hit = await VoucherRepository(db, CodeCipher(b.keys))
+          .lookup('1111-2222-3333');
+      expect(hit.single.status, VoucherStatus.available);
+      expect(hit.single.unreadable, isFalse);
+      // The next backup of the same shop is encrypted.
+      final (again, _) = await backUp((db: restored, keys: b.keys, service: b.service));
+      expect(again.manifest.formatVersion, 2);
+      _expectNothingReadable(File(again.path), ['Al-Baraka', 'Sara', 'Rice']);
+      await restored.close();
+    });
+
+    test('an old backup that was altered is refused as before', () async {
+      final b = await phone('b');
+      await ownData(b);
+      final extracted = await b.service.inspect(oldBackup);
+      final raw =
+          await databaseFactoryFfi.openDatabase(extracted.database.path);
+      await raw.update('settings', {'value': 'Someone else'},
+          where: 'key = ?', whereArgs: [SettingsKeys.shopName]);
+      await raw.close();
+      final forged = await _repack(
+        extracted,
+        p.join(root.path, 'forged-old.souqi'),
+        sign: (bytes) => 'f' * 64,
+      );
+      await expectLater(
+        b.service.unlock(await b.service.inspect(forged), password),
+        throwsA(isA<CorruptBackupException>()),
+      );
+      await b.db.close();
     });
   });
 
@@ -777,21 +982,66 @@ int _indexOf(List<int> haystack, List<int> needle, {int from = 0}) {
   throw StateError('not found');
 }
 
+/// The file at [backup] shows none of [secrets] to whoever opens the zip.
+void _expectNothingReadable(File backup, List<String> secrets) {
+  final zip = ZipDecoder().decodeBytes(backup.readAsBytesSync());
+  expect(zip.files, isNotEmpty);
+  for (final entry in zip) {
+    final bytes = entry.readBytes()!;
+    for (final secret in secrets) {
+      for (final form in [utf8.encode(secret), _utf16(secret)]) {
+        expect(_contains(bytes, form), isFalse,
+            reason: '"$secret" can be read in ${entry.name}');
+      }
+    }
+  }
+}
+
+List<int> _utf16(String text) =>
+    [for (final unit in text.codeUnits) ...[unit & 0xff, unit >> 8]];
+
+bool _contains(List<int> haystack, List<int> needle) {
+  outer:
+  for (var i = 0; i <= haystack.length - needle.length; i++) {
+    for (var j = 0; j < needle.length; j++) {
+      if (haystack[i + j] != needle[j]) continue outer;
+    }
+    return true;
+  }
+  return false;
+}
+
 /// Packs [extracted] again with fresh checksums — what someone without the
-/// password could do — optionally claiming another schema version.
+/// password could do — optionally claiming another schema version. With
+/// [database] that file takes the place of the shop's: sealed with [key], or
+/// in the clear (format version 1) without one.
 Future<String> _repack(
   ExtractedBackup extracted,
   String out, {
+  File? database,
+  BackupKey? key,
   int? schemaVersion,
   required String Function(List<int> bytes) sign,
 }) async {
   final m = extracted.manifest;
+  var seal = database == null ? m.seal : null;
+  var inside = database ?? extracted.database;
+  if (database != null && key != null) {
+    inside = File('$out.sealed');
+    seal = await sealFile(
+      plain: database,
+      sealed: inside,
+      key: key,
+      label: backupSealLabel,
+    );
+  }
   final files = <String, File>{
-    BackupEntry.database: extracted.database,
+    BackupEntry.database: inside,
     BackupEntry.secrets: extracted.secrets,
     if (extracted.logo != null) BackupEntry.logo: extracted.logo!,
   };
   final manifest = BackupManifest(
+    seal: seal,
     appVersion: m.appVersion,
     schemaVersion: schemaVersion ?? m.schemaVersion,
     createdAt: m.createdAt,

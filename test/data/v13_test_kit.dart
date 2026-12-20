@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/db/migrations/migration_v15.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -187,9 +188,13 @@ const Set<String> v13NewTables = {
 };
 
 /// [row] of [table] as it was before version 13: without the columns that
-/// version added.
+/// version added — and without those of version 15, which are empty on every
+/// row that was there before it.
 Map<String, Object?> pre13(String table, Map<String, Object?> row) {
-  final added = v13AddedColumns[table] ?? const <String>[];
+  for (final column in v15AddedColumns[table] ?? const <String>[]) {
+    expect(row[column], anyOf(isNull, 0), reason: '$table.$column');
+  }
+  final added = [...?v13AddedColumns[table], ...?v15AddedColumns[table]];
   return {
     for (final MapEntry(:key, :value) in row.entries)
       if (!added.contains(key)) key: value,
@@ -210,6 +215,47 @@ const Set<String> v14NewTables = {
   'sync_peers',
   'local_setting_keys',
 };
+
+/// The tables version 15 made (stock, app 2.0.0; the last three are local to
+/// a device).
+final Set<String> v15NewTables = {
+  ...MigrationV15.newTables,
+  'stock_levels',
+  'stock_costs',
+  'stock_drafts',
+};
+
+/// The columns version 15 appended to the tables that were there: empty in
+/// every row a shop had.
+const Map<String, List<String>> v15AddedColumns = {
+  'products': ['track_stock', 'supplier_id', 'group_id'],
+  'invoices': ['location_id'],
+  'invoice_items': ['location_id'],
+  'invoice_return_items': ['location_id'],
+  'devices': ['location_id'],
+  'voucher_batches': ['purchase_item_id'],
+  'shift_cash': ['suppliers_minor'],
+};
+
+/// A CREATE TABLE text of today without what version 15 appended.
+String tableSqlBefore15(String table, String sql) {
+  var text = sql;
+  for (final column in v15AddedColumns[table] ?? const <String>[]) {
+    final pattern = RegExp(
+      ', $column INTEGER'
+      r'( REFERENCES \w+\(id\)( ON DELETE SET NULL)?| CHECK \(.*?IN \(0,1\)\))?',
+    );
+    expect(pattern.hasMatch(text), isTrue, reason: '$table.$column in\n$sql');
+    text = text.replaceFirst(pattern, '');
+  }
+  return text;
+}
+
+/// [sql] of the schema object [name] as version 14 had it.
+Object? sqlBefore15(Object? name, Object? sql) =>
+    sql is String && v15AddedColumns.containsKey(name)
+        ? tableSqlBefore15(name! as String, sql)
+        : sql;
 
 /// WHAT VERSIONS 13 AND 14 GAVE A ROW THAT WAS THERE BEFORE THEM, as the
 /// app of today leaves it: a uuid of its own — 16 bytes, stored as a blob
@@ -302,6 +348,23 @@ void dropSchema14Notes(Map<String, List<Map<String, Object?>>> dump) =>
     dump['counters']
         ?.removeWhere((row) => '${row['name']}'.startsWith('schema14_'));
 
+/// WHAT VERSION 15 ADDED IS EMPTY — every new table, every new column of every
+/// row — and is then taken out of [dump] (of a database of today), so that a
+/// test about an older step compares what that step left.
+void dropSchema15(Map<String, List<Map<String, Object?>>> dump) {
+  for (final table in v15NewTables) {
+    expect(dump.remove(table), isEmpty, reason: table);
+  }
+  for (final MapEntry(key: table, value: columns) in v15AddedColumns.entries) {
+    for (final row in dump[table] ?? const <Map<String, Object?>>[]) {
+      for (final column in columns) {
+        expect(row.containsKey(column), isTrue, reason: '$table.$column');
+        expect(row.remove(column), isNull, reason: '$table.$column');
+      }
+    }
+  }
+}
+
 /// name → sql of every table, index and trigger of [database].
 Future<Map<String, String?>> schemaOf(Database database) async => {
       for (final row in await database.rawQuery(
@@ -315,7 +378,7 @@ Future<Map<String, String?>> schemaOf(Database database) async => {
 /// COLUMN` appended for [table] — the text the table had in version 12.
 /// Fails when a column of [v13AddedColumns] is not in the text.
 String tableSqlBefore13(String table, String sql) {
-  var text = sql;
+  var text = tableSqlBefore15(table, sql);
   for (final column in v13AddedColumns[table] ?? const <String>[]) {
     final pattern = RegExp(', $column (TEXT|INTEGER)(?=[,\\n)]|\$)');
     expect(pattern.hasMatch(text), isTrue, reason: '$table.$column in\n$sql');

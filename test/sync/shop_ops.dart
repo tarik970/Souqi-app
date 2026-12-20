@@ -7,11 +7,16 @@ import 'package:souqi/core/vouchers/code_import.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
+import 'package:souqi/data/repositories/stock_ledger.dart';
+import 'package:souqi/data/repositories/stock_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
 import 'package:souqi/data/sync/code_leases.dart';
 import 'package:souqi/domain/models/shift.dart';
+import 'package:souqi/domain/models/stock.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'stock_sim.dart';
 
 /// A SHOP AT WORK, AT RANDOM: what the owner and the cashiers of a Hub do
 /// in a day, one step at a time — every kind of row, every kind of change
@@ -25,6 +30,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// handed. What only the main device does (deleting invoices, users, roles,
 /// units, loading card codes, the shop's settings) is left to the Hub.
 ///
+/// STOCK ([stock]; app 2.0.0): the owner switches inventory on (and now and
+/// then off and on again), says what may be sold below zero and what is
+/// little; everybody counts, throws away and takes a mistake back; and goods
+/// come in with a cost (the raw movement of a purchase: its screens are
+/// 2.0b's). The sales, voids and returns of every other step move their
+/// goods as the app's own do.
+///
 /// The steps write through plain SQL and, where the app's own rules make
 /// the order of writes matter (a shift and its cash), through the app's
 /// repositories.
@@ -35,7 +47,11 @@ class ShopOps {
     this.client = false,
     this.name = '',
     this.cipher,
+    this.stock = false,
   });
+
+  /// The stock steps are part of the day.
+  final bool stock;
 
   /// The device's own key for card codes; without one it leaves cards alone.
   final CodeCipher? cipher;
@@ -148,12 +164,27 @@ class ShopOps {
     ('audit', 3, audit),
   ];
 
+  /// What a shop that keeps stock does besides: [_stockSteps] everybody,
+  /// [_ownerStockSteps] the main device.
+  late final List<(String, int, Future<void> Function())> _stockSteps = [
+    ('stock count', 8, countStock),
+    ('stock write-off', 4, writeOff),
+    ('stock write-off undone', 2, undoWriteOff),
+  ];
+
+  late final List<(String, int, Future<void> Function())> _ownerStockSteps = [
+    ('stock switch', 2, switchStock),
+    ('stock rule', 2, stockRule),
+    ('goods in', 4, goodsIn),
+  ];
+
   /// One random step.
   Future<void> step() async {
     final steps = client
-        ? _clientSteps
+        ? [..._clientSteps, if (stock) ..._stockSteps]
         : [
             ..._steps,
+            if (stock) ...[..._stockSteps, ..._ownerStockSteps],
             ('payment', 4, payment),
             ('product same code', 2, addProductWithCommonCode),
           ];
@@ -446,6 +477,7 @@ class ShopOps {
           'line_total_minor': 1000,
         });
       }
+      await SimStock.soldByHand(txn, invoice);
       // On credit now and then: a ledger entry linked to the invoice.
       if (customer != null && random.nextBool()) {
         await txn.insert('debt_transactions', {
@@ -510,6 +542,8 @@ class ShopOps {
           where: 'id = ?',
           whereArgs: [id],
         );
+        final ledger = await StockLedger.open(txn);
+        if (ledger != null) await ledger.settleAsMain(await ledger.voided(id));
         await txn.insert('audit_log', {
           'created_at': _now(),
           'action': 'INVOICE_VOID',
@@ -543,7 +577,7 @@ class ShopOps {
 
   Future<void> _return(String? whichInvoices) async {
     final item = await db.rawQuery(
-      'SELECT i.id AS item, i.invoice_id, v.invoice_no FROM invoice_items i '
+      'SELECT i.id AS item, i.product_id, i.invoice_id, v.invoice_no FROM invoice_items i '
       'JOIN invoices v ON v.id = i.invoice_id '
       'WHERE v.$_noRenewal '
       '${whichInvoices == null ? '' : 'AND ${whichInvoices.replaceAll('invoice_no', 'v.invoice_no')}'} '
@@ -570,6 +604,7 @@ class ShopOps {
       await txn.insert('invoice_return_items', {
         'return_id': doc,
         'invoice_item_id': line['item'],
+        'product_id': line['product_id'],
         'product_name': 'Line',
         'product_name_norm': 'line',
         'kind': 'GOODS',
@@ -577,6 +612,14 @@ class ShopOps {
         'gross_minor': 100,
         'refund_minor': 100,
       });
+      final ledger = await StockLedger.open(txn);
+      if (ledger != null) {
+        final bin = random.nextInt(4) == 0;
+        await ledger.settleAsMain(await ledger.returned(
+          doc,
+          damaged: {if (bin) line['item']! as int},
+        ));
+      }
       // The app's own line for a return: what names a return a deleted
       // invoice lost on the review list.
       await txn.insert('audit_log', {
@@ -591,6 +634,97 @@ class ShopOps {
           'method': 'CASH',
         }),
       });
+    });
+  }
+
+  // ---- Stock (app 2.0.0) ---------------------------------------------------
+
+  Future<void> switchStock() async {
+    final stock = StockRepository(db);
+    if (await StockLedger.switchedOnAt(db) == null) {
+      await stock.switchOn();
+      await SimStock.noteSoldBefore(db);
+    } else if (random.nextInt(4) == 0) {
+      await stock.switchOff();
+    }
+  }
+
+  Future<int?> _pickCounted() =>
+      _pick('products', where: StockLedger.trackedSql('products'));
+
+  /// A counted product and the place this device sells from; null while the
+  /// shop keeps no stock.
+  Future<({int product, int place})?> _shelf() async {
+    final place = await (await StockLedger.open(db))?.sellsFrom();
+    final product = place == null ? null : await _pickCounted();
+    return product == null ? null : (product: product, place: place!);
+  }
+
+  Future<void> countStock() async {
+    final shelf = await _shelf();
+    if (shelf == null) return;
+    await db.transaction((txn) async {
+      await (await StockLedger.open(txn))!.count(
+        productId: shelf.product,
+        locationId: shelf.place,
+        countedThousandths: 1000 * random.nextInt(40),
+      );
+    });
+  }
+
+  Future<void> writeOff() async {
+    final shelf = await _shelf();
+    if (shelf == null) return;
+    await StockRepository(db).writeOff(
+      productId: shelf.product,
+      locationId: shelf.place,
+      qtyThousandths: 500 * (1 + random.nextInt(6)),
+      reason: WriteOffReason.values[random.nextInt(WriteOffReason.values.length)],
+      note: random.nextBool() ? 'note ${_tag()}' : null,
+    );
+  }
+
+  Future<void> undoWriteOff() async {
+    if (await StockLedger.switchedOnAt(db) == null) return;
+    final id = await _pick('stock_movements', where: "type = 'WRITE_OFF'");
+    if (id != null) await StockRepository(db).cancelWriteOff(id);
+  }
+
+  Future<void> stockRule() async {
+    final shelf = await _shelf();
+    if (shelf == null) return;
+    final stock = StockRepository(db);
+    if (random.nextInt(3) == 0) {
+      await stock.setBelowZero(shelf.place,
+          BelowZero.values[random.nextInt(BelowZero.values.length)]);
+    } else {
+      await stock.setMinimum(
+        productId: shelf.product,
+        locationId: shelf.place,
+        minThousandths: random.nextInt(4) == 0 ? null : 1000 * random.nextInt(9),
+      );
+    }
+  }
+
+  /// A delivery, as the movement it will be in 2.0b — the only thing yet
+  /// that has a cost, so what the average-cost law is checked on.
+  Future<void> goodsIn() async {
+    final shelf = await _shelf();
+    if (shelf == null) return;
+    final qty = 1000 * (1 + random.nextInt(50));
+    await db.transaction((txn) async {
+      final ledger = (await StockLedger.open(txn))!;
+      await txn.insert('stock_movements', {
+        'type': StockMovementType.purchase.db,
+        'moved_at': _now(),
+        'location_id': shelf.place,
+        'product_id': shelf.product,
+        'qty_thousandths': qty,
+        'unit_cost_e6': 1000000 * (1 + random.nextInt(900)),
+        'cost_currency_code': 'SYP',
+        'value_base_minor': qty ~/ 10,
+      });
+      await ledger.settleAsMain([StockKey(shelf.product, shelf.place)]);
     });
   }
 

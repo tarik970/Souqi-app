@@ -892,7 +892,7 @@ void main() {
       // A backup whose database is not what its manifest says.
       final tampered =
           await backups.unlock(await backups.inspect(backupPath), password);
-      final inside = tampered.extracted.database;
+      final inside = tampered.database;
       final content = inside.readAsBytesSync();
       content.setRange(0, 16, List.filled(16, 0x5a));
       inside.writeAsBytesSync(content, flush: true);

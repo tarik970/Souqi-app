@@ -239,6 +239,15 @@ class SummaryLines {
     return (label: l10n.shiftTotalDifference, value: _difference(total));
   }
 
+  /// "Products low in stock" → how many (app 2.0.0); null while none is, and
+  /// in a shop that keeps no stock.
+  SummaryLine? get lowStock => summary.lowStockCount == 0
+      ? null
+      : (
+          label: l10n.stkSummaryLow,
+          value: summaryCount(summary.lowStockCount, language),
+        );
+
   /// "Sugar" → its amount, the best seller first.
   List<SummaryLine> get topProducts => [
         for (final product in summary.topProducts)
@@ -300,6 +309,11 @@ String dailySummaryText(
       out.add('${summaryCount(i + 1, language)}. ${top[i].label} — '
           '${top[i].value}');
     }
+  }
+  if (lines.lowStock case final low?) {
+    out
+      ..add('')
+      ..add(line(low));
   }
   return out.join('\n');
 }

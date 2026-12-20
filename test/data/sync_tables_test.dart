@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/db/migrations/migration_v15.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
@@ -8,6 +9,7 @@ import 'package:souqi/data/repositories/user_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'db_test_utils.dart';
+import 'stock_rows.dart';
 
 /// THE SYNC COLUMNS, THE CHANGE LOG AND THE TOMBSTONES ON EVERY TABLE
 /// (app 1.3.0). One case per table of [SyncSchema.tables]: a minimal valid
@@ -360,6 +362,20 @@ final Map<String, _Case> _cases = {
     (db, b) => db.insert('audit_log', {'created_at': 6000, 'action': 'ZZ'}),
     {'details': '{"a":1}'},
   ),
+  // Stock (schema 15, stock_rows.dart).
+  for (final table in MigrationV15.newTables)
+    table: _Case(
+      (db, b) => insertStockRow(db, table),
+      {stockRowChange[table]!.$1: stockRowChange[table]!.$2},
+      changeRefused: switch (stockRowChangeRefused[table]) {
+        (final column, final value) => {column: value},
+        null => null,
+      },
+      delete: stockNeverDeleted.containsKey(table)
+          ? _Delete.refused
+          : _Delete.allowed,
+      why: stockNeverDeleted[table],
+    ),
 };
 
 void main() {

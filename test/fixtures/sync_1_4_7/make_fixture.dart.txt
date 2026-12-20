@@ -1,0 +1,245 @@
+// Run INSIDE a checkout of app 1.4.7+15 (schema 14): makes the files of
+// test/fixtures/sync_1_4_7 — see README.md there.
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:souqi/core/backup/backup_crypto.dart';
+import 'package:souqi/core/constants/settings_keys.dart';
+import 'package:souqi/core/money/exchange.dart';
+import 'package:souqi/core/security/code_cipher.dart';
+import 'package:souqi/core/vouchers/code_import.dart';
+import 'package:souqi/data/backup/backup_service.dart';
+import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/repositories/debt_repository.dart';
+import 'package:souqi/data/repositories/invoice_correction_repository.dart';
+import 'package:souqi/data/repositories/invoice_repository.dart';
+import 'package:souqi/data/repositories/settings_repository.dart';
+import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/data/repositories/voucher_repository.dart';
+import 'package:souqi/domain/models/cart.dart';
+import 'package:souqi/domain/models/currency.dart';
+import 'package:souqi/domain/models/invoice.dart';
+import 'package:souqi/domain/models/invoice_return.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'data/db_test_utils.dart';
+import 'sync/shop_ops.dart';
+import 'sync/simulator.dart';
+
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  final ctx = CurrencyContext.of(
+    [
+      Currency(
+        code: 'SYP',
+        nameAr: 'SYP',
+        nameEn: 'SYP',
+        decimalPlaces: 0,
+        rate: RateFraction.one,
+        rateUpdatedAt: DateTime.utc(2026),
+      ),
+    ],
+    baseCode: 'SYP',
+  );
+
+  Future<Invoice> sell(
+    SimDevice on,
+    Map<String, int> lines, {
+    int? customerId,
+  }) async {
+    var cart = const Cart();
+    for (final MapEntry(key: name, value: qty) in lines.entries) {
+      final product = (await on.db
+              .query('products', where: 'name = ?', whereArgs: [name]))
+          .single;
+      cart = cart.add(CartLine(
+        productId: product['id']! as int,
+        name: name,
+        unitPriceMinor: product['price_minor']! as int,
+        priceCurrencyCode: 'SYP',
+        qtyThousandths: qty,
+      ));
+    }
+    return InvoiceRepository(on.db).save(Invoice.fromCart(
+      cart: cart,
+      ctx: ctx,
+      createdAt: DateTime.now(),
+      customerId: customerId,
+      customerName: customerId == null ? null : 'Ahmad',
+    ));
+  }
+
+  Future<void> giveBack(SimDevice on, Invoice invoice, int qty) =>
+      InvoiceCorrectionRepository(on.db).saveReturn(ReturnDraft(
+        invoiceId: invoice.id!,
+        method: RefundMethod.cash,
+        lines: [
+          ReturnLineRequest(
+            invoiceItemId: invoice.items.first.id!,
+            qtyThousandths: qty,
+          ),
+        ],
+      ));
+
+  test('make the 1.4.7+15 fixture', () async {
+    expect(File('pubspec.yaml').readAsStringSync(),
+        contains('version: 1.4.7+15'));
+    expect(AppDatabase.schemaVersion, 14);
+    final out = Directory(Platform.environment['SOUQI_FIXTURE_OUT']!);
+    await out.create(recursive: true);
+
+    final sim = await Sim.open(seed: 147);
+    final hub = sim.hub.db;
+    // A shop at work: every kind of row and change.
+    final hubOps = ShopOps(hub, Random(1471), name: 'h', cipher: sim.hub.cipher);
+    for (var i = 0; i < 160; i++) {
+      await hubOps.step();
+    }
+    await SyncRepository(hub).setCurrentUser(null);
+
+    final unit = await insertUnit(hub);
+    final tea = await insertProduct(hub, name: 'Tea', unitId: unit);
+    final sugar =
+        await insertProduct(hub, name: 'Sugar', code: 'SG', unitId: unit);
+    final delivery =
+        await insertProduct(hub, name: 'Delivery', kind: 'SERVICE');
+    await hub.update('products', {'cost_minor': 600, 'cost_currency_code': 'SYP'},
+        where: 'id = ?', whereArgs: [sugar]);
+    await hub.insert('product_packages', {
+      'product_id': tea,
+      'unit_id': unit,
+      'factor_thousandths': 12000,
+      'price_minor': 11000,
+      'round_price': 0,
+      'sort_order': 0,
+      'created_at': 1000,
+    });
+    final ahmad = await insertCustomer(hub, name: 'Ahmad');
+    await SettingsRepository(hub).setMany({
+      SettingsKeys.shopName: 'Al-Baraka',
+      SettingsKeys.footerText: 'Thank you 0933123456',
+    });
+
+    final first = await sell(sim.hub, {'Tea': 2000, 'Sugar': 1500, 'Delivery': 1000});
+    await giveBack(sim.hub, first, 500);
+    final wrong = await sell(sim.hub, {'Tea': 1000});
+    await InvoiceCorrectionRepository(hub)
+        .voidInvoice(wrong.id!, reason: 'wrong customer');
+
+    final client = await sim.join('Counter 2');
+    expect((await sim.sync(client)).caughtUp, isTrue);
+
+    // THE COUNTER ON ITS OWN, the main device away: random work first…
+    final ops = ShopOps(client.db, Random(1472), client: true, name: 'c',
+        cipher: client.cipher);
+    for (var i = 0; i < 80; i++) {
+      await ops.step();
+    }
+    await SyncRepository(client.db).setCurrentUser(null);
+    // (…which renames products like any other work.)
+    for (final (name, id) in [
+      ('Tea', tea),
+      ('Sugar', sugar),
+      ('Delivery', delivery),
+    ]) {
+      final uuid = (await hub.query('products',
+              columns: ['uuid'], where: 'id = ?', whereArgs: [id]))
+          .single['uuid'];
+      await client.db.update(
+        'products',
+        {'name': name, 'name_norm': name.toLowerCase(), 'is_active': 1},
+        where: 'uuid = ?',
+        whereArgs: [uuid],
+      );
+    }
+    final ahmadUuid = (await hub.query('customers',
+            columns: ['uuid'], where: 'id = ?', whereArgs: [ahmad]))
+        .single['uuid'];
+    final here = (await client.db
+            .query('customers', where: 'uuid = ?', whereArgs: [ahmadUuid]))
+        .single['id']! as int;
+    await sell(client, {'Tea': 3000});
+    final back = await sell(client, {'Sugar': 4000}, customerId: here);
+    await giveBack(client, back, 1000);
+    final mistaken = await sell(client, {'Tea': 5000, 'Delivery': 1000});
+    await InvoiceCorrectionRepository(client.db)
+        .voidInvoice(mistaken.id!, reason: 'mistake');
+    await DebtRepository(client.db).recordPayment(
+      customerId: here,
+      amountMinor: 700,
+      currencyCode: 'SYP',
+      currencyDecimals: 0,
+      baseCode: 'SYP',
+      baseDecimals: 0,
+    );
+    await insertProduct(client.db, name: 'Coffee', code: 'CF');
+    await sell(client, {'Coffee': 2000});
+    // …and the main device went on meanwhile.
+    await sell(sim.hub, {'Sugar': 2500}, customerId: ahmad);
+    await hub.update('products', {'price_minor': 1750},
+        where: 'id = ?', whereArgs: [sugar]);
+
+    final hubPath = sim.hub.path;
+    final clientPath = client.path;
+    await sim.hub.database.close();
+    await client.database.close();
+    await File(hubPath).copy('${out.path}/hub.db');
+    await File(clientPath).copy('${out.path}/client.db');
+
+    // ---- The backup: a shop of one phone, its database in the clear ----
+    final dir = await Directory.systemTemp.createTemp('souqi-fixture-');
+    final own = await AppDatabase.open(
+      factory: databaseFactoryFfi,
+      path: p.join(dir.path, 'souqi.db'),
+    );
+    final keys = InMemoryKeyStore();
+    final cipher = CodeCipher(keys);
+    final card = await insertProduct(own.db,
+        name: 'Card 5000', code: '50', kind: 'SERVICE', soldFromCodeStock: 1);
+    final rice = await insertProduct(own.db, name: 'Rice', code: '101');
+    await VoucherRepository(own.db, cipher).addBatch(
+      productId: card,
+      parsed: parseCodeList('1111-2222-3333\n4444-5555-6666',
+          columns: CodeColumns.codeOnly),
+    );
+    final sara = await insertCustomer(own.db, name: 'Sara');
+    final sold = await InvoiceRepository(own.db, codeCipher: cipher).save(
+      Invoice.fromCart(
+        cart: const Cart()
+            .add(CartLine(
+              productId: rice,
+              name: 'Rice',
+              unitPriceMinor: 1000,
+              priceCurrencyCode: 'SYP',
+              qtyThousandths: 7000,
+            )),
+        ctx: ctx,
+        createdAt: DateTime.now(),
+        customerId: sara,
+        customerName: 'Sara',
+      ),
+    );
+    expect(sold.invoiceNo, 1);
+    await DebtRepository(own.db)
+        .addManualDebt(customerId: sara, amountBaseMinor: 9000);
+    await SettingsRepository(own.db).setMany({
+      SettingsKeys.shopName: 'Al-Baraka',
+      SettingsKeys.shopLogoBase64: 'iVBORwECAw==',
+    });
+    final service = BackupService(
+      factory: databaseFactoryFfi,
+      keys: keys,
+      workDir: () async => Directory(p.join(dir.path, 'work')),
+    );
+    await service.create(
+      own.db,
+      key: await newBackupKey('souq-2026', iterations: 10000),
+      appVersion: '1.4.7+15',
+      outPath: '${out.path}/plain-backup.souqi',
+    );
+    await own.close();
+  });
+}

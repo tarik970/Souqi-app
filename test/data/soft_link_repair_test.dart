@@ -473,7 +473,7 @@ void main() {
       final db = upgraded.db;
       expect(
         (await db.rawQuery('PRAGMA user_version')).single.values.single,
-        14,
+        AppDatabase.schemaVersion,
       );
       await expectRepaired(db, shop);
 

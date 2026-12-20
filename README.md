@@ -22,6 +22,7 @@ releasing and maintaining it.
 - [Several devices in one shop (1.4.0 – 1.4.4)](#several-devices-in-one-shop-140--144)
 - [Who is selling, permissions, lists and shifts across devices (1.4.5)](#who-is-selling-permissions-lists-and-shifts-across-devices-145)
 - [Payments, connecting and who is signed in (1.4.6)](#payments-connecting-and-who-is-signed-in-146)
+- [Stock (2.0.0)](#stock-200)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -245,6 +246,13 @@ dart run bin/keygen.dart issue --request K7QM-29XD-HF4P-8WZN --shop "Al Noor" --
   (`priceLevels`, `packages`, `a4`) and `all` (everything). A wholesaler
   usually gets `--features all`; `--features standard,wholesale` is the
   same thing.
+- **Stock (2.0.0)**: three more bits — `inventory` (counting, write-offs,
+  minimum levels, the stock value), `purchases` and `multiLocation` (no
+  screens yet: 2.0b and 2.0c) — and the bundle `stock`, which is the three
+  together. They are in `all` and NOT in `standard`:
+  `--features standard,stock` is a grocery that keeps stock. A license issued
+  before 2.0.0 has none of them, also one issued with `all`: the shop needs
+  a new code (same request code), and until then sees no Stock section.
 - **A license issued before 1.3.0 has neither `users` nor `shifts`**, also
   when it was issued with `all` or `standard`: a code never gains a feature.
   The shop keeps working on its old code exactly as before — no Users tile,
@@ -259,8 +267,8 @@ dart run bin/keygen.dart issue --request K7QM-29XD-HF4P-8WZN --shop "Al Noor" --
   its own code (itself included) — give every code of a shop the same
   number, so that any of its phones can be the main one. A code with
   `--devices 2` or more needs app 1.4.0 on that phone. See
-  `..souqi_keygenREADME.md`. `license_vectors_1_3.json` is pinned beside
-  the older ones. The 1.2.x test vectors,
+  `..souqi_keygenREADME.md`. `license_vectors_1_3.json` and
+  `license_vectors_1_4.json` are pinned beside the older ones. The 1.2.x test vectors,
   `license_vectors_1_2.json`, are pinned beside the older ones (no field code
   of 1.2.x is pinned with them: `issued.csv` held none with the 1.2.0 bits
   when 1.3.0 was made — pin one in `license_compat_test.dart` and the key
@@ -324,6 +332,16 @@ A new module: add a `Feature`, a flag, and a bit in `licenseFeatureBits`
 (`license_codec.dart`, in both projects). Tests turn a feature off with
 `FeatureGate.applyWithout([...])` and `addTearDown(FeatureGate.reset)`.
 
+### Stock (2.0.0): the sixth switch
+
+`Feature.inventory` is opt-in, the settings row `inventory_enabled`. Its
+switch does more than the others': `StockRepository.switchOn` makes the place
+"the shop" and remembers since when stock is kept (`inventory_since`). **The
+ledger follows the shop's setting, never the device's license**
+(`StockLedger.open` reads the setting): a counter whose license has no stock
+shows nothing of it and still moves the goods it sells. `Feature.purchases`
+and `Feature.multiLocation` have their bits and are compiled off.
+
 ### Wholesale (1.1.0): three features the shop switches on
 
 `Feature.priceLevels`, `Feature.packages` and `Feature.a4`
@@ -377,7 +395,7 @@ counter's own license says.)
 
 ## Database versions
 
-The schema is at **version 14**. Each version is one class in
+The schema is at **version 15**. Each version is one class in
 `lib/data/db/migrations/`, listed in `AppDatabase.migrations`.
 
 1. **A schema change is always a new version step**, added at the end.
@@ -431,6 +449,7 @@ What each version did:
 | 12 | Profit and reports (1.2.0). New columns (NULL on every existing row) and new tables — no existing value changes: `products.cost_minor` / `cost_currency_code`, `product_packages.cost_minor`; the cost snapshot of a sale on `invoice_items` (`cost_unit_minor`, `cost_currency_code`, `cost_rate_num` / `cost_rate_den`, `cost_basis`, `cost_base_minor`) and the line's net revenue (`net_base_minor`); `invoice_return_items.cost_base_minor` / `net_base_minor`; `cost_changes` + `cost_change_items` (undo of the last bulk cost change); `expense_categories` (five presets seeded), `expenses`, `recurring_expenses`; `archive_runs` + `archived_days` (what an archived year leaves behind, per day) |
 | 13 | Users, shifts and the sync groundwork (1.3.0). No existing value changes; every existing row gains a `uuid`, this device's id and version 1. On every table of shop data (`SyncSchema.tables`): `uuid`, `device_id`, `row_version`, `created_at`, `updated_at`, `created_by_user_id`, `updated_by_user_id`, a unique index on the uuid and three triggers. New tables: `local_state` (this device: id, name, number prefix, signed-in user, `paused`), `change_log`, `deleted_rows` (tombstones); `roles` (the three presets seeded), `users`, `user_pin_guards`; `shifts`, `shift_cash`, `cash_movements` (with the triggers that freeze a closed shift). New columns: `cashier_name` on invoices, returns and ledger entries; `invoices.voided_by_user_id` / `void_shift_id`; `shift_id` on invoices, returns, ledger entries and expenses; `series_prefix` / `series_no` on invoices, returns and ledger entries; `counters.block_end`; `voucher_codes.reserved_device_id`; `created_by_user_id` on `price_changes` / `cost_changes` |
 | 14 | Several devices in one shop (1.4.0). No row is lost and no value a person reads changes. Every `uuid` is REGENERATED in SQL as a 16-byte time-ordered BLOB (it was 36 characters of text; no other device has seen the old one) and every row's `device_id` becomes the device NUMBER (`'0'`); `change_log` and `deleted_rows` are rebuilt for that form and start empty, with a column mask per update (`cols`), the device number, and an index by row. `local_state` gains `device_no`, `role` ('S' on every existing phone), `shop_id`, `epoch`, `clock_offset_ms`, `ro_mask`. New tables: `devices` (the shop's devices; synced), `sync_state`, `sync_peers`, `local_setting_keys` (this device's own; never in a backup). Document numbers keep their values: the stored number is `device number × 10⁹ + series number` and every existing phone is device 0. Links without `REFERENCES` into tables whose ids SQLite hands out again (an audit line's product and subject, the customer a card code was sold to) are cleared where they point at no row, and `trg_soft_links_*` keep them honest from now on (three partial indexes). Tested on a populated version 13 database (`test/data/migration_v14_test.dart`). **Since app 1.4.1 the same step also clears the links that point at a WRONG row** (a product or card batch whose id SQLite had handed out again) and writes one `LINK_REPAIR` audit line with the count, and it leaves a note (`counters.schema14_vacuum`) so that the file is compacted once after the first start — only when free storage is at least twice the file. A database that 1.4.0 had already brought to 14 gets both once at its first start with 1.4.1 (`Schema14Followup`; no schema change — `test/data/soft_link_repair_test.dart`, `schema14_vacuum_test.dart`) |
+| 15 | Stock (2.0.0). **No row is touched and none is made**: new, empty tables and new, empty columns, so it takes as long in a shop with 50,000 invoices as in an empty one. Tables, synced: `stock_locations`, `stock_rules` (minimum levels), `stock_movements` (the ledger) and — empty until the version that has their screens — `suppliers`, `stocktakes` + `stocktake_lines`, `stock_transfers` + items, `transfer_receipts` + items, `purchases` + items, `purchase_returns` + items, `supplier_transactions`, `product_groups`. This device's own, never sent, empty in a backup and rebuilt: `stock_levels`, `stock_costs`; `stock_drafts`. Columns: `products.track_stock` / `supplier_id` / `group_id`, `invoices.location_id`, `invoice_items.location_id` (empty = the invoice's), `invoice_return_items.location_id` (empty = the sold line's), `devices.location_id`, `voucher_batches.purchase_item_id`, `shift_cash.suppliers_minor`. Tested on a populated version 14 database (`test/data/migration_v15_test.dart`) and with a counter's unsent 1.4.7 work (`test/sync/sync_upgrade_147_test.dart`) |
 
 11. An ARCHIVED year is gone from `invoices` but not from the figures: a
     query that sums sales, tax, returns or profit of a period must add the
@@ -496,6 +515,14 @@ What each version did:
     `SyncSchema.softLinks`: the database clears it when its row goes, on
     every device alike. A test fails for a new one that is not listed.
     Better still: give a new link its `REFERENCES`.
+24. **`stock_movements` is append-only like the debt ledger** (version 15):
+    triggers refuse a change or a delete; a mistake is another movement.
+    Nothing writes to it but `StockLedger`, and nothing writes
+    `stock_levels` but the trigger and `StockLevels`: the number is the SUM
+    of the movements, and the daily check holds it to that. The id of a
+    movement is CALCULATED from the line it belongs to (`StockIds`), so two
+    devices that both write it write one row. Every path that saves a
+    product carries `track_stock`.
 
 ## Languages, regions, legal and tax (1.1.1)
 
@@ -1686,6 +1713,55 @@ the steps for two phones are `docs/phone-test-1.4.6.md`.
   it works with 1.4.6 devices, and what each part does needs the new
   version on the device that does it.
 
+## Stock (2.0.0)
+
+Phase 2.0a of `docs/inventory-design.md` ("What building 2.0a settled" there
+has the reasons). Schema 15, **protocol version 8: 1.4.x and 2.0.0 do not
+sync with each other** — both keep selling, nothing is lost, and what a
+counter sold on 1.4.7 goes up once both are updated. The steps for two phones
+are `docs/phone-test-2.0a.md`.
+
+**Off until the owner switches it on** (Settings → Stock → "Keep stock",
+offered only with the license bit). Off: no tile, no note, no query, and every
+paper and report is what it was, character for character.
+
+- **Every product starts as "not counted yet"** and is counted whenever there
+  is time: Stock → "Count" → scan, type, scan the next. The shop goes on
+  selling, several phones count at once. A product nobody counted is never
+  warned about.
+- **The sale never waits.** Its goods leave in the sale's own transaction, on
+  the device that sells. More than there is: "Only 2 left" on the line, and
+  Save stays one tap. A shop can choose "Forbid" (a manager's PIN, or the
+  shop's) or "No warning".
+- **A count is right although a phone was offline**: sales from before the
+  count that arrive after it do not change it (§6.2; the main device writes
+  the correction).
+- Returns go back on the shelf, or are marked "Damaged". Write-offs have a
+  reason and can be taken back. Minimum levels, a "Low stock" card on Home, a
+  line in the daily summary, the stock value at cost.
+- **Other devices** count and write off too. Without users the main device can
+  switch that off; with users four permissions decide. No existing role gets
+  them by itself: the owner is asked once, when stock is switched on.
+
+| What | Where |
+| --- | --- |
+| The ledger, calculated ids, the count rule | `lib/data/repositories/stock_ledger.dart` |
+| The numbers, the daily check, rebuilding | `lib/data/repositories/stock_levels.dart` |
+| What the screens ask for | `lib/data/repositories/stock_repository.dart` |
+| What the main device does with arriving rows | `lib/data/sync/stock_keeper.dart` |
+| The screens | `lib/features/stock/` |
+| The goods law of the simulator | `test/sync/stock_sim.dart` |
+
+Not in it, on purpose: suppliers, purchases, average cost, product groups and
+the losses line of the profit report (2.0b); several places, transfers and the
+stocktake with a review (2.0c); ordering and the Excel import (2.0d).
+
+**Backups are locked as a whole since 2.0.0.** A `.souqi` file used to protect
+only the card codes with its password; now the whole database is encrypted,
+and only the date, the version and the row counts can be read without it.
+Older files still restore. Files made before this version stay as open as they
+were — delete them from `Download/Souqi/Backups` once a new one exists.
+
 ## Printers
 
 Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
@@ -1846,6 +1922,13 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       The full list is `docs/phone-test-1.4.6.md`.
 - [ ] 1.4.5 and 1.4.6 side by side refuse each other with "update the
       app" and both keep selling: every phone of a shop gets 1.4.6.
+- [ ] 2.0.0, updated from 1.4.x without switching anything on: Home, the
+      sale, the papers and the reports are as before; Settings has a new,
+      switched-off "Stock" section (only with the license bit).
+- [ ] 2.0.0, two phones: a counter offline sells, the shelf is counted on
+      the main device, the counter comes back — the count is still right. A
+      backup shows no name or price without its password. The full list is
+      `docs/phone-test-2.0a.md`.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

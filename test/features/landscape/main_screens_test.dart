@@ -11,6 +11,10 @@ import 'package:souqi/features/settings/about_screen.dart';
 import 'package:souqi/features/settings/settings_screen.dart';
 import 'package:souqi/features/setup/setup_screen.dart';
 import 'package:souqi/features/stats/stats_screen.dart';
+import 'package:souqi/features/stock/stock_count_screen.dart';
+import 'package:souqi/features/stock/stock_list_screen.dart';
+import 'package:souqi/features/stock/stock_product_screen.dart';
+import 'package:souqi/features/stock/stock_value_screen.dart';
 import 'package:souqi/features/units/units_screen.dart';
 
 import '../hub_only_test_kit.dart' show As, become;
@@ -30,7 +34,12 @@ void main() {
 
   /// Everything a shop can switch on: the home screen and the settings at
   /// their fullest.
-  const everything = [...Feature.wholesale, Feature.profit, Feature.shifts];
+  const everything = [
+    ...Feature.wholesale,
+    Feature.profit,
+    Feature.shifts,
+    Feature.inventory,
+  ];
 
   sidewaysScreens([
     SidewaysScreen(
@@ -63,6 +72,65 @@ void main() {
       },
       features: everything,
       build: () => const HomeScreen(),
+    ),
+    SidewaysScreen(
+      'home, a shop that keeps stock',
+      seed: busyStock,
+      features: everything,
+      build: () => const HomeScreen(),
+    ),
+    SidewaysScreen(
+      'stock',
+      seed: busyStock,
+      features: everything,
+      build: () => const StockListScreen(),
+    ),
+    SidewaysScreen(
+      'the stock of a product',
+      seed: busyStock,
+      features: everything,
+      build: () => StockProductScreen(product: sidewaysStockProduct),
+    ),
+    SidewaysScreen(
+      'count stock',
+      seed: busyStock,
+      features: everything,
+      build: () => const StockCountScreen(),
+    ),
+    SidewaysScreen(
+      'count stock, a product on the page',
+      seed: busyStock,
+      features: everything,
+      build: () => const StockCountScreen(),
+      keyboard: false,
+      ready: (tester) async {
+        final row = find.byKey(const ValueKey('count-open-6'));
+        await tester.scrollUntilVisible(
+          row,
+          80,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('count-idle')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await sidewaysSettle(tester, 4);
+        await tester.tap(row);
+        await sidewaysSettle(tester, 26);
+      },
+    ),
+    SidewaysScreen(
+      'stock value',
+      seed: busyStock,
+      features: everything,
+      build: () => const StockValueScreen(),
+    ),
+    SidewaysScreen(
+      'settings, a shop that keeps stock',
+      seed: busyStock,
+      features: everything,
+      build: () => const SettingsScreen(),
     ),
     SidewaysScreen(
       'settings',

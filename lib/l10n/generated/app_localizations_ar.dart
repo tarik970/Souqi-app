@@ -3873,7 +3873,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get backupCreateHint =>
-      'ملف ‎.souqi واحد فيه كل شيء: الفواتير والمنتجات والزبائن والديون وأكواد البطاقات والإعدادات والشعار. لا تُفتح أكواد البطاقات إلا بكلمة سر النسخة.';
+      'ملف ‎.souqi واحد فيه كل شيء: الفواتير والمنتجات والزبائن والديون وأكواد البطاقات والإعدادات والشعار. الملف كله مشفّر ولا يُفتح إلا بكلمة سر النسخة.';
 
   @override
   String get backupCreateButton => 'إنشاء نسخة احتياطية';
@@ -3924,7 +3924,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get backupPasswordWarning =>
-      'إذا نسيت كلمة السر هذه فلن يمكن استعادة أكواد البطاقات من النسخة أبداً، ولا أحد يستطيع استرجاعها. اكتبها واحفظها بعيداً عن الهاتف.';
+      'إذا نسيت كلمة السر هذه فلن يمكن استعادة أي شيء من النسخة أبداً، ولا أحد يستطيع استرجاعها. اكتبها واحفظها بعيداً عن الهاتف.';
 
   @override
   String get backupPasswordShow => 'إظهار كلمة السر';
@@ -11377,4 +11377,508 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get fixPaymentsEmpty => 'لا توجد دفعات في هذه الفترة.';
+
+  @override
+  String get stkAuditWriteOff => 'شطب بضاعة';
+
+  @override
+  String get stkAuditWriteOffCancel => 'إلغاء شطب بضاعة';
+
+  @override
+  String get stkAuditSettings => 'تغيير إعدادات المخزون';
+
+  @override
+  String get stkAuditRestZero => 'ما لم يُجرد أصبح صفراً';
+
+  @override
+  String get stkAuditBelowZero => 'بيع أكثر من الموجود بإذن مدير';
+
+  @override
+  String get stkAuditOversold => 'بيع أكثر من الموجود';
+
+  @override
+  String get stkAuditCountAgain => 'يلزم جرد منتج من جديد';
+
+  @override
+  String stkReviewOversoldTitle(String name) {
+    return '«$name»: بيع أكثر من الموجود';
+  }
+
+  @override
+  String stkReviewOversoldText(String qty) {
+    return 'بيع $qty زيادة عمّا كان موجوداً. عمليات البيع باقية كما هي. عُدّ المنتج عند الرف.';
+  }
+
+  @override
+  String stkReviewCountAgainTitle(String name) {
+    return 'اجرد «$name» من جديد';
+  }
+
+  @override
+  String stkReviewCountAgainText(String old, String unit) {
+    return 'سجّله جهاز آخر بوحدة «$old»، ووحدته الآن «$unit». قد لا يكون العدد صحيحاً حتى تعدّه.';
+  }
+
+  @override
+  String stkHandInCount(String name, String qty) {
+    return 'جرد «$name»: $qty';
+  }
+
+  @override
+  String stkHandInWriteOff(String name, String qty) {
+    return 'شطب «$name»: $qty';
+  }
+
+  @override
+  String stkHandInOther(String name) {
+    return 'حركة مخزون «$name»';
+  }
+
+  @override
+  String get stkReasonDamaged => 'تالف';
+
+  @override
+  String get stkReasonExpired => 'منتهي الصلاحية';
+
+  @override
+  String get stkReasonOwnUse => 'استعمال المحل';
+
+  @override
+  String get stkReasonTheft => 'سرقة';
+
+  @override
+  String get stkReasonOther => 'سبب آخر';
+
+  @override
+  String get stkFactOn => 'تم تشغيل المخزون';
+
+  @override
+  String get stkFactOff => 'تم إيقاف المخزون';
+
+  @override
+  String get stkBelowWarn => 'تنبيه فقط';
+
+  @override
+  String get stkBelowForbid => 'منع';
+
+  @override
+  String get stkBelowOff => 'بلا تنبيه';
+
+  @override
+  String stkFactBelow(String mode) {
+    return 'البيع بأكثر من الموجود: $mode';
+  }
+
+  @override
+  String get stkFactCountersOn => 'الأجهزة الأخرى تجرد المخزون';
+
+  @override
+  String get stkFactCountersOff => 'الأجهزة الأخرى لا تجرد المخزون';
+
+  @override
+  String get licenseFeatureInventory => 'المخزون';
+
+  @override
+  String get licenseFeaturePurchases => 'الموردون والمشتريات';
+
+  @override
+  String get licenseFeatureMultiLocation => 'عدة مستودعات';
+
+  @override
+  String get stkPermView => 'فتح قائمة المخزون وسجل حركة المنتج';
+
+  @override
+  String get stkPermCount => 'جرد المخزون الأول';
+
+  @override
+  String get stkPermAdjust => 'جرد منتج وشطب البضاعة وتحديد الحد الأدنى';
+
+  @override
+  String get stkPermSellBelow => 'البيع بأكثر من المتوفر حيث يكون ممنوعاً';
+
+  @override
+  String get stkTitle => 'المخزون';
+
+  @override
+  String get stkSettingsUse => 'متابعة المخزون';
+
+  @override
+  String get stkSettingsUseHint =>
+      'كم بقي من كل منتج. كل منتج يبدأ «لم يُجرد بعد»، ولا يتغير شيء في البيع حتى تجرده.';
+
+  @override
+  String get stkSwitchOffTitle => 'إيقاف متابعة المخزون؟';
+
+  @override
+  String get stkSwitchOffText =>
+      'تختفي الأعداد ولا يُحذف شيء. إذا فعّلتها لاحقًا يجب جرد كل المنتجات من جديد، لأن المبيعات في هذه الفترة لا تُحسب.';
+
+  @override
+  String get stkSwitchOff => 'إيقاف';
+
+  @override
+  String get stkSettingsBelowZero => 'البيع بأكثر من الموجود';
+
+  @override
+  String get stkForbidOffline =>
+      'كل جهاز يعرف أعداده فقط: إذا انقطع الاتصال قد يبيع جهازان آخر قطعة. يبقى البيعان صحيحين ويخبرك الجهاز الرئيسي بذلك.';
+
+  @override
+  String get stkSettingsCounters => 'الأجهزة الأخرى تجرد المخزون';
+
+  @override
+  String get stkSettingsCountersHint =>
+      'لمحل بلا مستخدمين. مع وجود مستخدمين تحدد الأدوار ذلك.';
+
+  @override
+  String get stkCountersOff =>
+      'جرد المخزون متوقف على هذا الجهاز. يُفعَّل من الجهاز الرئيسي: الإعدادات ← المخزون.';
+
+  @override
+  String get stkRestZero => 'كل ما لم يُجرد = 0';
+
+  @override
+  String get stkRestZeroHint =>
+      'لمحل جديد رفوفه فارغة، أو في نهاية الجرد الأول.';
+
+  @override
+  String stkRestZeroText(String count) {
+    return 'منتجات لم تُجرد بعد: $count. سيُسجَّل عددها 0. ما جردته يبقى كما هو.';
+  }
+
+  @override
+  String get stkRestZeroNone => 'كل المنتجات مجرودة.';
+
+  @override
+  String stkRestZeroDone(String count) {
+    return 'منتجات سُجِّل عددها 0: $count';
+  }
+
+  @override
+  String get stkSetZero => 'سجّل 0';
+
+  @override
+  String get stkAskRolesTitle => 'إعطاء المديرين صلاحيات المخزون؟';
+
+  @override
+  String get stkAskRolesText =>
+      'الأدوار الموجودة لا تأخذ شيئًا جديدًا وحدها. يستطيع المديرون بعدها رؤية المخزون والجرد وتسجيل التالف والبيع بأكثر من الموجود.';
+
+  @override
+  String get stkAskRolesCosts => 'ورؤية التكلفة وقيمة المخزون أيضًا';
+
+  @override
+  String get stkAskRolesYes => 'أعطهم';
+
+  @override
+  String get stkAskRolesNo => 'لا';
+
+  @override
+  String stkProgress(String counted, String total) {
+    return 'جُرد $counted من $total';
+  }
+
+  @override
+  String stkFilterLow(String count) {
+    return 'قارب النفاد ($count)';
+  }
+
+  @override
+  String stkFilterNotCounted(String count) {
+    return 'لم يُجرد ($count)';
+  }
+
+  @override
+  String stkFilterBelow(String count) {
+    return 'تحت الصفر ($count)';
+  }
+
+  @override
+  String get stkNotCounted => 'لم يُجرد بعد';
+
+  @override
+  String stkMinimumIs(String qty) {
+    return 'الحد الأدنى $qty';
+  }
+
+  @override
+  String get stkListEmpty => 'لا منتجات هنا';
+
+  @override
+  String get stkCountAction => 'جرد';
+
+  @override
+  String get stkInStock => 'الموجود';
+
+  @override
+  String stkCountedOn(String date) {
+    return 'جُرد في $date';
+  }
+
+  @override
+  String stkLastSale(String date) {
+    return 'آخر بيع $date';
+  }
+
+  @override
+  String get stkICounted => 'جردتُ…';
+
+  @override
+  String get stkWriteOff => 'تسجيل تالف أو فاقد';
+
+  @override
+  String get stkMinimum => 'الحد الأدنى';
+
+  @override
+  String get stkMinimumHint => 'ينبّهك التطبيق عندما يبقى هذا العدد أو أقل.';
+
+  @override
+  String get stkMinimumNone => 'بلا حد: ينبّهك عند 0';
+
+  @override
+  String get stkMinimumRemove => 'بلا حد';
+
+  @override
+  String get stkHistory => 'الحركات';
+
+  @override
+  String get stkHistoryEmpty => 'لا حركات بعد';
+
+  @override
+  String stkLeft(String qty) {
+    return 'بقي $qty';
+  }
+
+  @override
+  String get stkMoveOpening => 'الجرد الأول';
+
+  @override
+  String get stkMoveCount => 'جرد';
+
+  @override
+  String get stkMoveCountFix => 'تصحيح جرد';
+
+  @override
+  String get stkMoveSale => 'بيع';
+
+  @override
+  String get stkMoveSaleVoid => 'إلغاء بيع';
+
+  @override
+  String get stkMoveReturn => 'مرتجع';
+
+  @override
+  String get stkMovePurchase => 'شراء';
+
+  @override
+  String get stkMovePurchaseVoid => 'إلغاء شراء';
+
+  @override
+  String get stkMovePurchaseReturn => 'مرتجع إلى المورّد';
+
+  @override
+  String get stkMoveTransferOut => 'نقل إلى مكان آخر';
+
+  @override
+  String get stkMoveTransferIn => 'نقل من مكان آخر';
+
+  @override
+  String get stkMoveWriteOff => 'تالف أو فاقد';
+
+  @override
+  String get stkMoveMerge => 'دمج منتجين';
+
+  @override
+  String get stkMoveCost => 'تغيير التكلفة';
+
+  @override
+  String get stkMoveReversal => 'إلغاء تالف أو فاقد';
+
+  @override
+  String get stkMoveOther => 'حركة مخزون';
+
+  @override
+  String get stkCancelWriteOff => 'إلغاء التسجيل';
+
+  @override
+  String stkCancelWriteOffText(String qty) {
+    return 'تعود $qty إلى المخزون.';
+  }
+
+  @override
+  String get stkCancelled => 'أُلغي';
+
+  @override
+  String get stkCountTitle => 'كم الموجود؟';
+
+  @override
+  String stkCountNow(String qty) {
+    return 'في التطبيق الآن: $qty';
+  }
+
+  @override
+  String get stkCountedLabel => 'العدد';
+
+  @override
+  String get stkQtyInvalid => 'اكتب عددًا';
+
+  @override
+  String get stkHowMany => 'الكمية';
+
+  @override
+  String get stkReason => 'السبب';
+
+  @override
+  String get stkNote => 'ملاحظة (اختياري)';
+
+  @override
+  String get stkCountTitlePage => 'جرد المخزون';
+
+  @override
+  String get stkCountHint => 'امسح منتجًا، اكتب عدده، ثم امسح التالي.';
+
+  @override
+  String get stkModeType => 'اكتب العدد';
+
+  @override
+  String get stkModeOne => '+1 لكل مسحة';
+
+  @override
+  String get stkSaveScan => 'احفظ وامسح التالي';
+
+  @override
+  String get stkNotThisOne => 'ليس هذا';
+
+  @override
+  String stkAlreadyTitle(String name, String qty) {
+    return '«$name»: الموجود $qty';
+  }
+
+  @override
+  String get stkAlreadyText =>
+      'هل تضيف إليه ما تجرده الآن (رف ثانٍ)، أم تستبدله؟';
+
+  @override
+  String get stkAlreadyAdd => 'أضف';
+
+  @override
+  String get stkAlreadyReplace => 'استبدل';
+
+  @override
+  String stkAddsTo(String qty) {
+    return 'يُضاف إلى $qty';
+  }
+
+  @override
+  String stkPerPackage(String package, String qty) {
+    return 'بالـ $package: كل واحد = $qty';
+  }
+
+  @override
+  String stkIsInAll(String qty) {
+    return '= $qty';
+  }
+
+  @override
+  String get stkCountedJustNow => 'جُرد الآن';
+
+  @override
+  String get stkNextUncounted => 'لم يُجرد بعد';
+
+  @override
+  String get stkAllCounted => 'كل المنتجات مجرودة';
+
+  @override
+  String stkNotTracked(String name) {
+    return '«$name» لا يُتابَع مخزونه. غيّر ذلك في صفحة المنتج.';
+  }
+
+  @override
+  String get stkNotFound => 'لا منتج بهذا الاسم أو الباركود';
+
+  @override
+  String stkSavedLine(String name, String qty) {
+    return '«$name»: $qty';
+  }
+
+  @override
+  String stkCostOne(String currency) {
+    return 'تكلفة الواحد ($currency)';
+  }
+
+  @override
+  String get stkValueTitle => 'قيمة المخزون';
+
+  @override
+  String get stkValueTotal => 'القيمة بالتكلفة';
+
+  @override
+  String stkValueUnknown(String count) {
+    return 'بلا تكلفة وغير محسوبة: $count';
+  }
+
+  @override
+  String get stkValueBelow => 'تحت الصفر: اجردها من جديد';
+
+  @override
+  String get stkValueBelowHint =>
+      'هذه الأعداد خطأ وليست بضاعة، ولا تُطرح من القيمة.';
+
+  @override
+  String get stkValueEmpty => 'لا شيء مجرود بعد';
+
+  @override
+  String stkValueDevice(String time) {
+    return 'كما يعرفها هذا الجهاز، الساعة $time';
+  }
+
+  @override
+  String stkHomeLow(String count) {
+    return 'قارب النفاد: $count';
+  }
+
+  @override
+  String stkOnlyLeft(String qty) {
+    return 'بقي $qty فقط';
+  }
+
+  @override
+  String stkWillBe(String qty) {
+    return 'سيصبح المخزون $qty';
+  }
+
+  @override
+  String stkShortLine(String name, String qty) {
+    return '$name: الموجود $qty';
+  }
+
+  @override
+  String stkForbidden(String items) {
+    return 'لا يكفي المخزون. $items';
+  }
+
+  @override
+  String stkPinReason(String items) {
+    return 'البيع بأكثر من الموجود. $items';
+  }
+
+  @override
+  String get stkReturnShelf => 'إلى الرف';
+
+  @override
+  String get stkReturnDamaged => 'تالف';
+
+  @override
+  String get stkTrack => 'متابعة مخزون هذا المنتج';
+
+  @override
+  String get stkUnitChangedTitle => 'اجرده بالوحدة الجديدة';
+
+  @override
+  String stkUnitChangedText(String qty, String unit) {
+    return 'كان المخزون $qty. الوحدة الآن «$unit»، والعدد القديم لم يعد صحيحًا.';
+  }
+
+  @override
+  String get stkSummaryLow => 'منتجات قاربت النفاد';
 }

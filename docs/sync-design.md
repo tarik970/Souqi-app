@@ -4,7 +4,8 @@ Status: **APPROVED by the owner on 2026-12-06 with the answers in
 "Decisions" below. Phases 1.4a (app 1.4.0+8), 1.4b (1.4.1+9), 1.4c
 (1.4.2+10) and 1.4d (1.4.3+11) are built, all on schema 14; 1.4.4+12 and
 1.4.5+13 (protocol 6) and 1.4.6+14 (protocol 7) followed real-phone
-testing.** Where
+testing; 2.0.0+16 (schema 15, protocol 8) added stock — see "What building
+2.0.0 (stock) settled".** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -1096,6 +1097,61 @@ and `correctOthers` / `@v2.1` in `roles.permissions`.
   not through sqflite's one, so a sale never waits for it. Without a still
   moment (looked for during two minutes) there is no backup that time, and
   the job runs again.
+
+### What building 2.0.0 (stock) settled
+
+Schema 15 and **protocol 8** (`SyncProtocol.version`): 1.4.x and 2.0.0
+refuse each other with "update the app", and both keep selling. The whole
+story is in `docs/inventory-design.md`, "What building 2.0a settled"; for the
+engine it comes to this:
+
+- **Sixteen new tables**, numbers 31–45 and 50. A counter may not write
+  `stock_locations` (31), `stock_rules` (32) and `product_groups` (50).
+  `stock_movements` (34) is written once: the main device's copy stands.
+- **Calculated ids** (`StockIds`): a movement's uuid is worked out from the
+  uuid of the line it belongs to, so a movement written by a counter and by
+  the main device is one row. An insert keeps the uuid it is given.
+- **After every batch the main device's `StockKeeper`** completes papers
+  that arrived without movements, settles counts, and puts on the review list
+  what was oversold where that is forbidden and what must be counted again.
+  It writes with the triggers on: its rows are its own changes and travel.
+- **A counter's unsent work from 1.4.7 goes up after the update**: new
+  columns come last, so the column bits in old change-log lines keep their
+  meaning (`test/sync/sync_upgrade_147_test.dart`, with a database written by
+  1.4.7 itself).
+- **The goods law** (`test/sync/stock_sim.dart`) is checked in every chaos
+  run whenever all devices are connected and quiet.
+- **A void is final** (seed 21095). The main device now changes
+  an invoice after it was made (it names the place the goods left), so an old
+  main device can come back with a LATER copy of a sale that was voided in the
+  meantime. A merge never empties `voided_at` and what belongs to it.
+- **Voided and then deleted on an old main device, kept by the shop** (seed
+  21168): the sale stands here, so the movement that brought its goods back is
+  not taken (`StockKeeper.givesBackASaleThatStands`). A void made here later
+  writes the same movement again.
+- **Two main devices at the same epoch** (seed 21021; older than stock): a
+  counter promoted without having heard that the old main device's epoch had
+  gone up takes the same number. A counter that follows it over its code saw
+  "my epoch" and did not reconcile: what only it and the old main device had
+  never arrived. It now goes below the new main device's epoch when it follows
+  ANOTHER device (`HubChange._pin`), as a retired main device always did.
+- **A new main device that was cut off in the middle of a pull** (seed 22061;
+  older than stock). A row travels at its newest line, so "it had read the old
+  log up to line N" does not mean it has every row made before N. A changed
+  row it lacks is now TAKEN from a replaced old main device's hand-in (what it
+  deleted itself has a tombstone), and rows that had arrived and were waiting
+  for their paper wait on for the hand-in instead of being dropped at the
+  promote. Before this, such a sale could be lost.
+- **A code another product holds** (seed 22073; older than stock). When the
+  main device does not take a unique value from a device, the row it keeps is
+  no longer the device's row and gets newer stamps of its own. With the
+  device's stamps a reconcile would call two different rows equal.
+- **A closed shift is final** (seed 23019; older than stock). Opened while the
+  counter's clock ran ahead and closed after the clock was put right, the
+  close carried an EARLIER stamp than the open row on the main device and
+  lost; the counter could then never take its closed shift back as an open
+  one. An open shift never wins over the same shift closed, whatever the
+  stamps say; the same holds for its counted cash lines.
 
 ---
 

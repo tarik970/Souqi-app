@@ -6108,7 +6108,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupCreateHint.
   ///
   /// In en, this message translates to:
-  /// **'One .souqi file with everything: invoices, products, customers, debts, card codes, settings and the logo. Card codes can only be opened with the backup password.'**
+  /// **'One .souqi file with everything: invoices, products, customers, debts, card codes, settings and the logo. The whole file is encrypted and opens only with the backup password.'**
   String get backupCreateHint;
 
   /// No description provided for @backupCreateButton.
@@ -6162,7 +6162,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupPasswordWarning.
   ///
   /// In en, this message translates to:
-  /// **'If you forget this password, the card codes in the backup can NEVER be restored — nobody can recover it. Write it down and keep it away from the phone.'**
+  /// **'If you forget this password, NOTHING in the backup can ever be restored — nobody can recover it. Write it down and keep it away from the phone.'**
   String get backupPasswordWarning;
 
   /// No description provided for @backupPasswordShow.
@@ -17199,6 +17199,852 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No payments in this period.'**
   String get fixPaymentsEmpty;
+
+  /// No description provided for @stkAuditWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods written off'**
+  String get stkAuditWriteOff;
+
+  /// No description provided for @stkAuditWriteOffCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-off cancelled'**
+  String get stkAuditWriteOffCancel;
+
+  /// No description provided for @stkAuditSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock settings changed'**
+  String get stkAuditSettings;
+
+  /// No description provided for @stkAuditRestZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything not counted set to 0'**
+  String get stkAuditRestZero;
+
+  /// No description provided for @stkAuditBelowZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold more than in stock, allowed by a manager'**
+  String get stkAuditBelowZero;
+
+  /// No description provided for @stkAuditOversold.
+  ///
+  /// In en, this message translates to:
+  /// **'More sold than there was'**
+  String get stkAuditOversold;
+
+  /// No description provided for @stkAuditCountAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'A product must be counted again'**
+  String get stkAuditCountAgain;
+
+  /// No description provided for @stkReviewOversoldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}»: more sold than there was'**
+  String stkReviewOversoldTitle(String name);
+
+  /// No description provided for @stkReviewOversoldText.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} more sold than there was. The sales stay as they are. Count the product on the shelf.'**
+  String stkReviewOversoldText(String qty);
+
+  /// No description provided for @stkReviewCountAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count «{name}» again'**
+  String stkReviewCountAgainTitle(String name);
+
+  /// No description provided for @stkReviewCountAgainText.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device recorded it in «{old}»; its unit is now «{unit}». The number may be wrong until you count it.'**
+  String stkReviewCountAgainText(String old, String unit);
+
+  /// No description provided for @stkHandInCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count of «{name}»: {qty}'**
+  String stkHandInCount(String name, String qty);
+
+  /// No description provided for @stkHandInWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-off of «{name}»: {qty}'**
+  String stkHandInWriteOff(String name, String qty);
+
+  /// No description provided for @stkHandInOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock movement of «{name}»'**
+  String stkHandInOther(String name);
+
+  /// No description provided for @stkReasonDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get stkReasonDamaged;
+
+  /// No description provided for @stkReasonExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get stkReasonExpired;
+
+  /// No description provided for @stkReasonOwnUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Own use'**
+  String get stkReasonOwnUse;
+
+  /// No description provided for @stkReasonTheft.
+  ///
+  /// In en, this message translates to:
+  /// **'Theft'**
+  String get stkReasonTheft;
+
+  /// No description provided for @stkReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get stkReasonOther;
+
+  /// No description provided for @stkFactOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock switched on'**
+  String get stkFactOn;
+
+  /// No description provided for @stkFactOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock switched off'**
+  String get stkFactOff;
+
+  /// No description provided for @stkBelowWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn'**
+  String get stkBelowWarn;
+
+  /// No description provided for @stkBelowForbid.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbid'**
+  String get stkBelowForbid;
+
+  /// No description provided for @stkBelowOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No warning'**
+  String get stkBelowOff;
+
+  /// No description provided for @stkFactBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling more than in stock: {mode}'**
+  String stkFactBelow(String mode);
+
+  /// No description provided for @stkFactCountersOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices count stock'**
+  String get stkFactCountersOn;
+
+  /// No description provided for @stkFactCountersOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices do not count stock'**
+  String get stkFactCountersOff;
+
+  /// No description provided for @licenseFeatureInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get licenseFeatureInventory;
+
+  /// No description provided for @licenseFeaturePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers & purchases'**
+  String get licenseFeaturePurchases;
+
+  /// No description provided for @licenseFeatureMultiLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Several locations'**
+  String get licenseFeatureMultiLocation;
+
+  /// No description provided for @stkPermView.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the stock list and a product\'s history'**
+  String get stkPermView;
+
+  /// No description provided for @stkPermCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the opening stock'**
+  String get stkPermCount;
+
+  /// No description provided for @stkPermAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Count one product, write goods off, set minimums'**
+  String get stkPermAdjust;
+
+  /// No description provided for @stkPermSellBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell more than there is where it is forbidden'**
+  String get stkPermSellBelow;
+
+  /// No description provided for @stkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get stkTitle;
+
+  /// No description provided for @stkSettingsUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep stock'**
+  String get stkSettingsUse;
+
+  /// No description provided for @stkSettingsUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many of each product are left. Every product starts as “not counted yet”; nothing changes at the sale until you count it.'**
+  String get stkSettingsUseHint;
+
+  /// No description provided for @stkSwitchOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch stock off?'**
+  String get stkSwitchOffTitle;
+
+  /// No description provided for @stkSwitchOffText.
+  ///
+  /// In en, this message translates to:
+  /// **'The numbers are hidden, nothing is deleted. If you switch it on again later, everything must be counted again, because sales in between are not subtracted.'**
+  String get stkSwitchOffText;
+
+  /// No description provided for @stkSwitchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off'**
+  String get stkSwitchOff;
+
+  /// No description provided for @stkSettingsBelowZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling more than in stock'**
+  String get stkSettingsBelowZero;
+
+  /// No description provided for @stkForbidOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Each device goes by the numbers it knows: without a connection two devices may both sell the last piece. Both sales stand, and the main device tells you.'**
+  String get stkForbidOffline;
+
+  /// No description provided for @stkSettingsCounters.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices can count stock'**
+  String get stkSettingsCounters;
+
+  /// No description provided for @stkSettingsCountersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a shop without users. With users, the roles decide.'**
+  String get stkSettingsCountersHint;
+
+  /// No description provided for @stkCountersOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting stock is switched off for this device. It is switched on on the main device: Settings → Stock.'**
+  String get stkCountersOff;
+
+  /// No description provided for @stkRestZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything not counted is 0'**
+  String get stkRestZero;
+
+  /// No description provided for @stkRestZeroHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a new shop with empty shelves, or at the end of the first count.'**
+  String get stkRestZeroHint;
+
+  /// No description provided for @stkRestZeroText.
+  ///
+  /// In en, this message translates to:
+  /// **'Products not counted yet: {count}. They get the number 0. What you counted stays as it is.'**
+  String stkRestZeroText(String count);
+
+  /// No description provided for @stkRestZeroNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Every product is counted.'**
+  String get stkRestZeroNone;
+
+  /// No description provided for @stkRestZeroDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Products set to 0: {count}'**
+  String stkRestZeroDone(String count);
+
+  /// No description provided for @stkSetZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Set to 0'**
+  String get stkSetZero;
+
+  /// No description provided for @stkAskRolesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give managers the stock permissions?'**
+  String get stkAskRolesTitle;
+
+  /// No description provided for @stkAskRolesText.
+  ///
+  /// In en, this message translates to:
+  /// **'The roles you have get nothing new by themselves. Managers could then see the stock, count, write goods off and sell more than there is.'**
+  String get stkAskRolesText;
+
+  /// No description provided for @stkAskRolesCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Also see costs and the stock value'**
+  String get stkAskRolesCosts;
+
+  /// No description provided for @stkAskRolesYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Give them'**
+  String get stkAskRolesYes;
+
+  /// No description provided for @stkAskRolesNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get stkAskRolesNo;
+
+  /// No description provided for @stkProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{counted} of {total} counted'**
+  String stkProgress(String counted, String total);
+
+  /// No description provided for @stkFilterLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low ({count})'**
+  String stkFilterLow(String count);
+
+  /// No description provided for @stkFilterNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted ({count})'**
+  String stkFilterNotCounted(String count);
+
+  /// No description provided for @stkFilterBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Below zero ({count})'**
+  String stkFilterBelow(String count);
+
+  /// No description provided for @stkNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted yet'**
+  String get stkNotCounted;
+
+  /// No description provided for @stkMinimumIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum {qty}'**
+  String stkMinimumIs(String qty);
+
+  /// No description provided for @stkListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No products here'**
+  String get stkListEmpty;
+
+  /// No description provided for @stkCountAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get stkCountAction;
+
+  /// No description provided for @stkInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get stkInStock;
+
+  /// No description provided for @stkCountedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted {date}'**
+  String stkCountedOn(String date);
+
+  /// No description provided for @stkLastSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sold {date}'**
+  String stkLastSale(String date);
+
+  /// No description provided for @stkICounted.
+  ///
+  /// In en, this message translates to:
+  /// **'I counted…'**
+  String get stkICounted;
+
+  /// No description provided for @stkWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off'**
+  String get stkWriteOff;
+
+  /// No description provided for @stkMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get stkMinimum;
+
+  /// No description provided for @stkMinimumHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The app tells you when this many or fewer are left.'**
+  String get stkMinimumHint;
+
+  /// No description provided for @stkMinimumNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None: tells you at 0'**
+  String get stkMinimumNone;
+
+  /// No description provided for @stkMinimumRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'No minimum'**
+  String get stkMinimumRemove;
+
+  /// No description provided for @stkHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get stkHistory;
+
+  /// No description provided for @stkHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet'**
+  String get stkHistoryEmpty;
+
+  /// No description provided for @stkLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} left'**
+  String stkLeft(String qty);
+
+  /// No description provided for @stkMoveOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'First count'**
+  String get stkMoveOpening;
+
+  /// No description provided for @stkMoveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get stkMoveCount;
+
+  /// No description provided for @stkMoveCountFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction of a count'**
+  String get stkMoveCountFix;
+
+  /// No description provided for @stkMoveSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale'**
+  String get stkMoveSale;
+
+  /// No description provided for @stkMoveSaleVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale voided'**
+  String get stkMoveSaleVoid;
+
+  /// No description provided for @stkMoveReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get stkMoveReturn;
+
+  /// No description provided for @stkMovePurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get stkMovePurchase;
+
+  /// No description provided for @stkMovePurchaseVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase voided'**
+  String get stkMovePurchaseVoid;
+
+  /// No description provided for @stkMovePurchaseReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned to the supplier'**
+  String get stkMovePurchaseReturn;
+
+  /// No description provided for @stkMoveTransferOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to another place'**
+  String get stkMoveTransferOut;
+
+  /// No description provided for @stkMoveTransferIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved from another place'**
+  String get stkMoveTransferIn;
+
+  /// No description provided for @stkMoveWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-off'**
+  String get stkMoveWriteOff;
+
+  /// No description provided for @stkMoveMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Products merged'**
+  String get stkMoveMerge;
+
+  /// No description provided for @stkMoveCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost changed'**
+  String get stkMoveCost;
+
+  /// No description provided for @stkMoveReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Write-off cancelled'**
+  String get stkMoveReversal;
+
+  /// No description provided for @stkMoveOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock movement'**
+  String get stkMoveOther;
+
+  /// No description provided for @stkCancelWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the write-off'**
+  String get stkCancelWriteOff;
+
+  /// No description provided for @stkCancelWriteOffText.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} goes back into the stock.'**
+  String stkCancelWriteOffText(String qty);
+
+  /// No description provided for @stkCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get stkCancelled;
+
+  /// No description provided for @stkCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How many are there?'**
+  String get stkCountTitle;
+
+  /// No description provided for @stkCountNow.
+  ///
+  /// In en, this message translates to:
+  /// **'In the app now: {qty}'**
+  String stkCountNow(String qty);
+
+  /// No description provided for @stkCountedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get stkCountedLabel;
+
+  /// No description provided for @stkQtyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get stkQtyInvalid;
+
+  /// No description provided for @stkHowMany.
+  ///
+  /// In en, this message translates to:
+  /// **'How many'**
+  String get stkHowMany;
+
+  /// No description provided for @stkReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why'**
+  String get stkReason;
+
+  /// No description provided for @stkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get stkNote;
+
+  /// No description provided for @stkCountTitlePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Count stock'**
+  String get stkCountTitlePage;
+
+  /// No description provided for @stkCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a product, type how many, scan the next one.'**
+  String get stkCountHint;
+
+  /// No description provided for @stkModeType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the number'**
+  String get stkModeType;
+
+  /// No description provided for @stkModeOne.
+  ///
+  /// In en, this message translates to:
+  /// **'+1 per scan'**
+  String get stkModeOne;
+
+  /// No description provided for @stkSaveScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Save, scan next'**
+  String get stkSaveScan;
+
+  /// No description provided for @stkNotThisOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Not this one'**
+  String get stkNotThisOne;
+
+  /// No description provided for @stkAlreadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}»: already {qty}'**
+  String stkAlreadyTitle(String name, String qty);
+
+  /// No description provided for @stkAlreadyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what you count now to it (a second shelf), or replace it?'**
+  String get stkAlreadyText;
+
+  /// No description provided for @stkAlreadyAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get stkAlreadyAdd;
+
+  /// No description provided for @stkAlreadyReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get stkAlreadyReplace;
+
+  /// No description provided for @stkAddsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to {qty}'**
+  String stkAddsTo(String qty);
+
+  /// No description provided for @stkPerPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'In {package}: each = {qty}'**
+  String stkPerPackage(String package, String qty);
+
+  /// No description provided for @stkIsInAll.
+  ///
+  /// In en, this message translates to:
+  /// **'= {qty}'**
+  String stkIsInAll(String qty);
+
+  /// No description provided for @stkCountedJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted just now'**
+  String get stkCountedJustNow;
+
+  /// No description provided for @stkNextUncounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted yet'**
+  String get stkNextUncounted;
+
+  /// No description provided for @stkAllCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Every product is counted'**
+  String get stkAllCounted;
+
+  /// No description provided for @stkNotTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'The stock of «{name}» is not kept. Change that on the product\'s page.'**
+  String stkNotTracked(String name);
+
+  /// No description provided for @stkNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No product with this name or barcode'**
+  String get stkNotFound;
+
+  /// No description provided for @stkSavedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}»: {qty}'**
+  String stkSavedLine(String name, String qty);
+
+  /// No description provided for @stkCostOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of one ({currency})'**
+  String stkCostOne(String currency);
+
+  /// No description provided for @stkValueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock value'**
+  String get stkValueTitle;
+
+  /// No description provided for @stkValueTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Value at cost'**
+  String get stkValueTotal;
+
+  /// No description provided for @stkValueUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a cost, not in the total: {count}'**
+  String stkValueUnknown(String count);
+
+  /// No description provided for @stkValueBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Below zero: count these again'**
+  String get stkValueBelow;
+
+  /// No description provided for @stkValueBelowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These numbers are a mistake, not goods. They are not subtracted.'**
+  String get stkValueBelowHint;
+
+  /// No description provided for @stkValueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is counted yet'**
+  String get stkValueEmpty;
+
+  /// No description provided for @stkValueDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'As this device knows it, {time}'**
+  String stkValueDevice(String time);
+
+  /// No description provided for @stkHomeLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock: {count}'**
+  String stkHomeLow(String count);
+
+  /// No description provided for @stkOnlyLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {qty} left'**
+  String stkOnlyLeft(String qty);
+
+  /// No description provided for @stkWillBe.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock will be {qty}'**
+  String stkWillBe(String qty);
+
+  /// No description provided for @stkShortLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {qty} in stock'**
+  String stkShortLine(String name, String qty);
+
+  /// No description provided for @stkForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough in stock. {items}'**
+  String stkForbidden(String items);
+
+  /// No description provided for @stkPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell more than in stock. {items}'**
+  String stkPinReason(String items);
+
+  /// No description provided for @stkReturnShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Back on the shelf'**
+  String get stkReturnShelf;
+
+  /// No description provided for @stkReturnDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get stkReturnDamaged;
+
+  /// No description provided for @stkTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the stock of this product'**
+  String get stkTrack;
+
+  /// No description provided for @stkUnitChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count it in the new unit'**
+  String get stkUnitChangedTitle;
+
+  /// No description provided for @stkUnitChangedText.
+  ///
+  /// In en, this message translates to:
+  /// **'The stock was {qty}. The unit is «{unit}» now, so the old number is not right any more.'**
+  String stkUnitChangedText(String qty, String unit);
+
+  /// No description provided for @stkSummaryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Products low in stock'**
+  String get stkSummaryLow;
 }
 
 class _AppLocalizationsDelegate

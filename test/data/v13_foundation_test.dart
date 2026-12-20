@@ -80,8 +80,12 @@ void main() {
     var roles = await UserRepository(db).roles();
     expect(roles.map((r) => r.presetKey), ['OWNER', 'MANAGER', 'CASHIER']);
     // The lists schema 13 wrote, read with what they meant (app 1.4.5:
-    // nobody loses what they could do)…
-    expect(roles[1].permissions, defaultManagerPermissions);
+    // nobody loses what they could do; the stock permissions of 2.0.0 the
+    // owner gives)…
+    expect(
+      roles[1].permissions,
+      defaultManagerPermissions.difference(stockPermissions),
+    );
     expect(roles[2].permissions.containsAll(v1CashierPermissions), isTrue);
     // …and written the new way on the app's first start: nobody has the
     // presets yet, so they are today's (`role_upgrade_test.dart`).

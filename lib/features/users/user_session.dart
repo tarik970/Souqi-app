@@ -66,6 +66,7 @@ class UserSession {
     this.roles = const {},
     this.currentId,
     this.countersCatalog = true,
+    this.countersStock = true,
     this.pinAtOpen = false,
     this.appLocked = false,
     this.stopped = 0,
@@ -90,6 +91,10 @@ class UserSession {
   /// prices" (on unless switched off). Only asked on a counter of a shop
   /// without users — with users, the roles say it.
   final bool countersCatalog;
+
+  /// The main device's switch "Other devices can count stock" (app 2.0.0;
+  /// on unless switched off). Asked where [countersCatalog] is.
+  final bool countersStock;
 
   /// "Ask for a PIN when the app opens" is on for this device AND the shop
   /// has a PIN to ask for.
@@ -145,13 +150,13 @@ class UserSession {
   bool get openCounter => !multiUser && DeviceGate.isClient;
 
   /// THE question about the signed-in user. Without users: yes — except,
-  /// on a counter, products and prices while the main device has switched
-  /// them off for the other devices.
+  /// on a counter, products and prices, and counting and writing off stock,
+  /// while the main device has switched them off for the other devices.
   bool allows(Permission permission) {
     if (multiUser) return role?.allows(permission) ?? false;
-    return countersCatalog ||
-        !DeviceGate.isClient ||
-        !catalogPermissions.contains(permission);
+    if (!DeviceGate.isClient) return true;
+    return (countersCatalog || !catalogPermissions.contains(permission)) &&
+        (countersStock || !countersStockPermissions.contains(permission));
   }
 
   /// [permission] (null = an Owner's action) is theirs — but their PIN was
@@ -218,6 +223,7 @@ class UserSession {
         roles: roles,
         currentId: currentId,
         countersCatalog: countersCatalog,
+        countersStock: countersStock,
         pinAtOpen: pinAtOpen,
         appLocked: appLocked ?? this.appLocked,
         stopped: stopped,
@@ -340,6 +346,7 @@ class UserSession {
       roles: roles,
       currentId: current,
       countersCatalog: on(SettingsKeys.countersCatalog),
+      countersStock: on(SettingsKeys.countersStock),
       pinAtOpen: pinAtOpen,
       // (A shop without users usually has no user row at all: the lock is
       // the SHOP's PIN, whoever — if anybody — is in `users`.)

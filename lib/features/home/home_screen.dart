@@ -7,6 +7,7 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/sideways.dart';
 import '../../domain/models/customer.dart';
+import '../../domain/models/stock.dart' show StockFilter;
 import '../../l10n/generated/app_localizations.dart';
 import '../archive/archive_screen.dart';
 import '../customers/customer_detail_screen.dart';
@@ -32,10 +33,14 @@ import '../settings/settings_screen.dart';
 import '../shifts/home_shift_card.dart';
 import '../setup/setup_screen.dart';
 import '../stats/stats_screen.dart';
+import '../stock/stock_list_screen.dart';
+import '../stock/stock_providers.dart';
+import '../stock/stock_widgets.dart';
 import '../sync/left_shop_notice.dart';
 import '../sync/removed_device.dart';
 import '../sync/review_list_screen.dart';
 import '../users/authorize.dart';
+import '../users/user_session.dart';
 import '../users/user_switch_button.dart';
 import '../vouchers/card_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
@@ -145,7 +150,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // A debt may have become overdue overnight.
       ..invalidate(debtorsProvider)
       // The day of a monthly expense may have come.
-      ..invalidate(dueRecurringProvider);
+      ..invalidate(dueRecurringProvider)
+      // Another device may have sold the last of something.
+      ..invalidate(stockLowCountProvider);
   }
 
   void _push(WidgetBuilder builder) =>
@@ -167,6 +174,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Future<void> _open(_NavItem item) async {
     // The debtors list has its own way in: the debt PIN, when it is set.
     if (item.id == 'debts') return openDebtors(context);
+    // …and so has the stock: its own permission in a shop with users.
+    if (item.id == 'stock') return openStock(context);
     final permission = _adminTiles[item.id];
     // (Asked for every one of them: which are locked is not one answer any
     // more — a counter of a shop without users keeps its settings behind
@@ -266,6 +275,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           icon: Icons.price_check,
           builder: (_) => const PriceCheckScreen(),
         ),
+      // STOCK (app 2.0.0): only in a shop that keeps it, and only for
+      // whoever may see it.
+      if (featureOn(Feature.inventory) &&
+          ref.watch(
+            userSessionProvider
+                .select((session) => session.allows(Permission.viewStock)),
+          ))
+        'stock': _NavItem(
+          id: 'stock',
+          label: l10n.stkTitle,
+          icon: Icons.warehouse_outlined,
+          badge: ref.watch(stockLowCountProvider).value ?? 0,
+          // Opened by openStock (see _open), never by this builder alone.
+          builder: (_) => const StockListScreen(),
+        ),
       // Grocery: only once the shop has card products.
       if (featureOn(Feature.vouchers) && (!grocery || hasCardProducts))
         'cards': _NavItem(
@@ -313,7 +337,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       for (final id in order) ...[
         ?byId[id],
         // Whatever the shop type: Price check follows Products.
-        if (id == 'products') ?byId['priceCheck'],
+        if (id == 'products') ...[?byId['priceCheck'], ?byId['stock']],
         // …and Expenses follow Statistics.
         if (id == 'stats') ?byId['expenses'],
       ],
@@ -355,6 +379,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         // The shift of whoever is signed in (1.3.0): no height at all while
         // shifts are off.
         const HomeShiftCard(),
+        // Products at or under their minimum (2.0.0): no height at all while
+        // stock is off or nothing is low.
+        HomeLowStockCard(
+          onOpen: () => openStock(context, filter: StockFilter.low),
+        ),
         // The monthly expenses whose day has come (nothing is drawn while
         // none is due). A shop that keeps its figures behind the PIN sees
         // only how many, and records them on the Expenses screen.

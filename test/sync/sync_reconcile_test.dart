@@ -482,6 +482,57 @@ void main() {
       await expectSameRows(sim, c2, ['products']);
     });
 
+    test('two codes swapped on a counter before it reconciles: neither row '
+        'is called the same while it is not (chaos 22073)', () async {
+      final one = await shop.product(sim.hub, 'One', code: 'C1');
+      final two = await shop.product(sim.hub, 'Two', code: 'C2');
+      await settleShop(sim, [c2]);
+      await sim.raiseEpoch();
+      for (final (uuid, code) in [(one, null), (two, 'C1'), (one, 'C2')]) {
+        await c2.db.update('products', {'code': code},
+            where: 'uuid = ?', whereArgs: [SyncSchema.uuidFromText(uuid)]);
+      }
+      await sim.sync(c2);
+      await settleShop(sim, [c2]);
+      await expectSameRows(sim, c2, ['products']);
+      // Whatever the main device says about one of them later.
+      await sim.hub.db.update('products', {'price_minor': 777},
+          where: 'uuid = ?', whereArgs: [SyncSchema.uuidFromText(two)]);
+      await settleShop(sim, [c2]);
+      await expectSameRows(sim, c2, ['products']);
+    });
+
+    for (final again in [false, true]) {
+      test('A CLOSED SHIFT IS FINAL (chaos 23019): opened while the counter\'s '
+          'clock ran ahead, closed after it was put right, the answer lost '
+          '${again ? '— and a reconcile' : ''}', () async {
+        Future<void> clock(Duration off) => c2.db.update(
+            'local_state', {'clock_offset_ms': off.inMilliseconds});
+        await clock(const Duration(hours: 2, minutes: 46));
+        final shift = await openShift(c2);
+        final uuid = await SimShop.uuidOf(c2.db, 'shifts', shift);
+        // The main device takes it, its stamp as "a moment from now"; the
+        // counter never hears of that.
+        expect((await sim.deliver(c2, await sim.nextBatch(c2))).applied, isTrue);
+        expect(await SimShop.row(sim.hub, 'shifts', uuid), isNotNull);
+        await clock(Duration.zero);
+        await closeShift(c2, shift);
+        if (again) await sim.raiseEpoch();
+        final result = await sim.sync(c2);
+        expect(result.stuck, isEmpty);
+        await settleShop(sim, [c2]);
+        await expectSameRows(
+            sim, c2, ['shifts', 'shift_cash', 'cash_movements']);
+        expect((await SimShop.row(sim.hub, 'shifts', uuid))!['closed_at'],
+            isNotNull);
+        expect(
+            await sim.hub.db.query('audit_log',
+                where: 'action = ?', whereArgs: [AuditAction.syncConflict.db]),
+            isEmpty,
+            reason: 'nothing competed: the shift was closed');
+      });
+    }
+
     /// The main device voids [sale] with a shift open — and returns the
     /// head of its log before the void.
     Future<int> voidOnMain(String sale) async {
@@ -510,8 +561,26 @@ void main() {
         'whichever of its two triggers runs first (chaos 1120)', () async {
       await openShift(sim.hub);
       for (final reinstalled in [false, true]) {
-        // Made again, the sync triggers are the newest: they run first.
-        if (reinstalled) await SyncSchema.installTriggers(sim.hub.db, 'invoices');
+        // SQLite runs the newest trigger first. Made again, the sync
+        // triggers are the newest; else the app's own are (a database that
+        // comes from schema 14 may have them either way round).
+        if (reinstalled) {
+          await SyncSchema.installTriggers(sim.hub.db, 'invoices');
+        } else {
+          final sync = [
+            for (final event in ['ai', 'au', 'ad'])
+              SyncSchema.triggerName('invoices', event),
+          ];
+          for (final own in await sim.hub.db.query(
+            'sqlite_master',
+            where: "type = 'trigger' AND tbl_name = 'invoices' "
+                'AND name NOT IN (?, ?, ?)',
+            whereArgs: sync,
+          )) {
+            await sim.hub.db.execute('DROP TRIGGER "${own['name']}"');
+            await sim.hub.db.execute(own['sql']! as String);
+          }
+        }
         final sale = await shop.sell(sim.hub, {tea: 1});
         final before =
             (await SimShop.row(sim.hub, 'invoices', sale.uuid))!['row_version']!

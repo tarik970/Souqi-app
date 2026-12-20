@@ -66,7 +66,15 @@ abstract final class SyncProtocol {
   /// and a 1.4.5 counter would return other users' sales without the
   /// permission. The two do not talk until both are updated ("update the
   /// app" on both); each goes on selling meanwhile.
-  static const int version = 7;
+  ///
+  /// 8 = app 2.0.0: STOCK (schema 15, docs/inventory-design.md). The messages
+  /// are the ones of 7. The rows of sixteen new tables travel, the movements
+  /// of a sale inside the batch of the sale, and `roles.permissions` carries
+  /// the stock permissions and the mark `@v2.2`. A 1.4 device does not know
+  /// the tables and would leave their rows out; a 1.4 counter would sell
+  /// without taking anything from the stock. The two do not talk until both
+  /// are updated ("update the app" on both); each goes on selling meanwhile.
+  static const int version = 8;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

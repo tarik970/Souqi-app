@@ -121,8 +121,12 @@ Future<Approval?> authorizeBy(
   if (!session.multiUser) {
     if (permission == null || session.allows(permission)) return Approval.own;
     // A counter of a shop without users, and the main device keeps
-    // products and prices to itself.
-    showCountersCatalogOff(context);
+    // products and prices, or counting stock, to itself.
+    if (countersStockPermissions.contains(permission)) {
+      showCountersStockOff(context);
+    } else {
+      showCountersCatalogOff(context);
+    }
     return null;
   }
   final allowed = discountBp != null
@@ -180,6 +184,18 @@ void showCountersCatalogOff(BuildContext context) {
       SnackBar(
         key: const ValueKey('counters-catalog-off'),
         content: Text(AppLocalizations.of(context).prmCountersCatalogOff),
+      ),
+    );
+}
+
+/// "Counting stock is switched off for this device" (app 2.0.0).
+void showCountersStockOff(BuildContext context) {
+  ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        key: const ValueKey('counters-stock-off'),
+        content: Text(AppLocalizations.of(context).stkCountersOff),
       ),
     );
 }

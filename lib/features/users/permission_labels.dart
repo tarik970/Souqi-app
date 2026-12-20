@@ -38,6 +38,10 @@ String permissionLabel(AppLocalizations l10n, Permission permission) =>
       Permission.closeShift => l10n.prmPermCloseShift,
       Permission.manageDevices => l10n.prmPermManageDevices,
       Permission.correctOthers => l10n.fixPermCorrectOthers,
+      Permission.viewStock => l10n.stkPermView,
+      Permission.countStock => l10n.stkPermCount,
+      Permission.adjustStock => l10n.stkPermAdjust,
+      Permission.sellBelowStock => l10n.stkPermSellBelow,
     };
 
 /// The heading of a group of permissions in the role editor.
@@ -48,6 +52,7 @@ String permissionGroupLabel(AppLocalizations l10n, PermissionGroup group) =>
       PermissionGroup.debts => l10n.prmGroupDebts,
       PermissionGroup.customers => l10n.prmGroupCustomers,
       PermissionGroup.products => l10n.prmGroupProducts,
+      PermissionGroup.stock => l10n.licenseFeatureInventory,
       PermissionGroup.cards => l10n.prmGroupCards,
       PermissionGroup.expenses => l10n.prmGroupExpenses,
       PermissionGroup.shifts => l10n.prmGroupShifts,

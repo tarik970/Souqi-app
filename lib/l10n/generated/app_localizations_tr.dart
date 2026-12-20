@@ -3753,7 +3753,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get backupCreateHint =>
-      'Her şeyi içeren tek bir .souqi dosyası: fişler, ürünler, müşteriler, borçlar, kart kodları, ayarlar ve logo. Kart kodları yalnızca yedek parolasıyla açılır.';
+      'Her şeyi içeren tek bir .souqi dosyası: fişler, ürünler, müşteriler, borçlar, kart kodları, ayarlar ve logo. Dosyanın tamamı şifrelidir ve yalnızca yedek parolasıyla açılır.';
 
   @override
   String get backupCreateButton => 'Yedek oluştur';
@@ -3796,7 +3796,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get backupPasswordWarning =>
-      'Bu parolayı unutursanız yedekteki kart kodları ASLA geri yüklenemez — kimse kurtaramaz. Bir yere yazın ve telefondan uzakta saklayın.';
+      'Bu parolayı unutursanız yedekteki HİÇBİR ŞEY bir daha geri yüklenemez — kimse kurtaramaz. Bir yere yazın ve telefondan uzakta saklayın.';
 
   @override
   String get backupPasswordShow => 'Parolayı göster';
@@ -11023,4 +11023,510 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get fixPaymentsEmpty => 'Bu dönemde ödeme yok.';
+
+  @override
+  String get stkAuditWriteOff => 'Mal fire olarak düşüldü';
+
+  @override
+  String get stkAuditWriteOffCancel => 'Fire kaydı iptal edildi';
+
+  @override
+  String get stkAuditSettings => 'Stok ayarları değişti';
+
+  @override
+  String get stkAuditRestZero => 'Sayılmayanlar 0 yapıldı';
+
+  @override
+  String get stkAuditBelowZero => 'Stoktan fazla satış, yönetici onayıyla';
+
+  @override
+  String get stkAuditOversold => 'Stoktan fazla satıldı';
+
+  @override
+  String get stkAuditCountAgain => 'Bir ürün yeniden sayılmalı';
+
+  @override
+  String stkReviewOversoldTitle(String name) {
+    return '«$name»: olandan fazla satıldı';
+  }
+
+  @override
+  String stkReviewOversoldText(String qty) {
+    return 'Olandan $qty fazla satıldı. Satışlar olduğu gibi kalır. Ürünü rafta sayın.';
+  }
+
+  @override
+  String stkReviewCountAgainTitle(String name) {
+    return '«$name» ürününü yeniden sayın';
+  }
+
+  @override
+  String stkReviewCountAgainText(String old, String unit) {
+    return 'Başka bir cihaz onu «$old» biriminde kaydetti; birimi artık «$unit». Sayana kadar miktar yanlış olabilir.';
+  }
+
+  @override
+  String stkHandInCount(String name, String qty) {
+    return '«$name» sayımı: $qty';
+  }
+
+  @override
+  String stkHandInWriteOff(String name, String qty) {
+    return '«$name» firesi: $qty';
+  }
+
+  @override
+  String stkHandInOther(String name) {
+    return '«$name» stok hareketi';
+  }
+
+  @override
+  String get stkReasonDamaged => 'Hasarlı';
+
+  @override
+  String get stkReasonExpired => 'Süresi geçmiş';
+
+  @override
+  String get stkReasonOwnUse => 'Kendi kullanım';
+
+  @override
+  String get stkReasonTheft => 'Hırsızlık';
+
+  @override
+  String get stkReasonOther => 'Diğer';
+
+  @override
+  String get stkFactOn => 'Stok açıldı';
+
+  @override
+  String get stkFactOff => 'Stok kapatıldı';
+
+  @override
+  String get stkBelowWarn => 'Uyar';
+
+  @override
+  String get stkBelowForbid => 'Yasakla';
+
+  @override
+  String get stkBelowOff => 'Uyarma';
+
+  @override
+  String stkFactBelow(String mode) {
+    return 'Stoktan fazla satış: $mode';
+  }
+
+  @override
+  String get stkFactCountersOn => 'Diğer cihazlar stok sayar';
+
+  @override
+  String get stkFactCountersOff => 'Diğer cihazlar stok saymaz';
+
+  @override
+  String get licenseFeatureInventory => 'Stok';
+
+  @override
+  String get licenseFeaturePurchases => 'Tedarikçiler ve alışlar';
+
+  @override
+  String get licenseFeatureMultiLocation => 'Birden fazla depo';
+
+  @override
+  String get stkPermView => 'Stok listesini ve ürün geçmişini açma';
+
+  @override
+  String get stkPermCount => 'Açılış stokunu sayma';
+
+  @override
+  String get stkPermAdjust => 'Tek ürün sayma, fire yazma, alt sınır belirleme';
+
+  @override
+  String get stkPermSellBelow => 'Yasak olduğu yerde stoktan fazla satma';
+
+  @override
+  String get stkTitle => 'Stok';
+
+  @override
+  String get stkSettingsUse => 'Stok takibi';
+
+  @override
+  String get stkSettingsUseHint =>
+      'Her üründen kaç tane kaldığı. Her ürün “henüz sayılmadı” olarak başlar; siz sayana kadar satışta hiçbir şey değişmez.';
+
+  @override
+  String get stkSwitchOffTitle => 'Stok takibi kapatılsın mı?';
+
+  @override
+  String get stkSwitchOffText =>
+      'Sayılar gizlenir, hiçbir şey silinmez. Daha sonra yeniden açarsanız her şeyin yeniden sayılması gerekir, çünkü bu aradaki satışlar düşülmez.';
+
+  @override
+  String get stkSwitchOff => 'Kapat';
+
+  @override
+  String get stkSettingsBelowZero => 'Stoktan fazla satış';
+
+  @override
+  String get stkForbidOffline =>
+      'Her cihaz kendi bildiği sayılara bakar: bağlantı yokken iki cihaz son parçayı ayrı ayrı satabilir. İki satış da geçerli kalır ve ana cihaz size bildirir.';
+
+  @override
+  String get stkSettingsCounters => 'Diğer cihazlar stok sayabilir';
+
+  @override
+  String get stkSettingsCountersHint =>
+      'Kullanıcısı olmayan dükkân için. Kullanıcı varsa roller belirler.';
+
+  @override
+  String get stkCountersOff =>
+      'Bu cihazda stok sayımı kapalı. Ana cihazdan açılır: Ayarlar → Stok.';
+
+  @override
+  String get stkRestZero => 'Sayılmayan her şey 0';
+
+  @override
+  String get stkRestZeroHint =>
+      'Rafları boş yeni bir dükkân için ya da ilk sayımın sonunda.';
+
+  @override
+  String stkRestZeroText(String count) {
+    return 'Henüz sayılmayan ürün: $count. Sayıları 0 olur. Saydıklarınız olduğu gibi kalır.';
+  }
+
+  @override
+  String get stkRestZeroNone => 'Bütün ürünler sayılmış.';
+
+  @override
+  String stkRestZeroDone(String count) {
+    return '0 olarak kaydedilen ürün: $count';
+  }
+
+  @override
+  String get stkSetZero => '0 yap';
+
+  @override
+  String get stkAskRolesTitle => 'Yöneticilere stok izinleri verilsin mi?';
+
+  @override
+  String get stkAskRolesText =>
+      'Mevcut roller kendiliğinden yeni izin almaz. Yöneticiler böylece stoku görebilir, sayabilir, zayiat düşebilir ve stoktan fazla satabilir.';
+
+  @override
+  String get stkAskRolesCosts => 'Maliyetleri ve stok değerini de görsün';
+
+  @override
+  String get stkAskRolesYes => 'Ver';
+
+  @override
+  String get stkAskRolesNo => 'Hayır';
+
+  @override
+  String stkProgress(String counted, String total) {
+    return '$total üründen $counted sayıldı';
+  }
+
+  @override
+  String stkFilterLow(String count) {
+    return 'Azalan ($count)';
+  }
+
+  @override
+  String stkFilterNotCounted(String count) {
+    return 'Sayılmadı ($count)';
+  }
+
+  @override
+  String stkFilterBelow(String count) {
+    return 'Sıfırın altında ($count)';
+  }
+
+  @override
+  String get stkNotCounted => 'Henüz sayılmadı';
+
+  @override
+  String stkMinimumIs(String qty) {
+    return 'En az $qty';
+  }
+
+  @override
+  String get stkListEmpty => 'Burada ürün yok';
+
+  @override
+  String get stkCountAction => 'Say';
+
+  @override
+  String get stkInStock => 'Stokta';
+
+  @override
+  String stkCountedOn(String date) {
+    return '$date tarihinde sayıldı';
+  }
+
+  @override
+  String stkLastSale(String date) {
+    return 'Son satış $date';
+  }
+
+  @override
+  String get stkICounted => 'Saydım…';
+
+  @override
+  String get stkWriteOff => 'Zayiat düş';
+
+  @override
+  String get stkMinimum => 'En az';
+
+  @override
+  String get stkMinimumHint =>
+      'Bu kadar ya da daha az kalınca uygulama haber verir.';
+
+  @override
+  String get stkMinimumNone => 'Yok: 0 olunca haber verir';
+
+  @override
+  String get stkMinimumRemove => 'Sınır yok';
+
+  @override
+  String get stkHistory => 'Hareketler';
+
+  @override
+  String get stkHistoryEmpty => 'Henüz hareket yok';
+
+  @override
+  String stkLeft(String qty) {
+    return '$qty kaldı';
+  }
+
+  @override
+  String get stkMoveOpening => 'İlk sayım';
+
+  @override
+  String get stkMoveCount => 'Sayım';
+
+  @override
+  String get stkMoveCountFix => 'Sayım düzeltmesi';
+
+  @override
+  String get stkMoveSale => 'Satış';
+
+  @override
+  String get stkMoveSaleVoid => 'Satış iptali';
+
+  @override
+  String get stkMoveReturn => 'İade';
+
+  @override
+  String get stkMovePurchase => 'Alış';
+
+  @override
+  String get stkMovePurchaseVoid => 'Alış iptali';
+
+  @override
+  String get stkMovePurchaseReturn => 'Tedarikçiye iade';
+
+  @override
+  String get stkMoveTransferOut => 'Başka yere gönderildi';
+
+  @override
+  String get stkMoveTransferIn => 'Başka yerden geldi';
+
+  @override
+  String get stkMoveWriteOff => 'Zayiat';
+
+  @override
+  String get stkMoveMerge => 'Ürünler birleştirildi';
+
+  @override
+  String get stkMoveCost => 'Maliyet değişti';
+
+  @override
+  String get stkMoveReversal => 'Zayiat iptali';
+
+  @override
+  String get stkMoveOther => 'Stok hareketi';
+
+  @override
+  String get stkCancelWriteOff => 'Zayiatı iptal et';
+
+  @override
+  String stkCancelWriteOffText(String qty) {
+    return '$qty stoka geri döner.';
+  }
+
+  @override
+  String get stkCancelled => 'İptal edildi';
+
+  @override
+  String get stkCountTitle => 'Kaç tane var?';
+
+  @override
+  String stkCountNow(String qty) {
+    return 'Şu an uygulamada: $qty';
+  }
+
+  @override
+  String get stkCountedLabel => 'Sayılan';
+
+  @override
+  String get stkQtyInvalid => 'Bir sayı girin';
+
+  @override
+  String get stkHowMany => 'Kaç tane';
+
+  @override
+  String get stkReason => 'Neden';
+
+  @override
+  String get stkNote => 'Not (isteğe bağlı)';
+
+  @override
+  String get stkCountTitlePage => 'Stok sayımı';
+
+  @override
+  String get stkCountHint =>
+      'Bir ürün okutun, sayısını yazın, sonrakini okutun.';
+
+  @override
+  String get stkModeType => 'Sayıyı yaz';
+
+  @override
+  String get stkModeOne => 'Her okutmada +1';
+
+  @override
+  String get stkSaveScan => 'Kaydet, sonrakini okut';
+
+  @override
+  String get stkNotThisOne => 'Bu değil';
+
+  @override
+  String stkAlreadyTitle(String name, String qty) {
+    return '«$name»: zaten $qty';
+  }
+
+  @override
+  String get stkAlreadyText =>
+      'Şimdi saydığınız üzerine mi eklensin (ikinci raf), yoksa yerine mi geçsin?';
+
+  @override
+  String get stkAlreadyAdd => 'Ekle';
+
+  @override
+  String get stkAlreadyReplace => 'Değiştir';
+
+  @override
+  String stkAddsTo(String qty) {
+    return '$qty üzerine eklenir';
+  }
+
+  @override
+  String stkPerPackage(String package, String qty) {
+    return '$package olarak: her biri = $qty';
+  }
+
+  @override
+  String stkIsInAll(String qty) {
+    return '= $qty';
+  }
+
+  @override
+  String get stkCountedJustNow => 'Az önce sayıldı';
+
+  @override
+  String get stkNextUncounted => 'Henüz sayılmadı';
+
+  @override
+  String get stkAllCounted => 'Bütün ürünler sayıldı';
+
+  @override
+  String stkNotTracked(String name) {
+    return '«$name» için stok tutulmuyor. Bunu ürünün sayfasında değiştirin.';
+  }
+
+  @override
+  String get stkNotFound => 'Bu ad veya barkodla ürün yok';
+
+  @override
+  String stkSavedLine(String name, String qty) {
+    return '«$name»: $qty';
+  }
+
+  @override
+  String stkCostOne(String currency) {
+    return 'Birinin maliyeti ($currency)';
+  }
+
+  @override
+  String get stkValueTitle => 'Stok değeri';
+
+  @override
+  String get stkValueTotal => 'Maliyet değeri';
+
+  @override
+  String stkValueUnknown(String count) {
+    return 'Maliyeti olmayan, toplama girmeyen: $count';
+  }
+
+  @override
+  String get stkValueBelow => 'Sıfırın altında: bunları yeniden sayın';
+
+  @override
+  String get stkValueBelowHint =>
+      'Bu sayılar mal değil, hatadır. Değerden düşülmez.';
+
+  @override
+  String get stkValueEmpty => 'Henüz hiçbir şey sayılmadı';
+
+  @override
+  String stkValueDevice(String time) {
+    return 'Bu cihazın bildiği kadarıyla, saat $time';
+  }
+
+  @override
+  String stkHomeLow(String count) {
+    return 'Azalan ürün: $count';
+  }
+
+  @override
+  String stkOnlyLeft(String qty) {
+    return 'Yalnızca $qty kaldı';
+  }
+
+  @override
+  String stkWillBe(String qty) {
+    return 'Stok $qty olacak';
+  }
+
+  @override
+  String stkShortLine(String name, String qty) {
+    return '$name: stokta $qty';
+  }
+
+  @override
+  String stkForbidden(String items) {
+    return 'Stok yetmiyor. $items';
+  }
+
+  @override
+  String stkPinReason(String items) {
+    return 'Stoktan fazla satış. $items';
+  }
+
+  @override
+  String get stkReturnShelf => 'Rafa geri';
+
+  @override
+  String get stkReturnDamaged => 'Hasarlı';
+
+  @override
+  String get stkTrack => 'Bu ürünün stokunu tut';
+
+  @override
+  String get stkUnitChangedTitle => 'Yeni birimle sayın';
+
+  @override
+  String stkUnitChangedText(String qty, String unit) {
+    return 'Stok $qty idi. Birim artık «$unit», bu yüzden eski sayı doğru değil.';
+  }
+
+  @override
+  String get stkSummaryLow => 'Stoku azalan ürünler';
 }

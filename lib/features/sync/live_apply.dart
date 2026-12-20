@@ -26,6 +26,7 @@ import '../settings/wholesale_settings.dart';
 import '../shifts/shift_providers.dart';
 import '../stats/stats_providers.dart';
 import '../stats/stats_user_card.dart';
+import '../stock/stock_providers.dart';
 import '../users/user_session.dart';
 import '../users/users_providers.dart';
 
@@ -116,6 +117,7 @@ void refreshSettingsProviders(ProviderContainer container) {
     ..invalidate(debtReminderTemplateProvider)
     ..invalidate(creditOfflineRuleProvider)
     ..invalidate(countersCatalogProvider)
+    ..invalidate(countersStockProvider)
     ..invalidate(hubAbsenceDaysProvider)
     ..invalidate(hubAbsenceProvider)
     ..invalidate(adminRequirePinProvider)
@@ -130,6 +132,7 @@ void refreshFeatureProviders(ProviderContainer container) {
   refreshExpenseData(container);
   refreshPrices(container);
   refreshCosts(container);
+  refreshStockData(container);
   container
     ..invalidate(currentShiftProvider)
     ..invalidate(shiftCurrenciesProvider)

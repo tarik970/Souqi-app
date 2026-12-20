@@ -1,9 +1,10 @@
 # Souqi 2.0 — inventory, purchases, several stock locations (design)
 
-Status: **DRAFT for the owner's decisions (2026-12-19). Nothing here is
-built.** The questions are in §20, each with a recommendation; the text
-assumes the recommendations.
-Base: app 1.4.7+15, schema 14, sync protocol 7. Read with
+Status: **approved (2026-12-19; "Owner's decisions" at the end). Phase 2.0a
+is built (app 2.0.0+16, schema 15, protocol 8); what building it settled is
+the last section, and where the two disagree that section is right.** 2.0b to
+2.0e are not built.
+Base of the design: app 1.4.7+15, schema 14, sync protocol 7. Read with
 `docs/sync-design.md` ("sync §n" below) and `docs/cloud-design.md`
 ("cloud §n").
 
@@ -1157,3 +1158,92 @@ The examples in §6.1, §7.3 and §7.4 were calculated, not estimated.
 | Merging duplicates deactivates a product and moves no quantity | `lib/data/repositories/product_merge_repository.dart` |
 | Nothing in the app reads scale labels | search through `lib/` |
 | An archived year folds invoices per day, not per product | `lib/data/repositories/year_archive_repository.dart` |
+
+---
+
+## Owner's decisions (2026-12-19)
+
+**Approved.** Where this section and the text above disagree, this section is
+right.
+
+| Questions | Decision |
+|---|---|
+| Q1–Q9, Q11–Q13, Q15–Q19, Q21 | **As recommended.** |
+| **Q10 — changed** | **A location per invoice LINE in the database**: `invoice_items.location_id`, empty = the invoice's location. The same for return lines (`invoice_return_items.location_id`, empty = the location of the sale line). Mixing locations in one invoice later needs no schema change. **The screens stay at one location per invoice for now.** |
+| **Q14 — changed** | **Product groups (categories) come in 2.0b.** Schema 15 already reserves what they need (a table of groups and a link on the product), so 2.0b needs no migration for them. |
+| **Q20 — changed** | **Opening stock from an Excel file comes in 2.0d.** Scale labels only when a customer asks. (Label printing: as recommended, only when a customer asks.) |
+
+Also decided with them:
+
+- **Before 2.0a: a `.souqi` backup encrypts the whole database** with the
+  backup password, not only the card-code keys. Older backups without this
+  still restore.
+- 2.0a is built first and alone. Order: ledger and migration, the simulator
+  with the goods law (§19.3), the sale, the screens. The calculated ids of
+  §5.3 are proven in the simulator before anything is built on them.
+
+---
+
+## What building 2.0a settled (app 2.0.0)
+
+**What 2.0a writes:** locations (one, "the shop"), minimum levels, and the
+movements `OPENING`, `COUNT`, `COUNT_FIX`, `SALE`, `SALE_VOID`,
+`RETURN`, `WRITE_OFF`, `MERGE` and `REVERSAL`. Every other table of
+schema 15 is empty.
+
+Where the code differs from the text above, or the text left it open:
+
+- **§3, the place is made by the switch**, on the main device, with an id
+  calculated from the shop's. A phone that is later replaced cannot make a
+  second one.
+- **§5.2, the main device completes papers.** A counter that had not heard
+  of the switch sells without movements. The main device writes them, under
+  the ids the counter would have used. The chaos runs found the other half:
+  a main device that had been REPLACED while away, and had switched stock on
+  there, hands its switch in — and the new main device already held sales
+  without a place. So when the switch or a place arrives from another
+  device, or a device takes over as main, every sale and return since
+  `inventory_since` that names no place is completed (seed 20011). What the
+  main device already HELD when it switched stock on was sold before the
+  switch, also when a clock that ran ahead dated it later: it names no
+  place and moves nothing (seed 20015).
+- **A void is final, and a sale that stands has its goods out.** An old main
+  device that comes back can neither un-void a sale nor bring back the goods
+  of a sale the shop kept (seeds 21095 and 21168; `docs/sync-design.md`).
+- **§19.3, the goods law** excuses the void of a sale from before the LAST
+  switch-on, voided while stock was off; "before" is what the main device
+  held at that moment, not what the sale's clock says (seed 23043).
+- **§6.2, goods that waited for their sale**: movements that arrived before
+  their sale and got in later, during a compare, are checked against the
+  count like any others (seed 24002).
+- **§4.2, low stock** is: counted, and at or under the minimum; without a
+  minimum at or under zero. A product nobody counted is never low.
+- **§6.2, "I counted" is always the latest count** at the moment it is
+  written, also when the shop's clock has just been put back.
+- **§5.4, a changed unit**: the review item "Count «X» again" is not raised
+  when the product has been counted in the new unit since. On the device that
+  changes the unit, the count is asked in the same step (§6.3).
+- **§9.2, "Forbid" in a shop without users** asks for the shop's PIN. A shop
+  without a PIN cannot sell below zero there, and the message names the
+  product and how many there are.
+- **§13, a damaged return** writes both movements, back in and written off,
+  so the history and the loss figures of 2.0b can tell it from a theft.
+- **§14, the ledger follows the shop's setting and not the licence of the
+  device.** A counter whose code has no stock shows none of it and still
+  moves the goods it sells; otherwise one old code would falsify the shop's
+  numbers.
+- **§15**: 2.0a has four permissions — see the stock, count, adjust (one
+  count, write-offs, minimums), sell below what there is. The others come
+  with their screens. Costs and the stock value stay behind "see costs and
+  profit". The once-only question "Give managers the stock permissions?" is
+  asked when stock is switched on.
+- **The daily check** (§5.2) runs when the app starts, once a day, in blocks
+  of 300 products, each a transaction of its own.
+- **The daily summary's line** is how many are low NOW, so it is only on
+  today's summary.
+
+Not in 2.0a although the text above mentions it near: the losses line of the
+profit report, the average cost and everything of §7 and §8, product groups
+(all 2.0b); lists narrowed to what a role may see of the stock; the cost
+history; and, after switching stock off and on again, offering the old
+numbers as a starting point — everything is simply counted again.

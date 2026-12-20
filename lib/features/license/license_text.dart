@@ -24,6 +24,9 @@ String featureLabel(AppLocalizations l10n, Feature feature) =>
       Feature.dailySummary => l10n.licenseFeatureDailySummary,
       Feature.users => l10n.licenseFeatureUsers,
       Feature.shifts => l10n.licenseFeatureShifts,
+      Feature.inventory => l10n.licenseFeatureInventory,
+      Feature.purchases => l10n.licenseFeaturePurchases,
+      Feature.multiLocation => l10n.licenseFeatureMultiLocation,
     };
 
 String licenseDate(DateTime moment, String locale) =>

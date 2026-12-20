@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/backup/backup_crypto.dart';
 import '../../core/backup/backup_file.dart';
+import '../../core/backup/sealed_file.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/security/code_cipher.dart';
 import '../../domain/models/hub_only.dart';
@@ -39,11 +40,19 @@ class CreatedBackup {
 }
 
 /// A backup whose password was right: its manifest is signed by it, and its
-/// card-code keys are open.
+/// database and card-code keys are open.
 class UnlockedBackup {
-  const UnlockedBackup({required this.extracted, required this.voucherKeys});
+  const UnlockedBackup({
+    required this.extracted,
+    required this.voucherKeys,
+    required this.database,
+  });
 
   final ExtractedBackup extracted;
+
+  /// The shop's database, readable — in [extracted]'s folder, and gone with
+  /// it.
+  final File database;
 
   /// The Keystore entry of the phone that made it (base64 of AES ‖ HMAC), or
   /// null when that phone never had card codes.
@@ -97,12 +106,38 @@ Future<void> _packAside(
   required List<int> manifest,
   required String signature,
   required Map<String, File> files,
+  required Set<String> stored,
 }) =>
     Isolate.run(() => writeBackupZip(
           path,
           manifest: manifest,
           signature: signature,
           files: files,
+          stored: stored,
+        ));
+
+// Encryption goes through every byte as well, in pure Dart: never on the
+// thread that draws the screen, whoever asked for the backup.
+Future<SealedFileInfo> _sealAside(File plain, File sealed, BackupKey key) =>
+    Isolate.run(() => sealFile(
+          plain: plain,
+          sealed: sealed,
+          key: key,
+          label: backupSealLabel,
+        ));
+
+Future<void> _openAside(
+  File sealed,
+  File plain,
+  BackupKey key,
+  SealedFileInfo info,
+) =>
+    Isolate.run(() => openSealedFile(
+          sealed: sealed,
+          plain: plain,
+          key: key,
+          info: info,
+          label: backupSealLabel,
         ));
 
 /// Making, opening and restoring backups. No Flutter, no platform: the same
@@ -195,7 +230,8 @@ class BackupService {
   }
 
   /// Writes a complete backup of [db] to [outPath]: a snapshot of the whole
-  /// database, the logo, and BOTH card-code keys sealed with [key].
+  /// database and BOTH card-code keys, each sealed with [key]. Nothing of
+  /// the shop leaves this phone's own folder in the clear.
   ///
   /// [db] is only read. Logging it is the caller's job (the background
   /// engine may not write to the database); see [logCreated].
@@ -207,19 +243,12 @@ class BackupService {
   }) async {
     final work = await _fresh('create');
     try {
-      final dbFile = File(p.join(work.path, BackupEntry.database));
-      final snapshot = await _snapshotOf(db, dbFile.path, work);
-      final files = <String, File>{BackupEntry.database: dbFile};
-
-      if (snapshot.logoBase64.isNotEmpty) {
-        try {
-          final logo = File(p.join(work.path, BackupEntry.logo));
-          await logo.writeAsBytes(base64Decode(snapshot.logoBase64), flush: true);
-          files[BackupEntry.logo] = logo;
-        } on FormatException {
-          // A damaged logo setting: the database still carries it as it is.
-        }
-      }
+      final plain = File(p.join(work.path, _plainDatabase));
+      final snapshot = await _snapshotOf(db, plain.path, work);
+      final sealed = File(p.join(work.path, BackupEntry.database));
+      final seal = await _sealAside(plain, sealed, key);
+      await plain.delete();
+      final files = <String, File>{BackupEntry.database: sealed};
 
       // The Keystore entry as a whole — AES and HMAC together (with only
       // the AES half the codes decrypt, but every lookup by hash fails).
@@ -242,6 +271,7 @@ class BackupService {
         counts: snapshot.counts,
         files: await (lockFree ? _describeAside : _describe)(files),
         kdf: BackupKdf(iterations: key.iterations, salt: key.salt),
+        seal: seal,
       );
       final bytes = manifest.toBytes();
       await File(outPath).parent.create(recursive: true);
@@ -251,6 +281,7 @@ class BackupService {
         manifest: bytes,
         signature: signature,
         files: files,
+        stored: const {BackupEntry.database},
       );
       return CreatedBackup(path: outPath, manifest: manifest);
     } finally {
@@ -345,7 +376,27 @@ class BackupService {
     return UnlockedBackup(
       extracted: extracted,
       voucherKeys: voucherKeys as String?,
+      database: await _openDatabase(extracted, key),
     );
+  }
+
+  static const String _plainDatabase = 'souqi.plain.db';
+
+  /// The database of [extracted] in the clear: what it holds (format
+  /// version 1), or what [key] opens into a file beside it.
+  Future<File> _openDatabase(ExtractedBackup extracted, BackupKey key) async {
+    final seal = extracted.manifest.seal;
+    if (seal == null) return extracted.database;
+    final plain = File(p.join(extracted.dir.path, _plainDatabase));
+    try {
+      await _openAside(extracted.database, plain, key, seal);
+    } on CorruptSealedFileException catch (error) {
+      throw CorruptBackupException(error.detail);
+    } on WrongBackupPasswordException {
+      // The same password has just opened the keys: this is damage.
+      throw const CorruptBackupException('database');
+    }
+    return plain;
   }
 
   // ---- Restore ---------------------------------------------------------
@@ -387,7 +438,7 @@ class BackupService {
     final journal = RestoreJournal(dbPath: live.path, keys: keys);
     final staged = journal.stagedPath;
     await RestoreJournal.deleteDatabaseFiles(staged);
-    await backup.extracted.database.copy(staged);
+    await backup.database.copy(staged);
     // THIS PHONE'S OWN LICENSE goes over to the restored data. The Keystore
     // holds a second copy and normally puts it back at the next start — but
     // on a phone whose Keystore entry is gone, the settings row is the only

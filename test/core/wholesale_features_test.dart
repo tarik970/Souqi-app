@@ -24,7 +24,11 @@ void main() {
       // users_shifts_features_test.dart.
       if (!wholesale.contains(feature) &&
           feature != Feature.profit &&
-          feature != Feature.shifts)
+          feature != Feature.shifts &&
+          // Stock (2.0.0) too, and it is in no license issued before.
+          feature != Feature.inventory &&
+          feature != Feature.purchases &&
+          feature != Feature.multiLocation)
         feature,
   ];
 
@@ -35,15 +39,17 @@ void main() {
       expect(licenseFeatureBits['packages'], 1 << 10);
       expect(licenseFeatureBits['a4'], 1 << 11);
       // Version 1.2.0 added two more bits (profit, dailySummary), version
-      // 1.3.0 two more (users, shifts).
-      expect(allLicenseFeatures, 0xFFFF);
+      // 1.3.0 two more (users, shifts), version 2.0.0 three more (stock).
+      expect(allLicenseFeatures, 0x7FFFF);
 
       final bundle = featureMaskOf(['wholesale']);
       expect(bundle, (1 << 9) | (1 << 10) | (1 << 11));
       expect(featureNamesOf(bundle), ['priceLevels', 'packages', 'a4']);
       // What every license issued before 1.1.0 holds.
       expect(featureMaskOf(['standard']) & 0xFFF, 0x1FF);
-      expect(featureMaskOf(['standard', 'wholesale']), allLicenseFeatures);
+      expect(featureMaskOf(['standard', 'wholesale']), 0xFFFF);
+      expect(featureMaskOf(['standard', 'wholesale', 'stock']),
+          allLicenseFeatures);
       expect(featureMaskOf(['all']), allLicenseFeatures);
       expect(featureMaskOf(['Wholesale', 'debt']),
           bundle | featureMaskOf(['debt']));

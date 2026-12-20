@@ -716,7 +716,8 @@ to set up the server anyway.
 ### 10.1 Why today's file cannot simply be uploaded
 
 A `.souqi` backup protects the card keys with the password, but **the
-database inside it is not encrypted**. That is fine in the owner's own
+database inside it is not encrypted** (*until app 2.0.0 — since then the
+whole database is sealed with the backup password, backup format 2*). That is fine in the owner's own
 folder and not on a server. So the whole file is locked with the backup key
 before it leaves the phone.
 

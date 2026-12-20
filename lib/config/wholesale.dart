@@ -25,6 +25,9 @@ const Map<Feature, String> featureSwitchKeys = {
   Feature.profit: SettingsKeys.profitEnabled,
   // Shifts & the cash drawer (app version 1.3.0): Settings → Shifts.
   Feature.shifts: SettingsKeys.shiftsEnabled,
+  // Stock (app version 2.0.0): Settings → Stock. READ here; switched by
+  // `StockRepository.switchOn` / `switchOff`, which do more than this.
+  Feature.inventory: SettingsKeys.inventoryEnabled,
 };
 
 /// Reads the shop's switches and puts them in force ([FeatureGate]). Called
@@ -48,6 +51,9 @@ Future<void> setFeatureSwitch(
   final key = featureSwitchKeys[feature];
   if (key == null) {
     throw ArgumentError.value(feature, 'feature', 'not an opt-in feature');
+  }
+  if (feature == Feature.inventory) {
+    throw ArgumentError('StockRepository.switchOn / switchOff do this');
   }
   await settings.setBool(key, on);
   await loadFeatureSwitches(settings);

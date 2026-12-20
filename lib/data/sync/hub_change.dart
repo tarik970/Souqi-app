@@ -20,6 +20,7 @@ import 'device_repository.dart';
 import 'hand_in.dart';
 import 'reconcile.dart';
 import 'review_list.dart';
+import 'stock_keeper.dart';
 import 'sync_protocol.dart';
 import 'sync_spec.dart';
 import 'sync_store.dart';
@@ -492,6 +493,11 @@ abstract final class HubChange {
     ]) {
       await store.write(key, null);
     }
+    // WHAT IT HAD RECEIVED AND COULD NOT WRITE YET (app 2.0.0, chaos 22061:
+    // the lines of a sale whose own row was still to come when the connection
+    // was cut): the old main device believes this device has them. They wait
+    // on, for its hand-in, and get in with what they wait for.
+    final unplaced = await store.pending();
     await store.deletePrefix(SyncStore.pendingPrefix);
     // What it was correcting is let go of (`claim:` on a counter is a claim
     // it holds; on a main device the holder of one).
@@ -542,6 +548,17 @@ abstract final class HubChange {
         'WHERE device_no = ? AND revoked_at IS NULL',
         [at, replacing],
       );
+    }
+
+    if (replacing != null) {
+      for (final (n, json) in unplaced.indexed) {
+        if (json['d'] == 1) continue;
+        await txn.insert('sync_state', {
+          'key': '${SyncStore.waitKeyPrefix(replacing)}'
+              '${n.toString().padLeft(9, '0')}:${json['t']}:${json['u']}',
+          'value': jsonEncode(json),
+        });
+      }
     }
 
     // A peer for every device of the shop: without one no device can open
@@ -628,6 +645,8 @@ abstract final class HubChange {
       locked = await poolSize(txn, oldNo);
       if (locked > 0) await store.write(lockedPoolKey, oldNo);
     }
+    // From here on this device's word about the counts of the stock counts.
+    await StockKeeper.settleAll(txn);
     await AuditRepository(txn).log(
       handOver == null ? AuditAction.hubPromote : AuditAction.hubMove,
       entityType: 'device',
@@ -877,6 +896,21 @@ abstract final class HubChange {
     Object? epoch,
   }) async {
     final store = SyncStore(txn);
+    // ANOTHER MAIN DEVICE MAY HAVE THE EPOCH THIS ONE IS AT (chaos 21021):
+    // it was promoted without having heard that the old one had gone up
+    // too. Its log is another log all the same, so this device goes below
+    // it — as a demoted main device does ([demote]) — and reconciles.
+    final before = await store.readBytes(SyncStore.hubKey);
+    final own = (await SyncRepository(txn).identity())!.epoch;
+    if (epoch is int &&
+        epoch <= own &&
+        !(before != null && _same(before, key))) {
+      await txn.update(
+        'local_state',
+        {'epoch': epoch > 0 ? epoch - 1 : 0},
+        where: 'id = 1',
+      );
+    }
     await store.write(SyncStore.hubKey, key);
     await store.write(SyncStore.hubName, name);
     if (address != null) await store.write(SyncStore.hubAddress, address);

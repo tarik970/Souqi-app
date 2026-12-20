@@ -400,12 +400,14 @@ void main() {
         'the shop itself switches on (wholesale, profit)', () {
       for (final feature in Feature.values) {
         expect(featureOn(feature), !feature.optIn, reason: feature.name);
-        // Licensed all the same: the switch is offered.
-        expect(FeatureGate.isAvailable(feature), isTrue, reason: feature.name);
+        // Licensed all the same: the switch is offered — of what this
+        // build has (2.0.0: purchases and places come later).
+        expect(FeatureGate.isAvailable(feature), feature.compiledIn,
+            reason: feature.name);
       }
       FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
       for (final feature in Feature.values) {
-        expect(featureOn(feature), isTrue, reason: feature.name);
+        expect(featureOn(feature), feature.compiledIn, reason: feature.name);
       }
     });
 

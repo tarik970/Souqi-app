@@ -431,6 +431,25 @@ class ProductRepository {
     await _revive();
   }
 
+  /// What ONE unit of the product costs the shop, typed while it is counted
+  /// (app 2.0.0) — in [currencyCode].
+  Future<void> setCost(
+    int id, {
+    required int costMinor,
+    required String currencyCode,
+  }) async {
+    await _db.update(
+      'products',
+      {
+        'cost_minor': costMinor,
+        'cost_currency_code': currencyCode,
+        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> setFavorite(int id, bool favorite) async {
     await _db.update(
       'products',
@@ -459,7 +478,8 @@ class ProductRepository {
   }
 
   /// Hard-deletes the product unless it is referenced by invoice items or
-  /// voucher stock, or is the default package of a customer's account; then
+  /// voucher stock, has stock movements (app 2.0.0), or is the default
+  /// package of a customer's account; then
   /// it is deactivated so history — and the account's package — stay intact.
   ///
   /// The schema alone would let the delete through and quietly clear the
@@ -473,8 +493,12 @@ class ProductRepository {
           '  SELECT 1 FROM voucher_batches WHERE product_id = ?'
           '  UNION ALL'
           '  SELECT 1 FROM customer_accounts WHERE default_product_id = ?'
+          '  UNION ALL'
+          '  SELECT 1 FROM stock_movements WHERE product_id = ?'
+          '  UNION ALL'
+          '  SELECT 1 FROM purchase_items WHERE product_id = ?'
           ')',
-          [id, id, id],
+          [id, id, id, id, id],
         )) ==
         1;
     if (used) {

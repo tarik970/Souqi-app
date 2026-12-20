@@ -1,0 +1,680 @@
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../../core/constants/settings_keys.dart';
+import '../../core/format/document_number.dart';
+import '../../core/money/exchange.dart';
+import '../../core/utils/shop_clock.dart';
+import '../../domain/models/stock.dart';
+import '../db/sync_schema.dart';
+
+/// THE STOCK LEDGER (app 2.0.0, docs/inventory-design.md §2, §5.3, §6.2):
+/// the one place that writes `stock_movements`, always inside the
+/// transaction of what moves the goods.
+///
+/// INVENTORY OFF = NOTHING HERE DOES ANYTHING. Whether it is on is the
+/// SHOP'S SETTING, read in the same transaction ([switchOf]) — never the
+/// device's own licence, or a counter with an old code would sell without
+/// taking anything from the stock.
+///
+/// ONE EVENT, ONE ROW. The id of a movement that can exist only once is
+/// CALCULATED from the line it belongs to ([StockIds]): the counter that
+/// sold and the main device that fills in for a counter which had not heard
+/// of the switch write the same row, and the second write changes nothing.
+///
+/// NEVER ASKED OF ANOTHER DEVICE, NEVER WAITED FOR: a sale writes its
+/// movements and is finished.
+class StockLedger {
+  StockLedger._(this._db, this._sinceMs);
+
+  final DatabaseExecutor _db;
+
+  /// When inventory was switched on last: a count from before it does not
+  /// count any more (sales in between wrote nothing).
+  final int _sinceMs;
+
+  int get sinceMs => _sinceMs;
+
+  /// The ledger of a shop that keeps stock; null while inventory is off —
+  /// one small read.
+  static Future<StockLedger?> open(DatabaseExecutor db) async {
+    final since = await switchedOnAt(db);
+    return since == null ? null : StockLedger._(db, since);
+  }
+
+  /// When the shop switched inventory on (epoch ms); null = it is off.
+  static Future<int?> switchedOnAt(DatabaseExecutor db) async {
+    final rows = await db.query(
+      'settings',
+      columns: ['key', 'value'],
+      where: 'key IN (?, ?)',
+      whereArgs: const [
+        SettingsKeys.inventoryEnabled,
+        SettingsKeys.inventorySince,
+      ],
+    );
+    final stored = {
+      for (final row in rows) row['key']! as String: row['value'] as String?,
+    };
+    if (stored[SettingsKeys.inventoryEnabled] != '1') return null;
+    return int.tryParse(stored[SettingsKeys.inventorySince] ?? '') ?? 0;
+  }
+
+  /// "This product is counted": goods, unless it says otherwise — a service
+  /// only when it says so — and never what is sold from card codes (its
+  /// stock is the codes). [p] = the alias of `products`.
+  static String trackedSql(String p) =>
+      "($p.sold_from_code_stock = 0 AND COALESCE($p.track_stock, "
+      "CASE $p.kind WHEN 'GOODS' THEN 1 ELSE 0 END) = 1)";
+
+  static int _ms(DateTime at) => at.toUtc().millisecondsSinceEpoch;
+
+  /// The shop itself: where a device without a place of its own sells from.
+  static const String shopLocationSql =
+      "(SELECT l.id FROM stock_locations l WHERE l.kind = 'SHOP' "
+      'ORDER BY l.is_active DESC, l.id LIMIT 1)';
+
+  /// Where device [deviceNo] (this one by default) sells from; null = the
+  /// location has not arrived yet.
+  Future<int?> sellsFrom({int? deviceNo}) async {
+    final rows = await _db.rawQuery(
+      'SELECT COALESCE((SELECT d.location_id FROM devices d '
+      'WHERE d.device_no = ${deviceNo ?? SyncSchema.deviceNoSql}), '
+      '$shopLocationSql) AS id',
+    );
+    return rows.first['id'] as int?;
+  }
+
+  // ---- What the papers move ------------------------------------------------
+
+  /// THE GOODS OF A SALE LEAVE [locationId]. Called once its lines are
+  /// written ([invoiceId]); a line whose movement is there already is left
+  /// alone. The movement carries the date of the sale.
+  ///
+  /// [onlyLine]: the uuid of the one line to look at.
+  Future<Set<StockKey>> sold(
+    int invoiceId, {
+    required int locationId,
+    Uint8List? onlyLine,
+  }) async {
+    final lines = await _db.rawQuery(
+      'SELECT t.uuid, t.product_id, t.qty_thousandths, t.base_qty_thousandths, '
+      't.base_unit_name, t.unit_name, t.cost_base_minor, '
+      'COALESCE(t.location_id, ?) AS location_id, '
+      'i.created_at, i.invoice_no, i.series_no, i.series_prefix '
+      'FROM invoice_items t JOIN invoices i ON i.id = t.invoice_id '
+      'JOIN products p ON p.id = t.product_id '
+      'WHERE t.invoice_id = ? AND ${trackedSql('p')} '
+      '${onlyLine == null ? '' : 'AND t.uuid = ? '}'
+      'ORDER BY t.sort_order, t.id',
+      [locationId, invoiceId, ?onlyLine],
+    );
+    final moved = <StockKey>{};
+    for (final line in lines) {
+      final qty = _baseQty(line);
+      if (qty <= 0) continue;
+      final value = line['cost_base_minor'] as int?;
+      final key = await _write({
+        'uuid': StockIds.of(line['uuid'], StockIds.sale),
+        'type': StockMovementType.sale.db,
+        'moved_at': line['created_at'],
+        'location_id': line['location_id'],
+        'product_id': line['product_id'],
+        'qty_thousandths': -qty,
+        'base_unit_name': line['base_unit_name'] ?? line['unit_name'],
+        'value_base_minor': value == null ? null : -value,
+        'doc_no': _docNo(line, 'invoice_no'),
+        'invoice_id': invoiceId,
+      });
+      if (key != null) moved.add(key);
+    }
+    return moved;
+  }
+
+  /// A SALE WAS VOIDED: it never happened. Every movement of the sale that
+  /// is not cancelled yet gets its exact opposite, with the DATE OF THE
+  /// SALE — a count in between already saw the goods on the shelf, and the
+  /// rule of [settle] keeps it right.
+  Future<Set<StockKey>> voided(int invoiceId) async {
+    final sales = await _db.query(
+      'stock_movements',
+      where: 'invoice_id = ? AND type = ?',
+      whereArgs: [invoiceId, StockMovementType.sale.db],
+      orderBy: 'id',
+    );
+    final moved = <StockKey>{};
+    for (final sale in sales) {
+      final value = sale['value_base_minor'] as int?;
+      final key = await _write({
+        'uuid': StockIds.of(sale['uuid'], StockIds.cancelled),
+        'type': StockMovementType.saleVoid.db,
+        'moved_at': sale['moved_at'],
+        'location_id': sale['location_id'],
+        'product_id': sale['product_id'],
+        'qty_thousandths': -(sale['qty_thousandths']! as int),
+        'base_unit_name': sale['base_unit_name'],
+        'value_base_minor': value == null ? null : -value,
+        'doc_no': sale['doc_no'],
+        'invoice_id': invoiceId,
+      });
+      if (key != null) moved.add(key);
+    }
+    return moved;
+  }
+
+  /// Where the goods of each line of an invoice go when they are brought
+  /// back — where they had been sold from: line id → place.
+  Future<Map<int, int>> placesOf(int invoiceId) async => {
+        for (final row in await _db.rawQuery(
+          'SELECT t.id, COALESCE(t.location_id, i.location_id, ?) AS place '
+          'FROM invoice_items t JOIN invoices i ON i.id = t.invoice_id '
+          'WHERE t.invoice_id = ?',
+          [await sellsFrom(), invoiceId],
+        ))
+          if (row['place'] case final int place) row['id']! as int: place,
+      };
+
+  /// THE GOODS OF A RETURN CAME BACK, today, to [locationId] — or to where
+  /// each line had been sold from. [damaged] = the sold lines (ids of
+  /// `invoice_items`) whose goods go into the bin: they come back and are
+  /// written off, so that the loss is seen.
+  Future<Set<StockKey>> returned(
+    int returnId, {
+    int? locationId,
+    Set<int> damaged = const {},
+    String? note,
+  }) async {
+    final fallback = await sellsFrom();
+    final lines = await _db.rawQuery(
+      'SELECT t.id, t.uuid, t.product_id, t.invoice_item_id, '
+      't.qty_thousandths, t.base_qty_thousandths, t.base_unit_name, '
+      't.unit_name, t.cost_base_minor, t.location_id AS own, '
+      'COALESCE(t.location_id, ?, s.location_id, i.location_id, ?) '
+      'AS location_id, '
+      'r.created_at, r.return_no, r.series_no, r.series_prefix '
+      'FROM invoice_return_items t JOIN invoice_returns r ON r.id = t.return_id '
+      'LEFT JOIN invoice_items s ON s.id = t.invoice_item_id '
+      'LEFT JOIN invoices i ON i.id = r.invoice_id '
+      'JOIN products p ON p.id = t.product_id '
+      'WHERE t.return_id = ? AND ${trackedSql('p')} '
+      'ORDER BY t.sort_order, t.id',
+      [locationId, fallback, returnId],
+    );
+    final moved = <StockKey>{};
+    for (final line in lines) {
+      final qty = _baseQty(line);
+      if (qty <= 0 || line['location_id'] == null) continue;
+      final value = line['cost_base_minor'] as int?;
+      // Where they went stays on the line: what says "this return has
+      // moved its goods" ([complete]).
+      if (line['own'] == null) {
+        await _db.update(
+          'invoice_return_items',
+          {'location_id': line['location_id']},
+          where: 'id = ?',
+          whereArgs: [line['id']],
+        );
+      }
+      final back = {
+        'moved_at': line['created_at'],
+        'location_id': line['location_id'],
+        'product_id': line['product_id'],
+        'base_unit_name': line['base_unit_name'] ?? line['unit_name'],
+        'doc_no': _docNo(line, 'return_no'),
+        'return_id': returnId,
+      };
+      final key = await _write({
+        ...back,
+        'uuid': StockIds.of(line['uuid'], StockIds.back),
+        'type': StockMovementType.customerReturn.db,
+        'qty_thousandths': qty,
+        'value_base_minor': value,
+      });
+      if (key != null) moved.add(key);
+      if (damaged.contains(line['invoice_item_id'])) {
+        await _write({
+          ...back,
+          'uuid': StockIds.of(line['uuid'], StockIds.damaged),
+          'type': StockMovementType.writeOff.db,
+          'qty_thousandths': -qty,
+          'value_base_minor': value == null ? null : -value,
+          'reason': WriteOffReason.damaged.db,
+          'note': note,
+        });
+      }
+    }
+    return moved;
+  }
+
+  /// THE SOLD LINE [saleLine] HAS ITS PRODUCT AGAIN (`ProductRevival`, on
+  /// the main device): what it moved — and what came back of it, and went
+  /// into the bin — is the product's now.
+  static Future<void> relinked(
+    DatabaseExecutor db, {
+    required int productId,
+    required Uint8List saleLine,
+  }) async {
+    final sale = StockIds.of(saleLine, StockIds.sale);
+    final ids = [sale, StockIds.of(sale, StockIds.cancelled)];
+    for (final row in await db.rawQuery(
+      'SELECT r.uuid FROM invoice_return_items r JOIN invoice_items i '
+      'ON i.id = r.invoice_item_id WHERE i.uuid = ?',
+      [saleLine],
+    )) {
+      ids
+        ..add(StockIds.of(row['uuid'], StockIds.back))
+        ..add(StockIds.of(row['uuid'], StockIds.damaged));
+    }
+    final marks = List.filled(ids.length, '?').join(', ');
+    await db.rawUpdate(
+      'UPDATE stock_movements SET product_id = ? '
+      'WHERE product_id IS NULL AND uuid IN ($marks)',
+      [productId, ...ids],
+    );
+    final ledger = await open(db);
+    if (ledger == null) return;
+    // A sale this device wrote the movements of (the counter had not heard
+    // of the switch) while the line had no product: it has none yet.
+    final papers = await db.rawQuery(
+      'SELECT i.id, i.location_id, i.voided_at FROM invoice_items t '
+      'JOIN invoices i ON i.id = t.invoice_id '
+      'WHERE t.uuid = ? AND i.location_id IS NOT NULL',
+      [saleLine],
+    );
+    if (papers.isNotEmpty) {
+      final id = papers.first['id']! as int;
+      await ledger.sold(
+        id,
+        locationId: papers.first['location_id']! as int,
+        onlyLine: saleLine,
+      );
+      if (papers.first['voided_at'] != null) await ledger.voided(id);
+    }
+    await ledger.settleAsMain([
+      for (final row in await db.rawQuery(
+        'SELECT DISTINCT location_id FROM stock_movements '
+        'WHERE uuid IN ($marks) AND location_id IS NOT NULL',
+        ids,
+      ))
+        StockKey(productId, row['location_id']! as int),
+    ]);
+  }
+
+  // ---- What a person does --------------------------------------------------
+
+  /// "I COUNTED [countedThousandths]." Takes effect at once; the first one
+  /// of a product at a location is its opening stock. Returns the id of the
+  /// movement.
+  Future<int> count({
+    required int productId,
+    required int locationId,
+    required int countedThousandths,
+    DateTime? at,
+    String? note,
+  }) async {
+    final product = await _product(productId);
+    final known = await _level(productId, locationId);
+    var when = _ms(at ?? ShopClock.now());
+    // "I counted it now" is the latest count, whatever the clock says: one
+    // that had run ahead would make an older count win (§6.2).
+    final before = known?.countedAt ?? -1;
+    if (at == null && when <= before) when = before + 1;
+    final first = (known?.countedAt ?? -1) < _sinceMs;
+    final difference =
+        countedThousandths - await _sumUpTo(productId, locationId, when);
+    final id = await _db.insert('stock_movements', {
+      'type': first
+          ? StockMovementType.opening.db
+          : StockMovementType.count.db,
+      'moved_at': when,
+      'location_id': locationId,
+      'product_id': productId,
+      'qty_thousandths': difference,
+      'base_unit_name': product.unitName,
+      'counted_thousandths': countedThousandths,
+      'value_base_minor': await valueOf(productId, difference),
+      'note': _blankToNull(note),
+    });
+    return id;
+  }
+
+  /// [qtyThousandths] (more than 0) of a product are gone. Returns the id
+  /// of the movement.
+  Future<int> writeOff({
+    required int productId,
+    required int locationId,
+    required int qtyThousandths,
+    required WriteOffReason reason,
+    String? note,
+    DateTime? at,
+  }) async {
+    if (qtyThousandths <= 0) {
+      throw ArgumentError.value(qtyThousandths, 'qtyThousandths');
+    }
+    final product = await _product(productId);
+    final value = await valueOf(productId, qtyThousandths);
+    return _db.insert('stock_movements', {
+      'type': StockMovementType.writeOff.db,
+      'moved_at': _ms(at ?? ShopClock.now()),
+      'location_id': locationId,
+      'product_id': productId,
+      'qty_thousandths': -qtyThousandths,
+      'base_unit_name': product.unitName,
+      'value_base_minor': value == null ? null : -value,
+      'reason': reason.db,
+      'note': _blankToNull(note),
+    });
+  }
+
+  /// A write-off was a mistake: its opposite, dated like it — so that a
+  /// count made since stays right ([settle]). False when it is no write-off,
+  /// or was cancelled before.
+  Future<bool> cancelWriteOff(int movementId) async {
+    final rows = await _db.query(
+      'stock_movements',
+      where: 'id = ? AND type = ?',
+      whereArgs: [movementId, StockMovementType.writeOff.db],
+      limit: 1,
+    );
+    if (rows.isEmpty) return false;
+    final gone = rows.first;
+    final value = gone['value_base_minor'] as int?;
+    final key = await _write({
+      'uuid': StockIds.of(gone['uuid'], StockIds.cancelled),
+      'type': StockMovementType.reversal.db,
+      'moved_at': gone['moved_at'],
+      'location_id': gone['location_id'],
+      'product_id': gone['product_id'],
+      'qty_thousandths': -(gone['qty_thousandths']! as int),
+      'base_unit_name': gone['base_unit_name'],
+      'value_base_minor': value == null ? null : -value,
+      'reason': gone['reason'],
+      'reverses_id': movementId,
+    });
+    if (key == null) return false;
+    await settleAsMain({key});
+    return true;
+  }
+
+  /// "MERGE DUPLICATES": the stock of [fromId] goes to [toId], at every
+  /// location. Where the kept product was counted and the other was not,
+  /// only what the other moved SINCE that count goes over — the count saw
+  /// the shelf as it was.
+  Future<void> merged({required int fromId, required int toId}) async {
+    final now = _ms(ShopClock.now());
+    final levels = await _db.query(
+      'stock_levels',
+      where: 'product_id = ?',
+      whereArgs: [fromId],
+      orderBy: 'location_id',
+    );
+    if (levels.isEmpty) return;
+    final from = await _product(fromId);
+    final to = await _product(toId);
+    for (final level in levels) {
+      final locationId = level['location_id']! as int;
+      final whole = level['qty_thousandths']! as int;
+      final mine = (level['counted_at'] as int?) ?? -1;
+      final kept = (await _level(toId, locationId))?.countedAt ?? -1;
+      final part = kept >= _sinceMs && mine < _sinceMs
+          ? whole - await _sumUpTo(fromId, locationId, kept)
+          : whole;
+      Future<void> move(int product, String? unit, int qty) async {
+        if (qty == 0) return;
+        await _db.insert('stock_movements', {
+          'type': StockMovementType.merge.db,
+          'moved_at': now,
+          'location_id': locationId,
+          'product_id': product,
+          'qty_thousandths': qty,
+          'base_unit_name': unit,
+          'value_base_minor': await valueOf(product, qty),
+        });
+      }
+
+      await move(fromId, from.unitName, -whole);
+      await move(toId, to.unitName, part);
+    }
+  }
+
+  // ---- The rule of a count (design §6.2) -----------------------------------
+
+  /// FOR THE LATEST COUNT of each product of [keys] at its location, made at
+  /// T with the result C: all movements up to T add up to exactly C. Where
+  /// they do not — a sale made before the count arrived after it, a sale
+  /// from before it was voided — ONE `COUNT_FIX` dated T says the
+  /// difference. Can run any number of times: it writes only when something
+  /// is wrong.
+  ///
+  /// Only for the main device, or a phone on its own ([settleAsMain] asks):
+  /// two devices that both corrected would correct twice.
+  ///
+  /// [movedAt]: what has just moved is dated so — a count from before that
+  /// cannot have become wrong (one small read, the usual case of a sale).
+  Future<Set<StockKey>> settle(
+    Iterable<StockKey> keys, {
+    DateTime? movedAt,
+  }) async {
+    final fixed = <StockKey>{};
+    final from = movedAt == null ? null : _ms(movedAt);
+    for (final key in keys) {
+      final level = await _level(key.productId, key.locationId);
+      final at = level?.countedAt;
+      if (at == null || (from != null && at < from)) continue;
+      final counts = await _db.rawQuery(
+        'SELECT counted_thousandths, base_unit_name FROM stock_movements '
+        'WHERE product_id = ? AND moved_at = ? AND location_id = ? '
+        "AND type IN ('OPENING', 'COUNT') ORDER BY uuid DESC LIMIT 1",
+        [key.productId, at, key.locationId],
+      );
+      if (counts.isEmpty) continue;
+      final counted = counts.first['counted_thousandths']! as int;
+      final wrong =
+          counted - await _sumUpTo(key.productId, key.locationId, at);
+      if (wrong == 0) continue;
+      await _db.insert('stock_movements', {
+        'type': StockMovementType.countFix.db,
+        'moved_at': at,
+        'location_id': key.locationId,
+        'product_id': key.productId,
+        'qty_thousandths': wrong,
+        'base_unit_name': counts.first['base_unit_name'],
+        'value_base_minor': await valueOf(key.productId, wrong),
+      });
+      fixed.add(key);
+    }
+    return fixed;
+  }
+
+  /// [settle] on the device whose word counts; nothing on a counter (the
+  /// main device does it when the movements get there).
+  Future<void> settleAsMain(
+    Iterable<StockKey> keys, {
+    DateTime? movedAt,
+  }) async {
+    if (keys.isEmpty || !await isMain(_db)) return;
+    await settle(keys, movedAt: movedAt);
+  }
+
+  /// The main device of a shop, or a phone on its own.
+  static Future<bool> isMain(DatabaseExecutor db) async {
+    final rows = await db.query('local_state', columns: ['role'], limit: 1);
+    return rows.isNotEmpty && rows.first['role'] != 'C';
+  }
+
+  /// All movements of a product at a location up to [atMs], that moment
+  /// included.
+  Future<int> _sumUpTo(int productId, int locationId, int atMs) async {
+    final level = await _level(productId, locationId);
+    if (level == null) return 0;
+    final later = await _db.rawQuery(
+      'SELECT COALESCE(SUM(qty_thousandths), 0) AS n FROM stock_movements '
+      'WHERE product_id = ? AND moved_at > ? AND location_id = ?',
+      [productId, atMs, locationId],
+    );
+    return level.qty - (later.first['n']! as int);
+  }
+
+  // ---- Reading -------------------------------------------------------------
+
+  Future<({int qty, int? countedAt})?> _level(
+    int productId,
+    int locationId,
+  ) async {
+    final rows = await _db.query(
+      'stock_levels',
+      columns: ['qty_thousandths', 'counted_at'],
+      where: 'product_id = ? AND location_id = ?',
+      whereArgs: [productId, locationId],
+      limit: 1,
+    );
+    return rows.isEmpty
+        ? null
+        : (
+            qty: rows.first['qty_thousandths']! as int,
+            countedAt: rows.first['counted_at'] as int?,
+          );
+  }
+
+  Future<({String? unitName})> _product(int productId) async {
+    final rows = await _db.rawQuery(
+      'SELECT u.name_ar AS name FROM products p LEFT JOIN units u ON u.id = p.unit_id '
+      'WHERE p.id = ?',
+      [productId],
+    );
+    return (unitName: rows.isEmpty ? null : rows.first['name'] as String?);
+  }
+
+  /// WHAT [qtyThousandths] OF A PRODUCT ARE WORTH NOW, in the base currency,
+  /// by the cost this device knows: the average where there is one, else the
+  /// product's own. Null = the cost is unknown (never 0).
+  Future<int?> valueOf(int productId, int qtyThousandths) async {
+    final rows = await _db.rawQuery('$_costSql WHERE p.id = ?', [productId]);
+    return rows.isEmpty ? null : _value(rows.first, qtyThousandths);
+  }
+
+  /// [valueOf] for a whole list: every cost read once.
+  Future<int? Function(int productId, int qtyThousandths)> costBook() async {
+    final costs = {
+      for (final row in await _db.rawQuery(_costSql)) row['id']! as int: row,
+    };
+    return (productId, qty) {
+      final row = costs[productId];
+      return row == null ? null : _value(row, qty);
+    };
+  }
+
+  static const String _costSql =
+      'SELECT p.id, COALESCE(c.average_e6, p.cost_minor * 1000000) AS cost, '
+      'k.decimal_places, k.rate_num, k.rate_den, k.rate_updated_at, '
+      'k.code = b.value AS is_base, o.decimal_places AS base_decimals '
+      'FROM products p LEFT JOIN stock_costs c ON c.product_id = p.id '
+      'JOIN currencies k ON k.code = CASE WHEN c.average_e6 IS NULL '
+      'THEN p.cost_currency_code ELSE c.cost_currency_code END '
+      "JOIN settings b ON b.key = '${SettingsKeys.baseCurrencyCode}' "
+      'JOIN currencies o ON o.code = b.value';
+
+  static int? _value(Map<String, Object?> row, int qtyThousandths) {
+    if (row['cost'] == null) return null;
+    if (row['is_base'] != 1 && row['rate_updated_at'] == null) return null;
+    return stockValueBaseMinor(
+      qtyThousandths: qtyThousandths,
+      unitCostE6: row['cost']! as int,
+      costDecimals: row['decimal_places']! as int,
+      costRate: row['is_base'] == 1
+          ? RateFraction.one
+          : RateFraction(row['rate_num']! as int, row['rate_den']! as int),
+      baseDecimals: row['base_decimals']! as int,
+    );
+  }
+
+  // ---- Writing -------------------------------------------------------------
+
+  /// One movement whose id is calculated: nothing when it is there already.
+  Future<StockKey?> _write(Map<String, Object?> row) async {
+    final there = await _db.rawQuery(
+      'SELECT 1 FROM stock_movements WHERE uuid = ? LIMIT 1',
+      [row['uuid']],
+    );
+    if (there.isNotEmpty) return null;
+    await _db.insert('stock_movements', row);
+    final product = row['product_id'] as int?;
+    final location = row['location_id'] as int?;
+    return product == null || location == null
+        ? null
+        : StockKey(product, location);
+  }
+
+  /// What a line moves, in the base unit: a package line keeps it beside
+  /// its own quantity.
+  static int _baseQty(Map<String, Object?> line) =>
+      (line['base_qty_thousandths'] ?? line['qty_thousandths'] ?? 0) as int;
+
+  static String _docNo(Map<String, Object?> row, String column) =>
+      documentFileNumber(
+        (row['series_no'] as int?) ?? seriesNumberOf(row[column]! as int),
+        shownPrefixOf(row['series_prefix'] as String?, row[column]! as int),
+      );
+
+  static String? _blankToNull(String? text) {
+    final trimmed = text?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
+  }
+}
+
+/// One product at one location.
+class StockKey {
+  const StockKey(this.productId, this.locationId);
+
+  final int productId;
+  final int locationId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StockKey &&
+      other.productId == productId &&
+      other.locationId == locationId;
+
+  @override
+  int get hashCode => Object.hash(productId, locationId);
+
+  @override
+  String toString() => 'product $productId at $locationId';
+}
+
+/// THE CALCULATED IDS (design §5.3). The first six bytes are the time of the
+/// row it belongs to — a movement lands in the index beside its sale — and
+/// the rest is a hash of that row's id and what happened to it.
+abstract final class StockIds {
+  /// Of a line of a sale.
+  static const String sale = 'sale';
+
+  /// Of a line of a return: the goods came back; …and went into the bin.
+  static const String back = 'return';
+  static const String damaged = 'damaged';
+
+  /// Of a MOVEMENT: the sale was voided, the write-off cancelled.
+  static const String cancelled = 'void';
+
+  static Uint8List of(Object? uuid, String kind) {
+    final id = uuid! as Uint8List;
+    final hash = sha256.convert([...id, ...kind.codeUnits]).bytes;
+    return Uint8List.fromList([
+      ...id.take(6),
+      ...hash.take(SyncSchema.uuidLength - 6),
+    ]);
+  }
+
+  /// The SHOP location: one per shop, whatever device makes it — a new main
+  /// device that takes over before the old one's row reached it makes the
+  /// same row.
+  static Uint8List shopLocation(Uint8List? shopId) {
+    final hash = sha256.convert([...?shopId, ...'shop location'.codeUnits]);
+    return Uint8List.fromList([
+      ...List.filled(6, 0),
+      ...hash.bytes.take(SyncSchema.uuidLength - 6),
+    ]);
+  }
+}

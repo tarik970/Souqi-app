@@ -14,9 +14,8 @@
 ///                     to its place, so the file is never in memory whole
 ///
 /// The crypto is the backup's (`backup_crypto.dart`): the same key
-/// derivation, the same seal, the same signature. Unlike a backup, whose
-/// database travels in the clear beside its sealed keys, an archive leaves
-/// the phone for good — so the invoices themselves are sealed.
+/// derivation, the same seal, the same signature. (Since app 2.0.0 the
+/// database of a backup is sealed the same way: `sealed_file.dart`.)
 ///
 /// Only these three names are ever read out of the zip, each to a fixed file
 /// name: nothing in a crafted file can choose where it lands.
@@ -24,12 +23,12 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 
 import 'backup_crypto.dart';
 import 'backup_file.dart';
+import 'sealed_file.dart';
 
 const String archiveFileExtension = 'souqi-archive';
 const String archiveFileMimeType = 'application/octet-stream';
@@ -43,15 +42,10 @@ abstract final class ArchiveFileEntry {
   static const payload = 'archive.bin';
 }
 
-/// Bytes of the database sealed at a time. A megabyte: small enough for any
-/// phone's memory, large enough that the 28 bytes of nonce and tag per chunk
-/// are nothing.
-const int archiveChunkSize = 1 << 20;
-
-/// The biggest sealed chunk a reader accepts: a crafted length must not make
-/// the phone allocate a gigabyte. A chunk of [archiveChunkSize] that does not
-/// compress at all is a little more than its own size.
-const int archiveMaxSealedChunk = archiveChunkSize * 2;
+/// See `sealed_file.dart`, which holds the sealing itself since app 2.0.0
+/// (a backup's database is sealed the same way).
+const int archiveChunkSize = sealedChunkSize;
+const int archiveMaxSealedChunk = sealedMaxChunk;
 
 /// Not an archive file at all, or one whose content does not match its
 /// manifest.
@@ -129,32 +123,7 @@ class ArchiveFileCounts {
 }
 
 /// The sealed payload, as the manifest describes it.
-class ArchivePayloadInfo {
-  const ArchivePayloadInfo({
-    required this.plainSize,
-    required this.plainSha256,
-    required this.sealedSize,
-    required this.sealedSha256,
-    required this.chunks,
-  });
-
-  /// The database file itself.
-  final int plainSize;
-  final String plainSha256;
-
-  /// `archive.bin` as it is in the zip.
-  final int sealedSize;
-  final String sealedSha256;
-  final int chunks;
-
-  Map<String, Object?> toJson() => {
-        'plainSize': plainSize,
-        'plainSha256': plainSha256,
-        'sealedSize': sealedSize,
-        'sealedSha256': sealedSha256,
-        'chunks': chunks,
-      };
-}
+typedef ArchivePayloadInfo = SealedFileInfo;
 
 class ArchiveManifest {
   const ArchiveManifest({
@@ -315,49 +284,17 @@ class ArchiveManifest {
   }
 }
 
-/// What binds a sealed chunk to its place: its index, and whether it is the
-/// last. A chunk moved, repeated or cut off the end fails its tag.
-List<int> _chunkAad(int index, {required bool last}) =>
-    utf8.encode('$archiveFormatName-v1:$index:${last ? 1 : 0}');
+/// What the chunks are bound to. NEVER CHANGE IT: every archive file made
+/// since app 1.2.0 opens only with it.
+const String _archiveSealLabel = '$archiveFormatName-v1';
 
 /// Compresses and seals [plain] into [sealed] with [key], a chunk at a time.
 Future<ArchivePayloadInfo> sealArchivePayload({
   required File plain,
   required File sealed,
   required BackupKey key,
-}) async {
-  final size = await plain.length();
-  final chunks = size == 0 ? 1 : (size + archiveChunkSize - 1) ~/ archiveChunkSize;
-  final input = await plain.open();
-  final output = sealed.openWrite();
-  try {
-    for (var index = 0; index < chunks; index++) {
-      final bytes = await input.read(archiveChunkSize);
-      final box = await key.seal(
-        gzip.encode(bytes),
-        aad: _chunkAad(index, last: index == chunks - 1),
-      );
-      final length = ByteData(4)..setUint32(0, box.length);
-      output
-        ..add(length.buffer.asUint8List())
-        ..add(box);
-      // One megabyte at a time reaches the disk before the next is read.
-      await output.flush();
-    }
-  } finally {
-    await input.close();
-    await output.close();
-  }
-  final sealedInfo = await describeFile(ArchiveFileEntry.payload, sealed);
-  final plainInfo = await describeFile('archive.db', plain);
-  return ArchivePayloadInfo(
-    plainSize: plainInfo.size,
-    plainSha256: plainInfo.sha256,
-    sealedSize: sealedInfo.size,
-    sealedSha256: sealedInfo.sha256,
-    chunks: chunks,
-  );
-}
+}) =>
+    sealFile(plain: plain, sealed: sealed, key: key, label: _archiveSealLabel);
 
 /// Opens [sealed] with [key] into [plain]. Throws
 /// [WrongBackupPasswordException] when the first chunk's tag fails (the
@@ -369,68 +306,16 @@ Future<void> openArchivePayload({
   required BackupKey key,
   required ArchivePayloadInfo info,
 }) async {
-  final input = await sealed.open();
-  final output = plain.openWrite();
-  var ok = false;
   try {
-    final total = await input.length();
-    var offset = 0;
-    for (var index = 0; index < info.chunks; index++) {
-      final header = await input.read(4);
-      if (header.length != 4) {
-        throw const CorruptArchiveFileException('payload cut short');
-      }
-      final length = ByteData.sublistView(header).getUint32(0);
-      offset += 4;
-      if (length < 28 ||
-          length > archiveMaxSealedChunk ||
-          offset + length > total) {
-        throw const CorruptArchiveFileException('payload chunk length');
-      }
-      final box = await input.read(length);
-      offset += length;
-      final Uint8List packed;
-      try {
-        packed = await key.open(
-          box,
-          aad: _chunkAad(index, last: index == info.chunks - 1),
-        );
-      } on WrongBackupPasswordException {
-        // The first chunk is what tells a wrong password; any other failing
-        // after it opened is damage.
-        if (index == 0) rethrow;
-        throw const CorruptArchiveFileException('payload chunk damaged');
-      }
-      try {
-        output.add(gzip.decode(packed));
-      } on FormatException {
-        throw const CorruptArchiveFileException('payload chunk content');
-      }
-      await output.flush();
-    }
-    if (offset != total) {
-      throw const CorruptArchiveFileException('payload has extra bytes');
-    }
-    ok = true;
-  } finally {
-    await input.close();
-    await output.close();
-    if (!ok && await plain.exists()) {
-      try {
-        await plain.delete();
-      } on FileSystemException {
-        // The app's own temporary folder.
-      }
-    }
-  }
-  final actual = await describeFile('archive.db', plain);
-  if (actual.size != info.plainSize || actual.sha256 != info.plainSha256) {
-    try {
-      await plain.delete();
-    } on FileSystemException {
-      // The app's own temporary folder.
-    }
-    throw const CorruptArchiveFileException('payload checksum');
+    await openSealedFile(
+      sealed: sealed,
+      plain: plain,
+      key: key,
+      info: info,
+      label: _archiveSealLabel,
+    );
+  } on CorruptSealedFileException catch (error) {
+    throw CorruptArchiveFileException(error.detail);
   }
 }
 

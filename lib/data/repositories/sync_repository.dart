@@ -12,6 +12,7 @@ import '../sync/product_revival.dart';
 import '../sync/sync_store.dart';
 import 'audit_repository.dart';
 import 'document_prefix_repository.dart';
+import 'stock_levels.dart';
 
 /// What a device is in its shop (`local_state.role`).
 enum DeviceRole {
@@ -496,8 +497,9 @@ class SyncRepository {
   /// The client rules this version of the app brings: 1 = app 1.4a (a
   /// client keeps its sales to itself), 2 = app 1.4b (it sends its work to
   /// the Hub and may write more tables), 3 = app 1.4.2 (it sells the card
-  /// codes it was handed: a client writes card codes too).
-  static const int clientRules = 3;
+  /// codes it was handed: a client writes card codes too), 4 = app 2.0.0
+  /// (what a client does moves stock: the new tables of schema 15).
+  static const int clientRules = 4;
 
   /// MAKES A CLIENT'S DATABASE FOLLOW THE RULES OF THE APP THAT IS RUNNING
   /// — at every start (`AppStart.load`), never from the background sync.
@@ -600,6 +602,13 @@ class SyncRepository {
     'audit_log',
     // A sold card is part of its sale; codes given back are no record.
     'voucher_codes',
+    // What a sale moved is part of it; a count is seen in the stock.
+    'stock_movements',
+    'purchase_items',
+    'purchase_return_items',
+    'stock_transfer_items',
+    'transfer_receipt_items',
+    'stocktake_lines',
   };
 
   /// WHAT THIS CLIENT HAS MADE AND THE HUB HAS NOT ACKNOWLEDGED YET. On a
@@ -730,6 +739,8 @@ class SyncRepository {
       }
     }
     await SyncRepository(db).refreshLocalSettingKeys();
+    // What the stock movements add up to is not in a backup.
+    await StockLevels.rebuild(db);
     await db.update('local_state', {'paused': 0}, where: 'id = 1');
   }
 

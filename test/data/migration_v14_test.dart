@@ -44,7 +44,8 @@ void main() {
   /// `devices`).
   final tables13 = [
     for (final table in SyncSchema.tables)
-      if (!v14NewTables.contains(table)) table,
+      if (!v14NewTables.contains(table) && !v15NewTables.contains(table))
+        table,
   ];
 
   /// What the migration makes anew on a row; everything else must be what
@@ -620,14 +621,14 @@ void main() {
       final upgraded =
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final db = upgraded.db;
-      expect(await scalar(db, 'PRAGMA user_version'), 14);
-      expect(AppDatabase.schemaVersion, 14);
+      expect(await scalar(db, 'PRAGMA user_version'), AppDatabase.schemaVersion);
       expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
       expect(await db.rawQuery('PRAGMA integrity_check'), [
         {'integrity_check': 'ok'},
       ]);
 
       final after = await dumpDatabase(db);
+      dropSchema15(after);
       expect(after.keys.toSet(), {...before.keys, ...v14NewTables});
 
       // ---- NO ROW LOST, NO VALUE CHANGED: every table has every row it
@@ -852,7 +853,9 @@ void main() {
         db.update('debt_transactions', {'series_no': 9}, where: 'id = 2'),
         throwsA(isA<DatabaseException>()),
       );
-      expect(await dumpDatabase(db), after, reason: 'nothing of that was written');
+      final again = await dumpDatabase(db);
+      dropSchema15(again);
+      expect(again, after, reason: 'nothing of that was written');
 
       // ---- FROM NOW ON every write is stamped and logged in the new
       // shape.
@@ -1046,7 +1049,10 @@ void main() {
       // WHAT VERSION 14 MADE: the four tables, the uuid index and the
       // three triggers of `devices`, the owner of a card code, the series
       // index.
-      final added = created.keys.toSet().difference(schema13.keys.toSet());
+      final v14 = await openAtVersion(pathOf('schema14.db'), 14);
+      final schema14 = (await schemaOf(v14)).keys.toSet();
+      await v14.close();
+      final added = schema14.difference(schema13.keys.toSet());
       final expected = {
         ...v14NewTables,
         'idx_devices_uuid',
@@ -1097,7 +1103,7 @@ void main() {
       };
       for (final MapEntry(key: name, value: sql) in schema13.entries) {
         if (remade.contains(name)) continue;
-        expect(unnormalised[name], sql, reason: name);
+        expect(sqlBefore15(name, unnormalised[name]), sql, reason: name);
       }
       for (final name in remade) {
         expect(unnormalised[name], isNot(schema13[name]), reason: name);
@@ -1158,8 +1164,9 @@ void main() {
       final upgraded =
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final db = upgraded.db;
-      expect(await scalar(db, 'PRAGMA user_version'), 14);
+      expect(await scalar(db, 'PRAGMA user_version'), AppDatabase.schemaVersion);
       final after = await dumpDatabase(db);
+      dropSchema15(after);
       var rows = 0;
       for (final table in tables13) {
         expect(after[table], hasLength(before[table]!.length), reason: table);
@@ -1281,9 +1288,10 @@ void main() {
       final upgraded =
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       final db = upgraded.db;
-      expect(await scalar(db, 'PRAGMA user_version'), 14);
+      expect(await scalar(db, 'PRAGMA user_version'), AppDatabase.schemaVersion);
       expect(await db.query('local_state'), isEmpty);
       final after = await dumpDatabase(db);
+      dropSchema15(after);
       for (final table in tables13) {
         expect(after[table], hasLength(before[table]!.length), reason: table);
         for (var i = 0; i < after[table]!.length; i++) {
@@ -1455,7 +1463,7 @@ void main() {
           await AppDatabase.open(factory: databaseFactoryFfi, path: path);
       watch.stop();
       final db = upgraded.db;
-      expect(await scalar(db, 'PRAGMA user_version'), 14);
+      expect(await scalar(db, 'PRAGMA user_version'), AppDatabase.schemaVersion);
       expect(await scalar(db, 'SELECT COUNT(*) FROM invoices'), invoices);
       expect(await scalar(db, 'SELECT COUNT(*) FROM invoice_items'),
           invoices * linesEach);

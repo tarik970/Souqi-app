@@ -650,6 +650,16 @@ class HandIn {
         _part('shifts', incoming['shift_id']);
       case 'debt_transactions':
         await _entry(uuid, incoming);
+      case 'stock_movements':
+        // What a paper moved is part of it; a count, a write-off is a
+        // document of its own.
+        if (incoming['invoice_id'] is int) {
+          _part('invoices', incoming['invoice_id']);
+        } else if (incoming['return_id'] is int) {
+          _part('invoice_returns', incoming['return_id']);
+        } else {
+          (await _own(table, uuid))?.kind = 'stock';
+        }
     }
   }
 
@@ -865,6 +875,7 @@ class HandIn {
     'expenses': 'expense',
     'shifts': 'shift',
     'voucher_codes': 'code',
+    'stock_movements': 'stock',
   };
 
   Future<String?> _nameOf(String table, Object? id) async {
@@ -966,6 +977,13 @@ class HandIn {
         case 'voucher_codes':
           kind = 'card';
           details['invoice_no'] = row['sold_invoice_no'];
+        case 'stock_movements':
+          kind = 'stock';
+          details
+            ..['movement'] = row['type']
+            ..['label'] = await _nameOf('products', row['product_id'])
+            ..['unit'] = row['base_unit_name']
+            ..['qty'] = row['counted_thousandths'] ?? row['qty_thousandths'];
       }
       final line = await audit.log(
         AuditAction.syncHandedIn,
@@ -1402,9 +1420,11 @@ class RemovedDevice {
   ///
   /// WHY NOT `SyncOutbox.acknowledge`: that keeps the line that MADE a row
   /// whose later change is still unsent (a counter's outbox: the main
-  /// device may never have had the row). Here the new main device HAD every
-  /// row a struck line made — or deleted it since: a row it deleted must
-  /// come up as "changed", never as "made", or it would come back.
+  /// device may never have had the row). Here the new main device had nearly
+  /// every row a struck line made — or deleted it since: a row it deleted
+  /// must come up as "changed", never as "made", or it would come back. (One
+  /// it never had, its connection cut before the row's newest line, is taken
+  /// all the same: `_Receive._upsert`.)
   static Future<void> strikeLines(
     Database db, {
     required int upTo,

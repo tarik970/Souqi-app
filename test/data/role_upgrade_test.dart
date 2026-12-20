@@ -82,6 +82,7 @@ void main() {
     expect(await stored(RolePreset.cashier), [
       '@v2',
       '@v2.1',
+      '@v2.2',
       'sell',
       'viewArchive',
       'shifts',
@@ -177,6 +178,7 @@ void main() {
     expect(await stored(RolePreset.cashier), [
       '@v2',
       '@v2.1',
+      '@v2.2',
       'sell',
       'debtPayments',
       'shifts',
@@ -230,7 +232,12 @@ void main() {
     for (final name in MigrationV13.managerPermissions) {
       expect(manager.allows(Permission.fromWire(name)!), isTrue, reason: name);
     }
-    expect(manager.permissions, defaultManagerPermissions);
+    // …but not the four of app 2.0.0: a role somebody has gets those only
+    // when the owner says so (asked when stock is switched on).
+    expect(
+      manager.permissions,
+      defaultManagerPermissions.difference(stockPermissions),
+    );
     expect(manager.allows(Permission.manageDevices), isFalse);
     expect(manager.allows(Permission.settings), isFalse);
     for (final area in ScopeArea.values) {

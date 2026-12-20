@@ -41,6 +41,9 @@ import 'license_test_kit.dart';
 ///   plus one byte, "max devices"): the 1.3.x test vectors
 ///   (license_vectors_1_3.json) are pinned the same way. Every code issued
 ///   before 1.4.0 — all of the above — is version 1 and is ONE device.
+/// - Version 2.0.0 added three bits (inventory, purchases, multiLocation):
+///   the 1.4.x test vectors (license_vectors_1_4.json) are pinned the same
+///   way, and no code issued before 2.0.0 has any of them.
 void main() {
   setUpAll(sqfliteFfiInit);
   tearDown(FeatureGate.reset);
@@ -411,7 +414,10 @@ void main() {
         v1All | (1 << 12) | (1 << 13),
       );
       expect(featureMaskOf(['wholesale']), v11All & ~v1All);
-      expect(featureMaskOf(['standard', 'wholesale']), allLicenseFeatures);
+      expect(
+        featureMaskOf(['standard', 'wholesale', 'stock']),
+        allLicenseFeatures,
+      );
       expect(featureNamesOf(v12All), v12Features);
     });
 
@@ -439,23 +445,24 @@ void main() {
 
   group('1.3.0: two new bits, nothing moved', () {
     test('users and shifts are bits 14 and 15; "all" and "standard" carry '
-        'them from now on, "wholesale" is what it was', () {
+        'them from then on, "wholesale" is what it was', () {
       expect(licenseFeatureBits['users'], 1 << 14);
       expect(licenseFeatureBits['shifts'], 1 << 15);
       expect(Feature.users.bit, 1 << 14);
       expect(Feature.shifts.bit, 1 << 15);
       expect(Feature.users.wire, 'users');
       expect(Feature.shifts.wire, 'shifts');
-      expect(allLicenseFeatures, 0xFFFF);
-      expect(featureMaskOf(['all']), 0xFFFF);
+      // (2.0.0 added bits 16 to 18 above them.)
+      expect(allLicenseFeatures & 0xFFFF, 0xFFFF);
+      expect(featureMaskOf(['all']) & 0xFFFF, 0xFFFF);
       expect(
         featureMaskOf(['standard']),
         v1All | (1 << 12) | (1 << 13) | (1 << 14) | (1 << 15),
       );
       expect(featureMaskOf(['wholesale']), v11All & ~v1All);
-      expect(featureMaskOf(['standard', 'wholesale']), allLicenseFeatures);
+      expect(featureMaskOf(['standard', 'wholesale']), 0xFFFF);
       expect(
-        featureNamesOf(allLicenseFeatures),
+        featureNamesOf(0xFFFF),
         [...v12Features, 'users', 'shifts'],
       );
       // Each on its own, however it is typed; neither needs another.
@@ -488,6 +495,110 @@ void main() {
     });
   });
 
+  // ---- 2.0.0: inventory, purchases, several locations ---------------------
+
+  group('2.0.0: three new bits, nothing moved', () {
+    test('bits 16 to 18; "all" and "stock" carry them, "standard" and '
+        '"wholesale" are what they were; two of them need the first', () {
+      expect(licenseFeatureBits['inventory'], 1 << 16);
+      expect(licenseFeatureBits['purchases'], 1 << 17);
+      expect(licenseFeatureBits['multiLocation'], 1 << 18);
+      expect(Feature.inventory.bit, 1 << 16);
+      expect(Feature.purchases.bit, 1 << 17);
+      expect(Feature.multiLocation.bit, 1 << 18);
+      expect(allLicenseFeatures, 0x7FFFF);
+      expect(featureMaskOf(['all']), 0x7FFFF);
+      expect(featureMaskOf(['stock']), 0x70000);
+      expect(featureMaskOf(['standard']), 0xF1FF);
+      expect(featureMaskOf(['wholesale']), 0xE00);
+      expect(
+        featureMaskOf(['standard', 'wholesale', 'stock']),
+        allLicenseFeatures,
+      );
+      expect(featureMaskOf(['inventory']), 1 << 16);
+      expect(featureMaskOf(['purchases']), (1 << 17) | (1 << 16));
+      expect(featureMaskOf(['multiLocation']), (1 << 18) | (1 << 16));
+      expect(Feature.purchases.requires, [Feature.inventory]);
+      expect(Feature.multiLocation.requires, [Feature.inventory]);
+      expect(FeatureGate.maskOf(Feature.values), allLicenseFeatures);
+    });
+
+    test('a code with "stock": stock is offered and waits for the shop\'s '
+        'switch; what this build has no screen of is not offered', () {
+      FeatureGate.apply(featureMaskOf(['standard', 'stock']));
+      expect(FeatureGate.isAvailable(Feature.inventory), isTrue);
+      expect(featureOn(Feature.inventory), isFalse, reason: 'opt-in');
+      FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
+      expect(featureOn(Feature.inventory), isTrue);
+      expect(featureOn(Feature.purchases), isFalse, reason: '2.0b');
+      expect(featureOn(Feature.multiLocation), isFalse, reason: '2.0c');
+    });
+
+    test('the 1.4.x test vectors, as they were: every code reads as it did '
+        '— "all" of 1.4.x included — and has nothing of stock', () async {
+      Map<String, Object?> read(String path) =>
+          (jsonDecode(File(path).readAsStringSync()) as Map)
+              .cast<String, Object?>();
+      List<Map<String, Object?>> list(Map<String, Object?> of, String name) =>
+          [
+            for (final entry in of[name]! as List)
+              (entry as Map).cast<String, Object?>(),
+          ];
+      final v14 = read('test/core/licensing/license_vectors_1_4.json');
+      final today = read('test/core/licensing/license_vectors.json');
+      final key = v14['testPublicKeyHex']! as String;
+      expect(
+        (v14['featureBits']! as Map).cast<String, int>().keys,
+        [...v12Features, 'users', 'shifts'],
+      );
+      final licenses = list(v14, 'licenses');
+      expect(licenses.map((v) => v['version']), containsAll([1, 2]));
+      expect(licenses.map((v) => v['featureMask']), contains(0xFFFF));
+      for (final v in licenses) {
+        final name = '${v['name']}';
+        final code = SignedCode.parse(v['code']! as String)!;
+        expect(await signedWith(code, key), isTrue, reason: name);
+        final license = LicensePayload.decode(code.payload);
+        expect(license.features, v['featureMask'], reason: name);
+        expect(featureNamesOf(license.features), v['features'], reason: name);
+        expect(license.maxDevices, v['maxDevices'], reason: name);
+        expect(license.encode(), code.payload, reason: name);
+        FeatureGate.apply(license.features);
+        FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
+        expect(FeatureGate.isAvailable(Feature.inventory), isFalse,
+            reason: '$name: the switch is not even offered');
+        for (final feature in Feature.values) {
+          expect(
+            featureOn(feature),
+            (v['features']! as List).contains(feature.wire),
+            reason: '$name: ${feature.name}',
+          );
+        }
+      }
+      // Codes that did not say "all" are still made the same.
+      final now = {for (final v in list(today, 'licenses')) v['code']};
+      for (final v in licenses) {
+        if (v['featureMask'] == 0xFFFF) continue;
+        expect(now, contains(v['code']), reason: '${v['name']}');
+      }
+    });
+
+    test('the same file is pinned in the key generator', () {
+      final theirs = File(
+        '../souqi_keygen/test/vectors/license_vectors_1_4.json',
+      );
+      if (!theirs.existsSync()) {
+        markTestSkipped('the key generator is not next to this project');
+        return;
+      }
+      String text(File f) => f.readAsStringSync().replaceAll('\r\n', '\n');
+      expect(
+        text(theirs),
+        text(File('test/core/licensing/license_vectors_1_4.json')),
+      );
+    });
+  });
+
   // ---- 1.4.0: a second payload version, no new bit ----------------------
 
   group('the 1.3.x test vectors, as they were (1.4.0 reads them as one '
@@ -500,7 +611,8 @@ void main() {
             .cast<String, Object?>();
     setUpAll(() {
       v13 = read('test/core/licensing/license_vectors_1_3.json');
-      today = read('test/core/licensing/license_vectors.json');
+      // (As 1.4 had them: in 2.0.0 "all" became more than sixteen.)
+      today = read('test/core/licensing/license_vectors_1_4.json');
     });
     List<Map<String, Object?>> list(String name, [Map<String, Object?>? of]) =>
         [
@@ -529,13 +641,14 @@ void main() {
       throw StateError('no test phone has the request code $requestCode');
     }
 
-    test('1.4.0 added no feature bit: the sixteen of 1.3.x are all there '
-        'is, and each means what it meant', () {
+    test('1.4.0 added no feature bit: each of the sixteen of 1.3.x means '
+        'what it meant', () {
       final bits = (v13['featureBits']! as Map).cast<String, int>();
       expect(bits.keys, [...v12Features, 'users', 'shifts']);
-      expect(licenseFeatureBits, bits);
-      expect(allLicenseFeatures, v13All);
-      expect(FeatureGate.maskOf(Feature.values), v13All);
+      expect(
+        {for (final name in bits.keys) name: licenseFeatureBits[name]},
+        bits,
+      );
     });
 
     test('every 1.3.x license verifies and decodes to its fields — version '
@@ -641,7 +754,7 @@ void main() {
       expect(activated, greaterThanOrEqualTo(3));
     });
 
-    test("today's vectors still hold every 1.3.x code, unchanged; what is "
+    test("the vectors of 1.4 still hold every 1.3.x code, unchanged; what is "
         'new in them is version 2', () {
       List<Object?> codes(Map<String, Object?> file, String name) =>
           [for (final v in list(name, file)) v['code']];

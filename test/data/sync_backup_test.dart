@@ -184,12 +184,21 @@ void main() {
       expect(await syncRows(a.db.db), live);
 
       final extracted = await a.service.inspect(created.path);
+      final unlocked = await a.service.unlock(extracted, password);
       final snapshot = await databaseFactoryFfi.openDatabase(
-        extracted.database.path,
+        unlocked.database.path,
         options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
       );
       expect(snapshotLocalTables,
-          ['local_state', 'change_log', 'sync_state', 'sync_peers']);
+          [
+            'local_state',
+            'change_log',
+            'sync_state',
+            'sync_peers',
+            // What the movements add up to: made again after a restore.
+            'stock_levels',
+            'stock_costs',
+          ]);
       for (final table in snapshotLocalTables) {
         expect(await snapshot.query(table), isEmpty, reason: table);
       }

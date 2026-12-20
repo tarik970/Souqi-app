@@ -34,7 +34,7 @@ void main() {
       expect(licenseFeatureBits['shifts'], 1 << 15);
       expect(Feature.users.bit, 1 << 14);
       expect(Feature.shifts.bit, 1 << 15);
-      expect(allLicenseFeatures, 0xFFFF);
+      expect(allLicenseFeatures, 0x7FFFF);
       for (final bit in [1 << 14, 1 << 15]) {
         expect(featureMaskOf(['standard']) & bit, bit);
         expect(featureMaskOf(['all']) & bit, bit);

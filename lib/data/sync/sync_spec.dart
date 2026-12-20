@@ -26,10 +26,19 @@ abstract final class SyncSpec {
 
   /// table → column → the table the column points at (always its `id`).
   static const Map<String, Map<String, String>> references = {
-    'products': {'unit_id': 'units'},
+    'product_groups': {'parent_id': 'product_groups'},
+    'products': {
+      'unit_id': 'units',
+      'supplier_id': 'suppliers',
+      'group_id': 'product_groups',
+    },
     'product_packages': {'product_id': 'products', 'unit_id': 'units'},
     'product_level_prices': {'product_id': 'products'},
     'package_level_prices': {'package_id': 'product_packages'},
+    'stock_rules': {
+      'product_id': 'products',
+      'location_id': 'stock_locations',
+    },
     'customer_accounts': {
       'customer_id': 'customers',
       'default_product_id': 'products',
@@ -40,6 +49,7 @@ abstract final class SyncSpec {
       'package_id': 'product_packages',
     },
     'users': {'role_id': 'roles'},
+    'devices': {'location_id': 'stock_locations'},
     'shifts': {
       'user_id': 'users',
       'owner_key': 'users',
@@ -53,11 +63,13 @@ abstract final class SyncSpec {
       'voided_by_user_id': 'users',
       'shift_id': 'shifts',
       'void_shift_id': 'shifts',
+      'location_id': 'stock_locations',
     },
     'invoice_items': {
       'invoice_id': 'invoices',
       'product_id': 'products',
       'package_id': 'product_packages',
+      'location_id': 'stock_locations',
     },
     'invoice_returns': {
       'invoice_id': 'invoices',
@@ -68,8 +80,33 @@ abstract final class SyncSpec {
       'return_id': 'invoice_returns',
       'invoice_item_id': 'invoice_items',
       'product_id': 'products',
+      'location_id': 'stock_locations',
     },
-    'voucher_batches': {'product_id': 'products'},
+    'purchases': {
+      'supplier_id': 'suppliers',
+      'location_id': 'stock_locations',
+      'corrects_id': 'purchases',
+      'voided_by_user_id': 'users',
+    },
+    'purchase_items': {
+      'purchase_id': 'purchases',
+      'product_id': 'products',
+      'package_id': 'product_packages',
+    },
+    'purchase_returns': {
+      'purchase_id': 'purchases',
+      'supplier_id': 'suppliers',
+      'location_id': 'stock_locations',
+    },
+    'purchase_return_items': {
+      'purchase_return_id': 'purchase_returns',
+      'purchase_item_id': 'purchase_items',
+      'product_id': 'products',
+    },
+    'voucher_batches': {
+      'product_id': 'products',
+      'purchase_item_id': 'purchase_items',
+    },
     'voucher_codes': {
       'product_id': 'products',
       'batch_id': 'voucher_batches',
@@ -83,6 +120,48 @@ abstract final class SyncSpec {
       'return_id': 'invoice_returns',
       'reverses_id': 'debt_transactions',
       'shift_id': 'shifts',
+    },
+    'supplier_transactions': {
+      'supplier_id': 'suppliers',
+      'purchase_id': 'purchases',
+      'purchase_return_id': 'purchase_returns',
+      'reverses_id': 'supplier_transactions',
+      'shift_id': 'shifts',
+    },
+    'stocktakes': {'location_id': 'stock_locations'},
+    'stocktake_lines': {
+      'stocktake_id': 'stocktakes',
+      'product_id': 'products',
+      'replaces_id': 'stocktake_lines',
+    },
+    'stock_transfers': {
+      'from_location_id': 'stock_locations',
+      'to_location_id': 'stock_locations',
+    },
+    'stock_transfer_items': {
+      'transfer_id': 'stock_transfers',
+      'product_id': 'products',
+    },
+    'transfer_receipts': {
+      'transfer_id': 'stock_transfers',
+      'location_id': 'stock_locations',
+    },
+    'transfer_receipt_items': {
+      'receipt_id': 'transfer_receipts',
+      'transfer_item_id': 'stock_transfer_items',
+      'product_id': 'products',
+    },
+    'stock_movements': {
+      'location_id': 'stock_locations',
+      'product_id': 'products',
+      'invoice_id': 'invoices',
+      'return_id': 'invoice_returns',
+      'purchase_item_id': 'purchase_items',
+      'purchase_return_item_id': 'purchase_return_items',
+      'transfer_item_id': 'stock_transfer_items',
+      'receipt_item_id': 'transfer_receipt_items',
+      'stocktake_id': 'stocktakes',
+      'reverses_id': 'stock_movements',
     },
     'recurring_expenses': {'category_id': 'expense_categories'},
     'expenses': {
@@ -115,7 +194,9 @@ abstract final class SyncSpec {
     'expense': 'expenses',
     'invoice': 'invoices',
     'product': 'products',
+    'location': 'stock_locations',
     'return': 'invoice_returns',
+    'stock': 'stock_movements',
     'role': 'roles',
     'shift': 'shifts',
     'user': 'users',
@@ -142,6 +223,7 @@ abstract final class SyncSpec {
     'product_level_prices': ['product_id', 'level_id'],
     'package_level_prices': ['package_id', 'level_id'],
     'customer_prices': ['customer_id', 'product_id', 'package_id'],
+    'stock_rules': ['product_id', 'location_id'],
     'shift_cash': ['shift_id', 'currency_code'],
     'archived_days': ['archive_id', 'day_start'],
   };
@@ -186,6 +268,11 @@ abstract final class SyncSpec {
     'debt_transactions',
     'cash_movements',
     'audit_log',
+    'stock_movements',
+    'supplier_transactions',
+    'stocktake_lines',
+    'transfer_receipts',
+    'transfer_receipt_items',
   };
 
   /// The references of [table], the common ones included.

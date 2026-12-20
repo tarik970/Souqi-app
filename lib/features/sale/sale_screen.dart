@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -27,9 +28,9 @@ import '../../domain/models/debt.dart';
 import '../../domain/models/hub_absence.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
-import '../../domain/models/permission.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
+import '../../domain/models/stock.dart';
 import '../../domain/models/voucher.dart';
 import '../../data/repositories/product_repository.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -47,9 +48,12 @@ import '../price_check/price_check_screen.dart';
 import '../price_check/price_lookup.dart';
 import '../products/cost_providers.dart';
 import '../products/products_providers.dart';
+import '../security/pin_dialogs.dart';
 import '../settings/storage_providers.dart';
 import '../shifts/sale_shift_gate.dart';
 import '../stats/stats_providers.dart';
+import '../stock/stock_providers.dart';
+import '../stock/stock_text.dart';
 import '../sync/removed_device.dart';
 import '../users/authorize.dart';
 import '../users/user_session.dart';
@@ -826,6 +830,60 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     }
   }
 
+  /// SELLING MORE THAN IN STOCK WHERE THE SHOP FORBIDS IT (app 2.0.0,
+  /// design §9.2). One small read on this device, and only for a shop that
+  /// chose "Forbid": everywhere else Save asks nothing and waits for
+  /// nothing. With users, whoever may (or a manager's PIN) lets it through;
+  /// without users the shop's PIN does — and a shop without a PIN cannot.
+  Future<_StockAnswer> _stockAllows(Cart cart) async {
+    const go = _StockAnswer(allowed: true);
+    if (!featureOn(Feature.inventory)) return go;
+    final l10n = AppLocalizations.of(context);
+    final place = await ref.read(stockPlaceProvider.future);
+    if (!mounted) return const _StockAnswer(allowed: false);
+    if (place == null || place.belowZero != BelowZero.forbid) return go;
+    final short = await stockShortages(
+      ref.read(stockRepositoryProvider),
+      cart.lines,
+      locationId: place.id,
+    );
+    if (!mounted) return const _StockAnswer(allowed: false);
+    if (short.isEmpty) return go;
+    final items = [
+      for (final item in short.values.take(3))
+        l10n.stkShortLine(
+          item.name,
+          stockQty(item.haveThousandths, item.unitName, locale: _locale),
+        ),
+    ].join(' · ');
+    if (ref.read(userSessionProvider).multiUser) {
+      final by = await authorizeBy(
+        context,
+        Permission.sellBelowStock,
+        detail: items,
+      );
+      return _StockAnswer(
+        allowed: by != null && mounted,
+        short: short.values.toList(),
+        approvedByName: by?.approvedByName,
+      );
+    }
+    if (!await ref.read(pinRepositoryProvider).isSet()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.stkForbidden(items))));
+      }
+      return const _StockAnswer(allowed: false);
+    }
+    if (!mounted) return const _StockAnswer(allowed: false);
+    final ok = await requirePin(context, reason: l10n.stkPinReason(items));
+    return _StockAnswer(
+      allowed: ok && mounted,
+      short: short.values.toList(),
+    );
+  }
+
   Future<void> _confirmClear() async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
@@ -926,6 +984,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
 
     if (!await _maySave(cart, totals, ctx, credit: askPayment)) return;
     if (!mounted) return;
+    final stock = await _stockAllows(cart);
+    if (!stock.allowed || !mounted) return;
 
     // SHIFTS (1.3.0): nothing while they are off, and nothing — no question,
     // no wait — while a shift is open. Only with none open does the shop's
@@ -1026,6 +1086,15 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       if (payment != null && customer != null) refreshDebtData(container);
       // Card codes left the stock with this sale.
       if (featureOn(Feature.vouchers)) refreshVoucherData(container);
+      // GOODS LEFT THE STOCK (app 2.0.0): in the very transaction of the
+      // sale. What a manager let through is kept in the audit log; a log
+      // that cannot be written never undoes a sale that is already saved.
+      if (featureOn(Feature.inventory)) {
+        refreshStockData(container);
+        if (stock.short.isNotEmpty) {
+          unawaited(_logBelowStock(container, saved.id, stock));
+        }
+      }
       if (!mounted) return;
       navigator.pushReplacement(
         MaterialPageRoute(
@@ -2124,6 +2193,23 @@ class _CartList extends ConsumerWidget {
     final belowCost = featureOn(Feature.profit)
         ? ref.watch(belowCostLinesProvider).value ?? const <int>{}
         : const <int>{};
+    // STOCK (2.0.0): the products of which more is sold than there is. A
+    // note on the line and never a question; not even read while the shop
+    // keeps no stock.
+    final short = featureOn(Feature.inventory)
+        ? ref.watch(cartStockProvider).value ?? const <int, StockShortage>{}
+        : const <int, StockShortage>{};
+    final stockForbidden = short.isNotEmpty &&
+        ref.watch(stockPlaceProvider).value?.belowZero == BelowZero.forbid;
+
+    /// "Only 2 piece left" — or, with none there, what the stock becomes.
+    String stockNote(StockShortage item) => item.haveThousandths > 0
+        ? l10n.stkOnlyLeft(
+            stockQty(item.haveThousandths, item.unitName, locale: locale),
+          )
+        : l10n.stkWillBe(
+            stockQty(item.leftThousandths, item.unitName, locale: locale),
+          );
 
     /// What saving the invoice will do to the catalog for this line, if
     /// anything: create the product, or remember the changed price. A card
@@ -2296,6 +2382,16 @@ class _CartList extends ConsumerWidget {
                     color: theme.colorScheme.error,
                   ),
                 ),
+              if (short[line.productId] case final item?)
+                Text(
+                  stockNote(item),
+                  key: ValueKey('cart-line-stock-${line.id}'),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: stockForbidden
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.primary,
+                  ),
+                ),
               if (!totalFits)
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
@@ -2321,6 +2417,55 @@ class _CartList extends ConsumerWidget {
         );
       },
     );
+  }
+}
+
+/// What became of the question "more than in stock?" ([short] is empty when
+/// nothing had to be asked).
+class _StockAnswer {
+  const _StockAnswer({
+    required this.allowed,
+    this.short = const [],
+    this.approvedByName,
+  });
+
+  final bool allowed;
+  final List<StockShortage> short;
+
+  /// The manager who let it through; null = whoever sold it may.
+  final String? approvedByName;
+}
+
+/// One line of the audit log per product sold below its stock where the
+/// shop forbids it. Never throws.
+Future<void> _logBelowStock(
+  ProviderContainer container,
+  int? invoiceId,
+  _StockAnswer answer,
+) async {
+  try {
+    final audit = container.read(auditRepositoryProvider);
+    final units = await container.read(unitsProvider.future);
+    for (final item in answer.short) {
+      final unit = units.where(
+        (unit) => unit.nameAr == item.unitName || unit.nameEn == item.unitName,
+      );
+      await audit.log(
+        AuditAction.stockBelowZero,
+        productId: item.productId,
+        productName: item.name,
+        entityType: 'invoice',
+        entityId: invoiceId,
+        details: {
+          'qty': item.leftThousandths,
+          'unit': item.unitName,
+          'unit_en': unit.firstOrNull?.nameFor('en'),
+          'approved_by': answer.approvedByName,
+        },
+      );
+    }
+  } on Object catch (error, stack) {
+    reportError(error, stack, context: 'stock audit');
   }
 }
 

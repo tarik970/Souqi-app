@@ -123,6 +123,15 @@ import 'package:souqi/features/users/authorize.dart';
 import 'package:souqi/features/users/roles_screen.dart';
 import 'package:souqi/features/users/user_form_screen.dart';
 import 'package:souqi/features/users/users_screen.dart';
+// ---- stock (app 2.0.0) ----
+import 'package:souqi/data/repositories/stock_repository.dart';
+import 'package:souqi/domain/models/stock.dart';
+import 'package:souqi/features/stock/stock_count_screen.dart';
+import 'package:souqi/features/stock/stock_dialogs.dart';
+import 'package:souqi/features/stock/stock_list_screen.dart';
+import 'package:souqi/features/stock/stock_product_screen.dart';
+import 'package:souqi/features/stock/stock_settings.dart';
+import 'package:souqi/features/stock/stock_value_screen.dart';
 // ---- shifts (app 1.3.0) ----
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/domain/models/shift.dart';
@@ -490,6 +499,13 @@ void main() {
 
   /// A bare screen with one button that opens [show] — for the dialogs that
   /// are reached from many places.
+  /// "Cancel" in the language of the run.
+  final dialogCancel = find.byWidgetPredicate(
+    (widget) =>
+        widget is Text &&
+        widget.data == lookupAppLocalizations(Locale(testLanguage)).cancel,
+  );
+
   Widget host(Future<void> Function(BuildContext context) show) => Scaffold(
         body: Center(
           child: Builder(
@@ -2957,6 +2973,173 @@ void main() {
       button: find.byType(BackButton),
       isPage: true,
     ),
+    // ---- Stock (app 2.0.0) ---------------------------------------------------
+    Closable(
+      'stock list page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const StockListScreen()),
+          )),
+      seed: _stockShop,
+      open: openHost,
+      shown: find.byType(StockListScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'stock of a product page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const StockProductScreen(product: _catalogSugar)),
+          )),
+      seed: _stockShop,
+      open: openHost,
+      shown: find.byType(StockProductScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'count stock page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const StockCountScreen()),
+          )),
+      seed: _stockShop,
+      open: openHost,
+      shown: find.byType(StockCountScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'stock value page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const StockValueScreen()),
+          )),
+      seed: _stockShop,
+      open: openHost,
+      shown: find.byType(StockValueScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'stock: count dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StockCountDialog(
+              name: 'Sugar',
+              unitName: 'piece',
+              nowThousandths: 12000,
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stock-count-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'stock: count after a unit change dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StockCountDialog(
+              name: 'Sugar',
+              unitName: 'box',
+              message: 'The stock was 240 piece. The unit is «box» now.',
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stock-count-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'stock: write-off dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const WriteOffDialog(name: 'Sugar', unitName: 'piece'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stock-write-off-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'stock: cancel write-off dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const CancelWriteOffDialog(qty: '3 piece'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stock-cancel-write-off-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'stock: minimum dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StockMinimumDialog(
+              name: 'Sugar',
+              unitName: 'piece',
+              minThousandths: 5000,
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stock-minimum-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'stock: add or replace dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const AlreadyCountedDialog(name: 'Sugar', qty: '12 piece'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('already-counted-dialog')),
+      button: find.byKey(const ValueKey('already-counted-add')),
+    ),
+    Closable(
+      'stock: cost dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StockCostDialog(
+              name: 'Sugar',
+              currencyCode: 'SYP',
+              decimals: 0,
+              costMinor: 750,
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stock-cost-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'stock: switch off dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StockSwitchOffDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stock-off-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'stock: rest is zero dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StockRestZeroDialog(count: '1,528'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stock-rest-zero-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'stock: managers dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StockRolesDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stock-roles-dialog')),
+      button: find.byKey(const ValueKey('stock-roles-no')),
+    ),
     // ---- This device (app 1.3.0) -------------------------------------------
     Closable(
       'this device page',
@@ -3664,6 +3847,7 @@ final _sampleArchiveManifest = ArchiveManifest(
 
 /// A backup as the restore dialogs show it.
 final _sampleManifest = BackupManifest(
+  seal: null,
   appVersion: '1.0.0+1',
   schemaVersion: 6,
   createdAt: DateTime.utc(2026, 11, 25, 21, 30),
@@ -3745,6 +3929,30 @@ Future<void> _a4Documents(AppDatabase database) async {
     for (final kind in DocumentKind.values)
       kind.settingsKey: DocumentFormat.a4.db,
   });
+}
+
+// ---- stock ----
+
+/// Stock and the profit reports on (until the test ends), and product 1
+/// "Sugar" sold by the piece (preset unit 4): 12 counted, 3 written off.
+Future<void> _stockShop(AppDatabase database) async {
+  FeatureGate.switchOn([Feature.inventory, Feature.profit]);
+  addTearDown(FeatureGate.reset);
+  final id = await insertProduct(database.db, name: 'Sugar', unitId: 4);
+  final stock = StockRepository(database.db);
+  await stock.switchOn();
+  final place = (await stock.here())!.id;
+  await stock.count(
+    productId: id,
+    locationId: place,
+    countedThousandths: 12000,
+  );
+  await stock.writeOff(
+    productId: id,
+    locationId: place,
+    qtyThousandths: 3000,
+    reason: WriteOffReason.damaged,
+  );
 }
 
 // ---- shifts ----

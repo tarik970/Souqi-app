@@ -19,6 +19,7 @@ import 'review_list.dart';
 import 'sync_outbox.dart';
 import 'sync_protocol.dart';
 import 'sync_reader.dart';
+import 'stock_keeper.dart';
 import 'sync_rows.dart';
 import 'sync_spec.dart';
 import 'sync_store.dart';
@@ -315,6 +316,12 @@ class SyncReceiver {
         // said, and lines that waited for a product this batch brought are
         // linked.
         await run.revival.finish();
+        // What the batch moved in the stock (app 2.0.0, `StockKeeper`).
+        await StockKeeper.afterBatch(
+          txn,
+          deviceNo,
+          [...batch.rows, ...waited],
+        );
         if (desk != null) {
           // Every document the batch brought, for the owner's review list.
           await desk.write(written: run.written);
@@ -774,6 +781,18 @@ class _Receive {
       );
       return _insert(table, row, incoming);
     }
+    if (local == null &&
+        table.name == 'stock_movements' &&
+        await StockKeeper.givesBackASaleThatStands(txn, incoming, row.uuid)) {
+      // VOIDED AND THEN DELETED on an old main device while the two were
+      // apart (chaos 21168): the shop kept the sale ("deleted there, kept
+      // here": the owner decides), so its goods are still out. A void made
+      // here later writes this very movement again ([StockIds]).
+      await _tombstone(table.name, row.uuid, version: 1, by: hubNo);
+      await _line(table.name, row.uuid, SyncSchema.opDelete, asSent: false);
+      returned++;
+      return null;
+    }
     if (local == null) {
       if (await _gone(table.name, row.uuidHex)) {
         // The Hub deleted this very row; the device changed it meanwhile.
@@ -826,7 +845,16 @@ class _Receive {
         }
       }
       final desk = handIn;
-      if (desk != null && desk.sameLog && row.cols != WireRow.allColumns) {
+      if (desk != null &&
+          desk.sameLog &&
+          // NOT A REPLACED OLD MAIN DEVICE (app 2.0.0, chaos 22061): how far
+          // the new one had read its log is no proof that it has every row
+          // made before that line — a row travels at its NEWEST line, and the
+          // connection may have been cut before it. What the new main device
+          // deleted itself has its tombstone (`HandInDesk.replaced` holds its
+          // log from the promote on), and was answered above.
+          desk.formerMain == null &&
+          row.cols != WireRow.allColumns) {
         // A REMOVED DEVICE CHANGED A ROW THE HUB HAD (it says "changed", not
         // "made": the Hub acknowledged the row, or sent it) AND NO LONGER
         // HAS — deleted here while the device was away, so long ago that
@@ -897,6 +925,11 @@ class _Receive {
           }),
         );
         values[column] = null;
+        // (Not the device's row any more: see [_merge].)
+        if (values['row_version'] case final int version) {
+          values['row_version'] = version + 1;
+        }
+        if (values.containsKey('device_id')) values['device_id'] = '$hubNo';
       }
     }
     written++;
@@ -1240,6 +1273,13 @@ class _Receive {
   /// line is in ([_insert]) — a row that waits is tried more than once.
   final Map<String, _Note> _soldDeleted = {};
 
+  static const Set<String> _voidColumns = {
+    'voided_at',
+    'void_reason',
+    'voided_by_user_id',
+    'void_shift_id',
+  };
+
   Future<List<String>> _mergeColumns(String table) async =>
       merge[table] ??= await SyncSchema.mergeColumns(txn, table);
 
@@ -1283,6 +1323,26 @@ class _Receive {
             (handIn?.formerMain != null &&
                 !SyncSchema.clientWritable.contains(table.name)));
     if (keepOurs) theirs = WireRow.allColumns;
+    // A CLOSED SHIFT IS FINAL (app 2.0.0, chaos 23019), whatever the stamps
+    // say: the open shift is only what it was before. (Opened by a clock that
+    // ran ahead, closed after the clock was put right, the close looks older
+    // — and a device cannot take its closed shift back as an open one.) A
+    // shift's cash lines are counted by the close and by nothing else.
+    final closing = switch (table.name) {
+      'shifts' => 'closed_at',
+      'shift_cash' => 'counted_minor',
+      _ => null,
+    };
+    final closedHere = closing != null &&
+        local[closing] != null &&
+        incoming.containsKey(closing) &&
+        incoming[closing] == null;
+    if (closing != null &&
+        !keepOurs &&
+        local[closing] == null &&
+        incoming[closing] != null) {
+      theirs = 0;
+    }
     final sentAt = min(
       (incoming['updated_at'] as int?) ?? 0,
       nowMs + SyncReceiver.maxAhead.inMilliseconds,
@@ -1297,10 +1357,22 @@ class _Receive {
     // A column the device did not change and holds otherwise: the row here
     // is not the device's row (see `book` below).
     var older = false;
+    // A VOID IS FINAL (app 2.0.0, chaos 21095 and 21168): nothing in the app
+    // takes one back. A device that held the sale before it was voided here
+    // — and changed something else on it later (an old main device that gave
+    // it the place it was sold from) — sends the whole row in a reconcile:
+    // its empty "voided" is an old copy, not a later change.
+    final voidedHere = table.name == 'invoices' &&
+        local['voided_at'] != null &&
+        incoming['voided_at'] == null;
     for (var i = 0; i < columns.length; i++) {
       final column = columns[i];
       if (!incoming.containsKey(column)) continue;
       if (SyncTable.same(local[column], incoming[column])) continue;
+      if (closedHere || voidedHere && _voidColumns.contains(column)) {
+        older = true;
+        continue;
+      }
       final bit = 1 << SyncSchema.columnBit(i);
       // Not changed by the device: its copy of the column is merely old.
       if (row.cols & bit == 0) {
@@ -1317,6 +1389,8 @@ class _Receive {
       diff[column] = incoming[column];
       mask |= bit;
     }
+    // A value another row here holds (a unique code): not taken.
+    var taken = false;
     if (diff.isNotEmpty) {
       final book = <String, Object?>{};
       // EQUAL STAMPS MEAN EQUAL ROWS (app 1.4.3: a reconcile compares
@@ -1351,7 +1425,22 @@ class _Receive {
           book['updated_by_user_id'] = incoming['updated_by_user_id'];
         }
       }
-      for (var attempt = 0; diff.isNotEmpty; attempt++) {
+      for (var attempt = 0; diff.isNotEmpty || taken; attempt++) {
+        if (taken) {
+          // EQUAL STAMPS MEAN EQUAL ROWS, here too (app 2.0.0, chaos 22073):
+          // this row keeps a value the device's does not have, so it is the
+          // main device's from here on, newer than both.
+          book['row_version'] = max(
+                (local['row_version'] as int?) ?? 0,
+                (incoming['row_version'] as int?) ?? 0,
+              ) +
+              1;
+          book['updated_at'] = max(hubAt, sentAt);
+          if (local.containsKey('device_id')) {
+            book['device_id'] =
+                table.name == 'expenses' ? local['device_id'] : '$hubNo';
+          }
+        }
         try {
           await txn.update(
             table.name,
@@ -1376,6 +1465,7 @@ class _Receive {
           final index = columns.indexOf(column);
           if (index >= 0) mask &= ~(1 << SyncSchema.columnBit(index));
           diff.remove(column);
+          taken = true;
         }
       }
     }
@@ -1403,7 +1493,7 @@ class _Receive {
       await CorrectionClaims.done(txn, CorrectionClaims.invoice, uuid);
     }
     final same = SyncTable.same(uuid, row.uuid) && await _asSent(table, row);
-    if (diff.isNotEmpty) {
+    if (diff.isNotEmpty || taken) {
       written++;
       touched.add(table.name);
       await _line(
@@ -1676,8 +1766,10 @@ class _Receive {
       'SELECT EXISTS('
       'SELECT 1 FROM invoice_items WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM voucher_batches WHERE product_id = ? UNION ALL '
-      'SELECT 1 FROM customer_accounts WHERE default_product_id = ?) AS used',
-      [id, id, id],
+      'SELECT 1 FROM customer_accounts WHERE default_product_id = ? UNION ALL '
+      'SELECT 1 FROM stock_movements WHERE product_id = ? UNION ALL '
+      'SELECT 1 FROM purchase_items WHERE product_id = ?) AS used',
+      [id, id, id, id, id],
     );
     return rows.first['used'] == 1;
   }

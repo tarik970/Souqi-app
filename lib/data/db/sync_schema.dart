@@ -61,11 +61,15 @@ abstract final class SyncSchema {
     'settings',
     'currencies',
     'units',
+    'product_groups',
+    'suppliers',
+    'stock_locations',
     'products',
     'product_packages',
     'price_levels',
     'product_level_prices',
     'package_level_prices',
+    'stock_rules',
     'customers',
     'customer_accounts',
     'customer_prices',
@@ -79,9 +83,21 @@ abstract final class SyncSchema {
     'invoice_items',
     'invoice_returns',
     'invoice_return_items',
+    'purchases',
+    'purchase_items',
+    'purchase_returns',
+    'purchase_return_items',
     'voucher_batches',
     'voucher_codes',
     'debt_transactions',
+    'supplier_transactions',
+    'stocktakes',
+    'stocktake_lines',
+    'stock_transfers',
+    'stock_transfer_items',
+    'transfer_receipts',
+    'transfer_receipt_items',
+    'stock_movements',
     'expense_categories',
     'recurring_expenses',
     'expenses',
@@ -125,6 +141,24 @@ abstract final class SyncSchema {
     'archived_days': 28,
     'audit_log': 29,
     'devices': 30,
+    // Schema 15 (stock). 46 to 49 are kept free for the prices of suppliers,
+    // purchase orders, batches and serial numbers (schema 16).
+    'stock_locations': 31,
+    'stock_rules': 32,
+    'suppliers': 33,
+    'stock_movements': 34,
+    'stocktakes': 35,
+    'stocktake_lines': 36,
+    'stock_transfers': 37,
+    'stock_transfer_items': 38,
+    'transfer_receipts': 39,
+    'transfer_receipt_items': 40,
+    'purchases': 41,
+    'purchase_items': 42,
+    'purchase_returns': 43,
+    'purchase_return_items': 44,
+    'supplier_transactions': 45,
+    'product_groups': 50,
   };
 
   /// The table a number stands for; null for a number this version of the
@@ -167,6 +201,11 @@ abstract final class SyncSchema {
     'sync_state',
     'sync_peers',
     'local_setting_keys',
+    // What the stock movements add up to on this device, and a delivery
+    // that is still being typed in (schema 15).
+    'stock_levels',
+    'stock_costs',
+    'stock_drafts',
   ];
 
   /// The columns every table of [tables] has (added when missing). `uuid`
@@ -278,6 +317,23 @@ abstract final class SyncSchema {
     // renewal sold on it moves the account's dates there and then (two
     // devices that renew the same account while apart: `RenewalChain`).
     'customer_accounts',
+    // App 2.0.0: what a counter sells, takes back, counts and writes off
+    // moves goods. (Locations, minimum levels and product groups stay the
+    // main device's.) The papers of purchases, transfers and stocktakes are
+    // made by the versions that have their screens.
+    'stock_movements',
+    'suppliers',
+    'stocktakes',
+    'stocktake_lines',
+    'stock_transfers',
+    'stock_transfer_items',
+    'transfer_receipts',
+    'transfer_receipt_items',
+    'purchases',
+    'purchase_items',
+    'purchase_returns',
+    'purchase_return_items',
+    'supplier_transactions',
   };
 
   /// What app 1.4a let a client write: the tables whose rows a client that
@@ -358,6 +414,34 @@ abstract final class SyncSchema {
     },
     'expenses': {'shift_id': openShiftSql},
     'cash_movements': {'user_name': _userName},
+    // Schema 15: the papers of the stock, numbered like every other.
+    'purchases': {
+      'user_name': _userName,
+      'series_prefix': _prefix,
+      'series_no': 'NEW.purchase_no % $numberSpan',
+    },
+    'purchase_returns': {
+      'user_name': _userName,
+      'series_prefix': _prefix,
+      'series_no': 'NEW.return_no % $numberSpan',
+    },
+    'stock_transfers': {
+      'user_name': _userName,
+      'series_prefix': _prefix,
+      'series_no': 'NEW.transfer_no % $numberSpan',
+    },
+    'transfer_receipts': {
+      'user_name': _userName,
+      'series_prefix': _prefix,
+      'series_no': 'NEW.receipt_no % $numberSpan',
+    },
+    'supplier_transactions': {
+      'user_name': _userName,
+      'shift_id': openShiftSql,
+      'series_prefix': 'CASE WHEN NEW.receipt_no IS NOT NULL '
+          'THEN $_prefix END',
+      'series_no': 'NEW.receipt_no % $numberSpan',
+    },
     // IN A SHOP WITH SEVERAL DEVICES EVERY CODE BELONGS TO ONE DEVICE: a
     // code loaded there is this device's at once. (Standalone: NULL, as it
     // always was.)
@@ -386,6 +470,10 @@ abstract final class SyncSchema {
             "(SELECT hex(p.uuid) FROM products p WHERE p.id = OLD.product_id) "
             "|| ':' || COALESCE((SELECT hex(p.uuid) FROM product_packages p "
             "WHERE p.id = OLD.package_id), '0')",
+    'stock_rules':
+        "(SELECT hex(p.uuid) FROM products p WHERE p.id = OLD.product_id) "
+            "|| ':' || (SELECT hex(p.uuid) FROM stock_locations p "
+            "WHERE p.id = OLD.location_id)",
     'shift_cash':
         "(SELECT hex(p.uuid) FROM shifts p WHERE p.id = OLD.shift_id) "
             "|| ':' || OLD.currency_code",
@@ -736,6 +824,23 @@ abstract final class SyncSchema {
       'EXISTS (SELECT 1 FROM products p WHERE p.id = OLD.product_id)',
       '(OLD.package_id = 0 OR EXISTS '
           '(SELECT 1 FROM product_packages p WHERE p.id = OLD.package_id))',
+    ],
+    'stock_rules': [
+      'EXISTS (SELECT 1 FROM products p WHERE p.id = OLD.product_id)',
+      'EXISTS (SELECT 1 FROM stock_locations p WHERE p.id = OLD.location_id)',
+    ],
+    'purchase_items': [
+      'EXISTS (SELECT 1 FROM purchases p WHERE p.id = OLD.purchase_id)',
+    ],
+    'purchase_return_items': [
+      'EXISTS (SELECT 1 FROM purchase_returns p '
+          'WHERE p.id = OLD.purchase_return_id)',
+    ],
+    'stock_transfer_items': [
+      'EXISTS (SELECT 1 FROM stock_transfers p WHERE p.id = OLD.transfer_id)',
+    ],
+    'transfer_receipt_items': [
+      'EXISTS (SELECT 1 FROM transfer_receipts p WHERE p.id = OLD.receipt_id)',
     ],
     'archived_days': [
       'EXISTS (SELECT 1 FROM archive_runs p WHERE p.id = OLD.archive_id)',

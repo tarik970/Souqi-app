@@ -17,11 +17,16 @@ import '../../core/constants/settings_keys.dart';
 ///   about the other devices of its shop — its cursors, the Hub's address,
 ///   the devices that may connect. A restored backup is a shop of one
 ///   device again.
+/// - `stock_levels`, `stock_costs` (schema version 15): what this device's
+///   stock movements add up to — worked out again where the file becomes a
+///   device's database (`StockLevels.rebuild`).
 const List<String> snapshotLocalTables = [
   'local_state',
   'change_log',
   'sync_state',
   'sync_peers',
+  'stock_levels',
+  'stock_costs',
 ];
 
 /// What the snapshot read, inside the same transaction as the copy.

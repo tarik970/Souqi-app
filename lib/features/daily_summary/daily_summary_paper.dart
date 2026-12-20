@@ -109,6 +109,10 @@ class DailySummaryView extends StatelessWidget {
             Text(l10n.dailySummaryTopProducts, style: style.bold),
             for (final line in top) pair(line),
           ],
+          if (lines.lowStock case final low?) ...[
+            style.rule,
+            pair(low, value: style.bold),
+          ],
         ];
       },
     );

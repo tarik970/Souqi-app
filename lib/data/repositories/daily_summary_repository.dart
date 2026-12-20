@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../domain/models/daily_summary.dart';
 import '../../domain/models/debt_report.dart';
 import '../../domain/models/profit.dart';
@@ -11,6 +12,7 @@ import 'profit_repository.dart';
 import 'settings_repository.dart';
 import 'shift_repository.dart';
 import 'stats_repository.dart';
+import 'stock_repository.dart';
 
 /// THE DAILY SUMMARY (app 1.2.0): the figures of ONE local day — from the
 /// midnight that starts it to the next — all in the BASE currency, each a
@@ -131,10 +133,13 @@ class DailySummaryRepository {
   /// The summary of the local day [day] is on. [withProfit]: the profit
   /// reports are on (`featureOn(Feature.profit)`). [withShifts]: shifts are
   /// on (`featureOn(Feature.shifts)`) — the day's shifts are read too.
+  /// [withStock]: the shop keeps stock (`featureOn(Feature.inventory)`) —
+  /// how many products are low is read too, for today's summary.
   Future<DailySummary> forDay(
     DateTime day, {
     required bool withProfit,
     bool withShifts = false,
+    bool withStock = false,
     int? deviceNo,
   }) async {
     final sale = DeviceScope.number('i.invoice_no', deviceNo);
@@ -240,7 +245,16 @@ class DailySummaryRepository {
       shifts: withShifts ? await _shiftsOf(from, to, deviceNo) : const [],
       deviceNo: deviceNo,
       archivedLeftOut: period.archivedLeftOut,
+      lowStockCount:
+          withStock && from == localDayOf(ShopClock.now()) ? await _low() : 0,
     );
+  }
+
+  /// Where this device sells from: the products at or under their minimum.
+  Future<int> _low() async {
+    final stock = StockRepository(_db);
+    final place = await stock.here();
+    return place == null ? 0 : await stock.lowCount(locationId: place.id);
   }
 
   /// The shifts of the day: the ones CLOSED on it and the ones opened on it
