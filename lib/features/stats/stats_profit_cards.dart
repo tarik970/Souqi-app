@@ -160,6 +160,8 @@ class StatsProfitCards extends ConsumerWidget {
                           '${money(thisMonth.figures.grossProfitBaseMinor)}',
                       '${l10n.profitExpenses}: '
                           '${money(thisMonth.expensesBaseMinor)}',
+                      if (thisMonth.lossesBaseMinor case final losses?)
+                        '${l10n.profitLosses}: ${money(losses)}',
                     ].join(' · '),
                     key: const ValueKey('stats-net-month-parts'),
                     style: theme.textTheme.bodySmall,
@@ -324,6 +326,12 @@ class _NetProfitChartState extends ConsumerState<NetProfitChart> {
               label: l10n.profitExpenses,
               value: widget.money(month.expensesBaseMinor),
             ),
+            if (month.lossesBaseMinor case final losses?)
+              ProfitFigureRow(
+                label: l10n.profitLosses,
+                value: widget.money(losses),
+                valueKey: const ValueKey('stats-net-chart-losses'),
+              ),
             ProfitFigureRow(
               label: l10n.profitNet,
               value: widget.money(month.netBaseMinor),

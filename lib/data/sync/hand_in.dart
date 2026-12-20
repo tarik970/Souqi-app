@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/format/document_number.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
@@ -657,10 +658,50 @@ class HandIn {
           _part('invoices', incoming['invoice_id']);
         } else if (incoming['return_id'] is int) {
           _part('invoice_returns', incoming['return_id']);
+        } else if (incoming['purchase_item_id'] is int) {
+          await _partOf('purchase_items', 'purchase_id', 'purchases',
+              incoming['purchase_item_id']);
+        } else if (incoming['purchase_return_item_id'] is int) {
+          await _partOf('purchase_return_items', 'purchase_return_id',
+              'purchase_returns', incoming['purchase_return_item_id']);
         } else {
           (await _own(table, uuid))?.kind = 'stock';
         }
+      // Purchases (app 2.0.1), like sales.
+      case 'purchases':
+        (await _own(table, uuid))?.kind = 'purchase';
+      case 'purchase_returns':
+        (await _own(table, uuid))?.kind = 'purchase_return';
+      case 'purchase_items':
+        _part('purchases', incoming['purchase_id']);
+      case 'purchase_return_items':
+        _part('purchase_returns', incoming['purchase_return_id']);
+      case 'supplier_transactions':
+        if (incoming['purchase_return_id'] is int) {
+          _part('purchase_returns', incoming['purchase_return_id']);
+        } else if (incoming['purchase_id'] is int) {
+          _part('purchases', incoming['purchase_id']);
+        } else {
+          (await _own(table, uuid))?.kind = 'supplier_entry';
+        }
     }
+  }
+
+  /// A part of a part: the paper the line [id] of [lines] belongs to.
+  Future<void> _partOf(
+    String lines,
+    String column,
+    String table,
+    Object? id,
+  ) async {
+    final rows = await _txn.query(
+      lines,
+      columns: [column],
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) _part(table, rows.first[column]);
   }
 
   /// A ledger entry: the debt of a sale, the credit of a return and the
@@ -724,6 +765,15 @@ class HandIn {
         if (paper.kind == null) {
           paper
             ..kind = 'return'
+            ..extra['changed'] = 1;
+        }
+      case 'purchases':
+        final paper = _paper(table, id);
+        if (diff['voided_at'] != null && local['voided_at'] == null) {
+          paper.kind = 'purchase_void';
+        } else if (paper.kind == null) {
+          paper
+            ..kind = 'purchase'
             ..extra['changed'] = 1;
         }
       case 'shifts':
@@ -876,7 +926,18 @@ class HandIn {
     'shifts': 'shift',
     'voucher_codes': 'code',
     'stock_movements': 'stock',
+    'purchases': 'purchase',
+    'purchase_returns': 'purchase_return',
+    'supplier_transactions': 'supplier_entry',
   };
+
+  /// The number of a paper as it is read ("B-12").
+  static String? _docOf(Object? number, Object? prefix) => number is int
+      ? documentFileNumber(
+          seriesNumberOf(number),
+          shownPrefixOf(prefix as String?, number),
+        )
+      : null;
 
   Future<String?> _nameOf(String table, Object? id) async {
     if (id is! int) return null;
@@ -977,6 +1038,28 @@ class HandIn {
         case 'voucher_codes':
           kind = 'card';
           details['invoice_no'] = row['sold_invoice_no'];
+        case 'purchases':
+          kind ??= row['voided_at'] != null ? 'purchase_void' : 'purchase';
+          details
+            ..['doc'] = _docOf(row['purchase_no'], row['series_prefix'])
+            ..['supplier'] = row['supplier_name']
+            ..['cash_amount'] = row['total_minor']
+            ..['currency'] = row['currency_code'];
+        case 'purchase_returns':
+          kind ??= 'purchase_return';
+          details
+            ..['doc'] = _docOf(row['return_no'], row['series_prefix'])
+            ..['supplier'] = row['supplier_name']
+            ..['cash_amount'] = row['total_minor']
+            ..['currency'] = row['currency_code'];
+        case 'supplier_transactions':
+          kind = 'supplier_entry';
+          details
+            ..['doc'] = _docOf(row['receipt_no'], row['series_prefix'])
+            ..['entry'] = row['type']
+            ..['supplier'] = await _nameOf('suppliers', row['supplier_id'])
+            ..['cash_amount'] = row['amount_minor']
+            ..['currency'] = row['currency_code'];
         case 'stock_movements':
           kind = 'stock';
           details

@@ -3,12 +3,15 @@ import 'dart:typed_data';
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/models/hub_only.dart';
+import '../../domain/models/purchase.dart' show PurchaseException;
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
+import '../repositories/average_costs.dart';
 import '../repositories/customer_merge_repository.dart';
 import '../repositories/debt_repository.dart';
 import '../repositories/document_prefix_repository.dart';
+import '../repositories/purchase_repository.dart';
 import 'code_leases.dart';
 import 'product_revival.dart';
 import 'sync_spec.dart';
@@ -74,6 +77,9 @@ class ReviewList {
     // App 2.0.0.
     AuditAction.syncOversold,
     AuditAction.syncCountAgain,
+    // App 2.0.1.
+    AuditAction.syncSameDelivery,
+    AuditAction.syncSameSupplier,
   };
 
   static final Set<String> _kindNames = {for (final kind in kinds) kind.db};
@@ -260,6 +266,11 @@ class ReviewList {
       // "Refund it" (app 1.4.6): what the payment was too much is given back.
       AuditAction.syncOverpaid =>
         details['payment'] is String && details['amount'] is int,
+      // "It is one delivery": the newcomer is voided. "It is one supplier":
+      // the newcomer is switched off.
+      AuditAction.syncSameDelivery ||
+      AuditAction.syncSameSupplier =>
+        details['row'] is String,
       _ => false,
     };
   }
@@ -284,12 +295,14 @@ class ReviewList {
   ///
   /// [mergeNotes]: what the two ledger entries of a customer merge say
   /// (the screen words them; `CustomerMergeRepository.merge`). [refundNote]:
-  /// what the ledger entries of a refund say.
+  /// what the ledger entries of a refund say; [voidNote]: why a purchase is
+  /// voided.
   Future<ReviewRestore> restore(
     AuditEntry line, {
     String? approvedBy,
     ({String merged, String kept})? mergeNotes,
     String refundNote = 'refund',
+    String voidNote = 'same delivery',
   }) async {
     if (!canRestore(line)) return ReviewRestore.notPossible;
     final action = AuditAction.fromDb(line.action);
@@ -331,6 +344,13 @@ class ReviewList {
                   0
               ? ReviewRestore.done
               : ReviewRestore.gone,
+          AuditAction.syncSameDelivery => await _voidDelivery(
+              txn,
+              line,
+              reason: voidNote,
+              approvedBy: approvedBy,
+            ),
+          AuditAction.syncSameSupplier => await _supplierOff(txn, line),
           _ => ReviewRestore.notPossible,
         };
         if (result == ReviewRestore.done || result == ReviewRestore.gone) {
@@ -348,7 +368,42 @@ class ReviewList {
     } on HubOnlyException {
       // A device is correcting that very payment right now.
       return ReviewRestore.refused;
+    } on PurchaseException {
+      // Goods of it went back to the supplier already.
+      return ReviewRestore.refused;
     }
+  }
+
+  static Future<ReviewRestore> _voidDelivery(
+    Transaction txn,
+    AuditEntry line, {
+    required String reason,
+    String? approvedBy,
+  }) async {
+    final row = await _row(txn, 'purchases', line.details['row']);
+    if (row == null || row['voided_at'] != null) return ReviewRestore.gone;
+    await PurchaseRepository.voidIn(
+      txn,
+      row['id']! as int,
+      reason: reason,
+      approvedBy: approvedBy,
+    );
+    return ReviewRestore.done;
+  }
+
+  static Future<ReviewRestore> _supplierOff(
+    Transaction txn,
+    AuditEntry line,
+  ) async {
+    final row = await _row(txn, 'suppliers', line.details['row']);
+    if (row == null || row['is_active'] == 0) return ReviewRestore.gone;
+    await txn.update(
+      'suppliers',
+      {'is_active': 0},
+      where: 'id = ?',
+      whereArgs: [row['id']],
+    );
+    return ReviewRestore.done;
   }
 
   /// Two customers that are one (app 1.4.3): the newcomer is merged into
@@ -463,6 +518,18 @@ class ReviewList {
       where: 'rowid = ?',
       whereArgs: [row['@rowid']],
     );
+    // The cost a product was given is what its average starts from, and the
+    // shop's switches say whether there are averages at all (app 2.0.1).
+    if (table == 'products' &&
+        (values.containsKey('cost_minor') ||
+            values.containsKey('cost_currency_code'))) {
+      await AverageCosts.ownCostChanged(txn, row['id']);
+      await AverageCosts.refresh(txn);
+    } else if (table == 'settings' &&
+        AverageCosts.settings.contains(row['key'])) {
+      await AverageCosts.forgetAll(txn);
+      await AverageCosts.refresh(txn);
+    }
     return ReviewRestore.done;
   }
 

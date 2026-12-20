@@ -982,6 +982,17 @@ class _Receive {
           returned,
         );
       }
+    } else if (table.name == 'purchase_returns') {
+      // The same for goods sent back of a purchase (app 2.0.1).
+      final returned = row.parents['purchase_id'];
+      if (returned != null) {
+        await CorrectionClaims.release(
+          txn,
+          device,
+          CorrectionClaims.purchase,
+          returned,
+        );
+      }
     } else if (!reconcile &&
         table.name == 'audit_log' &&
         ReviewList.isKind(incoming['action'])) {
@@ -1361,8 +1372,9 @@ class _Receive {
     // takes one back. A device that held the sale before it was voided here
     // — and changed something else on it later (an old main device that gave
     // it the place it was sold from) — sends the whole row in a reconcile:
-    // its empty "voided" is an old copy, not a later change.
-    final voidedHere = table.name == 'invoices' &&
+    // its empty "voided" is an old copy, not a later change. (A purchase
+    // likewise, app 2.0.1.)
+    final voidedHere = const {'invoices', 'purchases'}.contains(table.name) &&
         local['voided_at'] != null &&
         incoming['voided_at'] == null;
     for (var i = 0; i < columns.length; i++) {
@@ -1491,6 +1503,9 @@ class _Receive {
       // The void a device had asked the invoice for has arrived (app
       // 1.4.3) — a voided invoice is nobody's to correct any more.
       await CorrectionClaims.done(txn, CorrectionClaims.invoice, uuid);
+    }
+    if (table.name == 'purchases' && incoming['voided_at'] != null) {
+      await CorrectionClaims.done(txn, CorrectionClaims.purchase, uuid);
     }
     final same = SyncTable.same(uuid, row.uuid) && await _asSent(table, row);
     if (diff.isNotEmpty || taken) {

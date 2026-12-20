@@ -96,6 +96,9 @@ class ShiftWords {
         line(l10n.dailySummaryCashPayments, flow.paymentsMinor),
       if (flow.expensesMinor != 0)
         line(l10n.dailySummaryCashExpenses, -flow.expensesMinor),
+      // Paid to suppliers out of the drawer (app 2.0.1).
+      if (flow.suppliersMinor != 0)
+        line(l10n.shiftCashSuppliers, -flow.suppliersMinor),
       if (flow.cashInMinor != 0) line(l10n.shiftCashIn, flow.cashInMinor),
       if (flow.cashOutMinor != 0) line(l10n.shiftCashOut, -flow.cashOutMinor),
       line(l10n.shiftExpected, flow.expectedMinor, strong: true),

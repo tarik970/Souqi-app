@@ -10,6 +10,7 @@ import '../../domain/models/stock.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart' show clockProvider;
 import '../debts/debt_providers.dart' show baseMoneyProvider;
+import '../products/product_groups.dart';
 import '../security/admin_lock.dart';
 import 'stock_providers.dart';
 import 'stock_text.dart';
@@ -43,6 +44,7 @@ class StockValueView extends ConsumerWidget {
     final locale = ref.watch(appLocaleProvider).languageCode;
     final money = ref.watch(baseMoneyProvider);
     final value = ref.watch(stockValueProvider);
+    final check = ref.watch(stockCostCheckProvider).value;
 
     Widget line(StockValueLine line) => ListTile(
           key: ValueKey('stock-value-${line.productId}'),
@@ -139,6 +141,7 @@ class StockValueView extends ConsumerWidget {
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall,
                     ),
+                  if (check != null) _CostCheckCard(check: check, money: money.call),
                 ],
               ),
             );
@@ -170,11 +173,108 @@ class StockValueView extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.stkValueTitle)),
-      body: value.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => LoadErrorView(error, stack),
-        data: body,
+      body: Column(
+        children: [
+          ProductGroupBar(
+            selected: ref.watch(stockValueGroupProvider),
+            onSelected: ref.read(stockValueGroupProvider.notifier).set,
+          ),
+          Expanded(
+            child: value.when(
+              skipLoadingOnReload: true,
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stack) => LoadErrorView(error, stack),
+              data: body,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// WHERE THE VALUE COMES FROM (app 2.0.1, docs/inventory-design.md §7.5):
+/// opening + purchases − cost of goods sold − losses, and what the goods are
+/// worth now. They need not be equal — a cost corrected by hand, a first
+/// cost filled in later —: the difference is shown, never hidden.
+class _CostCheckCard extends StatelessWidget {
+  const _CostCheckCard({required this.check, required this.money});
+
+  final StockCostCheck check;
+  final String Function(int) money;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    Widget row(
+      String name,
+      String label,
+      int minor, {
+      bool minus = false,
+      bool bold = false,
+    }) {
+      final shown = minus ? -minor : minor;
+      final style = bold
+          ? theme.textTheme.titleSmall
+          : theme.textTheme.bodyMedium;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: style)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  money(shown),
+                  key: ValueKey('cost-check-$name'),
+                  style: style,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Card(
+      key: const ValueKey('stock-cost-check'),
+      margin: const EdgeInsets.only(top: 16),
+      child: ExpansionTile(
+        shape: const Border(),
+        title: Text(l10n.stkCheckTitle, style: theme.textTheme.titleSmall),
+        subtitle: Text(
+          check.differenceBaseMinor == 0
+              ? l10n.stkCheckEven
+              : l10n.stkCheckDiffers(money(check.differenceBaseMinor)),
+          key: const ValueKey('cost-check-result'),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        children: [
+          row('opening', l10n.stkCheckOpening, check.openingBaseMinor),
+          row('purchases', l10n.stkCheckPurchases, check.purchasesBaseMinor),
+          row('sales', l10n.stkCheckSales, check.salesBaseMinor, minus: true),
+          row(
+            'losses',
+            l10n.stkCheckLosses,
+            check.lossesBaseMinor,
+            minus: true,
+          ),
+          if (check.otherBaseMinor != 0)
+            row('other', l10n.stkCheckOther, check.otherBaseMinor),
+          const Divider(height: 12),
+          row(
+            'expected',
+            l10n.stkCheckExpected,
+            check.expectedBaseMinor,
+            bold: true,
+          ),
+          row('now', l10n.stkCheckNow, check.nowBaseMinor, bold: true),
+          const SizedBox(height: 4),
+          Text(l10n.stkCheckHint, style: theme.textTheme.bodySmall),
+        ],
       ),
     );
   }

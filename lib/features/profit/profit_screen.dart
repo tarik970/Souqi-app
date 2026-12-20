@@ -14,6 +14,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/profit.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../archive/invoice_detail_screen.dart';
+import '../products/product_groups.dart';
 import '../reports/report_device.dart';
 import '../security/admin_lock.dart';
 import '../stats/stats_period_bar.dart';
@@ -92,9 +93,20 @@ class ProfitScreen extends ConsumerWidget {
             Expanded(
               child: switch (section) {
                 ProfitSection.overview => const _Overview(),
-                ProfitSection.products => _Table(
-                    keyName: 'profit-products',
-                    rows: ref.watch(profitProductsProvider),
+                ProfitSection.products => Column(
+                    children: [
+                      ProductGroupBar(
+                        selected: ref.watch(profitGroupProvider),
+                        onSelected: ref.read(profitGroupProvider.notifier).set,
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                      ),
+                      Expanded(
+                        child: _Table(
+                          keyName: 'profit-products',
+                          rows: ref.watch(profitProductsProvider),
+                        ),
+                      ),
+                    ],
                   ),
                 ProfitSection.customers => _Table(
                     keyName: 'profit-customers',
@@ -260,10 +272,19 @@ class _Overview extends ConsumerWidget {
                       value: money(data.expenses.totalBaseMinor),
                       valueKey: const ValueKey('profit-expenses'),
                     ),
+                    if (data.lossesBaseMinor case final losses?)
+                      ProfitFigureRow(
+                        label: l10n.profitLosses,
+                        hint: l10n.profitLossesHint,
+                        value: money(losses),
+                        valueKey: const ValueKey('profit-losses'),
+                      ),
                     const Divider(height: 16),
                     ProfitFigureRow(
                       label: l10n.profitNet,
-                      hint: l10n.profitNetHint,
+                      hint: data.lossesBaseMinor == null
+                          ? l10n.profitNetHint
+                          : l10n.profitNetHintLosses,
                       value: money(net),
                       big: true,
                       color: profitColor(theme, net),

@@ -4,7 +4,12 @@ import '../../core/utils/barcode.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/product.dart';
+import '../../domain/models/profit.dart';
+import '../../domain/models/voucher.dart' show AuditAction;
 import '../sync/product_revival.dart';
+import 'audit_repository.dart';
+import 'average_costs.dart';
+import 'stock_ledger.dart';
 
 /// What [ProductRepository.assignBarcode] did.
 enum BarcodeAssignResult {
@@ -40,6 +45,9 @@ class ProductRepository {
 
   /// "Most sold" everywhere in the app means the last 30 days.
   static const salesWindow = Duration(days: 30);
+
+  /// As a group to filter by: the products that are in none.
+  static const int withoutGroup = 0;
 
   /// The favorites bar never grows past this by itself (stars can exceed it).
   static const favoritesBarLimit = 12;
@@ -78,12 +86,14 @@ class ProductRepository {
   /// (or codes) starting with the text, then names containing it — and within
   /// each group the most-sold products of the last 30 days lead. The name is
   /// compared in its normalized form (see [normalizeName]), so "السكر" finds
-  /// "سكر". [now] exists for tests.
+  /// "سكر". [groupId]: one group only (app 2.0.1); [withoutGroup] = those in
+  /// none. [now] exists for tests.
   Future<List<Product>> list({
     String query = '',
     ProductKind? kind,
     bool includeInactive = false,
     bool favoritesOnly = false,
+    int? groupId,
     DateTime? now,
   }) async {
     final where = StringBuffer('1 = 1');
@@ -97,6 +107,12 @@ class ProductRepository {
     }
     if (favoritesOnly) {
       where.write(' AND p.is_favorite = 1');
+    }
+    if (groupId == withoutGroup) {
+      where.write(' AND p.group_id IS NULL');
+    } else if (groupId != null) {
+      where.write(' AND p.group_id = ?');
+      whereArgs.add(groupId);
     }
     final q = query.trim();
     if (q.isEmpty) {
@@ -428,16 +444,54 @@ class ProductRepository {
       where: 'id = ?',
       whereArgs: [product.id],
     );
+    await _averageAgain(product.id!);
     await _revive();
   }
 
+  /// The cost a product was GIVEN is what its average starts from (app
+  /// 2.0.1): it is worked out again. Nothing in a shop without purchases.
+  Future<void> _averageAgain(int id) async {
+    await AverageCosts.ownCostChanged(_db, id);
+    await AverageCosts.refresh(_db, productId: id);
+  }
+
   /// What ONE unit of the product costs the shop, typed while it is counted
-  /// (app 2.0.0) — in [currencyCode].
+  /// (app 2.0.0) or under "Correct the cost" (app 2.0.1) — in
+  /// [currencyCode].
+  ///
+  /// A product WITH AN AVERAGE gets a `COST` entry: from now on it costs
+  /// that, and what was sold keeps the cost it was sold with. Said in the
+  /// activity log, with [reason].
   Future<void> setCost(
     int id, {
     required int costMinor,
     required String currencyCode,
+    String? reason,
   }) async {
+    if (await AverageCosts.has(_db, id)) {
+      final was = await AverageCosts.now(_db, id);
+      await StockLedger.setCost(
+        _db,
+        productId: id,
+        costE6: costMinor * ProductCost.averageScale,
+        currencyCode: currencyCode,
+        note: reason,
+      );
+      final note = reason?.trim() ?? '';
+      await AuditRepository(_db).log(
+        AuditAction.costSet,
+        entityType: 'product',
+        entityId: id,
+        details: {
+          'cash_amount': costMinor,
+          'currency': currencyCode,
+          'was_e6': was.averageE6,
+          'was_currency': was.currencyCode,
+          'reason': note.isEmpty ? null : note,
+        },
+      );
+      return;
+    }
     await _db.update(
       'products',
       {
@@ -448,6 +502,7 @@ class ProductRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
+    await _averageAgain(id);
   }
 
   Future<void> setFavorite(int id, bool favorite) async {

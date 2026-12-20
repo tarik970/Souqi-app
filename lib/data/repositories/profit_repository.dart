@@ -229,6 +229,40 @@ class ProfitRepository {
     );
   }
 
+  /// LOSSES (app 2.0.1, docs/inventory-design.md §7.5, Q7): what was written
+  /// off — less what was cancelled of it — and what was missing when it was
+  /// counted, less what was found, at the cost it had then, per period of
+  /// [periods]. More than 0 = lost. A first count is no loss, nor is what a
+  /// late sale corrected about one.
+  ///
+  /// Read product by product through the one index of the ledger: only the
+  /// movements of the periods are looked at.
+  Future<List<int>> losses(
+    List<({DateTime from, DateTime to})> periods, {
+    int? deviceNo,
+  }) async {
+    final out = <int>[];
+    for (final period in periods) {
+      final rows = await _db.rawQuery(
+        'SELECT -COALESCE(SUM(m.value_base_minor), 0) AS lost '
+        'FROM products p CROSS JOIN stock_movements m '
+        'ON m.product_id = p.id AND m.moved_at >= ? AND m.moved_at < ? '
+        "AND (m.type IN ('WRITE_OFF', 'REVERSAL', 'COUNT') "
+        "OR (m.type = 'COUNT_FIX' AND EXISTS (SELECT 1 "
+        'FROM stock_movements c WHERE c.product_id = m.product_id '
+        'AND c.moved_at = m.moved_at AND c.location_id = m.location_id '
+        "AND c.type = 'COUNT')))"
+        '${DeviceScope.stamp('m.device_id', deviceNo)}',
+        [
+          period.from.toUtc().millisecondsSinceEpoch,
+          period.to.toUtc().millisecondsSinceEpoch,
+        ],
+      );
+      out.add((rows.first['lost'] as int?) ?? 0);
+    }
+    return out;
+  }
+
   /// The figures of several periods at once — the days of a week, the months
   /// of a year — in the order given. Each is one indexed range read.
   Future<List<ProfitFigures>> series(
@@ -351,6 +385,7 @@ class ProfitRepository {
     int limit = 100,
     bool costKnownOnly = false,
     int? deviceNo,
+    int? groupId,
   }) =>
       _grouped(
         _lines(
@@ -360,6 +395,8 @@ class ProfitRepository {
           returnKey: _productKey,
           returnEntity: 'it.product_id',
           returnName: 'it.product_name',
+          saleWhere: inGroupSql('it.product_id', groupId),
+          returnWhere: inGroupSql('it.product_id', groupId),
           deviceNo: deviceNo,
         ),
         from: from,
@@ -368,6 +405,17 @@ class ProfitRepository {
         limit: limit,
         costKnownOnly: costKnownOnly,
       );
+
+  /// ` AND the product is in the group` (app 2.0.1; 0 = in none, nothing
+  /// that was sold without being a product), or nothing. A product counts
+  /// with the group it is in TODAY.
+  static String inGroupSql(String column, int? groupId) => switch (groupId) {
+        null => '',
+        0 => ' AND $column IN (SELECT id FROM products '
+            'WHERE group_id IS NULL)',
+        final id => ' AND $column IN (SELECT id FROM products '
+            'WHERE group_id = $id)',
+      };
 
   static const String _customerKey =
       "CASE WHEN i.customer_id IS NOT NULL THEN 'c' || i.customer_id "

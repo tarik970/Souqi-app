@@ -27,6 +27,8 @@ import '../license/license_gate.dart';
 import '../price_check/price_check_screen.dart';
 import '../price_check/price_lookup.dart';
 import '../products/products_screen.dart';
+import '../purchases/purchase_providers.dart';
+import '../purchases/purchases_screen.dart';
 import '../sale/sale_screen.dart';
 import '../security/admin_lock.dart';
 import '../settings/settings_screen.dart';
@@ -152,7 +154,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // The day of a monthly expense may have come.
       ..invalidate(dueRecurringProvider)
       // Another device may have sold the last of something.
-      ..invalidate(stockLowCountProvider);
+      ..invalidate(stockLowCountProvider)
+      // …or have received goods without their prices.
+      ..invalidate(pricesMissingCountProvider);
   }
 
   void _push(WidgetBuilder builder) =>
@@ -176,6 +180,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (item.id == 'debts') return openDebtors(context);
     // …and so has the stock: its own permission in a shop with users.
     if (item.id == 'stock') return openStock(context);
+    if (item.id == 'purchases') return openPurchases(context);
     final permission = _adminTiles[item.id];
     // (Asked for every one of them: which are locked is not one answer any
     // more — a counter of a shop without users keeps its settings behind
@@ -290,6 +295,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           // Opened by openStock (see _open), never by this builder alone.
           builder: (_) => const StockListScreen(),
         ),
+      // PURCHASES (app 2.0.1): only in a shop that enters them, and only for
+      // whoever receives goods or pays suppliers.
+      if (featureOn(Feature.purchases) &&
+          ref.watch(
+            userSessionProvider.select(
+              (session) =>
+                  session.allows(Permission.receivePurchases) ||
+                  session.allows(Permission.paySuppliers),
+            ),
+          ))
+        'purchases': _NavItem(
+          id: 'purchases',
+          label: l10n.purTitle,
+          icon: Icons.local_shipping_outlined,
+          badge: ref.watch(seesCostsProvider)
+              ? ref.watch(pricesMissingCountProvider).value ?? 0
+              : 0,
+          // Opened by openPurchases (see _open).
+          builder: (_) => const PurchasesScreen(),
+        ),
       // Grocery: only once the shop has card products.
       if (featureOn(Feature.vouchers) && (!grocery || hasCardProducts))
         'cards': _NavItem(
@@ -337,7 +362,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       for (final id in order) ...[
         ?byId[id],
         // Whatever the shop type: Price check follows Products.
-        if (id == 'products') ...[?byId['priceCheck'], ?byId['stock']],
+        if (id == 'products') ...[
+          ?byId['priceCheck'],
+          ?byId['stock'],
+          ?byId['purchases'],
+        ],
         // …and Expenses follow Statistics.
         if (id == 'stats') ?byId['expenses'],
       ],

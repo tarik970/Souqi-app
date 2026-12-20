@@ -87,12 +87,14 @@ bool isLineBelowCost({
   // The cost of ONE of what the line sells. A package without a cost of its
   // own costs its product's cost × its quantity: both sides are multiplied
   // out (price × 1000 against cost × factor), so nothing is rounded.
+  // An average is compared as exactly as it is kept (millionths).
   var priceMinor = line.unitPriceMinor;
-  var costMinor = picked.unitMinor;
+  final unit = cost.averageE6 ?? picked.unitMinor;
+  var costMinor = unit;
   final factor = line.packageFactorThousandths;
   if (picked.basis == CostBasis.base && factor != null) {
     priceMinor = line.unitPriceMinor * 1000;
-    costMinor = picked.unitMinor * factor;
+    costMinor = unit * factor;
   }
   final tax = ctx.tax;
   return isBelowCost(
@@ -100,7 +102,9 @@ bool isLineBelowCost({
     priceDecimals: priceCurrency.decimalPlaces,
     priceRate: priceCurrency.rate,
     costMinor: costMinor,
-    costDecimals: costCurrency.decimalPlaces,
+    costDecimals: cost.averageE6 == null
+        ? costCurrency.decimalPlaces
+        : costCurrency.decimalPlaces + ProductCost.averageDecimals,
     costRate: costCurrency.rate,
     includedTaxRateBp: tax.enabled && tax.pricesIncludeTax
         ? tax.rateFor(line.taxRateBp)

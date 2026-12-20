@@ -157,6 +157,8 @@ void a4LayoutTests(AppDatabase Function() database) {
       testWidgets('the invoice settings fit with the document formats and '
           'the A4 extras ($locale)', (tester) async {
         await allOnA4(tester, locale);
+        // (With purchases on their papers have a format as well.)
+        FeatureGate.switchOn([Feature.inventory, Feature.purchases]);
         await pumpPhone(tester, const InvoiceSettingsScreen(), locale: locale);
         // The form's own list: the preview above it scrolls too.
         final form = find
@@ -169,14 +171,15 @@ void a4LayoutTests(AppDatabase Function() database) {
           await reach(tester, byKey('doc-format-${kind.name}'), scrollable: form);
         }
         // Back to the receipt printer and to A4 again, on the small screen.
-        final statement = byKey('doc-format-${DocumentKind.statement.name}');
+        // (The last row: the list stands at it.)
+        final last = byKey('doc-format-${DocumentKind.values.last.name}');
         await tester.tap(
-          find.descendant(of: statement, matching: find.byType(Text)).first,
+          find.descendant(of: last, matching: find.byType(Text)).first,
         );
         await settle(tester, 6);
         expect(tester.takeException(), isNull);
         await tester.tap(
-          find.descendant(of: statement, matching: find.byType(Text)).last,
+          find.descendant(of: last, matching: find.byType(Text)).last,
         );
         await settle(tester, 6);
         expect(tester.takeException(), isNull);

@@ -1,0 +1,185 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:souqi/config/features.dart';
+import 'package:souqi/core/format/region_format.dart';
+import 'package:souqi/features/home/home_screen.dart';
+import 'package:souqi/features/products/product_form_screen.dart';
+import 'package:souqi/features/products/product_groups_screen.dart';
+import 'package:souqi/features/products/products_screen.dart';
+import 'package:souqi/features/profit/profit_screen.dart';
+import 'package:souqi/features/purchases/changed_costs_screen.dart';
+import 'package:souqi/features/purchases/purchase_detail_screen.dart';
+import 'package:souqi/features/purchases/purchase_form_screen.dart';
+import 'package:souqi/features/purchases/purchase_paper_screens.dart';
+import 'package:souqi/features/purchases/purchase_return_screen.dart';
+import 'package:souqi/features/purchases/purchase_settings.dart';
+import 'package:souqi/features/purchases/purchases_screen.dart';
+import 'package:souqi/features/purchases/supplier_account_screen.dart';
+import 'package:souqi/features/purchases/supplier_form_screen.dart';
+import 'package:souqi/features/purchases/supplier_payment_screen.dart';
+import 'package:souqi/features/purchases/suppliers_screen.dart';
+import 'package:souqi/features/purchases/to_pay_screen.dart';
+import 'package:souqi/features/stats/stats_screen.dart';
+import 'package:souqi/features/stock/stock_count_screen.dart';
+import 'package:souqi/features/stock/stock_list_screen.dart';
+import 'package:souqi/features/stock/stock_value_screen.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../landscape/landscape_seed.dart';
+import '../turkish_test_kit.dart' show loadAppFonts;
+import 'purchase_test_kit.dart';
+
+/// THE PURCHASE SCREENS ON THE SMALLEST PHONE (app 2.0.1): 360×640 at font
+/// scale 1.3 with the REAL fonts and the app's theme, in Arabic, English and
+/// Turkish, over a supplier with a long name and amounts in the hundred
+/// millions — nothing may overflow. (Sideways: test/features/landscape.)
+void main() {
+  setUpAll(() async {
+    sqfliteFfiInit();
+    await loadAppFonts();
+  });
+
+  late StockShop shop;
+
+  tearDown(() async {
+    RegionFormats.reset();
+    await shop.close();
+  });
+
+  /// [busyPurchases], as a [StockShop].
+  Future<void> seed(WidgetTester tester) async {
+    shop = await onDb(
+      tester,
+      () => StockShop.open(on: false, features: const [Feature.profit]),
+    );
+    await onDb(tester, () async {
+      await shop.db.delete('products');
+      await shop.db.rawDelete(
+        "DELETE FROM sqlite_sequence WHERE name = 'products'",
+      );
+      await busyPurchases(shop.database);
+      shop.place = (await shop.stock.here())!.id;
+      return true;
+    });
+    FeatureGate.switchOn([
+      Feature.inventory,
+      Feature.purchases,
+      Feature.profit,
+      Feature.packages,
+    ]);
+  }
+
+  Finder vertical() => find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      );
+
+  Future<void> look(
+    WidgetTester tester,
+    Widget screen,
+    String locale, {
+    Future<void> Function()? ready,
+  }) async {
+    await pumpAs(
+      tester,
+      shop.database,
+      screen,
+      locale: locale,
+      size: const Size(360, 640),
+      textScale: 1.3,
+      realTheme: true,
+    );
+    await settle(tester, 12);
+    expect(tester.takeException(), isNull, reason: 'first frame, $locale');
+    await ready?.call();
+    expect(tester.takeException(), isNull, reason: 'ready, $locale');
+    if (vertical().evaluate().isEmpty) return;
+    for (var i = 0; i < 40; i++) {
+      final position =
+          tester.state<ScrollableState>(vertical().first).position;
+      if (position.pixels >= position.maxScrollExtent) break;
+      await tester.drag(vertical().first, const Offset(0, -200));
+      await settle(tester, 3);
+      expect(tester.takeException(), isNull, reason: '$locale, drag $i');
+    }
+  }
+
+  for (final locale in ['ar', 'en', 'tr']) {
+    group(locale, () {
+      for (final (name, build) in <(String, Widget Function())>[
+        ('home', () => const HomeScreen()),
+        ('the purchases', () => const PurchasesScreen()),
+        ('receiving', () => const PurchaseFormScreen(supplierId: 2)),
+        ('a kept delivery', () => const PurchaseFormScreen(draftId: 1)),
+        ('a purchase', () => const PurchaseDetailScreen(purchaseId: 1)),
+        ('a voided one', () => const PurchaseDetailScreen(purchaseId: 3)),
+        ('one without prices',
+            () => const PurchaseDetailScreen(purchaseId: 6)),
+        ('the changed costs', () => const ChangedCostsScreen(purchaseId: 1)),
+        ('sending back', () => const PurchaseReturnScreen(purchaseId: 1)),
+        ('the paper of a purchase',
+            () => const PurchasePaperScreen(purchaseId: 1)),
+        ('the paper of a return',
+            () => const PurchaseReturnPaperScreen(returnId: 1)),
+        ('the statement', () => const SupplierStatementScreen(supplierId: 2)),
+        ('the suppliers', () => const SuppliersScreen()),
+        ('a new supplier', () => const SupplierFormScreen()),
+        ('an account', () => const SupplierAccountScreen(supplierId: 2)),
+        ('paying', () => const SupplierPaymentScreen(supplierId: 2)),
+        ('what is to be paid', () => const ToPayScreen()),
+        ('the groups', () => const ProductGroupsScreen()),
+        (
+          'a group',
+          () => const ProductGroupMembersScreen(
+                groupId: 1,
+                name: 'Cleaning and household',
+              ),
+        ),
+        ('the products', () => const ProductsScreen()),
+        ('the stock', () => const StockListScreen()),
+        ('counting', () => const StockCountScreen()),
+        ('the stock value', () => const StockValueScreen()),
+        ('the profit', () => const ProfitScreen()),
+        ('the statistics', () => const StatsScreen()),
+        ('the product form',
+            () => ProductFormScreen(product: sidewaysStockProduct)),
+        (
+          'the settings',
+          () => const Scaffold(
+                body: SingleChildScrollView(child: PurchaseSettingsTiles()),
+              ),
+        ),
+      ]) {
+        permTest(name, (tester) async {
+          await seed(tester);
+          await look(tester, build(), locale);
+        });
+      }
+
+      permTest('receiving, everything open, and a line of it', (tester) async {
+        await seed(tester);
+        await look(
+          tester,
+          const PurchaseFormScreen(draftId: 1),
+          locale,
+          ready: () async {
+            for (final name in ['purchase-more', 'purchase-paid-now']) {
+              await reach(tester, key(name));
+              await tester.tap(key(name));
+              await animated(tester);
+              expect(tester.takeException(), isNull, reason: name);
+            }
+            // (The lines are at the top: back there first.)
+            await tester.drag(vertical().first, const Offset(0, 4000));
+            await settle(tester, 3);
+            await reach(tester, key('purchase-line-0'));
+            await tester.tap(key('purchase-line-0'));
+            await animated(tester);
+            await settle(tester);
+            expect(key('purchase-line'), findsOneWidget);
+          },
+        );
+      });
+    });
+  }
+}

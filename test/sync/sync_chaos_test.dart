@@ -19,6 +19,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
 import 'ops_14d.dart';
+import 'purchase_sim.dart';
 import 'shop_ops.dart';
 import 'sim_cards.dart';
 import 'simulator.dart';
@@ -94,6 +95,15 @@ import 'stock_sim.dart';
 /// THE GOODS LAW (docs/inventory-design.md §19.3) holds at every rest —
 /// `SimStock.expectGoodsLaw` — and no movement any device ever wrote is
 /// missing (`StockBook`).
+///
+/// APP 2.0.1: IN THE SAME SEEDS GOODS ARE BOUGHT (`PurchaseOps`,
+/// `ChaosPurchases`): every device receives deliveries and pays suppliers,
+/// any of them voids, corrects or sends back any purchase with the main
+/// device's yes, the same delivery and the same supplier are written down
+/// twice. `SimPurchases.expectPurchaseLaw`: the goods of a purchase moved
+/// once, WHAT IS OWED TO EVERY SUPPLIER IS THE SAME ON EVERY DEVICE and is
+/// what was recorded (`SupplierBook`), and the averages that are kept are
+/// the ones worked out from nothing.
 /// The end of the day always has a device removed while it sends, that
 /// comes back and hands in (app 1.4.3 — 1.4.2 refused it for good).
 /// With every switch off a seed is the day it was in 1.4.2 up to that
@@ -155,6 +165,10 @@ class _Chaos {
 
   /// Every movement any device ever wrote.
   final StockBook goods = StockBook();
+
+  /// The corrections of deliveries, and the book of what was bought and
+  /// paid (app 2.0.1).
+  late final ChaosPurchases bought = ChaosPurchases(sim, random, story.add);
 
   final Sim sim;
   final Random random;
@@ -761,6 +775,10 @@ class _Chaos {
           'ledger: ${(await sim.hub.db.rawQuery('SELECT COUNT(*) AS n FROM debt_transactions')).first['n']}, '
           'shifts: ${(await sim.hub.db.rawQuery('SELECT COUNT(*) AS n FROM shifts')).first['n']}, '
           'stock movements made ${goods.length}, '
+          'purchases ${bought.book.count('purchases')}, returns '
+          '${bought.book.count('purchase_returns')}, supplier entries '
+          '${bought.book.count('supplier_transactions')}, with the main '
+          'device\'s yes ${bought.done}, '
           '1.4d steps done ${more.done}, devices retired ${retired.length}, '
           'main device changes $hubChanges');
     }
@@ -792,6 +810,13 @@ class _Chaos {
       final devices = [sim.hub, ...active];
       final device = devices[random.nextInt(devices.length)];
       await more.step(device);
+      await goods.note(device);
+      return;
+    }
+    if (stock && random.nextInt(6) == 0) {
+      final devices = [sim.hub, ...active];
+      final device = devices[random.nextInt(devices.length)];
+      await bought.step(device);
       await goods.note(device);
       return;
     }
@@ -887,6 +912,7 @@ class _Chaos {
     // Whatever it made is written down before anybody else can have it.
     await more.books.note(device);
     await goods.note(device);
+    await bought.book.note(device);
   }
 
   Future<void> _join(String name) async {
@@ -1256,6 +1282,9 @@ class _Chaos {
       ('invoices', 'invoice_no'),
       ('invoice_returns', 'return_no'),
       ('debt_transactions', 'receipt_no'),
+      ('purchases', 'purchase_no'),
+      ('purchase_returns', 'return_no'),
+      ('supplier_transactions', 'receipt_no'),
     ]) {
       expect(
         await hubDb.rawQuery(
@@ -1283,6 +1312,14 @@ class _Chaos {
     // THE GOODS LAW (app 2.0.0), and no movement is lost.
     await SimStock.expectGoodsLaw(sim.hub, active, when: when);
     await goods.expectOnMain(
+      sim.hub,
+      excused: {...away, ?formerHub},
+      when: when,
+    );
+    // WHAT IS OWED TO THE SUPPLIERS, and no delivery or payment is lost
+    // (app 2.0.1).
+    await SimPurchases.expectPurchaseLaw(sim.hub, active, when: when);
+    await bought.book.expectOnMain(
       sim.hub,
       excused: {...away, ?formerHub},
       when: when,

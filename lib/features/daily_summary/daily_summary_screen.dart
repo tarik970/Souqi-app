@@ -326,7 +326,11 @@ class DailySummaryBody extends ConsumerWidget {
               ),
             ),
             for (final line in lines.cashParts) _Line(line, small: true),
-            _Note(l10n.dailySummaryCashHint),
+            _Note(
+              featureOn(Feature.purchases)
+                  ? l10n.dailySummaryCashHintSuppliers
+                  : l10n.dailySummaryCashHint,
+            ),
           ],
         ),
         if (debts.isNotEmpty)

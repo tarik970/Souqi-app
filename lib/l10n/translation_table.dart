@@ -14918,4 +14918,1294 @@ const Map<String, List<String>> translationTable = {
     'Products low in stock',
     'Stoku azalan ürünler',
   ],
+  'costAverage': [
+    'متوسط التكلفة',
+    'Average cost',
+    'Ortalama maliyet',
+  ],
+  'costAverageHelper': [
+    'محسوب من مشترياتك. المبيعات السابقة تحتفظ بالتكلفة التي بيعت بها.',
+    'Worked out from your purchases. Sales already made keep the cost they were sold with.',
+    'Alışlarınızdan hesaplanır. Yapılmış satışlar satıldıkları maliyetle kalır.',
+  ],
+  'costCorrect': [
+    'تصحيح التكلفة',
+    'Correct the cost',
+    'Maliyeti düzelt',
+  ],
+  'costCorrectText': [
+    'من الآن يبدأ المتوسط من هذه التكلفة من جديد. ما بعته لا يتغيّر.',
+    'From now on the average starts again from this cost. What you already sold does not change.',
+    'Bundan sonra ortalama bu maliyetten yeniden başlar. Sattıklarınız değişmez.',
+  ],
+  'costCorrectReason': [
+    'لماذا؟',
+    'Why?',
+    'Neden?',
+  ],
+  'costCorrectReasonRequired': [
+    'اكتب السبب',
+    'Write why',
+    'Nedenini yazın',
+  ],
+  'docKindPurchase': [
+    'المشتريات والموردون',
+    'Purchases and suppliers',
+    'Alışlar ve tedarikçiler',
+  ],
+  'grpAll': [
+    'كل المجموعات',
+    'All groups',
+    'Tüm gruplar',
+  ],
+  'grpNone': [
+    'بلا مجموعة',
+    'No group',
+    'Grupsuz',
+  ],
+  'grpField': [
+    'المجموعة',
+    'Group',
+    'Grup',
+  ],
+  'grpNew': [
+    'مجموعة جديدة',
+    'New group',
+    'Yeni grup',
+  ],
+  'grpRename': [
+    'تغيير اسم المجموعة',
+    'Rename the group',
+    'Grubu yeniden adlandır',
+  ],
+  'grpName': [
+    'اسم المجموعة',
+    'Name of the group',
+    'Grubun adı',
+  ],
+  'grpNameRequired': [
+    'أدخل اسماً',
+    'Enter a name',
+    'Bir ad girin',
+  ],
+  'grpTitle': [
+    'مجموعات المنتجات',
+    'Product groups',
+    'Ürün grupları',
+  ],
+  'grpTaken': [
+    'توجد مجموعة باسم «{name}» من قبل',
+    'There is already a group called «{name}»',
+    '«{name}» adında bir grup zaten var',
+  ],
+  'grpEmpty': [
+    'لا توجد مجموعات بعد. اجمع المنتجات — مشروبات، منظفات، هواتف — ثم اعرض مجموعة واحدة في المنتجات والمخزون والتقارير.',
+    'No groups yet. Put products together — drinks, cleaning, phones — and look at one group at a time in the products, the stock and the reports.',
+    'Henüz grup yok. Ürünleri bir araya getirin — içecek, temizlik, telefon — ve ürünlerde, stokta ve raporlarda tek bir gruba bakın.',
+  ],
+  'grpProducts': [
+    'المنتجات: {count}',
+    'Products: {count}',
+    'Ürün: {count}',
+  ],
+  'grpOffBadge': [
+    'موقوفة',
+    'Switched off',
+    'Kapalı',
+  ],
+  'grpSwitchOff': [
+    'إيقاف',
+    'Switch off',
+    'Kapat',
+  ],
+  'grpSwitchOn': [
+    'تشغيل',
+    'Switch on',
+    'Aç',
+  ],
+  'grpUntickAll': [
+    'إلغاء تحديد كل المعروض',
+    'Untick all shown',
+    'Gösterilenlerin işaretini kaldır',
+  ],
+  'grpTickAll': [
+    'تحديد كل المعروض',
+    'Tick all shown',
+    'Gösterilenlerin hepsini işaretle',
+  ],
+  'grpNowIn': [
+    'الآن في «{name}»',
+    'Now in «{name}»',
+    'Şu an «{name}» grubunda',
+  ],
+  'profitLosses': [
+    'الخسائر',
+    'Losses',
+    'Kayıplar',
+  ],
+  'profitLossesHint': [
+    'بضاعة سُجّلت تالفة أو ناقصة عند الجرد، بتكلفتها',
+    'Goods written off, and goods missing when you counted, at their cost',
+    'Zayiat düşülen ve sayımda eksik çıkan mallar, maliyetiyle',
+  ],
+  'profitNetHintLosses': [
+    'الربح الإجمالي ناقص مصاريف المدة وخسائرها.',
+    'Gross profit less the expenses and the losses of the period.',
+    'Brüt kârdan dönemin giderleri ve kayıpları düşülür.',
+  ],
+  'shiftCashSuppliers': [
+    'مدفوع للموردين',
+    'Paid to suppliers',
+    'Tedarikçilere ödenen',
+  ],
+  'dailySummaryCashHintSuppliers': [
+    'المبيعات النقدية − المرتجعات النقدية − المصاريف والمدفوع للموردين من الصندوق + تسديدات الديون نقداً. عُدّ الصندوق وقارن.',
+    'Cash sales − cash refunds − expenses and payments to suppliers from the drawer + debt payments in cash. Count the drawer and compare.',
+    'Nakit satışlar − nakit iadeler − kasadan ödenen giderler ve tedarikçi ödemeleri + nakit borç tahsilatları. Kasayı sayıp karşılaştırın.',
+  ],
+  'stkCheckTitle': [
+    'من أين تأتي القيمة',
+    'Where the value comes from',
+    'Değer nereden geliyor',
+  ],
+  'stkCheckEven': [
+    'الحساب مطابق',
+    'Everything adds up',
+    'Hesap tutuyor',
+  ],
+  'stkCheckDiffers': [
+    'فروق التكلفة: {amount}',
+    'Cost differences: {amount}',
+    'Maliyet farkları: {amount}',
+  ],
+  'stkCheckOpening': [
+    'الجرد الأول',
+    'First counts',
+    'İlk sayımlar',
+  ],
+  'stkCheckPurchases': [
+    'المشتريات',
+    'Purchases',
+    'Alışlar',
+  ],
+  'stkCheckSales': [
+    'تكلفة ما بيع',
+    'Cost of what was sold',
+    'Satılanların maliyeti',
+  ],
+  'stkCheckLosses': [
+    'الخسائر',
+    'Losses',
+    'Kayıplar',
+  ],
+  'stkCheckOther': [
+    'أخرى',
+    'Other',
+    'Diğer',
+  ],
+  'stkCheckExpected': [
+    'القيمة المتوقعة',
+    'Should be worth',
+    'Olması gereken değer',
+  ],
+  'stkCheckNow': [
+    'القيمة الآن',
+    'Is worth now',
+    'Şimdiki değer',
+  ],
+  'stkCheckHint': [
+    'وجود فرق أمر طبيعي: البضاعة التي بيعت قبل إدخال الشراء تحتفظ بالتكلفة المعروفة وقتها، والتكاليف تُقرّب. لا يدخل الفرق في الربح.',
+    'A difference is normal: goods sold before a purchase was entered keep the cost known at that moment, and costs are rounded. It is not part of the profit.',
+    'Fark olması normaldir: alış girilmeden önce satılan mallar o anda bilinen maliyetle kalır ve maliyetler yuvarlanır. Kâra dahil değildir.',
+  ],
+  'purTitle': [
+    'المشتريات',
+    'Purchases',
+    'Alışlar',
+  ],
+  'purSuppliers': [
+    'الموردون',
+    'Suppliers',
+    'Tedarikçiler',
+  ],
+  'purReceiveGoods': [
+    'استلام بضاعة',
+    'Receive goods',
+    'Mal al',
+  ],
+  'purToPay': [
+    'للدفع',
+    'To pay',
+    'Ödenecekler',
+  ],
+  'purCashSupplier': [
+    'شراء نقدي (بلا مورد)',
+    'Cash purchase (no supplier)',
+    'Nakit alış (tedarikçisiz)',
+  ],
+  'purWeOwe': [
+    'علينا {amount}',
+    'We owe {amount}',
+    'Borcumuz {amount}',
+  ],
+  'purTheyOwe': [
+    'لنا عندهم {amount}',
+    'They owe us {amount}',
+    'Bize borçları {amount}',
+  ],
+  'purPaidInFull': [
+    'مدفوع بالكامل: {amount}',
+    'Paid in full: {amount}',
+    'Tamamı ödendi: {amount}',
+  ],
+  'purPayAll': [
+    'الكل: {amount}',
+    'All of it: {amount}',
+    'Tamamı: {amount}',
+  ],
+  'purAllOfIt': [
+    'الكل: {amount}',
+    'All of it: {amount}',
+    'Tamamı: {amount}',
+  ],
+  'purPaidWith': [
+    'الدفع بعملة',
+    'Paid with',
+    'Ödenen para birimi',
+  ],
+  'purHandedOver': [
+    'المبلغ المسلَّم',
+    'Handed over',
+    'Verilen tutar',
+  ],
+  'purFromDrawer': [
+    'من الصندوق',
+    'From the drawer',
+    'Kasadan',
+  ],
+  'purFromDrawerHint': [
+    'يُخصم من نقد الوردية المفتوحة',
+    'It leaves the cash of the open shift',
+    'Açık vardiyanın nakdinden düşer',
+  ],
+  'purEntryPurchase': [
+    'شراء',
+    'Purchase',
+    'Alış',
+  ],
+  'purEntryPayment': [
+    'دفعة',
+    'Payment',
+    'Ödeme',
+  ],
+  'purEntryReturn': [
+    'بضاعة مُعادة',
+    'Goods sent back',
+    'Geri gönderilen mal',
+  ],
+  'purEntryOpening': [
+    'رصيد افتتاحي',
+    'Balance at the start',
+    'Başlangıç bakiyesi',
+  ],
+  'purEntryAdjustment': [
+    'تصحيح',
+    'Correction',
+    'Düzeltme',
+  ],
+  'purEntryReversal': [
+    'إلغاء',
+    'Cancelled',
+    'İptal',
+  ],
+  'purEntryRefund': [
+    'مبلغ مسترد من المورد',
+    'Money back from the supplier',
+    'Tedarikçiden geri alınan para',
+  ],
+  'purEntryOther': [
+    'حركة أخرى',
+    'Other entry',
+    'Diğer kayıt',
+  ],
+  'purErrVoided': [
+    'هذا الشراء ملغى من قبل.',
+    'This purchase is already voided.',
+    'Bu alış zaten iptal edilmiş.',
+  ],
+  'purErrReturned': [
+    'أُعيدت بضاعة من هذا الشراء، فلا يمكن إلغاؤه أو تصحيحه.',
+    'Goods of this purchase were sent back, so it can no longer be voided or corrected.',
+    'Bu alıştan mal geri gönderildi; artık iptal edilemez veya düzeltilemez.',
+  ],
+  'purErrTooMuch': [
+    'أكثر مما وصل ويمكن إعادته',
+    'More than came and is still there to send back',
+    'Gelen ve geri gönderilebilecek olandan fazla',
+  ],
+  'purErrNothing': [
+    'أدخل الكمية التي وصلت',
+    'Enter how many came',
+    'Kaç tane geldiğini girin',
+  ],
+  'purErrCash': [
+    'الشراء النقدي بلا مورد يُدان له: ادفع المبلغ كاملاً الآن.',
+    'A cash purchase has no supplier to owe: pay all of it now.',
+    'Nakit alışta borçlanılacak tedarikçi yok: tamamını şimdi ödeyin.',
+  ],
+  'purErrPaidTooMuch': [
+    'أكثر من قيمة الشراء',
+    'More than the purchase costs',
+    'Alışın tutarından fazla',
+  ],
+  'purErrSupplierGone': [
+    'هذا المورد لم يعد موجوداً. اختر غيره.',
+    'This supplier is no longer there. Choose another.',
+    'Bu tedarikçi artık yok. Başka birini seçin.',
+  ],
+  'purErrGone': [
+    '«{name}» لم يعد موجوداً. احذف السطر وأضفه من جديد.',
+    '«{name}» is no longer there. Remove the line and add it again.',
+    '«{name}» artık yok. Satırı kaldırıp yeniden ekleyin.',
+  ],
+  'purErrNoRate': [
+    'لا يوجد سعر صرف لعملة {currency} بعد. أدخله من الإعدادات ← العملات.',
+    '{currency} has no exchange rate yet. Set it under Settings → Currencies.',
+    '{currency} için henüz kur yok. Ayarlar → Para birimleri bölümünden girin.',
+  ],
+  'purErrEntry': [
+    'لا يمكن إلغاء هذه الحركة.',
+    'This entry cannot be cancelled.',
+    'Bu kayıt iptal edilemez.',
+  ],
+  'purErrNotFound': [
+    'هذا الشراء غير موجود على هذا الجهاز.',
+    'This purchase is not on this device.',
+    'Bu alış bu cihazda yok.',
+  ],
+  'purFactOn': [
+    'تم التشغيل',
+    'Switched on',
+    'Açıldı',
+  ],
+  'purFactOff': [
+    'تم الإيقاف',
+    'Switched off',
+    'Kapatıldı',
+  ],
+  'purFactTaxIn': [
+    'الضريبة جزء من التكلفة',
+    'Tax is part of the cost',
+    'Vergi maliyete dahil',
+  ],
+  'purFactTaxOut': [
+    'الضريبة ليست من التكلفة',
+    'Tax is not part of the cost',
+    'Vergi maliyete dahil değil',
+  ],
+  'purReviewDeliveryTitle': [
+    '«{supplier}»: هل أُدخلت البضاعة نفسها مرتين؟',
+    '«{supplier}»: the same delivery twice?',
+    '«{supplier}»: aynı teslimat iki kez mi?',
+  ],
+  'purReviewDeliveryText': [
+    'الشراءان {doc} و{other} بنفس رقم فاتورة المورد ونفس المبلغ. إن كانا بضاعة واحدة فألغِ أحدهما: تُخصم بضاعته وما عليك بسببه.',
+    'Purchases {doc} and {other} carry the same supplier\'s number and the same amount. If it is one delivery, void one of them: its goods and what you owe go back.',
+    '{doc} ve {other} numaralı alışlar aynı tedarikçi numarasını ve aynı tutarı taşıyor. Tek bir teslimatsa birini iptal edin: malı ve borcu geri alınır.',
+  ],
+  'purReviewVoidOne': [
+    'بضاعة واحدة: ألغِ هذا',
+    'One delivery: void this one',
+    'Tek teslimat: bunu iptal et',
+  ],
+  'purReviewTwo': [
+    'بضاعتان مختلفتان',
+    'Two deliveries',
+    'İki ayrı teslimat',
+  ],
+  'purReviewVoidNote': [
+    'أُدخل مرتين',
+    'Entered twice',
+    'İki kez girildi',
+  ],
+  'purReviewSupplierTitle': [
+    'أُضيف «{name}» مرتين',
+    '«{name}» was added twice',
+    '«{name}» iki kez eklendi',
+  ],
+  'purReviewSupplierText': [
+    'أنشأ جهازان مورداً بهذا الاسم أو الهاتف. إن كانا واحداً فسيوقف الأحدث وتتابع مع الأقدم؛ وما في حسابه يبقى فيه.',
+    'Two devices made a supplier with this name or phone. If it is one, the newer one is switched off and you go on with the older one; what is on its account stays there.',
+    'İki cihaz bu ad veya telefonla tedarikçi oluşturdu. Tek kişiyse yenisi kapatılır, eskisiyle devam edersiniz; hesabındakiler orada kalır.',
+  ],
+  'purReviewOneSupplier': [
+    'هو واحد',
+    'It is one',
+    'Aynı kişi',
+  ],
+  'purReviewTwoSuppliers': [
+    'هما اثنان',
+    'They are two',
+    'İki ayrı kişi',
+  ],
+  'purHandInPurchase': [
+    'شراء {doc} من «{supplier}»',
+    'Purchase {doc} from «{supplier}»',
+    '{doc} numaralı alış, «{supplier}»',
+  ],
+  'purHandInVoid': [
+    'إلغاء الشراء {doc} من «{supplier}»',
+    'Purchase {doc} from «{supplier}» voided',
+    '{doc} numaralı alış iptal edildi, «{supplier}»',
+  ],
+  'purHandInReturn': [
+    'بضاعة مُعادة {doc} إلى «{supplier}»',
+    'Goods sent back {doc} to «{supplier}»',
+    '{doc} numaralı geri gönderme, «{supplier}»',
+  ],
+  'purHandInEntry': [
+    '{amount} في حساب «{supplier}»',
+    '{amount} on the account of «{supplier}»',
+    '«{supplier}» hesabında {amount}',
+  ],
+  'purNewSupplier': [
+    'مورد جديد',
+    'New supplier',
+    'Yeni tedarikçi',
+  ],
+  'purEditSupplier': [
+    'تعديل المورد',
+    'Edit the supplier',
+    'Tedarikçiyi düzenle',
+  ],
+  'purUsualCurrency': [
+    'العملة المعتادة',
+    'Usual currency',
+    'Alışılmış para birimi',
+  ],
+  'purDeliveryDays': [
+    'عدد الأيام حتى تصل البضاعة',
+    'Days until a delivery comes',
+    'Teslimat kaç günde gelir',
+  ],
+  'purDeliversIn': [
+    '{n, plural, =1{يوصل خلال يوم} =2{يوصل خلال يومين} few{يوصل خلال {n} أيام} many{يوصل خلال {n} يوماً} other{يوصل خلال {n} يوم}}',
+    '{n, plural, =1{Delivers in 1 day} other{Delivers in {n} days}}',
+    '{n, plural, other{{n} günde teslim eder}}',
+  ],
+  'purSupplierActive': [
+    'مستخدم',
+    'In use',
+    'Kullanımda',
+  ],
+  'purSupplierActiveHint': [
+    'عند الإيقاف لا يظهر المورد للاختيار، ويبقى حسابه.',
+    'Switched off, the supplier is not offered any more; the account stays.',
+    'Kapatılınca tedarikçi artık önerilmez; hesabı kalır.',
+  ],
+  'purSameSupplierTitle': [
+    'هل هو «{name}»؟',
+    'Is it «{name}»?',
+    '«{name}» mi?',
+  ],
+  'purSameSupplierText': [
+    'يوجد مورد بهذا الاسم أو الهاتف من قبل.',
+    'A supplier with this name or phone is already there.',
+    'Bu ad veya telefonla bir tedarikçi zaten var.',
+  ],
+  'purSameSupplierNo': [
+    'لا، أضف جديداً',
+    'No, add a new one',
+    'Hayır, yeni ekle',
+  ],
+  'purSameSupplierYes': [
+    'نعم، استخدمه',
+    'Yes, use it',
+    'Evet, onu kullan',
+  ],
+  'purNoSuppliers': [
+    'لا يوجد موردون بعد',
+    'No suppliers yet',
+    'Henüz tedarikçi yok',
+  ],
+  'purPickSupplier': [
+    'اختر المورد',
+    'Choose the supplier',
+    'Tedarikçiyi seçin',
+  ],
+  'purChooseSupplier': [
+    'اختر المورد أولاً',
+    'Choose the supplier first',
+    'Önce tedarikçiyi seçin',
+  ],
+  'purSearchSupplier': [
+    'ابحث بالاسم أو الهاتف',
+    'Search by name or phone',
+    'Ad veya telefonla ara',
+  ],
+  'purAbout': [
+    'نحو {amount} إجمالاً',
+    'About {amount} in all',
+    'Toplam yaklaşık {amount}',
+  ],
+  'purShowInactive': [
+    'إظهار الموقوفين',
+    'Show the switched-off ones',
+    'Kapatılanları göster',
+  ],
+  'purSwitchedOff': [
+    'موقوف',
+    'Switched off',
+    'Kapalı',
+  ],
+  'purNothingToPay': [
+    'لا يوجد ما يُدفع',
+    'Nothing to pay',
+    'Ödenecek bir şey yok',
+  ],
+  'purOf': [
+    'من أصل {amount}',
+    'of {amount}',
+    'toplam {amount}',
+  ],
+  'purWasDue': [
+    'كان مستحقاً في {date}',
+    'Was due {date}',
+    'Vadesi {date} idi',
+  ],
+  'purDue': [
+    'يستحق في {date}',
+    'Due {date}',
+    'Vade {date}',
+  ],
+  'purCancelDrawer': [
+    'تبقى الحركة في الحساب مشطوبة وتلغيها حركة ثانية. كانت مدفوعة من الصندوق: يُحسب المبلغ عائداً إلى صندوق الوردية المفتوحة.',
+    'The entry stays on the account, struck through, and a second one cancels it. It was paid from the drawer: the amount counts as back in the drawer of the open shift.',
+    'Kayıt hesapta üstü çizili kalır ve ikinci bir kayıt onu iptal eder. Kasadan ödenmişti: tutar, açık vardiyanın kasasına dönmüş sayılır.',
+  ],
+  'purCashHint': [
+    'لما تشتريه بلا مورد، مثل السوق. يُدفع دائماً في الحال، فلا دين هنا.',
+    'For what you buy without a supplier, such as at the market. It is always paid at once, so nothing is owed here.',
+    'Pazardan alınanlar gibi tedarikçisiz alışlar için. Hemen ödenir, burada borç olmaz.',
+  ],
+  'purOweNothing': [
+    'لا دين بينكما',
+    'Nothing is owed',
+    'Borç yok',
+  ],
+  'purPay': [
+    'دفع',
+    'Pay',
+    'Öde',
+  ],
+  'purAccount': [
+    'الحساب',
+    'Account',
+    'Hesap',
+  ],
+  'purCorrectBalance': [
+    'تصحيح الرصيد',
+    'Correct the balance',
+    'Bakiyeyi düzelt',
+  ],
+  'purNumber': [
+    'شراء {no}',
+    'Purchase {no}',
+    'Alış {no}',
+  ],
+  'purPaidAs': [
+    'دُفع بقيمة {amount}',
+    'Paid as {amount}',
+    '{amount} olarak ödendi',
+  ],
+  'purPayWhichDebt': [
+    'أي دين يُسدَّد',
+    'Which debt is paid',
+    'Hangi borç ödeniyor',
+  ],
+  'purMoreThanOwed': [
+    'أكثر مما عليك بمقدار {amount}. يبقى الفرق لصالحك في الحساب.',
+    '{amount} more than you owe. It stays on the account in your favour.',
+    'Borcunuzdan {amount} fazla. Hesapta lehinize kalır.',
+  ],
+  'purOweThem': [
+    'علينا لهم',
+    'We owe them',
+    'Biz borçluyuz',
+  ],
+  'purOweUs': [
+    'لنا عندهم',
+    'They owe us',
+    'Onlar borçlu',
+  ],
+  'purOweMore': [
+    'علينا أكثر',
+    'We owe more',
+    'Borcumuz artar',
+  ],
+  'purOweLess': [
+    'علينا أقل',
+    'We owe less',
+    'Borcumuz azalır',
+  ],
+  'purNoDate': [
+    'بلا تاريخ',
+    'None',
+    'Yok',
+  ],
+  'purSameDeliveryTitle': [
+    'هل أُدخلت هذه البضاعة من قبل؟',
+    'Is this delivery entered already?',
+    'Bu teslimat zaten girildi mi?',
+  ],
+  'purSameDeliveryText': [
+    'الرقم {doc} من «{supplier}» موجود في الشراء {no} بتاريخ {day}.',
+    'Number {doc} of «{supplier}» is on purchase {no} of {day}.',
+    '«{supplier}» tedarikçisinin {doc} numarası, {day} tarihli {no} numaralı alışta var.',
+  ],
+  'purSameDeliveryBack': [
+    'رجوع',
+    'Go back',
+    'Geri dön',
+  ],
+  'purSameDeliveryAnyway': [
+    'استلم على كل حال',
+    'Receive it anyway',
+    'Yine de al',
+  ],
+  'purRemoveLine': [
+    'حذف السطر',
+    'Remove the line',
+    'Satırı kaldır',
+  ],
+  'purPiece': [
+    'قطعة',
+    'piece',
+    'adet',
+  ],
+  'purPriceOf': [
+    'سعر الـ {unit}',
+    'Price per {unit}',
+    '{unit} fiyatı',
+  ],
+  'purBuyingPrice': [
+    'سعر الشراء',
+    'Buying price',
+    'Alış fiyatı',
+  ],
+  'purIsFor': [
+    '= {price} للـ {unit}',
+    '= {price} per {unit}',
+    '= {unit} başına {price}',
+  ],
+  'purFree': [
+    'وصل مجاناً أيضاً',
+    'Came free as well',
+    'Ayrıca bedava gelen',
+  ],
+  'purLineDiscount': [
+    'خصم على هذا السطر',
+    'Discount on this line',
+    'Bu satırda indirim',
+  ],
+  'purExpires': [
+    'تاريخ الصلاحية',
+    'Expiry date',
+    'Son kullanma tarihi',
+  ],
+  'purShelfBefore': [
+    'الموجود على الرف قبل هذه البضاعة',
+    'On the shelf before this delivery',
+    'Bu teslimattan önce rafta olan',
+  ],
+  'purShelfHint': [
+    'هذا المنتج لم يُجرد بعد. أدخل ما كان لديك قبلها فيصبح مجروداً، أو اتركه فارغاً لتجرده لاحقاً.',
+    'This product is not counted yet. Enter what you had before, and it is counted. Leave it empty to count it later.',
+    'Bu ürün henüz sayılmadı. Önceden elinizde olanı girin, sayılmış olur. Sonra saymak için boş bırakın.',
+  ],
+  'purCorrectTitle': [
+    'تصحيح الشراء',
+    'Correct the purchase',
+    'Alışı düzelt',
+  ],
+  'purAddProduct': [
+    'امسح أو ابحث عن منتج',
+    'Scan or search a product',
+    'Ürün okutun veya arayın',
+  ],
+  'purNewProduct': [
+    'منتج جديد «{name}»',
+    'New product «{name}»',
+    'Yeni ürün «{name}»',
+  ],
+  'purDocNo': [
+    'رقم فاتورة المورد',
+    'Supplier\'s invoice number',
+    'Tedarikçinin fatura numarası',
+  ],
+  'purCurrency': [
+    'العملة',
+    'Currency',
+    'Para birimi',
+  ],
+  'purNoLines': [
+    'القائمة فارغة. امسح أو ابحث عمّا وصل.',
+    'Nothing on the list yet. Scan or search what came.',
+    'Listede henüz bir şey yok. Geleni okutun veya arayın.',
+  ],
+  'purSameDay': [
+    'الشراء المصحَّح يحتفظ بتاريخه',
+    'The corrected purchase keeps its date',
+    'Düzeltilen alış tarihini korur',
+  ],
+  'purDay': [
+    'يوم الوصول',
+    'Day it came',
+    'Geldiği gün',
+  ],
+  'purToday': [
+    'اليوم',
+    'Today',
+    'Bugün',
+  ],
+  'purMoreCosts': [
+    'تاريخ الفاتورة والاستحقاق والخصم والنقل والضريبة وملاحظة',
+    'Invoice date, due date, discount, transport, tax, note',
+    'Fatura tarihi, vade, indirim, nakliye, vergi, not',
+  ],
+  'purMorePlain': [
+    'تاريخ الفاتورة والاستحقاق وملاحظة',
+    'Invoice date, due date, note',
+    'Fatura tarihi, vade, not',
+  ],
+  'purPaidNow': [
+    'مدفوع الآن',
+    'Paid now',
+    'Şimdi ödenen',
+  ],
+  'purPaidNowHint': [
+    'الكل أو جزء. ما يبقى يصبح ديناً للمورد.',
+    'All or a part. What is left is owed to the supplier.',
+    'Tamamı veya bir kısmı. Kalanı tedarikçiye borç olur.',
+  ],
+  'purSaveCorrection': [
+    'حفظ التصحيح',
+    'Save the correction',
+    'Düzeltmeyi kaydet',
+  ],
+  'purReceive': [
+    'استلام',
+    'Receive',
+    'Teslim al',
+  ],
+  'purDiscount': [
+    'الخصم',
+    'Discount',
+    'İndirim',
+  ],
+  'purTransport': [
+    'النقل',
+    'Transport',
+    'Nakliye',
+  ],
+  'purTransportElsewhere': [
+    'أجرة النقل دُفعت لشخص آخر',
+    'Transport was paid to somebody else',
+    'Nakliye başkasına ödendi',
+  ],
+  'purTransportElsewhereHint': [
+    'تدخل في تكلفة البضاعة، لكنها ليست ديناً للمورد.',
+    'It is part of what the goods cost, but you do not owe it to the supplier.',
+    'Malların maliyetine girer ama tedarikçiye borç olmaz.',
+  ],
+  'purTransportApart': [
+    'النقل، مدفوع على حدة',
+    'Transport, paid apart',
+    'Nakliye, ayrı ödendi',
+  ],
+  'purNotAnExpense': [
+    'لا تسجّله كمصروف أيضاً: فهو محسوب في التكلفة.',
+    'Do not enter it as an expense too: it is already part of the cost.',
+    'Ayrıca gider olarak girmeyin: zaten maliyetin içinde.',
+  ],
+  'purTax': [
+    'الضريبة',
+    'Tax',
+    'Vergi',
+  ],
+  'purTaxInCost': [
+    'الضريبة جزء من التكلفة',
+    'Tax is part of the cost',
+    'Vergi maliyete dahil',
+  ],
+  'purTaxInCostHint': [
+    'أوقفه إن كنت تسترد ضريبة المشتريات',
+    'Switch it off if you get the tax on purchases back',
+    'Alış vergisini geri alıyorsanız kapatın',
+  ],
+  'purTaxNotInCost': [
+    'خارج التكلفة',
+    'not in the cost',
+    'maliyete dahil değil',
+  ],
+  'purDocDay': [
+    'تاريخ فاتورة المورد',
+    'Date on the supplier\'s invoice',
+    'Tedarikçi faturasının tarihi',
+  ],
+  'purSomePricesMissing': [
+    'بعض الأسعار ناقصة. يمكن إدخالها لاحقاً.',
+    'Some prices are missing. They can be filled in later.',
+    'Bazı fiyatlar eksik. Sonra girilebilir.',
+  ],
+  'purFreeCount': [
+    '+ {qty} مجاناً',
+    '+ {qty} free',
+    '+ {qty} bedava',
+  ],
+  'purExpiresOn': [
+    'ينتهي في {date}',
+    'Expires {date}',
+    'Son kullanma {date}',
+  ],
+  'purPriceMissing': [
+    'بلا سعر',
+    'No price',
+    'Fiyat yok',
+  ],
+  'purPaperPurchase': [
+    'سند استلام بضاعة',
+    'Goods received',
+    'Mal alış fişi',
+  ],
+  'purPaperReturn': [
+    'سند إعادة بضاعة',
+    'Goods sent back',
+    'Mal iade fişi',
+  ],
+  'purPaperPurchaseNo': [
+    'شراء رقم {no}',
+    'Purchase {no}',
+    'Alış No {no}',
+  ],
+  'purPaperReturnNo': [
+    'إعادة بضاعة رقم {no}',
+    'Goods sent back {no}',
+    'Geri gönderme No {no}',
+  ],
+  'purPaperFromPurchase': [
+    'من الشراء رقم {no}',
+    'From purchase {no}',
+    'Alış No {no} içinden',
+  ],
+  'purPaperFree': [
+    '+ {qty} مجاناً',
+    '+ {qty} free',
+    '+ {qty} bedava',
+  ],
+  'purPaperSupplier': [
+    'المورد',
+    'Supplier',
+    'Tedarikçi',
+  ],
+  'purPaperCashBack': [
+    'مبلغ مسترد',
+    'Money back',
+    'Geri alınan para',
+  ],
+  'purPaperRest': [
+    'الباقي علينا',
+    'Still owed',
+    'Kalan borç',
+  ],
+  'purPaperOffDebt': [
+    'خُصم من الدين',
+    'Taken off the debt',
+    'Borçtan düşülen',
+  ],
+  'purPaperVoucher': [
+    'سند دفع لمورد',
+    'Payment to a supplier',
+    'Tedarikçi ödeme makbuzu',
+  ],
+  'purPaperVoucherNo': [
+    'سند رقم {no}',
+    'Voucher {no}',
+    'Makbuz No {no}',
+  ],
+  'purPaperPaidTo': [
+    'دُفع إلى',
+    'Paid to',
+    'Ödenen',
+  ],
+  'purPaperPaidAs': [
+    'دُفع بقيمة',
+    'Paid as',
+    'Ödenen para',
+  ],
+  'purPaperStatement': [
+    'كشف حساب مورد',
+    'Supplier\'s statement',
+    'Tedarikçi hesap ekstresi',
+  ],
+  'purVoidTitle': [
+    'إلغاء الشراء {no}؟',
+    'Void purchase {no}?',
+    '{no} numaralı alış iptal edilsin mi?',
+  ],
+  'purVoidText': [
+    'تُخصم بضاعته من المخزون ولا تعود مديناً به. يبقى الشراء في القائمة بعلامة ملغى.',
+    'Its goods are taken off the stock again and you no longer owe it. The purchase stays on the list, marked voided.',
+    'Malları stoktan geri düşülür ve artık borcunuz olmaz. Alış listede iptal edildi işaretiyle kalır.',
+  ],
+  'purVoidTextPaid': [
+    'تُخصم بضاعته من المخزون ولا تعود مديناً به. وتُلغى الدفعة التي سُجّلت معه أيضاً: ما دُفع من الصندوق يُحسب عائداً إليه.',
+    'Its goods are taken off the stock again and you no longer owe it. The payment made with it is cancelled too: what came from the drawer counts as back in the drawer.',
+    'Malları stoktan geri düşülür ve artık borcunuz olmaz. Onunla yapılan ödeme de iptal edilir: kasadan çıkan para kasaya dönmüş sayılır.',
+  ],
+  'purVoid': [
+    'إلغاء الشراء',
+    'Void',
+    'İptal et',
+  ],
+  'purReasonPrices': [
+    'إدخال الأسعار',
+    'Prices filled in',
+    'Fiyatlar girildi',
+  ],
+  'purCorrectText': [
+    'يُلغى الشراء القديم ويحل المصحَّح محله بالتاريخ نفسه.',
+    'The old purchase is voided and the corrected one takes its place, with the same date.',
+    'Eski alış iptal edilir, düzeltilmiş olan aynı tarihle yerine geçer.',
+  ],
+  'purCorrect': [
+    'تصحيح',
+    'Correct',
+    'Düzelt',
+  ],
+  'purVoidedBadge': [
+    'ملغى',
+    'Voided',
+    'İptal edildi',
+  ],
+  'purPricesMissingBadge': [
+    'الأسعار ناقصة',
+    'Prices missing',
+    'Fiyatlar eksik',
+  ],
+  'purReturnedBadge': [
+    'أُعيدت بضاعة منه',
+    'Goods sent back',
+    'Mal geri gönderildi',
+  ],
+  'purReturnGoods': [
+    'إعادة بضاعة للمورد',
+    'Send goods back',
+    'Mal geri gönder',
+  ],
+  'purCorrectedBy': [
+    'عرض الشراء المصحَّح',
+    'Show the corrected purchase',
+    'Düzeltilmiş alışı göster',
+  ],
+  'purCorrects': [
+    'عرض الشراء الذي صحّحه',
+    'Show the purchase it corrects',
+    'Düzelttiği alışı göster',
+  ],
+  'purUnpaid': [
+    'الباقي للدفع: {amount}',
+    'Still to pay: {amount}',
+    'Kalan ödeme: {amount}',
+  ],
+  'purFillPrices': [
+    'إدخال الأسعار',
+    'Fill in the prices',
+    'Fiyatları gir',
+  ],
+  'purChangedCosts': [
+    '{n, plural, =1{تغيّرت تكلفة منتج واحد} =2{تغيّرت تكلفة منتجين} few{تغيّرت تكلفة {n} منتجات} many{تغيّرت تكلفة {n} منتجاً} other{تغيّرت تكلفة {n} منتج}}',
+    '{n, plural, =1{1 cost changed} other{{n} costs changed}}',
+    '{n, plural, other{{n} maliyet değişti}}',
+  ],
+  'purCodesMissing': [
+    '{n, plural, =1{حمّل رمز بطاقة واحدة} =2{حمّل رمزي بطاقتين} few{حمّل رموز {n} بطاقات} many{حمّل رموز {n} بطاقة} other{حمّل رموز {n} بطاقة}}',
+    '{n, plural, =1{Load the code of 1 card} other{Load the codes of {n} cards}}',
+    '{n, plural, other{{n} kartın kodunu yükle}}',
+  ],
+  'purSentBack': [
+    'المُعاد',
+    'Sent back',
+    'Geri gönderilenler',
+  ],
+  'purCameBack': [
+    'استُردّ {amount}',
+    '{amount} came back',
+    '{amount} geri alındı',
+  ],
+  'purReturnedCount': [
+    'أُعيد {qty}',
+    '{qty} sent back',
+    '{qty} geri gönderildi',
+  ],
+  'purCostsEach': [
+    'تكلفة الواحد: {amount}',
+    'Cost of one: {amount}',
+    'Birinin maliyeti: {amount}',
+  ],
+  'purNoMoreThan': [
+    'ليس أكثر من {amount}',
+    'No more than {amount}',
+    'En fazla {amount}',
+  ],
+  'purNothingLeft': [
+    'لم يبق من هذا الشراء ما يُعاد',
+    'Nothing of this purchase is left to send back',
+    'Bu alıştan geri gönderilecek bir şey kalmadı',
+  ],
+  'purReturnWorth': [
+    'القيمة {amount}',
+    'Worth {amount}',
+    'Değeri {amount}',
+  ],
+  'purPaidBack': [
+    'أعاد المورد مالاً',
+    'The supplier gave money back',
+    'Tedarikçi para iade etti',
+  ],
+  'purPaidBackHint': [
+    'وإلا ينقص ما عليك بهذا المقدار',
+    'Otherwise you simply owe that much less',
+    'Yoksa borcunuz o kadar azalır',
+  ],
+  'purCashGivesBack': [
+    'الشراء النقدي بلا حساب، لذلك يعود المبلغ في الحال.',
+    'A cash purchase has no account, so the money comes back at once.',
+    'Nakit alışın hesabı yoktur, para hemen geri alınır.',
+  ],
+  'purToDrawer': [
+    'وُضع في الصندوق',
+    'Put into the drawer',
+    'Kasaya konuldu',
+  ],
+  'purSendBack': [
+    'إعادة',
+    'Send back',
+    'Geri gönder',
+  ],
+  'purLeftToReturn': [
+    'حتى {qty}',
+    'Up to {qty}',
+    'En çok {qty}',
+  ],
+  'purHowManyBack': [
+    'الكمية المُعادة',
+    'How many go back',
+    'Kaç tane geri gidiyor',
+  ],
+  'purSellingPrice': [
+    'سعر البيع',
+    'Selling price',
+    'Satış fiyatı',
+  ],
+  'purChangedTitle': [
+    'تكاليف تغيّرت',
+    'Changed costs',
+    'Değişen maliyetler',
+  ],
+  'purNoChanges': [
+    'لم تتغيّر أي تكلفة',
+    'No cost changed',
+    'Hiçbir maliyet değişmedi',
+  ],
+  'purChangedHint': [
+    'السعر المقترح يحافظ على هامش ربحك. لا يتغيّر شيء حتى تضغط عليه.',
+    'The suggested price keeps the margin you had. Nothing changes until you tap it.',
+    'Önerilen fiyat eski kâr marjınızı korur. Dokunmadıkça hiçbir şey değişmez.',
+  ],
+  'purCostWas': [
+    'التكلفة {cost}',
+    'Cost {cost}',
+    'Maliyet {cost}',
+  ],
+  'purCostNow': [
+    'الآن {cost}',
+    'Now {cost}',
+    'Şimdi {cost}',
+  ],
+  'purPriceToday': [
+    'يُباع بـ {price}',
+    'Sells for {price}',
+    'Satış fiyatı {price}',
+  ],
+  'purMarginLeft': [
+    'الهامش الآن {percent}',
+    'Margin now {percent}',
+    'Marj şimdi {percent}',
+  ],
+  'purPriceSet': [
+    'أصبح السعر {price}',
+    'Price is {price} now',
+    'Fiyat artık {price}',
+  ],
+  'purSetPrice': [
+    'بيع بـ {price}',
+    'Sell for {price}',
+    '{price} olarak sat',
+  ],
+  'purOtherPrice': [
+    'سعر آخر',
+    'Another price',
+    'Başka fiyat',
+  ],
+  'purNoPurchases': [
+    'لا توجد مشتريات بعد. اضغط «استلام بضاعة» عند وصول بضاعة.',
+    'No purchases yet. Tap «Receive goods» when a delivery comes.',
+    'Henüz alış yok. Teslimat gelince «Mal al» düğmesine dokunun.',
+  ],
+  'purNothingFound': [
+    'لا توجد نتائج',
+    'Nothing found',
+    'Bir şey bulunamadı',
+  ],
+  'purSearchHint': [
+    'المورد أو الرقم أو المنتج',
+    'Supplier, number or product',
+    'Tedarikçi, numara veya ürün',
+  ],
+  'purFilterMissing': [
+    'أسعار ناقصة ({count})',
+    'Prices missing ({count})',
+    'Fiyatı eksik ({count})',
+  ],
+  'purDraft': [
+    'لم يُستلم بعد',
+    'Not received yet',
+    'Henüz teslim alınmadı',
+  ],
+  'purLineCount': [
+    '{n, plural, =0{بلا منتجات} =1{منتج واحد} =2{منتجان} few{{n} منتجات} many{{n} منتجاً} other{{n} منتج}}',
+    '{n, plural, =0{No products} =1{1 product} other{{n} products}}',
+    '{n, plural, =0{Ürün yok} other{{n} ürün}}',
+  ],
+  'purDraftDelete': [
+    'حذف هذه البضاعة غير المستلمة؟',
+    'Throw this delivery away?',
+    'Bu teslimat silinsin mi?',
+  ],
+  'purDraftDeleteText': [
+    'يُحذف ما كُتب. لم يُستلم شيء بعد.',
+    'What was typed in is deleted. Nothing was received yet.',
+    'Yazılanlar silinir. Henüz bir şey teslim alınmadı.',
+  ],
+  'purAskRolesTitle': [
+    'إعطاء المديرين صلاحيات المشتريات؟',
+    'Give managers the purchase permissions?',
+    'Yöneticilere alış izinleri verilsin mi?',
+  ],
+  'purAskRolesText': [
+    'الأدوار الموجودة لا تأخذ شيئاً جديداً وحدها. سيتمكن المديرون من استلام البضاعة وإدارة الموردين والدفع لهم.',
+    'The roles you have get nothing new by themselves. Managers could then receive goods, keep the suppliers and pay them.',
+    'Mevcut roller kendiliğinden yeni izin almaz. Yöneticiler mal alabilir, tedarikçileri yönetebilir ve onlara ödeme yapabilir.',
+  ],
+  'purSettingsUse': [
+    'تسجيل المشتريات',
+    'Enter purchases',
+    'Alışları kaydet',
+  ],
+  'purSettingsUseHint': [
+    'الموردون والبضاعة الواصلة وما عليك لهم ومتوسط تكلفة كل منتج',
+    'Suppliers, deliveries, what you owe them, and the average cost of each product',
+    'Tedarikçiler, teslimatlar, onlara borcunuz ve her ürünün ortalama maliyeti',
+  ],
+  'purOnTitle': [
+    'تسجيل المشتريات من الآن؟',
+    'Enter purchases from now on?',
+    'Bundan sonra alışlar kaydedilsin mi?',
+  ],
+  'purOnText': [
+    'من الآن تأتي تكلفة المنتج مما تشتريه، وتبدأ من تكلفته الحالية.',
+    'From now on the cost of a product comes from what you buy. It starts from the cost it has today.',
+    'Bundan sonra ürünün maliyeti aldıklarınızdan gelir. Bugünkü maliyetinden başlar.',
+  ],
+  'purOnExpenses': [
+    'لا تسجّل البضاعة كمصاريف بعد الآن. الربح يحسب تكلفة ما تبيعه، فتُحسب مرتين.',
+    'Do not enter deliveries as expenses any more. The profit already counts the cost of what you sell, so they would be counted twice.',
+    'Teslimatları artık gider olarak girmeyin. Kâr, sattığınızın maliyetini zaten hesaba katar; iki kez sayılmış olur.',
+  ],
+  'purOffTitle': [
+    'إيقاف تسجيل المشتريات؟',
+    'Stop entering purchases?',
+    'Alış kaydı durdurulsun mu?',
+  ],
+  'purOffText': [
+    'تُخفى المشتريات والموردون ولا يُحذف شيء. يحتفظ كل منتج بمتوسط تكلفته الحالي كتكلفة له.',
+    'Purchases and suppliers are hidden, nothing is deleted. Each product keeps the average cost it has now as its cost.',
+    'Alışlar ve tedarikçiler gizlenir, hiçbir şey silinmez. Her ürün şimdiki ortalama maliyetini maliyet olarak korur.',
+  ],
+  'purSwitchOn': [
+    'تشغيل',
+    'Switch on',
+    'Aç',
+  ],
+  'purSwitchOff': [
+    'إيقاف',
+    'Switch off',
+    'Kapat',
+  ],
+  'purPermReceive': [
+    'استلام البضاعة وإعادتها وإلغاء شراء',
+    'Receive goods, send them back, void a purchase',
+    'Mal alma, geri gönderme ve alış iptali',
+  ],
+  'purPermSuppliers': [
+    'إضافة الموردين وتعديلهم وتصحيح ما علينا لهم',
+    'Add and edit suppliers, correct what is owed',
+    'Tedarikçi ekleme ve düzenleme, borcu düzeltme',
+  ],
+  'purPermPay': [
+    'رؤية ما علينا للموردين والدفع لهم',
+    'See what is owed to suppliers and pay them',
+    'Tedarikçi borçlarını görme ve ödeme',
+  ],
+  'purAuditVoid': [
+    'إلغاء شراء',
+    'Purchase voided',
+    'Alış iptal edildi',
+  ],
+  'purAuditReturn': [
+    'إعادة بضاعة إلى مورد',
+    'Goods sent back to a supplier',
+    'Tedarikçiye mal geri gönderildi',
+  ],
+  'purAuditReversal': [
+    'إلغاء حركة مورد',
+    'Supplier entry cancelled',
+    'Tedarikçi kaydı iptal edildi',
+  ],
+  'purAuditAdjustment': [
+    'تصحيح رصيد مورد',
+    'Supplier balance corrected',
+    'Tedarikçi bakiyesi düzeltildi',
+  ],
+  'purAuditCostSet': [
+    'تصحيح تكلفة',
+    'Cost corrected',
+    'Maliyet düzeltildi',
+  ],
+  'purAuditSettings': [
+    'تغيير إعداد المشتريات',
+    'Purchases setting changed',
+    'Alış ayarı değişti',
+  ],
+  'purAuditSameDelivery': [
+    'بضاعة ربما أُدخلت مرتين',
+    'One delivery perhaps entered twice',
+    'Teslimat iki kez girilmiş olabilir',
+  ],
+  'purAuditSameSupplier': [
+    'مورد ربما أُضيف مرتين',
+    'One supplier perhaps added twice',
+    'Tedarikçi iki kez eklenmiş olabilir',
+  ],
 };

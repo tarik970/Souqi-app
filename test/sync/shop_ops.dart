@@ -5,6 +5,7 @@ import 'package:souqi/core/constants/settings_keys.dart';
 import 'package:souqi/core/security/code_cipher.dart';
 import 'package:souqi/core/vouchers/code_import.dart';
 import 'package:souqi/data/db/sync_schema.dart';
+import 'package:souqi/data/repositories/average_costs.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/data/repositories/stock_ledger.dart';
@@ -16,6 +17,7 @@ import 'package:souqi/domain/models/shift.dart';
 import 'package:souqi/domain/models/stock.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'purchase_sim.dart';
 import 'stock_sim.dart';
 
 /// A SHOP AT WORK, AT RANDOM: what the owner and the cashiers of a Hub do
@@ -33,9 +35,9 @@ import 'stock_sim.dart';
 /// STOCK ([stock]; app 2.0.0): the owner switches inventory on (and now and
 /// then off and on again), says what may be sold below zero and what is
 /// little; everybody counts, throws away and takes a mistake back; and goods
-/// come in with a cost (the raw movement of a purchase: its screens are
-/// 2.0b's). The sales, voids and returns of every other step move their
-/// goods as the app's own do.
+/// come in with a cost. The sales, voids and returns of every other step move
+/// their goods as the app's own do. And (app 2.0.1; [PurchaseOps]) everybody
+/// receives deliveries, pays suppliers, corrects costs and makes groups.
 ///
 /// The steps write through plain SQL and, where the app's own rules make
 /// the order of writes matter (a shift and its cash), through the app's
@@ -172,6 +174,9 @@ class ShopOps {
     ('stock write-off undone', 2, undoWriteOff),
   ];
 
+  late final PurchaseOps _purchases =
+      PurchaseOps(db, random, _tag, client: client);
+
   late final List<(String, int, Future<void> Function())> _ownerStockSteps = [
     ('stock switch', 2, switchStock),
     ('stock rule', 2, stockRule),
@@ -181,10 +186,17 @@ class ShopOps {
   /// One random step.
   Future<void> step() async {
     final steps = client
-        ? [..._clientSteps, if (stock) ..._stockSteps]
+        ? [
+            ..._clientSteps,
+            if (stock) ...[..._stockSteps, ..._purchases.steps],
+          ]
         : [
             ..._steps,
-            if (stock) ...[..._stockSteps, ..._ownerStockSteps],
+            if (stock) ...[
+              ..._stockSteps,
+              ..._ownerStockSteps,
+              ..._purchases.steps,
+            ],
             ('payment', 4, payment),
             ('product same code', 2, addProductWithCommonCode),
           ];
@@ -275,6 +287,11 @@ class ShopOps {
       _ => {'name': 'Renamed ${_tag()}'},
     };
     await db.update('products', change, where: 'id = ?', whereArgs: [id]);
+    // (As `ProductRepository.update` does: an average starts from this cost.)
+    if (change.containsKey('cost_minor')) {
+      await AverageCosts.ownCostChanged(db, id);
+      await AverageCosts.refresh(db, productId: id);
+    }
   }
 
   /// Two products trade their codes — three writes, the way the unique
@@ -644,6 +661,7 @@ class ShopOps {
     if (await StockLedger.switchedOnAt(db) == null) {
       await stock.switchOn();
       await SimStock.noteSoldBefore(db);
+      if (random.nextInt(4) > 0) await _purchases.flip();
     } else if (random.nextInt(4) == 0) {
       await stock.switchOff();
     }
@@ -706,8 +724,8 @@ class ShopOps {
     }
   }
 
-  /// A delivery, as the movement it will be in 2.0b — the only thing yet
-  /// that has a cost, so what the average-cost law is checked on.
+  /// Goods with a cost and no paper, as the bare movement — what a purchase
+  /// leaves behind once its year was archived.
   Future<void> goodsIn() async {
     final shelf = await _shelf();
     if (shelf == null) return;

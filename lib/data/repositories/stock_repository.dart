@@ -12,6 +12,9 @@ import '../../domain/models/stock.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import 'audit_repository.dart';
+import 'average_costs.dart';
+import 'product_repository.dart';
+import 'purchase_switch.dart';
 import 'settings_repository.dart';
 import 'stock_ledger.dart';
 
@@ -39,14 +42,20 @@ class StockRepository {
           '${_now()}',
         );
         await settings.setString(SettingsKeys.inventoryEnabled, '1');
+        await PurchaseSwitch.stockSwitched(txn, on: true);
+        await AverageCosts.forgetAll(txn);
+        await AverageCosts.refresh(txn);
         await _log(txn, {'inventory': 1, 'approved_by': approvedBy});
       });
 
   /// INVENTORY OFF: everything is hidden, nothing is deleted.
   Future<void> switchOff({String? approvedBy}) => _db.transaction((txn) async {
         await _mainOnly(txn);
+        await PurchaseSwitch.stockSwitched(txn, on: false);
         await SettingsRepository(txn)
             .setString(SettingsKeys.inventoryEnabled, '0');
+        await AverageCosts.forgetAll(txn);
+        await AverageCosts.refresh(txn);
         await _log(txn, {'inventory': 0, 'approved_by': approvedBy});
       });
 
@@ -82,7 +91,8 @@ class StockRepository {
         await _log(txn, {'below_zero': mode.db, 'approved_by': approvedBy});
       });
 
-  /// "Other devices can count stock" — for a shop without users.
+  /// "Other devices can receive, count and move stock" — for a shop without
+  /// users.
   Future<void> setCountersStock(bool on) => _db.transaction((txn) async {
         await _mainOnly(txn);
         await SettingsRepository(txn)
@@ -192,11 +202,13 @@ class StockRepository {
 
   /// THE STOCK LIST at [locationId]: the products on sale that are counted,
   /// by name. [query] matches a name, a short code or a barcode (a
-  /// carton's too).
+  /// carton's too). [groupId]: one product group only (app 2.0.1; 0 = the
+  /// products that are in none).
   Future<List<StockItem>> list({
     required int locationId,
     StockFilter filter = StockFilter.all,
     String query = '',
+    int? groupId,
     int limit = 100,
     int offset = 0,
   }) async {
@@ -215,7 +227,7 @@ class StockRepository {
     final rows = await _db.rawQuery(
       'SELECT p.*, $_stockColumns FROM products p $_stockJoins '
       'WHERE p.is_active = 1 AND ${StockLedger.trackedSql('p')} '
-      'AND ${_filterSql(filter)} $search'
+      'AND ${_filterSql(filter)} ${_groupSql(groupId)}$search'
       'ORDER BY p.name_norm, p.id LIMIT ? OFFSET ?',
       [
         locationId,
@@ -238,8 +250,19 @@ class StockRepository {
     ];
   }
 
-  /// "312 of 1,840 counted", how many are low, how many below zero.
-  Future<StockProgress> progress({required int locationId}) async {
+  /// (A number of ours, written into the statement.)
+  static String _groupSql(int? groupId) => switch (groupId) {
+        null => '',
+        ProductRepository.withoutGroup => 'AND p.group_id IS NULL ',
+        final id => 'AND p.group_id = $id ',
+      };
+
+  /// "312 of 1,840 counted", how many are low, how many below zero — of
+  /// everything, or of one group.
+  Future<StockProgress> progress({
+    required int locationId,
+    int? groupId,
+  }) async {
     final since = await StockLedger.switchedOnAt(_db);
     if (since == null) return const StockProgress();
     final row = (await _db.rawQuery(
@@ -249,7 +272,8 @@ class StockRepository {
       'AND l.qty_thousandths <= COALESCE(r.min_thousandths, 0)), 0) AS low, '
       'COALESCE(SUM(l.counted_at >= ? AND l.qty_thousandths < 0), 0) AS below '
       'FROM products p $_stockJoins '
-      'WHERE p.is_active = 1 AND ${StockLedger.trackedSql('p')}',
+      'WHERE p.is_active = 1 ${_groupSql(groupId)}'
+      'AND ${StockLedger.trackedSql('p')}',
       [since, since, since, locationId, locationId],
     ))
         .first;
@@ -337,8 +361,8 @@ class StockRepository {
   // ---- What a person does ----------------------------------------------------
 
   /// The ledger of a shop that keeps stock; a counter of a shop without
-  /// users that was told not to count is refused.
-  static Future<StockLedger> _mayWrite(DatabaseExecutor txn) async {
+  /// users that was told not to receive, count and move it is refused.
+  static Future<StockLedger> mayWrite(DatabaseExecutor txn) async {
     final ledger = await StockLedger.open(txn);
     if (ledger == null) throw StateError('inventory is off');
     if (!await StockLedger.isMain(txn)) {
@@ -366,7 +390,7 @@ class StockRepository {
     String? note,
   }) =>
       _db.transaction((txn) async {
-        final ledger = await _mayWrite(txn);
+        final ledger = await mayWrite(txn);
         var total = countedThousandths;
         if (add) {
           final there = await txn.query(
@@ -399,7 +423,7 @@ class StockRepository {
     String? approvedBy,
   }) =>
       _db.transaction((txn) async {
-        final ledger = await _mayWrite(txn);
+        final ledger = await mayWrite(txn);
         final id = await ledger.writeOff(
           productId: productId,
           locationId: locationId,
@@ -413,7 +437,7 @@ class StockRepository {
   /// Takes a write-off back. False when it was already.
   Future<bool> cancelWriteOff(int movementId, {String? approvedBy}) =>
       _db.transaction((txn) async {
-        final ledger = await _mayWrite(txn);
+        final ledger = await mayWrite(txn);
         if (!await ledger.cancelWriteOff(movementId)) return false;
         await _logMovement(
           txn,
@@ -466,7 +490,7 @@ class StockRepository {
     var done = 0;
     while (true) {
       final some = await _db.transaction((txn) async {
-        final ledger = await _mayWrite(txn);
+        final ledger = await mayWrite(txn);
         final rows = await txn.rawQuery(
           'SELECT p.id FROM products p '
           'LEFT JOIN stock_levels l ON l.product_id = p.id '
@@ -558,7 +582,10 @@ class StockRepository {
   /// WHAT THE SHELVES ARE WORTH at [locationId], by the cost this device
   /// knows. Products below zero are listed apart and NOT subtracted (§19.1):
   /// they are a mistake to look at, not goods.
-  Future<StockValueReport> value({required int locationId}) async {
+  Future<StockValueReport> value({
+    required int locationId,
+    int? groupId,
+  }) async {
     final since = await StockLedger.switchedOnAt(_db);
     if (since == null) return const StockValueReport();
     final ledger = (await StockLedger.open(_db))!;
@@ -571,7 +598,8 @@ class StockRepository {
       'FROM stock_levels l JOIN products p ON p.id = l.product_id '
       'LEFT JOIN units u ON u.id = p.unit_id '
       'WHERE l.location_id = ? AND l.counted_at >= ? '
-      'AND l.qty_thousandths != 0 AND ${StockLedger.trackedSql('p')} '
+      'AND l.qty_thousandths != 0 ${_groupSql(groupId)}'
+      'AND ${StockLedger.trackedSql('p')} '
       'ORDER BY p.name_norm, p.id',
       [locationId, since],
     )) {
@@ -598,6 +626,81 @@ class StockRepository {
       lines: lines,
       belowZero: negative,
       unknownCost: unknown,
+    );
+  }
+
+  /// THE STOCK CHECKED AGAINST ITS COST (design §7.5): where what the goods
+  /// at [locationId] are worth came from. Of the counted products whose cost
+  /// is known. Null while the shop does not enter purchases.
+  ///
+  /// It reads every movement of them, [block] products at a time, so that a
+  /// sale never waits for more than one block.
+  Future<StockCostCheck?> costCheck({
+    required int locationId,
+    int? groupId,
+    int block = 300,
+  }) async {
+    final since = await StockLedger.switchedOnAt(_db);
+    if (since == null || await AverageCosts.since(_db) == null) return null;
+    final ledger = (await StockLedger.open(_db))!;
+    final costs = await ledger.costBook();
+    final levels = await _db.rawQuery(
+      'SELECT p.id, l.qty_thousandths AS qty FROM stock_levels l '
+      'JOIN products p ON p.id = l.product_id '
+      'WHERE l.location_id = ? AND l.counted_at >= ? ${_groupSql(groupId)}'
+      'AND ${StockLedger.trackedSql('p')} ORDER BY p.id',
+      [locationId, since],
+    );
+    final ids = <int>[];
+    var now = 0;
+    for (final row in levels) {
+      final id = row['id']! as int;
+      final value = costs(id, row['qty']! as int);
+      if (value == null) continue;
+      ids.add(id);
+      now += value;
+    }
+    final sums = <StockMovementType?, int>{};
+    for (var i = 0; i < ids.length; i += block) {
+      final some =
+          ids.sublist(i, i + block < ids.length ? i + block : ids.length);
+      for (final row in await _db.rawQuery(
+        'SELECT m.type, SUM(m.value_base_minor) AS value '
+        'FROM stock_movements m WHERE m.product_id IN (${some.join(', ')}) '
+        'AND m.location_id = ? GROUP BY m.type',
+        [locationId],
+      )) {
+        final type = StockMovementType.fromDb(row['type']);
+        sums[type] = (sums[type] ?? 0) + ((row['value'] as int?) ?? 0);
+      }
+    }
+    int of(List<StockMovementType> types) =>
+        types.fold(0, (sum, type) => sum + (sums[type] ?? 0));
+    final opening = of([StockMovementType.opening]);
+    final bought = of([
+      StockMovementType.purchase,
+      StockMovementType.purchaseVoid,
+      StockMovementType.purchaseReturn,
+    ]);
+    final sold = of([
+      StockMovementType.sale,
+      StockMovementType.saleVoid,
+      StockMovementType.customerReturn,
+    ]);
+    final lost = of([
+      StockMovementType.writeOff,
+      StockMovementType.reversal,
+      StockMovementType.count,
+      StockMovementType.countFix,
+    ]);
+    final all = sums.values.fold(0, (sum, value) => sum + value);
+    return StockCostCheck(
+      openingBaseMinor: opening,
+      purchasesBaseMinor: bought,
+      salesBaseMinor: -sold,
+      lossesBaseMinor: -lost,
+      otherBaseMinor: all - opening - bought - sold - lost,
+      nowBaseMinor: now,
     );
   }
 }

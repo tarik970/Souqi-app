@@ -8,6 +8,7 @@ import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/sideways.dart';
 import '../../domain/models/stock.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../products/product_groups.dart';
 import '../security/admin_lock.dart';
 import '../users/authorize.dart';
 import '../vouchers/code_scan_screen.dart';
@@ -57,6 +58,9 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
   String _query = '';
   int _limit = _page;
 
+  /// One group of products only (app 2.0.1); null = all.
+  int? _group;
+
   /// What was on screen while the next answer is being read: the list does
   /// not blink at every letter, and more rows join it instead of replacing
   /// it.
@@ -79,6 +83,12 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
         _shown = null;
       });
 
+  void _setGroup(int? groupId) => setState(() {
+        _group = groupId;
+        _limit = _page;
+        _shown = null;
+      });
+
   Future<void> _scan() async {
     final scanned = await scanOneBarcode(context);
     if (scanned == null || !mounted) return;
@@ -91,7 +101,9 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
     if (!await authorize(context, Permission.countStock)) return;
     if (!navigator.mounted) return;
     await navigator.push(
-      MaterialPageRoute<void>(builder: (_) => const StockCountScreen()),
+      MaterialPageRoute<void>(
+        builder: (_) => StockCountScreen(groupId: _group),
+      ),
     );
   }
 
@@ -115,9 +127,18 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
     final theme = Theme.of(context);
     final locale = ref.watch(appLocaleProvider).languageCode;
     String number(int value) => formatMinor(value, decimals: 0, locale: locale);
-    final progress = ref.watch(stockProgressProvider).value;
+    final group = _group;
+    final progress = ref
+        .watch(
+          group == null
+              ? stockProgressProvider
+              : stockGroupProgressProvider(group),
+        )
+        .value;
     final list = ref.watch(
-      stockListProvider((filter: _filter, query: _query, limit: _limit)),
+      stockListProvider(
+        (filter: _filter, query: _query, groupId: group, limit: _limit),
+      ),
     );
     final items = _shown = list.value ?? _shown;
 
@@ -265,6 +286,7 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
               ),
             ),
           ),
+          ProductGroupBar(selected: group, onSelected: _setGroup),
           const SizedBox(height: 4),
           Expanded(child: body),
         ],

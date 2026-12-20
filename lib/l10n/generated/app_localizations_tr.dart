@@ -11529,4 +11529,970 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get stkSummaryLow => 'Stoku azalan ürünler';
+
+  @override
+  String get costAverage => 'Ortalama maliyet';
+
+  @override
+  String get costAverageHelper =>
+      'Alışlarınızdan hesaplanır. Yapılmış satışlar satıldıkları maliyetle kalır.';
+
+  @override
+  String get costCorrect => 'Maliyeti düzelt';
+
+  @override
+  String get costCorrectText =>
+      'Bundan sonra ortalama bu maliyetten yeniden başlar. Sattıklarınız değişmez.';
+
+  @override
+  String get costCorrectReason => 'Neden?';
+
+  @override
+  String get costCorrectReasonRequired => 'Nedenini yazın';
+
+  @override
+  String get docKindPurchase => 'Alışlar ve tedarikçiler';
+
+  @override
+  String get grpAll => 'Tüm gruplar';
+
+  @override
+  String get grpNone => 'Grupsuz';
+
+  @override
+  String get grpField => 'Grup';
+
+  @override
+  String get grpNew => 'Yeni grup';
+
+  @override
+  String get grpRename => 'Grubu yeniden adlandır';
+
+  @override
+  String get grpName => 'Grubun adı';
+
+  @override
+  String get grpNameRequired => 'Bir ad girin';
+
+  @override
+  String get grpTitle => 'Ürün grupları';
+
+  @override
+  String grpTaken(String name) {
+    return '«$name» adında bir grup zaten var';
+  }
+
+  @override
+  String get grpEmpty =>
+      'Henüz grup yok. Ürünleri bir araya getirin — içecek, temizlik, telefon — ve ürünlerde, stokta ve raporlarda tek bir gruba bakın.';
+
+  @override
+  String grpProducts(String count) {
+    return 'Ürün: $count';
+  }
+
+  @override
+  String get grpOffBadge => 'Kapalı';
+
+  @override
+  String get grpSwitchOff => 'Kapat';
+
+  @override
+  String get grpSwitchOn => 'Aç';
+
+  @override
+  String get grpUntickAll => 'Gösterilenlerin işaretini kaldır';
+
+  @override
+  String get grpTickAll => 'Gösterilenlerin hepsini işaretle';
+
+  @override
+  String grpNowIn(String name) {
+    return 'Şu an «$name» grubunda';
+  }
+
+  @override
+  String get profitLosses => 'Kayıplar';
+
+  @override
+  String get profitLossesHint =>
+      'Zayiat düşülen ve sayımda eksik çıkan mallar, maliyetiyle';
+
+  @override
+  String get profitNetHintLosses =>
+      'Brüt kârdan dönemin giderleri ve kayıpları düşülür.';
+
+  @override
+  String get shiftCashSuppliers => 'Tedarikçilere ödenen';
+
+  @override
+  String get dailySummaryCashHintSuppliers =>
+      'Nakit satışlar − nakit iadeler − kasadan ödenen giderler ve tedarikçi ödemeleri + nakit borç tahsilatları. Kasayı sayıp karşılaştırın.';
+
+  @override
+  String get stkCheckTitle => 'Değer nereden geliyor';
+
+  @override
+  String get stkCheckEven => 'Hesap tutuyor';
+
+  @override
+  String stkCheckDiffers(String amount) {
+    return 'Maliyet farkları: $amount';
+  }
+
+  @override
+  String get stkCheckOpening => 'İlk sayımlar';
+
+  @override
+  String get stkCheckPurchases => 'Alışlar';
+
+  @override
+  String get stkCheckSales => 'Satılanların maliyeti';
+
+  @override
+  String get stkCheckLosses => 'Kayıplar';
+
+  @override
+  String get stkCheckOther => 'Diğer';
+
+  @override
+  String get stkCheckExpected => 'Olması gereken değer';
+
+  @override
+  String get stkCheckNow => 'Şimdiki değer';
+
+  @override
+  String get stkCheckHint =>
+      'Fark olması normaldir: alış girilmeden önce satılan mallar o anda bilinen maliyetle kalır ve maliyetler yuvarlanır. Kâra dahil değildir.';
+
+  @override
+  String get purTitle => 'Alışlar';
+
+  @override
+  String get purSuppliers => 'Tedarikçiler';
+
+  @override
+  String get purReceiveGoods => 'Mal al';
+
+  @override
+  String get purToPay => 'Ödenecekler';
+
+  @override
+  String get purCashSupplier => 'Nakit alış (tedarikçisiz)';
+
+  @override
+  String purWeOwe(String amount) {
+    return 'Borcumuz $amount';
+  }
+
+  @override
+  String purTheyOwe(String amount) {
+    return 'Bize borçları $amount';
+  }
+
+  @override
+  String purPaidInFull(String amount) {
+    return 'Tamamı ödendi: $amount';
+  }
+
+  @override
+  String purPayAll(String amount) {
+    return 'Tamamı: $amount';
+  }
+
+  @override
+  String purAllOfIt(String amount) {
+    return 'Tamamı: $amount';
+  }
+
+  @override
+  String get purPaidWith => 'Ödenen para birimi';
+
+  @override
+  String get purHandedOver => 'Verilen tutar';
+
+  @override
+  String get purFromDrawer => 'Kasadan';
+
+  @override
+  String get purFromDrawerHint => 'Açık vardiyanın nakdinden düşer';
+
+  @override
+  String get purEntryPurchase => 'Alış';
+
+  @override
+  String get purEntryPayment => 'Ödeme';
+
+  @override
+  String get purEntryReturn => 'Geri gönderilen mal';
+
+  @override
+  String get purEntryOpening => 'Başlangıç bakiyesi';
+
+  @override
+  String get purEntryAdjustment => 'Düzeltme';
+
+  @override
+  String get purEntryReversal => 'İptal';
+
+  @override
+  String get purEntryRefund => 'Tedarikçiden geri alınan para';
+
+  @override
+  String get purEntryOther => 'Diğer kayıt';
+
+  @override
+  String get purErrVoided => 'Bu alış zaten iptal edilmiş.';
+
+  @override
+  String get purErrReturned =>
+      'Bu alıştan mal geri gönderildi; artık iptal edilemez veya düzeltilemez.';
+
+  @override
+  String get purErrTooMuch => 'Gelen ve geri gönderilebilecek olandan fazla';
+
+  @override
+  String get purErrNothing => 'Kaç tane geldiğini girin';
+
+  @override
+  String get purErrCash =>
+      'Nakit alışta borçlanılacak tedarikçi yok: tamamını şimdi ödeyin.';
+
+  @override
+  String get purErrPaidTooMuch => 'Alışın tutarından fazla';
+
+  @override
+  String get purErrSupplierGone =>
+      'Bu tedarikçi artık yok. Başka birini seçin.';
+
+  @override
+  String purErrGone(String name) {
+    return '«$name» artık yok. Satırı kaldırıp yeniden ekleyin.';
+  }
+
+  @override
+  String purErrNoRate(String currency) {
+    return '$currency için henüz kur yok. Ayarlar → Para birimleri bölümünden girin.';
+  }
+
+  @override
+  String get purErrEntry => 'Bu kayıt iptal edilemez.';
+
+  @override
+  String get purErrNotFound => 'Bu alış bu cihazda yok.';
+
+  @override
+  String get purFactOn => 'Açıldı';
+
+  @override
+  String get purFactOff => 'Kapatıldı';
+
+  @override
+  String get purFactTaxIn => 'Vergi maliyete dahil';
+
+  @override
+  String get purFactTaxOut => 'Vergi maliyete dahil değil';
+
+  @override
+  String purReviewDeliveryTitle(String supplier) {
+    return '«$supplier»: aynı teslimat iki kez mi?';
+  }
+
+  @override
+  String purReviewDeliveryText(String doc, String other) {
+    return '$doc ve $other numaralı alışlar aynı tedarikçi numarasını ve aynı tutarı taşıyor. Tek bir teslimatsa birini iptal edin: malı ve borcu geri alınır.';
+  }
+
+  @override
+  String get purReviewVoidOne => 'Tek teslimat: bunu iptal et';
+
+  @override
+  String get purReviewTwo => 'İki ayrı teslimat';
+
+  @override
+  String get purReviewVoidNote => 'İki kez girildi';
+
+  @override
+  String purReviewSupplierTitle(String name) {
+    return '«$name» iki kez eklendi';
+  }
+
+  @override
+  String get purReviewSupplierText =>
+      'İki cihaz bu ad veya telefonla tedarikçi oluşturdu. Tek kişiyse yenisi kapatılır, eskisiyle devam edersiniz; hesabındakiler orada kalır.';
+
+  @override
+  String get purReviewOneSupplier => 'Aynı kişi';
+
+  @override
+  String get purReviewTwoSuppliers => 'İki ayrı kişi';
+
+  @override
+  String purHandInPurchase(String doc, String supplier) {
+    return '$doc numaralı alış, «$supplier»';
+  }
+
+  @override
+  String purHandInVoid(String doc, String supplier) {
+    return '$doc numaralı alış iptal edildi, «$supplier»';
+  }
+
+  @override
+  String purHandInReturn(String doc, String supplier) {
+    return '$doc numaralı geri gönderme, «$supplier»';
+  }
+
+  @override
+  String purHandInEntry(String amount, String supplier) {
+    return '«$supplier» hesabında $amount';
+  }
+
+  @override
+  String get purNewSupplier => 'Yeni tedarikçi';
+
+  @override
+  String get purEditSupplier => 'Tedarikçiyi düzenle';
+
+  @override
+  String get purUsualCurrency => 'Alışılmış para birimi';
+
+  @override
+  String get purDeliveryDays => 'Teslimat kaç günde gelir';
+
+  @override
+  String purDeliversIn(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString günde teslim eder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purSupplierActive => 'Kullanımda';
+
+  @override
+  String get purSupplierActiveHint =>
+      'Kapatılınca tedarikçi artık önerilmez; hesabı kalır.';
+
+  @override
+  String purSameSupplierTitle(String name) {
+    return '«$name» mi?';
+  }
+
+  @override
+  String get purSameSupplierText =>
+      'Bu ad veya telefonla bir tedarikçi zaten var.';
+
+  @override
+  String get purSameSupplierNo => 'Hayır, yeni ekle';
+
+  @override
+  String get purSameSupplierYes => 'Evet, onu kullan';
+
+  @override
+  String get purNoSuppliers => 'Henüz tedarikçi yok';
+
+  @override
+  String get purPickSupplier => 'Tedarikçiyi seçin';
+
+  @override
+  String get purChooseSupplier => 'Önce tedarikçiyi seçin';
+
+  @override
+  String get purSearchSupplier => 'Ad veya telefonla ara';
+
+  @override
+  String purAbout(String amount) {
+    return 'Toplam yaklaşık $amount';
+  }
+
+  @override
+  String get purShowInactive => 'Kapatılanları göster';
+
+  @override
+  String get purSwitchedOff => 'Kapalı';
+
+  @override
+  String get purNothingToPay => 'Ödenecek bir şey yok';
+
+  @override
+  String purOf(String amount) {
+    return 'toplam $amount';
+  }
+
+  @override
+  String purWasDue(String date) {
+    return 'Vadesi $date idi';
+  }
+
+  @override
+  String purDue(String date) {
+    return 'Vade $date';
+  }
+
+  @override
+  String get purCancelDrawer =>
+      'Kayıt hesapta üstü çizili kalır ve ikinci bir kayıt onu iptal eder. Kasadan ödenmişti: tutar, açık vardiyanın kasasına dönmüş sayılır.';
+
+  @override
+  String get purCashHint =>
+      'Pazardan alınanlar gibi tedarikçisiz alışlar için. Hemen ödenir, burada borç olmaz.';
+
+  @override
+  String get purOweNothing => 'Borç yok';
+
+  @override
+  String get purPay => 'Öde';
+
+  @override
+  String get purAccount => 'Hesap';
+
+  @override
+  String get purCorrectBalance => 'Bakiyeyi düzelt';
+
+  @override
+  String purNumber(String no) {
+    return 'Alış $no';
+  }
+
+  @override
+  String purPaidAs(String amount) {
+    return '$amount olarak ödendi';
+  }
+
+  @override
+  String get purPayWhichDebt => 'Hangi borç ödeniyor';
+
+  @override
+  String purMoreThanOwed(String amount) {
+    return 'Borcunuzdan $amount fazla. Hesapta lehinize kalır.';
+  }
+
+  @override
+  String get purOweThem => 'Biz borçluyuz';
+
+  @override
+  String get purOweUs => 'Onlar borçlu';
+
+  @override
+  String get purOweMore => 'Borcumuz artar';
+
+  @override
+  String get purOweLess => 'Borcumuz azalır';
+
+  @override
+  String get purNoDate => 'Yok';
+
+  @override
+  String get purSameDeliveryTitle => 'Bu teslimat zaten girildi mi?';
+
+  @override
+  String purSameDeliveryText(
+    String doc,
+    String supplier,
+    String no,
+    String day,
+  ) {
+    return '«$supplier» tedarikçisinin $doc numarası, $day tarihli $no numaralı alışta var.';
+  }
+
+  @override
+  String get purSameDeliveryBack => 'Geri dön';
+
+  @override
+  String get purSameDeliveryAnyway => 'Yine de al';
+
+  @override
+  String get purRemoveLine => 'Satırı kaldır';
+
+  @override
+  String get purPiece => 'adet';
+
+  @override
+  String purPriceOf(String unit) {
+    return '$unit fiyatı';
+  }
+
+  @override
+  String get purBuyingPrice => 'Alış fiyatı';
+
+  @override
+  String purIsFor(String price, String unit) {
+    return '= $unit başına $price';
+  }
+
+  @override
+  String get purFree => 'Ayrıca bedava gelen';
+
+  @override
+  String get purLineDiscount => 'Bu satırda indirim';
+
+  @override
+  String get purExpires => 'Son kullanma tarihi';
+
+  @override
+  String get purShelfBefore => 'Bu teslimattan önce rafta olan';
+
+  @override
+  String get purShelfHint =>
+      'Bu ürün henüz sayılmadı. Önceden elinizde olanı girin, sayılmış olur. Sonra saymak için boş bırakın.';
+
+  @override
+  String get purCorrectTitle => 'Alışı düzelt';
+
+  @override
+  String get purAddProduct => 'Ürün okutun veya arayın';
+
+  @override
+  String purNewProduct(String name) {
+    return 'Yeni ürün «$name»';
+  }
+
+  @override
+  String get purDocNo => 'Tedarikçinin fatura numarası';
+
+  @override
+  String get purCurrency => 'Para birimi';
+
+  @override
+  String get purNoLines =>
+      'Listede henüz bir şey yok. Geleni okutun veya arayın.';
+
+  @override
+  String get purSameDay => 'Düzeltilen alış tarihini korur';
+
+  @override
+  String get purDay => 'Geldiği gün';
+
+  @override
+  String get purToday => 'Bugün';
+
+  @override
+  String get purMoreCosts =>
+      'Fatura tarihi, vade, indirim, nakliye, vergi, not';
+
+  @override
+  String get purMorePlain => 'Fatura tarihi, vade, not';
+
+  @override
+  String get purPaidNow => 'Şimdi ödenen';
+
+  @override
+  String get purPaidNowHint =>
+      'Tamamı veya bir kısmı. Kalanı tedarikçiye borç olur.';
+
+  @override
+  String get purSaveCorrection => 'Düzeltmeyi kaydet';
+
+  @override
+  String get purReceive => 'Teslim al';
+
+  @override
+  String get purDiscount => 'İndirim';
+
+  @override
+  String get purTransport => 'Nakliye';
+
+  @override
+  String get purTransportElsewhere => 'Nakliye başkasına ödendi';
+
+  @override
+  String get purTransportElsewhereHint =>
+      'Malların maliyetine girer ama tedarikçiye borç olmaz.';
+
+  @override
+  String get purTransportApart => 'Nakliye, ayrı ödendi';
+
+  @override
+  String get purNotAnExpense =>
+      'Ayrıca gider olarak girmeyin: zaten maliyetin içinde.';
+
+  @override
+  String get purTax => 'Vergi';
+
+  @override
+  String get purTaxInCost => 'Vergi maliyete dahil';
+
+  @override
+  String get purTaxInCostHint => 'Alış vergisini geri alıyorsanız kapatın';
+
+  @override
+  String get purTaxNotInCost => 'maliyete dahil değil';
+
+  @override
+  String get purDocDay => 'Tedarikçi faturasının tarihi';
+
+  @override
+  String get purSomePricesMissing => 'Bazı fiyatlar eksik. Sonra girilebilir.';
+
+  @override
+  String purFreeCount(String qty) {
+    return '+ $qty bedava';
+  }
+
+  @override
+  String purExpiresOn(String date) {
+    return 'Son kullanma $date';
+  }
+
+  @override
+  String get purPriceMissing => 'Fiyat yok';
+
+  @override
+  String get purPaperPurchase => 'Mal alış fişi';
+
+  @override
+  String get purPaperReturn => 'Mal iade fişi';
+
+  @override
+  String purPaperPurchaseNo(String no) {
+    return 'Alış No $no';
+  }
+
+  @override
+  String purPaperReturnNo(String no) {
+    return 'Geri gönderme No $no';
+  }
+
+  @override
+  String purPaperFromPurchase(String no) {
+    return 'Alış No $no içinden';
+  }
+
+  @override
+  String purPaperFree(String qty) {
+    return '+ $qty bedava';
+  }
+
+  @override
+  String get purPaperSupplier => 'Tedarikçi';
+
+  @override
+  String get purPaperCashBack => 'Geri alınan para';
+
+  @override
+  String get purPaperRest => 'Kalan borç';
+
+  @override
+  String get purPaperOffDebt => 'Borçtan düşülen';
+
+  @override
+  String get purPaperVoucher => 'Tedarikçi ödeme makbuzu';
+
+  @override
+  String purPaperVoucherNo(String no) {
+    return 'Makbuz No $no';
+  }
+
+  @override
+  String get purPaperPaidTo => 'Ödenen';
+
+  @override
+  String get purPaperPaidAs => 'Ödenen para';
+
+  @override
+  String get purPaperStatement => 'Tedarikçi hesap ekstresi';
+
+  @override
+  String purVoidTitle(String no) {
+    return '$no numaralı alış iptal edilsin mi?';
+  }
+
+  @override
+  String get purVoidText =>
+      'Malları stoktan geri düşülür ve artık borcunuz olmaz. Alış listede iptal edildi işaretiyle kalır.';
+
+  @override
+  String get purVoidTextPaid =>
+      'Malları stoktan geri düşülür ve artık borcunuz olmaz. Onunla yapılan ödeme de iptal edilir: kasadan çıkan para kasaya dönmüş sayılır.';
+
+  @override
+  String get purVoid => 'İptal et';
+
+  @override
+  String get purReasonPrices => 'Fiyatlar girildi';
+
+  @override
+  String get purCorrectText =>
+      'Eski alış iptal edilir, düzeltilmiş olan aynı tarihle yerine geçer.';
+
+  @override
+  String get purCorrect => 'Düzelt';
+
+  @override
+  String get purVoidedBadge => 'İptal edildi';
+
+  @override
+  String get purPricesMissingBadge => 'Fiyatlar eksik';
+
+  @override
+  String get purReturnedBadge => 'Mal geri gönderildi';
+
+  @override
+  String get purReturnGoods => 'Mal geri gönder';
+
+  @override
+  String get purCorrectedBy => 'Düzeltilmiş alışı göster';
+
+  @override
+  String get purCorrects => 'Düzelttiği alışı göster';
+
+  @override
+  String purUnpaid(String amount) {
+    return 'Kalan ödeme: $amount';
+  }
+
+  @override
+  String get purFillPrices => 'Fiyatları gir';
+
+  @override
+  String purChangedCosts(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString maliyet değişti',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String purCodesMissing(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString kartın kodunu yükle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purSentBack => 'Geri gönderilenler';
+
+  @override
+  String purCameBack(String amount) {
+    return '$amount geri alındı';
+  }
+
+  @override
+  String purReturnedCount(String qty) {
+    return '$qty geri gönderildi';
+  }
+
+  @override
+  String purCostsEach(String amount) {
+    return 'Birinin maliyeti: $amount';
+  }
+
+  @override
+  String purNoMoreThan(String amount) {
+    return 'En fazla $amount';
+  }
+
+  @override
+  String get purNothingLeft => 'Bu alıştan geri gönderilecek bir şey kalmadı';
+
+  @override
+  String purReturnWorth(String amount) {
+    return 'Değeri $amount';
+  }
+
+  @override
+  String get purPaidBack => 'Tedarikçi para iade etti';
+
+  @override
+  String get purPaidBackHint => 'Yoksa borcunuz o kadar azalır';
+
+  @override
+  String get purCashGivesBack =>
+      'Nakit alışın hesabı yoktur, para hemen geri alınır.';
+
+  @override
+  String get purToDrawer => 'Kasaya konuldu';
+
+  @override
+  String get purSendBack => 'Geri gönder';
+
+  @override
+  String purLeftToReturn(String qty) {
+    return 'En çok $qty';
+  }
+
+  @override
+  String get purHowManyBack => 'Kaç tane geri gidiyor';
+
+  @override
+  String get purSellingPrice => 'Satış fiyatı';
+
+  @override
+  String get purChangedTitle => 'Değişen maliyetler';
+
+  @override
+  String get purNoChanges => 'Hiçbir maliyet değişmedi';
+
+  @override
+  String get purChangedHint =>
+      'Önerilen fiyat eski kâr marjınızı korur. Dokunmadıkça hiçbir şey değişmez.';
+
+  @override
+  String purCostWas(String cost) {
+    return 'Maliyet $cost';
+  }
+
+  @override
+  String purCostNow(String cost) {
+    return 'Şimdi $cost';
+  }
+
+  @override
+  String purPriceToday(String price) {
+    return 'Satış fiyatı $price';
+  }
+
+  @override
+  String purMarginLeft(String percent) {
+    return 'Marj şimdi $percent';
+  }
+
+  @override
+  String purPriceSet(String price) {
+    return 'Fiyat artık $price';
+  }
+
+  @override
+  String purSetPrice(String price) {
+    return '$price olarak sat';
+  }
+
+  @override
+  String get purOtherPrice => 'Başka fiyat';
+
+  @override
+  String get purNoPurchases =>
+      'Henüz alış yok. Teslimat gelince «Mal al» düğmesine dokunun.';
+
+  @override
+  String get purNothingFound => 'Bir şey bulunamadı';
+
+  @override
+  String get purSearchHint => 'Tedarikçi, numara veya ürün';
+
+  @override
+  String purFilterMissing(String count) {
+    return 'Fiyatı eksik ($count)';
+  }
+
+  @override
+  String get purDraft => 'Henüz teslim alınmadı';
+
+  @override
+  String purLineCount(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString ürün',
+      zero: 'Ürün yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purDraftDelete => 'Bu teslimat silinsin mi?';
+
+  @override
+  String get purDraftDeleteText =>
+      'Yazılanlar silinir. Henüz bir şey teslim alınmadı.';
+
+  @override
+  String get purAskRolesTitle => 'Yöneticilere alış izinleri verilsin mi?';
+
+  @override
+  String get purAskRolesText =>
+      'Mevcut roller kendiliğinden yeni izin almaz. Yöneticiler mal alabilir, tedarikçileri yönetebilir ve onlara ödeme yapabilir.';
+
+  @override
+  String get purSettingsUse => 'Alışları kaydet';
+
+  @override
+  String get purSettingsUseHint =>
+      'Tedarikçiler, teslimatlar, onlara borcunuz ve her ürünün ortalama maliyeti';
+
+  @override
+  String get purOnTitle => 'Bundan sonra alışlar kaydedilsin mi?';
+
+  @override
+  String get purOnText =>
+      'Bundan sonra ürünün maliyeti aldıklarınızdan gelir. Bugünkü maliyetinden başlar.';
+
+  @override
+  String get purOnExpenses =>
+      'Teslimatları artık gider olarak girmeyin. Kâr, sattığınızın maliyetini zaten hesaba katar; iki kez sayılmış olur.';
+
+  @override
+  String get purOffTitle => 'Alış kaydı durdurulsun mu?';
+
+  @override
+  String get purOffText =>
+      'Alışlar ve tedarikçiler gizlenir, hiçbir şey silinmez. Her ürün şimdiki ortalama maliyetini maliyet olarak korur.';
+
+  @override
+  String get purSwitchOn => 'Aç';
+
+  @override
+  String get purSwitchOff => 'Kapat';
+
+  @override
+  String get purPermReceive => 'Mal alma, geri gönderme ve alış iptali';
+
+  @override
+  String get purPermSuppliers =>
+      'Tedarikçi ekleme ve düzenleme, borcu düzeltme';
+
+  @override
+  String get purPermPay => 'Tedarikçi borçlarını görme ve ödeme';
+
+  @override
+  String get purAuditVoid => 'Alış iptal edildi';
+
+  @override
+  String get purAuditReturn => 'Tedarikçiye mal geri gönderildi';
+
+  @override
+  String get purAuditReversal => 'Tedarikçi kaydı iptal edildi';
+
+  @override
+  String get purAuditAdjustment => 'Tedarikçi bakiyesi düzeltildi';
+
+  @override
+  String get purAuditCostSet => 'Maliyet düzeltildi';
+
+  @override
+  String get purAuditSettings => 'Alış ayarı değişti';
+
+  @override
+  String get purAuditSameDelivery => 'Teslimat iki kez girilmiş olabilir';
+
+  @override
+  String get purAuditSameSupplier => 'Tedarikçi iki kez eklenmiş olabilir';
 }

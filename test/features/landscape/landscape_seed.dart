@@ -4,12 +4,18 @@ import 'package:souqi/core/vouchers/code_import.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/repositories/customer_repository.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
+import 'package:souqi/data/repositories/product_group_repository.dart';
+import 'package:souqi/data/repositories/purchase_repository.dart';
+import 'package:souqi/data/repositories/purchase_switch.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/stock_repository.dart';
+import 'package:souqi/data/repositories/supplier_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
 import 'package:souqi/domain/models/customer.dart';
 import 'package:souqi/domain/models/product.dart';
+import 'package:souqi/domain/models/purchase.dart';
 import 'package:souqi/domain/models/stock.dart';
+import 'package:souqi/domain/models/supplier.dart';
 
 import '../../data/db_test_utils.dart';
 import 'landscape_kit.dart';
@@ -66,6 +72,115 @@ Future<void> busyStock(AppDatabase database) async {
     locationId: place,
     minThousandths: 24000,
   );
+}
+
+/// A supplier's name as long as real ones get.
+const sidewaysSupplier = 'شركة الأحمد وأولاده لتجارة المواد الغذائية بالجملة';
+
+/// [busyStock] BUYS (app 2.0.1): supplier 2 with a long name is owed in two
+/// currencies, part of it overdue. Its purchases: 1 (three lines, a carton,
+/// free goods, transport, tax, partly paid, something sent back), 2 in
+/// dollars, 3 voided, 4 the correction of it; 5 is a cash purchase, 6 waits
+/// for its prices, and one delivery is still being typed in. Two groups with
+/// products in them.
+Future<void> busyPurchases(AppDatabase database) async {
+  await busyStock(database);
+  final db = database.db;
+  await PurchaseSwitch(db).on();
+  final suppliers = SupplierRepository(db);
+  final purchases = PurchaseRepository(db);
+  final cash = (await db.query('suppliers', where: 'is_cash = 1'))
+      .single['id']! as int;
+  final ahmad = await suppliers.save(const Supplier(
+    name: sidewaysSupplier,
+    phone: '0944 123 456',
+    address: 'دمشق، سوق الهال، الشارع الرئيسي، بناء 14',
+    notes: 'يوصل كل يوم ثلاثاء قبل الظهر',
+    deliveryDays: 3,
+  ));
+  await suppliers.save(const Supplier(name: 'Mersin Toptan Gıda', phone: '5'));
+  PurchaseLine line(int id, int qty, int? price, {int? factor, int free = 0}) =>
+      PurchaseLine(
+        productId: id,
+        name: sidewaysProduct(id),
+        code: '${100 + id}',
+        unitName: factor == null ? 'قطعة' : 'كرتونة',
+        baseUnitName: 'قطعة',
+        packageFactorThousandths: factor == null ? null : factor * 1000,
+        qtyThousandths: qty * 1000,
+        freeThousandths: free * 1000,
+        priceMinor: price,
+        expiresAt: DateTime(2027, 11, 30),
+      );
+  final now = DateTime.now();
+  DateTime ago(int days) => now.subtract(Duration(days: days));
+  final first = await purchases.receive(PurchaseDraft(
+    supplierId: ahmad,
+    supplierDocNo: 'INV-2026/004417',
+    supplierDocAt: ago(21),
+    purchasedAt: ago(20),
+    currencyCode: 'SYP',
+    lines: [
+      line(1, 1234, 49500000, factor: 12, free: 6),
+      line(2, 240, 4175000),
+      line(3, 36, 4190000),
+    ],
+    discountMinor: 25000000,
+    transportMinor: 75000000,
+    taxMinor: 12500000,
+    payment: const PurchasePayment(amountMinor: 1000000000),
+    dueAt: ago(5),
+    note: 'وصلت كرتونتان مبللتان — وعد بخصمها من الفاتورة القادمة',
+  ));
+  final item = (await purchases.byId(first))!.items.first;
+  await purchases.returnGoods(first, {item.id: 24000}, reason: 'كسر');
+  await purchases.receive(PurchaseDraft(
+    supplierId: ahmad,
+    currencyCode: 'USD',
+    lines: [line(4, 99, 123456)],
+    dueAt: now.add(const Duration(days: 9)),
+  ));
+  final wrong = await purchases.receive(PurchaseDraft(
+    supplierId: ahmad,
+    currencyCode: 'SYP',
+    lines: [line(5, 10, 4300000)],
+  ));
+  await purchases.receive(
+    PurchaseDraft(
+      supplierId: ahmad,
+      currencyCode: 'SYP',
+      lines: [line(5, 12, 4300000)],
+      correctsId: wrong,
+    ),
+    correctionReason: 'كانت اثنتي عشرة',
+  );
+  await purchases.receive(PurchaseDraft(
+    supplierId: cash,
+    currencyCode: 'SYP',
+    lines: [line(2, 5, 4400000)],
+    payment: const PurchasePayment(amountMinor: 22000000),
+  ));
+  await purchases.receive(PurchaseDraft(
+    supplierId: ahmad,
+    currencyCode: 'SYP',
+    lines: [line(6, 48, null)],
+  ));
+  await suppliers.pay(
+    supplierId: ahmad,
+    amountMinor: 500000,
+    currencyCode: 'USD',
+    paidMinor: 6500000000,
+    paidCurrencyCode: 'SYP',
+    note: 'سلّمها أبو محمد باليد',
+  );
+  await purchases.saveDraft(PurchaseDraft(
+    supplierId: ahmad,
+    currencyCode: 'SYP',
+    lines: [line(7, 3, 4100000)],
+  ));
+  final groups = ProductGroupRepository(db);
+  await groups.assign([1, 2, 3], await groups.create('Cleaning and household'));
+  await groups.assign([4, 5], await groups.create('مشروبات غازية وعصائر'));
 }
 
 /// The name of product [i] of [busyShop] (1–12; its code is 100 + i).

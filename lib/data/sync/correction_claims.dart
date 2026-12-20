@@ -63,6 +63,13 @@ abstract final class CorrectionClaims {
   /// An invoice, to be voided or returned from (app 1.4.3).
   static const String invoice = 'inv';
 
+  /// A purchase, to be voided or returned from (app 2.0.1) — the rule of an
+  /// invoice. It has no twin: what it wrote into the supplier's account is
+  /// cancelled under calculated ids, which two devices write as one.
+  static const String purchase = 'pur';
+
+  static const Set<String> _kinds = {debt, invoice, purchase};
+
   static String key(String kind, Object? uuid) =>
       '$prefix$kind:${uuid is String ? uuid : SyncSchema.uuidText(uuid)}';
 
@@ -100,7 +107,8 @@ abstract final class CorrectionClaims {
   }) async {
     // Whose a paper is: its number (a device is a range of numbers); an
     // entry without one, the stamp of the device that wrote it.
-    final number = entry['receipt_no'] ?? entry['invoice_no'];
+    final number =
+        entry['receipt_no'] ?? entry['invoice_no'] ?? entry['purchase_no'];
     final maker = number is int
         ? number ~/ SyncSchema.numberSpan
         : int.tryParse('${entry['device_id']}');
@@ -151,7 +159,10 @@ abstract final class CorrectionClaims {
     Object? uuid,
   ) async {
     final rows = await db.rawQuery(
-      kind == invoice
+      kind == purchase
+          ? 'SELECT p.purchase_no, p.device_id, p.voided_at AS done, '
+              'NULL AS twin FROM purchases p WHERE p.uuid = ? LIMIT 1'
+          : kind == invoice
           ? 'SELECT i.invoice_no, i.device_id, i.voided_at AS done, '
               '(SELECT t.uuid FROM debt_transactions t '
               "WHERE t.invoice_id = i.id AND t.type = 'DEBT' "
@@ -226,7 +237,7 @@ abstract final class CorrectionClaims {
   ) =>
       db.transaction((txn) async {
         final uuid = SyncSchema.uuidFromText(uuidHex);
-        if ((kind != debt && kind != invoice) || uuid == null) {
+        if (!_kinds.contains(kind) || uuid == null) {
           return {'ok': 0, 'why': 'unknown'};
         }
         final paper = await _paper(txn, kind, uuid);
@@ -470,6 +481,23 @@ abstract final class CorrectionClaims {
         'JOIN change_log l ON l.tbl = ? AND l.row_uuid = rv.uuid '
         'WHERE t.uuid = ? LIMIT 1',
         [SyncSchema.tableNo['debt_transactions'], uuid],
+      ))
+          .isNotEmpty;
+    }
+    if (name.substring(0, at) == purchase) {
+      return (await db.rawQuery(
+        'SELECT 1 FROM change_log l WHERE l.tbl = ? AND l.row_uuid = ? '
+        'UNION ALL '
+        'SELECT 1 FROM purchases p '
+        'JOIN purchase_returns r ON r.purchase_id = p.id '
+        'JOIN change_log l ON l.tbl = ? AND l.row_uuid = r.uuid '
+        'WHERE p.uuid = ? LIMIT 1',
+        [
+          SyncSchema.tableNo['purchases'],
+          uuid,
+          SyncSchema.tableNo['purchase_returns'],
+          uuid,
+        ],
       ))
           .isNotEmpty;
     }

@@ -483,6 +483,30 @@ abstract final class SettingsKeys {
   /// '1' once the owner was asked "Give managers the stock permissions?".
   static const inventoryRolesAsked = 'inventory_roles_asked';
 
+  // Purchases and suppliers (app version 2.0.1). The SHOP'S choice too.
+  /// The shop's own switch of `Feature.purchases`. While it is '1' (and
+  /// [inventoryEnabled] is) the average cost of a product is what it costs,
+  /// on every device (`AverageCosts`).
+  static const purchasesEnabled = 'purchases_enabled';
+
+  /// Epoch milliseconds of the last time it was switched on: a delivery
+  /// from before that moment moved goods, and says nothing about the
+  /// average any more.
+  static const purchasesSince = 'purchases_since';
+
+  /// "Tax on a purchase is part of the cost": '1', '0', or empty = by the
+  /// country (no in Turkey, where a shop gets the KDV back; yes anywhere
+  /// else).
+  static const purchaseTaxInCost = 'purchase_tax_in_cost';
+
+  /// '1' once the owner was asked to give the managers the permissions of
+  /// buying.
+  static const purchasesRolesAsked = 'purchases_roles_asked';
+
+  /// THERMAL or A4: the papers of buying (this device's own choice, like
+  /// the other papers').
+  static const docFormatPurchase = 'doc_format_purchase';
+
   /// Epoch milliseconds of this device's last daily check of its stock
   /// numbers against their movements (app 2.0.0).
   static const stockCheckedAt = 'stock_checked_at';
@@ -555,6 +579,7 @@ abstract final class SettingsKeys {
     docFormatReturn,
     docFormatReceipt,
     docFormatStatement,
+    docFormatPurchase,
     debtReportFolderUri,
     debtReportFolderName,
     debtReportFolderKind,
@@ -737,6 +762,7 @@ abstract final class SettingsKeys {
     docFormatReturn: 'THERMAL',
     docFormatReceipt: 'THERMAL',
     docFormatStatement: 'THERMAL',
+    docFormatPurchase: 'THERMAL',
     a4Notes: '',
     a4SignatureLines: '1',
     country: '',
@@ -758,6 +784,10 @@ abstract final class SettingsKeys {
     inventorySince: '',
     countersStock: '1',
     inventoryRolesAsked: '0',
+    purchasesEnabled: '0',
+    purchasesSince: '',
+    purchaseTaxInCost: '',
+    purchasesRolesAsked: '0',
     stockCheckedAt: '0',
     warnBelowCost: '0',
     dailySummaryEnabled: '0',

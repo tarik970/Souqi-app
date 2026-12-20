@@ -11,6 +11,8 @@ import '../../data/repositories/archive_repository.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customer_merge_text.dart';
+import '../purchases/purchase_providers.dart' show anyMoneyProvider;
+import '../purchases/purchase_text.dart';
 import '../stock/stock_text.dart';
 import '../sync/hand_in_review.dart';
 import 'audit_providers.dart';
@@ -319,6 +321,14 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.stockBelowZero => l10n.stkAuditBelowZero,
       AuditAction.syncOversold => l10n.stkAuditOversold,
       AuditAction.syncCountAgain => l10n.stkAuditCountAgain,
+      AuditAction.purchaseVoid => l10n.purAuditVoid,
+      AuditAction.purchaseReturn => l10n.purAuditReturn,
+      AuditAction.supplierReversal => l10n.purAuditReversal,
+      AuditAction.supplierAdjustment => l10n.purAuditAdjustment,
+      AuditAction.costSet => l10n.purAuditCostSet,
+      AuditAction.purchaseSettings => l10n.purAuditSettings,
+      AuditAction.syncSameDelivery => l10n.purAuditSameDelivery,
+      AuditAction.syncSameSupplier => l10n.purAuditSameSupplier,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -446,6 +456,14 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.stockBelowZero => Icons.production_quantity_limits,
       AuditAction.syncOversold => Icons.production_quantity_limits,
       AuditAction.syncCountAgain => Icons.pin_outlined,
+      AuditAction.purchaseVoid => Icons.block,
+      AuditAction.purchaseReturn => Icons.assignment_return_outlined,
+      AuditAction.supplierReversal => Icons.undo,
+      AuditAction.supplierAdjustment => Icons.tune,
+      AuditAction.costSet => Icons.price_change_outlined,
+      AuditAction.purchaseSettings => Icons.local_shipping_outlined,
+      AuditAction.syncSameDelivery => Icons.content_copy_outlined,
+      AuditAction.syncSameSupplier => Icons.people_outline,
       null => Icons.info_outline,
     };
 
@@ -635,6 +653,8 @@ class _AuditTile extends ConsumerWidget {
       ...handInAuditFacts(l10n, entry, locale: locale),
       // Stock (app 2.0.0): how many, in which unit, why.
       ...stockAuditFacts(l10n, entry, locale: locale),
+      // Purchases and suppliers (app 2.0.1): which paper, whose, how much.
+      ...purchaseAuditFacts(l10n, entry, ref.watch(anyMoneyProvider)),
       if (!isStockAudit(entry) &&
           details['reason'] is String &&
           (details['reason'] as String).isNotEmpty)

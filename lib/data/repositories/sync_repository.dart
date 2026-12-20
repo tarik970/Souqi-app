@@ -499,7 +499,7 @@ class SyncRepository {
   /// the Hub and may write more tables), 3 = app 1.4.2 (it sells the card
   /// codes it was handed: a client writes card codes too), 4 = app 2.0.0
   /// (what a client does moves stock: the new tables of schema 15).
-  static const int clientRules = 4;
+  static const int clientRules = 5;
 
   /// MAKES A CLIENT'S DATABASE FOLLOW THE RULES OF THE APP THAT IS RUNNING
   /// — at every start (`AppStart.load`), never from the background sync.

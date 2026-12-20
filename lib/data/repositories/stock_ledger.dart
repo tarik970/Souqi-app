@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -7,8 +8,11 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/format/document_number.dart';
 import '../../core/money/exchange.dart';
 import '../../core/utils/shop_clock.dart';
+import '../../domain/models/profit.dart' show returnedShareMinor;
+import '../../domain/models/purchase.dart' show unitCostE6;
 import '../../domain/models/stock.dart';
 import '../db/sync_schema.dart';
+import 'average_costs.dart';
 
 /// THE STOCK LEDGER (app 2.0.0, docs/inventory-design.md §2, §5.3, §6.2):
 /// the one place that writes `stock_movements`, always inside the
@@ -302,6 +306,248 @@ class StockLedger {
     ]);
   }
 
+  // ---- Purchases (app 2.0.1) -----------------------------------------------
+
+  /// THE GOODS OF A PURCHASE CAME IN, to its place, with its date — also the
+  /// free ones. Each movement keeps what ONE BASE UNIT COST in the product's
+  /// cost currency (the purchase's rate, and that currency's today: from
+  /// here on it is the same on every device), and what the line was worth in
+  /// the base currency. A line whose price is missing brings goods and no
+  /// cost. Services, and products sold from card codes, move nothing.
+  Future<Set<StockKey>> purchased(int purchaseId) async {
+    final lines = await _db.rawQuery(
+      'SELECT t.id, t.uuid, t.product_id, t.base_qty_thousandths AS qty, '
+      't.base_unit_name, t.cost_total_minor, h.purchased_at, h.location_id, '
+      'h.purchase_no, h.series_no, h.series_prefix, h.currency_code, '
+      'h.base_currency_code, h.rate_num, h.rate_den, '
+      'p.cost_minor, p.cost_currency_code, c.average_e6, '
+      'c.cost_currency_code AS average_currency '
+      'FROM purchase_items t JOIN purchases h ON h.id = t.purchase_id '
+      'JOIN products p ON p.id = t.product_id '
+      'LEFT JOIN stock_costs c ON c.product_id = p.id '
+      'WHERE t.purchase_id = ? AND ${trackedSql('p')} '
+      'ORDER BY t.sort_order, t.id',
+      [purchaseId],
+    );
+    if (lines.isEmpty) return const {};
+    final currencies = {
+      for (final row in await _db.query('currencies'))
+        row['code']! as String: row,
+    };
+    final moved = <StockKey>{};
+    for (final line in lines) {
+      final qty = line['qty']! as int;
+      if (qty <= 0) continue;
+      final productId = line['product_id']! as int;
+      final at = line['purchased_at']! as int;
+      final code = line['currency_code']! as String;
+      final base = line['base_currency_code']! as String;
+      final rate = RateFraction(
+        line['rate_num']! as int,
+        line['rate_den']! as int,
+      );
+      int decimals(String code) =>
+          (currencies[code]?['decimal_places'] as int?) ?? 0;
+      final total = line['cost_total_minor'] as int?;
+      // The currency the cost is kept in: the average's, the product's, and
+      // for a product without one that of its first purchase.
+      var costCode = (line['average_e6'] == null
+              ? line['cost_minor'] == null
+                  ? null
+                  : line['cost_currency_code']
+              : line['average_currency']) as String? ??
+          (line['cost_currency_code'] as String?) ??
+          code;
+      var costRate = RateFraction.one;
+      if (costCode == code) {
+        costRate = rate;
+      } else if (costCode != base) {
+        final row = currencies[costCode];
+        if (row == null || row['rate_updated_at'] == null) {
+          // No rate to convert with: kept as it was paid.
+          costCode = code;
+          costRate = rate;
+        } else {
+          costRate = RateFraction(
+            row['rate_num']! as int,
+            row['rate_den']! as int,
+          );
+        }
+      }
+      final unit = total == null
+          ? null
+          : unitCostE6(
+              costTotalMinor: total,
+              baseThousandths: qty,
+              purchaseDecimals: decimals(code),
+              purchaseRate: rate,
+              costDecimals: decimals(costCode),
+              costRate: costRate,
+            );
+      final step = await AverageCosts.stepBefore(_db, productId, at);
+      final key = await _write({
+        'uuid': StockIds.of(line['uuid'], StockIds.purchase),
+        'type': StockMovementType.purchase.db,
+        'moved_at': at,
+        'location_id': line['location_id'],
+        'product_id': productId,
+        'qty_thousandths': qty,
+        'base_unit_name': line['base_unit_name'],
+        'unit_cost_e6': unit,
+        'cost_currency_code': unit == null ? null : costCode,
+        'value_base_minor': total == null
+            ? null
+            : toBaseMinor(
+                amountMinor: total,
+                fromDecimals: decimals(code),
+                fromRate: rate,
+                baseDecimals: decimals(base),
+              ),
+        'doc_no': _docNo(line, 'purchase_no'),
+        'purchase_item_id': line['id'],
+        // (Whether it counts for the average depends on it.)
+        'created_at': _ms(ShopClock.now()),
+      });
+      if (key == null) continue;
+      moved.add(key);
+      if (step == null) {
+        await AverageCosts.refresh(_db, productId: productId);
+      } else {
+        await AverageCosts.stepAfter(
+          _db,
+          productId,
+          step,
+          qtyThousandths: qty,
+          unitCostE6: unit,
+          currencyCode: costCode,
+        );
+      }
+    }
+    return moved;
+  }
+
+  /// A PURCHASE WAS VOIDED: it was never there. The exact opposite of each
+  /// of its movements, with the date of the purchase; the average is worked
+  /// out without it.
+  Future<Set<StockKey>> purchaseVoided(int purchaseId) async {
+    final rows = await _db.rawQuery(
+      'SELECT m.* FROM stock_movements m '
+      'JOIN purchase_items t ON t.id = m.purchase_item_id '
+      "WHERE t.purchase_id = ? AND m.type = 'PURCHASE' ORDER BY m.id",
+      [purchaseId],
+    );
+    final moved = <StockKey>{};
+    for (final row in rows) {
+      final value = row['value_base_minor'] as int?;
+      final key = await _write({
+        'uuid': StockIds.of(row['uuid'], StockIds.cancelled),
+        'type': StockMovementType.purchaseVoid.db,
+        'moved_at': row['moved_at'],
+        'location_id': row['location_id'],
+        'product_id': row['product_id'],
+        'qty_thousandths': -(row['qty_thousandths']! as int),
+        'base_unit_name': row['base_unit_name'],
+        'unit_cost_e6': row['unit_cost_e6'],
+        'cost_currency_code': row['cost_currency_code'],
+        'value_base_minor': value == null ? null : -value,
+        'doc_no': row['doc_no'],
+        'purchase_item_id': row['purchase_item_id'],
+      });
+      if (key == null) continue;
+      moved.add(key);
+      await AverageCosts.refresh(_db, productId: key.productId);
+    }
+    return moved;
+  }
+
+  /// GOODS WENT BACK TO THE SUPPLIER, today, from the place of the return:
+  /// for the average their purchase was that much smaller. Only what the
+  /// purchase had brought into the stock leaves it.
+  Future<Set<StockKey>> purchaseReturned(int purchaseReturnId) async {
+    final lines = await _db.rawQuery(
+      'SELECT t.id, t.uuid, t.product_id, t.base_unit_name, '
+      't.base_qty_thousandths AS qty, r.returned_at, r.location_id, '
+      'r.return_no, r.series_no, r.series_prefix, m.qty_thousandths AS came, '
+      'm.value_base_minor, m.unit_cost_e6, m.cost_currency_code, '
+      '(SELECT COALESCE(SUM(b.base_qty_thousandths), 0) '
+      'FROM purchase_return_items b '
+      'WHERE b.purchase_item_id = t.purchase_item_id AND b.id < t.id) '
+      'AS before_qty FROM purchase_return_items t '
+      'JOIN purchase_returns r ON r.id = t.purchase_return_id '
+      'JOIN stock_movements m ON m.purchase_item_id = t.purchase_item_id '
+      "AND m.type = 'PURCHASE' "
+      'WHERE t.purchase_return_id = ? ORDER BY t.sort_order, t.id',
+      [purchaseReturnId],
+    );
+    final moved = <StockKey>{};
+    for (final line in lines) {
+      final qty = line['qty']! as int;
+      if (qty <= 0) continue;
+      final value = line['value_base_minor'] as int?;
+      final key = await _write({
+        'uuid': StockIds.of(line['uuid'], StockIds.sentBack),
+        'type': StockMovementType.purchaseReturn.db,
+        'moved_at': line['returned_at'],
+        'location_id': line['location_id'],
+        'product_id': line['product_id'],
+        'qty_thousandths': -qty,
+        'base_unit_name': line['base_unit_name'],
+        'unit_cost_e6': line['unit_cost_e6'],
+        'cost_currency_code': line['cost_currency_code'],
+        'value_base_minor': value == null
+            ? null
+            : -returnedShareMinor(
+                totalMinor: value,
+                soldQty: line['came']! as int,
+                returnedBefore: line['before_qty']! as int,
+                returning: qty,
+              ),
+        'doc_no': _docNo(line, 'return_no'),
+        'purchase_return_item_id': line['id'],
+      });
+      if (key == null) continue;
+      moved.add(key);
+      await AverageCosts.refresh(_db, productId: key.productId);
+    }
+    return moved;
+  }
+
+  /// "CORRECT THE COST": from now on one base unit of [productId] costs
+  /// [costE6] (millionths of a minor unit of [currencyCode]) — the average
+  /// starts again from there. Moves nothing. Returns the id of the entry.
+  static Future<int> setCost(
+    DatabaseExecutor db, {
+    required int productId,
+    required int costE6,
+    required String currencyCode,
+    String? note,
+    DateTime? at,
+  }) async {
+    if (costE6 < 0) throw ArgumentError.value(costE6, 'costE6');
+    final now = _ms(at ?? ShopClock.now());
+    var when = now;
+    // "From now on" is the last word, whatever a clock said before.
+    final last = await db.rawQuery(
+      'SELECT MAX(moved_at) AS at FROM stock_movements WHERE product_id = ? '
+      "AND type IN ('PURCHASE', 'PURCHASE_VOID', 'PURCHASE_RETURN', 'COST')",
+      [productId],
+    );
+    final newest = last.first['at'] as int?;
+    if (newest != null && when <= newest) when = newest + 1;
+    final id = await db.insert('stock_movements', {
+      'type': StockMovementType.cost.db,
+      'moved_at': when,
+      'product_id': productId,
+      'qty_thousandths': 0,
+      'unit_cost_e6': costE6,
+      'cost_currency_code': currencyCode,
+      'note': _blankToNull(note),
+      'created_at': now,
+    });
+    await AverageCosts.refresh(db, productId: productId);
+    return id;
+  }
+
   // ---- What a person does --------------------------------------------------
 
   /// "I COUNTED [countedThousandths]." Takes effect at once; the first one
@@ -490,12 +736,17 @@ class StockLedger {
 
   /// [settle] on the device whose word counts; nothing on a counter (the
   /// main device does it when the movements get there).
+  ///
+  /// What was moved in the past may have changed an average: it is worked
+  /// out again here, on every device. (Not for [movedAt] = now: a sale asks
+  /// for nothing that is not needed to save it.)
   Future<void> settleAsMain(
     Iterable<StockKey> keys, {
     DateTime? movedAt,
   }) async {
-    if (keys.isEmpty || !await isMain(_db)) return;
-    await settle(keys, movedAt: movedAt);
+    if (keys.isEmpty) return;
+    if (await isMain(_db)) await settle(keys, movedAt: movedAt);
+    if (movedAt == null) await AverageCosts.refresh(_db);
   }
 
   /// The main device of a shop, or a phone on its own.
@@ -655,7 +906,12 @@ abstract final class StockIds {
   static const String back = 'return';
   static const String damaged = 'damaged';
 
-  /// Of a MOVEMENT: the sale was voided, the write-off cancelled.
+  /// Of a line of a purchase, and of a line that went back to the supplier.
+  static const String purchase = 'purchase';
+  static const String sentBack = 'purchase return';
+
+  /// Of a MOVEMENT: the sale or the purchase was voided, the write-off
+  /// cancelled. Of an entry of a supplier's account: its reversal.
   static const String cancelled = 'void';
 
   static Uint8List of(Object? uuid, String kind) {
@@ -670,8 +926,19 @@ abstract final class StockIds {
   /// The SHOP location: one per shop, whatever device makes it — a new main
   /// device that takes over before the old one's row reached it makes the
   /// same row.
-  static Uint8List shopLocation(Uint8List? shopId) {
-    final hash = sha256.convert([...?shopId, ...'shop location'.codeUnits]);
+  static Uint8List shopLocation(Uint8List? shopId) =>
+      _onePerShop(shopId, 'shop location');
+
+  /// The built-in "Cash purchase (no supplier)": one per shop as well.
+  static Uint8List cashSupplier(Uint8List? shopId) =>
+      _onePerShop(shopId, 'cash supplier');
+
+  /// A product group: two devices that both make "Drinks" made the same one.
+  static Uint8List group(Uint8List? shopId, String nameNorm) =>
+      _onePerShop(shopId, 'group $nameNorm');
+
+  static Uint8List _onePerShop(Uint8List? shopId, String what) {
+    final hash = sha256.convert([...?shopId, ...utf8.encode(what)]);
     return Uint8List.fromList([
       ...List.filled(6, 0),
       ...hash.bytes.take(SyncSchema.uuidLength - 6),

@@ -32,9 +32,10 @@ const bool usersEnabled = true;
 const bool shiftsEnabled = true;
 const bool inventoryEnabled = true;
 
-/// The two later parts of 2.0: a license can carry them already, this
-/// build has no screen of them (purchases: 2.0b, several locations: 2.0c).
-const bool purchasesEnabled = false;
+const bool purchasesEnabled = true;
+
+/// The last part of 2.0: a license can carry it already, this build has no
+/// screen of it (several locations: 2.0c).
 const bool multiLocationEnabled = false;
 
 /// Accounts and debt both require customers. Asserted at startup.
@@ -112,7 +113,11 @@ enum Feature {
   /// whose license ended still moves the goods it sells.
   inventory('inventory', inventoryEnabled, optIn: true),
 
-  /// Suppliers, goods received, what we owe, average cost.
+  /// Suppliers, goods received, what we owe, average cost (app 2.0.1).
+  /// OPT-IN, and only beside [inventory]: Settings → Stock → "Purchases and
+  /// suppliers". Like the stock's, its switch does more than the others'
+  /// (`PurchaseSwitch`): the built-in "cash purchase" supplier, and the
+  /// average costs written back into the products when it goes off.
   purchases('purchases', purchasesEnabled, optIn: true),
 
   /// Warehouses, transfers, vans.
@@ -251,6 +256,11 @@ abstract final class FeatureGate {
 
   static bool isOn(Feature feature) {
     if (feature.optIn && _switchedOn & feature.bit == 0) return false;
+    // (A shop that switched stock off keeps its choice to enter purchases:
+    // they are off with it, and back with it.)
+    for (final needed in feature.requires) {
+      if (!isOn(needed)) return false;
+    }
     return isAvailable(feature);
   }
 

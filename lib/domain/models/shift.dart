@@ -35,7 +35,12 @@ class CashFlow {
     this.expensesMinor = 0,
     this.cashInMinor = 0,
     this.cashOutMinor = 0,
+    this.suppliersMinor = 0,
   });
+
+  /// Paid to suppliers out of the drawer, less what they gave back into it
+  /// (app 2.0.1; always 0 in a shop that does not enter what it buys).
+  final int suppliersMinor;
 
   final String currencyCode;
   final int openingMinor;
@@ -54,7 +59,8 @@ class CashFlow {
       paymentsMinor -
       expensesMinor +
       cashInMinor -
-      cashOutMinor;
+      cashOutMinor -
+      suppliersMinor;
 
   /// Whether anything at all is on this currency's line.
   bool get isEmpty =>
@@ -64,7 +70,8 @@ class CashFlow {
       paymentsMinor == 0 &&
       expensesMinor == 0 &&
       cashInMinor == 0 &&
-      cashOutMinor == 0;
+      cashOutMinor == 0 &&
+      suppliersMinor == 0;
 
   CashFlow withOpening(int opening) => CashFlow(
         currencyCode: currencyCode,
@@ -75,6 +82,7 @@ class CashFlow {
         expensesMinor: expensesMinor,
         cashInMinor: cashInMinor,
         cashOutMinor: cashOutMinor,
+        suppliersMinor: suppliersMinor,
       );
 }
 

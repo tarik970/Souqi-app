@@ -7,8 +7,10 @@ import '../../domain/models/stock.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
+import '../repositories/average_costs.dart';
 import '../repositories/stock_ledger.dart';
 import 'review_list.dart';
+import 'supplier_rules.dart';
 import 'sync_spec.dart';
 
 /// WHAT THE MAIN DEVICE DOES ABOUT STOCK once rows of a device are in (app
@@ -27,11 +29,38 @@ import 'sync_spec.dart';
 /// 4. A PRODUCT SOLD OR COUNTED IN A UNIT IT DOES NOT HAVE ANY MORE: the
 ///    movement stands, the owner is asked to count it again.
 abstract final class StockKeeper {
+  /// WHAT THE ROWS CHANGE ABOUT THE AVERAGE COSTS of this device — the main
+  /// device's or a counter's (app 2.0.1): a product was given another cost,
+  /// the shop switched purchases on or off, or deliveries arrived (which the
+  /// triggers of the ledger noted). In the transaction that wrote the rows,
+  /// so that no sale is costed in between.
+  static Future<void> costs(
+    DatabaseExecutor txn,
+    Iterable<WireRow> rows,
+  ) async {
+    for (final row in rows) {
+      if (row.deleted) continue;
+      if (row.table == 'settings' &&
+          AverageCosts.settings.contains(row.values['key'])) {
+        await AverageCosts.forgetAll(txn);
+      } else if (row.table == 'products') {
+        await txn.rawUpdate(
+          'UPDATE stock_costs SET stale = 1 WHERE stale = 0 '
+          'AND product_id = (SELECT id FROM products WHERE uuid = ?)',
+          [row.uuid],
+        );
+      }
+    }
+    await AverageCosts.refresh(txn);
+  }
+
   static Future<void> afterBatch(
     Transaction txn,
     int device,
     Iterable<WireRow> rows,
   ) async {
+    await costs(txn, rows);
+    await SupplierRules.afterBatch(txn, device, rows);
     final ledger = await StockLedger.open(txn);
     if (ledger == null) return;
     final invoices = <String>{};

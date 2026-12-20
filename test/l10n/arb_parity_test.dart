@@ -129,6 +129,8 @@ const _countsSaidAsLabels = {
   // App 2.0.0, stock ("Low (3)", "Low stock: 3").
   'stkFilterLow', 'stkFilterNotCounted', 'stkFilterBelow', 'stkHomeLow',
   'stkValueUnknown', 'stkRestZeroText', 'stkRestZeroDone',
+  // App 2.0.1, purchases ("Products: 12", "Prices missing (2)").
+  'grpProducts', 'purFilterMissing',
   // Lists of names / of document numbers, not counts.
   'stkForbidden', 'stkPinReason',
   'archCardsWait', 'hubrDeleteKeptReturns',
@@ -533,10 +535,18 @@ void main() {
         'about those words do', () {
       const warnings = {'faturaWarningTitle', 'faturaWarningMessage',
           'legalTitlesHint'};
+      // What THE SUPPLIER wrote is a "fatura" — the number and the day on
+      // their paper (app 2.0.1). Nothing of these names a paper of Souqi.
+      const suppliersPaper = {
+        'purDocNo', 'purDocDay', 'purMoreCosts', 'purMorePlain',
+      };
       final pattern = RegExp('fatura|e-ar[sş]iv', caseSensitive: false);
       final offenders = [
         for (final MapEntry(:key, value: text) in tr.entries)
-          if (!warnings.contains(key) && pattern.hasMatch(text)) key,
+          if (!warnings.contains(key) &&
+              !suppliersPaper.contains(key) &&
+              pattern.hasMatch(text))
+            key,
       ];
       expect(offenders, isEmpty);
       // The warnings themselves name both.

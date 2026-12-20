@@ -1,0 +1,674 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:souqi/config/features.dart';
+import 'package:souqi/data/repositories/product_group_repository.dart';
+import 'package:souqi/data/repositories/purchase_switch.dart';
+import 'package:souqi/domain/models/permission.dart';
+import 'package:souqi/domain/models/supplier.dart';
+import 'package:souqi/features/home/home_screen.dart';
+import 'package:souqi/features/products/product_form_screen.dart';
+import 'package:souqi/features/products/product_groups_screen.dart';
+import 'package:souqi/features/products/products_screen.dart';
+import 'package:souqi/features/profit/profit_screen.dart';
+import 'package:souqi/features/purchases/changed_costs_screen.dart';
+import 'package:souqi/features/purchases/purchase_detail_screen.dart';
+import 'package:souqi/features/purchases/purchase_form_screen.dart';
+import 'package:souqi/features/purchases/purchase_line_screen.dart';
+import 'package:souqi/features/purchases/purchase_paper_screens.dart';
+import 'package:souqi/features/purchases/purchase_return_screen.dart';
+import 'package:souqi/features/purchases/purchase_settings.dart';
+import 'package:souqi/features/purchases/purchases_screen.dart';
+import 'package:souqi/features/purchases/supplier_account_screen.dart';
+import 'package:souqi/features/purchases/supplier_form_screen.dart';
+import 'package:souqi/features/purchases/supplier_payment_screen.dart';
+import 'package:souqi/features/purchases/suppliers_screen.dart';
+import 'package:souqi/features/purchases/to_pay_screen.dart';
+import 'package:souqi/features/stock/stock_count_screen.dart';
+import 'package:souqi/features/stock/stock_list_screen.dart';
+import 'package:souqi/features/stock/stock_value_screen.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../permissions/permissions_test_kit.dart' show PermShop;
+import 'purchase_test_kit.dart';
+
+/// RECEIVING GOODS AND PAYING SUPPLIERS ON SCREEN (app 2.0.1), over a real
+/// database: the switch, a delivery from the supplier to the changed costs,
+/// the draft that is kept, putting it right, the account and its payments,
+/// the groups, and what every other screen says because of it.
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    WidgetController.hitTestWarningShouldBeFatal = true;
+  });
+  tearDownAll(() => WidgetController.hitTestWarningShouldBeFatal = false);
+
+  late BuyingShop shop;
+
+  tearDown(() => shop.shop.close());
+
+  Future<void> open(
+    WidgetTester tester, {
+    bool on = true,
+    List<Feature> features = const [],
+  }) async {
+    shop = await onDb(
+      tester,
+      () => BuyingShop.open(on: on, features: features),
+    );
+  }
+
+  /// The same shop with an Owner, a manager and a cashier.
+  Future<PermShop> openWithUsers(
+    WidgetTester tester, {
+    List<Feature> features = const [],
+  }) async {
+    final users = await onDb(tester, PermShop.open);
+    shop = await onDb(
+      tester,
+      () => BuyingShop.open(database: users.database, features: features),
+    );
+    return users;
+  }
+
+  Future<void> show(WidgetTester tester, Widget screen, {int? userId}) async {
+    await pumpAs(tester, shop.shop.database, screen, userId: userId);
+    await settle(tester);
+  }
+
+  /// Types [text] into the field [name].
+  Future<void> type(WidgetTester tester, String name, String text) async {
+    final field = find.descendant(
+      of: key(name),
+      matching: find.byType(EditableText),
+      matchRoot: true,
+    );
+    await reach(tester, field);
+    await tester.enterText(field, text);
+    await settle(tester, 3);
+  }
+
+  Future<void> tap(WidgetTester tester, String name) async {
+    await reach(tester, key(name));
+    await tester.tap(key(name));
+    await animated(tester);
+    await settle(tester, 4);
+  }
+
+  /// Searches [query] on the receiving page and opens the line of [product].
+  Future<void> pick(WidgetTester tester, String query, int product) async {
+    await type(tester, 'purchase-search', query);
+    await settle(tester);
+    await tester.tap(key('purchase-match-$product'));
+    await animated(tester);
+    await settle(tester);
+    expect(find.byType(PurchaseLineScreen), findsOneWidget);
+  }
+
+  Future<bool> isOn(WidgetTester tester) =>
+      onDb(tester, () => PurchaseSwitch.isOn(shop.shop.db));
+
+  /// How many there are; −999 = not counted.
+  Future<num> has(WidgetTester tester, int id) =>
+      onDb(tester, () async => (await shop.shop.has(id)) ?? -999);
+
+  group('Settings', () {
+    permTest('switched on it says that buying is no expense; the tax switch '
+        'shows', (tester) async {
+      await open(tester, on: false);
+      const section = Scaffold(
+        body: SingleChildScrollView(child: PurchaseSettingsTiles()),
+      );
+      await show(tester, section);
+      expect(key('setting-purchases-tax'), findsNothing);
+      await tap(tester, 'setting-purchases');
+      expect(key('purchase-switch-expenses'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await animated(tester);
+      expect(await isOn(tester), isFalse);
+      await tap(tester, 'setting-purchases');
+      await tester.tap(key('purchase-switch-yes'));
+      await animated(tester);
+      await settle(tester);
+      expect(await isOn(tester), isTrue);
+      expect(FeatureGate.isOn(Feature.purchases), isTrue);
+
+      await show(tester, section);
+      await tap(tester, 'setting-purchases-tax');
+      expect(
+        await onDb(tester, () => PurchaseSwitch.taxInCost(shop.shop.db)),
+        isFalse,
+      );
+    });
+  });
+
+  group('receiving goods', () {
+    permTest('search, quantity, price, a part paid now: then the changed costs '
+        'with the price that keeps the margin, and the purchase',
+        (tester) async {
+      await open(tester, features: const [Feature.profit]);
+      await onDb(tester, () => shop.shop.db.update(
+            'products',
+            {'cost_minor': 800, 'cost_currency_code': 'SYP'},
+            where: 'id = ?',
+            whereArgs: [shop.shop.sugar],
+          ));
+      await show(tester, PurchaseFormScreen(supplierId: shop.ahmad));
+      expect(key('purchase-no-lines'), findsOneWidget);
+      await pick(tester, 'Sug', shop.shop.sugar);
+      // Never counted: "on the shelf before" is asked.
+      expect(key('purchase-shelf'), findsOneWidget);
+      await type(tester, 'purchase-qty', '10');
+      await type(tester, 'purchase-price', '880');
+      expect(
+        find.descendant(
+          of: key('purchase-line-total'),
+          matching: find.textContaining('8,800'),
+          matchRoot: true,
+        ),
+        findsOneWidget,
+      );
+      await tap(tester, 'purchase-line-save');
+      expect(key('purchase-line-0'), findsOneWidget);
+      await tap(tester, 'purchase-paid-now');
+      await type(tester, 'supplier-payment-amount', '3000');
+      await tap(tester, 'purchase-receive');
+      await settle(tester);
+
+      expect(await onDb(tester, shop.owed), 5800);
+      expect(await has(tester, shop.shop.sugar), -999,
+          reason: 'still not counted');
+      expect(find.byType(ChangedCostsScreen), findsOneWidget);
+      await tap(tester, 'changed-keep-${shop.shop.sugar}-0');
+      final product =
+          await onDb(tester, () => shop.shop.product(shop.shop.sugar));
+      expect(product.priceMinor, 1100, reason: 'the margin stays');
+      await tester.pageBack();
+      await animated(tester);
+      expect(find.byType(PurchaseDetailScreen), findsOneWidget);
+      expect(key('purchase-unpaid'), findsOneWidget);
+    });
+
+    permTest('"on the shelf before" counts the product', (tester) async {
+      await open(tester);
+      await show(tester, PurchaseFormScreen(supplierId: shop.ahmad));
+      await pick(tester, 'Tea', shop.shop.tea);
+      await type(tester, 'purchase-qty', '10');
+      await type(tester, 'purchase-price', '5');
+      await type(tester, 'purchase-shelf', '4');
+      await tap(tester, 'purchase-line-save');
+      await tap(tester, 'purchase-receive');
+      await settle(tester);
+      expect(await has(tester, shop.shop.tea), 14);
+    });
+
+    permTest('a supplier has to be chosen; the cash purchase is paid in full',
+        (tester) async {
+      await open(tester);
+      await show(tester, const PurchaseFormScreen());
+      await pick(tester, 'Sug', shop.shop.sugar);
+      await type(tester, 'purchase-qty', '2');
+      await type(tester, 'purchase-price', '50');
+      await tap(tester, 'purchase-line-save');
+      await tap(tester, 'purchase-receive');
+      expect(find.byType(SuppliersScreen), findsOneWidget);
+      await tester.tap(find.text('Cash purchase (no supplier)'));
+      await animated(tester);
+      await settle(tester);
+      expect(key('purchase-paid-now'), findsNothing);
+      await tap(tester, 'purchase-receive');
+      await settle(tester);
+      expect(find.byType(PurchaseDetailScreen), findsOneWidget);
+      final rows = await onDb(tester, () => shop.shop.db.query('purchases'));
+      expect((rows.single['total_minor'], rows.single['paid_minor']),
+          (100, 100));
+    });
+
+    permTest('leaving the page keeps the draft; it opens again from the list '
+        'and can be thrown away', (tester) async {
+      await open(tester);
+      await show(tester, const PurchasesScreen());
+      expect(key('purchases-empty'), findsOneWidget);
+      await tap(tester, 'purchase-new');
+      await pick(tester, 'Sug', shop.shop.sugar);
+      await type(tester, 'purchase-qty', '7');
+      await tap(tester, 'purchase-line-save');
+      await tester.pageBack();
+      await animated(tester);
+      await settle(tester);
+      final drafts = await onDb(tester, shop.purchases.drafts);
+      expect(drafts.single.draft.lines.single.qtyThousandths, 7000);
+      final id = drafts.single.id;
+      await tap(tester, 'purchase-draft-$id');
+      expect(key('purchase-line-0'), findsOneWidget);
+      await tester.pageBack();
+      await animated(tester);
+      await settle(tester);
+      await tap(tester, 'purchase-draft-delete-$id');
+      await tester.tap(key('purchase-draft-delete'));
+      await animated(tester);
+      await settle(tester);
+      expect(await onDb(tester, shop.purchases.drafts), isEmpty);
+      expect(
+        await onDb(tester, () => shop.shop.db.query('purchases')),
+        isEmpty,
+      );
+    });
+
+    permTest("the number on the supplier's paper a second time asks first",
+        (tester) async {
+      await open(tester);
+      await onDb(
+        tester,
+        () => shop.receive([shop.line(shop.shop.sugar, 1)], docNo: '77'),
+      );
+      await show(tester, PurchaseFormScreen(supplierId: shop.ahmad));
+      await pick(tester, 'Sug', shop.shop.sugar);
+      await type(tester, 'purchase-qty', '1');
+      await type(tester, 'purchase-price', '1000');
+      await tap(tester, 'purchase-line-save');
+      await type(tester, 'purchase-doc-no', '77');
+      await tap(tester, 'purchase-receive');
+      expect(key('same-delivery-dialog'), findsOneWidget);
+      await tester.tap(key('same-delivery-back'));
+      await animated(tester);
+      expect(await onDb(tester, shop.owed), 1000);
+    });
+
+    permTest('who may not see costs receives without prices; whoever may '
+        'fills them in', (tester) async {
+      final users =
+          await openWithUsers(tester, features: const [Feature.profit]);
+      await onDb(tester, () async {
+        await users.setRole(
+          RolePreset.cashier,
+          add: {Permission.receivePurchases},
+        );
+        return true;
+      });
+      await show(
+        tester,
+        PurchaseFormScreen(supplierId: shop.ahmad),
+        userId: users.cashier.id,
+      );
+      await pick(tester, 'Sug', shop.shop.sugar);
+      expect(key('purchase-price'), findsNothing);
+      await type(tester, 'purchase-qty', '5');
+      await tap(tester, 'purchase-line-save');
+      expect(key('purchase-paid-now'), findsNothing);
+      await tap(tester, 'purchase-receive');
+      await settle(tester);
+      expect(find.byType(PurchaseDetailScreen), findsOneWidget);
+      expect(key('purchase-detail-total'), findsNothing);
+      final id = (await onDb(tester, () => shop.shop.db.query('purchases')))
+          .single['id']! as int;
+
+      await show(
+        tester,
+        PurchaseDetailScreen(purchaseId: id),
+        userId: users.owner.id,
+      );
+      await tap(tester, 'purchase-fill-prices');
+      await settle(tester);
+      expect(find.byType(PurchaseFormScreen), findsOneWidget);
+      await tap(tester, 'purchase-line-0');
+      await type(tester, 'purchase-price', '40');
+      await tap(tester, 'purchase-line-save');
+      await tap(tester, 'purchase-receive');
+      await settle(tester);
+      expect(await onDb(tester, shop.owed), 200);
+    });
+  });
+
+  group('putting it right', () {
+    Future<void> menu(WidgetTester tester, String item) async {
+      await tester.tap(key('purchase-menu'));
+      await animated(tester);
+      await tester.tap(key(item));
+      await animated(tester);
+      await settle(tester, 4);
+    }
+
+    permTest('void: a reason is required; the goods, the debt and the payment '
+        'go back', (tester) async {
+      await open(tester);
+      final id = await onDb(tester, () async {
+        await shop.shop.count(shop.shop.sugar, 3);
+        return shop.receive([shop.line(shop.shop.sugar, 5)], paid: 2000);
+      });
+      await show(tester, PurchaseDetailScreen(purchaseId: id));
+      await menu(tester, 'purchase-void');
+      expect(find.textContaining('is cancelled too'), findsOneWidget);
+      await tester.tap(key('purchase-reason-ok'));
+      await animated(tester);
+      expect(key('purchase-reason-dialog'), findsOneWidget);
+      await type(tester, 'purchase-reason', 'twice');
+      await tester.tap(key('purchase-reason-ok'));
+      await animated(tester);
+      await settle(tester);
+      expect(find.text('Voided'), findsOneWidget);
+      expect(await onDb(tester, shop.owed), 0);
+      expect(await has(tester, shop.shop.sugar), 3);
+    });
+
+    permTest('correct: the old lines are there; the old one leads to the new '
+        'one', (tester) async {
+      await open(tester);
+      final id = await onDb(
+        tester,
+        () => shop.receive([shop.line(shop.shop.sugar, 5)]),
+      );
+      await show(tester, PurchaseDetailScreen(purchaseId: id));
+      await menu(tester, 'purchase-correct');
+      await type(tester, 'purchase-reason', 'it was six');
+      await tester.tap(key('purchase-reason-ok'));
+      await animated(tester);
+      await settle(tester);
+      await tap(tester, 'purchase-line-0');
+      await type(tester, 'purchase-qty', '6');
+      await tap(tester, 'purchase-line-save');
+      await tap(tester, 'purchase-receive');
+      await settle(tester);
+      expect(await onDb(tester, shop.owed), 6000);
+      await tap(tester, 'purchase-corrects');
+      await settle(tester);
+      expect(key('purchase-corrected-by'), findsOneWidget);
+    });
+
+    permTest('goods go back: not more than came; the paper shows; after that '
+        'it can no longer be voided', (tester) async {
+      await open(tester);
+      final id = await onDb(
+        tester,
+        () => shop.receive([shop.line(shop.shop.sugar, 5)]),
+      );
+      final item = await onDb(
+        tester,
+        () async => (await shop.purchases.byId(id))!.items.single.id,
+      );
+      await show(tester, PurchaseReturnScreen(purchaseId: id));
+      await type(tester, 'return-qty-$item', '6');
+      expect(
+        tester.widget<FilledButton>(key('return-save')).onPressed,
+        isNull,
+      );
+      await type(tester, 'return-qty-$item', '2');
+      await tap(tester, 'return-save');
+      await settle(tester);
+      expect(find.byType(PurchaseReturnPaperScreen), findsOneWidget);
+      expect(await onDb(tester, shop.owed), 3000);
+
+      await show(tester, PurchaseDetailScreen(purchaseId: id));
+      await menu(tester, 'purchase-void');
+      expect(key('purchase-reason-dialog'), findsNothing);
+      expect(find.textContaining('can no longer be voided'), findsOneWidget);
+    });
+  });
+
+  group('suppliers', () {
+    permTest('a new one; the same phone again is noticed', (tester) async {
+      await open(tester);
+      await show(tester, const SuppliersScreen());
+      expect(key('supplier-${shop.ahmad}'), findsOneWidget);
+      await tap(tester, 'supplier-new');
+      await type(tester, 'supplier-name', 'Ahmad Trading');
+      await type(tester, 'supplier-phone', '0933111222');
+      await tap(tester, 'supplier-save');
+      expect(key('same-supplier-dialog'), findsOneWidget);
+      await tester.tap(key('same-supplier-no'));
+      await animated(tester);
+      await settle(tester);
+      final rows = await onDb(
+        tester,
+        () => shop.shop.db.query('suppliers', where: 'is_cash = 0'),
+      );
+      expect(rows, hasLength(2));
+    });
+
+    permTest('a balance at the start, a payment in another currency, '
+        'cancelled again', (tester) async {
+      await open(tester);
+      await show(tester, SupplierAccountScreen(supplierId: shop.ahmad));
+      expect(key('supplier-balance-none'), findsOneWidget);
+      await tap(tester, 'supplier-menu');
+      await tester.tap(key('supplier-menu-opening'));
+      await animated(tester);
+      await settle(tester);
+      await tester.tap(key('balance-currency-USD'));
+      await settle(tester);
+      await type(tester, 'balance-amount', '20');
+      await tester.tap(key('balance-save'));
+      await animated(tester);
+      await settle(tester);
+      expect(await onDb(tester, () => shop.owed('USD')), 2000);
+      expect(key('supplier-balance-USD'), findsOneWidget);
+
+      await tap(tester, 'supplier-pay');
+      expect(find.byType(SupplierPaymentScreen), findsOneWidget);
+      await type(tester, 'supplier-payment-amount', '5');
+      await tap(tester, 'supplier-paid-with-SYP');
+      await type(tester, 'supplier-paid-amount', '51000');
+      await tap(tester, 'supplier-payment-save');
+      await settle(tester);
+      expect(find.byType(SupplierReceiptScreen), findsOneWidget);
+      expect(await onDb(tester, () => shop.owed('USD')), 1500);
+      final paid = (await onDb(
+        tester,
+        () => shop.shop.db
+            .query('supplier_transactions', where: "type = 'PAYMENT'"),
+      ))
+          .single;
+      expect((paid['paid_minor'], paid['paid_currency_code']), (51000, 'SYP'));
+
+      await tester.pageBack();
+      await animated(tester);
+      await settle(tester);
+      await tap(tester, 'supplier-entry-menu-${paid['id']}');
+      await tester.tap(key('supplier-entry-cancel-${paid['id']}'));
+      await animated(tester);
+      await settle(tester, 4);
+      await type(tester, 'purchase-reason', 'wrong man');
+      await tester.tap(key('purchase-reason-ok'));
+      await animated(tester);
+      await settle(tester);
+      expect(await onDb(tester, () => shop.owed('USD')), 2000);
+    });
+
+    permTest('"To pay": the oldest first, what was due is said; a tap leads '
+        'to the account', (tester) async {
+      await open(tester);
+      await onDb(tester, () async {
+        final now = DateTime.now();
+        await shop.receive(
+          [shop.line(shop.shop.sugar, 2)],
+          at: now.subtract(const Duration(days: 9)),
+          due: now.subtract(const Duration(days: 2)),
+        );
+        await shop.receive([shop.line(shop.shop.tea, 3, name: 'Tea')]);
+        return true;
+      });
+      await show(tester, const ToPayScreen());
+      expect(key('to-pay-1'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: key('to-pay-0'),
+          matching: find.textContaining('Was due'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: key('to-pay-total'),
+          matching: find.textContaining('5,000'),
+          matchRoot: true,
+        ),
+        findsWidgets,
+      );
+      await tap(tester, 'to-pay-0');
+      await settle(tester);
+      expect(find.byType(SupplierAccountScreen), findsOneWidget);
+    });
+
+    permTest('the built-in one has no account to pay', (tester) async {
+      await open(tester);
+      final cash = await onDb(
+        tester,
+        () async => (await shop.shop.db
+                .query('suppliers', where: 'is_cash = 1'))
+            .single['id']! as int,
+      );
+      await show(tester, SupplierAccountScreen(supplierId: cash));
+      expect(key('supplier-pay'), findsNothing);
+    });
+
+    permTest('a supplier that is switched off is not offered', (tester) async {
+      await open(tester);
+      await show(
+        tester,
+        SupplierFormScreen(supplier: Supplier(id: shop.ahmad, name: 'Ahmad')),
+      );
+      await tap(tester, 'supplier-active');
+      await tap(tester, 'supplier-save');
+      await settle(tester);
+      await show(tester, const SuppliersScreen());
+      expect(key('supplier-${shop.ahmad}'), findsNothing);
+      await tap(tester, 'suppliers-all');
+      expect(key('supplier-${shop.ahmad}'), findsOneWidget);
+    });
+  });
+
+  group('product groups', () {
+    permTest('made and filled; the products, the stock and the count are '
+        'filtered by it', (tester) async {
+      await open(tester);
+      await show(tester, const ProductGroupsScreen());
+      await tap(tester, 'product-group-new');
+      await type(tester, 'product-group-name', 'Drinks');
+      await tester.tap(key('product-group-save'));
+      await animated(tester);
+      await settle(tester);
+      final id = (await onDb(
+        tester,
+        () => ProductGroupRepository(shop.shop.db).list(),
+      ))
+          .single
+          .id;
+      if (find.byType(ProductGroupMembersScreen).evaluate().isEmpty) {
+        await tap(tester, 'product-group-row-$id');
+      }
+      await settle(tester);
+      await tap(tester, 'group-member-${shop.shop.tea}');
+      await tap(tester, 'group-members-save');
+      await settle(tester);
+      expect(
+        (await onDb(tester, () => shop.shop.product(shop.shop.tea))).groupId,
+        id,
+      );
+
+      for (final screen in <Widget>[
+        const ProductsScreen(),
+        const StockListScreen(),
+      ]) {
+        await show(tester, screen);
+        expect(find.text('Sugar'), findsWidgets);
+        await tester.tap(
+          find.descendant(
+            of: key('product-group-bar'),
+            matching: find.text('Drinks'),
+          ),
+        );
+        await settle(tester);
+        expect(find.text('Sugar'), findsNothing, reason: '$screen');
+        expect(find.text('Tea'), findsWidgets, reason: '$screen');
+      }
+      // A part of the shop is counted: the group.
+      await show(tester, StockCountScreen(groupId: id));
+      expect(key('count-open-${shop.shop.tea}'), findsOneWidget);
+      expect(key('count-open-${shop.shop.sugar}'), findsNothing);
+    });
+
+    permTest('no group, no bar', (tester) async {
+      await open(tester);
+      await show(tester, const ProductsScreen());
+      expect(key('product-group-bar'), findsNothing);
+    });
+  });
+
+  group('what things cost', () {
+    permTest('the product form says the average; "Correct the cost" starts it '
+        'again', (tester) async {
+      await open(tester, features: const [Feature.profit]);
+      await onDb(
+        tester,
+        () => shop.receive([shop.line(shop.shop.sugar, 5, price: 300)]),
+      );
+      final product =
+          await onDb(tester, () => shop.shop.product(shop.shop.sugar));
+      await show(tester, ProductFormScreen(product: product));
+      await reach(tester, key('product-average-cost'));
+      expect(
+        find.descendant(
+          of: key('product-average-cost'),
+          matching: find.textContaining('300'),
+        ),
+        findsWidgets,
+      );
+      await tap(tester, 'product-correct-cost');
+      await type(tester, 'correct-cost-field', '350');
+      await type(tester, 'correct-cost-reason', 'new price list');
+      await tester.tap(key('correct-cost-save'));
+      await animated(tester);
+      await settle(tester);
+      final cost = await onDb(
+        tester,
+        () => shop.shop.db.query('stock_movements', where: "type = 'COST'"),
+      );
+      expect(cost.single['unit_cost_e6'], 350 * 1000000);
+    });
+
+    permTest('losses are a line of the profit, the check a line of the stock '
+        'value', (tester) async {
+      await open(tester, features: const [Feature.profit]);
+      await onDb(tester, () async {
+        await shop.shop.count(shop.shop.sugar, 0);
+        await shop.receive([shop.line(shop.shop.sugar, 10, price: 100)]);
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        // Two are missing.
+        await shop.shop.count(shop.shop.sugar, 8);
+        return true;
+      });
+      await show(tester, const ProfitScreen());
+      await reach(tester, key('profit-losses'));
+      expect(
+        find.descendant(
+          of: key('profit-losses'),
+          matching: find.textContaining('200'),
+          matchRoot: true,
+        ),
+        findsWidgets,
+      );
+      await show(tester, const StockValueScreen());
+      await reach(tester, key('stock-cost-check'));
+      expect(key('stock-cost-check'), findsOneWidget);
+    });
+  });
+
+  group('the home screen', () {
+    permTest('a tile with purchases, none without', (tester) async {
+      await open(tester);
+      await show(tester, const HomeScreen());
+      expect(find.text('Purchases'), findsOneWidget);
+      FeatureGate.reset();
+      FeatureGate.switchOn([Feature.inventory]);
+      await show(tester, const HomeScreen());
+      expect(find.text('Purchases'), findsNothing);
+    });
+
+    permTest('not for a cashier without the permission', (tester) async {
+      final users = await openWithUsers(tester);
+      await show(tester, const HomeScreen(), userId: users.cashier.id);
+      expect(find.text('Purchases'), findsNothing);
+      await show(tester, const HomeScreen(), userId: users.owner.id);
+      expect(find.text('Purchases'), findsOneWidget);
+    });
+  });
+}

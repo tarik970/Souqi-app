@@ -30,9 +30,11 @@ import '../users/user_session.dart';
 import '../vouchers/code_scan_screen.dart';
 import '../vouchers/product_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
+import 'correct_cost.dart';
 import 'cost_providers.dart';
 import 'package_edit_screen.dart';
 import 'product_enable.dart';
+import 'product_groups.dart';
 import 'products_providers.dart';
 import '../../domain/models/tax.dart';
 import '../invoice/invoice_providers.dart';
@@ -101,6 +103,13 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   /// The cost field was shown at least once: from then on what it holds is
   /// what is saved. Until then the stored cost is carried through.
   bool _costRevealed = false;
+
+  /// The product has an AVERAGE COST (app 2.0.1): there is no cost to type,
+  /// and Save leaves it alone.
+  bool _hasAverage = false;
+
+  /// The group it is in; null = none.
+  int? _groupId;
 
   bool get _profitOn => featureOn(Feature.profit);
 
@@ -231,6 +240,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _currencyCode = p?.currencyCode;
     _costCurrencyCode = p?.costCurrencyCode;
     _favorite = p?.isFavorite ?? false;
+    _groupId = p?.groupId;
     _taxRateBp = p?.taxRateBp;
     _requiresAccount = p?.requiresAccount ?? false;
     _codeStock = p?.soldFromCodeStock ?? false;
@@ -268,6 +278,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _requiresAccount != p.requiresAccount ||
       _codeStock != p.soldFromCodeStock ||
       _tracking != null ||
+      _groupId != p.groupId ||
       _active != p.isActive;
 
   /// Whether a price of the product being edited was changed: its price,
@@ -486,7 +497,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     // THE COST. Shown (the feature is on and, with the admin PIN, the owner
     // unlocked it): what the field holds — empty is "unknown", never zero.
     // Not shown: exactly what the product had.
-    final costShown = _profitOn && _costRevealed;
+    final costShown = _profitOn && _costRevealed && !_hasAverage;
     var costMinor = _initial?.costMinor;
     var costCurrencyCode = _initial?.costCurrencyCode;
     if (costShown) {
@@ -682,6 +693,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     // is said in the app's language; anything else that goes wrong is the
     // save guard's to report.
     Object? refused;
+    final groupId = _groupId;
+    final groupChanged =
+        featureOn(Feature.inventory) && groupId != _initial?.groupId;
     final tracking = _showsTracking ? _tracking : null;
     final trackingByKind = _trackedByKind;
     final saved = await runSave<bool>(context, () async {
@@ -705,6 +719,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 // As its kind has it: no answer of its own is kept.
                 tracked: tracking == trackingByKind ? null : tracking,
               );
+        }
+        if (groupChanged) {
+          await container
+              .read(productGroupRepositoryProvider)
+              .assign([id], groupId);
         }
         return true;
       } on PackageBarcodeTakenException catch (e) {
@@ -900,9 +919,21 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
     // ---- Cost (profit feature) -------------------------------------------
     // In its own currency: the one chosen here, the one stored, or — for a
-    // product that never had a cost — the price's.
+    // product that never had a cost — the price's. An AVERAGE (app 2.0.1:
+    // worked out of what was bought) has its own.
+    final productId = _initial?.id;
+    final worked = _profitOn && productId != null && featureOn(Feature.purchases)
+        ? ref.watch(
+            productCostProvider((productId: productId, packageId: null)),
+          )
+        : null;
+    final workedCost = worked?.value;
+    final average = workedCost?.averageE6 == null ? null : workedCost;
+    _hasAverage = average != null;
     final costCurrency =
-        currencies[_costCurrencyCode ?? _initial?.costCurrencyCode] ??
+        currencies[average?.currencyCode ??
+            _costCurrencyCode ??
+            _initial?.costCurrencyCode] ??
         currency;
     // The owner's figure: with "PIN to open settings, archive and
     // statistics" on, it is shown only once that session was unlocked.
@@ -920,8 +951,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             multiUser: ref.watch(multiUserProvider),
           ),
         );
+    final averageShown =
+        average != null && !costLocked && pinGuardsCost != null;
     final costShown =
-        _profitOn && !costLocked && (_costRevealed || pinGuardsCost != null);
+        _profitOn &&
+        average == null &&
+        // (Not a field for a moment while it is being asked.)
+        (worked == null || worked.hasValue || worked.hasError) &&
+        !costLocked &&
+        (_costRevealed || pinGuardsCost != null);
     if (costShown) {
       // Once shown it stays: what the field holds is what Save writes.
       _costRevealed = true;
@@ -945,7 +983,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   c.code == costCurrency.code)
           c,
     ];
-    final typedCost = costShown ? _typedCostMinor(costCurrency) : null;
+    final typedCost = averageShown
+        ? average.costMinor
+        : costShown
+        ? _typedCostMinor(costCurrency)
+        : null;
     bool usable(Currency c) => c.code == baseCode || c.rateUpdatedAt != null;
     // What the field says under itself: that the price is below the cost,
     // or what one unit earns (same currency only — across two it would be a
@@ -973,7 +1015,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           retailMinor <= 0 ||
           costCurrency.code != currency.code ||
           (tax.enabled && tax.pricesIncludeTax)) {
-        return l10n.costHelper;
+        return averageShown ? l10n.costAverageHelper : l10n.costHelper;
       }
       final profit = retailMinor - typedCost;
       return l10n.costProfitHint(
@@ -1192,6 +1234,39 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   permission: Permission.viewCostProfit,
                 ),
                 child: Text(l10n.costShow),
+              ),
+            ),
+          ],
+          // "AVERAGE COST" (app 2.0.1): read, not typed.
+          if (averageShown) ...[
+            const SizedBox(height: 12),
+            ListTile(
+              key: const ValueKey('product-average-cost'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                '${l10n.costAverage}: ${formatMinor(
+                  average.costMinor!,
+                  decimals: costCurrency.decimalPlaces,
+                  locale: locale,
+                  symbol: costCurrency.symbol.isEmpty
+                      ? costCurrency.code
+                      : costCurrency.symbol,
+                )}',
+              ),
+              subtitle: Text(
+                costHelper(),
+                style: costBelow
+                    ? TextStyle(color: theme.colorScheme.error)
+                    : null,
+              ),
+              trailing: TextButton(
+                key: const ValueKey('product-correct-cost'),
+                onPressed: () => correctCost(
+                  context,
+                  productId: productId!,
+                  name: _initial!.name,
+                ),
+                child: Text(l10n.costCorrect),
               ),
             ),
           ],
@@ -1505,6 +1580,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ),
             ],
           ],
+          // ITS GROUP (app 2.0.1): for a shop that keeps stock.
+          if (featureOn(Feature.inventory))
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: ProductGroupField(
+                groupId: _groupId,
+                onChanged: (id) => setState(() => _groupId = id),
+              ),
+            ),
           // STOCK (app 2.0.0): nothing here while the shop keeps none.
           if (_showsTracking)
             SwitchListTile(

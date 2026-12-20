@@ -59,8 +59,9 @@ int? parseDiscountPercent(String input) {
 
 /// A shop that keeps no stock reads no word about it, and is not told of
 /// permissions it cannot see.
-bool _shown(Permission permission) =>
-    featureOn(Feature.inventory) || !stockPermissions.contains(permission);
+bool _shown(Permission permission) => purchasePermissions.contains(permission)
+    ? featureOn(Feature.purchases)
+    : featureOn(Feature.inventory) || !stockPermissions.contains(permission);
 
 /// THE ROLES: Owner, Manager, Cashier and the shop's own — each with what
 /// it may do. The Owner's alone is not editable.
@@ -412,7 +413,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                   ),
                 ),
               ),
-              for (final permission in members) ...[
+              for (final permission in members.where(_shown)) ...[
               SwitchListTile(
                 key: ValueKey('perm-${permission.wire}'),
                 title: Text(permissionLabel(l10n, permission)),

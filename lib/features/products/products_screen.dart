@@ -21,6 +21,8 @@ import 'bulk_price_screen.dart';
 import 'merge_duplicates_screen.dart';
 import 'product_enable.dart';
 import 'product_form_screen.dart';
+import 'product_groups.dart';
+import 'product_groups_screen.dart';
 import 'products_providers.dart';
 
 enum _KindFilter { all, goods, services }
@@ -73,6 +75,13 @@ class ProductsScreen extends ConsumerWidget {
                   enabled: !DeviceGate.isClient,
                   child: HubOnlyMenuLabel(l10n.costBulkTitle),
                   onTap: () => openBulkCost(Navigator.of(context)),
+                ),
+              // Groups (2.0.1): for a shop that keeps stock.
+              if (featureOn(Feature.inventory))
+                PopupMenuItem<void>(
+                  key: const ValueKey('products-groups'),
+                  child: Text(l10n.grpTitle),
+                  onTap: () => openProductGroups(context),
                 ),
               PopupMenuItem<void>(
                 key: const ValueKey('products-merge-duplicates'),
@@ -132,6 +141,10 @@ class ProductsScreen extends ConsumerWidget {
                     );
               },
             ),
+          ),
+          ProductGroupBar(
+            selected: ref.watch(productsGroupProvider).value,
+            onSelected: ref.read(productsFilterProvider.notifier).setGroup,
           ),
           Expanded(
             child: products.when(

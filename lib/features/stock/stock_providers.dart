@@ -8,6 +8,7 @@ import '../../data/repositories/stock_repository.dart';
 import '../../domain/models/cart.dart';
 import '../../domain/models/stock.dart';
 import '../../domain/models/unit.dart';
+import '../products/product_groups.dart';
 import '../products/products_providers.dart';
 import '../sale/sale_providers.dart';
 
@@ -43,6 +44,19 @@ final stockProgressProvider = FutureProvider.autoDispose<StockProgress>((
   return ref.watch(stockRepositoryProvider).progress(locationId: place.id);
 });
 
+/// The same of one group of products (app 2.0.1).
+final stockGroupProgressProvider =
+    FutureProvider.autoDispose.family<StockProgress, int>((
+  ref,
+  groupId,
+) async {
+  final place = await ref.watch(stockPlaceProvider.future);
+  if (place == null) return const StockProgress();
+  return ref
+      .watch(stockRepositoryProvider)
+      .progress(locationId: place.id, groupId: groupId);
+});
+
 /// How many products are at or under their minimum: the home screen.
 final stockLowCountProvider = FutureProvider<int>((ref) async {
   final place = await ref.watch(stockPlaceProvider.future);
@@ -51,8 +65,13 @@ final stockLowCountProvider = FutureProvider<int>((ref) async {
 });
 
 /// What the stock list shows: [limit] products of [filter] that match
-/// [query].
-typedef StockQuery = ({StockFilter filter, String query, int limit});
+/// [query], of one group or (null) of all.
+typedef StockQuery = ({
+  StockFilter filter,
+  String query,
+  int? groupId,
+  int limit,
+});
 
 final stockListProvider =
     FutureProvider.autoDispose.family<List<StockItem>, StockQuery>((
@@ -65,6 +84,7 @@ final stockListProvider =
         locationId: place.id,
         filter: query.filter,
         query: query.query,
+        groupId: query.groupId,
         limit: query.limit,
       );
 });
@@ -94,12 +114,34 @@ final stockHistoryProvider = FutureProvider.autoDispose
       );
 });
 
+/// The group the value of the goods is about.
+final stockValueGroupProvider =
+    NotifierProvider.autoDispose<ProductGroupChoice, int?>(
+  ProductGroupChoice.new,
+);
+
 final stockValueProvider = FutureProvider.autoDispose<StockValueReport>((
   ref,
 ) async {
+  final groupId = ref.watch(stockValueGroupProvider);
   final place = await ref.watch(stockPlaceProvider.future);
   if (place == null) return const StockValueReport();
-  return ref.watch(stockRepositoryProvider).value(locationId: place.id);
+  return ref
+      .watch(stockRepositoryProvider)
+      .value(locationId: place.id, groupId: groupId);
+});
+
+/// WHERE THE VALUE COMES FROM (app 2.0.1, §7.5): null — and nothing is read
+/// — while the shop does not enter its purchases.
+final stockCostCheckProvider =
+    FutureProvider.autoDispose<StockCostCheck?>((ref) async {
+  if (!featureOn(Feature.purchases)) return null;
+  final groupId = ref.watch(stockValueGroupProvider);
+  final place = await ref.watch(stockPlaceProvider.future);
+  if (place == null) return null;
+  return ref
+      .watch(stockRepositoryProvider)
+      .costCheck(locationId: place.id, groupId: groupId);
 });
 
 /// Whether a product's stock is kept, as its own switch says (null = by its
@@ -204,11 +246,13 @@ void refreshStockData(ProviderContainer container) {
   container
     ..invalidate(stockPlaceProvider)
     ..invalidate(stockProgressProvider)
+    ..invalidate(stockGroupProgressProvider)
     ..invalidate(stockLowCountProvider)
     ..invalidate(stockListProvider)
     ..invalidate(stockOfProductProvider)
     ..invalidate(stockHistoryProvider)
     ..invalidate(stockValueProvider)
+    ..invalidate(stockCostCheckProvider)
     ..invalidate(stockTrackingProvider)
     ..invalidate(cartStockProvider);
 }

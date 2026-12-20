@@ -123,6 +123,27 @@ import 'package:souqi/features/users/authorize.dart';
 import 'package:souqi/features/users/roles_screen.dart';
 import 'package:souqi/features/users/user_form_screen.dart';
 import 'package:souqi/features/users/users_screen.dart';
+// ---- purchases (app 2.0.1) ----
+import 'package:souqi/data/repositories/purchase_repository.dart';
+import 'package:souqi/data/repositories/purchase_switch.dart';
+import 'package:souqi/data/repositories/supplier_repository.dart';
+import 'package:souqi/domain/models/purchase.dart';
+import 'package:souqi/domain/models/supplier.dart';
+import 'package:souqi/features/products/correct_cost.dart';
+import 'package:souqi/features/products/product_groups.dart';
+import 'package:souqi/features/products/product_groups_screen.dart';
+import 'package:souqi/features/purchases/changed_costs_screen.dart';
+import 'package:souqi/features/purchases/purchase_detail_screen.dart';
+import 'package:souqi/features/purchases/purchase_dialogs.dart';
+import 'package:souqi/features/purchases/purchase_form_screen.dart';
+import 'package:souqi/features/purchases/purchase_return_screen.dart';
+import 'package:souqi/features/purchases/purchase_settings.dart';
+import 'package:souqi/features/purchases/purchases_screen.dart';
+import 'package:souqi/features/purchases/supplier_account_screen.dart';
+import 'package:souqi/features/purchases/supplier_form_screen.dart';
+import 'package:souqi/features/purchases/supplier_payment_screen.dart';
+import 'package:souqi/features/purchases/suppliers_screen.dart';
+import 'package:souqi/features/purchases/to_pay_screen.dart';
 // ---- stock (app 2.0.0) ----
 import 'package:souqi/data/repositories/stock_repository.dart';
 import 'package:souqi/domain/models/stock.dart';
@@ -3140,6 +3161,249 @@ void main() {
       shown: find.byKey(const ValueKey('stock-roles-dialog')),
       button: find.byKey(const ValueKey('stock-roles-no')),
     ),
+    // ---- Purchases, suppliers, groups (app 2.0.1) ----------------------------
+    Closable(
+      'purchases page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PurchasesScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(PurchasesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'receive goods page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PurchaseFormScreen(supplierId: 2)),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(PurchaseFormScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'a purchase page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PurchaseDetailScreen(purchaseId: 1)),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(PurchaseDetailScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'send goods back page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PurchaseReturnScreen(purchaseId: 1)),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(PurchaseReturnScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'changed costs page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ChangedCostsScreen(purchaseId: 1)),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(ChangedCostsScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'suppliers page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SuppliersScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(SuppliersScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'supplier form page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SupplierFormScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(SupplierFormScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'supplier account page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SupplierAccountScreen(supplierId: 2)),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(SupplierAccountScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'pay a supplier page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SupplierPaymentScreen(supplierId: 2)),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(SupplierPaymentScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'to pay page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ToPayScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(ToPayScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'product groups page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ProductGroupsScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(ProductGroupsScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'purchase: reason dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const PurchaseReasonDialog(
+              title: 'Void purchase 12?',
+              message: 'Its goods are taken off the stock again.',
+              action: 'Void',
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('purchase-reason-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'supplier: balance at the start dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const SupplierBalanceDialog(
+              supplier: Supplier(id: 2, name: 'Ahmad'),
+              opening: true,
+            ),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byKey(const ValueKey('supplier-balance-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'supplier: correct the balance dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const SupplierBalanceDialog(
+              supplier: Supplier(id: 2, name: 'Ahmad'),
+              opening: false,
+            ),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byKey(const ValueKey('supplier-balance-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'changed costs: another price dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const PriceDialog(
+              name: 'Sugar',
+              label: 'Selling price',
+              currencyLabel: 'SYP',
+              decimals: 0,
+              priceMinor: 1000,
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('price-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'purchases: switch on dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const PurchaseSwitchDialog(on: true),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('purchase-switch-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'purchases: switch off dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const PurchaseSwitchDialog(on: false),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('purchase-switch-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'supplier: the same one dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const SameSupplierDialog(
+              supplier: Supplier(id: 2, name: 'Ahmad', phone: '0933 111 222'),
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('same-supplier-dialog')),
+      button: find.byKey(const ValueKey('same-supplier-no')),
+    ),
+    Closable(
+      'product group: name dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const ProductGroupNameDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('product-group-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'correct the cost dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const CorrectCostDialog(
+              name: 'Sugar',
+              currencyCode: 'SYP',
+              decimals: 0,
+              costMinor: 750,
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('correct-cost-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
     // ---- This device (app 1.3.0) -------------------------------------------
     Closable(
       'this device page',
@@ -3953,6 +4217,32 @@ Future<void> _stockShop(AppDatabase database) async {
     qtyThousandths: 3000,
     reason: WriteOffReason.damaged,
   );
+}
+
+/// [_stockShop] with purchases on: supplier 2 "Ahmad" (1 is the built-in one),
+/// purchase 1 of ten Sugar, not paid.
+Future<void> _buyingShop(AppDatabase database) async {
+  await _stockShop(database);
+  FeatureGate.switchOn(
+    [Feature.inventory, Feature.profit, Feature.purchases],
+  );
+  await PurchaseSwitch(database.db).on();
+  final ahmad =
+      await SupplierRepository(database.db).save(const Supplier(name: 'Ahmad'));
+  final sugar = (await database.db.query('products', orderBy: 'id DESC'))
+      .first['id']! as int;
+  await PurchaseRepository(database.db).receive(PurchaseDraft(
+    supplierId: ahmad,
+    currencyCode: 'SYP',
+    lines: [
+      PurchaseLine(
+        productId: sugar,
+        name: 'Sugar',
+        qtyThousandths: 10000,
+        priceMinor: 750,
+      ),
+    ],
+  ));
 }
 
 // ---- shifts ----

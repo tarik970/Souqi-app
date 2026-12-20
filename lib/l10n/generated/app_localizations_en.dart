@@ -11591,4 +11591,974 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stkSummaryLow => 'Products low in stock';
+
+  @override
+  String get costAverage => 'Average cost';
+
+  @override
+  String get costAverageHelper =>
+      'Worked out from your purchases. Sales already made keep the cost they were sold with.';
+
+  @override
+  String get costCorrect => 'Correct the cost';
+
+  @override
+  String get costCorrectText =>
+      'From now on the average starts again from this cost. What you already sold does not change.';
+
+  @override
+  String get costCorrectReason => 'Why?';
+
+  @override
+  String get costCorrectReasonRequired => 'Write why';
+
+  @override
+  String get docKindPurchase => 'Purchases and suppliers';
+
+  @override
+  String get grpAll => 'All groups';
+
+  @override
+  String get grpNone => 'No group';
+
+  @override
+  String get grpField => 'Group';
+
+  @override
+  String get grpNew => 'New group';
+
+  @override
+  String get grpRename => 'Rename the group';
+
+  @override
+  String get grpName => 'Name of the group';
+
+  @override
+  String get grpNameRequired => 'Enter a name';
+
+  @override
+  String get grpTitle => 'Product groups';
+
+  @override
+  String grpTaken(String name) {
+    return 'There is already a group called «$name»';
+  }
+
+  @override
+  String get grpEmpty =>
+      'No groups yet. Put products together — drinks, cleaning, phones — and look at one group at a time in the products, the stock and the reports.';
+
+  @override
+  String grpProducts(String count) {
+    return 'Products: $count';
+  }
+
+  @override
+  String get grpOffBadge => 'Switched off';
+
+  @override
+  String get grpSwitchOff => 'Switch off';
+
+  @override
+  String get grpSwitchOn => 'Switch on';
+
+  @override
+  String get grpUntickAll => 'Untick all shown';
+
+  @override
+  String get grpTickAll => 'Tick all shown';
+
+  @override
+  String grpNowIn(String name) {
+    return 'Now in «$name»';
+  }
+
+  @override
+  String get profitLosses => 'Losses';
+
+  @override
+  String get profitLossesHint =>
+      'Goods written off, and goods missing when you counted, at their cost';
+
+  @override
+  String get profitNetHintLosses =>
+      'Gross profit less the expenses and the losses of the period.';
+
+  @override
+  String get shiftCashSuppliers => 'Paid to suppliers';
+
+  @override
+  String get dailySummaryCashHintSuppliers =>
+      'Cash sales − cash refunds − expenses and payments to suppliers from the drawer + debt payments in cash. Count the drawer and compare.';
+
+  @override
+  String get stkCheckTitle => 'Where the value comes from';
+
+  @override
+  String get stkCheckEven => 'Everything adds up';
+
+  @override
+  String stkCheckDiffers(String amount) {
+    return 'Cost differences: $amount';
+  }
+
+  @override
+  String get stkCheckOpening => 'First counts';
+
+  @override
+  String get stkCheckPurchases => 'Purchases';
+
+  @override
+  String get stkCheckSales => 'Cost of what was sold';
+
+  @override
+  String get stkCheckLosses => 'Losses';
+
+  @override
+  String get stkCheckOther => 'Other';
+
+  @override
+  String get stkCheckExpected => 'Should be worth';
+
+  @override
+  String get stkCheckNow => 'Is worth now';
+
+  @override
+  String get stkCheckHint =>
+      'A difference is normal: goods sold before a purchase was entered keep the cost known at that moment, and costs are rounded. It is not part of the profit.';
+
+  @override
+  String get purTitle => 'Purchases';
+
+  @override
+  String get purSuppliers => 'Suppliers';
+
+  @override
+  String get purReceiveGoods => 'Receive goods';
+
+  @override
+  String get purToPay => 'To pay';
+
+  @override
+  String get purCashSupplier => 'Cash purchase (no supplier)';
+
+  @override
+  String purWeOwe(String amount) {
+    return 'We owe $amount';
+  }
+
+  @override
+  String purTheyOwe(String amount) {
+    return 'They owe us $amount';
+  }
+
+  @override
+  String purPaidInFull(String amount) {
+    return 'Paid in full: $amount';
+  }
+
+  @override
+  String purPayAll(String amount) {
+    return 'All of it: $amount';
+  }
+
+  @override
+  String purAllOfIt(String amount) {
+    return 'All of it: $amount';
+  }
+
+  @override
+  String get purPaidWith => 'Paid with';
+
+  @override
+  String get purHandedOver => 'Handed over';
+
+  @override
+  String get purFromDrawer => 'From the drawer';
+
+  @override
+  String get purFromDrawerHint => 'It leaves the cash of the open shift';
+
+  @override
+  String get purEntryPurchase => 'Purchase';
+
+  @override
+  String get purEntryPayment => 'Payment';
+
+  @override
+  String get purEntryReturn => 'Goods sent back';
+
+  @override
+  String get purEntryOpening => 'Balance at the start';
+
+  @override
+  String get purEntryAdjustment => 'Correction';
+
+  @override
+  String get purEntryReversal => 'Cancelled';
+
+  @override
+  String get purEntryRefund => 'Money back from the supplier';
+
+  @override
+  String get purEntryOther => 'Other entry';
+
+  @override
+  String get purErrVoided => 'This purchase is already voided.';
+
+  @override
+  String get purErrReturned =>
+      'Goods of this purchase were sent back, so it can no longer be voided or corrected.';
+
+  @override
+  String get purErrTooMuch => 'More than came and is still there to send back';
+
+  @override
+  String get purErrNothing => 'Enter how many came';
+
+  @override
+  String get purErrCash =>
+      'A cash purchase has no supplier to owe: pay all of it now.';
+
+  @override
+  String get purErrPaidTooMuch => 'More than the purchase costs';
+
+  @override
+  String get purErrSupplierGone =>
+      'This supplier is no longer there. Choose another.';
+
+  @override
+  String purErrGone(String name) {
+    return '«$name» is no longer there. Remove the line and add it again.';
+  }
+
+  @override
+  String purErrNoRate(String currency) {
+    return '$currency has no exchange rate yet. Set it under Settings → Currencies.';
+  }
+
+  @override
+  String get purErrEntry => 'This entry cannot be cancelled.';
+
+  @override
+  String get purErrNotFound => 'This purchase is not on this device.';
+
+  @override
+  String get purFactOn => 'Switched on';
+
+  @override
+  String get purFactOff => 'Switched off';
+
+  @override
+  String get purFactTaxIn => 'Tax is part of the cost';
+
+  @override
+  String get purFactTaxOut => 'Tax is not part of the cost';
+
+  @override
+  String purReviewDeliveryTitle(String supplier) {
+    return '«$supplier»: the same delivery twice?';
+  }
+
+  @override
+  String purReviewDeliveryText(String doc, String other) {
+    return 'Purchases $doc and $other carry the same supplier\'s number and the same amount. If it is one delivery, void one of them: its goods and what you owe go back.';
+  }
+
+  @override
+  String get purReviewVoidOne => 'One delivery: void this one';
+
+  @override
+  String get purReviewTwo => 'Two deliveries';
+
+  @override
+  String get purReviewVoidNote => 'Entered twice';
+
+  @override
+  String purReviewSupplierTitle(String name) {
+    return '«$name» was added twice';
+  }
+
+  @override
+  String get purReviewSupplierText =>
+      'Two devices made a supplier with this name or phone. If it is one, the newer one is switched off and you go on with the older one; what is on its account stays there.';
+
+  @override
+  String get purReviewOneSupplier => 'It is one';
+
+  @override
+  String get purReviewTwoSuppliers => 'They are two';
+
+  @override
+  String purHandInPurchase(String doc, String supplier) {
+    return 'Purchase $doc from «$supplier»';
+  }
+
+  @override
+  String purHandInVoid(String doc, String supplier) {
+    return 'Purchase $doc from «$supplier» voided';
+  }
+
+  @override
+  String purHandInReturn(String doc, String supplier) {
+    return 'Goods sent back $doc to «$supplier»';
+  }
+
+  @override
+  String purHandInEntry(String amount, String supplier) {
+    return '$amount on the account of «$supplier»';
+  }
+
+  @override
+  String get purNewSupplier => 'New supplier';
+
+  @override
+  String get purEditSupplier => 'Edit the supplier';
+
+  @override
+  String get purUsualCurrency => 'Usual currency';
+
+  @override
+  String get purDeliveryDays => 'Days until a delivery comes';
+
+  @override
+  String purDeliversIn(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Delivers in $nString days',
+      one: 'Delivers in 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purSupplierActive => 'In use';
+
+  @override
+  String get purSupplierActiveHint =>
+      'Switched off, the supplier is not offered any more; the account stays.';
+
+  @override
+  String purSameSupplierTitle(String name) {
+    return 'Is it «$name»?';
+  }
+
+  @override
+  String get purSameSupplierText =>
+      'A supplier with this name or phone is already there.';
+
+  @override
+  String get purSameSupplierNo => 'No, add a new one';
+
+  @override
+  String get purSameSupplierYes => 'Yes, use it';
+
+  @override
+  String get purNoSuppliers => 'No suppliers yet';
+
+  @override
+  String get purPickSupplier => 'Choose the supplier';
+
+  @override
+  String get purChooseSupplier => 'Choose the supplier first';
+
+  @override
+  String get purSearchSupplier => 'Search by name or phone';
+
+  @override
+  String purAbout(String amount) {
+    return 'About $amount in all';
+  }
+
+  @override
+  String get purShowInactive => 'Show the switched-off ones';
+
+  @override
+  String get purSwitchedOff => 'Switched off';
+
+  @override
+  String get purNothingToPay => 'Nothing to pay';
+
+  @override
+  String purOf(String amount) {
+    return 'of $amount';
+  }
+
+  @override
+  String purWasDue(String date) {
+    return 'Was due $date';
+  }
+
+  @override
+  String purDue(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get purCancelDrawer =>
+      'The entry stays on the account, struck through, and a second one cancels it. It was paid from the drawer: the amount counts as back in the drawer of the open shift.';
+
+  @override
+  String get purCashHint =>
+      'For what you buy without a supplier, such as at the market. It is always paid at once, so nothing is owed here.';
+
+  @override
+  String get purOweNothing => 'Nothing is owed';
+
+  @override
+  String get purPay => 'Pay';
+
+  @override
+  String get purAccount => 'Account';
+
+  @override
+  String get purCorrectBalance => 'Correct the balance';
+
+  @override
+  String purNumber(String no) {
+    return 'Purchase $no';
+  }
+
+  @override
+  String purPaidAs(String amount) {
+    return 'Paid as $amount';
+  }
+
+  @override
+  String get purPayWhichDebt => 'Which debt is paid';
+
+  @override
+  String purMoreThanOwed(String amount) {
+    return '$amount more than you owe. It stays on the account in your favour.';
+  }
+
+  @override
+  String get purOweThem => 'We owe them';
+
+  @override
+  String get purOweUs => 'They owe us';
+
+  @override
+  String get purOweMore => 'We owe more';
+
+  @override
+  String get purOweLess => 'We owe less';
+
+  @override
+  String get purNoDate => 'None';
+
+  @override
+  String get purSameDeliveryTitle => 'Is this delivery entered already?';
+
+  @override
+  String purSameDeliveryText(
+    String doc,
+    String supplier,
+    String no,
+    String day,
+  ) {
+    return 'Number $doc of «$supplier» is on purchase $no of $day.';
+  }
+
+  @override
+  String get purSameDeliveryBack => 'Go back';
+
+  @override
+  String get purSameDeliveryAnyway => 'Receive it anyway';
+
+  @override
+  String get purRemoveLine => 'Remove the line';
+
+  @override
+  String get purPiece => 'piece';
+
+  @override
+  String purPriceOf(String unit) {
+    return 'Price per $unit';
+  }
+
+  @override
+  String get purBuyingPrice => 'Buying price';
+
+  @override
+  String purIsFor(String price, String unit) {
+    return '= $price per $unit';
+  }
+
+  @override
+  String get purFree => 'Came free as well';
+
+  @override
+  String get purLineDiscount => 'Discount on this line';
+
+  @override
+  String get purExpires => 'Expiry date';
+
+  @override
+  String get purShelfBefore => 'On the shelf before this delivery';
+
+  @override
+  String get purShelfHint =>
+      'This product is not counted yet. Enter what you had before, and it is counted. Leave it empty to count it later.';
+
+  @override
+  String get purCorrectTitle => 'Correct the purchase';
+
+  @override
+  String get purAddProduct => 'Scan or search a product';
+
+  @override
+  String purNewProduct(String name) {
+    return 'New product «$name»';
+  }
+
+  @override
+  String get purDocNo => 'Supplier\'s invoice number';
+
+  @override
+  String get purCurrency => 'Currency';
+
+  @override
+  String get purNoLines => 'Nothing on the list yet. Scan or search what came.';
+
+  @override
+  String get purSameDay => 'The corrected purchase keeps its date';
+
+  @override
+  String get purDay => 'Day it came';
+
+  @override
+  String get purToday => 'Today';
+
+  @override
+  String get purMoreCosts =>
+      'Invoice date, due date, discount, transport, tax, note';
+
+  @override
+  String get purMorePlain => 'Invoice date, due date, note';
+
+  @override
+  String get purPaidNow => 'Paid now';
+
+  @override
+  String get purPaidNowHint =>
+      'All or a part. What is left is owed to the supplier.';
+
+  @override
+  String get purSaveCorrection => 'Save the correction';
+
+  @override
+  String get purReceive => 'Receive';
+
+  @override
+  String get purDiscount => 'Discount';
+
+  @override
+  String get purTransport => 'Transport';
+
+  @override
+  String get purTransportElsewhere => 'Transport was paid to somebody else';
+
+  @override
+  String get purTransportElsewhereHint =>
+      'It is part of what the goods cost, but you do not owe it to the supplier.';
+
+  @override
+  String get purTransportApart => 'Transport, paid apart';
+
+  @override
+  String get purNotAnExpense =>
+      'Do not enter it as an expense too: it is already part of the cost.';
+
+  @override
+  String get purTax => 'Tax';
+
+  @override
+  String get purTaxInCost => 'Tax is part of the cost';
+
+  @override
+  String get purTaxInCostHint =>
+      'Switch it off if you get the tax on purchases back';
+
+  @override
+  String get purTaxNotInCost => 'not in the cost';
+
+  @override
+  String get purDocDay => 'Date on the supplier\'s invoice';
+
+  @override
+  String get purSomePricesMissing =>
+      'Some prices are missing. They can be filled in later.';
+
+  @override
+  String purFreeCount(String qty) {
+    return '+ $qty free';
+  }
+
+  @override
+  String purExpiresOn(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get purPriceMissing => 'No price';
+
+  @override
+  String get purPaperPurchase => 'Goods received';
+
+  @override
+  String get purPaperReturn => 'Goods sent back';
+
+  @override
+  String purPaperPurchaseNo(String no) {
+    return 'Purchase $no';
+  }
+
+  @override
+  String purPaperReturnNo(String no) {
+    return 'Goods sent back $no';
+  }
+
+  @override
+  String purPaperFromPurchase(String no) {
+    return 'From purchase $no';
+  }
+
+  @override
+  String purPaperFree(String qty) {
+    return '+ $qty free';
+  }
+
+  @override
+  String get purPaperSupplier => 'Supplier';
+
+  @override
+  String get purPaperCashBack => 'Money back';
+
+  @override
+  String get purPaperRest => 'Still owed';
+
+  @override
+  String get purPaperOffDebt => 'Taken off the debt';
+
+  @override
+  String get purPaperVoucher => 'Payment to a supplier';
+
+  @override
+  String purPaperVoucherNo(String no) {
+    return 'Voucher $no';
+  }
+
+  @override
+  String get purPaperPaidTo => 'Paid to';
+
+  @override
+  String get purPaperPaidAs => 'Paid as';
+
+  @override
+  String get purPaperStatement => 'Supplier\'s statement';
+
+  @override
+  String purVoidTitle(String no) {
+    return 'Void purchase $no?';
+  }
+
+  @override
+  String get purVoidText =>
+      'Its goods are taken off the stock again and you no longer owe it. The purchase stays on the list, marked voided.';
+
+  @override
+  String get purVoidTextPaid =>
+      'Its goods are taken off the stock again and you no longer owe it. The payment made with it is cancelled too: what came from the drawer counts as back in the drawer.';
+
+  @override
+  String get purVoid => 'Void';
+
+  @override
+  String get purReasonPrices => 'Prices filled in';
+
+  @override
+  String get purCorrectText =>
+      'The old purchase is voided and the corrected one takes its place, with the same date.';
+
+  @override
+  String get purCorrect => 'Correct';
+
+  @override
+  String get purVoidedBadge => 'Voided';
+
+  @override
+  String get purPricesMissingBadge => 'Prices missing';
+
+  @override
+  String get purReturnedBadge => 'Goods sent back';
+
+  @override
+  String get purReturnGoods => 'Send goods back';
+
+  @override
+  String get purCorrectedBy => 'Show the corrected purchase';
+
+  @override
+  String get purCorrects => 'Show the purchase it corrects';
+
+  @override
+  String purUnpaid(String amount) {
+    return 'Still to pay: $amount';
+  }
+
+  @override
+  String get purFillPrices => 'Fill in the prices';
+
+  @override
+  String purChangedCosts(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString costs changed',
+      one: '1 cost changed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String purCodesMissing(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Load the codes of $nString cards',
+      one: 'Load the code of 1 card',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purSentBack => 'Sent back';
+
+  @override
+  String purCameBack(String amount) {
+    return '$amount came back';
+  }
+
+  @override
+  String purReturnedCount(String qty) {
+    return '$qty sent back';
+  }
+
+  @override
+  String purCostsEach(String amount) {
+    return 'Cost of one: $amount';
+  }
+
+  @override
+  String purNoMoreThan(String amount) {
+    return 'No more than $amount';
+  }
+
+  @override
+  String get purNothingLeft => 'Nothing of this purchase is left to send back';
+
+  @override
+  String purReturnWorth(String amount) {
+    return 'Worth $amount';
+  }
+
+  @override
+  String get purPaidBack => 'The supplier gave money back';
+
+  @override
+  String get purPaidBackHint => 'Otherwise you simply owe that much less';
+
+  @override
+  String get purCashGivesBack =>
+      'A cash purchase has no account, so the money comes back at once.';
+
+  @override
+  String get purToDrawer => 'Put into the drawer';
+
+  @override
+  String get purSendBack => 'Send back';
+
+  @override
+  String purLeftToReturn(String qty) {
+    return 'Up to $qty';
+  }
+
+  @override
+  String get purHowManyBack => 'How many go back';
+
+  @override
+  String get purSellingPrice => 'Selling price';
+
+  @override
+  String get purChangedTitle => 'Changed costs';
+
+  @override
+  String get purNoChanges => 'No cost changed';
+
+  @override
+  String get purChangedHint =>
+      'The suggested price keeps the margin you had. Nothing changes until you tap it.';
+
+  @override
+  String purCostWas(String cost) {
+    return 'Cost $cost';
+  }
+
+  @override
+  String purCostNow(String cost) {
+    return 'Now $cost';
+  }
+
+  @override
+  String purPriceToday(String price) {
+    return 'Sells for $price';
+  }
+
+  @override
+  String purMarginLeft(String percent) {
+    return 'Margin now $percent';
+  }
+
+  @override
+  String purPriceSet(String price) {
+    return 'Price is $price now';
+  }
+
+  @override
+  String purSetPrice(String price) {
+    return 'Sell for $price';
+  }
+
+  @override
+  String get purOtherPrice => 'Another price';
+
+  @override
+  String get purNoPurchases =>
+      'No purchases yet. Tap «Receive goods» when a delivery comes.';
+
+  @override
+  String get purNothingFound => 'Nothing found';
+
+  @override
+  String get purSearchHint => 'Supplier, number or product';
+
+  @override
+  String purFilterMissing(String count) {
+    return 'Prices missing ($count)';
+  }
+
+  @override
+  String get purDraft => 'Not received yet';
+
+  @override
+  String purLineCount(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString products',
+      one: '1 product',
+      zero: 'No products',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purDraftDelete => 'Throw this delivery away?';
+
+  @override
+  String get purDraftDeleteText =>
+      'What was typed in is deleted. Nothing was received yet.';
+
+  @override
+  String get purAskRolesTitle => 'Give managers the purchase permissions?';
+
+  @override
+  String get purAskRolesText =>
+      'The roles you have get nothing new by themselves. Managers could then receive goods, keep the suppliers and pay them.';
+
+  @override
+  String get purSettingsUse => 'Enter purchases';
+
+  @override
+  String get purSettingsUseHint =>
+      'Suppliers, deliveries, what you owe them, and the average cost of each product';
+
+  @override
+  String get purOnTitle => 'Enter purchases from now on?';
+
+  @override
+  String get purOnText =>
+      'From now on the cost of a product comes from what you buy. It starts from the cost it has today.';
+
+  @override
+  String get purOnExpenses =>
+      'Do not enter deliveries as expenses any more. The profit already counts the cost of what you sell, so they would be counted twice.';
+
+  @override
+  String get purOffTitle => 'Stop entering purchases?';
+
+  @override
+  String get purOffText =>
+      'Purchases and suppliers are hidden, nothing is deleted. Each product keeps the average cost it has now as its cost.';
+
+  @override
+  String get purSwitchOn => 'Switch on';
+
+  @override
+  String get purSwitchOff => 'Switch off';
+
+  @override
+  String get purPermReceive => 'Receive goods, send them back, void a purchase';
+
+  @override
+  String get purPermSuppliers => 'Add and edit suppliers, correct what is owed';
+
+  @override
+  String get purPermPay => 'See what is owed to suppliers and pay them';
+
+  @override
+  String get purAuditVoid => 'Purchase voided';
+
+  @override
+  String get purAuditReturn => 'Goods sent back to a supplier';
+
+  @override
+  String get purAuditReversal => 'Supplier entry cancelled';
+
+  @override
+  String get purAuditAdjustment => 'Supplier balance corrected';
+
+  @override
+  String get purAuditCostSet => 'Cost corrected';
+
+  @override
+  String get purAuditSettings => 'Purchases setting changed';
+
+  @override
+  String get purAuditSameDelivery => 'One delivery perhaps entered twice';
+
+  @override
+  String get purAuditSameSupplier => 'One supplier perhaps added twice';
 }

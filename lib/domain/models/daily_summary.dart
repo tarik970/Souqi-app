@@ -30,7 +30,13 @@ class DailySummary {
     this.deviceNo,
     this.archivedLeftOut = false,
     this.lowStockCount = 0,
+    this.cashSuppliersBaseMinor = 0,
   });
+
+  /// Paid to suppliers out of the drawer on the day, less what they gave
+  /// back into it (app 2.0.1): the fifth part of [expectedCashBaseMinor].
+  /// Always 0 in a shop that does not enter what it buys.
+  final int cashSuppliersBaseMinor;
 
   /// SEVERAL DEVICES IN ONE SHOP (app 1.4.1): null = the summary of the
   /// WHOLE SHOP, as this database knows it; otherwise the number of the one
@@ -83,12 +89,14 @@ class DailySummary {
 
   /// EXPECTED CASH IN THE DRAWER — what the day put into it:
   /// cash sales − cash refunds − expenses paid from the drawer + debt
-  /// payments in cash. Negative on a day that paid out more than it took.
+  /// payments in cash − paid to suppliers. Negative on a day that paid out
+  /// more than it took.
   int get expectedCashBaseMinor =>
       cashSalesBaseMinor -
       cashRefundsBaseMinor -
       cashExpensesBaseMinor +
-      cashPaymentsBaseMinor;
+      cashPaymentsBaseMinor -
+      cashSuppliersBaseMinor;
 
   /// Debt made on the day and payments received on it (any method), the
   /// cancelled ones left out — as the statistics count them.
@@ -123,6 +131,7 @@ class DailySummary {
       expenseCount == 0 &&
       cashRefundsBaseMinor == 0 &&
       cashPaymentsBaseMinor == 0 &&
+      cashSuppliersBaseMinor == 0 &&
       newDebtBaseMinor == 0 &&
       collectedBaseMinor == 0;
 }

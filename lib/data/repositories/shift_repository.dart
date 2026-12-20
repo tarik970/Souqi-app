@@ -202,6 +202,16 @@ class ShiftRepository {
   static const String _cashPayment = "t.type = 'PAYMENT' "
       "AND (t.payment_method IS NULL OR t.payment_method = 'CASH')";
 
+  /// An entry of a supplier's account that took money out of the drawer
+  /// (app 2.0.1): a payment, or money the supplier gave back — and the
+  /// reversal of either, which puts it back INTO THE SHIFT IT IS MADE IN, as
+  /// the void of a sale of another shift does. In its own shift the two add
+  /// up to nothing. One that was cancelled with no shift open while its own
+  /// was never happened.
+  static const String _supplierCash = 't.from_drawer = 1 '
+      'AND NOT EXISTS (SELECT 1 FROM supplier_transactions rv '
+      'WHERE rv.reverses_id = t.id AND rv.shift_id IS NULL)';
+
   /// What moved in [shiftId]'s drawer, per currency, read from the rows —
   /// without the opening floats.
   static Future<Map<String, CashFlow>> _moved(
@@ -215,6 +225,7 @@ class ShiftRepository {
     final expenses = <String, int>{};
     final cashIn = <String, int>{};
     final cashOut = <String, int>{};
+    final suppliers = <String, int>{};
 
     void add(Map<String, int> into, List<Map<String, Object?>> rows) {
       for (final row in rows) {
@@ -296,7 +307,21 @@ class ShiftRepository {
       ),
     );
 
+    // What was handed over is in its own currency, when the debt it paid is
+    // in another.
+    add(
+      suppliers,
+      await db.rawQuery(
+        'SELECT COALESCE(t.paid_currency_code, t.currency_code) AS code, '
+        'SUM(-t.direction * COALESCE(t.paid_minor, t.amount_minor)) AS amount '
+        'FROM supplier_transactions t WHERE t.shift_id = ? AND $_supplierCash '
+        'GROUP BY 1',
+        [shiftId],
+      ),
+    );
+
     final codes = {
+      ...suppliers.keys,
       ...sales.keys,
       ...refunds.keys,
       ...payments.keys,
@@ -314,6 +339,7 @@ class ShiftRepository {
           expensesMinor: expenses[code] ?? 0,
           cashInMinor: cashIn[code] ?? 0,
           cashOutMinor: cashOut[code] ?? 0,
+          suppliersMinor: suppliers[code] ?? 0,
         ),
     };
   }
@@ -422,6 +448,7 @@ class ShiftRepository {
         expensesMinor: v('expenses_minor'),
         cashInMinor: v('cash_in_minor'),
         cashOutMinor: v('cash_out_minor'),
+        suppliersMinor: v('suppliers_minor'),
       ),
       countedMinor: open ? null : row['counted_minor'] as int?,
       denominations: decodeCount(row['denominations'] as String?),
@@ -982,6 +1009,9 @@ class ShiftRepository {
           'expenses_minor': flow.expensesMinor,
           'cash_in_minor': flow.cashInMinor,
           'cash_out_minor': flow.cashOutMinor,
+          // (Left empty where nothing was paid: a shop without purchases
+          // writes the row it always wrote.)
+          if (flow.suppliersMinor != 0) 'suppliers_minor': flow.suppliersMinor,
           'expected_minor': flow.expectedMinor,
           'counted_minor': countedMinor,
           'difference_minor': difference,

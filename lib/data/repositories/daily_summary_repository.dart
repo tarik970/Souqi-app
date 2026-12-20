@@ -36,6 +36,7 @@ import 'stock_repository.dart';
 /// EXPECTED CASH IN THE DRAWER — what the day put into the drawer:
 ///
 ///       cash sales − cash refunds − drawer expenses + cash debt payments
+///       − paid to suppliers
 ///
 /// - CASH SALES: what each sale of the day took in money — its total less
 ///   the part charged to the customer's account (`total − paid_minor`, at
@@ -54,6 +55,11 @@ import 'stock_repository.dart';
 ///   method is cash (or was never recorded), the reversed ones left out — a
 ///   reversed payment is a correction and counts nowhere, as in the
 ///   statistics. Transfers and "other" never reach the drawer.
+///
+/// - PAID TO SUPPLIERS (app 2.0.1): what was taken out of the drawer for
+///   goods, on the day it was WRITTEN DOWN (a payment can be dated like the
+///   supplier's paper, but the money left today), less what suppliers gave
+///   back — and a payment that was cancelled comes back on the day it was.
 ///
 /// Not in it, because the app is never told: change floats, money taken
 /// out by the owner, a manual debt that was a cash loan.
@@ -214,6 +220,13 @@ class DailySummaryRepository {
       '${DeviceScope.ledger('t', deviceNo)}',
       [fromMs, toMs],
     );
+    final suppliers = await _db.rawQuery(
+      'SELECT COALESCE(SUM(-direction * COALESCE(amount_base_minor, 0)), 0) '
+      'AS cash FROM supplier_transactions '
+      'WHERE from_drawer = 1 AND created_at >= ? AND created_at < ?'
+      '${DeviceScope.stamp('device_id', deviceNo)}',
+      [fromMs, toMs],
+    );
     final ledger = await _db.rawQuery(
       DebtRepository.periodQueryFor(deviceNo),
       [fromMs, toMs],
@@ -239,6 +252,7 @@ class DailySummaryRepository {
       cashRefundsBaseMinor: n(returned, 'cash') + n(voided, 'cash'),
       cashExpensesBaseMinor: n(expenses, 'drawer'),
       cashPaymentsBaseMinor: n(cashPayments, 'cash'),
+      cashSuppliersBaseMinor: n(suppliers, 'cash'),
       newDebtBaseMinor: n(ledger, 'new_debt'),
       collectedBaseMinor: n(ledger, 'collected'),
       topProducts: top,

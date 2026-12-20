@@ -128,9 +128,9 @@ void main() {
         featureSwitchKeys.values.toSet(),
         hasLength(featureSwitchKeys.length),
       );
-      // Three wholesale ones, profit, since 1.3.0 the shifts, and since
-      // 2.0.0 stock.
-      expect(featureSwitchKeys, hasLength(6));
+      // Three wholesale ones, profit, since 1.3.0 the shifts, since 2.0.0
+      // stock, and since 2.0.1 purchases.
+      expect(featureSwitchKeys, hasLength(7));
     });
 
     test('a fresh shop: off, the setting unset', () async {

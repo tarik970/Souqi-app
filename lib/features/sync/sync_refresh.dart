@@ -6,7 +6,9 @@ import '../../core/providers.dart';
 import '../expenses/expense_providers.dart';
 import '../products/bulk_price_screen.dart' show refreshPrices;
 import '../products/cost_providers.dart';
+import '../products/product_groups.dart';
 import '../products/products_providers.dart';
+import '../purchases/purchase_providers.dart';
 import '../returns/returns_providers.dart';
 import '../settings/storage_providers.dart' show continueArchiveOf;
 import '../settings/wholesale_settings.dart' show refreshWholesaleState;
@@ -106,6 +108,17 @@ class SyncRefresher {
         ..invalidate(priceLevelsProvider)
         ..invalidate(activePriceLevelsProvider);
     }
+    // The groups of the products (app 2.0.1).
+    if (tables.contains('product_groups')) {
+      refreshProductGroups(container);
+      container.invalidate(productsListProvider);
+    }
+    // Purchases, suppliers, stock: what is owed, and what things cost now
+    // (the average is worked out of them on every device).
+    if (any(_purchases)) {
+      refreshPurchaseData(container);
+      refreshCosts(container);
+    }
     // Documents, customers, the ledger, cards — and whatever counts them.
     // Any table that is not one of the small groups counts — also a table
     // a later version adds: here the most is reloaded.
@@ -153,6 +166,16 @@ class SyncRefresher {
     'archived_days',
     'invoices',
     'invoice_returns',
+  };
+
+  static const Set<String> _purchases = {
+    'suppliers',
+    'supplier_transactions',
+    'purchases',
+    'purchase_items',
+    'purchase_returns',
+    'purchase_return_items',
+    'stock_movements',
   };
 
   static const Set<String> _catalog = {

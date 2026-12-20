@@ -181,6 +181,12 @@ class SummaryLines {
           label: l10n.dailySummaryCashExpenses,
           value: _money(-s.cashExpensesBaseMinor),
         ),
+      // Paid to suppliers out of the drawer (app 2.0.1).
+      if (s.cashSuppliersBaseMinor != 0)
+        (
+          label: l10n.shiftCashSuppliers,
+          value: _money(-s.cashSuppliersBaseMinor),
+        ),
     ];
   }
 

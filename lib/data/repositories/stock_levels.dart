@@ -1,6 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../../domain/models/stock.dart';
+import 'average_costs.dart';
 import 'stock_ledger.dart';
 
 /// WHAT THE MOVEMENTS ADD UP TO, on this device (`stock_levels`,
@@ -36,80 +36,9 @@ abstract final class StockLevels {
     await refreshCosts(db);
   }
 
-  /// THE AVERAGES THAT NEED WORKING OUT AGAIN (`stale`): each product's
-  /// movements are read once more, in their fixed order. Nothing to do
-  /// almost always — in a shop without purchases, always.
-  static Future<int> refreshCosts(DatabaseExecutor db, {int? productId}) async {
-    final stale = await db.query(
-      'stock_costs',
-      columns: ['product_id'],
-      where: 'stale = 1${productId == null ? '' : ' AND product_id = ?'}',
-      whereArgs: [?productId],
-    );
-    for (final row in stale) {
-      final id = row['product_id']! as int;
-      final average = await averageOf(db, id);
-      await db.update(
-        'stock_costs',
-        {
-          'average_e6': average.averageE6,
-          'cost_currency_code': average.currencyCode,
-          'stale': 0,
-        },
-        where: 'product_id = ?',
-        whereArgs: [id],
-      );
-    }
-    return stale.length;
-  }
-
-  /// The average cost of a product, worked out from its movements; none
-  /// when nothing with a cost ever moved it (its own cost counts then).
-  static Future<AverageCost> averageOf(
-    DatabaseExecutor db,
-    int productId,
-  ) async {
-    final rows = await db.rawQuery(
-      'SELECT type, qty_thousandths, unit_cost_e6, cost_currency_code, '
-      'purchase_item_id, purchase_return_item_id, '
-      '(SELECT r.purchase_item_id FROM purchase_return_items r '
-      'WHERE r.id = purchase_return_item_id) AS returned_item_id '
-      'FROM stock_movements WHERE product_id = ? ORDER BY moved_at, uuid',
-      [productId],
-    );
-    final events = [
-      for (final row in rows)
-        if (StockMovementType.fromDb(row['type']) case final type?)
-          CostEvent(
-            type: type,
-            qtyThousandths: row['qty_thousandths']! as int,
-            unitCostE6: row['unit_cost_e6'] as int?,
-            currencyCode: row['cost_currency_code'] as String?,
-            purchaseLine:
-                (row['purchase_item_id'] ?? row['returned_item_id']) as int?,
-          ),
-    ];
-    if (!events.any((e) =>
-        e.unitCostE6 != null &&
-        (e.type == StockMovementType.purchase ||
-            e.type == StockMovementType.cost))) {
-      return (averageE6: null, currencyCode: null);
-    }
-    final own = await db.query(
-      'products',
-      columns: ['cost_minor', 'cost_currency_code'],
-      where: 'id = ?',
-      whereArgs: [productId],
-      limit: 1,
-    );
-    final cost = own.isEmpty ? null : own.first['cost_minor'] as int?;
-    return replayAverageCost(
-      events,
-      start: cost == null ? null : cost * 1000000,
-      startCurrency:
-          own.isEmpty ? null : own.first['cost_currency_code'] as String?,
-    );
-  }
+  /// The average costs that need working out again ([AverageCosts]).
+  static Future<int> refreshCosts(DatabaseExecutor db, {int? productId}) =>
+      AverageCosts.refresh(db, productId: productId);
 
   // ---- The nightly check ---------------------------------------------------
 

@@ -115,7 +115,32 @@ class ProductCost {
     this.costMinor,
     this.currencyCode,
     this.packageCosts = const {},
+    this.averageE6,
   });
+
+  /// THE AVERAGE COST of one base unit (app 2.0.1), in MILLIONTHS of a minor
+  /// unit of [currencyCode]: what the shop paid for what it has. It stands
+  /// in for the product's own cost and for its packages' — a carton costs
+  /// what its pieces do. Null = this product has none.
+  final int? averageE6;
+
+  /// Out of the average: the cost of one base unit as a screen and a line
+  /// show it, rounded — the cost of a whole line is worked out from
+  /// [averageE6] itself.
+  factory ProductCost.average(int averageE6, String currencyCode) =>
+      ProductCost(
+        costMinor: divRoundHalfUp(
+          BigInt.from(averageE6),
+          BigInt.from(averageScale),
+        ),
+        currencyCode: currencyCode,
+        averageE6: averageE6,
+      );
+
+  /// What [averageE6] is a fraction of, and how many more decimals than its
+  /// currency it has.
+  static const int averageScale = 1000000;
+  static const int averageDecimals = 6;
 
   /// "Cost unknown".
   static const ProductCost unknown = ProductCost();
@@ -184,15 +209,20 @@ CostSnapshot? snapshotCost({
   final qty = picked.basis == CostBasis.base
       ? (baseQtyThousandths ?? qtyThousandths)
       : qtyThousandths;
+  // (An average is kept to a millionth, so that cheap pieces do not lose
+  // their cents: the whole line is rounded, not its one piece.)
+  final average = cost.averageE6;
   return CostSnapshot(
     unitMinor: picked.unitMinor,
     currencyCode: cost.currencyCode!,
     rate: costRate,
     basis: picked.basis,
     baseMinor: lineCostBaseMinor(
-      costUnitMinor: picked.unitMinor,
+      costUnitMinor: average ?? picked.unitMinor,
       qtyThousandths: qty,
-      costDecimals: costDecimals,
+      costDecimals: average == null
+          ? costDecimals
+          : costDecimals + ProductCost.averageDecimals,
       costRate: costRate,
       baseDecimals: baseDecimals,
     ),

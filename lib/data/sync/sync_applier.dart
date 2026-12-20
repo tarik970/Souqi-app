@@ -7,6 +7,7 @@ import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import 'archive_mirror.dart';
 import 'product_revival.dart';
+import 'stock_keeper.dart';
 import 'sync_reader.dart';
 import 'sync_rows.dart';
 import 'sync_spec.dart';
@@ -94,6 +95,7 @@ class SyncApplier {
         }
         final why = <String, String>{};
         final hadWaiting = waiting.length;
+        final waited = List.of(waiting.values);
         // In the order of the Hub's log; a row that cannot be written yet
         // waits behind the others.
         for (final row in batch.rows) {
@@ -158,6 +160,8 @@ class SyncApplier {
         // Whether this device now has everything the main device has: what
         // an archived year may remove here is only known then.
         await ArchiveMirror.pulled(txn, batch);
+        // What a product costs on average, by the rows there are now.
+        await StockKeeper.costs(txn, [...batch.rows, ...waited]);
         await txn.rawUpdate('UPDATE local_state SET paused = 0 WHERE id = 1');
         // With the triggers on again: these lines are this device's own
         // and go up to the Hub like everything it writes.

@@ -527,7 +527,7 @@ void main() {
         (tester) async {
       final app = await open(tester, asSami: true);
       expect(app.session.allows(Permission.returns), isFalse);
-      FeatureGate.switchOn([Feature.inventory]);
+      FeatureGate.switchOn([Feature.inventory, Feature.purchases]);
       final cashier = await roleOf(tester, RolePreset.cashier);
       await tester.tap(key('role-row-${cashier.id}'));
       await animated(tester);
@@ -591,7 +591,7 @@ void main() {
     usersTest('the switches stand in groups, each under its heading — every '
         'permission once', (tester) async {
       await open(tester);
-      FeatureGate.switchOn([Feature.inventory]);
+      FeatureGate.switchOn([Feature.inventory, Feature.purchases]);
       final cashier = await roleOf(tester, RolePreset.cashier);
       await tester.tap(key('role-row-${cashier.id}'));
       await animated(tester);
@@ -617,6 +617,23 @@ void main() {
       expect(
         find.byType(SwitchListTile),
         findsNWidgets(Permission.values.length),
+      );
+    });
+
+    usersTest('A SHOP THAT KEEPS STOCK AND ENTERS NO PURCHASES reads nothing '
+        'about those', (tester) async {
+      await open(tester);
+      FeatureGate.switchOn([Feature.inventory]);
+      final manager = await roleOf(tester, RolePreset.manager);
+      await tester.tap(key('role-row-${manager.id}'));
+      await animated(tester);
+      expect(key('perm-group-stock'), findsOneWidget);
+      for (final permission in purchasePermissions) {
+        expect(key('perm-${permission.wire}'), findsNothing);
+      }
+      expect(
+        find.byType(SwitchListTile),
+        findsNWidgets(Permission.values.length - purchasePermissions.length),
       );
     });
 
@@ -865,7 +882,7 @@ void main() {
 
     usersTest('the Owner role is shown and cannot be changed', (tester) async {
       await open(tester);
-      FeatureGate.switchOn([Feature.inventory]);
+      FeatureGate.switchOn([Feature.inventory, Feature.purchases]);
       final ownerRole = await roleOf(tester, RolePreset.owner);
       await tester.tap(key('role-row-${ownerRole.id}'));
       await animated(tester);

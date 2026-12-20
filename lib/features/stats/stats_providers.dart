@@ -7,6 +7,7 @@ import '../../data/repositories/archive_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/debt.dart';
+import '../products/product_groups.dart';
 import '../reports/report_device.dart';
 
 /// The period the statistics screen is showing: a preset, or a custom range.
@@ -186,6 +187,45 @@ final debtStatsProvider = FutureProvider<DebtStats?>((ref) async {
         // One device's new debt and payments; the balances stay the shop's.
         deviceNo: ref.watch(reportDeviceProvider(ReportArea.stats)),
       );
+});
+
+/// The group of products the two tables of the best products are about (app
+/// 2.0.1).
+final statsGroupProvider =
+    NotifierProvider.autoDispose<ProductGroupChoice, int?>(
+  ProductGroupChoice.new,
+);
+
+/// The best products of the chosen group; null = no group is chosen and the
+/// report's own tables are shown.
+final statsGroupProductsProvider = FutureProvider.autoDispose<
+    ({List<ProductStat> bySales, List<ProductStat> byAmount})?>((ref) async {
+  final groupId = ref.watch(statsGroupProvider);
+  if (groupId == null) return null;
+  // Read again whenever the statistics are.
+  ref.listen(statsReportProvider, (previous, next) {
+    if (next.isLoading && previous != null && !previous.isLoading) {
+      ref.invalidateSelf();
+    }
+  });
+  final range = ref.watch(statsPeriodProvider).range;
+  final repository = ref.watch(statsRepositoryProvider);
+  final device = ref.watch(reportDeviceProvider(ReportArea.stats));
+  final base = await ref.watch(baseCurrencyProvider.future);
+  Future<List<ProductStat>> top(ProductRanking ranking) =>
+      repository.topProducts(
+        from: range.from,
+        to: range.to,
+        baseDecimals: base.decimalPlaces,
+        ranking: ranking,
+        withPackaging: featureOn(Feature.packages),
+        deviceNo: device,
+        groupId: groupId,
+      );
+  final results = await Future.wait(
+    [top(ProductRanking.sales), top(ProductRanking.amount)],
+  );
+  return (bySales: results[0], byAmount: results[1]);
 });
 
 final statsReportProvider = FutureProvider<StatsReport>((ref) async {

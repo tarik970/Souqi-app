@@ -11,6 +11,7 @@ import '../../core/widgets/hub_only_notice.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/stock.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../purchases/purchase_settings.dart';
 import '../security/audit_providers.dart';
 import '../settings/wholesale_settings.dart';
 import '../users/user_session.dart';
@@ -51,7 +52,12 @@ class _StockSettingsSectionState extends ConsumerState<StockSettingsSection> {
     setState(() => _busy = true);
     try {
       if (on) {
-        await _offerManagers(container);
+        await offerToManagers(
+          context,
+          container,
+          wanted: stockPermissions.difference(purchasePermissions),
+          askedKey: SettingsKeys.inventoryRolesAsked,
+        );
       } else {
         final sure = await showDialog<bool>(
           context: context,
@@ -70,47 +76,6 @@ class _StockSettingsSectionState extends ConsumerState<StockSettingsSection> {
     await restart(container.read(databaseProvider), null);
   }
 
-  /// "Give managers the stock permissions?" — once, in a shop with users
-  /// whose Manager role does not have them all: a role somebody has gets
-  /// nothing new by itself (§15).
-  Future<void> _offerManagers(ProviderContainer container) async {
-    final settings = container.read(settingsRepositoryProvider);
-    if (!container.read(multiUserProvider) ||
-        await settings.getBool(SettingsKeys.inventoryRolesAsked)) {
-      return;
-    }
-    final users = container.read(userRepositoryProvider);
-    final managers = [
-      for (final role in await users.roles())
-        if (role.presetKey == RolePreset.manager &&
-            !stockPermissions.every(role.allows))
-          role,
-    ];
-    if (managers.isEmpty || !mounted) return;
-    final answer = await showDialog<StockRolesAnswer>(
-      context: context,
-      builder: (_) => const StockRolesDialog(),
-    );
-    // Closed without an answer: asked again the next time.
-    if (answer == null) return;
-    if (answer != StockRolesAnswer.no) {
-      for (final role in managers) {
-        await users.saveRole(
-          role.copyWith(
-            permissions: {
-              ...role.permissions,
-              ...stockPermissions,
-              if (answer == StockRolesAnswer.withCosts)
-                Permission.viewCostProfit,
-            },
-          ),
-        );
-      }
-      container.invalidate(rolesListProvider);
-      await container.read(userSessionProvider.notifier).reload();
-    }
-    await settings.setBool(SettingsKeys.inventoryRolesAsked, true);
-  }
 
   Future<void> _setBelowZero(StockLocation place, BelowZero mode) async {
     final container = ProviderScope.containerOf(context, listen: false);
@@ -263,11 +228,60 @@ class _StockSettingsSectionState extends ConsumerState<StockSettingsSection> {
               onTap: () => _restIsZero(place),
             ),
           ),
+          // (Purchases need stock.)
+          const PurchaseSettingsTiles(),
         ],
         const Divider(),
       ],
     );
   }
+}
+
+/// "Give managers the stock permissions?" — [wanted] of them, once
+/// ([askedKey]), in a shop with users whose Manager role does not have them
+/// all: a role somebody has gets nothing new by itself (§15). Asked again,
+/// with [title] and [text], when purchases are switched on.
+Future<void> offerToManagers(
+  BuildContext context,
+  ProviderContainer container, {
+  required Set<Permission> wanted,
+  required String askedKey,
+  String? title,
+  String? text,
+}) async {
+  final settings = container.read(settingsRepositoryProvider);
+  if (!container.read(multiUserProvider) || await settings.getBool(askedKey)) {
+    return;
+  }
+  final users = container.read(userRepositoryProvider);
+  final managers = [
+    for (final role in await users.roles())
+      if (role.presetKey == RolePreset.manager && !wanted.every(role.allows))
+        role,
+  ];
+  if (managers.isEmpty || !context.mounted) return;
+  final answer = await showDialog<StockRolesAnswer>(
+    context: context,
+    builder: (_) => StockRolesDialog(title: title, text: text),
+  );
+  // Closed without an answer: asked again the next time.
+  if (answer == null) return;
+  if (answer != StockRolesAnswer.no) {
+    for (final role in managers) {
+      await users.saveRole(
+        role.copyWith(
+          permissions: {
+            ...role.permissions,
+            ...wanted,
+            if (answer == StockRolesAnswer.withCosts) Permission.viewCostProfit,
+          },
+        ),
+      );
+    }
+    container.invalidate(rolesListProvider);
+    await container.read(userSessionProvider.notifier).reload();
+  }
+  await settings.setBool(askedKey, true);
 }
 
 /// "Switch stock off?" — what it does to the numbers. Pops true.
@@ -331,7 +345,11 @@ enum StockRolesAnswer { no, yes, withCosts }
 
 /// "Give managers the stock permissions?" Pops a [StockRolesAnswer].
 class StockRolesDialog extends StatefulWidget {
-  const StockRolesDialog({super.key});
+  const StockRolesDialog({super.key, this.title, this.text});
+
+  /// Null = the question about stock.
+  final String? title;
+  final String? text;
 
   @override
   State<StockRolesDialog> createState() => _StockRolesDialogState();
@@ -346,12 +364,12 @@ class _StockRolesDialogState extends State<StockRolesDialog> {
     return AlertDialog(
       key: const ValueKey('stock-roles-dialog'),
       scrollable: true,
-      title: Text(l10n.stkAskRolesTitle),
+      title: Text(widget.title ?? l10n.stkAskRolesTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.stkAskRolesText),
+          Text(widget.text ?? l10n.stkAskRolesText),
           const SizedBox(height: 8),
           CheckboxListTile(
             key: const ValueKey('stock-roles-costs'),

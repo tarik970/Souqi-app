@@ -143,7 +143,9 @@ abstract final class SimStock {
   /// a sale voided, or a product found again, while the shop kept no stock
   /// moved nothing. What such a paper did move is still checked.)
   ///
-  /// (4, transfers, and 6, suppliers, come with the phases that write them.)
+  /// (5 for purchases and 6, what is owed to suppliers, are
+  /// `SimPurchases.expectPurchaseLaw`; 4, transfers, comes with the phase
+  /// that writes them.)
   static Future<void> expectGoodsLaw(
     SimDevice main,
     Iterable<SimDevice> others, {
@@ -320,6 +322,11 @@ abstract final class SimStock {
 class StockBook {
   final Map<String, (SimDevice, String)> _made = {};
 
+  /// Voids that were not taken because the shop kept the sale
+  /// ([expectOnMain]), by the device that wrote them. It stays right when
+  /// the sale is deleted later (seed 26117) — until ANOTHER device voids it.
+  final Map<String, SimDevice> _refused = {};
+
   int get length => _made.length;
 
   static String _facts(Map<String, Object?> row) =>
@@ -330,6 +337,7 @@ class StockBook {
   Future<void> note(SimDevice device) async {
     for (final MapEntry(:key, :value)
         in (await SimStock.movements(device.db)).entries) {
+      if (_refused[key] case final by? when by != device) _refused.remove(key);
       _made.putIfAbsent(key, () => (device, _facts(value)));
     }
   }
@@ -359,9 +367,10 @@ class StockBook {
     for (final MapEntry(key: id, value: (maker, facts)) in _made.entries) {
       final row = held[id];
       if (row == null) {
-        if (!excused.contains(maker) &&
-            !elsewhere.contains(id) &&
-            !standing.contains(id)) {
+        if (excused.contains(maker) || elsewhere.contains(id)) continue;
+        if (standing.contains(id)) {
+          _refused[id] = maker;
+        } else if (!_refused.containsKey(id)) {
           missing.add('$id of ${maker.name}: $facts');
         }
         continue;

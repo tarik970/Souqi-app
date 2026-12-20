@@ -28,7 +28,12 @@ class Product {
     this.taxRateBp,
     this.costMinor,
     this.costCurrencyCode,
+    this.groupId,
   });
+
+  /// The group it is in (app 2.0.1), as it was READ: `ProductGroupRepository
+  /// .assign` is what changes it, saving a product does not.
+  final int? groupId;
 
   /// COST (app 1.2.0, lib/domain/models/profit.dart): what one base unit
   /// costs the shop, in minor units of [costCurrencyCode]. Null = cost
@@ -98,6 +103,7 @@ class Product {
       costCurrencyCode: costCurrencyCode != null
           ? costCurrencyCode()
           : this.costCurrencyCode,
+      groupId: groupId,
     );
   }
 
@@ -119,6 +125,7 @@ class Product {
       taxRateBp: map['tax_rate_bp'] as int?,
       costMinor: map['cost_minor'] as int?,
       costCurrencyCode: map['cost_currency_code'] as String?,
+      groupId: map['group_id'] as int?,
     );
   }
 }

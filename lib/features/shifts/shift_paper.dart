@@ -272,6 +272,11 @@ pw.Widget a4DrawerTable(
         l10n.dailySummaryCashExpenses,
         (line) => amount(-line.flow.expensesMinor, line.currencyCode),
       ),
+    if (any((f) => f.suppliersMinor))
+      row(
+        l10n.shiftCashSuppliers,
+        (line) => amount(-line.flow.suppliersMinor, line.currencyCode),
+      ),
     if (any((f) => f.cashInMinor))
       row(
         l10n.shiftCashIn,

@@ -138,6 +138,32 @@ void main() {
       'authorize:manageProducts', // …is the product edited
     ],
     'stock/stock_value_screen.dart': ['AdminLockGate:viewCostProfit'],
+    // ---- Groups, purchases, suppliers (app 2.0.1) --------------------------
+    'products/product_groups_screen.dart': ['authorize:manageProducts'],
+    'products/correct_cost.dart': [
+      'requireAdminAccess:viewCostProfit',
+      'authorize:manageProducts',
+    ],
+    'purchases/purchases_screen.dart': [
+      'authorize:receivePurchases', // …unless the user may pay suppliers
+    ],
+    'purchases/purchase_form_screen.dart': [
+      'authorize:receivePurchases',
+      'authorize:manageProducts', // a barcode onto a saved product
+    ],
+    'purchases/purchase_detail_screen.dart': [
+      'authorizeBy:receivePurchases', // void, correct, return
+      'authorize:cardCodes', // the codes of the cards that came
+    ],
+    'purchases/changed_costs_screen.dart': ['authorize:editPrices'],
+    'purchases/supplier_form_screen.dart': ['authorize:manageSuppliers'],
+    'purchases/supplier_account_screen.dart': [
+      'authorize:paySuppliers', // "Pay"
+      'authorizeBy:manageSuppliers', // the balance
+      'authorizeBy:paySuppliers+manageSuppliers', // an entry cancelled
+      'authorize:paySuppliers', // the statement
+    ],
+    'purchases/to_pay_screen.dart': ['authorize:paySuppliers'],
     // ---- Customers --------------------------------------------------------
     'home/home_screen.dart': [
       'requireAdminAccess:-', // the tile's own permission, handed on

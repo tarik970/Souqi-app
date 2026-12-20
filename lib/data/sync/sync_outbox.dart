@@ -272,10 +272,30 @@ class SyncOutbox {
     ('purchases', 'supplier_transactions', 'purchase_id'),
     ('purchase_returns', 'purchase_return_items', 'purchase_return_id'),
     ('purchase_returns', 'supplier_transactions', 'purchase_return_id'),
+    // (The parts of the parts just found: a batch is completed in rounds.)
+    ('purchase_items', 'stock_movements', 'purchase_item_id'),
+    ('purchase_return_items', 'stock_movements', 'purchase_return_item_id'),
     ('stock_transfers', 'stock_transfer_items', 'transfer_id'),
     ('transfer_receipts', 'transfer_receipt_items', 'receipt_id'),
     ('shifts', 'shift_cash', 'shift_id'),
     ('shifts', 'cash_movements', 'shift_id'),
+  ];
+
+  /// THE SAME THROUGH LINES THAT DID NOT CHANGE: (the paper, its lines, the
+  /// column of the line that points at the paper, the parts of the lines,
+  /// their column). A VOIDED purchase travels without its lines — nothing
+  /// changed about them —, and the movements that take its goods back hang
+  /// on those lines. Without this the main device knew the void and, when
+  /// the phone was lost before its next batch, kept the goods (app 2.0.1,
+  /// chaos 26208).
+  static const List<(String, String, String, String, String)> _throughLines = [
+    (
+      'purchases',
+      'purchase_items',
+      'purchase_id',
+      'stock_movements',
+      'purchase_item_id',
+    ),
   ];
 
   /// The newest lines — after [upTo] — of the parts of the papers among
@@ -286,7 +306,24 @@ class SyncOutbox {
     int upTo,
   ) async {
     final out = <Map<String, Object?>>[];
-    for (final (paper, part, column) in _parts) {
+    final links = [
+      for (final (paper, part, column) in _parts)
+        (
+          paper,
+          part,
+          column,
+          'SELECT p.id FROM "$paper" p WHERE p.uuid IN ',
+        ),
+      for (final (paper, line, up, part, column) in _throughLines)
+        (
+          paper,
+          part,
+          column,
+          'SELECT l.id FROM "$paper" p JOIN "$line" l ON l."$up" = p.id '
+              'WHERE p.uuid IN ',
+        ),
+    ];
+    for (final (paper, part, column, parents) in links) {
       final number = SyncSchema.tableNo[paper];
       final uuids = [
         for (final line in lines)
@@ -306,8 +343,8 @@ class SyncOutbox {
             'CROSS JOIN change_log c ON c.tbl = ? AND c.row_uuid = t.uuid '
             // (IS NOT NULL: lets a partial index on the link be used.)
             'WHERE t."$column" IS NOT NULL '
-            'AND t."$column" IN (SELECT p.id FROM "$paper" p WHERE p.uuid '
-            'IN (${List.filled(some.length, '?').join(', ')})) '
+            'AND t."$column" IN ($parents'
+            '(${List.filled(some.length, '?').join(', ')})) '
             'AND c.seq > ? AND c.op != ${SyncSchema.opDelete} '
             'AND NOT EXISTS (SELECT 1 FROM change_log n WHERE n.tbl = c.tbl '
             'AND n.row_uuid = c.row_uuid AND n.seq > c.seq)',

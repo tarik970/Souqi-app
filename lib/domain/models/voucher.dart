@@ -662,7 +662,30 @@ enum AuditAction {
 
   /// A device sold or counted a product in a unit it does not have any more
   /// (on the review list: count it again).
-  syncCountAgain('SYNC_COUNT_AGAIN');
+  syncCountAgain('SYNC_COUNT_AGAIN'),
+
+  // ---- Purchases and suppliers (app 2.0.1) ---------------------------------
+  /// A purchase voided (also as the first half of a correction): its number,
+  /// supplier, total and why; goods sent back to the supplier.
+  purchaseVoid('PURCHASE_VOID'),
+  purchaseReturn('PURCHASE_RETURN'),
+
+  /// An entry of a supplier's account cancelled, a starting balance or a
+  /// correction written.
+  supplierReversal('SUPPLIER_REVERSAL'),
+  supplierAdjustment('SUPPLIER_ADJUSTMENT'),
+
+  /// The cost of a product set by hand where the shop works with average
+  /// costs: what it was, what it is, why.
+  costSet('COST_SET'),
+
+  /// Purchases switched on or off, "tax is part of the cost".
+  purchaseSettings('PURCHASE_SETTINGS'),
+
+  /// ON THE MAIN DEVICE, for the review list: two devices entered the same
+  /// paper of a supplier; two devices added the same supplier.
+  syncSameDelivery('SYNC_SAME_DELIVERY'),
+  syncSameSupplier('SYNC_SAME_SUPPLIER');
 
   const AuditAction(this.db);
 

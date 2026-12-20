@@ -4,8 +4,9 @@ Status: **APPROVED by the owner on 2026-12-06 with the answers in
 "Decisions" below. Phases 1.4a (app 1.4.0+8), 1.4b (1.4.1+9), 1.4c
 (1.4.2+10) and 1.4d (1.4.3+11) are built, all on schema 14; 1.4.4+12 and
 1.4.5+13 (protocol 6) and 1.4.6+14 (protocol 7) followed real-phone
-testing; 2.0.0+16 (schema 15, protocol 8) added stock — see "What building
-2.0.0 (stock) settled".** Where
+testing; 2.0.0+16 (schema 15, protocol 8) added stock and 2.0.1+17
+(protocol 9) purchases — see "What building 2.0.0 (stock) settled" and the
+section after it.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -1152,6 +1153,40 @@ engine it comes to this:
   lost; the counter could then never take its closed shift back as an open
   one. An open shift never wins over the same shift closed, whatever the
   stamps say; the same holds for its counted cash lines.
+
+### What building 2.0.1 (purchases) settled
+
+**Protocol 9**, schema 15 unchanged. 2.0.0 and 2.0.1 refuse each other with
+"update the app", and both keep selling. There is no new message and no new
+table; what the rows MEAN changed. A 2.0.0 counter would go on saving its old
+cost with every sale, would drop the new permissions with the next change of a
+role, and a 2.0.0 main device does not know the claim of a purchase.
+
+- **Purchases, purchase returns, suppliers, their entries and product groups
+  are written on every device** and travel like invoices: a purchase goes up
+  whole, with its lines, movements and entries.
+- **A third kind of claim, `pur`** (`CorrectionClaims.purchase`), for
+  voiding, correcting and returning a purchase the main device has. It works
+  like an invoice's. **A voided purchase is final**, as a voided sale is.
+- **Calculated ids** also for the reversal of a supplier's entry, the built-in
+  cash supplier and a product group (from its name): made on two devices they
+  are one row.
+- **The average cost is never sent.** After every batch, and in the same
+  transaction, each device works out again the products the batch touched
+  (`StockKeeper.costs`).
+- **Two questions for the review list** (`SupplierRules`): the same delivery
+  twice, the same supplier twice. Nothing is put together by itself.
+- **A void goes up in one piece** (seed 26208). The movements that take the
+  goods back hang on the purchase's lines, which a void does not change; the
+  outbox now follows those lines (`SyncOutbox._throughLines`). Before, a phone
+  lost between two batches left a voided purchase whose goods were still in
+  the stock.
+- **A cost put back from the review list** starts the average again, like a
+  cost typed in the product (found while looking at seed 26010).
+- **A hand-in** shows purchases, returns and payments as lines of their own.
+- **The supplier-balance rule** (`test/sync/purchase_sim.dart`), in every
+  chaos run that keeps stock: what is owed to every supplier is the same on
+  every device, and is the sum of the entries ever written on any of them.
 
 ---
 

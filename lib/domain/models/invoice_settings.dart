@@ -132,6 +132,7 @@ class InvoiceSettings {
     this.returnFormat = DocumentFormat.thermal,
     this.receiptFormat = DocumentFormat.thermal,
     this.statementFormat = DocumentFormat.thermal,
+    this.purchaseFormat = DocumentFormat.thermal,
     this.a4Notes = '',
     this.a4SignatureLines = true,
     this.legal = const LegalSettings(),
@@ -161,12 +162,17 @@ class InvoiceSettings {
   final DocumentFormat receiptFormat;
   final DocumentFormat statementFormat;
 
+  /// Purchases, goods sent back, payments to a supplier and a supplier's
+  /// statement (app 2.0.1): one choice for the four.
+  final DocumentFormat purchaseFormat;
+
   /// The stored format of [kind].
   DocumentFormat formatOf(DocumentKind kind) => switch (kind) {
         DocumentKind.invoice => invoiceFormat,
         DocumentKind.saleReturn => returnFormat,
         DocumentKind.receipt => receiptFormat,
         DocumentKind.statement => statementFormat,
+        DocumentKind.purchase => purchaseFormat,
       };
 
   /// These settings with [kind] going out in [format].
@@ -176,6 +182,7 @@ class InvoiceSettings {
         DocumentKind.saleReturn => copyWith(returnFormat: format),
         DocumentKind.receipt => copyWith(receiptFormat: format),
         DocumentKind.statement => copyWith(statementFormat: format),
+        DocumentKind.purchase => copyWith(purchaseFormat: format),
       };
 
   /// Notes printed under the totals of every A4 invoice ('' = none).
@@ -649,6 +656,8 @@ class InvoiceSettings {
       receiptFormat: DocumentFormat.fromDb(get(SettingsKeys.docFormatReceipt)),
       statementFormat:
           DocumentFormat.fromDb(get(SettingsKeys.docFormatStatement)),
+      purchaseFormat:
+          DocumentFormat.fromDb(get(SettingsKeys.docFormatPurchase)),
       a4Notes: get(SettingsKeys.a4Notes),
       a4SignatureLines: _bool(get(SettingsKeys.a4SignatureLines)),
       legal: LegalSettings.fromMap(stored),
@@ -730,6 +739,7 @@ class InvoiceSettings {
         SettingsKeys.docFormatReturn: returnFormat.db,
         SettingsKeys.docFormatReceipt: receiptFormat.db,
         SettingsKeys.docFormatStatement: statementFormat.db,
+        SettingsKeys.docFormatPurchase: purchaseFormat.db,
         SettingsKeys.a4Notes: a4Notes,
         SettingsKeys.a4SignatureLines: a4SignatureLines ? '1' : '0',
         ...legal.toMap(),
@@ -798,6 +808,7 @@ class InvoiceSettings {
     DocumentFormat? returnFormat,
     DocumentFormat? receiptFormat,
     DocumentFormat? statementFormat,
+    DocumentFormat? purchaseFormat,
     String? a4Notes,
     bool? a4SignatureLines,
     LegalSettings? legal,
@@ -870,6 +881,7 @@ class InvoiceSettings {
       returnFormat: returnFormat ?? this.returnFormat,
       receiptFormat: receiptFormat ?? this.receiptFormat,
       statementFormat: statementFormat ?? this.statementFormat,
+      purchaseFormat: purchaseFormat ?? this.purchaseFormat,
       a4Notes: a4Notes ?? this.a4Notes,
       a4SignatureLines: a4SignatureLines ?? this.a4SignatureLines,
       legal: legal ?? this.legal,

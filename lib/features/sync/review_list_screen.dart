@@ -16,6 +16,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../customers/customer_merge_actions.dart';
 import '../customers/customer_merge_text.dart';
 import '../security/pin_dialogs.dart';
+import '../purchases/purchase_text.dart';
 import '../stock/stock_text.dart';
 import '../users/authorize.dart';
 import '../users/user_session.dart';
@@ -331,6 +332,20 @@ ReviewText reviewText(
     case AuditAction.syncOversold || AuditAction.syncCountAgain:
       final stock = stockReviewText(l10n, line, name: label, locale: locale);
       return ReviewText(title: stock.title, body: stock.body);
+    // Purchases (app 2.0.1, `purchase_text.dart`).
+    case AuditAction.syncSameDelivery || AuditAction.syncSameSupplier:
+      final twice = purchaseReviewText(l10n, line);
+      final delivery = line.action == AuditAction.syncSameDelivery.db;
+      return ReviewText(
+        title: twice.title,
+        body: twice.body,
+        restore: !ReviewList.canRestore(line)
+            ? null
+            : delivery
+                ? l10n.purReviewVoidOne
+                : l10n.purReviewOneSupplier,
+        keep: delivery ? l10n.purReviewTwo : l10n.purReviewTwoSuppliers,
+      );
     default:
       return ReviewText(title: label, body: '');
   }
@@ -679,6 +694,14 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
       return;
     }
     if (!mounted) return;
+    // One delivery entered twice, one supplier made twice (app 2.0.1).
+    final purchasing = switch (AuditAction.fromDb(widget.line.action)) {
+      AuditAction.syncSameDelivery => Permission.receivePurchases,
+      AuditAction.syncSameSupplier => Permission.manageSuppliers,
+      _ => null,
+    };
+    if (purchasing != null && !await authorize(context, purchasing)) return;
+    if (!mounted) return;
     if (AuditAction.fromDb(widget.line.action) ==
         AuditAction.syncCustomerTwin) {
       // "They are one — merge": behind the PIN, with words for the ledger.
@@ -703,6 +726,7 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
         () => ReviewList(db).restore(
           widget.line,
           refundNote: l10n.fixOverpaidNote,
+          voidNote: l10n.purReviewVoidNote,
         ),
         what: 'review restore',
       );
@@ -713,6 +737,7 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
         if (table is String) table,
         if (deleting) ...{'invoice_items', 'invoice_returns'},
         if (refunding) 'debt_transactions',
+        if (purchasing != null) ...{'purchases', 'suppliers', 'stock_movements'},
         if (widget.line.productId != null || broughtBack) 'products',
       });
       refreshReview(container);

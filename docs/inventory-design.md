@@ -1,8 +1,9 @@
 # Souqi 2.0 — inventory, purchases, several stock locations (design)
 
 Status: **approved (2026-12-19; "Owner's decisions" at the end). Phase 2.0a
-is built (app 2.0.0+16, schema 15, protocol 8); what building it settled is
-the last section, and where the two disagree that section is right.** 2.0b to
+is built (app 2.0.0+16, schema 15, protocol 8) and phase 2.0b (app 2.0.1+17,
+schema 15, protocol 9); what building them settled is in the last two
+sections, and where the text disagrees with them they are right.** 2.0c to
 2.0e are not built.
 Base of the design: app 1.4.7+15, schema 14, sync protocol 7. Read with
 `docs/sync-design.md` ("sync §n" below) and `docs/cloud-design.md`
@@ -1247,3 +1248,77 @@ profit report, the average cost and everything of §7 and §8, product groups
 (all 2.0b); lists narrowed to what a role may see of the stock; the cost
 history; and, after switching stock off and on again, offering the old
 numbers as a starting point — everything is simply counted again.
+
+---
+
+## What building 2.0b settled (app 2.0.1)
+
+**What 2.0b writes:** `suppliers`, `purchases` + `purchase_items`,
+`purchase_returns` + items, `supplier_transactions`, `product_groups`,
+`stock_costs` (this device's own), the movements `PURCHASE`,
+`PURCHASE_VOID`, `PURCHASE_RETURN` and `COST`, and the drafts of
+deliveries in `stock_drafts`. **No schema change**: schema 15 had everything.
+**Protocol 9** (`docs/sync-design.md`).
+
+Where the code differs from the text above, or the text left it open:
+
+- **§4.4, purchases are a switch of their own** ("Enter purchases", setting
+  `purchases_enabled`), under the stock switch and with it off. Product
+  groups need only stock.
+- **§7.3, since when the average counts.** It exists only while stock AND
+  purchases are on, and only what was written down after
+  `purchases_since` counts. It starts from the product's own cost. Switched
+  off, the last average becomes the product's own cost; switched on again, it
+  starts anew.
+- **§7.3, the average is never sent.** Every device works it out from the same
+  movements in the same order, and marks a product `stale` when a batch
+  brought something about it. One step forward is taken without reading
+  everything back; the chaos runs compare that with the average worked out
+  from nothing.
+- **§7.4, what one piece cost is stored with the movement**, in the product's
+  cost currency, so every device uses the rate of the device that received.
+- **§7.3, "Correct the cost"** is for the base unit. A package with a price
+  of its own keeps the cost it has.
+- **§7.5, losses** are write-offs and what a count found missing, at the
+  average of that moment. A first count is not a loss. The line exists only
+  with purchases on, so nobody's profit changes with the update.
+- **§7.5, the check** compares, for counted products with a known cost, the
+  stock at cost with what came in and went out. The difference is one line of
+  the stock value and no part of the profit.
+- **§8.2, a purchase of another day** is dated that day at the present time of
+  day. "In the shop before this delivery" counts a product that was never
+  counted, one moment before the delivery.
+- **§8.2, nobody needs to see prices to receive.** Without "see costs and
+  profit" there are no price fields, no totals and no "paid now"; the purchase
+  says "prices missing" and Home has a number on the tile for whoever can fill
+  them in. Such a purchase brings goods, no cost and no debt.
+- **§8.3, a void takes the payment back as well**: what was paid from the
+  drawer is back in the drawer of the open shift. A correction that leaves the
+  payment as it was leaves its entry alone.
+- **§8.3, refused once goods were sent back**: such a purchase can be neither
+  voided nor corrected. Sending goods back again is possible up to what came.
+- **§8.3, a purchase is corrected with the main device's yes** (claim `pur`),
+  as an invoice is. A payment or an opening balance is cancelled without: its
+  reversal has a calculated id, so two devices write one.
+- **§8.4, transport paid to somebody else** is bought and paid on the built-in
+  cash supplier: part of the cost, not of the debt.
+- **§8.4, the built-in "Cash purchase"** has no account. Whatever is bought or
+  sent back there is money at once, and its balance is always nothing.
+- **§9.3, twice the same**: a delivery with the same supplier's number from
+  another device, and a supplier with the same phone or name, are asked about
+  on the review list. "It is one" voids the newer purchase, or switches the
+  newer supplier off; accounts are not merged.
+- **§13.1, the papers** have no line for the location (there is one place) and
+  no prices for whoever may not see costs.
+- **§15**: three permissions — receive goods (also return, correct and void),
+  manage suppliers (also opening balance and corrections), pay suppliers (also
+  see what is owed). The role mark is `@v2.3`. The question "Give managers the
+  purchase permissions?" is asked when purchases are switched on.
+- **Groups (Q14)**: one level. The same name on two devices is one group
+  (calculated id). A group is switched off, never deleted.
+- **§19.3**: point 5 for purchases and point 6, what is owed, are
+  `test/sync/purchase_sim.dart`, in every chaos run that keeps stock.
+
+Not in 2.0b: the location on a purchase (one place until 2.0c), joining two
+suppliers into one account, groups inside groups, and a draft of a correction
+(the purchase itself is still there).

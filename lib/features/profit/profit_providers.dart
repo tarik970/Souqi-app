@@ -8,6 +8,7 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/expense.dart';
 import '../../domain/models/profit.dart';
 import '../archive/archive_providers.dart';
+import '../products/product_groups.dart';
 import '../reports/report_device.dart';
 import '../returns/returns_providers.dart';
 import '../stats/stats_providers.dart';
@@ -100,6 +101,7 @@ class ProfitReport {
     required this.monthlyBuckets,
     required this.byKind,
     required this.mostProfitable,
+    this.lossesBaseMinor,
   });
 
   final StatsPeriod period;
@@ -113,9 +115,14 @@ class ProfitReport {
   /// What was spent in the period.
   final ExpenseTotals expenses;
 
-  /// NET PROFIT = gross profit − the expenses of the period.
+  /// Goods written off or missing in the period, at their cost (app 2.0.1);
+  /// null while the shop does not enter its purchases.
+  final int? lossesBaseMinor;
+
+  /// NET PROFIT = gross profit − the expenses − the losses of the period.
   int get netProfitBaseMinor =>
-      figures.netProfitBaseMinor(expenses.totalBaseMinor);
+      figures.netProfitBaseMinor(expenses.totalBaseMinor) -
+      (lossesBaseMinor ?? 0);
 
   /// The days (or months, [monthlyBuckets]) of the period that sold
   /// something, in order.
@@ -159,6 +166,10 @@ final profitReportProvider =
       costKnownOnly: true,
       deviceNo: device,
     ),
+    // With purchases off the report is what it was.
+    featureOn(Feature.purchases)
+        ? profit.losses([(from: range.from, to: range.to)], deviceNo: device)
+        : Future.value(const <int>[]),
   ]);
   final series = results[2] as List<ProfitFigures>;
   return ProfitReport(
@@ -175,6 +186,7 @@ final profitReportProvider =
     monthlyBuckets: pieces.monthly,
     byKind: results[3] as List<ProfitRow>,
     mostProfitable: results[4] as List<ProfitRow>,
+    lossesBaseMinor: (results[5] as List<int>).firstOrNull,
   );
 });
 
@@ -209,6 +221,12 @@ final profitRankingProvider =
 /// Rows a table of the Profit screen shows at most.
 const int profitTableLimit = 100;
 
+/// The group of products the table is about.
+final profitGroupProvider =
+    NotifierProvider.autoDispose<ProductGroupChoice, int?>(
+  ProductGroupChoice.new,
+);
+
 /// Profit per product of the period — every product sold, "cost unknown"
 /// ones too — in the chosen order.
 final profitProductsProvider =
@@ -220,6 +238,7 @@ final profitProductsProvider =
         to: range.to,
         ranking: ref.watch(profitRankingProvider),
         limit: profitTableLimit,
+        groupId: ref.watch(profitGroupProvider),
         deviceNo: ref.watch(reportDeviceProvider(ReportArea.stats)),
       );
 });
@@ -270,6 +289,7 @@ class MonthNetProfit {
     required this.month,
     required this.figures,
     required this.expensesBaseMinor,
+    this.lossesBaseMinor,
   });
 
   /// The first day of the month.
@@ -277,11 +297,19 @@ class MonthNetProfit {
   final ProfitFigures figures;
   final int expensesBaseMinor;
 
-  /// Gross profit − expenses. Negative in a month that lost money.
-  int get netBaseMinor => figures.netProfitBaseMinor(expensesBaseMinor);
+  /// Goods written off or missing (app 2.0.1); null while the shop does not
+  /// enter its purchases.
+  final int? lossesBaseMinor;
 
-  /// Nothing sold with a cost and nothing spent: no bar.
-  bool get isEmpty => !figures.hasCost && expensesBaseMinor == 0;
+  /// Gross profit − expenses − losses. Negative in a month that lost money.
+  int get netBaseMinor =>
+      figures.netProfitBaseMinor(expensesBaseMinor) - (lossesBaseMinor ?? 0);
+
+  /// Nothing sold with a cost, nothing spent and nothing lost: no bar.
+  bool get isEmpty =>
+      !figures.hasCost &&
+      expensesBaseMinor == 0 &&
+      (lossesBaseMinor ?? 0) == 0;
 }
 
 /// Months the net-profit chart shows.
@@ -314,15 +342,23 @@ final netProfitMonthsProvider =
       for (final month in months)
         expenses.totals(from: month.from, to: month.to, deviceNo: device),
     ]),
+    featureOn(Feature.purchases)
+        ? profit.losses(
+            [for (final month in months) (from: month.from, to: month.to)],
+            deviceNo: device,
+          )
+        : Future.value(const <int>[]),
   ]);
   final figures = results[0] as List<ProfitFigures>;
   final spent = results[1] as List<ExpenseTotals>;
+  final lost = results[2] as List<int>;
   return [
     for (var i = 0; i < months.length; i++)
       MonthNetProfit(
         month: months[i].from,
         figures: figures[i],
         expensesBaseMinor: spent[i].totalBaseMinor,
+        lossesBaseMinor: lost.isEmpty ? null : lost[i],
       ),
   ];
 });

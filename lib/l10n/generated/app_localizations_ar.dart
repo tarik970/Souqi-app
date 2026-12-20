@@ -11881,4 +11881,979 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stkSummaryLow => 'منتجات قاربت النفاد';
+
+  @override
+  String get costAverage => 'متوسط التكلفة';
+
+  @override
+  String get costAverageHelper =>
+      'محسوب من مشترياتك. المبيعات السابقة تحتفظ بالتكلفة التي بيعت بها.';
+
+  @override
+  String get costCorrect => 'تصحيح التكلفة';
+
+  @override
+  String get costCorrectText =>
+      'من الآن يبدأ المتوسط من هذه التكلفة من جديد. ما بعته لا يتغيّر.';
+
+  @override
+  String get costCorrectReason => 'لماذا؟';
+
+  @override
+  String get costCorrectReasonRequired => 'اكتب السبب';
+
+  @override
+  String get docKindPurchase => 'المشتريات والموردون';
+
+  @override
+  String get grpAll => 'كل المجموعات';
+
+  @override
+  String get grpNone => 'بلا مجموعة';
+
+  @override
+  String get grpField => 'المجموعة';
+
+  @override
+  String get grpNew => 'مجموعة جديدة';
+
+  @override
+  String get grpRename => 'تغيير اسم المجموعة';
+
+  @override
+  String get grpName => 'اسم المجموعة';
+
+  @override
+  String get grpNameRequired => 'أدخل اسماً';
+
+  @override
+  String get grpTitle => 'مجموعات المنتجات';
+
+  @override
+  String grpTaken(String name) {
+    return 'توجد مجموعة باسم «$name» من قبل';
+  }
+
+  @override
+  String get grpEmpty =>
+      'لا توجد مجموعات بعد. اجمع المنتجات — مشروبات، منظفات، هواتف — ثم اعرض مجموعة واحدة في المنتجات والمخزون والتقارير.';
+
+  @override
+  String grpProducts(String count) {
+    return 'المنتجات: $count';
+  }
+
+  @override
+  String get grpOffBadge => 'موقوفة';
+
+  @override
+  String get grpSwitchOff => 'إيقاف';
+
+  @override
+  String get grpSwitchOn => 'تشغيل';
+
+  @override
+  String get grpUntickAll => 'إلغاء تحديد كل المعروض';
+
+  @override
+  String get grpTickAll => 'تحديد كل المعروض';
+
+  @override
+  String grpNowIn(String name) {
+    return 'الآن في «$name»';
+  }
+
+  @override
+  String get profitLosses => 'الخسائر';
+
+  @override
+  String get profitLossesHint =>
+      'بضاعة سُجّلت تالفة أو ناقصة عند الجرد، بتكلفتها';
+
+  @override
+  String get profitNetHintLosses =>
+      'الربح الإجمالي ناقص مصاريف المدة وخسائرها.';
+
+  @override
+  String get shiftCashSuppliers => 'مدفوع للموردين';
+
+  @override
+  String get dailySummaryCashHintSuppliers =>
+      'المبيعات النقدية − المرتجعات النقدية − المصاريف والمدفوع للموردين من الصندوق + تسديدات الديون نقداً. عُدّ الصندوق وقارن.';
+
+  @override
+  String get stkCheckTitle => 'من أين تأتي القيمة';
+
+  @override
+  String get stkCheckEven => 'الحساب مطابق';
+
+  @override
+  String stkCheckDiffers(String amount) {
+    return 'فروق التكلفة: $amount';
+  }
+
+  @override
+  String get stkCheckOpening => 'الجرد الأول';
+
+  @override
+  String get stkCheckPurchases => 'المشتريات';
+
+  @override
+  String get stkCheckSales => 'تكلفة ما بيع';
+
+  @override
+  String get stkCheckLosses => 'الخسائر';
+
+  @override
+  String get stkCheckOther => 'أخرى';
+
+  @override
+  String get stkCheckExpected => 'القيمة المتوقعة';
+
+  @override
+  String get stkCheckNow => 'القيمة الآن';
+
+  @override
+  String get stkCheckHint =>
+      'وجود فرق أمر طبيعي: البضاعة التي بيعت قبل إدخال الشراء تحتفظ بالتكلفة المعروفة وقتها، والتكاليف تُقرّب. لا يدخل الفرق في الربح.';
+
+  @override
+  String get purTitle => 'المشتريات';
+
+  @override
+  String get purSuppliers => 'الموردون';
+
+  @override
+  String get purReceiveGoods => 'استلام بضاعة';
+
+  @override
+  String get purToPay => 'للدفع';
+
+  @override
+  String get purCashSupplier => 'شراء نقدي (بلا مورد)';
+
+  @override
+  String purWeOwe(String amount) {
+    return 'علينا $amount';
+  }
+
+  @override
+  String purTheyOwe(String amount) {
+    return 'لنا عندهم $amount';
+  }
+
+  @override
+  String purPaidInFull(String amount) {
+    return 'مدفوع بالكامل: $amount';
+  }
+
+  @override
+  String purPayAll(String amount) {
+    return 'الكل: $amount';
+  }
+
+  @override
+  String purAllOfIt(String amount) {
+    return 'الكل: $amount';
+  }
+
+  @override
+  String get purPaidWith => 'الدفع بعملة';
+
+  @override
+  String get purHandedOver => 'المبلغ المسلَّم';
+
+  @override
+  String get purFromDrawer => 'من الصندوق';
+
+  @override
+  String get purFromDrawerHint => 'يُخصم من نقد الوردية المفتوحة';
+
+  @override
+  String get purEntryPurchase => 'شراء';
+
+  @override
+  String get purEntryPayment => 'دفعة';
+
+  @override
+  String get purEntryReturn => 'بضاعة مُعادة';
+
+  @override
+  String get purEntryOpening => 'رصيد افتتاحي';
+
+  @override
+  String get purEntryAdjustment => 'تصحيح';
+
+  @override
+  String get purEntryReversal => 'إلغاء';
+
+  @override
+  String get purEntryRefund => 'مبلغ مسترد من المورد';
+
+  @override
+  String get purEntryOther => 'حركة أخرى';
+
+  @override
+  String get purErrVoided => 'هذا الشراء ملغى من قبل.';
+
+  @override
+  String get purErrReturned =>
+      'أُعيدت بضاعة من هذا الشراء، فلا يمكن إلغاؤه أو تصحيحه.';
+
+  @override
+  String get purErrTooMuch => 'أكثر مما وصل ويمكن إعادته';
+
+  @override
+  String get purErrNothing => 'أدخل الكمية التي وصلت';
+
+  @override
+  String get purErrCash =>
+      'الشراء النقدي بلا مورد يُدان له: ادفع المبلغ كاملاً الآن.';
+
+  @override
+  String get purErrPaidTooMuch => 'أكثر من قيمة الشراء';
+
+  @override
+  String get purErrSupplierGone => 'هذا المورد لم يعد موجوداً. اختر غيره.';
+
+  @override
+  String purErrGone(String name) {
+    return '«$name» لم يعد موجوداً. احذف السطر وأضفه من جديد.';
+  }
+
+  @override
+  String purErrNoRate(String currency) {
+    return 'لا يوجد سعر صرف لعملة $currency بعد. أدخله من الإعدادات ← العملات.';
+  }
+
+  @override
+  String get purErrEntry => 'لا يمكن إلغاء هذه الحركة.';
+
+  @override
+  String get purErrNotFound => 'هذا الشراء غير موجود على هذا الجهاز.';
+
+  @override
+  String get purFactOn => 'تم التشغيل';
+
+  @override
+  String get purFactOff => 'تم الإيقاف';
+
+  @override
+  String get purFactTaxIn => 'الضريبة جزء من التكلفة';
+
+  @override
+  String get purFactTaxOut => 'الضريبة ليست من التكلفة';
+
+  @override
+  String purReviewDeliveryTitle(String supplier) {
+    return '«$supplier»: هل أُدخلت البضاعة نفسها مرتين؟';
+  }
+
+  @override
+  String purReviewDeliveryText(String doc, String other) {
+    return 'الشراءان $doc و$other بنفس رقم فاتورة المورد ونفس المبلغ. إن كانا بضاعة واحدة فألغِ أحدهما: تُخصم بضاعته وما عليك بسببه.';
+  }
+
+  @override
+  String get purReviewVoidOne => 'بضاعة واحدة: ألغِ هذا';
+
+  @override
+  String get purReviewTwo => 'بضاعتان مختلفتان';
+
+  @override
+  String get purReviewVoidNote => 'أُدخل مرتين';
+
+  @override
+  String purReviewSupplierTitle(String name) {
+    return 'أُضيف «$name» مرتين';
+  }
+
+  @override
+  String get purReviewSupplierText =>
+      'أنشأ جهازان مورداً بهذا الاسم أو الهاتف. إن كانا واحداً فسيوقف الأحدث وتتابع مع الأقدم؛ وما في حسابه يبقى فيه.';
+
+  @override
+  String get purReviewOneSupplier => 'هو واحد';
+
+  @override
+  String get purReviewTwoSuppliers => 'هما اثنان';
+
+  @override
+  String purHandInPurchase(String doc, String supplier) {
+    return 'شراء $doc من «$supplier»';
+  }
+
+  @override
+  String purHandInVoid(String doc, String supplier) {
+    return 'إلغاء الشراء $doc من «$supplier»';
+  }
+
+  @override
+  String purHandInReturn(String doc, String supplier) {
+    return 'بضاعة مُعادة $doc إلى «$supplier»';
+  }
+
+  @override
+  String purHandInEntry(String amount, String supplier) {
+    return '$amount في حساب «$supplier»';
+  }
+
+  @override
+  String get purNewSupplier => 'مورد جديد';
+
+  @override
+  String get purEditSupplier => 'تعديل المورد';
+
+  @override
+  String get purUsualCurrency => 'العملة المعتادة';
+
+  @override
+  String get purDeliveryDays => 'عدد الأيام حتى تصل البضاعة';
+
+  @override
+  String purDeliversIn(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'يوصل خلال $nString يوم',
+      many: 'يوصل خلال $nString يوماً',
+      few: 'يوصل خلال $nString أيام',
+      two: 'يوصل خلال يومين',
+      one: 'يوصل خلال يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purSupplierActive => 'مستخدم';
+
+  @override
+  String get purSupplierActiveHint =>
+      'عند الإيقاف لا يظهر المورد للاختيار، ويبقى حسابه.';
+
+  @override
+  String purSameSupplierTitle(String name) {
+    return 'هل هو «$name»؟';
+  }
+
+  @override
+  String get purSameSupplierText => 'يوجد مورد بهذا الاسم أو الهاتف من قبل.';
+
+  @override
+  String get purSameSupplierNo => 'لا، أضف جديداً';
+
+  @override
+  String get purSameSupplierYes => 'نعم، استخدمه';
+
+  @override
+  String get purNoSuppliers => 'لا يوجد موردون بعد';
+
+  @override
+  String get purPickSupplier => 'اختر المورد';
+
+  @override
+  String get purChooseSupplier => 'اختر المورد أولاً';
+
+  @override
+  String get purSearchSupplier => 'ابحث بالاسم أو الهاتف';
+
+  @override
+  String purAbout(String amount) {
+    return 'نحو $amount إجمالاً';
+  }
+
+  @override
+  String get purShowInactive => 'إظهار الموقوفين';
+
+  @override
+  String get purSwitchedOff => 'موقوف';
+
+  @override
+  String get purNothingToPay => 'لا يوجد ما يُدفع';
+
+  @override
+  String purOf(String amount) {
+    return 'من أصل $amount';
+  }
+
+  @override
+  String purWasDue(String date) {
+    return 'كان مستحقاً في $date';
+  }
+
+  @override
+  String purDue(String date) {
+    return 'يستحق في $date';
+  }
+
+  @override
+  String get purCancelDrawer =>
+      'تبقى الحركة في الحساب مشطوبة وتلغيها حركة ثانية. كانت مدفوعة من الصندوق: يُحسب المبلغ عائداً إلى صندوق الوردية المفتوحة.';
+
+  @override
+  String get purCashHint =>
+      'لما تشتريه بلا مورد، مثل السوق. يُدفع دائماً في الحال، فلا دين هنا.';
+
+  @override
+  String get purOweNothing => 'لا دين بينكما';
+
+  @override
+  String get purPay => 'دفع';
+
+  @override
+  String get purAccount => 'الحساب';
+
+  @override
+  String get purCorrectBalance => 'تصحيح الرصيد';
+
+  @override
+  String purNumber(String no) {
+    return 'شراء $no';
+  }
+
+  @override
+  String purPaidAs(String amount) {
+    return 'دُفع بقيمة $amount';
+  }
+
+  @override
+  String get purPayWhichDebt => 'أي دين يُسدَّد';
+
+  @override
+  String purMoreThanOwed(String amount) {
+    return 'أكثر مما عليك بمقدار $amount. يبقى الفرق لصالحك في الحساب.';
+  }
+
+  @override
+  String get purOweThem => 'علينا لهم';
+
+  @override
+  String get purOweUs => 'لنا عندهم';
+
+  @override
+  String get purOweMore => 'علينا أكثر';
+
+  @override
+  String get purOweLess => 'علينا أقل';
+
+  @override
+  String get purNoDate => 'بلا تاريخ';
+
+  @override
+  String get purSameDeliveryTitle => 'هل أُدخلت هذه البضاعة من قبل؟';
+
+  @override
+  String purSameDeliveryText(
+    String doc,
+    String supplier,
+    String no,
+    String day,
+  ) {
+    return 'الرقم $doc من «$supplier» موجود في الشراء $no بتاريخ $day.';
+  }
+
+  @override
+  String get purSameDeliveryBack => 'رجوع';
+
+  @override
+  String get purSameDeliveryAnyway => 'استلم على كل حال';
+
+  @override
+  String get purRemoveLine => 'حذف السطر';
+
+  @override
+  String get purPiece => 'قطعة';
+
+  @override
+  String purPriceOf(String unit) {
+    return 'سعر الـ $unit';
+  }
+
+  @override
+  String get purBuyingPrice => 'سعر الشراء';
+
+  @override
+  String purIsFor(String price, String unit) {
+    return '= $price للـ $unit';
+  }
+
+  @override
+  String get purFree => 'وصل مجاناً أيضاً';
+
+  @override
+  String get purLineDiscount => 'خصم على هذا السطر';
+
+  @override
+  String get purExpires => 'تاريخ الصلاحية';
+
+  @override
+  String get purShelfBefore => 'الموجود على الرف قبل هذه البضاعة';
+
+  @override
+  String get purShelfHint =>
+      'هذا المنتج لم يُجرد بعد. أدخل ما كان لديك قبلها فيصبح مجروداً، أو اتركه فارغاً لتجرده لاحقاً.';
+
+  @override
+  String get purCorrectTitle => 'تصحيح الشراء';
+
+  @override
+  String get purAddProduct => 'امسح أو ابحث عن منتج';
+
+  @override
+  String purNewProduct(String name) {
+    return 'منتج جديد «$name»';
+  }
+
+  @override
+  String get purDocNo => 'رقم فاتورة المورد';
+
+  @override
+  String get purCurrency => 'العملة';
+
+  @override
+  String get purNoLines => 'القائمة فارغة. امسح أو ابحث عمّا وصل.';
+
+  @override
+  String get purSameDay => 'الشراء المصحَّح يحتفظ بتاريخه';
+
+  @override
+  String get purDay => 'يوم الوصول';
+
+  @override
+  String get purToday => 'اليوم';
+
+  @override
+  String get purMoreCosts =>
+      'تاريخ الفاتورة والاستحقاق والخصم والنقل والضريبة وملاحظة';
+
+  @override
+  String get purMorePlain => 'تاريخ الفاتورة والاستحقاق وملاحظة';
+
+  @override
+  String get purPaidNow => 'مدفوع الآن';
+
+  @override
+  String get purPaidNowHint => 'الكل أو جزء. ما يبقى يصبح ديناً للمورد.';
+
+  @override
+  String get purSaveCorrection => 'حفظ التصحيح';
+
+  @override
+  String get purReceive => 'استلام';
+
+  @override
+  String get purDiscount => 'الخصم';
+
+  @override
+  String get purTransport => 'النقل';
+
+  @override
+  String get purTransportElsewhere => 'أجرة النقل دُفعت لشخص آخر';
+
+  @override
+  String get purTransportElsewhereHint =>
+      'تدخل في تكلفة البضاعة، لكنها ليست ديناً للمورد.';
+
+  @override
+  String get purTransportApart => 'النقل، مدفوع على حدة';
+
+  @override
+  String get purNotAnExpense => 'لا تسجّله كمصروف أيضاً: فهو محسوب في التكلفة.';
+
+  @override
+  String get purTax => 'الضريبة';
+
+  @override
+  String get purTaxInCost => 'الضريبة جزء من التكلفة';
+
+  @override
+  String get purTaxInCostHint => 'أوقفه إن كنت تسترد ضريبة المشتريات';
+
+  @override
+  String get purTaxNotInCost => 'خارج التكلفة';
+
+  @override
+  String get purDocDay => 'تاريخ فاتورة المورد';
+
+  @override
+  String get purSomePricesMissing => 'بعض الأسعار ناقصة. يمكن إدخالها لاحقاً.';
+
+  @override
+  String purFreeCount(String qty) {
+    return '+ $qty مجاناً';
+  }
+
+  @override
+  String purExpiresOn(String date) {
+    return 'ينتهي في $date';
+  }
+
+  @override
+  String get purPriceMissing => 'بلا سعر';
+
+  @override
+  String get purPaperPurchase => 'سند استلام بضاعة';
+
+  @override
+  String get purPaperReturn => 'سند إعادة بضاعة';
+
+  @override
+  String purPaperPurchaseNo(String no) {
+    return 'شراء رقم $no';
+  }
+
+  @override
+  String purPaperReturnNo(String no) {
+    return 'إعادة بضاعة رقم $no';
+  }
+
+  @override
+  String purPaperFromPurchase(String no) {
+    return 'من الشراء رقم $no';
+  }
+
+  @override
+  String purPaperFree(String qty) {
+    return '+ $qty مجاناً';
+  }
+
+  @override
+  String get purPaperSupplier => 'المورد';
+
+  @override
+  String get purPaperCashBack => 'مبلغ مسترد';
+
+  @override
+  String get purPaperRest => 'الباقي علينا';
+
+  @override
+  String get purPaperOffDebt => 'خُصم من الدين';
+
+  @override
+  String get purPaperVoucher => 'سند دفع لمورد';
+
+  @override
+  String purPaperVoucherNo(String no) {
+    return 'سند رقم $no';
+  }
+
+  @override
+  String get purPaperPaidTo => 'دُفع إلى';
+
+  @override
+  String get purPaperPaidAs => 'دُفع بقيمة';
+
+  @override
+  String get purPaperStatement => 'كشف حساب مورد';
+
+  @override
+  String purVoidTitle(String no) {
+    return 'إلغاء الشراء $no؟';
+  }
+
+  @override
+  String get purVoidText =>
+      'تُخصم بضاعته من المخزون ولا تعود مديناً به. يبقى الشراء في القائمة بعلامة ملغى.';
+
+  @override
+  String get purVoidTextPaid =>
+      'تُخصم بضاعته من المخزون ولا تعود مديناً به. وتُلغى الدفعة التي سُجّلت معه أيضاً: ما دُفع من الصندوق يُحسب عائداً إليه.';
+
+  @override
+  String get purVoid => 'إلغاء الشراء';
+
+  @override
+  String get purReasonPrices => 'إدخال الأسعار';
+
+  @override
+  String get purCorrectText =>
+      'يُلغى الشراء القديم ويحل المصحَّح محله بالتاريخ نفسه.';
+
+  @override
+  String get purCorrect => 'تصحيح';
+
+  @override
+  String get purVoidedBadge => 'ملغى';
+
+  @override
+  String get purPricesMissingBadge => 'الأسعار ناقصة';
+
+  @override
+  String get purReturnedBadge => 'أُعيدت بضاعة منه';
+
+  @override
+  String get purReturnGoods => 'إعادة بضاعة للمورد';
+
+  @override
+  String get purCorrectedBy => 'عرض الشراء المصحَّح';
+
+  @override
+  String get purCorrects => 'عرض الشراء الذي صحّحه';
+
+  @override
+  String purUnpaid(String amount) {
+    return 'الباقي للدفع: $amount';
+  }
+
+  @override
+  String get purFillPrices => 'إدخال الأسعار';
+
+  @override
+  String purChangedCosts(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'تغيّرت تكلفة $nString منتج',
+      many: 'تغيّرت تكلفة $nString منتجاً',
+      few: 'تغيّرت تكلفة $nString منتجات',
+      two: 'تغيّرت تكلفة منتجين',
+      one: 'تغيّرت تكلفة منتج واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String purCodesMissing(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'حمّل رموز $nString بطاقة',
+      many: 'حمّل رموز $nString بطاقة',
+      few: 'حمّل رموز $nString بطاقات',
+      two: 'حمّل رمزي بطاقتين',
+      one: 'حمّل رمز بطاقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purSentBack => 'المُعاد';
+
+  @override
+  String purCameBack(String amount) {
+    return 'استُردّ $amount';
+  }
+
+  @override
+  String purReturnedCount(String qty) {
+    return 'أُعيد $qty';
+  }
+
+  @override
+  String purCostsEach(String amount) {
+    return 'تكلفة الواحد: $amount';
+  }
+
+  @override
+  String purNoMoreThan(String amount) {
+    return 'ليس أكثر من $amount';
+  }
+
+  @override
+  String get purNothingLeft => 'لم يبق من هذا الشراء ما يُعاد';
+
+  @override
+  String purReturnWorth(String amount) {
+    return 'القيمة $amount';
+  }
+
+  @override
+  String get purPaidBack => 'أعاد المورد مالاً';
+
+  @override
+  String get purPaidBackHint => 'وإلا ينقص ما عليك بهذا المقدار';
+
+  @override
+  String get purCashGivesBack =>
+      'الشراء النقدي بلا حساب، لذلك يعود المبلغ في الحال.';
+
+  @override
+  String get purToDrawer => 'وُضع في الصندوق';
+
+  @override
+  String get purSendBack => 'إعادة';
+
+  @override
+  String purLeftToReturn(String qty) {
+    return 'حتى $qty';
+  }
+
+  @override
+  String get purHowManyBack => 'الكمية المُعادة';
+
+  @override
+  String get purSellingPrice => 'سعر البيع';
+
+  @override
+  String get purChangedTitle => 'تكاليف تغيّرت';
+
+  @override
+  String get purNoChanges => 'لم تتغيّر أي تكلفة';
+
+  @override
+  String get purChangedHint =>
+      'السعر المقترح يحافظ على هامش ربحك. لا يتغيّر شيء حتى تضغط عليه.';
+
+  @override
+  String purCostWas(String cost) {
+    return 'التكلفة $cost';
+  }
+
+  @override
+  String purCostNow(String cost) {
+    return 'الآن $cost';
+  }
+
+  @override
+  String purPriceToday(String price) {
+    return 'يُباع بـ $price';
+  }
+
+  @override
+  String purMarginLeft(String percent) {
+    return 'الهامش الآن $percent';
+  }
+
+  @override
+  String purPriceSet(String price) {
+    return 'أصبح السعر $price';
+  }
+
+  @override
+  String purSetPrice(String price) {
+    return 'بيع بـ $price';
+  }
+
+  @override
+  String get purOtherPrice => 'سعر آخر';
+
+  @override
+  String get purNoPurchases =>
+      'لا توجد مشتريات بعد. اضغط «استلام بضاعة» عند وصول بضاعة.';
+
+  @override
+  String get purNothingFound => 'لا توجد نتائج';
+
+  @override
+  String get purSearchHint => 'المورد أو الرقم أو المنتج';
+
+  @override
+  String purFilterMissing(String count) {
+    return 'أسعار ناقصة ($count)';
+  }
+
+  @override
+  String get purDraft => 'لم يُستلم بعد';
+
+  @override
+  String purLineCount(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString منتج',
+      many: '$nString منتجاً',
+      few: '$nString منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+      zero: 'بلا منتجات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purDraftDelete => 'حذف هذه البضاعة غير المستلمة؟';
+
+  @override
+  String get purDraftDeleteText => 'يُحذف ما كُتب. لم يُستلم شيء بعد.';
+
+  @override
+  String get purAskRolesTitle => 'إعطاء المديرين صلاحيات المشتريات؟';
+
+  @override
+  String get purAskRolesText =>
+      'الأدوار الموجودة لا تأخذ شيئاً جديداً وحدها. سيتمكن المديرون من استلام البضاعة وإدارة الموردين والدفع لهم.';
+
+  @override
+  String get purSettingsUse => 'تسجيل المشتريات';
+
+  @override
+  String get purSettingsUseHint =>
+      'الموردون والبضاعة الواصلة وما عليك لهم ومتوسط تكلفة كل منتج';
+
+  @override
+  String get purOnTitle => 'تسجيل المشتريات من الآن؟';
+
+  @override
+  String get purOnText =>
+      'من الآن تأتي تكلفة المنتج مما تشتريه، وتبدأ من تكلفته الحالية.';
+
+  @override
+  String get purOnExpenses =>
+      'لا تسجّل البضاعة كمصاريف بعد الآن. الربح يحسب تكلفة ما تبيعه، فتُحسب مرتين.';
+
+  @override
+  String get purOffTitle => 'إيقاف تسجيل المشتريات؟';
+
+  @override
+  String get purOffText =>
+      'تُخفى المشتريات والموردون ولا يُحذف شيء. يحتفظ كل منتج بمتوسط تكلفته الحالي كتكلفة له.';
+
+  @override
+  String get purSwitchOn => 'تشغيل';
+
+  @override
+  String get purSwitchOff => 'إيقاف';
+
+  @override
+  String get purPermReceive => 'استلام البضاعة وإعادتها وإلغاء شراء';
+
+  @override
+  String get purPermSuppliers => 'إضافة الموردين وتعديلهم وتصحيح ما علينا لهم';
+
+  @override
+  String get purPermPay => 'رؤية ما علينا للموردين والدفع لهم';
+
+  @override
+  String get purAuditVoid => 'إلغاء شراء';
+
+  @override
+  String get purAuditReturn => 'إعادة بضاعة إلى مورد';
+
+  @override
+  String get purAuditReversal => 'إلغاء حركة مورد';
+
+  @override
+  String get purAuditAdjustment => 'تصحيح رصيد مورد';
+
+  @override
+  String get purAuditCostSet => 'تصحيح تكلفة';
+
+  @override
+  String get purAuditSettings => 'تغيير إعداد المشتريات';
+
+  @override
+  String get purAuditSameDelivery => 'بضاعة ربما أُدخلت مرتين';
+
+  @override
+  String get purAuditSameSupplier => 'مورد ربما أُضيف مرتين';
 }

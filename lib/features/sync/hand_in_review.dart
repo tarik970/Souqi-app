@@ -11,6 +11,8 @@ import '../../data/sync/review_list.dart';
 import '../../domain/models/currency.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../purchases/purchase_providers.dart' show AnyMoney;
+import '../purchases/purchase_text.dart';
 import '../stock/stock_text.dart';
 import 'review_list_screen.dart';
 import 'sync_providers.dart';
@@ -112,7 +114,12 @@ ReviewText? handInReviewText(
       },
     'shift' => l10n.handinReviewShift(_paper(line, 'shift_no', locale)),
     'stock' => stockHandInTitle(l10n, line, locale: locale),
-    _ => l10n.handinReviewOther,
+    _ => purchaseHandInTitle(
+            l10n,
+            line,
+            AnyMoney.of(currencies, locale: locale),
+          ) ??
+          l10n.handinReviewOther,
   };
   final cards = details['cards'];
   final facts = [

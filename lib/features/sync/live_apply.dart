@@ -15,6 +15,8 @@ import '../hub_absence/hub_absence_gate.dart';
 import '../invoice/invoice_providers.dart';
 import '../products/bulk_price_screen.dart' show refreshPrices;
 import '../products/cost_providers.dart';
+import '../products/product_groups.dart';
+import '../purchases/purchase_providers.dart';
 import '../region/region_presets.dart';
 import '../sale/sale_providers.dart';
 import '../security/admin_lock.dart';
@@ -118,6 +120,7 @@ void refreshSettingsProviders(ProviderContainer container) {
     ..invalidate(creditOfflineRuleProvider)
     ..invalidate(countersCatalogProvider)
     ..invalidate(countersStockProvider)
+    ..invalidate(purchaseTaxInCostProvider)
     ..invalidate(hubAbsenceDaysProvider)
     ..invalidate(hubAbsenceProvider)
     ..invalidate(adminRequirePinProvider)
@@ -133,6 +136,8 @@ void refreshFeatureProviders(ProviderContainer container) {
   refreshPrices(container);
   refreshCosts(container);
   refreshStockData(container);
+  refreshPurchaseData(container);
+  refreshProductGroups(container);
   container
     ..invalidate(currentShiftProvider)
     ..invalidate(shiftCurrenciesProvider)

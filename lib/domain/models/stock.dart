@@ -217,6 +217,51 @@ class StockValueReport {
       lines.fold(0, (sum, line) => sum + (line.valueBaseMinor ?? 0));
 }
 
+/// WHERE THE VALUE OF THE GOODS CAME FROM (app 2.0.1, design §7.5), of the
+/// counted products of a place, in the base currency: what was there, what
+/// was bought, what the sales took, what was lost — and what the shelves are
+/// worth now. What is left over is the COST DIFFERENCES: goods that had been
+/// sold at the cost known then, before a later purchase changed it. Shown,
+/// and no part of the profit.
+class StockCostCheck {
+  const StockCostCheck({
+    this.openingBaseMinor = 0,
+    this.purchasesBaseMinor = 0,
+    this.salesBaseMinor = 0,
+    this.lossesBaseMinor = 0,
+    this.otherBaseMinor = 0,
+    this.nowBaseMinor = 0,
+  });
+
+  /// First counts.
+  final int openingBaseMinor;
+
+  /// Purchases, less what was voided or sent back.
+  final int purchasesBaseMinor;
+
+  /// The cost of what was sold, less what came back.
+  final int salesBaseMinor;
+
+  /// Written off, and missing when it was counted; negative = more was found
+  /// than was missing.
+  final int lossesBaseMinor;
+
+  /// Products that were merged, goods moved between places.
+  final int otherBaseMinor;
+
+  /// What the goods are worth now — those below zero with their minus.
+  final int nowBaseMinor;
+
+  int get expectedBaseMinor =>
+      openingBaseMinor +
+      purchasesBaseMinor -
+      salesBaseMinor -
+      lossesBaseMinor +
+      otherBaseMinor;
+
+  int get differenceBaseMinor => nowBaseMinor - expectedBaseMinor;
+}
+
 /// One line of a product's history.
 class StockMovement {
   const StockMovement({

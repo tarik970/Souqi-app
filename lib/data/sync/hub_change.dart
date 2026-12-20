@@ -1048,14 +1048,11 @@ abstract final class HubChange {
         await store.write(SyncStore.rulesVersion, SyncRepository.clientRules);
         final base = identity.deviceNo * SyncSchema.numberSpan;
         await txn.rawUpdate(
-          'UPDATE counters SET block_end = ? WHERE name IN (?, ?, ?, ?)',
-          [
-            base + SyncSchema.numberSpan - 1,
-            CounterRepository.invoiceNo,
-            CounterRepository.receiptNo,
-            CounterRepository.returnNo,
-            CounterRepository.shiftNo,
-          ],
+          'UPDATE counters SET block_end = ? WHERE name IN ('
+          '${[
+            for (final (name, _, _) in CounterRepository.documents) "'$name'",
+          ].join(', ')})',
+          [base + SyncSchema.numberSpan - 1],
         );
         await AuditRepository(txn).log(
           AuditAction.hubMove,
@@ -2009,12 +2006,8 @@ class ReplacedDevice {
   /// How far above the old device's last known number the new one starts.
   static const int gap = 1000;
 
-  static const List<(String, String, String)> series = [
-    (CounterRepository.invoiceNo, 'invoices', 'invoice_no'),
-    (CounterRepository.receiptNo, 'debt_transactions', 'receipt_no'),
-    (CounterRepository.returnNo, 'invoice_returns', 'return_no'),
-    (CounterRepository.shiftNo, 'shifts', 'shift_no'),
-  ];
+  static const List<(String, String, String)> series =
+      CounterRepository.documents;
 
   /// Device [deviceNo] as it is in the shop's list; null when there is no
   /// such device (or it is the main device).

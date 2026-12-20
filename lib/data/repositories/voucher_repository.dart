@@ -279,6 +279,7 @@ class VoucherRepository {
     String? costCurrencyCode,
     String? note,
     String source = 'paste',
+    int? purchaseItemId,
     DateTime? now,
   }) async {
     // SEVERAL DEVICES (app 1.4a): card codes are loaded on the Hub only —
@@ -353,6 +354,8 @@ class VoucherRepository {
         'cost_currency_code': hasCost ? costCurrencyCode : null,
         'expiry_at': expiryAt == null ? null : _ms(expiryAt),
         'note': note == null || note.trim().isEmpty ? null : note.trim(),
+        // The line of the purchase the cards came with (app 2.0.1).
+        'purchase_item_id': ?purchaseItemId,
       });
       final batch = txn.batch();
       for (final row in fresh) {

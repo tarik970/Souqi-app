@@ -74,7 +74,18 @@ abstract final class SyncProtocol {
   /// the tables and would leave their rows out; a 1.4 counter would sell
   /// without taking anything from the stock. The two do not talk until both
   /// are updated ("update the app" on both); each goes on selling meanwhile.
-  static const int version = 8;
+  ///
+  /// 9 = app 2.0.1: PURCHASES. No new message and no new table (schema 15 has
+  /// them all). What the rows MEAN changed: a sale on a counter is costed by
+  /// the moving average every device works out from the deliveries — a 2.0.0
+  /// counter would go on saving the old cost with every sale —,
+  /// `roles.permissions` carries the three permissions of purchases and the
+  /// mark `@v2.3`, which a 2.0.0 device would drop with the next change of
+  /// the role, a claim may be for a purchase (`pur`), which a 2.0.0 main
+  /// device answers with "unknown", counters make product groups, and a void
+  /// of a purchase is final. The two do not talk until both are updated
+  /// ("update the app" on both); each goes on selling meanwhile.
+  static const int version = 9;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

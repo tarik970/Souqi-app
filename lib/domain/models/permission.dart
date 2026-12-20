@@ -162,7 +162,21 @@ enum Permission {
   adjustStock('adjustStock'),
 
   /// Sell more than there is where the shop forbids it.
-  sellBelowStock('sellBelowStock');
+  sellBelowStock('sellBelowStock'),
+
+  // ---- app 2.0.1: purchases ------------------------------------------------
+  /// Receive goods, send them back to the supplier, correct or void a
+  /// purchase. The PRICES on it take [viewCostProfit]: without it the goods
+  /// come in and the prices are missing until somebody fills them in.
+  receivePurchases('receivePurchases'),
+
+  /// Add, change and switch off suppliers.
+  manageSuppliers('manageSuppliers'),
+
+  /// What the shop owes its suppliers: the balances, paying, a starting
+  /// balance or a correction. (Balances and payments — not what one thing
+  /// cost.)
+  paySuppliers('paySuppliers');
 
   const Permission(this.wire);
 
@@ -229,6 +243,9 @@ const Map<PermissionGroup, List<Permission>> permissionGroups = {
     Permission.countStock,
     Permission.adjustStock,
     Permission.sellBelowStock,
+    Permission.receivePurchases,
+    Permission.manageSuppliers,
+    Permission.paySuppliers,
   ],
   PermissionGroup.cards: [Permission.cardCodes],
   PermissionGroup.expenses: [
@@ -274,23 +291,35 @@ const Set<Permission> catalogPermissions = {
   Permission.editPrices,
 };
 
-/// What "Other devices can count stock" (a setting of the main device, for
-/// a shop without users) switches off on the counters. Selling below zero
+/// What "Other devices can receive, count and move stock" (a setting of the
+/// main device, for a shop without users) switches off on the counters.
+/// Selling below zero
 /// where the shop forbids it is not the till's to decide: without users it
 /// takes the shop's PIN, on every device.
 const Set<Permission> countersStockPermissions = {
   Permission.countStock,
   Permission.adjustStock,
+  Permission.receivePurchases,
+  Permission.manageSuppliers,
 };
 
-/// What the owner is asked to give the managers when stock is switched on
-/// (docs/inventory-design.md §15): a role somebody has gets nothing by
-/// itself.
+/// EVERY permission of app 2.0 (docs/inventory-design.md §15): a role
+/// somebody has gets none of them by itself.
 const Set<Permission> stockPermissions = {
   Permission.viewStock,
   Permission.countStock,
   Permission.adjustStock,
   Permission.sellBelowStock,
+  ...purchasePermissions,
+};
+
+/// Of [stockPermissions], those that only mean something in a shop that
+/// enters what it buys. The owner is asked to give the managers the others
+/// when stock is switched on, and these when purchases are.
+const Set<Permission> purchasePermissions = {
+  Permission.receivePurchases,
+  Permission.manageSuppliers,
+  Permission.paySuppliers,
 };
 
 /// A LIST WHOSE ROWS A ROLE MAY SEE IN PART (app 1.4.5): each has a
@@ -389,6 +418,9 @@ const Set<Permission> defaultManagerPermissions = {
   Permission.countStock,
   Permission.adjustStock,
   Permission.sellBelowStock,
+  Permission.receivePurchases,
+  Permission.manageSuppliers,
+  Permission.paySuppliers,
 };
 
 /// A Manager sees every list whole.
@@ -455,7 +487,7 @@ const int fullDiscountBp = 10000;
 /// and how that is stored in `roles.permissions` (one JSON list, as since
 /// 1.3.0; no schema change):
 ///
-///     ["@v2", "@v2.1", "@v2.2", "sell", "viewArchive", …, "scope.invoices=own", …]
+///     ["@v2", "@v2.1", "@v2.2", "@v2.3", "sell", "viewArchive", …, "scope.invoices=own", …]
 ///
 /// - `@v2` says the list was written by app 1.4.5 or later: its names mean
 ///   what [Permission] says today.
@@ -468,6 +500,8 @@ const int fullDiscountBp = 10000;
 /// - `@v2.2` says it was written by app 2.0.0 or later, which knows the
 ///   four stock permissions. A list without it has none of them, and gets
 ///   none: the owner gives them (asked once, when stock is switched on).
+/// - `@v2.3` says it was written by app 2.0.1 or later, which knows the
+///   three permissions of buying. The same rule.
 class RoleGrants {
   const RoleGrants({
     this.permissions = const {},
@@ -486,6 +520,7 @@ class RoleGrants {
   static const String v2Mark = '@v2';
   static const String v21Mark = '@v2.1';
   static const String v22Mark = '@v2.2';
+  static const String v23Mark = '@v2.3';
   static const String _scopePrefix = 'scope.';
 
   DataScope scopeOf(ScopeArea area) => scopes[area] ?? DataScope.all;
@@ -647,6 +682,7 @@ class RoleGrants {
         v2Mark,
         v21Mark,
         v22Mark,
+        v23Mark,
         for (final permission in Permission.values)
           if (permissions.contains(permission)) permission.wire,
         for (final area in ScopeArea.values)

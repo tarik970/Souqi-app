@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import '../../core/l10n/languages.dart';
 import 'device_scope.dart';
+import 'profit_repository.dart' show ProfitRepository;
 
 /// The headline figures of one period, all in the BASE currency.
 class PeriodStats {
@@ -359,8 +360,10 @@ class StatsRepository {
     bool renewalsOnly = false,
     bool withPackaging = false,
     int? deviceNo,
+    int? groupId,
   }) async {
     final pow = _pow10(baseDecimals);
+    final group = ProfitRepository.inGroupSql('it.product_id', groupId);
     final amount = _toBaseSql('it.line_total_minor', pow);
     // The returned share of a line total, with the return's own stored rate
     // (the invoice's). In the second half below the return is aliased `i`,
@@ -395,7 +398,7 @@ class StatsRepository {
       'JOIN invoices i ON i.id = it.invoice_id '
       'LEFT JOIN currencies c ON c.code = i.currency_code '
       'WHERE i.created_at >= ? AND i.created_at < ? AND $_live'
-      '${DeviceScope.number('i.invoice_no', deviceNo)} '
+      '${DeviceScope.number('i.invoice_no', deviceNo)}$group '
       '${renewalsOnly ? "AND it.kind = 'SERVICE' AND $_hasAccount " : ''}'
       'UNION ALL '
       "SELECT CASE WHEN it.product_id IS NOT NULL THEN 'p' || it.product_id "
@@ -409,7 +412,7 @@ class StatsRepository {
       '${renewalsOnly ? 'JOIN invoices sold ON sold.id = i.invoice_id ' : ''}'
       // Here `i` is the RETURN: the device that took the goods back.
       'WHERE i.created_at >= ? AND i.created_at < ?'
-      '${DeviceScope.number('i.return_no', deviceNo)} '
+      '${DeviceScope.number('i.return_no', deviceNo)}$group '
       '${renewalsOnly ? "AND it.kind = 'SERVICE' "
           'AND sold.account_number IS NOT NULL ' : ''}'
       ') GROUP BY gkey '

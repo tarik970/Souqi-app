@@ -465,12 +465,17 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           DocumentKind.saleReturn => l10n.docKindReturn,
           DocumentKind.receipt => l10n.docKindReceipt,
           DocumentKind.statement => l10n.docKindStatement,
+          DocumentKind.purchase => l10n.docKindPurchase,
         };
-    final anyA4 = DocumentKind.values
-        .any((kind) => s.formatOf(kind) == DocumentFormat.a4);
+    // (The papers of purchases only in a shop that enters them.)
+    final kinds = [
+      for (final kind in DocumentKind.values)
+        if (kind != DocumentKind.purchase || featureOn(Feature.purchases)) kind,
+    ];
+    final anyA4 = kinds.any((kind) => s.formatOf(kind) == DocumentFormat.a4);
     return [
       _SectionTitle(l10n.a4SectionTitle),
-      for (final kind in DocumentKind.values)
+      for (final kind in kinds)
         ListTile(
           dense: true,
           title: Text(kindLabel(kind)),

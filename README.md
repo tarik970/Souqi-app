@@ -23,6 +23,7 @@ releasing and maintaining it.
 - [Who is selling, permissions, lists and shifts across devices (1.4.5)](#who-is-selling-permissions-lists-and-shifts-across-devices-145)
 - [Payments, connecting and who is signed in (1.4.6)](#payments-connecting-and-who-is-signed-in-146)
 - [Stock (2.0.0)](#stock-200)
+- [Purchases and suppliers (2.0.1)](#purchases-and-suppliers-201)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -247,8 +248,9 @@ dart run bin/keygen.dart issue --request K7QM-29XD-HF4P-8WZN --shop "Al Noor" --
   usually gets `--features all`; `--features standard,wholesale` is the
   same thing.
 - **Stock (2.0.0)**: three more bits — `inventory` (counting, write-offs,
-  minimum levels, the stock value), `purchases` and `multiLocation` (no
-  screens yet: 2.0b and 2.0c) — and the bundle `stock`, which is the three
+  minimum levels, the stock value), `purchases` (suppliers and deliveries,
+  since 2.0.1) and `multiLocation` (no screens yet: 2.0c) — and the bundle
+  `stock`, which is the three
   together. They are in `all` and NOT in `standard`:
   `--features standard,stock` is a grocery that keeps stock. A license issued
   before 2.0.0 has none of them, also one issued with `all`: the shop needs
@@ -339,8 +341,11 @@ switch does more than the others': `StockRepository.switchOn` makes the place
 "the shop" and remembers since when stock is kept (`inventory_since`). **The
 ledger follows the shop's setting, never the device's license**
 (`StockLedger.open` reads the setting): a counter whose license has no stock
-shows nothing of it and still moves the goods it sells. `Feature.purchases`
-and `Feature.multiLocation` have their bits and are compiled off.
+shows nothing of it and still moves the goods it sells.
+`Feature.multiLocation` has its bit and is compiled off.
+
+`Feature.purchases` (2.0.1) is the seventh switch, `purchases_enabled`, set by
+`PurchaseSwitch`. It needs stock: with stock off it is off.
 
 ### Wholesale (1.1.0): three features the shop switches on
 
@@ -1752,15 +1757,59 @@ paper and report is what it was, character for character.
 | The screens | `lib/features/stock/` |
 | The goods law of the simulator | `test/sync/stock_sim.dart` |
 
-Not in it, on purpose: suppliers, purchases, average cost, product groups and
-the losses line of the profit report (2.0b); several places, transfers and the
-stocktake with a review (2.0c); ordering and the Excel import (2.0d).
+Not in it, on purpose: several places, transfers and the stocktake with a
+review (2.0c); ordering and the Excel import (2.0d).
 
 **Backups are locked as a whole since 2.0.0.** A `.souqi` file used to protect
 only the card codes with its password; now the whole database is encrypted,
 and only the date, the version and the row counts can be read without it.
 Older files still restore. Files made before this version stay as open as they
 were — delete them from `Download/Souqi/Backups` once a new one exists.
+
+## Purchases and suppliers (2.0.1)
+
+Phase 2.0b of `docs/inventory-design.md` ("What building 2.0b settled" there
+has the reasons). Schema 15 as before, **protocol version 9: 2.0.0 and 2.0.1
+do not sync with each other**. The steps for two phones are
+`docs/phone-test-2.0b.md`.
+
+**Off until the owner switches it on** (Settings → Stock → "Enter purchases").
+Off: every paper and report is what it was, character for character.
+
+- **Receive goods**: scan or search, cartons or pieces, a price for either,
+  free goods, an expiry date, discount, transport, tax, "paid now". A draft is
+  kept on the phone. It works offline, with the device's own numbers.
+- **The average cost** of a product follows from what was paid for it. A sale
+  keeps the cost it was saved with. After a delivery the app lists the costs
+  that changed, with a selling price that keeps the margin.
+- **Putting it right**: void, correct (void and new, with the same date), send
+  goods back. What the main device already has needs its yes.
+- **What we owe**: one balance per currency for each supplier, payments in
+  another currency, "To pay" with the oldest first, a statement. Money taken
+  from the drawer is a line of the shift, the Z report and the daily summary.
+- **Deliveries are not expenses.** The profit counts the cost of what was
+  sold; the app says so when purchases are switched on.
+- **Losses** (write-offs and what a count found missing) are a line of the net
+  profit.
+- **Product groups** narrow the products, the stock, a count and the reports.
+  They need stock, not purchases.
+
+| What | Where |
+| --- | --- |
+| Receiving, voiding, returning | `lib/data/repositories/purchase_repository.dart` |
+| Suppliers and their accounts | `lib/data/repositories/supplier_repository.dart` |
+| The average cost | `lib/data/repositories/average_costs.dart` |
+| The switch | `lib/data/repositories/purchase_switch.dart` |
+| What the main device asks about | `lib/data/sync/supplier_rules.dart` |
+| The screens and papers | `lib/features/purchases/` |
+| The supplier-balance rule of the simulator | `test/sync/purchase_sim.dart` |
+
+2.0.1 was run on chaos seeds 26400–26599, the upload and the card chaos, with
+the goods law and the supplier-balance rule checked in every run that keeps
+stock. 26480 and 26503 failed on a fault of the simulator and pass since it was
+put right. Two earlier seeds found faults of the app: 26010 (a lost cost put
+back from "To review" left the average old) and 26208 (a void went up without
+its goods when the phone was lost between two batches).
 
 ## Printers
 
@@ -1929,6 +1978,10 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       the main device, the counter comes back — the count is still right. A
       backup shows no name or price without its password. The full list is
       `docs/phone-test-2.0a.md`.
+- [ ] 2.0.1, updated without switching purchases on: the papers, the shift
+      report and the daily summary are as before. Switched on, two phones: a
+      delivery received offline, its average cost, a payment from the drawer.
+      The full list is `docs/phone-test-2.0b.md`.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

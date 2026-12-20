@@ -318,10 +318,12 @@ abstract final class SyncSchema {
     // devices that renew the same account while apart: `RenewalChain`).
     'customer_accounts',
     // App 2.0.0: what a counter sells, takes back, counts and writes off
-    // moves goods. (Locations, minimum levels and product groups stay the
-    // main device's.) The papers of purchases, transfers and stocktakes are
-    // made by the versions that have their screens.
+    // moves goods. (Locations and minimum levels stay the main device's.)
+    // App 2.0.1: it receives goods, pays suppliers, and makes product groups
+    // as it makes products. The papers of transfers and stocktakes are made
+    // by the versions that have their screens.
     'stock_movements',
+    'product_groups',
     'suppliers',
     'stocktakes',
     'stocktake_lines',

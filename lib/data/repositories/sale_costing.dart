@@ -48,21 +48,27 @@ class SaleCosting {
 
   int get _baseDecimals => _currencies[baseCurrencyCode]?.decimals ?? 0;
 
-  /// What the catalog knows about the cost of [productId] — its own, and
-  /// the one of [packageId] when given.
+  /// WHAT ONE PRODUCT COSTS — the one place that is asked (app 2.0.1): its
+  /// AVERAGE where the shop enters what it buys (`AverageCosts`: empty on
+  /// every device while it does not), otherwise the cost it was given, and
+  /// the one of [packageId].
   static Future<ProductCost> costOf(
     DatabaseExecutor db,
     int productId, {
     int? packageId,
   }) async {
-    final rows = await db.query(
-      'products',
-      columns: ['cost_minor', 'cost_currency_code'],
-      where: 'id = ?',
-      whereArgs: [productId],
-      limit: 1,
+    final rows = await db.rawQuery(
+      'SELECT p.cost_minor, p.cost_currency_code, c.average_e6, '
+      'c.cost_currency_code AS average_currency FROM products p '
+      'LEFT JOIN stock_costs c ON c.product_id = p.id WHERE p.id = ?',
+      [productId],
     );
     if (rows.isEmpty) return ProductCost.unknown;
+    final average = rows.first['average_e6'] as int?;
+    final averageCurrency = rows.first['average_currency'] as String?;
+    if (average != null && averageCurrency != null) {
+      return ProductCost.average(average, averageCurrency);
+    }
     final packageCosts = <int, int>{};
     if (packageId != null) {
       final packages = await db.query(
@@ -126,12 +132,14 @@ class SaleCosting {
     if (missing > 0) {
       final cost = await costOf(db, productId);
       final currency = _currencies[cost.currencyCode];
-      final unit = cost.costMinor;
+      final unit = cost.averageE6 ?? cost.costMinor;
       if (unit == null || currency == null || !currency.usable) return null;
       total += lineCostBaseMinor(
         costUnitMinor: unit,
         qtyThousandths: missing * 1000,
-        costDecimals: currency.decimals,
+        costDecimals: cost.averageE6 == null
+            ? currency.decimals
+            : currency.decimals + ProductCost.averageDecimals,
         costRate: currency.rate,
         baseDecimals: _baseDecimals,
       );

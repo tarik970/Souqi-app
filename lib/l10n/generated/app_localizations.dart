@@ -18045,6 +18045,1559 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Products low in stock'**
   String get stkSummaryLow;
+
+  /// No description provided for @costAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average cost'**
+  String get costAverage;
+
+  /// No description provided for @costAverageHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked out from your purchases. Sales already made keep the cost they were sold with.'**
+  String get costAverageHelper;
+
+  /// No description provided for @costCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the cost'**
+  String get costCorrect;
+
+  /// No description provided for @costCorrectText.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on the average starts again from this cost. What you already sold does not change.'**
+  String get costCorrectText;
+
+  /// No description provided for @costCorrectReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why?'**
+  String get costCorrectReason;
+
+  /// No description provided for @costCorrectReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write why'**
+  String get costCorrectReasonRequired;
+
+  /// No description provided for @docKindPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases and suppliers'**
+  String get docKindPurchase;
+
+  /// No description provided for @grpAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All groups'**
+  String get grpAll;
+
+  /// No description provided for @grpNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No group'**
+  String get grpNone;
+
+  /// No description provided for @grpField.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get grpField;
+
+  /// No description provided for @grpNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get grpNew;
+
+  /// No description provided for @grpRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename the group'**
+  String get grpRename;
+
+  /// No description provided for @grpName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the group'**
+  String get grpName;
+
+  /// No description provided for @grpNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get grpNameRequired;
+
+  /// No description provided for @grpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Product groups'**
+  String get grpTitle;
+
+  /// No description provided for @grpTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already a group called «{name}»'**
+  String grpTaken(String name);
+
+  /// No description provided for @grpEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups yet. Put products together — drinks, cleaning, phones — and look at one group at a time in the products, the stock and the reports.'**
+  String get grpEmpty;
+
+  /// No description provided for @grpProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products: {count}'**
+  String grpProducts(String count);
+
+  /// No description provided for @grpOffBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get grpOffBadge;
+
+  /// No description provided for @grpSwitchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off'**
+  String get grpSwitchOff;
+
+  /// No description provided for @grpSwitchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on'**
+  String get grpSwitchOn;
+
+  /// No description provided for @grpUntickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Untick all shown'**
+  String get grpUntickAll;
+
+  /// No description provided for @grpTickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick all shown'**
+  String get grpTickAll;
+
+  /// No description provided for @grpNowIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Now in «{name}»'**
+  String grpNowIn(String name);
+
+  /// No description provided for @profitLosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Losses'**
+  String get profitLosses;
+
+  /// No description provided for @profitLossesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods written off, and goods missing when you counted, at their cost'**
+  String get profitLossesHint;
+
+  /// No description provided for @profitNetHintLosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit less the expenses and the losses of the period.'**
+  String get profitNetHintLosses;
+
+  /// No description provided for @shiftCashSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to suppliers'**
+  String get shiftCashSuppliers;
+
+  /// No description provided for @dailySummaryCashHintSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash sales − cash refunds − expenses and payments to suppliers from the drawer + debt payments in cash. Count the drawer and compare.'**
+  String get dailySummaryCashHintSuppliers;
+
+  /// No description provided for @stkCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the value comes from'**
+  String get stkCheckTitle;
+
+  /// No description provided for @stkCheckEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything adds up'**
+  String get stkCheckEven;
+
+  /// No description provided for @stkCheckDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost differences: {amount}'**
+  String stkCheckDiffers(String amount);
+
+  /// No description provided for @stkCheckOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'First counts'**
+  String get stkCheckOpening;
+
+  /// No description provided for @stkCheckPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get stkCheckPurchases;
+
+  /// No description provided for @stkCheckSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of what was sold'**
+  String get stkCheckSales;
+
+  /// No description provided for @stkCheckLosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Losses'**
+  String get stkCheckLosses;
+
+  /// No description provided for @stkCheckOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get stkCheckOther;
+
+  /// No description provided for @stkCheckExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Should be worth'**
+  String get stkCheckExpected;
+
+  /// No description provided for @stkCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Is worth now'**
+  String get stkCheckNow;
+
+  /// No description provided for @stkCheckHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A difference is normal: goods sold before a purchase was entered keep the cost known at that moment, and costs are rounded. It is not part of the profit.'**
+  String get stkCheckHint;
+
+  /// No description provided for @purTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get purTitle;
+
+  /// No description provided for @purSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get purSuppliers;
+
+  /// No description provided for @purReceiveGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive goods'**
+  String get purReceiveGoods;
+
+  /// No description provided for @purToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get purToPay;
+
+  /// No description provided for @purCashSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash purchase (no supplier)'**
+  String get purCashSupplier;
+
+  /// No description provided for @purWeOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'We owe {amount}'**
+  String purWeOwe(String amount);
+
+  /// No description provided for @purTheyOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'They owe us {amount}'**
+  String purTheyOwe(String amount);
+
+  /// No description provided for @purPaidInFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in full: {amount}'**
+  String purPaidInFull(String amount);
+
+  /// No description provided for @purPayAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All of it: {amount}'**
+  String purPayAll(String amount);
+
+  /// No description provided for @purAllOfIt.
+  ///
+  /// In en, this message translates to:
+  /// **'All of it: {amount}'**
+  String purAllOfIt(String amount);
+
+  /// No description provided for @purPaidWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with'**
+  String get purPaidWith;
+
+  /// No description provided for @purHandedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over'**
+  String get purHandedOver;
+
+  /// No description provided for @purFromDrawer.
+  ///
+  /// In en, this message translates to:
+  /// **'From the drawer'**
+  String get purFromDrawer;
+
+  /// No description provided for @purFromDrawerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves the cash of the open shift'**
+  String get purFromDrawerHint;
+
+  /// No description provided for @purEntryPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get purEntryPurchase;
+
+  /// No description provided for @purEntryPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get purEntryPayment;
+
+  /// No description provided for @purEntryReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods sent back'**
+  String get purEntryReturn;
+
+  /// No description provided for @purEntryOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance at the start'**
+  String get purEntryOpening;
+
+  /// No description provided for @purEntryAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction'**
+  String get purEntryAdjustment;
+
+  /// No description provided for @purEntryReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get purEntryReversal;
+
+  /// No description provided for @purEntryRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Money back from the supplier'**
+  String get purEntryRefund;
+
+  /// No description provided for @purEntryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other entry'**
+  String get purEntryOther;
+
+  /// No description provided for @purErrVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'This purchase is already voided.'**
+  String get purErrVoided;
+
+  /// No description provided for @purErrReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods of this purchase were sent back, so it can no longer be voided or corrected.'**
+  String get purErrReturned;
+
+  /// No description provided for @purErrTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'More than came and is still there to send back'**
+  String get purErrTooMuch;
+
+  /// No description provided for @purErrNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how many came'**
+  String get purErrNothing;
+
+  /// No description provided for @purErrCash.
+  ///
+  /// In en, this message translates to:
+  /// **'A cash purchase has no supplier to owe: pay all of it now.'**
+  String get purErrCash;
+
+  /// No description provided for @purErrPaidTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'More than the purchase costs'**
+  String get purErrPaidTooMuch;
+
+  /// No description provided for @purErrSupplierGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This supplier is no longer there. Choose another.'**
+  String get purErrSupplierGone;
+
+  /// No description provided for @purErrGone.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» is no longer there. Remove the line and add it again.'**
+  String purErrGone(String name);
+
+  /// No description provided for @purErrNoRate.
+  ///
+  /// In en, this message translates to:
+  /// **'{currency} has no exchange rate yet. Set it under Settings → Currencies.'**
+  String purErrNoRate(String currency);
+
+  /// No description provided for @purErrEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry cannot be cancelled.'**
+  String get purErrEntry;
+
+  /// No description provided for @purErrNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This purchase is not on this device.'**
+  String get purErrNotFound;
+
+  /// No description provided for @purFactOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched on'**
+  String get purFactOn;
+
+  /// No description provided for @purFactOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get purFactOff;
+
+  /// No description provided for @purFactTaxIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax is part of the cost'**
+  String get purFactTaxIn;
+
+  /// No description provided for @purFactTaxOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax is not part of the cost'**
+  String get purFactTaxOut;
+
+  /// No description provided for @purReviewDeliveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{supplier}»: the same delivery twice?'**
+  String purReviewDeliveryTitle(String supplier);
+
+  /// No description provided for @purReviewDeliveryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases {doc} and {other} carry the same supplier\'s number and the same amount. If it is one delivery, void one of them: its goods and what you owe go back.'**
+  String purReviewDeliveryText(String doc, String other);
+
+  /// No description provided for @purReviewVoidOne.
+  ///
+  /// In en, this message translates to:
+  /// **'One delivery: void this one'**
+  String get purReviewVoidOne;
+
+  /// No description provided for @purReviewTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Two deliveries'**
+  String get purReviewTwo;
+
+  /// No description provided for @purReviewVoidNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered twice'**
+  String get purReviewVoidNote;
+
+  /// No description provided for @purReviewSupplierTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was added twice'**
+  String purReviewSupplierTitle(String name);
+
+  /// No description provided for @purReviewSupplierText.
+  ///
+  /// In en, this message translates to:
+  /// **'Two devices made a supplier with this name or phone. If it is one, the newer one is switched off and you go on with the older one; what is on its account stays there.'**
+  String get purReviewSupplierText;
+
+  /// No description provided for @purReviewOneSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'It is one'**
+  String get purReviewOneSupplier;
+
+  /// No description provided for @purReviewTwoSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'They are two'**
+  String get purReviewTwoSuppliers;
+
+  /// No description provided for @purHandInPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase {doc} from «{supplier}»'**
+  String purHandInPurchase(String doc, String supplier);
+
+  /// No description provided for @purHandInVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase {doc} from «{supplier}» voided'**
+  String purHandInVoid(String doc, String supplier);
+
+  /// No description provided for @purHandInReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods sent back {doc} to «{supplier}»'**
+  String purHandInReturn(String doc, String supplier);
+
+  /// No description provided for @purHandInEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} on the account of «{supplier}»'**
+  String purHandInEntry(String amount, String supplier);
+
+  /// No description provided for @purNewSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'New supplier'**
+  String get purNewSupplier;
+
+  /// No description provided for @purEditSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the supplier'**
+  String get purEditSupplier;
+
+  /// No description provided for @purUsualCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual currency'**
+  String get purUsualCurrency;
+
+  /// No description provided for @purDeliveryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days until a delivery comes'**
+  String get purDeliveryDays;
+
+  /// No description provided for @purDeliversIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Delivers in 1 day} other{Delivers in {n} days}}'**
+  String purDeliversIn(int n);
+
+  /// No description provided for @purSupplierActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get purSupplierActive;
+
+  /// No description provided for @purSupplierActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off, the supplier is not offered any more; the account stays.'**
+  String get purSupplierActiveHint;
+
+  /// No description provided for @purSameSupplierTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is it «{name}»?'**
+  String purSameSupplierTitle(String name);
+
+  /// No description provided for @purSameSupplierText.
+  ///
+  /// In en, this message translates to:
+  /// **'A supplier with this name or phone is already there.'**
+  String get purSameSupplierText;
+
+  /// No description provided for @purSameSupplierNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No, add a new one'**
+  String get purSameSupplierNo;
+
+  /// No description provided for @purSameSupplierYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, use it'**
+  String get purSameSupplierYes;
+
+  /// No description provided for @purNoSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'No suppliers yet'**
+  String get purNoSuppliers;
+
+  /// No description provided for @purPickSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the supplier'**
+  String get purPickSupplier;
+
+  /// No description provided for @purChooseSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the supplier first'**
+  String get purChooseSupplier;
+
+  /// No description provided for @purSearchSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or phone'**
+  String get purSearchSupplier;
+
+  /// No description provided for @purAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount} in all'**
+  String purAbout(String amount);
+
+  /// No description provided for @purShowInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the switched-off ones'**
+  String get purShowInactive;
+
+  /// No description provided for @purSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get purSwitchedOff;
+
+  /// No description provided for @purNothingToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to pay'**
+  String get purNothingToPay;
+
+  /// No description provided for @purOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {amount}'**
+  String purOf(String amount);
+
+  /// No description provided for @purWasDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Was due {date}'**
+  String purWasDue(String date);
+
+  /// No description provided for @purDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String purDue(String date);
+
+  /// No description provided for @purCancelDrawer.
+  ///
+  /// In en, this message translates to:
+  /// **'The entry stays on the account, struck through, and a second one cancels it. It was paid from the drawer: the amount counts as back in the drawer of the open shift.'**
+  String get purCancelDrawer;
+
+  /// No description provided for @purCashHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For what you buy without a supplier, such as at the market. It is always paid at once, so nothing is owed here.'**
+  String get purCashHint;
+
+  /// No description provided for @purOweNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is owed'**
+  String get purOweNothing;
+
+  /// No description provided for @purPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get purPay;
+
+  /// No description provided for @purAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get purAccount;
+
+  /// No description provided for @purCorrectBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the balance'**
+  String get purCorrectBalance;
+
+  /// No description provided for @purNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase {no}'**
+  String purNumber(String no);
+
+  /// No description provided for @purPaidAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid as {amount}'**
+  String purPaidAs(String amount);
+
+  /// No description provided for @purPayWhichDebt.
+  ///
+  /// In en, this message translates to:
+  /// **'Which debt is paid'**
+  String get purPayWhichDebt;
+
+  /// No description provided for @purMoreThanOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more than you owe. It stays on the account in your favour.'**
+  String purMoreThanOwed(String amount);
+
+  /// No description provided for @purOweThem.
+  ///
+  /// In en, this message translates to:
+  /// **'We owe them'**
+  String get purOweThem;
+
+  /// No description provided for @purOweUs.
+  ///
+  /// In en, this message translates to:
+  /// **'They owe us'**
+  String get purOweUs;
+
+  /// No description provided for @purOweMore.
+  ///
+  /// In en, this message translates to:
+  /// **'We owe more'**
+  String get purOweMore;
+
+  /// No description provided for @purOweLess.
+  ///
+  /// In en, this message translates to:
+  /// **'We owe less'**
+  String get purOweLess;
+
+  /// No description provided for @purNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get purNoDate;
+
+  /// No description provided for @purSameDeliveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this delivery entered already?'**
+  String get purSameDeliveryTitle;
+
+  /// No description provided for @purSameDeliveryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Number {doc} of «{supplier}» is on purchase {no} of {day}.'**
+  String purSameDeliveryText(
+    String doc,
+    String supplier,
+    String no,
+    String day,
+  );
+
+  /// No description provided for @purSameDeliveryBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get purSameDeliveryBack;
+
+  /// No description provided for @purSameDeliveryAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive it anyway'**
+  String get purSameDeliveryAnyway;
+
+  /// No description provided for @purRemoveLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the line'**
+  String get purRemoveLine;
+
+  /// No description provided for @purPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'piece'**
+  String get purPiece;
+
+  /// No description provided for @purPriceOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per {unit}'**
+  String purPriceOf(String unit);
+
+  /// No description provided for @purBuyingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Buying price'**
+  String get purBuyingPrice;
+
+  /// No description provided for @purIsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'= {price} per {unit}'**
+  String purIsFor(String price, String unit);
+
+  /// No description provided for @purFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Came free as well'**
+  String get purFree;
+
+  /// No description provided for @purLineDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount on this line'**
+  String get purLineDiscount;
+
+  /// No description provided for @purExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry date'**
+  String get purExpires;
+
+  /// No description provided for @purShelfBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'On the shelf before this delivery'**
+  String get purShelfBefore;
+
+  /// No description provided for @purShelfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is not counted yet. Enter what you had before, and it is counted. Leave it empty to count it later.'**
+  String get purShelfHint;
+
+  /// No description provided for @purCorrectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the purchase'**
+  String get purCorrectTitle;
+
+  /// No description provided for @purAddProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or search a product'**
+  String get purAddProduct;
+
+  /// No description provided for @purNewProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'New product «{name}»'**
+  String purNewProduct(String name);
+
+  /// No description provided for @purDocNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier\'s invoice number'**
+  String get purDocNo;
+
+  /// No description provided for @purCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get purCurrency;
+
+  /// No description provided for @purNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on the list yet. Scan or search what came.'**
+  String get purNoLines;
+
+  /// No description provided for @purSameDay.
+  ///
+  /// In en, this message translates to:
+  /// **'The corrected purchase keeps its date'**
+  String get purSameDay;
+
+  /// No description provided for @purDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day it came'**
+  String get purDay;
+
+  /// No description provided for @purToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get purToday;
+
+  /// No description provided for @purMoreCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice date, due date, discount, transport, tax, note'**
+  String get purMoreCosts;
+
+  /// No description provided for @purMorePlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice date, due date, note'**
+  String get purMorePlain;
+
+  /// No description provided for @purPaidNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid now'**
+  String get purPaidNow;
+
+  /// No description provided for @purPaidNowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'All or a part. What is left is owed to the supplier.'**
+  String get purPaidNowHint;
+
+  /// No description provided for @purSaveCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the correction'**
+  String get purSaveCorrection;
+
+  /// No description provided for @purReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive'**
+  String get purReceive;
+
+  /// No description provided for @purDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get purDiscount;
+
+  /// No description provided for @purTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get purTransport;
+
+  /// No description provided for @purTransportElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport was paid to somebody else'**
+  String get purTransportElsewhere;
+
+  /// No description provided for @purTransportElsewhereHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is part of what the goods cost, but you do not owe it to the supplier.'**
+  String get purTransportElsewhereHint;
+
+  /// No description provided for @purTransportApart.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport, paid apart'**
+  String get purTransportApart;
+
+  /// No description provided for @purNotAnExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not enter it as an expense too: it is already part of the cost.'**
+  String get purNotAnExpense;
+
+  /// No description provided for @purTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax'**
+  String get purTax;
+
+  /// No description provided for @purTaxInCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax is part of the cost'**
+  String get purTaxInCost;
+
+  /// No description provided for @purTaxInCostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch it off if you get the tax on purchases back'**
+  String get purTaxInCostHint;
+
+  /// No description provided for @purTaxNotInCost.
+  ///
+  /// In en, this message translates to:
+  /// **'not in the cost'**
+  String get purTaxNotInCost;
+
+  /// No description provided for @purDocDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Date on the supplier\'s invoice'**
+  String get purDocDay;
+
+  /// No description provided for @purSomePricesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Some prices are missing. They can be filled in later.'**
+  String get purSomePricesMissing;
+
+  /// No description provided for @purFreeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {qty} free'**
+  String purFreeCount(String qty);
+
+  /// No description provided for @purExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {date}'**
+  String purExpiresOn(String date);
+
+  /// No description provided for @purPriceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No price'**
+  String get purPriceMissing;
+
+  /// No description provided for @purPaperPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods received'**
+  String get purPaperPurchase;
+
+  /// No description provided for @purPaperReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods sent back'**
+  String get purPaperReturn;
+
+  /// No description provided for @purPaperPurchaseNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase {no}'**
+  String purPaperPurchaseNo(String no);
+
+  /// No description provided for @purPaperReturnNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods sent back {no}'**
+  String purPaperReturnNo(String no);
+
+  /// No description provided for @purPaperFromPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'From purchase {no}'**
+  String purPaperFromPurchase(String no);
+
+  /// No description provided for @purPaperFree.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {qty} free'**
+  String purPaperFree(String qty);
+
+  /// No description provided for @purPaperSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get purPaperSupplier;
+
+  /// No description provided for @purPaperCashBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Money back'**
+  String get purPaperCashBack;
+
+  /// No description provided for @purPaperRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Still owed'**
+  String get purPaperRest;
+
+  /// No description provided for @purPaperOffDebt.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken off the debt'**
+  String get purPaperOffDebt;
+
+  /// No description provided for @purPaperVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment to a supplier'**
+  String get purPaperVoucher;
+
+  /// No description provided for @purPaperVoucherNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher {no}'**
+  String purPaperVoucherNo(String no);
+
+  /// No description provided for @purPaperPaidTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to'**
+  String get purPaperPaidTo;
+
+  /// No description provided for @purPaperPaidAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid as'**
+  String get purPaperPaidAs;
+
+  /// No description provided for @purPaperStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier\'s statement'**
+  String get purPaperStatement;
+
+  /// No description provided for @purVoidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Void purchase {no}?'**
+  String purVoidTitle(String no);
+
+  /// No description provided for @purVoidText.
+  ///
+  /// In en, this message translates to:
+  /// **'Its goods are taken off the stock again and you no longer owe it. The purchase stays on the list, marked voided.'**
+  String get purVoidText;
+
+  /// No description provided for @purVoidTextPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Its goods are taken off the stock again and you no longer owe it. The payment made with it is cancelled too: what came from the drawer counts as back in the drawer.'**
+  String get purVoidTextPaid;
+
+  /// No description provided for @purVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get purVoid;
+
+  /// No description provided for @purReasonPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices filled in'**
+  String get purReasonPrices;
+
+  /// No description provided for @purCorrectText.
+  ///
+  /// In en, this message translates to:
+  /// **'The old purchase is voided and the corrected one takes its place, with the same date.'**
+  String get purCorrectText;
+
+  /// No description provided for @purCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get purCorrect;
+
+  /// No description provided for @purVoidedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided'**
+  String get purVoidedBadge;
+
+  /// No description provided for @purPricesMissingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices missing'**
+  String get purPricesMissingBadge;
+
+  /// No description provided for @purReturnedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods sent back'**
+  String get purReturnedBadge;
+
+  /// No description provided for @purReturnGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Send goods back'**
+  String get purReturnGoods;
+
+  /// No description provided for @purCorrectedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the corrected purchase'**
+  String get purCorrectedBy;
+
+  /// No description provided for @purCorrects.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the purchase it corrects'**
+  String get purCorrects;
+
+  /// No description provided for @purUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to pay: {amount}'**
+  String purUnpaid(String amount);
+
+  /// No description provided for @purFillPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the prices'**
+  String get purFillPrices;
+
+  /// No description provided for @purChangedCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 cost changed} other{{n} costs changed}}'**
+  String purChangedCosts(int n);
+
+  /// No description provided for @purCodesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Load the code of 1 card} other{Load the codes of {n} cards}}'**
+  String purCodesMissing(int n);
+
+  /// No description provided for @purSentBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent back'**
+  String get purSentBack;
+
+  /// No description provided for @purCameBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} came back'**
+  String purCameBack(String amount);
+
+  /// No description provided for @purReturnedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} sent back'**
+  String purReturnedCount(String qty);
+
+  /// No description provided for @purCostsEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of one: {amount}'**
+  String purCostsEach(String amount);
+
+  /// No description provided for @purNoMoreThan.
+  ///
+  /// In en, this message translates to:
+  /// **'No more than {amount}'**
+  String purNoMoreThan(String amount);
+
+  /// No description provided for @purNothingLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing of this purchase is left to send back'**
+  String get purNothingLeft;
+
+  /// No description provided for @purReturnWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth {amount}'**
+  String purReturnWorth(String amount);
+
+  /// No description provided for @purPaidBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The supplier gave money back'**
+  String get purPaidBack;
+
+  /// No description provided for @purPaidBackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Otherwise you simply owe that much less'**
+  String get purPaidBackHint;
+
+  /// No description provided for @purCashGivesBack.
+  ///
+  /// In en, this message translates to:
+  /// **'A cash purchase has no account, so the money comes back at once.'**
+  String get purCashGivesBack;
+
+  /// No description provided for @purToDrawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Put into the drawer'**
+  String get purToDrawer;
+
+  /// No description provided for @purSendBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back'**
+  String get purSendBack;
+
+  /// No description provided for @purLeftToReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {qty}'**
+  String purLeftToReturn(String qty);
+
+  /// No description provided for @purHowManyBack.
+  ///
+  /// In en, this message translates to:
+  /// **'How many go back'**
+  String get purHowManyBack;
+
+  /// No description provided for @purSellingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling price'**
+  String get purSellingPrice;
+
+  /// No description provided for @purChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed costs'**
+  String get purChangedTitle;
+
+  /// No description provided for @purNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'No cost changed'**
+  String get purNoChanges;
+
+  /// No description provided for @purChangedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The suggested price keeps the margin you had. Nothing changes until you tap it.'**
+  String get purChangedHint;
+
+  /// No description provided for @purCostWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost {cost}'**
+  String purCostWas(String cost);
+
+  /// No description provided for @purCostNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {cost}'**
+  String purCostNow(String cost);
+
+  /// No description provided for @purPriceToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Sells for {price}'**
+  String purPriceToday(String price);
+
+  /// No description provided for @purMarginLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin now {percent}'**
+  String purMarginLeft(String percent);
+
+  /// No description provided for @purPriceSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Price is {price} now'**
+  String purPriceSet(String price);
+
+  /// No description provided for @purSetPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell for {price}'**
+  String purSetPrice(String price);
+
+  /// No description provided for @purOtherPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Another price'**
+  String get purOtherPrice;
+
+  /// No description provided for @purNoPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases yet. Tap «Receive goods» when a delivery comes.'**
+  String get purNoPurchases;
+
+  /// No description provided for @purNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get purNothingFound;
+
+  /// No description provided for @purSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier, number or product'**
+  String get purSearchHint;
+
+  /// No description provided for @purFilterMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices missing ({count})'**
+  String purFilterMissing(String count);
+
+  /// No description provided for @purDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Not received yet'**
+  String get purDraft;
+
+  /// No description provided for @purLineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{No products} =1{1 product} other{{n} products}}'**
+  String purLineCount(int n);
+
+  /// No description provided for @purDraftDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Throw this delivery away?'**
+  String get purDraftDelete;
+
+  /// No description provided for @purDraftDeleteText.
+  ///
+  /// In en, this message translates to:
+  /// **'What was typed in is deleted. Nothing was received yet.'**
+  String get purDraftDeleteText;
+
+  /// No description provided for @purAskRolesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give managers the purchase permissions?'**
+  String get purAskRolesTitle;
+
+  /// No description provided for @purAskRolesText.
+  ///
+  /// In en, this message translates to:
+  /// **'The roles you have get nothing new by themselves. Managers could then receive goods, keep the suppliers and pay them.'**
+  String get purAskRolesText;
+
+  /// No description provided for @purSettingsUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter purchases'**
+  String get purSettingsUse;
+
+  /// No description provided for @purSettingsUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers, deliveries, what you owe them, and the average cost of each product'**
+  String get purSettingsUseHint;
+
+  /// No description provided for @purOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter purchases from now on?'**
+  String get purOnTitle;
+
+  /// No description provided for @purOnText.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on the cost of a product comes from what you buy. It starts from the cost it has today.'**
+  String get purOnText;
+
+  /// No description provided for @purOnExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not enter deliveries as expenses any more. The profit already counts the cost of what you sell, so they would be counted twice.'**
+  String get purOnExpenses;
+
+  /// No description provided for @purOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop entering purchases?'**
+  String get purOffTitle;
+
+  /// No description provided for @purOffText.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases and suppliers are hidden, nothing is deleted. Each product keeps the average cost it has now as its cost.'**
+  String get purOffText;
+
+  /// No description provided for @purSwitchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on'**
+  String get purSwitchOn;
+
+  /// No description provided for @purSwitchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off'**
+  String get purSwitchOff;
+
+  /// No description provided for @purPermReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive goods, send them back, void a purchase'**
+  String get purPermReceive;
+
+  /// No description provided for @purPermSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add and edit suppliers, correct what is owed'**
+  String get purPermSuppliers;
+
+  /// No description provided for @purPermPay.
+  ///
+  /// In en, this message translates to:
+  /// **'See what is owed to suppliers and pay them'**
+  String get purPermPay;
+
+  /// No description provided for @purAuditVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase voided'**
+  String get purAuditVoid;
+
+  /// No description provided for @purAuditReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods sent back to a supplier'**
+  String get purAuditReturn;
+
+  /// No description provided for @purAuditReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier entry cancelled'**
+  String get purAuditReversal;
+
+  /// No description provided for @purAuditAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier balance corrected'**
+  String get purAuditAdjustment;
+
+  /// No description provided for @purAuditCostSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost corrected'**
+  String get purAuditCostSet;
+
+  /// No description provided for @purAuditSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases setting changed'**
+  String get purAuditSettings;
+
+  /// No description provided for @purAuditSameDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'One delivery perhaps entered twice'**
+  String get purAuditSameDelivery;
+
+  /// No description provided for @purAuditSameSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'One supplier perhaps added twice'**
+  String get purAuditSameSupplier;
 }
 
 class _AppLocalizationsDelegate

@@ -530,8 +530,18 @@ void main() {
       expect(featureOn(Feature.inventory), isFalse, reason: 'opt-in');
       FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
       expect(featureOn(Feature.inventory), isTrue);
-      expect(featureOn(Feature.purchases), isFalse, reason: '2.0b');
+      // ("stock" is the three of them; purchases since app 2.0.1.)
+      expect(featureOn(Feature.purchases), isTrue, reason: '2.0.1');
       expect(featureOn(Feature.multiLocation), isFalse, reason: '2.0c');
+
+      // Purchases (app 2.0.1) the same — and they need stock kept.
+      FeatureGate.reset();
+      FeatureGate.apply(featureMaskOf(['standard', 'purchases']));
+      expect(FeatureGate.isAvailable(Feature.purchases), isTrue);
+      FeatureGate.switchOn([Feature.purchases]);
+      expect(featureOn(Feature.purchases), isFalse, reason: 'stock is off');
+      FeatureGate.switchOn([Feature.inventory, Feature.purchases]);
+      expect(featureOn(Feature.purchases), isTrue);
     });
 
     test('the 1.4.x test vectors, as they were: every code reads as it did '

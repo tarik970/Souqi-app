@@ -13,6 +13,7 @@ import '../../domain/models/pricing.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../daily_summary/daily_summary_screen.dart';
 import '../debts/debt_stats_card.dart';
+import '../products/product_groups.dart';
 import '../reports/report_device.dart';
 import '../security/admin_lock.dart';
 import 'stats_period_bar.dart';
@@ -86,6 +87,9 @@ class _Report extends ConsumerWidget {
     final theme = Theme.of(context);
     final base = report.baseCurrency;
     final showByCurrency = ref.watch(currencyBreakdownProvider);
+    // The best products, of one group when one is chosen (2.0.1).
+    final group = ref.watch(statsGroupProvider);
+    final ofGroup = ref.watch(statsGroupProductsProvider).value;
 
     String money(int minor) => formatMinor(
           minor,
@@ -246,17 +250,26 @@ class _Report extends ConsumerWidget {
             child: Text(l10n.statsNoData, textAlign: TextAlign.center),
           )
         else ...[
+          ProductGroupBar(
+            selected: group,
+            onSelected: ref.read(statsGroupProvider.notifier).set,
+            padding: const EdgeInsets.symmetric(vertical: 4),
+          ),
           _ProductTable(
             keyName: 'stats-top-sales',
             title: l10n.statsTopBySales,
-            rows: report.topBySales,
+            rows: group == null
+                ? report.topBySales
+                : ofGroup?.bySales ?? const [],
             trailing: (p) =>
                 l10n.statsSalesCount(p.salesCount, count(p.salesCount)),
           ),
           _ProductTable(
             keyName: 'stats-top-amount',
             title: l10n.statsTopByAmount,
-            rows: report.topByAmount,
+            rows: group == null
+                ? report.topByAmount
+                : ofGroup?.byAmount ?? const [],
             trailing: (p) => money(p.amountBaseMinor),
           ),
           // Renewals and customers: only when the feature is on AND the

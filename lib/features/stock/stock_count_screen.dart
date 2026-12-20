@@ -18,8 +18,11 @@ import '../../domain/models/product.dart';
 import '../../domain/models/stock.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../price_check/price_lookup.dart';
+import '../../data/repositories/sale_costing.dart';
+import '../products/correct_cost.dart';
 import '../products/cost_providers.dart';
 import '../products/product_form_screen.dart';
+import '../products/product_groups.dart';
 import '../products/products_providers.dart';
 import '../sale/new_barcode_item_dialog.dart';
 import '../sale/sale_providers.dart';
@@ -51,7 +54,11 @@ import 'stock_widgets.dart';
 /// The camera, a hardware scanner (a keyboard that types digits and Enter)
 /// and typing all end in [_StockCountScreenState._look].
 class StockCountScreen extends ConsumerStatefulWidget {
-  const StockCountScreen({super.key});
+  const StockCountScreen({super.key, this.groupId});
+
+  /// Counting one group of products first (app 2.0.1): what is left to
+  /// count is that group's. Scanning counts anything, as ever.
+  final int? groupId;
 
   @override
   ConsumerState<StockCountScreen> createState() => _StockCountScreenState();
@@ -100,6 +107,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
 
+  late int? _group = widget.groupId;
   bool _onePerScan = false;
   _Entry? _entry;
   List<Product> _matches = const [];
@@ -423,6 +431,16 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
 
   /// "Cost", for whoever may see costs: filled in from the product.
   Future<void> _cost(Product product) async {
+    // One that has an average (app 2.0.1) is corrected, with a reason.
+    final known = await SaleCosting.costOf(
+      _container.read(databaseProvider).db,
+      product.id!,
+    );
+    if (!mounted) return;
+    if (known.averageE6 != null) {
+      await correctCost(context, productId: product.id!, name: product.name);
+      return;
+    }
     if (!await requireAdminAccess(
           context,
           permission: Permission.viewCostProfit,
@@ -561,11 +579,23 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
   Widget _idlePage(String locale) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final progress = ref.watch(stockProgressProvider).value;
+    final group = _group;
+    final progress = ref
+        .watch(
+          group == null
+              ? stockProgressProvider
+              : stockGroupProgressProvider(group),
+        )
+        .value;
     final open = ref
         .watch(
           stockListProvider(
-            (filter: StockFilter.notCounted, query: '', limit: 100),
+            (
+              filter: StockFilter.notCounted,
+              query: '',
+              groupId: group,
+              limit: 100,
+            ),
           ),
         )
         .value;
@@ -594,6 +624,10 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
             onSelectionChanged: (mode) =>
                 setState(() => _onePerScan = mode.first),
           ),
+        ),
+        ProductGroupBar(
+          selected: group,
+          onSelected: (groupId) => setState(() => _group = groupId),
         ),
         if (progress != null) StockProgressLine(progress: progress),
         if (_done.isEmpty)

@@ -249,12 +249,7 @@ abstract final class ShopCopy {
         await txn.delete('counters');
         final base = grant.deviceNo * SyncSchema.numberSpan;
         final top = base + SyncSchema.numberSpan - 1;
-        for (final (name, table, column) in const [
-          (CounterRepository.invoiceNo, 'invoices', 'invoice_no'),
-          (CounterRepository.receiptNo, 'debt_transactions', 'receipt_no'),
-          (CounterRepository.returnNo, 'invoice_returns', 'return_no'),
-          (CounterRepository.shiftNo, 'shifts', 'shift_no'),
-        ]) {
+        for (final (name, table, column) in CounterRepository.documents) {
           final used = await txn.rawQuery(
             'SELECT MAX("$column") AS n FROM "$table" '
             'WHERE "$column" BETWEEN ? AND ?',

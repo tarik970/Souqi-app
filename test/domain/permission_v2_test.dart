@@ -54,6 +54,10 @@ void main() {
           'countStock',
           'adjustStock',
           'sellBelowStock',
+          // app 2.0.1
+          'receivePurchases',
+          'manageSuppliers',
+          'paySuppliers',
         ],
       );
       // A name is what is stored: none twice.
@@ -116,6 +120,10 @@ void main() {
         Permission.countStock,
         Permission.adjustStock,
         Permission.sellBelowStock,
+        // app 2.0.1
+        Permission.receivePurchases,
+        Permission.manageSuppliers,
+        Permission.paySuppliers,
       };
       expect(Permission.values.toSet().containsAll(asked), isTrue);
     });
@@ -218,6 +226,7 @@ void main() {
         '@v2',
         '@v2.1',
         '@v2.2',
+        '@v2.3',
         'sell',
         'viewArchive',
         'closeShift',

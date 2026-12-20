@@ -55,9 +55,12 @@ String importReportText(
 /// preview and the count, optionally give the batch an expiry date and a
 /// cost per card, and save. Saving is one transaction.
 class AddBatchScreen extends ConsumerStatefulWidget {
-  const AddBatchScreen({super.key, required this.product});
+  const AddBatchScreen({super.key, required this.product, this.purchaseItemId});
 
   final Product product;
+
+  /// The line of a purchase these cards came with (app 2.0.1).
+  final int? purchaseItemId;
 
   @override
   ConsumerState<AddBatchScreen> createState() => _AddBatchScreenState();
@@ -227,6 +230,7 @@ class _AddBatchScreenState extends ConsumerState<AddBatchScreen> {
             costPerCardMinor: cost,
             costCurrencyCode: cost == null ? null : product.currencyCode,
             source: _method.name,
+            purchaseItemId: widget.purchaseItemId,
           );
     } on Exception catch (error) {
       // The transaction rolled back. The error itself is not shown: a

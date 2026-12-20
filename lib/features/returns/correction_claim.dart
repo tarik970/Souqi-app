@@ -15,7 +15,11 @@ import 'returns_providers.dart';
 /// and, on a counter that had to ask the main device for it, what lets go
 /// of the invoice again when the cashier stops half-way.
 class InvoiceClaim {
-  const InvoiceClaim._(this._client, this._uuid);
+  const InvoiceClaim._(
+    this._client,
+    this._uuid, [
+    this._kind = CorrectionClaims.invoice,
+  ]);
 
   /// Nobody was asked: a shop of one device, the main device, or a counter
   /// with an invoice of its own that the main device has not seen.
@@ -24,13 +28,16 @@ class InvoiceClaim {
   final ClientRuntime? _client;
   final String? _uuid;
 
+  /// What is corrected: an invoice, or (app 2.0.1) a purchase.
+  final String _kind;
+
   /// THE CORRECTION WAS NOT MADE AFTER ALL: the invoice is free again —
   /// here at once, on the main device as soon as it can be told. (A
   /// correction that WAS made is not let go of: it keeps the invoice until
   /// it has gone up — `CorrectionClaims.made`.)
   Future<void> letGo() async {
     final uuid = _uuid;
-    if (uuid != null) await _client?.release(CorrectionClaims.invoice, uuid);
+    if (uuid != null) await _client?.release(_kind, uuid);
   }
 }
 
@@ -56,6 +63,34 @@ Future<InvoiceClaim?> claimInvoice({
   required ScaffoldMessengerState messenger,
   required AppLocalizations l10n,
   required int invoiceId,
+}) {
+  final repository = container.read(invoiceCorrectionRepositoryProvider);
+  return claimCorrection(
+    container: container,
+    messenger: messenger,
+    l10n: l10n,
+    kind: CorrectionClaims.invoice,
+    refusal: () => repository.clientRefusal(invoiceId),
+    correctingDevice: () => repository.correctingDevice(invoiceId),
+    needsClaim: () => repository.needsClaim(invoiceId),
+    onDone: () => refreshAfterCorrection(container),
+    doneText: l10n.voidAlready,
+  );
+}
+
+/// The same for any paper that is corrected by one device at a time: an
+/// invoice, or (app 2.0.1) a purchase — [kind] of [CorrectionClaims], with
+/// what its repository answers.
+Future<InvoiceClaim?> claimCorrection({
+  required ProviderContainer container,
+  required ScaffoldMessengerState messenger,
+  required AppLocalizations l10n,
+  required String kind,
+  required Future<HubOnlyReason?> Function() refusal,
+  required Future<String?> Function() correctingDevice,
+  required Future<String?> Function() needsClaim,
+  required void Function() onDone,
+  required String doneText,
 }) async {
   void say(String message) {
     if (!messenger.mounted) return;
@@ -64,26 +99,25 @@ Future<InvoiceClaim?> claimInvoice({
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  final repository = container.read(invoiceCorrectionRepositoryProvider);
-  final refusal = await repository.clientRefusal(invoiceId);
-  if (refusal == HubOnlyReason.beingCorrected) {
-    final by = await repository.correctingDevice(invoiceId);
+  final no = await refusal();
+  if (no == HubOnlyReason.beingCorrected) {
+    final by = await correctingDevice();
     say(by == null || by.isEmpty ? l10n.corrBusy : l10n.corrBusyBy(by));
     return null;
   }
-  if (refusal != null) {
-    say(deviceRefusalText(l10n, HubOnlyException(refusal)));
+  if (no != null) {
+    say(deviceRefusalText(l10n, HubOnlyException(no)));
     return null;
   }
-  final uuid = await repository.needsClaim(invoiceId);
+  final uuid = await needsClaim();
   if (uuid == null) return InvoiceClaim.none;
   final client = container.read(clientRuntimeProvider);
   final answer = client == null
       ? const ClaimAnswer(ClaimResult.unreachable)
-      : await client.claim(CorrectionClaims.invoice, uuid);
+      : await client.claim(kind, uuid);
   switch (answer.result) {
     case ClaimResult.granted:
-      return InvoiceClaim._(client, uuid);
+      return InvoiceClaim._(client, uuid, kind);
     case ClaimResult.held:
       say(
         answer.by.isEmpty
@@ -93,8 +127,8 @@ Future<InvoiceClaim?> claimInvoice({
       return null;
     case ClaimResult.done:
       // The screen is behind: it reloads and shows the invoice as void.
-      refreshAfterCorrection(container);
-      say(l10n.voidAlready);
+      onDone();
+      say(doneText);
       return null;
     case ClaimResult.unreachable:
       say(

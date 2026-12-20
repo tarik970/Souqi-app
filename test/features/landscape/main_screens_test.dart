@@ -6,7 +6,18 @@ import 'package:souqi/features/currencies/currencies_screen.dart';
 import 'package:souqi/features/customers/customers_screen.dart';
 import 'package:souqi/features/home/home_screen.dart';
 import 'package:souqi/features/invoice/invoice_settings_screen.dart';
+import 'package:souqi/features/products/product_groups_screen.dart';
 import 'package:souqi/features/products/products_screen.dart';
+import 'package:souqi/features/purchases/changed_costs_screen.dart';
+import 'package:souqi/features/purchases/purchase_detail_screen.dart';
+import 'package:souqi/features/purchases/purchase_form_screen.dart';
+import 'package:souqi/features/purchases/purchase_return_screen.dart';
+import 'package:souqi/features/purchases/purchases_screen.dart';
+import 'package:souqi/features/purchases/supplier_account_screen.dart';
+import 'package:souqi/features/purchases/supplier_form_screen.dart';
+import 'package:souqi/features/purchases/supplier_payment_screen.dart';
+import 'package:souqi/features/purchases/suppliers_screen.dart';
+import 'package:souqi/features/purchases/to_pay_screen.dart';
 import 'package:souqi/features/settings/about_screen.dart';
 import 'package:souqi/features/settings/settings_screen.dart';
 import 'package:souqi/features/setup/setup_screen.dart';
@@ -39,6 +50,7 @@ void main() {
     Feature.profit,
     Feature.shifts,
     Feature.inventory,
+    Feature.purchases,
   ];
 
   sidewaysScreens([
@@ -125,6 +137,102 @@ void main() {
       seed: busyStock,
       features: everything,
       build: () => const StockValueScreen(),
+    ),
+    SidewaysScreen(
+      'home, a shop that buys',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const HomeScreen(),
+    ),
+    SidewaysScreen(
+      'purchases',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const PurchasesScreen(),
+    ),
+    SidewaysScreen(
+      'receive goods',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const PurchaseFormScreen(supplierId: 2),
+    ),
+    SidewaysScreen(
+      'receive goods, the kept delivery',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const PurchaseFormScreen(draftId: 1),
+    ),
+    SidewaysScreen(
+      'a purchase',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const PurchaseDetailScreen(purchaseId: 1),
+    ),
+    SidewaysScreen(
+      'a voided purchase',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const PurchaseDetailScreen(purchaseId: 3),
+    ),
+    SidewaysScreen(
+      'changed costs',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const ChangedCostsScreen(purchaseId: 1),
+    ),
+    SidewaysScreen(
+      'send goods back',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const PurchaseReturnScreen(purchaseId: 1),
+    ),
+    SidewaysScreen(
+      'suppliers',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const SuppliersScreen(),
+    ),
+    SidewaysScreen(
+      'a new supplier',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const SupplierFormScreen(),
+    ),
+    SidewaysScreen(
+      'the account of a supplier',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const SupplierAccountScreen(supplierId: 2),
+    ),
+    SidewaysScreen(
+      'pay a supplier',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const SupplierPaymentScreen(supplierId: 2),
+    ),
+    SidewaysScreen(
+      'to pay',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const ToPayScreen(),
+    ),
+    SidewaysScreen(
+      'product groups',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const ProductGroupsScreen(),
+    ),
+    SidewaysScreen(
+      'products of a shop with groups',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const ProductsScreen(),
+    ),
+    SidewaysScreen(
+      'stock of a shop with groups',
+      seed: busyPurchases,
+      features: everything,
+      build: () => const StockListScreen(),
     ),
     SidewaysScreen(
       'settings, a shop that keeps stock',

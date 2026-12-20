@@ -28,6 +28,9 @@ const Map<Feature, String> featureSwitchKeys = {
   // Stock (app version 2.0.0): Settings → Stock. READ here; switched by
   // `StockRepository.switchOn` / `switchOff`, which do more than this.
   Feature.inventory: SettingsKeys.inventoryEnabled,
+  // Purchases and suppliers (app version 2.0.1): the same section, switched
+  // by `PurchaseSwitch`.
+  Feature.purchases: SettingsKeys.purchasesEnabled,
 };
 
 /// Reads the shop's switches and puts them in force ([FeatureGate]). Called
@@ -54,6 +57,9 @@ Future<void> setFeatureSwitch(
   }
   if (feature == Feature.inventory) {
     throw ArgumentError('StockRepository.switchOn / switchOff do this');
+  }
+  if (feature == Feature.purchases) {
+    throw ArgumentError('PurchaseSwitch.on / off do this');
   }
   await settings.setBool(key, on);
   await loadFeatureSwitches(settings);
@@ -96,7 +102,11 @@ enum DocumentKind {
   invoice(SettingsKeys.docFormatInvoice),
   saleReturn(SettingsKeys.docFormatReturn),
   receipt(SettingsKeys.docFormatReceipt),
-  statement(SettingsKeys.docFormatStatement);
+  statement(SettingsKeys.docFormatStatement),
+
+  /// The four papers of buying (app 2.0.1): goods received, goods sent back,
+  /// money paid to a supplier, a supplier's statement. One choice for all.
+  purchase(SettingsKeys.docFormatPurchase);
 
   const DocumentKind(this.settingsKey);
 
