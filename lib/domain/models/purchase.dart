@@ -998,6 +998,10 @@ enum PurchaseBlocker {
 
   /// The currency has no exchange rate yet.
   noRate,
+
+  /// Not everything of it has arrived on this device yet ([PurchaseException
+  /// .name]: the device the rest comes from).
+  waiting,
 }
 
 class PurchaseException implements Exception {
@@ -1005,7 +1009,7 @@ class PurchaseException implements Exception {
 
   final PurchaseBlocker why;
 
-  /// The line, or the currency, it is about.
+  /// The line, the currency or the device it is about.
   final String? name;
 
   @override

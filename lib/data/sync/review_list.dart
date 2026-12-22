@@ -14,6 +14,7 @@ import '../repositories/document_prefix_repository.dart';
 import '../repositories/purchase_repository.dart';
 import 'code_leases.dart';
 import 'product_revival.dart';
+import 'purchase_rest.dart';
 import 'sync_spec.dart';
 import 'sync_store.dart';
 
@@ -388,9 +389,20 @@ class ReviewList {
       // A device is correcting that very payment right now.
       return ReviewRestore.refused;
     } on PurchaseException {
-      // Goods of it went back to the supplier already.
+      // Goods of it went back to the supplier already — or not all of it has
+      // arrived here yet ([waitingFor]).
       return ReviewRestore.refused;
     }
+  }
+
+  /// Why "it is one delivery" was refused ([restore]), when not all of that
+  /// purchase has arrived yet: the device the rest comes from (app 2.0.3).
+  Future<String?> waitingFor(AuditEntry line) async {
+    if (line.action != AuditAction.syncSameDelivery.db) return null;
+    final row = await _row(_db, 'purchases', line.details['row']);
+    return row == null
+        ? null
+        : PurchaseRest.waitingFor(_db, row['id']! as int);
   }
 
   static Future<ReviewRestore> _voidDelivery(
@@ -489,7 +501,7 @@ class ReviewList {
       };
 
   static Future<Map<String, Object?>?> _row(
-    Transaction txn,
+    DatabaseExecutor txn,
     String table,
     Object? uuidHex,
   ) async {

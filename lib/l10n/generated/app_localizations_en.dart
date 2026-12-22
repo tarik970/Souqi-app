@@ -11838,6 +11838,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String purErrWaiting(String device) {
+    return 'Waiting for the rest of this purchase from $device';
+  }
+
+  @override
   String get purErrEntry => 'This entry cannot be cancelled.';
 
   @override

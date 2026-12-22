@@ -4841,6 +4841,8 @@
   "@purErrGone": {"placeholders":{"name":{"type":"String"}}},
   "purErrNoRate": "{currency} has no exchange rate yet. Set it under Settings → Currencies.",
   "@purErrNoRate": {"placeholders":{"currency":{"type":"String"}}},
+  "purErrWaiting": "Waiting for the rest of this purchase from {device}",
+  "@purErrWaiting": {"placeholders":{"device":{"type":"String"}}},
   "purErrEntry": "This entry cannot be cancelled.",
   "purErrNotFound": "This purchase is not on this device.",
   "purFactOn": "Switched on",

@@ -3,7 +3,7 @@
 Status: **approved (2026-12-19; "Owner's decisions" at the end). Phase 2.0a
 is built (app 2.0.0+16, schema 15, protocol 8), phase 2.0b (app 2.0.1+17,
 schema 15, protocol 9) and phase 2.0c (app 2.0.2+18, schema 15, protocol
-10); what building them settled is in the last three sections, and where the
+10; 2.0.3+19 only mends); what building them settled is in the last three sections, and where the
 text disagrees with them they are right.** 2.0d and 2.0e are not built.
 Base of the design: app 1.4.7+15, schema 14, sync protocol 7. Read with
 `docs/sync-design.md` ("sync §n" below) and `docs/cloud-design.md`
@@ -531,6 +531,14 @@ A saved purchase is never edited.
 - **Void**: entered by mistake. Stock and debt go back, dated as the purchase.
   Refused once something of it was returned. Needs the main device's yes once
   the main device has it, like an invoice (`claim`).
+- **Not before all of it is here** (owner's decision, app 2.0.3). A purchase
+  is many rows on the way; a connection that ends between them, or a promote,
+  leaves a part of it on the main device. Voided or corrected then, it would
+  take back what is there and not what comes later. So both are refused with
+  "Waiting for the rest of this purchase from «device»", before anything is
+  typed, and work once everything has arrived. Sending goods back is not
+  refused. How the app knows: `docs/sync-design.md`, "What building 2.0.3
+  settled".
 - **Correct**: void and a new one with the same lines, in one step and with
   the same date. This is also how missing prices are filled in.
 - **Purchase return**: goods go back to the supplier today, up to what was

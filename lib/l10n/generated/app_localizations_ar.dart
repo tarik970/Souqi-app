@@ -12127,6 +12127,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String purErrWaiting(String device) {
+    return 'بانتظار وصول بقية هذا الشراء من $device';
+  }
+
+  @override
   String get purErrEntry => 'لا يمكن إلغاء هذه الحركة.';
 
   @override

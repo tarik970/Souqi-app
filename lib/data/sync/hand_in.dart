@@ -1547,8 +1547,9 @@ class RemovedDevice {
   /// MAIN DEVICE MAY LACK (app 1.4.4): every line up to [upTo] goes (the
   /// new main device had pulled it), and every line of a device in [skip]
   /// (its own work, which it has). Nothing is acknowledged by this: a line
-  /// is simply not this device's to send. The position moves to [upTo]
-  /// when it is below. Idempotent — the same words again strike nothing.
+  /// is simply not this device's to send — but for the invoices it deleted
+  /// ([sayInvoiceDeletesAgain]). The position moves to [upTo] when it is
+  /// below. Idempotent — the same words again strike nothing.
   ///
   /// WHY NOT `SyncOutbox.acknowledge`: that keeps the line that MADE a row
   /// whose later change is still unsent (a counter's outbox: the main
@@ -1569,11 +1570,38 @@ class RemovedDevice {
               '(${List.filled(skip.length, '?').join(', ')})'}',
           [upTo, ...skip],
         );
+        await sayInvoiceDeletesAgain(txn);
         final store = SyncStore(txn);
         if (await store.readInt(SyncStore.pushed) < upTo) {
           await store.write(SyncStore.pushed, upTo);
         }
       });
+
+  /// EVERY INVOICE A REPLACED OLD MAIN DEVICE DELETED IS HANDED IN AS
+  /// DELETED, whatever of its log is struck: the new main device may have
+  /// pulled the delete without the invoice being gone from the shop (a
+  /// counter that never heard of it brought it back). So after every strike
+  /// the deletes that lost their line get a new one, at the end of the log.
+  /// This device's own idea of what the new main device had pulled can be
+  /// BEHIND the truth (the connection ended before it was told): the line of
+  /// a delete then outlived the first strike and fell to the second — and
+  /// the shop kept a deleted sale without a word (chaos seed 27368).
+  /// A delete the new main device has acknowledged has no tombstone here any
+  /// more, so nothing is said twice for ever.
+  static Future<void> sayInvoiceDeletesAgain(DatabaseExecutor txn) async {
+    final identity = (await SyncRepository(txn).identity())!;
+    await txn.rawInsert(
+      'INSERT INTO change_log (tbl, row_uuid, op, at, device_no) '
+      'SELECT d.tbl, d.row_uuid, ?, ${SyncSchema.shopNowSql}, ? '
+      'FROM deleted_rows d WHERE d.tbl = ? AND NOT EXISTS (SELECT 1 '
+      'FROM change_log c WHERE c.tbl = d.tbl AND c.row_uuid = d.row_uuid)',
+      [
+        SyncSchema.opDelete,
+        identity.deviceNo,
+        SyncSchema.tableNo['invoices'],
+      ],
+    );
+  }
 
   /// THE MAIN DEVICE REFUSED THIS DEVICE AS REMOVED ([said]: what came with
   /// the refusal). Returns what the refusal means here:

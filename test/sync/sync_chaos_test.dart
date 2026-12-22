@@ -1332,7 +1332,12 @@ class _Chaos {
     );
     // WHAT IS OWED TO THE SUPPLIERS, and no delivery or payment is lost
     // (app 2.0.1).
-    await SimPurchases.expectPurchaseLaw(sim.hub, active, when: when);
+    await SimPurchases.expectPurchaseLaw(
+      sim.hub,
+      active,
+      away: {...away, ?formerHub},
+      when: when,
+    );
     await bought.book.expectOnMain(
       sim.hub,
       excused: {...away, ?formerHub},

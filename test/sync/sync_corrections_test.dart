@@ -1231,6 +1231,53 @@ void main() {
       await cards.expectOneOwner([sim.hub, c2, c3]);
     });
 
+    test('THE SELLER IS LOST AND HANDS IN BEFORE THE COUNTER THAT VOIDED '
+        'ITS CARD SALE HAS CONNECTED (chaos 27101): the main device does not '
+        'know the void yet and lets nobody else at the sale; the void '
+        'arrives with the counter that made it, once', () async {
+      final sold = await cards.sell(c2, card);
+      final sale = await lastInvoice(c2);
+      await settle();
+      expect(await claim(c3, sale), containsPair('ok', 1));
+      await fix(c3).voidInvoice(
+        await idOn(c3, 'invoices', sale),
+        reason: 'scratched',
+        codes: CodeDisposal.voidCode,
+      );
+      // The seller goes on selling, is given up — and turns up.
+      final later = await cards.sell(c2, card, qty: 2);
+      final laterSale = await lastInvoice(c2);
+      expect(await DeviceRepository(hub()).revoke(await no(c2)), isTrue);
+      final last = await sim.sync(c2);
+      expect(last.refused, SyncRefusal.revoked);
+      expect(last.handedIn, isTrue);
+      expect(await rowOf(sim.hub, 'invoices', laterSale), isNotNull);
+
+      // Its hand-in says nothing about the void (it never heard of it)…
+      final onHub = await idOn(sim.hub, 'invoices', sale);
+      expect((await rowOf(sim.hub, 'invoices', sale))!['voided_at'], isNull);
+      // …and the sale stays the voiding counter's: not voided twice.
+      expect(await holder(sale), await no(c3));
+      expect(await fix(sim.hub).clientRefusal(onHub),
+          HubOnlyReason.beingCorrected);
+      expect((await codesOf(sold)).single['status'], 'SOLD');
+
+      await settle([c3]);
+      final voided = (await rowOf(sim.hub, 'invoices', sale))!;
+      expect(voided['voided_at'], isNotNull);
+      expect(voided['void_reason'], 'scratched');
+      expect(await holder(sale), isNull);
+      expect((await codesOf(sold)).single['status'], 'VOID');
+      for (final code in await codesOf(later)) {
+        expect(code['status'], 'SOLD');
+      }
+      expect(await notes(hub(), 'INVOICE_VOID'), hasLength(1));
+      expect(await notes(hub(), 'SYNC_CONFLICT'), isEmpty);
+      expect(await notes(hub(), 'CODE_SOLD_TWICE'), isEmpty);
+      cards.expectNeverTwice();
+      await cards.expectOneOwner([sim.hub, c3]);
+    });
+
     test('A SECOND VOID OF A CARD SALE HANDED IN: the removed counter had '
         'put the card back on the shelf, another counter took it as used '
         'meanwhile — the card stays used, sellable nowhere', () async {

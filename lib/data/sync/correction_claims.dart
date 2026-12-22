@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../db/sync_schema.dart';
+import 'purchase_rest.dart';
 import 'sync_store.dart';
 
 /// THE RIGHT TO CORRECT A PAPER THE MAIN DEVICE ALREADY HAS (app 1.4.2,
@@ -160,7 +161,7 @@ abstract final class CorrectionClaims {
   ) async {
     final rows = await db.rawQuery(
       kind == purchase
-          ? 'SELECT p.purchase_no, p.device_id, p.voided_at AS done, '
+          ? 'SELECT p.id, p.purchase_no, p.device_id, p.voided_at AS done, '
               'NULL AS twin FROM purchases p WHERE p.uuid = ? LIMIT 1'
           : kind == invoice
           ? 'SELECT i.invoice_no, i.device_id, i.voided_at AS done, '
@@ -228,7 +229,10 @@ abstract final class CorrectionClaims {
   /// Device [deviceNo] asks to correct [uuidHex]. The answer as it goes
   /// over the wire: `ok` 1, or 0 with `why` — `held` (and `by`, the name
   /// of the device that is at it), `done` (already cancelled / voided),
-  /// `gone`.
+  /// `gone`. A purchase the main device has only a part of says so with its
+  /// yes: `waiting`, the name of the device the rest comes from (app 2.0.3;
+  /// goods of it can be sent back, it is not voided or corrected. A device
+  /// that does not know the word does not read it).
   static Future<Map<String, Object?>> grant(
     Database db,
     int deviceNo,
@@ -252,7 +256,10 @@ abstract final class CorrectionClaims {
           return {'ok': 0, 'why': 'held', 'by': await _nameOf(txn, other)};
         }
         await SyncStore(txn).write(key(kind, uuidHex), deviceNo);
-        return {'ok': 1};
+        final rest = kind == purchase
+            ? await PurchaseRest.waitingFor(txn, paper['id']! as int)
+            : null;
+        return {'ok': 1, 'waiting': ?rest};
       });
 
   /// The name of the device that corrected the paper [uuid] already (app

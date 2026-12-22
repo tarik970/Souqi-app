@@ -19,6 +19,7 @@ import 'package:souqi/domain/models/supplier.dart';
 import 'package:souqi/domain/models/voucher.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'ops_14d.dart' show SimShop;
 import 'simulator.dart';
 import 'stock_sim.dart';
 
@@ -92,8 +93,14 @@ abstract final class SimPurchases {
 
   /// WHAT THE CORRECTION OF A PURCHASE DOES BEFORE ANYTHING ELSE on a
   /// counter: asks the main device for it and takes what that has. Null = go
-  /// on; otherwise why not.
-  static Future<String?> claim(Sim sim, SimDevice device, String uuid) async {
+  /// on; otherwise why not. [waiting]: the main device has only a part of it
+  /// (the app then lets it be sent back from, and not voided or corrected).
+  static Future<String?> claim(
+    Sim sim,
+    SimDevice device,
+    String uuid, {
+    void Function(String device)? waiting,
+  }) async {
     final id = await idOf(device, 'purchases', uuid);
     if (await PurchaseRepository(device.db).needsClaim(id) == null) return null;
     final answer = await sim.ask(
@@ -104,6 +111,7 @@ abstract final class SimPurchases {
     );
     if (answer == null) return 'offline';
     if (answer['ok'] != 1) return '${answer['why']}';
+    if (answer['waiting'] case final String from) waiting?.call(from);
     await CorrectionClaims.take(device.db, kind, uuid);
     await SyncStore(device.db).write(
       SyncStore.hubLiveAt,
@@ -164,12 +172,18 @@ abstract final class SimPurchases {
   ///     amount, money given back is owed again; nobody owes the built-in
   ///     "cash purchase" anything;
   ///  and the average that is kept is the one worked out from nothing.
+  ///
+  /// [away]: devices that are away with what they have. A purchase they have
+  /// MORE of than the main device is not held to 5 and 6 yet — but it stands,
+  /// and the app says that it waits for the rest (app 2.0.3, seed 27055).
   static Future<void> expectPurchaseLaw(
     SimDevice main,
     Iterable<SimDevice> others, {
+    Iterable<SimDevice> away = const [],
     String when = '',
   }) async {
     final db = main.db;
+    final partial = await _partial(main, away, when);
     final owed = await balances(db);
     for (final device in [main, ...others]) {
       final reason = '$when — ${device.name}';
@@ -191,11 +205,12 @@ abstract final class SimPurchases {
 
     for (final line in await db.rawQuery(
       'SELECT t.uuid, t.base_qty_thousandths AS qty, h.purchase_no, '
-      'h.voided_at FROM purchase_items t '
+      'h.voided_at, h.id AS purchase FROM purchase_items t '
       'JOIN purchases h ON h.id = t.purchase_id '
       'JOIN products p ON p.id = t.product_id '
       'WHERE ${StockLedger.trackedSql('p')}',
     )) {
+      if (partial.contains(line['purchase'])) continue;
       final came = StockIds.of(line['uuid'], StockIds.purchase);
       final back = SyncSchema.uuidText(StockIds.of(came, StockIds.cancelled));
       final qty = line['qty']! as int;
@@ -229,12 +244,13 @@ abstract final class SimPurchases {
         'LEFT JOIN supplier_transactions o ON o.id = t.reverses_id '
         'WHERE t.supplier_id = h.supplier_id AND ';
     for (final row in await db.rawQuery(
-      'SELECT h.purchase_no, h.voided_at, h.total_minor, '
+      'SELECT h.id, h.purchase_no, h.voided_at, h.total_minor, '
       '$net t.purchase_id = h.id AND t.purchase_return_id IS NULL '
       "AND COALESCE(o.type, t.type) = 'PURCHASE'), 0) AS owed "
       'FROM purchases h JOIN suppliers s ON s.id = h.supplier_id '
       'WHERE s.is_cash = 0',
     )) {
+      if (partial.contains(row['id'])) continue;
       expect(row['owed'], row['voided_at'] == null ? row['total_minor'] : 0,
           reason: '$when — what is owed for purchase ${row['purchase_no']}');
     }
@@ -268,6 +284,55 @@ abstract final class SimPurchases {
       lessThanOrEqualTo(1),
       reason: '$when — one built-in supplier',
     );
+  }
+
+  /// The purchases (ids on [main]) a device that is [away] has more rows of
+  /// than [main]: its lines, its goods, what was owed and paid with it.
+  static Future<Set<int>> _partial(
+    SimDevice main,
+    Iterable<SimDevice> away,
+    String when,
+  ) async {
+    Future<Map<String, Set<String>>> parts(DatabaseExecutor db) async {
+      final out = <String, Set<String>>{};
+      for (final row in await db.rawQuery(
+        'SELECT h.uuid AS paper, t.uuid FROM purchase_items t '
+        'JOIN purchases h ON h.id = t.purchase_id '
+        'UNION ALL '
+        'SELECT h.uuid, m.uuid FROM stock_movements m '
+        'JOIN purchase_items t ON t.id = m.purchase_item_id '
+        "JOIN purchases h ON h.id = t.purchase_id WHERE m.type = 'PURCHASE' "
+        'UNION ALL '
+        'SELECT h.uuid, s.uuid FROM supplier_transactions s '
+        'JOIN purchases h ON h.id = s.purchase_id '
+        "WHERE s.type IN ('PURCHASE', 'PAYMENT')",
+      )) {
+        out
+            .putIfAbsent(SyncSchema.uuidText(row['paper']), () => {})
+            .add(SyncSchema.uuidText(row['uuid']));
+      }
+      return out;
+    }
+
+    final here = await parts(main.db);
+    final out = <int>{};
+    for (final device in away) {
+      for (final MapEntry(key: paper, value: rows)
+          in (await parts(device.db)).entries) {
+        if ((here[paper] ?? const {}).containsAll(rows)) continue;
+        final row = await SimShop.row(main, 'purchases', paper);
+        if (row == null || !out.add(row['id']! as int)) continue;
+        final what = '$when — purchase ${row['purchase_no']}, of which '
+            '${device.name} has more';
+        expect(row['voided_at'], isNull, reason: '$what, is not voided');
+        expect(
+          await PurchaseRepository(main.db).waitingFor(row['id']! as int),
+          isNotNull,
+          reason: '$what, waits for the rest',
+        );
+      }
+    }
+    return out;
   }
 
   static Future<void> _expectAveragesFromNothing(
@@ -556,13 +621,16 @@ class PurchaseOps {
         if (id != null) await correct(id);
       });
 
-  /// Voids, corrects or returns from purchase [id]; what it did.
-  Future<String?> correct(int id) async {
+  /// Voids, corrects or returns from purchase [id]; what it did. [whole]:
+  /// everything of it has arrived — otherwise only a return.
+  Future<String?> correct(int id, {bool whole = true}) async {
     if (!await _on) return null;
     final purchases = PurchaseRepository(db);
     final purchase = await purchases.byId(id);
     if (purchase == null || purchase.isVoided) return null;
-    switch (random.nextInt(3)) {
+    final what = random.nextInt(3);
+    if (!whole && what < 2) return null;
+    switch (what) {
       case 0:
         await purchases.voidPurchase(id, reason: 'twice ${tag()}');
         return 'voids ${purchase.purchaseNo}';
@@ -649,7 +717,9 @@ class ChaosPurchases {
     if (known.isEmpty) return;
     final row = known[random.nextInt(known.length)];
     final uuid = SyncSchema.uuidText(row['uuid']);
-    final why = await SimPurchases.claim(sim, device, uuid);
+    String? rest;
+    final why = await SimPurchases.claim(sim, device, uuid,
+        waiting: (from) => rest = from);
     var what = why == null ? 'nothing to do' : 'not given: $why';
     if (why == null && random.nextInt(8) > 0) {
       await PurchaseOps.allowed(() async {
@@ -658,7 +728,7 @@ class ChaosPurchases {
           random,
           () => 'p${_serial++}',
           client: device != sim.hub,
-        ).correct(row['id']! as int);
+        ).correct(row['id']! as int, whole: rest == null);
         if (did != null) {
           what = did;
           final kind = did.split(' ').first;

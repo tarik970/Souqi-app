@@ -71,6 +71,7 @@ String purchaseProblemText(AppLocalizations l10n, PurchaseException problem) {
     PurchaseBlocker.gone =>
       name.isEmpty ? l10n.purErrSupplierGone : l10n.purErrGone(name),
     PurchaseBlocker.noRate => l10n.purErrNoRate(name),
+    PurchaseBlocker.waiting => l10n.purErrWaiting(name),
   };
 }
 

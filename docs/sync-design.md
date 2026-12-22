@@ -5,8 +5,9 @@ Status: **APPROVED by the owner on 2026-12-06 with the answers in
 (1.4.2+10) and 1.4d (1.4.3+11) are built, all on schema 14; 1.4.4+12 and
 1.4.5+13 (protocol 6) and 1.4.6+14 (protocol 7) followed real-phone
 testing; 2.0.0+16 (schema 15, protocol 8) added stock, 2.0.1+17
-(protocol 9) purchases and 2.0.2+18 (protocol 10) several locations — see
-"What building 2.0.0 (stock) settled" and the two sections after it.** Where
+(protocol 9) purchases and 2.0.2+18 (protocol 10) several locations; 2.0.3+19
+(protocol 10) mends three chaos seeds — see "What building 2.0.0 (stock)
+settled" and the three sections after it.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -1226,6 +1227,46 @@ main device would not put a second paper about a transfer right.
   sent = received + on the way + lost + returned, at most one first word
   standing, the same status on every device; and an applied stocktake counts
   each product once.
+
+### What building 2.0.3 settled
+
+**Protocol 10 and schema 15, both unchanged.** 2.0.2 and 2.0.3 work together.
+
+- **A delete is said again after every strike** (chaos 27368). A replaced old
+  main device turns its log into an outbox, without what the new main device
+  had pulled, and says every invoice it deleted again when the line of the
+  delete went (`HubChange.retireReplaced`). It knows only how far the new
+  main device SAID it had come. That can be behind: the line then stayed, was
+  not said again, and fell to the greeting's `strike`. The shop kept a deleted
+  sale without a question on the review list.
+  `RemovedDevice.sayInvoiceDeletesAgain` now runs after both. An acknowledged
+  delete has no tombstone left, so it is not said for ever.
+- **A purchase waits for its rest** (chaos 27055, owner's decision). The main
+  device does not void or correct a purchase of which only a part is here
+  (`PurchaseRest.waitingFor`, asked in the transaction of the void and before
+  any dialog). It is read off the rows; nothing is written for it:
+  - its lines are numbered without a gap and add up to its subtotal;
+  - the entries for what it cost are there, and a payment of what was paid
+    (on it, or on the purchase it corrected);
+  - every line of a counted product moved its goods. This one counts only
+    while a device that could bring them has not been heard to the end: its
+    maker (not reconciled since the epoch went up, removed and not handed in,
+    or not heard from since it sent something), or an old main device that has
+    not handed in. A product may be counted only since, and then no goods ever
+    come.
+  - A counter is told with the main device's yes: `waiting`, the device's
+    name, in the answer to `claim`. A 2.0.2 counter does not read it and
+    would still void such a purchase; update the counters too.
+  - **Known limits.** If the device with the rest never comes back, the
+    purchase stays as it is. And while such a device is away, a purchase of a
+    product that was switched to "counted" only afterwards waits as well.
+- **A void comes with the device that made it** (chaos 27101; the test was
+  wrong). A counter voids another counter's sale with the main device's yes
+  and does not connect again; the seller is lost, turns up and hands in. The
+  main device rightly does not know the void yet. It holds the claim for the
+  voiding counter meanwhile, so nobody voids the sale twice, and the void
+  arrives with that counter's next connection. The card chaos now asks for
+  exactly that.
 
 ---
 

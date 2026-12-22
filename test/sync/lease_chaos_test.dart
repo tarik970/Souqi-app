@@ -4,11 +4,14 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/core/constants/settings_keys.dart';
 import 'package:souqi/core/sync/link.dart';
+import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/code_leases.dart';
+import 'package:souqi/data/sync/correction_claims.dart';
 import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/review_list.dart';
+import 'package:souqi/data/sync/sync_outbox.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/domain/models/voucher.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -660,9 +663,31 @@ class _LeaseChaos {
               '${sale.device.name} is on the main device');
       expect(row!['total_base_minor'], sale.totalMinor,
           reason: '$when: card sale ${sale.invoiceNo} with its money');
-      if (sale.voided) {
-        expect(row['voided_at'], isNotNull,
-            reason: '$when: card sale ${sale.invoiceNo} was voided');
+      // The void comes with the device that MADE it, not with the seller: a
+      // lost seller can hand in while the counter that voided its sale has
+      // not connected since (seed 27101). Only then may the main device not
+      // know it yet: the void is still in that counter's outbox, and
+      // the main device gives the sale to nobody else meanwhile.
+      final by = sale.voidedBy;
+      if (by == null || row['voided_at'] != null) continue;
+      expect(
+        by != sim.hub &&
+            (await SimShop.row(by, 'invoices', sale.uuid))?['voided_at'] !=
+                null &&
+            await SyncOutbox.hasUnsent(
+                by.db, 'invoices', SyncSchema.uuidFromText(sale.uuid)),
+        isTrue,
+        reason: '$when: card sale ${sale.invoiceNo} was voided on '
+            '${by.name}, which has sent it',
+      );
+      if (active.contains(by)) {
+        expect(
+          await CorrectionClaims.holder(
+              hub, CorrectionClaims.invoice, sale.uuid),
+          (await by.identity()).deviceNo,
+          reason: '$when: card sale ${sale.invoiceNo} is ${by.name}\'s to '
+              'correct until its void is here',
+        );
       }
     }
   }

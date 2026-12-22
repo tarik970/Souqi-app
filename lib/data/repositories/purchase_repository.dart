@@ -14,6 +14,7 @@ import '../../domain/models/supplier.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../sync/correction_claims.dart';
+import '../sync/purchase_rest.dart';
 import '../sync/sync_outbox.dart';
 
 import 'audit_repository.dart';
@@ -508,7 +509,8 @@ class PurchaseRepository {
   /// VOIDS [purchaseId]: it was entered by mistake. Its goods and its debt
   /// go back, dated like it; money that was paid for it comes back into the
   /// drawer it was taken from, today. Refused once something of it went back
-  /// to the supplier.
+  /// to the supplier, and while a part of it has not arrived here yet
+  /// ([waitingFor]).
   Future<void> voidPurchase(
     int purchaseId, {
     required String reason,
@@ -552,6 +554,12 @@ class PurchaseRepository {
     return rows.isEmpty ? PurchaseBlocker.gone : _blocker(rows.first);
   }
 
+  /// The device the rest of [purchaseId] is still to come from: until then
+  /// it is neither voided nor corrected here (app 2.0.3, [PurchaseRest]).
+  /// Null = everything of it is here.
+  Future<String?> waitingFor(int purchaseId) =>
+      PurchaseRest.waitingFor(_db, purchaseId);
+
   static PurchaseBlocker? _blocker(Map<String, Object?> row) =>
       row['voided_at'] != null
           ? PurchaseBlocker.alreadyVoided
@@ -582,8 +590,17 @@ class PurchaseRepository {
     if (rows.isEmpty) throw const PurchaseException(PurchaseBlocker.gone);
     final row = rows.first;
     final refusal = await _refusal(txn, row['uuid'], deciding: true);
+    final blocker = _blocker(row);
+    // Only a part of it is here: what comes later would stay. (Said before
+    // "a device is at it": the same device, and the truer reason. A counter
+    // asks for the purchase first — with the yes comes what is missing.)
+    if (blocker == null && refusal != HubOnlyReason.needsHub) {
+      if (await PurchaseRest.waitingFor(txn, purchaseId) case final device?) {
+        throw PurchaseException(PurchaseBlocker.waiting, name: device);
+      }
+    }
     if (refusal != null) throw HubOnlyException(refusal);
-    if (_blocker(row) case final why?) throw PurchaseException(why);
+    if (blocker != null) throw PurchaseException(blocker);
 
     final at = ShopClock.now();
     final user = await txn.query('local_state', columns: ['user_id'], limit: 1);

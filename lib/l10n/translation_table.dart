@@ -15273,6 +15273,11 @@ const Map<String, List<String>> translationTable = {
     '{currency} has no exchange rate yet. Set it under Settings → Currencies.',
     '{currency} için henüz kur yok. Ayarlar → Para birimleri bölümünden girin.',
   ],
+  'purErrWaiting': [
+    'بانتظار وصول بقية هذا الشراء من {device}',
+    'Waiting for the rest of this purchase from {device}',
+    'Bu alışın geri kalanı {device} cihazından bekleniyor',
+  ],
   'purErrEntry': [
     'لا يمكن إلغاء هذه الحركة.',
     'This entry cannot be cancelled.',

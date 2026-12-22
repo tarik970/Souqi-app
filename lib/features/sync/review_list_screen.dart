@@ -737,6 +737,9 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
         what: 'review restore',
       );
       if (result == null) return;
+      final waitsFor = result == ReviewRestore.refused
+          ? await ReviewList(db).waitingFor(widget.line)
+          : null;
       // What was put back shows at once on this device's own screens.
       SyncRefresher.now(container, {
         'audit_log',
@@ -771,6 +774,8 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
           ),
         ReviewRestore.done => l10n.reviewRestoredSnack,
         ReviewRestore.gone => l10n.reviewGoneSnack,
+        ReviewRestore.refused when waitsFor != null =>
+          l10n.purErrWaiting(waitsFor),
         ReviewRestore.refused => l10n.reviewRefusedSnack,
         ReviewRestore.notPossible => l10n.reviewRefusedSnack,
       });

@@ -1857,7 +1857,28 @@ from its hand-in when the new main device had pulled more of its log than
 it knew (`HubChange.retireReplaced`, `HandIn.strikeLines`, app 1.4.4).
 Seeds 27055 (a purchase voided on a new main device before its goods and
 supplier entries arrived) and lease seed 27101 fail the same way on 2.0.1.
-All three are open.
+All three are closed in 2.0.3.
+
+### 2.0.3: three failing chaos seeds
+
+Nothing new to use. Schema 15 and **protocol version 10 as before: 2.0.2 and
+2.0.3 work together**. The reasons are in `docs/sync-design.md`, "What
+building 2.0.3 settled".
+
+- A sale the old main device deleted before a promote, which the shop still
+  holds, is always on the review list once that device has handed in
+  (27368; `RemovedDevice.sayInvoiceDeletesAgain`).
+- A purchase of which only a part has arrived is not voided or corrected:
+  "Waiting for the rest of this purchase from «device»". It can be as soon as
+  everything is there (27055; `lib/data/sync/purchase_rest.dart`).
+- 27101 was the test's mistake, not the app's: the counter that voided the
+  sale had not connected yet, so the main device could not know the void.
+
+Checked for 2.0.3: the full suite (8,122 tests), and chaos seeds 27055, 27101,
+27368 and 28000–28199 of both kinds: all passed but sync seed 28018. It fails
+the same way on 2.0.2 and is open: after a promote, a customer the new main
+device had merged into another one is switched on again. It owes nothing and
+nothing points at it.
 
 ## Printers
 
@@ -2035,6 +2056,10 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       received short on the counter, a transfer received on both phones
       offline counts once, a stocktake counted on both and applied on the
       main device. The full list is `docs/phone-test-2.0c.md`.
+- [ ] 2.0.3 over 2.0.2, two phones with purchases on: a delivery received on
+      the counter and sent is voided on the main device in one step, and
+      corrected in one step on the counter. ("Waiting for the rest…" must NOT
+      come up when both phones show "Synced".)
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

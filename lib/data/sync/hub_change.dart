@@ -1659,17 +1659,9 @@ abstract final class HubChange {
         // new main device keeps such an invoice and puts it on the review
         // list with the returns that went with the delete (`HandIn`); one
         // it does not hold is written down for when it comes.
-        await txn.rawInsert(
-          'INSERT INTO change_log (tbl, row_uuid, op, at, device_no) '
-          'SELECT d.tbl, d.row_uuid, ?, ${SyncSchema.shopNowSql}, ? '
-          'FROM deleted_rows d WHERE d.tbl = ? AND NOT EXISTS (SELECT 1 '
-          'FROM change_log c WHERE c.tbl = d.tbl AND c.row_uuid = d.row_uuid)',
-          [
-            SyncSchema.opDelete,
-            identity.deviceNo,
-            SyncSchema.tableNo['invoices'],
-          ],
-        );
+        // (The greeting of the hand-in may strike more of the log than was
+        // struck here, and then says these again too: `strikeLines`.)
+        await RemovedDevice.sayInvoiceDeletesAgain(txn);
         await txn.delete('sync_peers');
         await txn.update('local_state', {'paused': 0}, where: 'id = 1');
         final address = await store.readString(newHubAddressKey);

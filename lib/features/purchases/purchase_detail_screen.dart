@@ -31,14 +31,33 @@ import 'supplier_account_screen.dart';
 
 /// Asks the main device for the purchase before it is corrected, where it
 /// has it (`CorrectionClaims`); null = not now, and it was said why.
+///
+/// [whole]: it is to be voided or corrected, which waits until everything of
+/// it has arrived (app 2.0.3, `PurchaseRest`) — said before anything is
+/// typed. Goods can be sent back all the same.
 Future<InvoiceClaim?> claimPurchase({
   required ProviderContainer container,
   required ScaffoldMessengerState messenger,
   required AppLocalizations l10n,
   required int purchaseId,
-}) {
+  required bool whole,
+}) async {
   final repository = container.read(purchaseRepositoryProvider);
-  return claimCorrection(
+  void waits(String device) {
+    if (!messenger.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.purErrWaiting(device))));
+  }
+
+  // (A counter that has to ask gets what is missing with the answer.)
+  if (whole && await repository.needsClaim(purchaseId) == null) {
+    if (await repository.waitingFor(purchaseId) case final device?) {
+      waits(device);
+      return null;
+    }
+  }
+  final claim = await claimCorrection(
     container: container,
     messenger: messenger,
     l10n: l10n,
@@ -49,6 +68,12 @@ Future<InvoiceClaim?> claimPurchase({
     onDone: () => refreshAfterPurchase(container),
     doneText: l10n.purErrVoided,
   );
+  if (claim == null || !whole) return claim;
+  final device = claim.waitingFor ?? await repository.waitingFor(purchaseId);
+  if (device == null) return claim;
+  await claim.letGo();
+  waits(device);
+  return null;
 }
 
 /// A KEPT CORRECTION OPENED FROM THE LIST (app 2.0.2): the purchase is
@@ -78,6 +103,7 @@ Future<void> openCorrectionDraft(BuildContext context, SavedDraft kept) async {
     messenger: messenger,
     l10n: l10n,
     purchaseId: purchaseId,
+    whole: true,
   );
   if (claim == null) return;
   if (!navigator.mounted) return claim.letGo();
@@ -131,8 +157,11 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
   }
 
   /// What every correction begins with: the permission, then nothing that
-  /// blocks it, then the main device's yes. Null = not now.
-  Future<({Approval approval, InvoiceClaim claim})?> _begin() async {
+  /// blocks it, then the main device's yes. Null = not now. [whole]: see
+  /// [claimPurchase].
+  Future<({Approval approval, InvoiceClaim claim})?> _begin({
+    bool whole = true,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
@@ -148,6 +177,7 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
       messenger: messenger,
       l10n: l10n,
       purchaseId: _id,
+      whole: whole,
     );
     return claim == null ? null : (approval: approval, claim: claim);
   }
@@ -278,7 +308,7 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
 
   Future<void> _return(Purchase purchase) => _guarded(() async {
         final navigator = Navigator.of(context);
-        final start = await _begin();
+        final start = await _begin(whole: false);
         if (start == null) return;
         if (!navigator.mounted) return start.claim.letGo();
         unawaited(

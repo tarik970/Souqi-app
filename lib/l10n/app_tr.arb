@@ -3123,6 +3123,7 @@
   "purErrSupplierGone": "Bu tedarikçi artık yok. Başka birini seçin.",
   "purErrGone": "«{name}» artık yok. Satırı kaldırıp yeniden ekleyin.",
   "purErrNoRate": "{currency} için henüz kur yok. Ayarlar → Para birimleri bölümünden girin.",
+  "purErrWaiting": "Bu alışın geri kalanı {device} cihazından bekleniyor",
   "purErrEntry": "Bu kayıt iptal edilemez.",
   "purErrNotFound": "Bu alış bu cihazda yok.",
   "purFactOn": "Açıldı",

@@ -325,7 +325,7 @@ class SimCards {
       }
     }
     sale.out.removeAll(cards);
-    if (voidIt) sale.voided = true;
+    if (voidIt) sale.voidedBy = by;
     if (toShelf) {
       cameBack(cards);
     } else {
@@ -514,7 +514,11 @@ class CardSale {
   /// Those of them nobody has brought back.
   final Set<String> out;
 
-  bool voided = false;
+  bool get voided => voidedBy != null;
+
+  /// The device that voided it. The main device learns of it from that
+  /// device — and from no other.
+  SimDevice? voidedBy;
 }
 
 /// EVERYBODY CATCHES UP, AND HOLDS THE SAME SHOP: each of [devices] syncs

@@ -2,7 +2,7 @@ name: souqi
 description: "Souqi — offline point-of-sale and invoice app for small shops."
 publish_to: 'none'
 
-version: 2.0.2+18
+version: 2.0.3+19
 
 environment:
   sdk: ^3.14.0

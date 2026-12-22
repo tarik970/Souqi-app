@@ -11776,6 +11776,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String purErrWaiting(String device) {
+    return 'Bu alışın geri kalanı $device cihazından bekleniyor';
+  }
+
+  @override
   String get purErrEntry => 'Bu kayıt iptal edilemez.';
 
   @override

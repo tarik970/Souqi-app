@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:souqi/config/features.dart';
+import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/product_group_repository.dart';
 import 'package:souqi/data/repositories/purchase_switch.dart';
 import 'package:souqi/domain/models/permission.dart';
@@ -29,6 +30,7 @@ import 'package:souqi/features/stock/stock_value_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../permissions/permissions_test_kit.dart' show PermShop;
+import '../sync_test_kit.dart' show admit, makeHub, pairRequest;
 import 'purchase_test_kit.dart';
 
 /// RECEIVING GOODS AND PAYING SUPPLIERS ON SCREEN (app 2.0.1), over a real
@@ -348,6 +350,45 @@ void main() {
       expect(find.text('Voided'), findsOneWidget);
       expect(await onDb(tester, shop.owed), 0);
       expect(await has(tester, shop.shop.sugar), 3);
+    });
+
+    permTest('not all of it has arrived here (app 2.0.3): void and correct say '
+        'which device the rest comes from, and ask nothing', (tester) async {
+      await open(tester);
+      final id = await onDb(tester, () async {
+        final db = shop.shop.db;
+        await makeHub(shop.shop.database);
+        final counter = await admit(
+          shop.shop.database,
+          pairRequest(name: 'Counter 2'),
+        );
+        final id = await shop.receive([shop.line(shop.shop.sugar, 5)]);
+        // As if Counter 2 had made it and a line of it were still to come.
+        await db.update(
+          'purchases',
+          {
+            'purchase_no': counter.deviceNo * SyncSchema.numberSpan + 1,
+            'subtotal_minor': 7000,
+          },
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        return id;
+      });
+      const text = 'Waiting for the rest of this purchase from Counter 2';
+      await show(tester, PurchaseDetailScreen(purchaseId: id));
+      for (final item in ['purchase-void', 'purchase-correct']) {
+        await menu(tester, item);
+        expect(key('purchase-reason-dialog'), findsNothing, reason: item);
+        expect(find.text(text), findsOneWidget, reason: item);
+        ScaffoldMessenger.of(tester.element(key('purchase-menu')))
+            .clearSnackBars();
+        await animated(tester);
+        expect(find.text(text), findsNothing);
+      }
+      // Goods can go back all the same.
+      await menu(tester, 'purchase-return');
+      expect(find.byType(PurchaseReturnScreen), findsOneWidget);
     });
 
     permTest('correct: the old lines are there; the old one leads to the new '

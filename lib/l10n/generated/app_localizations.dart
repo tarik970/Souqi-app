@@ -18472,6 +18472,12 @@ abstract class AppLocalizations {
   /// **'{currency} has no exchange rate yet. Set it under Settings → Currencies.'**
   String purErrNoRate(String currency);
 
+  /// No description provided for @purErrWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the rest of this purchase from {device}'**
+  String purErrWaiting(String device);
+
   /// No description provided for @purErrEntry.
   ///
   /// In en, this message translates to:

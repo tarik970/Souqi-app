@@ -1184,6 +1184,61 @@ void main() {
       );
     });
 
+    test('A SALE IT DELETED, WHICH THE NEW MAIN DEVICE HAD HEARD WITHOUT THE '
+        'OLD ONE KNOWING, and which another counter brought back (chaos '
+        '27368): it is kept and on the review list, once', () async {
+      final sale = await shop.sell(main, {tea: 5});
+      final other = await shop.sell(main, {tea: 1});
+      await noteAll();
+      await settleShop(sim, [c1, c2, c3]);
+      expect(await ArchiveRepository(main.db).deleteInvoice(sale.id), isTrue);
+      // Counter 1 takes everything, the delete included; the connection
+      // ends before it says so: the old main device's idea of what Counter
+      // 1 has stays behind.
+      final told = (await main.db.query('sync_peers',
+              where: 'device_no = ?',
+              whereArgs: [(await c1.identity()).deviceNo]))
+          .single['pulled_seq']! as int;
+      final reader = SyncReader(main.db);
+      for (var more = true; more;) {
+        final batch = await reader.read(
+          after: await SyncStore(c1.db).readInt(SyncStore.cursor),
+          limit: 50,
+          forDevice: (await c1.identity()).deviceNo,
+        );
+        more = batch.rows.isNotEmpty;
+        if (more) {
+          expect((await SyncApplier(c1.db).apply(batch)).accepted, isTrue);
+        }
+      }
+      expect(await holds(c1, 'invoices', sale.uuid), isFalse);
+      expect(await SyncStore(c1.db).readInt(SyncStore.cursor),
+          greaterThan(told));
+      // Counter 2 and Counter 3 never heard of the delete.
+      await promoteC1();
+      await settleShop(sim, [c2, c3]);
+      expect(await holds(c1, 'invoices', sale.uuid), isTrue,
+          reason: 'a counter brought it back');
+
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3]);
+      Future<List<Object?>> onTheList() async => [
+            for (final item in await ReviewList(c1.db).items())
+              if (item.action == AuditAction.syncDeleteKept.db)
+                item.details['row'],
+          ];
+      expect(await onTheList(), [sale.uuid]);
+      for (final device in [c1, c2, c3]) {
+        expect(await holds(device, 'invoices', sale.uuid), isTrue,
+            reason: device.name);
+        expect(await holds(device, 'invoices', other.uuid), isTrue,
+            reason: device.name);
+      }
+      // It is retired: nothing says it a second time.
+      expect((await sim.sync(main)).refused, SyncRefusal.revoked);
+      expect(await onTheList(), [sale.uuid]);
+    });
+
     test('A SALE WHOSE LINES ARRIVED AND WHOSE OWN ROW DID NOT (chaos '
         '22061: voided since, the connection cut before it) comes whole with '
         'the hand-in', () async {

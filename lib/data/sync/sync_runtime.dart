@@ -1214,7 +1214,11 @@ class ClientRuntime extends SyncRuntime {
     }
     if (answer['ok'] == 1) {
       await CorrectionClaims.take(db, kind, uuid);
-      return const ClaimAnswer(ClaimResult.granted);
+      final rest = answer['waiting'];
+      return ClaimAnswer(
+        ClaimResult.granted,
+        waitingFor: rest is String ? rest : null,
+      );
     }
     return switch (answer['why']) {
       'held' => ClaimAnswer(ClaimResult.held, by: '${answer['by'] ?? ''}'),
@@ -1896,12 +1900,16 @@ enum ClaimResult {
 
 /// What the main device answered to "may I correct this paper?".
 class ClaimAnswer {
-  const ClaimAnswer(this.result, {this.by = ''});
+  const ClaimAnswer(this.result, {this.by = '', this.waitingFor});
 
   final ClaimResult result;
 
   /// The name of the device that is at it ([ClaimResult.held]).
   final String by;
+
+  /// A purchase the main device has only a part of ([ClaimResult.granted],
+  /// app 2.0.3): the name of the device the rest comes from.
+  final String? waitingFor;
 }
 
 /// What the Hub knows about a device's unsent work when the owner is about

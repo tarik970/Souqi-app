@@ -19,6 +19,7 @@ class InvoiceClaim {
     this._client,
     this._uuid, [
     this._kind = CorrectionClaims.invoice,
+    this.waitingFor,
   ]);
 
   /// Nobody was asked: a shop of one device, the main device, or a counter
@@ -30,6 +31,10 @@ class InvoiceClaim {
 
   /// What is corrected: an invoice, or (app 2.0.1) a purchase.
   final String _kind;
+
+  /// The main device has only a part of this purchase: the device the rest
+  /// comes from (app 2.0.3).
+  final String? waitingFor;
 
   /// THE CORRECTION WAS NOT MADE AFTER ALL: the invoice is free again —
   /// here at once, on the main device as soon as it can be told. (A
@@ -117,7 +122,7 @@ Future<InvoiceClaim?> claimCorrection({
       : await client.claim(kind, uuid);
   switch (answer.result) {
     case ClaimResult.granted:
-      return InvoiceClaim._(client, uuid, kind);
+      return InvoiceClaim._(client, uuid, kind, answer.waitingFor);
     case ClaimResult.held:
       say(
         answer.by.isEmpty
