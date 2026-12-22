@@ -12495,4 +12495,829 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get purAuditSameSupplier => 'Tedarikçi iki kez eklenmiş olabilir';
+
+  @override
+  String get locUnknown => 'Bilinmeyen yer';
+
+  @override
+  String get locOnTheWay => 'Yolda';
+
+  @override
+  String get locShop => 'Dükkân';
+
+  @override
+  String get locNameTaken => 'Bu adda başka bir yer var.';
+
+  @override
+  String get locNoName => 'Bir ad yazın.';
+
+  @override
+  String locInUse(String names) {
+    return 'Bu yerden satış yapan bir cihaz var: $names. Önce ona başka bir yer verin.';
+  }
+
+  @override
+  String get locFixed => 'Bu yer bu şekilde değiştirilemez.';
+
+  @override
+  String get locAskRolesTitle => 'Yöneticilere yer izinleri verilsin mi?';
+
+  @override
+  String get locAskRolesText =>
+      'Mevcut roller kendiliğinden yeni bir şey almaz. Yöneticiler yerler arasında mal gönderip alabilir ve sayımları uygulayabilir.';
+
+  @override
+  String get locSettingsUse => 'Birden fazla yer';
+
+  @override
+  String get locSettingsUseHint =>
+      'Depolar ve araçlar, aralarında transfer, birden fazla kişiyle sayım';
+
+  @override
+  String get locPlacesTitle => 'Yerler';
+
+  @override
+  String get locPlacesHint => 'Depolar, araçlar ve her cihazın nereden sattığı';
+
+  @override
+  String get locOnTitle => 'Birden fazla yer kullanılsın mı?';
+
+  @override
+  String get locOffTitle => 'Birden fazla yer kapatılsın mı?';
+
+  @override
+  String get locOnText =>
+      'Ardından depo ve araç ekleyebilir, her cihazın nereden sattığını seçebilir, yerler arasında mal gönderebilir ve birden fazla kişiyle sayım yapabilirsiniz. Bir yer ekleyene kadar hiçbir şey değişmez.';
+
+  @override
+  String get locOffText =>
+      'Tüm cihazlar yeniden dükkândan satar ve hiçbir ekran yer adı göstermez. Hiçbir şey silinmez; yoldaki mallar yolda kalır.';
+
+  @override
+  String get locSwitchOn => 'Kullan';
+
+  @override
+  String get locSwitchOff => 'Kapat';
+
+  @override
+  String get locAdd => 'Yeni yer';
+
+  @override
+  String get locSwitchedOff => 'Kapalı';
+
+  @override
+  String get locNeedsReceiptShort => 'Onayla teslim alır';
+
+  @override
+  String get locOneStepShort => 'Tek adımda teslim alır';
+
+  @override
+  String get locDevicesTitle => 'Her cihaz nereden satar';
+
+  @override
+  String get locDevicesHint =>
+      'Satış mallarını bu yerden alır. Geçmişte hiçbir şey değişmez.';
+
+  @override
+  String get locKindShop => 'Dükkân';
+
+  @override
+  String get locKindVan => 'Araç';
+
+  @override
+  String get locKindWarehouse => 'Depo';
+
+  @override
+  String get locName => 'Ad';
+
+  @override
+  String get locNeedsReceipt => 'Onayla teslim al';
+
+  @override
+  String get locNeedsReceiptHint =>
+      'Buraya gönderilen mallar, burada biri neyin geldiğini söyleyene kadar \"yolda\" kalır. Kapalıyken: hemen ulaşır (dükkânın yanındaki depo).';
+
+  @override
+  String get locEmptyNow => 'Şu an boş';
+
+  @override
+  String get locEmptyNowHint =>
+      'Burada her ürün 0 ile başlar; sayılacak bir şey yok';
+
+  @override
+  String get locActive => 'Kullanımda';
+
+  @override
+  String get locActiveHint =>
+      'Kapatılınca yer geçmişini korur ve hiçbir yerde sunulmaz';
+
+  @override
+  String get locTakeFrom => 'Nereden alınsın';
+
+  @override
+  String locTakeFromPlace(String place) {
+    return 'Nereden: $place';
+  }
+
+  @override
+  String get locChoose => 'Bir yer seçin';
+
+  @override
+  String get sttClosed => 'Bu sayım bitti. Artık içinde bir şey sayılmaz.';
+
+  @override
+  String get sttWhere => 'Nerede (isteğe bağlı)';
+
+  @override
+  String get sttWhereHint => 'Buzdolabı, arka oda…';
+
+  @override
+  String get sttCountHintHidden =>
+      'Tarayın veya arayın, sonra kaç tane gördüğünüzü yazın. Bir ürünün satırları toplanır. Ana cihaz sonra karşılaştırır.';
+
+  @override
+  String get sttCountHint =>
+      'Tarayın veya arayın, sonra kaç tane gördüğünüzü yazın. Bir ürünün satırları toplanır.';
+
+  @override
+  String get sttMyLines =>
+      'Bu cihazda sayılanlar — bir hatayı yeniden saymak için dokunun';
+
+  @override
+  String sttExpected(String qty) {
+    return 'Olması gereken $qty';
+  }
+
+  @override
+  String get xfrTitle => 'Transferler';
+
+  @override
+  String get xfrSend => 'Mal gönder';
+
+  @override
+  String xfrSendCount(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün',
+      one: '1 ürün',
+    );
+    return '$_temp0 gönder';
+  }
+
+  @override
+  String get xfrWaiting => 'Bekleyen';
+
+  @override
+  String get xfrNone => 'Henüz transfer yok.';
+
+  @override
+  String get xfrNoneWaiting => 'Yolda bir şey yok.';
+
+  @override
+  String get xfrFrom => 'Nereden';
+
+  @override
+  String get xfrTo => 'Nereye';
+
+  @override
+  String get xfrAddHint => 'Gönderilecek ürünleri arayın veya tarayın.';
+
+  @override
+  String get xfrHowMany => 'Kaç tane gönderilecek?';
+
+  @override
+  String xfrThereIs(String qty) {
+    return 'Orada: $qty';
+  }
+
+  @override
+  String get xfrQty => 'Miktar';
+
+  @override
+  String get xfrStatusMoved => 'Taşındı';
+
+  @override
+  String get xfrStatusOnTheWay => 'Yolda';
+
+  @override
+  String get xfrStatusShort => 'Teslim alındı, bir kısmı hâlâ yolda';
+
+  @override
+  String get xfrStatusReceived => 'Teslim alındı';
+
+  @override
+  String get xfrStatusCancelled => 'İptal edildi';
+
+  @override
+  String get xfrKindReceived => 'Teslim alındı';
+
+  @override
+  String get xfrKindLater => 'Sonra geldi';
+
+  @override
+  String get xfrKindReturned => 'Hiç çıkmadı';
+
+  @override
+  String get xfrKindLost => 'Kayıp';
+
+  @override
+  String get xfrKindCancelled => 'İptal';
+
+  @override
+  String get xfrRefusedPlaces => 'Kullanımda olan iki farklı yer seçin.';
+
+  @override
+  String get xfrRefusedEmpty => 'En az bir ürün ekleyin.';
+
+  @override
+  String xfrAlreadyDone(String what, String device) {
+    return 'Zaten yapıldı: \"$what\", $device üzerinde.';
+  }
+
+  @override
+  String get xfrRefusedTooMuch => 'Yolda kalandan fazla.';
+
+  @override
+  String get xfrRefusedNotOpen =>
+      'Bu transfer için şu an bir şey kaydedilemez.';
+
+  @override
+  String xfrSaved(String what) {
+    return 'Kaydedildi: $what';
+  }
+
+  @override
+  String get xfrReceive => 'Teslim al';
+
+  @override
+  String get xfrCancel => 'Transferi iptal et';
+
+  @override
+  String get xfrCancelTitle => 'Bu transfer iptal edilsin mi?';
+
+  @override
+  String get xfrCancelText =>
+      'Hiçbir şey teslim alınmadı: her şey gönderildiği yere geri döner.';
+
+  @override
+  String xfrSentQty(String qty) {
+    return 'Gönderilen $qty';
+  }
+
+  @override
+  String xfrReceivedQty(String qty) {
+    return 'teslim alınan $qty';
+  }
+
+  @override
+  String xfrWayQty(String qty) {
+    return 'yolda $qty';
+  }
+
+  @override
+  String xfrExtraQty(String qty) {
+    return 'fazla $qty';
+  }
+
+  @override
+  String xfrBackQty(String qty) {
+    return 'geri dönen $qty';
+  }
+
+  @override
+  String xfrLostQty(String qty) {
+    return 'kayıp $qty';
+  }
+
+  @override
+  String get xfrPapers => 'Ne oldu';
+
+  @override
+  String get xfrUndone => 'sayılmadı: iki kez kaydedildi';
+
+  @override
+  String get xfrReceiveHint =>
+      'Gerçekten geleni yazın. Eksik olan yolda kalır; gönderilenden fazlası teslim alınır.';
+
+  @override
+  String get xfrLaterHint => 'Kalanın ne kadarı sonradan geldi?';
+
+  @override
+  String get xfrReturnedHint =>
+      'Kalanın ne kadarı hiç çıkmadı? Gönderene geri döner.';
+
+  @override
+  String get xfrLostHint => 'Kalanın ne kadarı kayıp? Zarar olarak düşülür.';
+
+  @override
+  String get xfrPaperTitle => 'Transfer fişi';
+
+  @override
+  String xfrPaperNo(String no) {
+    return 'Transfer $no';
+  }
+
+  @override
+  String get xfrPaperLines => 'Ürün sayısı';
+
+  @override
+  String get xfrPaperHandedOver => 'Teslim eden';
+
+  @override
+  String get xfrPaperTakenOver => 'Teslim alan';
+
+  @override
+  String xfrHomeForgotten(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count transfer',
+      one: '1 transfer',
+    );
+    return '$_temp0 3 gündür teslim alınmadı';
+  }
+
+  @override
+  String get sttTitle => 'Sayımlar';
+
+  @override
+  String get sttNew => 'Yeni sayım';
+
+  @override
+  String get sttNone =>
+      'Henüz sayım yok. Sayımda birkaç kişi sayar, ana cihaz bir şey değişmeden önce karşılaştırır.';
+
+  @override
+  String sttDefaultName(String date) {
+    return '$date sayımı';
+  }
+
+  @override
+  String get sttStatusOpen => 'Açık — sayılıyor';
+
+  @override
+  String get sttStatusApplied => 'Uygulandı';
+
+  @override
+  String get sttStatusCancelled => 'İptal edildi';
+
+  @override
+  String get sttScopeAll => 'Her şey';
+
+  @override
+  String get sttScopeGroup => 'Gruplar';
+
+  @override
+  String get sttScopeSupplier => 'Bir tedarikçinin malları';
+
+  @override
+  String get sttScopeShelf => 'Bir raf';
+
+  @override
+  String get sttScopeList => 'Bir liste';
+
+  @override
+  String get sttName => 'Ad (isteğe bağlı)';
+
+  @override
+  String get sttNameHint => 'Yıl sonu, içecekler…';
+
+  @override
+  String get sttPlace => 'Yer';
+
+  @override
+  String get sttWhat => 'Ne sayılacak';
+
+  @override
+  String get sttShelf => 'Raf';
+
+  @override
+  String get sttShelfHint =>
+      'Orada ne bulunursa sayılır; \"sayılmamış\" olan yoktur.';
+
+  @override
+  String get sttHide => 'Olması gerekeni gizle';
+
+  @override
+  String get sttHideHint =>
+      'Önerilir: kişiler uygulamanın söylediğini değil, gördüğünü sayar';
+
+  @override
+  String get sttStart => 'Saymaya başla';
+
+  @override
+  String sttAt(String place) {
+    return 'Yer: $place';
+  }
+
+  @override
+  String sttSize(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün',
+      one: '1 ürün',
+    );
+    return 'Sayılacak $_temp0';
+  }
+
+  @override
+  String sttLines(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count satır sayıldı',
+      one: '1 satır sayıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sttHidden => 'Sayanlar olması gerekeni görmez.';
+
+  @override
+  String get sttShown => 'Sayanlar olması gerekeni görür.';
+
+  @override
+  String sttClosedAt(String time) {
+    return 'Bitti $time';
+  }
+
+  @override
+  String get sttCount => 'Say';
+
+  @override
+  String get sttReview => 'Gözden geçir ve uygula';
+
+  @override
+  String get sttCancel => 'Sayımı iptal et';
+
+  @override
+  String get sttCancelTitle => 'Bu sayım iptal edilsin mi?';
+
+  @override
+  String get sttCancelText =>
+      'Sayılan hiçbir şey geçerli olmaz. Yeniden açılamaz.';
+
+  @override
+  String get sttReplaceTitle => 'Yeniden say';
+
+  @override
+  String sttReplaceWas(String qty) {
+    return 'Satırda $qty yazıyordu. Yeni sayı onun yerini alır.';
+  }
+
+  @override
+  String sttMatches(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün tutuyor',
+      one: '1 ürün tutuyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sttMatchesTitle => 'Tutanlar';
+
+  @override
+  String sttTotalDifference(String amount) {
+    return 'Farkların değeri $amount';
+  }
+
+  @override
+  String get sttQuietDevices => 'Henüz bildirmeyen cihazlar';
+
+  @override
+  String sttDifferences(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count fark, en büyük değer önce',
+      one: '1 fark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sttDifferenceLine(String expected, String counted) {
+    return 'Olması gereken $expected, sayılan $counted';
+  }
+
+  @override
+  String get sttCountAgainHint =>
+      'Emin değil misiniz? Uygulamadan önce sayımı sayan cihazda açın, \"Bu cihazda sayılanlar\" altındaki satıra dokunun ve yeniden sayın: yeni sayı hatanın yerini alır.';
+
+  @override
+  String get sttTwice => 'İki cihazda sayıldı';
+
+  @override
+  String sttTwiceLine(String counts) {
+    return '$counts. Aynı raf iki kez mi?';
+  }
+
+  @override
+  String get sttAddThem => 'Topla';
+
+  @override
+  String sttKeepOne(String device, String qty) {
+    return 'Yalnız $device: $qty';
+  }
+
+  @override
+  String sttDeviceNo(String no) {
+    return 'Cihaz $no';
+  }
+
+  @override
+  String get sttSoldMeanwhile => 'Sayılırken satıldı';
+
+  @override
+  String sttSoldLine(String qty, String from, String to) {
+    return '$from ile $to arasında $qty satıldı';
+  }
+
+  @override
+  String get sttCountedAfter => 'Satışlardan sonra sayıldı';
+
+  @override
+  String get sttCountedBefore => 'Satışlardan önce sayıldı';
+
+  @override
+  String sttMissing(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün sayılmadı',
+      one: '1 ürün sayılmadı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sttMissingZero => 'Bunları 0 yap';
+
+  @override
+  String get sttMissingZeroHint => 'Kapalı: oldukları gibi kalır';
+
+  @override
+  String get sttApply => 'Uygula';
+
+  @override
+  String get sttApplyTitle => 'Sayım uygulansın mı?';
+
+  @override
+  String sttApplyText(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün',
+      one: '1 ürün',
+    );
+    return '$_temp0 sayılan sayıyı alır. Sayım sonradan asla değişmez; yanlış bir sayı yeniden sayılır.';
+  }
+
+  @override
+  String get sttApplyQuiet =>
+      'Bazı cihazlar henüz bildirmedi. Çevrimdışı saydıkları geç gelir ve inceleme listesine düşer.';
+
+  @override
+  String sttApplied(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün',
+      one: '1 ürün',
+    );
+    return 'Uygulandı: $_temp0';
+  }
+
+  @override
+  String get sttEmpty => 'Henüz bir şey sayılmadı.';
+
+  @override
+  String locElsewhere(String place, String qty) {
+    return '$place: $qty';
+  }
+
+  @override
+  String locElsewhereMove(String place, String qty, String move) {
+    return '$place: $qty → $move taşı';
+  }
+
+  @override
+  String get locReportTitle => 'Yerler raporu';
+
+  @override
+  String get locReport7 => '7 gün';
+
+  @override
+  String get locReport30 => '30 gün';
+
+  @override
+  String get locReport90 => '90 gün';
+
+  @override
+  String get locReportNothing => 'Henüz bir şey yok.';
+
+  @override
+  String get locReportStock => 'Yer başına stok ve değer';
+
+  @override
+  String locReportProducts(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün',
+      one: '1 ürün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String locReportBelowZero(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün',
+      one: '1 ürün',
+    );
+    return '$_temp0 sıfırın altında, düşülmedi';
+  }
+
+  @override
+  String locReportNoCost(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün maliyetsiz',
+      one: '1 ürün maliyetsiz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get locReportPeriod => 'Dönem ve yer';
+
+  @override
+  String get locReportAllPlaces => 'Tüm yerler';
+
+  @override
+  String get locReportMoves => 'Türe göre hareketler';
+
+  @override
+  String locReportLines(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count satır',
+      one: '1 satır',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get locReportLosses => 'Kayıplar';
+
+  @override
+  String get locReportCountDifference => 'Sayım farkı';
+
+  @override
+  String get locAuditPlaces => 'Yerler';
+
+  @override
+  String get locAuditStocktakeApplied => 'Sayım uygulandı';
+
+  @override
+  String get locAuditStocktakeCancelled => 'Sayım iptal edildi';
+
+  @override
+  String get locAuditTransferTwice => 'Transfer iki kez kaydedildi';
+
+  @override
+  String get locAuditTransferExtra => 'Gönderilenden fazla teslim alındı';
+
+  @override
+  String get locAuditLateCount => 'Sayım bittikten sonra sayıldı';
+
+  @override
+  String get locFactOn => 'Birden fazla yer açık';
+
+  @override
+  String get locFactOff => 'Birden fazla yer kapalı';
+
+  @override
+  String locFactAdded(String name) {
+    return 'Yeni yer: $name';
+  }
+
+  @override
+  String locFactReceiptOn(String name) {
+    return '$name: onayla teslim alır';
+  }
+
+  @override
+  String locFactReceiptOff(String name) {
+    return '$name: tek adımda teslim alır';
+  }
+
+  @override
+  String locFactActive(String name) {
+    return '$name kullanımda';
+  }
+
+  @override
+  String locFactInactive(String name) {
+    return '$name kapatıldı';
+  }
+
+  @override
+  String locFactDevice(String device, String place) {
+    return '$device, $place yerinden satar';
+  }
+
+  @override
+  String locFactZeroed(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün 0 yapıldı',
+      one: '1 ürün 0 yapıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String locHandInTransfer(String doc) {
+    return 'Transfer $doc';
+  }
+
+  @override
+  String locHandInReceipt(String what, String transfer) {
+    return '$transfer transferi: $what';
+  }
+
+  @override
+  String locHandInStocktake(String name, int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count satır',
+      one: '1 satır',
+    );
+    return '$name sayımı: $_temp0';
+  }
+
+  @override
+  String get locPermTransfer => 'Yerler arasında mal gönderme ve alma';
+
+  @override
+  String get locPermApprove => 'Sayımları gözden geçirme ve uygulama';
+
+  @override
+  String get locScopeStock => 'Stok';
+
+  @override
+  String get locReasonLost => 'Yolda kayboldu';
+
+  @override
+  String locReviewTwiceTitle(String transfer) {
+    return '$transfer transferi iki kez kaydedildi';
+  }
+
+  @override
+  String locReviewTwiceText(String what, String device) {
+    return '$device üzerindeki \"$what\" ilk kayıttan sonra geldi ve sayılmadı. İkisi de kastedildiyse malları kontrol edin.';
+  }
+
+  @override
+  String locReviewExtraTitle(String transfer) {
+    return '$transfer transferiyle gönderilenden fazlası geldi';
+  }
+
+  @override
+  String locReviewExtraText(String goods, String from) {
+    return '$goods. $from yerinden düşüldü.';
+  }
+
+  @override
+  String locReviewLateTitle(String name) {
+    return '$name sayımı bittikten sonra sayıldı';
+  }
+
+  @override
+  String locReviewLateText(int nCount, String count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count satır',
+      one: '1 satır',
+    );
+    return '$device cihazından $_temp0 sayılmadı. Sayı yanlışsa ürünü yeniden sayın.';
+  }
+
+  @override
+  String get purPlace => 'Yer';
 }

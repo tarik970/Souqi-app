@@ -19598,6 +19598,1206 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One supplier perhaps added twice'**
   String get purAuditSameSupplier;
+
+  /// No description provided for @locUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown place'**
+  String get locUnknown;
+
+  /// No description provided for @locOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get locOnTheWay;
+
+  /// No description provided for @locShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop'**
+  String get locShop;
+
+  /// No description provided for @locNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another place has this name.'**
+  String get locNameTaken;
+
+  /// No description provided for @locNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name.'**
+  String get locNoName;
+
+  /// No description provided for @locInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'A device sells from this place: {names}. Give it another place first.'**
+  String locInUse(String names);
+
+  /// No description provided for @locFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'This place cannot be changed this way.'**
+  String get locFixed;
+
+  /// No description provided for @locAskRolesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give managers the permissions for places?'**
+  String get locAskRolesTitle;
+
+  /// No description provided for @locAskRolesText.
+  ///
+  /// In en, this message translates to:
+  /// **'The roles you have get nothing new by themselves. Managers could then send and receive goods between places and apply stocktakes.'**
+  String get locAskRolesText;
+
+  /// No description provided for @locSettingsUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Several places'**
+  String get locSettingsUse;
+
+  /// No description provided for @locSettingsUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouses and vans, transfers between them, stocktakes with several people'**
+  String get locSettingsUseHint;
+
+  /// No description provided for @locPlacesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get locPlacesTitle;
+
+  /// No description provided for @locPlacesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouses, vans, and where each device sells from'**
+  String get locPlacesHint;
+
+  /// No description provided for @locOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use several places?'**
+  String get locOnTitle;
+
+  /// No description provided for @locOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop using several places?'**
+  String get locOffTitle;
+
+  /// No description provided for @locOnText.
+  ///
+  /// In en, this message translates to:
+  /// **'You can then add warehouses and vans, choose where each device sells from, send goods between places and count with several people. Until you add a place, nothing changes.'**
+  String get locOnText;
+
+  /// No description provided for @locOffText.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device sells from the shop again and no screen names a place. Nothing is deleted; goods on the way stay on the way.'**
+  String get locOffText;
+
+  /// No description provided for @locSwitchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get locSwitchOn;
+
+  /// No description provided for @locSwitchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get locSwitchOff;
+
+  /// No description provided for @locAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New place'**
+  String get locAdd;
+
+  /// No description provided for @locSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get locSwitchedOff;
+
+  /// No description provided for @locNeedsReceiptShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Receives with confirmation'**
+  String get locNeedsReceiptShort;
+
+  /// No description provided for @locOneStepShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Receives in one step'**
+  String get locOneStepShort;
+
+  /// No description provided for @locDevicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where each device sells from'**
+  String get locDevicesTitle;
+
+  /// No description provided for @locDevicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A sale takes its goods from this place. Nothing in the past moves.'**
+  String get locDevicesHint;
+
+  /// No description provided for @locKindShop.
+  ///
+  /// In en, this message translates to:
+  /// **'The shop'**
+  String get locKindShop;
+
+  /// No description provided for @locKindVan.
+  ///
+  /// In en, this message translates to:
+  /// **'Van'**
+  String get locKindVan;
+
+  /// No description provided for @locKindWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse'**
+  String get locKindWarehouse;
+
+  /// No description provided for @locName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get locName;
+
+  /// No description provided for @locNeedsReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive with confirmation'**
+  String get locNeedsReceipt;
+
+  /// No description provided for @locNeedsReceiptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods sent here stay \"on the way\" until somebody here says what came. Off: they arrive at once (a warehouse beside the shop).'**
+  String get locNeedsReceiptHint;
+
+  /// No description provided for @locEmptyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty now'**
+  String get locEmptyNow;
+
+  /// No description provided for @locEmptyNowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every product starts at 0 here; nothing to count'**
+  String get locEmptyNowHint;
+
+  /// No description provided for @locActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get locActive;
+
+  /// No description provided for @locActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off, the place keeps its history and is offered nowhere'**
+  String get locActiveHint;
+
+  /// No description provided for @locTakeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Take from'**
+  String get locTakeFrom;
+
+  /// No description provided for @locTakeFromPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'From: {place}'**
+  String locTakeFromPlace(String place);
+
+  /// No description provided for @locChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a place'**
+  String get locChoose;
+
+  /// No description provided for @sttClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This stocktake is finished. Nothing more is counted in it.'**
+  String get sttClosed;
+
+  /// No description provided for @sttWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where (optional)'**
+  String get sttWhere;
+
+  /// No description provided for @sttWhereHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fridge, back room…'**
+  String get sttWhereHint;
+
+  /// No description provided for @sttCountHintHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or search, then type how many you see. Lines of one product are added up. The main device compares them later.'**
+  String get sttCountHintHidden;
+
+  /// No description provided for @sttCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or search, then type how many you see. Lines of one product are added up.'**
+  String get sttCountHint;
+
+  /// No description provided for @sttMyLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted on this device — tap a mistake to count it again'**
+  String get sttMyLines;
+
+  /// No description provided for @sttExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'There should be {qty}'**
+  String sttExpected(String qty);
+
+  /// No description provided for @xfrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers'**
+  String get xfrTitle;
+
+  /// No description provided for @xfrSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send goods'**
+  String get xfrSend;
+
+  /// No description provided for @xfrSendCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Send {nCount, plural, =1{1 product} other{{count} products}}'**
+  String xfrSendCount(int nCount, String count);
+
+  /// No description provided for @xfrWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get xfrWaiting;
+
+  /// No description provided for @xfrNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No transfers yet.'**
+  String get xfrNone;
+
+  /// No description provided for @xfrNoneWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is on the way.'**
+  String get xfrNoneWaiting;
+
+  /// No description provided for @xfrFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get xfrFrom;
+
+  /// No description provided for @xfrTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get xfrTo;
+
+  /// No description provided for @xfrAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search or scan the products to send.'**
+  String get xfrAddHint;
+
+  /// No description provided for @xfrHowMany.
+  ///
+  /// In en, this message translates to:
+  /// **'How many to send?'**
+  String get xfrHowMany;
+
+  /// No description provided for @xfrThereIs.
+  ///
+  /// In en, this message translates to:
+  /// **'There: {qty}'**
+  String xfrThereIs(String qty);
+
+  /// No description provided for @xfrQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get xfrQty;
+
+  /// No description provided for @xfrStatusMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved'**
+  String get xfrStatusMoved;
+
+  /// No description provided for @xfrStatusOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get xfrStatusOnTheWay;
+
+  /// No description provided for @xfrStatusShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Received, part still on the way'**
+  String get xfrStatusShort;
+
+  /// No description provided for @xfrStatusReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get xfrStatusReceived;
+
+  /// No description provided for @xfrStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get xfrStatusCancelled;
+
+  /// No description provided for @xfrKindReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get xfrKindReceived;
+
+  /// No description provided for @xfrKindLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Came later'**
+  String get xfrKindLater;
+
+  /// No description provided for @xfrKindReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Never left'**
+  String get xfrKindReturned;
+
+  /// No description provided for @xfrKindLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get xfrKindLost;
+
+  /// No description provided for @xfrKindCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get xfrKindCancelled;
+
+  /// No description provided for @xfrRefusedPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different places that are in use.'**
+  String get xfrRefusedPlaces;
+
+  /// No description provided for @xfrRefusedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one product.'**
+  String get xfrRefusedEmpty;
+
+  /// No description provided for @xfrAlreadyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Already done: \"{what}\" on {device}.'**
+  String xfrAlreadyDone(String what, String device);
+
+  /// No description provided for @xfrRefusedTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'More than is still on the way.'**
+  String get xfrRefusedTooMuch;
+
+  /// No description provided for @xfrRefusedNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing can be said about this transfer now.'**
+  String get xfrRefusedNotOpen;
+
+  /// No description provided for @xfrSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {what}'**
+  String xfrSaved(String what);
+
+  /// No description provided for @xfrReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive'**
+  String get xfrReceive;
+
+  /// No description provided for @xfrCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the transfer'**
+  String get xfrCancel;
+
+  /// No description provided for @xfrCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this transfer?'**
+  String get xfrCancelTitle;
+
+  /// No description provided for @xfrCancelText.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was received: everything goes back to the place it was sent from.'**
+  String get xfrCancelText;
+
+  /// No description provided for @xfrSentQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {qty}'**
+  String xfrSentQty(String qty);
+
+  /// No description provided for @xfrReceivedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'received {qty}'**
+  String xfrReceivedQty(String qty);
+
+  /// No description provided for @xfrWayQty.
+  ///
+  /// In en, this message translates to:
+  /// **'on the way {qty}'**
+  String xfrWayQty(String qty);
+
+  /// No description provided for @xfrExtraQty.
+  ///
+  /// In en, this message translates to:
+  /// **'extra {qty}'**
+  String xfrExtraQty(String qty);
+
+  /// No description provided for @xfrBackQty.
+  ///
+  /// In en, this message translates to:
+  /// **'back {qty}'**
+  String xfrBackQty(String qty);
+
+  /// No description provided for @xfrLostQty.
+  ///
+  /// In en, this message translates to:
+  /// **'lost {qty}'**
+  String xfrLostQty(String qty);
+
+  /// No description provided for @xfrPapers.
+  ///
+  /// In en, this message translates to:
+  /// **'What became of it'**
+  String get xfrPapers;
+
+  /// No description provided for @xfrUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'did not count: said twice'**
+  String get xfrUndone;
+
+  /// No description provided for @xfrReceiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type what really came. What is missing stays on the way; more than was sent is taken in.'**
+  String get xfrReceiveHint;
+
+  /// No description provided for @xfrLaterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What of the rest came after all?'**
+  String get xfrLaterHint;
+
+  /// No description provided for @xfrReturnedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What of the rest never left? It goes back to the sender.'**
+  String get xfrReturnedHint;
+
+  /// No description provided for @xfrLostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What of the rest is lost? It is written off.'**
+  String get xfrLostHint;
+
+  /// No description provided for @xfrPaperTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get xfrPaperTitle;
+
+  /// No description provided for @xfrPaperNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer {no}'**
+  String xfrPaperNo(String no);
+
+  /// No description provided for @xfrPaperLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get xfrPaperLines;
+
+  /// No description provided for @xfrPaperHandedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over by'**
+  String get xfrPaperHandedOver;
+
+  /// No description provided for @xfrPaperTakenOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Received by'**
+  String get xfrPaperTakenOver;
+
+  /// No description provided for @xfrHomeForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 transfer} other{{count} transfers}} not received for 3 days'**
+  String xfrHomeForgotten(int nCount, String count);
+
+  /// No description provided for @sttTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktakes'**
+  String get sttTitle;
+
+  /// No description provided for @sttNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New stocktake'**
+  String get sttNew;
+
+  /// No description provided for @sttNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No stocktakes yet. A stocktake lets several people count, and the main device compares before anything changes.'**
+  String get sttNone;
+
+  /// No description provided for @sttDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake of {date}'**
+  String sttDefaultName(String date);
+
+  /// No description provided for @sttStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open — counting'**
+  String get sttStatusOpen;
+
+  /// No description provided for @sttStatusApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied'**
+  String get sttStatusApplied;
+
+  /// No description provided for @sttStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get sttStatusCancelled;
+
+  /// No description provided for @sttScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get sttScopeAll;
+
+  /// No description provided for @sttScopeGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get sttScopeGroup;
+
+  /// No description provided for @sttScopeSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'A supplier\'s goods'**
+  String get sttScopeSupplier;
+
+  /// No description provided for @sttScopeShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'A shelf'**
+  String get sttScopeShelf;
+
+  /// No description provided for @sttScopeList.
+  ///
+  /// In en, this message translates to:
+  /// **'A list'**
+  String get sttScopeList;
+
+  /// No description provided for @sttName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get sttName;
+
+  /// No description provided for @sttNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'End of year, drinks…'**
+  String get sttNameHint;
+
+  /// No description provided for @sttPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get sttPlace;
+
+  /// No description provided for @sttWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What is counted'**
+  String get sttWhat;
+
+  /// No description provided for @sttShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Shelf'**
+  String get sttShelf;
+
+  /// No description provided for @sttShelfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Whatever is found there is counted; nothing is \"not counted\".'**
+  String get sttShelfHint;
+
+  /// No description provided for @sttHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide what there should be'**
+  String get sttHide;
+
+  /// No description provided for @sttHideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended: people count what they see, not what the app says'**
+  String get sttHideHint;
+
+  /// No description provided for @sttStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start counting'**
+  String get sttStart;
+
+  /// No description provided for @sttAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At: {place}'**
+  String sttAt(String place);
+
+  /// No description provided for @sttSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product} other{{count} products}} to count'**
+  String sttSize(int nCount, String count);
+
+  /// No description provided for @sttLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 line counted} other{{count} lines counted}}'**
+  String sttLines(int nCount, String count);
+
+  /// No description provided for @sttHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The people counting do not see what there should be.'**
+  String get sttHidden;
+
+  /// No description provided for @sttShown.
+  ///
+  /// In en, this message translates to:
+  /// **'The people counting see what there should be.'**
+  String get sttShown;
+
+  /// No description provided for @sttClosedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished {time}'**
+  String sttClosedAt(String time);
+
+  /// No description provided for @sttCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get sttCount;
+
+  /// No description provided for @sttReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and apply'**
+  String get sttReview;
+
+  /// No description provided for @sttCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the stocktake'**
+  String get sttCancel;
+
+  /// No description provided for @sttCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this stocktake?'**
+  String get sttCancelTitle;
+
+  /// No description provided for @sttCancelText.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing it counted takes effect. It cannot be opened again.'**
+  String get sttCancelText;
+
+  /// No description provided for @sttReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count it again'**
+  String get sttReplaceTitle;
+
+  /// No description provided for @sttReplaceWas.
+  ///
+  /// In en, this message translates to:
+  /// **'The line said {qty}. The new number takes its place.'**
+  String sttReplaceWas(String qty);
+
+  /// No description provided for @sttMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product matches} other{{count} products match}}'**
+  String sttMatches(int nCount, String count);
+
+  /// No description provided for @sttMatchesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match'**
+  String get sttMatchesTitle;
+
+  /// No description provided for @sttTotalDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Differences worth {amount}'**
+  String sttTotalDifference(String amount);
+
+  /// No description provided for @sttQuietDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices that have not reported'**
+  String get sttQuietDevices;
+
+  /// No description provided for @sttDifferences.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 difference} other{{count} differences, largest value first}}'**
+  String sttDifferences(int nCount, String count);
+
+  /// No description provided for @sttDifferenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'There should be {expected}, counted {counted}'**
+  String sttDifferenceLine(String expected, String counted);
+
+  /// No description provided for @sttCountAgainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure? Before applying, open the stocktake on the device that counted it, tap the line under \"Counted on this device\" and count again: the new number replaces the mistake.'**
+  String get sttCountAgainHint;
+
+  /// No description provided for @sttTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted by two devices'**
+  String get sttTwice;
+
+  /// No description provided for @sttTwiceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{counts}. The same shelf twice?'**
+  String sttTwiceLine(String counts);
+
+  /// No description provided for @sttAddThem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add them up'**
+  String get sttAddThem;
+
+  /// No description provided for @sttKeepOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {device}: {qty}'**
+  String sttKeepOne(String device, String qty);
+
+  /// No description provided for @sttDeviceNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Device {no}'**
+  String sttDeviceNo(String no);
+
+  /// No description provided for @sttSoldMeanwhile.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold while it was being counted'**
+  String get sttSoldMeanwhile;
+
+  /// No description provided for @sttSoldLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} sold between {from} and {to}'**
+  String sttSoldLine(String qty, String from, String to);
+
+  /// No description provided for @sttCountedAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted after the sales'**
+  String get sttCountedAfter;
+
+  /// No description provided for @sttCountedBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted before the sales'**
+  String get sttCountedBefore;
+
+  /// No description provided for @sttMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product not counted} other{{count} products not counted}}'**
+  String sttMissing(int nCount, String count);
+
+  /// No description provided for @sttMissingZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Set them to 0'**
+  String get sttMissingZero;
+
+  /// No description provided for @sttMissingZeroHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: they stay as they are'**
+  String get sttMissingZeroHint;
+
+  /// No description provided for @sttApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get sttApply;
+
+  /// No description provided for @sttApplyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply the stocktake?'**
+  String get sttApplyTitle;
+
+  /// No description provided for @sttApplyText.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product gets} other{{count} products get}} the counted number. The stocktake is never changed afterwards; a wrong number is counted again.'**
+  String sttApplyText(int nCount, String count);
+
+  /// No description provided for @sttApplyQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Some devices have not reported yet. What they counted offline will arrive late and go to the review list.'**
+  String get sttApplyQuiet;
+
+  /// No description provided for @sttApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied: {nCount, plural, =1{1 product} other{{count} products}}'**
+  String sttApplied(int nCount, String count);
+
+  /// No description provided for @sttEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was counted yet.'**
+  String get sttEmpty;
+
+  /// No description provided for @locElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'{place}: {qty}'**
+  String locElsewhere(String place, String qty);
+
+  /// No description provided for @locElsewhereMove.
+  ///
+  /// In en, this message translates to:
+  /// **'{place}: {qty} → move {move}'**
+  String locElsewhereMove(String place, String qty, String move);
+
+  /// No description provided for @locReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Places report'**
+  String get locReportTitle;
+
+  /// No description provided for @locReport7.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get locReport7;
+
+  /// No description provided for @locReport30.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get locReport30;
+
+  /// No description provided for @locReport90.
+  ///
+  /// In en, this message translates to:
+  /// **'90 days'**
+  String get locReport90;
+
+  /// No description provided for @locReportNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get locReportNothing;
+
+  /// No description provided for @locReportStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock and value per place'**
+  String get locReportStock;
+
+  /// No description provided for @locReportProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product} other{{count} products}}'**
+  String locReportProducts(int nCount, String count);
+
+  /// No description provided for @locReportBelowZero.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product} other{{count} products}} below zero, not subtracted'**
+  String locReportBelowZero(int nCount, String count);
+
+  /// No description provided for @locReportNoCost.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product without a cost} other{{count} products without a cost}}'**
+  String locReportNoCost(int nCount, String count);
+
+  /// No description provided for @locReportPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period and place'**
+  String get locReportPeriod;
+
+  /// No description provided for @locReportAllPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'All places'**
+  String get locReportAllPlaces;
+
+  /// No description provided for @locReportMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements by type'**
+  String get locReportMoves;
+
+  /// No description provided for @locReportLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 line} other{{count} lines}}'**
+  String locReportLines(int nCount, String count);
+
+  /// No description provided for @locReportLosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Losses'**
+  String get locReportLosses;
+
+  /// No description provided for @locReportCountDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Count difference'**
+  String get locReportCountDifference;
+
+  /// No description provided for @locAuditPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get locAuditPlaces;
+
+  /// No description provided for @locAuditStocktakeApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake applied'**
+  String get locAuditStocktakeApplied;
+
+  /// No description provided for @locAuditStocktakeCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake cancelled'**
+  String get locAuditStocktakeCancelled;
+
+  /// No description provided for @locAuditTransferTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer said twice'**
+  String get locAuditTransferTwice;
+
+  /// No description provided for @locAuditTransferExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'More received than sent'**
+  String get locAuditTransferExtra;
+
+  /// No description provided for @locAuditLateCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted after a stocktake'**
+  String get locAuditLateCount;
+
+  /// No description provided for @locFactOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Several places on'**
+  String get locFactOn;
+
+  /// No description provided for @locFactOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Several places off'**
+  String get locFactOff;
+
+  /// No description provided for @locFactAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'New place: {name}'**
+  String locFactAdded(String name);
+
+  /// No description provided for @locFactReceiptOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: receives with confirmation'**
+  String locFactReceiptOn(String name);
+
+  /// No description provided for @locFactReceiptOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: receives in one step'**
+  String locFactReceiptOff(String name);
+
+  /// No description provided for @locFactActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} in use'**
+  String locFactActive(String name);
+
+  /// No description provided for @locFactInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} switched off'**
+  String locFactInactive(String name);
+
+  /// No description provided for @locFactDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} sells from {place}'**
+  String locFactDevice(String device, String place);
+
+  /// No description provided for @locFactZeroed.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product set to 0} other{{count} products set to 0}}'**
+  String locFactZeroed(int nCount, String count);
+
+  /// No description provided for @locHandInTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer {doc}'**
+  String locHandInTransfer(String doc);
+
+  /// No description provided for @locHandInReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} of transfer {transfer}'**
+  String locHandInReceipt(String what, String transfer);
+
+  /// No description provided for @locHandInStocktake.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake {name}: {nCount, plural, =1{1 line} other{{count} lines}}'**
+  String locHandInStocktake(String name, int nCount, String count);
+
+  /// No description provided for @locPermTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Send and receive goods between places'**
+  String get locPermTransfer;
+
+  /// No description provided for @locPermApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and apply stocktakes'**
+  String get locPermApprove;
+
+  /// No description provided for @locScopeStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock of'**
+  String get locScopeStock;
+
+  /// No description provided for @locReasonLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost on the way'**
+  String get locReasonLost;
+
+  /// No description provided for @locReviewTwiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer {transfer} was said twice'**
+  String locReviewTwiceTitle(String transfer);
+
+  /// No description provided for @locReviewTwiceText.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{what}\" on {device} came after the first word and did not count. Look at the goods if both were meant.'**
+  String locReviewTwiceText(String what, String device);
+
+  /// No description provided for @locReviewExtraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More came with transfer {transfer} than was sent'**
+  String locReviewExtraTitle(String transfer);
+
+  /// No description provided for @locReviewExtraText.
+  ///
+  /// In en, this message translates to:
+  /// **'{goods}. It was taken off {from}.'**
+  String locReviewExtraText(String goods, String from);
+
+  /// No description provided for @locReviewLateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted after stocktake {name} was finished'**
+  String locReviewLateTitle(String name);
+
+  /// No description provided for @locReviewLateText.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 line} other{{count} lines}} from {device} did not count. Count the product again if the number is wrong.'**
+  String locReviewLateText(int nCount, String count, String device);
+
+  /// No description provided for @purPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get purPlace;
 }
 
 class _AppLocalizationsDelegate

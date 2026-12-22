@@ -114,6 +114,8 @@ ReviewText? handInReviewText(
       },
     'shift' => l10n.handinReviewShift(_paper(line, 'shift_no', locale)),
     'stock' => stockHandInTitle(l10n, line, locale: locale),
+    'transfer' || 'transfer_receipt' || 'stocktake' =>
+      placeHandInTitle(l10n, line, locale: locale)!,
     _ => purchaseHandInTitle(
             l10n,
             line,

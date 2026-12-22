@@ -80,6 +80,10 @@ class ReviewList {
     // App 2.0.1.
     AuditAction.syncSameDelivery,
     AuditAction.syncSameSupplier,
+    // App 2.0.2.
+    AuditAction.syncTransferTwice,
+    AuditAction.syncTransferExtra,
+    AuditAction.syncLateCount,
   };
 
   static final Set<String> _kindNames = {for (final kind in kinds) kind.db};
@@ -112,6 +116,21 @@ class ReviewList {
         "AND EXISTS (SELECT 1 FROM sync_state s WHERE s.key = '$prefix' "
         "|| substr('000000000000' || a.id, -12)) LIMIT 1",
         [productId, action.db],
+      ))
+          .isNotEmpty;
+
+  /// Whether a line of this kind whose details contain [needle] (a uuid in
+  /// hex: what it is about) still waits for an answer.
+  static Future<bool> waitsForDetail(
+    DatabaseExecutor db,
+    AuditAction action,
+    String needle,
+  ) async =>
+      (await db.rawQuery(
+        'SELECT 1 FROM audit_log a WHERE a.action = ? AND a.details LIKE ? '
+        "AND EXISTS (SELECT 1 FROM sync_state s WHERE s.key = '$prefix' "
+        "|| substr('000000000000' || a.id, -12)) LIMIT 1",
+        [action.db, '%$needle%'],
       ))
           .isNotEmpty;
 

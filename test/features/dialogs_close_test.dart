@@ -153,6 +153,14 @@ import 'package:souqi/features/stock/stock_list_screen.dart';
 import 'package:souqi/features/stock/stock_product_screen.dart';
 import 'package:souqi/features/stock/stock_settings.dart';
 import 'package:souqi/features/stock/stock_value_screen.dart';
+import 'package:souqi/data/repositories/location_repository.dart';
+import 'package:souqi/data/repositories/stocktake_repository.dart';
+import 'package:souqi/data/repositories/transfer_repository.dart';
+import 'package:souqi/domain/models/transfer.dart';
+import 'package:souqi/features/stock/location_screens.dart';
+import 'package:souqi/features/stock/place_report_screen.dart';
+import 'package:souqi/features/stock/stocktake_screens.dart';
+import 'package:souqi/features/stock/transfer_screens.dart';
 // ---- shifts (app 1.3.0) ----
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/domain/models/shift.dart';
@@ -3861,6 +3869,201 @@ void main() {
       button: find.byKey(const ValueKey('hubm-promote-cancel')),
       keyboard: true,
     ),
+    // ---- Several locations (app 2.0.2) -------------------------------------
+    Closable(
+      'places: switch dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const MultiLocationSwitchDialog(on: true),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('places-switch-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'places: new place dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const LocationDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('place-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'places: rename dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const LocationNameDialog(name: 'Van 1'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('place-name-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'transfers: quantity dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const TransferQtyDialog(name: 'Sugar', unitName: 'piece', have: '12 piece'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('transfer-qty-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'transfers: cancel dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const TransferCancelDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('transfer-cancel-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'stocktakes: cancel dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StocktakeCancelDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stocktake-cancel-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'stocktakes: replace a line dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StocktakeReplaceDialog(name: 'Sugar', was: '12 piece'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stocktake-replace-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'stocktakes: apply dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StocktakeApplyDialog(count: 3, products: '3', quiet: 1),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stocktake-apply-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'places page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const LocationsScreen()),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(LocationsScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'a place page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const LocationEditScreen(locationId: 3)),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(LocationEditScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'transfers page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const TransfersScreen()),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(TransfersScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'send goods page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const TransferFormScreen()),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(TransferFormScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'a transfer page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const TransferDetailScreen(transferId: 1)),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(TransferDetailScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'stocktakes page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const StocktakesScreen()),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(StocktakesScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'new stocktake page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const StocktakeOpenScreen()),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(StocktakeOpenScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'a stocktake page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const StocktakeScreen(stocktakeId: 1)),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(StocktakeScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'stocktake review page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const StocktakeReviewScreen(stocktakeId: 1)),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(StocktakeReviewScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'stock per place page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PlaceReportScreen()),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(PlaceReportScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
   ];
 
   setUp(() async {
@@ -4243,6 +4446,37 @@ Future<void> _buyingShop(AppDatabase database) async {
       ),
     ],
   ));
+}
+
+/// [_stockShop] with several places (app 2.0.2): place 3 "Van 1" that
+/// receives, transfer 1 of 2 Sugar on its way to it, stocktake 1 open with
+/// one line.
+Future<void> _placesShop(AppDatabase database) async {
+  await _stockShop(database);
+  FeatureGate.switchOn(
+    [Feature.inventory, Feature.profit, Feature.multiLocation],
+  );
+  final places = LocationRepository(database.db);
+  await places.switchOn();
+  final shop = (await StockRepository(database.db).here())!.id;
+  final van = await places.add(name: 'Van 1', kind: StockLocation.van);
+  final sugar = (await database.db.query('products', orderBy: 'id DESC'))
+      .first['id']! as int;
+  await TransferRepository(database.db).send(
+    fromId: shop,
+    toId: van,
+    lines: [
+      TransferDraftLine(
+        productId: sugar,
+        productName: 'Sugar',
+        qtyThousandths: 2000,
+        baseQtyThousandths: 2000,
+      ),
+    ],
+  );
+  final takes = StocktakeRepository(database.db);
+  final take = await takes.open(name: 'Shelf A', locationId: shop);
+  await takes.count(take, productId: sugar, countedThousandths: 8000);
 }
 
 // ---- shifts ----

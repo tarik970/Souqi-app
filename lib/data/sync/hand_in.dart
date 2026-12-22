@@ -664,6 +664,14 @@ class HandIn {
         } else if (incoming['purchase_return_item_id'] is int) {
           await _partOf('purchase_return_items', 'purchase_return_id',
               'purchase_returns', incoming['purchase_return_item_id']);
+        } else if (incoming['transfer_item_id'] is int) {
+          await _partOf('stock_transfer_items', 'transfer_id',
+              'stock_transfers', incoming['transfer_item_id']);
+        } else if (incoming['receipt_item_id'] is int) {
+          await _partOf('transfer_receipt_items', 'receipt_id',
+              'transfer_receipts', incoming['receipt_item_id']);
+        } else if (incoming['stocktake_id'] is int) {
+          _part('stocktakes', incoming['stocktake_id']);
         } else {
           (await _own(table, uuid))?.kind = 'stock';
         }
@@ -676,6 +684,21 @@ class HandIn {
         _part('purchases', incoming['purchase_id']);
       case 'purchase_return_items':
         _part('purchase_returns', incoming['purchase_return_id']);
+      // Transfers, papers about them, stocktake lines (app 2.0.2).
+      case 'stock_transfers':
+        (await _own(table, uuid))?.kind = 'transfer';
+      case 'stock_transfer_items':
+        _part('stock_transfers', incoming['transfer_id']);
+      case 'transfer_receipts':
+        (await _own(table, uuid))?.kind = 'transfer_receipt';
+      case 'transfer_receipt_items':
+        _part('transfer_receipts', incoming['receipt_id']);
+      case 'stocktake_lines':
+        if (incoming['stocktake_id'] case final int take) {
+          _paper('stocktakes', take)
+            ..parts += 1
+            ..kind ??= 'stocktake';
+        }
       case 'supplier_transactions':
         if (incoming['purchase_return_id'] is int) {
           _part('purchase_returns', incoming['purchase_return_id']);
@@ -929,6 +952,9 @@ class HandIn {
     'purchases': 'purchase',
     'purchase_returns': 'purchase_return',
     'supplier_transactions': 'supplier_entry',
+    'stock_transfers': 'transfer',
+    'transfer_receipts': 'transfer_receipt',
+    'stocktakes': 'stocktake',
   };
 
   /// The number of a paper as it is read ("B-12").
@@ -1060,6 +1086,29 @@ class HandIn {
             ..['supplier'] = await _nameOf('suppliers', row['supplier_id'])
             ..['cash_amount'] = row['amount_minor']
             ..['currency'] = row['currency_code'];
+        case 'stock_transfers':
+          kind ??= 'transfer';
+          details['doc'] = _docOf(row['transfer_no'], row['series_prefix']);
+        case 'transfer_receipts':
+          kind ??= 'transfer_receipt';
+          final head = await _txn.query(
+            'stock_transfers',
+            columns: ['transfer_no', 'series_prefix'],
+            where: 'id = ?',
+            whereArgs: [row['transfer_id']],
+            limit: 1,
+          );
+          details
+            ..['doc'] = _docOf(row['receipt_no'], row['series_prefix'])
+            ..['entry'] = row['kind']
+            ..['transfer'] = head.isEmpty
+                ? null
+                : _docOf(head.first['transfer_no'], head.first['series_prefix']);
+        case 'stocktakes':
+          kind = 'stocktake';
+          details
+            ..['label'] = row['name']
+            ..['lines'] = paper.parts;
         case 'stock_movements':
           kind = 'stock';
           details

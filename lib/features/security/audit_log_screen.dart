@@ -329,6 +329,12 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.purchaseSettings => l10n.purAuditSettings,
       AuditAction.syncSameDelivery => l10n.purAuditSameDelivery,
       AuditAction.syncSameSupplier => l10n.purAuditSameSupplier,
+      AuditAction.stockLocation => l10n.locAuditPlaces,
+      AuditAction.stocktakeApplied => l10n.locAuditStocktakeApplied,
+      AuditAction.stocktakeCancelled => l10n.locAuditStocktakeCancelled,
+      AuditAction.syncTransferTwice => l10n.locAuditTransferTwice,
+      AuditAction.syncTransferExtra => l10n.locAuditTransferExtra,
+      AuditAction.syncLateCount => l10n.locAuditLateCount,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -464,6 +470,12 @@ IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.purchaseSettings => Icons.local_shipping_outlined,
       AuditAction.syncSameDelivery => Icons.content_copy_outlined,
       AuditAction.syncSameSupplier => Icons.people_outline,
+      AuditAction.stockLocation => Icons.store_mall_directory_outlined,
+      AuditAction.stocktakeApplied => Icons.task_alt,
+      AuditAction.stocktakeCancelled => Icons.cancel_outlined,
+      AuditAction.syncTransferTwice => Icons.content_copy_outlined,
+      AuditAction.syncTransferExtra => Icons.add_box_outlined,
+      AuditAction.syncLateCount => Icons.schedule,
       null => Icons.info_outline,
     };
 

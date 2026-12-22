@@ -52,6 +52,7 @@ import '../security/pin_dialogs.dart';
 import '../settings/storage_providers.dart';
 import '../shifts/sale_shift_gate.dart';
 import '../stats/stats_providers.dart';
+import '../stock/location_screens.dart' show TakeFromChip;
 import '../stock/stock_providers.dart';
 import '../stock/stock_text.dart';
 import '../sync/removed_device.dart';
@@ -839,7 +840,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     const go = _StockAnswer(allowed: true);
     if (!featureOn(Feature.inventory)) return go;
     final l10n = AppLocalizations.of(context);
-    final place = await ref.read(stockPlaceProvider.future);
+    final place = await ref.read(salePlaceProvider.future);
     if (!mounted) return const _StockAnswer(allowed: false);
     if (place == null || place.belowZero != BelowZero.forbid) return go;
     final short = await stockShortages(
@@ -1065,8 +1066,13 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
             // …and what was not paid goes onto the customer's account, in
             // that same transaction.
             payment: payment,
+            // "Take from" another place (app 2.0.2): this sale only.
+            takeFrom: featureOn(Feature.multiLocation)
+                ? container.read(saleTakeFromProvider)
+                : null,
           );
       container.read(cartProvider.notifier).reset();
+      container.read(saleTakeFromProvider.notifier).choose(null);
       _approvedDiscount = null;
       container.read(saleCustomerProvider.notifier).clear(reprice: false);
       // New products, new prices and new "most sold" numbers.
@@ -2200,7 +2206,7 @@ class _CartList extends ConsumerWidget {
         ? ref.watch(cartStockProvider).value ?? const <int, StockShortage>{}
         : const <int, StockShortage>{};
     final stockForbidden = short.isNotEmpty &&
-        ref.watch(stockPlaceProvider).value?.belowZero == BelowZero.forbid;
+        ref.watch(salePlaceProvider).value?.belowZero == BelowZero.forbid;
 
     /// "Only 2 piece left" — or, with none there, what the stock becomes.
     String stockNote(StockShortage item) => item.haveThousandths > 0
@@ -2660,6 +2666,10 @@ class _TotalsPanel extends ConsumerWidget {
                               onTap: onPickCustomer,
                               onRemove: onRemoveCustomer,
                             ),
+                          // "Take from" another place (app 2.0.2): for whoever
+                          // may move stock, in a shop with several places.
+                          if (featureOn(Feature.multiLocation))
+                            const TakeFromChip(),
                           if (levels.length > 1)
                             _PriceLevelChip(
                               levels: levels,

@@ -52,7 +52,7 @@ class _StockProductScreenState extends ConsumerState<StockProductScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
-      final place = await container.read(stockPlaceProvider.future);
+      final place = await container.read(stockViewPlaceProvider.future);
       if (place == null) return;
       await write(place.id);
     } on Object catch (error, stack) {

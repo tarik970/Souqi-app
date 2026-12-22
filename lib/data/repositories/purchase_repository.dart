@@ -124,6 +124,14 @@ class PurchaseRepository {
   Future<void> deleteDraft(int id) =>
       _db.delete('stock_drafts', where: 'id = ?', whereArgs: [id]);
 
+  /// The kept correction of purchase [purchaseId] (app 2.0.2); null = none.
+  Future<SavedDraft?> correctionDraftOf(int purchaseId) async {
+    for (final kept in await drafts()) {
+      if (kept.draft.correctsId == purchaseId) return kept;
+    }
+    return null;
+  }
+
   // ---- Receiving ------------------------------------------------------------------
 
   /// "RECEIVE": everything [draft] says, in one transaction — and, when it
@@ -205,7 +213,12 @@ class PurchaseRepository {
       }
 
       final at = _ms(draft.purchasedAt ?? ShopClock.now());
-      final place = old?.locationId ?? await stock.sellsFrom();
+      // Where the goods come in: a correction's where the purchase was; else
+      // the place chosen (several locations, app 2.0.2 — one that is still
+      // there and switched on) or where this device sells from.
+      final place = old?.locationId ??
+          await _chosenPlace(txn, draft.locationId) ??
+          await stock.sellsFrom();
       if (place == null) throw const PurchaseException(PurchaseBlocker.gone);
       final number = await _counters.next(txn, CounterRepository.purchaseNo);
       final id = await txn.insert('purchases', {
@@ -313,6 +326,18 @@ class PurchaseRepository {
   }
 
   /// The number of a paper as it is read ("B-12").
+  static Future<int?> _chosenPlace(DatabaseExecutor txn, int? id) async {
+    if (id == null || !await StockLedger.severalPlaces(txn)) return null;
+    final rows = await txn.query(
+      'stock_locations',
+      columns: ['id'],
+      where: "id = ? AND is_active = 1 AND kind != 'TRANSIT'",
+      whereArgs: [id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : id;
+  }
+
   static Future<String> _docNo(
     DatabaseExecutor txn,
     String table,

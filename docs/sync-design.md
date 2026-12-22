@@ -4,9 +4,9 @@ Status: **APPROVED by the owner on 2026-12-06 with the answers in
 "Decisions" below. Phases 1.4a (app 1.4.0+8), 1.4b (1.4.1+9), 1.4c
 (1.4.2+10) and 1.4d (1.4.3+11) are built, all on schema 14; 1.4.4+12 and
 1.4.5+13 (protocol 6) and 1.4.6+14 (protocol 7) followed real-phone
-testing; 2.0.0+16 (schema 15, protocol 8) added stock and 2.0.1+17
-(protocol 9) purchases — see "What building 2.0.0 (stock) settled" and the
-section after it.** Where
+testing; 2.0.0+16 (schema 15, protocol 8) added stock, 2.0.1+17
+(protocol 9) purchases and 2.0.2+18 (protocol 10) several locations — see
+"What building 2.0.0 (stock) settled" and the two sections after it.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -1187,6 +1187,45 @@ role, and a 2.0.0 main device does not know the claim of a purchase.
 - **The supplier-balance rule** (`test/sync/purchase_sim.dart`), in every
   chaos run that keeps stock: what is owed to every supplier is the same on
   every device, and is the sum of the entries ever written on any of them.
+
+### What building 2.0.2 (several locations) settled
+
+**Protocol 10**, schema 15 unchanged. 2.0.1 and 2.0.2 refuse each other with
+"update the app", and both keep selling. A 2.0.1 counter would ignore its
+place (`devices.location_id`) and sell from the shop, would drop the new
+permissions and the stock scope with the next change of a role, and a 2.0.1
+main device would not put a second paper about a transfer right.
+
+- **Transfers, the papers about them and stocktake lines are written on every
+  device**, offline too, and travel like a purchase: a transfer goes up whole
+  with its lines and movements, and so does a paper about it
+  (`SyncOutbox._throughLines` follows `transfer_item_id` and
+  `receipt_item_id`). A transfer is never changed; neither is a paper.
+- **One new question, `xfer`**: before a device receives or cancels a
+  transfer it asks the main device (5 s at most) and takes everything it has
+  (`ClientRuntime.askTransfer`, pull after the answer). No answer: it goes by
+  its own copy. A 2.0.1 main device would answer "unknown".
+- **The first word stands** (`TransferRules`, in `StockKeeper.afterBatch`,
+  in the batch's transaction): of the papers that say the first word about a
+  transfer, the one the main device had first stands; another one is taken
+  back with `REVERSAL` movements under calculated ids, and is a line on the
+  review list. A paper about what was still on the way stands only while it
+  fits. Decided in the main device's own order, so a new main device decides
+  the same; what was taken back once stays taken back.
+- **An applied or cancelled stocktake is final** like a void
+  (`applied_at` is never emptied by a merge). Its lines that arrive later are
+  one question on the review list per stocktake (`StocktakeRepository.afterBatch`)
+  — counted from the batch, never from the counting phone's clock.
+- **Places, the switch and where each device sells from** are the main
+  device's rows and travel like any setting. A counter that has not heard of
+  the switch yet sells from the shop.
+- **A hand-in** shows transfers, papers about them and stocktake lines as
+  lines of their own.
+- **The transfer law** (`test/sync/place_sim.dart`), in the even chaos seeds
+  that keep stock (the odd ones run exactly as before): per transfer line,
+  sent = received + on the way + lost + returned, at most one first word
+  standing, the same status on every device; and an applied stocktake counts
+  each product once.
 
 ---
 

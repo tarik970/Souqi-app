@@ -172,6 +172,8 @@ const Map<Permission, HubOnlyReason> _hubOnlyOnClient = {
   Permission.deleteInvoices: HubOnlyReason.deleteInvoices,
   Permission.bulkPriceCost: HubOnlyReason.generic,
   Permission.manageUsers: HubOnlyReason.generic,
+  // A stocktake is reviewed and applied on the main device (app 2.0.2).
+  Permission.approveStocktake: HubOnlyReason.generic,
 };
 
 /// "Adding products and changing their prices is switched off for this

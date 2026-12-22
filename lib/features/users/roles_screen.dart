@@ -58,10 +58,13 @@ int? parseDiscountPercent(String input) {
 }
 
 /// A shop that keeps no stock reads no word about it, and is not told of
-/// permissions it cannot see.
+/// permissions it cannot see (those of several places: app 2.0.2).
 bool _shown(Permission permission) => purchasePermissions.contains(permission)
     ? featureOn(Feature.purchases)
-    : featureOn(Feature.inventory) || !stockPermissions.contains(permission);
+    : locationPermissions.contains(permission)
+        ? featureOn(Feature.multiLocation)
+        : featureOn(Feature.inventory) ||
+            !stockPermissions.contains(permission);
 
 /// THE ROLES: Owner, Manager, Cashier and the shop's own — each with what
 /// it may do. The Owner's alone is not editable.
@@ -473,6 +476,10 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                 ),
               ),
               for (final area in ScopeArea.values)
+                // The places of the stock (app 2.0.2): only in a shop that
+                // has several.
+                if (area != ScopeArea.stock ||
+                    featureOn(Feature.multiLocation))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: InputDecorator(
@@ -481,12 +488,14 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                     ),
                     child: DropdownButton<DataScope>(
                       key: ValueKey('scope-${area.wire}'),
-                      value: _scopes[area] ?? DataScope.all,
+                      value: area.choices.contains(_scopes[area])
+                          ? _scopes[area]
+                          : DataScope.all,
                       isExpanded: true,
                       isDense: true,
                       underline: const SizedBox.shrink(),
                       items: [
-                        for (final scope in DataScope.values)
+                        for (final scope in area.choices)
                           DropdownMenuItem(
                             key: ValueKey('scope-${area.wire}-${scope.wire}'),
                             value: scope,

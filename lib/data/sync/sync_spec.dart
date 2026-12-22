@@ -277,6 +277,10 @@ abstract final class SyncSpec {
     'stocktake_lines',
     'transfer_receipts',
     'transfer_receipt_items',
+    // A transfer is never changed (app 2.0.2): what became of it is a
+    // paper of its own.
+    'stock_transfers',
+    'stock_transfer_items',
   };
 
   /// The references of [table], the common ones included.

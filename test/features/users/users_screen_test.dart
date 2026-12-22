@@ -21,6 +21,13 @@ import 'users_test_kit.dart';
 /// SETTINGS → USERS (app 1.3.0): the first Owner, adding and changing
 /// users, the roles and their permissions, and what happens to the shop PIN
 /// once other users exist.
+/// The lists whose scope the role editor asks about in a shop with one
+/// place: the stock's only with several places (app 2.0.2).
+final onePlaceAreas = [
+  for (final area in ScopeArea.values)
+    if (area != ScopeArea.stock) area,
+];
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -527,7 +534,9 @@ void main() {
         (tester) async {
       final app = await open(tester, asSami: true);
       expect(app.session.allows(Permission.returns), isFalse);
-      FeatureGate.switchOn([Feature.inventory, Feature.purchases]);
+      FeatureGate.switchOn(
+        [Feature.inventory, Feature.purchases, Feature.multiLocation],
+      );
       final cashier = await roleOf(tester, RolePreset.cashier);
       await tester.tap(key('role-row-${cashier.id}'));
       await animated(tester);
@@ -551,12 +560,15 @@ void main() {
 
       // Not a percentage: not saved.
       await tester.enterText(key('role-discount-max'), '150');
+      // (Save is at the foot of the page: the matrix of 2.0.2 is longer.)
+      await reach(tester, key('role-save'));
       await tapAndWait(tester, key('role-save'));
       await reach(tester, key('role-discount-max'));
       expect(find.text(l10n.roleEditDiscountInvalid), findsOneWidget);
       expect(find.byType(RoleEditScreen), findsOneWidget);
 
       await tester.enterText(key('role-discount-max'), '12.5');
+      await reach(tester, key('perm-returns'));
       await tapAndWait(tester, key('perm-returns'));
       await reach(tester, key('role-save'));
       await tester.tap(key('role-save'));
@@ -591,7 +603,9 @@ void main() {
     usersTest('the switches stand in groups, each under its heading — every '
         'permission once', (tester) async {
       await open(tester);
-      FeatureGate.switchOn([Feature.inventory, Feature.purchases]);
+      FeatureGate.switchOn(
+        [Feature.inventory, Feature.purchases, Feature.multiLocation],
+      );
       final cashier = await roleOf(tester, RolePreset.cashier);
       await tester.tap(key('role-row-${cashier.id}'));
       await animated(tester);
@@ -633,7 +647,11 @@ void main() {
       }
       expect(
         find.byType(SwitchListTile),
-        findsNWidgets(Permission.values.length - purchasePermissions.length),
+        findsNWidgets(
+          Permission.values.length -
+              purchasePermissions.length -
+              locationPermissions.length,
+        ),
       );
     });
 
@@ -736,7 +754,7 @@ void main() {
 
       await reach(tester, key('role-scopes-title'));
       expect(find.text(l10n.prmScopeTitle), findsOneWidget);
-      for (final area in ScopeArea.values) {
+      for (final area in onePlaceAreas) {
         await reach(tester, key('scope-${area.wire}'));
         expect(shown(tester, area), DataScope.own, reason: area.wire);
       }
@@ -808,7 +826,7 @@ void main() {
       await reach(tester, key('scope-payments'));
       expect(shown(tester, ScopeArea.payments), DataScope.all);
       await tapAndWait(tester, key('role-reset'));
-      for (final area in ScopeArea.values) {
+      for (final area in onePlaceAreas) {
         await reach(tester, key('scope-${area.wire}'));
         expect(shown(tester, area), DataScope.own, reason: area.wire);
       }
@@ -827,7 +845,7 @@ void main() {
       // A new role.
       await tester.tap(key('roles-add'));
       await animated(tester);
-      for (final area in ScopeArea.values) {
+      for (final area in onePlaceAreas) {
         await reach(tester, key('scope-${area.wire}'));
         expect(shown(tester, area), DataScope.all, reason: area.wire);
       }
@@ -882,7 +900,9 @@ void main() {
 
     usersTest('the Owner role is shown and cannot be changed', (tester) async {
       await open(tester);
-      FeatureGate.switchOn([Feature.inventory, Feature.purchases]);
+      FeatureGate.switchOn(
+        [Feature.inventory, Feature.purchases, Feature.multiLocation],
+      );
       final ownerRole = await roleOf(tester, RolePreset.owner);
       await tester.tap(key('role-row-${ownerRole.id}'));
       await animated(tester);

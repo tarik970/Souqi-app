@@ -332,6 +332,12 @@ ReviewText reviewText(
     case AuditAction.syncOversold || AuditAction.syncCountAgain:
       final stock = stockReviewText(l10n, line, name: label, locale: locale);
       return ReviewText(title: stock.title, body: stock.body);
+    // Several places (app 2.0.2, `stock_text.dart`).
+    case AuditAction.syncTransferTwice ||
+          AuditAction.syncTransferExtra ||
+          AuditAction.syncLateCount:
+      final place = placeReviewText(l10n, line, locale: locale);
+      return ReviewText(title: place.title, body: place.body);
     // Purchases (app 2.0.1, `purchase_text.dart`).
     case AuditAction.syncSameDelivery || AuditAction.syncSameSupplier:
       final twice = purchaseReviewText(l10n, line);

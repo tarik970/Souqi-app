@@ -100,7 +100,9 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
           _DraftTile(
             draft: draft,
             locale: locale,
-            onTap: () => openPurchaseForm(context, draftId: draft.id),
+            onTap: () => draft.draft.correctsId == null
+                ? openPurchaseForm(context, draftId: draft.id)
+                : openCorrectionDraft(context, draft),
           ),
       if (showDrafts) const Divider(),
       if (purchases != null && purchases.isEmpty)
@@ -351,13 +353,17 @@ class _DraftTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final id = draft.draft.supplierId;
     final supplier = id == null ? null : ref.watch(supplierProvider(id)).value;
+    // A correction kept as a draft (app 2.0.2) says so.
+    final what = draft.draft.correctsId == null
+        ? l10n.purDraft
+        : l10n.purCorrectTitle;
     return ListTile(
       key: ValueKey('purchase-draft-${draft.id}'),
-      leading: const Icon(Icons.edit_note),
+      leading: Icon(
+        draft.draft.correctsId == null ? Icons.edit_note : Icons.edit_document,
+      ),
       title: Text(
-        supplier == null
-            ? l10n.purDraft
-            : '${l10n.purDraft}: ${supplierName(l10n, supplier)}',
+        supplier == null ? what : '$what: ${supplierName(l10n, supplier)}',
       ),
       subtitle: Text(
         [

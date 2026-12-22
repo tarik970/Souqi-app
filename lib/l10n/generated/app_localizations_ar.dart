@@ -12856,4 +12856,872 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get purAuditSameSupplier => 'مورد ربما أُضيف مرتين';
+
+  @override
+  String get locUnknown => 'مكان غير معروف';
+
+  @override
+  String get locOnTheWay => 'في الطريق';
+
+  @override
+  String get locShop => 'المحل';
+
+  @override
+  String get locNameTaken => 'يوجد مكان آخر بهذا الاسم.';
+
+  @override
+  String get locNoName => 'اكتب اسماً.';
+
+  @override
+  String locInUse(String names) {
+    return 'جهاز يبيع من هذا المكان: $names. اختر له مكاناً آخر أولاً.';
+  }
+
+  @override
+  String get locFixed => 'لا يمكن تغيير هذا المكان بهذه الطريقة.';
+
+  @override
+  String get locAskRolesTitle => 'إعطاء المدراء صلاحيات الأماكن؟';
+
+  @override
+  String get locAskRolesText =>
+      'الأدوار الحالية لا تأخذ شيئاً جديداً وحدها. سيستطيع المدراء إرسال البضاعة واستلامها بين الأماكن واعتماد الجرد.';
+
+  @override
+  String get locSettingsUse => 'عدة أماكن';
+
+  @override
+  String get locSettingsUseHint =>
+      'مستودعات وسيارات، نقل بينها، وجرد بعدة أشخاص';
+
+  @override
+  String get locPlacesTitle => 'الأماكن';
+
+  @override
+  String get locPlacesHint => 'المستودعات والسيارات، ومن أين يبيع كل جهاز';
+
+  @override
+  String get locOnTitle => 'استخدام عدة أماكن؟';
+
+  @override
+  String get locOffTitle => 'إيقاف عدة أماكن؟';
+
+  @override
+  String get locOnText =>
+      'يمكنك بعدها إضافة مستودعات وسيارات، واختيار من أين يبيع كل جهاز، ونقل البضاعة بين الأماكن، والجرد بعدة أشخاص. لا يتغير شيء حتى تضيف مكاناً.';
+
+  @override
+  String get locOffText =>
+      'تعود كل الأجهزة للبيع من المحل ولا تذكر أي شاشة الأماكن. لا يُحذف شيء؛ وما في الطريق يبقى في الطريق.';
+
+  @override
+  String get locSwitchOn => 'استخدام';
+
+  @override
+  String get locSwitchOff => 'إيقاف';
+
+  @override
+  String get locAdd => 'مكان جديد';
+
+  @override
+  String get locSwitchedOff => 'متوقف';
+
+  @override
+  String get locNeedsReceiptShort => 'يستلم بتأكيد';
+
+  @override
+  String get locOneStepShort => 'يستلم بخطوة واحدة';
+
+  @override
+  String get locDevicesTitle => 'من أين يبيع كل جهاز';
+
+  @override
+  String get locDevicesHint =>
+      'البيع يأخذ بضاعته من هذا المكان. لا يتغير شيء في الماضي.';
+
+  @override
+  String get locKindShop => 'المحل';
+
+  @override
+  String get locKindVan => 'سيارة';
+
+  @override
+  String get locKindWarehouse => 'مستودع';
+
+  @override
+  String get locName => 'الاسم';
+
+  @override
+  String get locNeedsReceipt => 'الاستلام بتأكيد';
+
+  @override
+  String get locNeedsReceiptHint =>
+      'البضاعة المرسلة إلى هنا تبقى «في الطريق» حتى يقول أحد هنا ما وصل. عند الإيقاف: تصل فوراً (مستودع بجانب المحل).';
+
+  @override
+  String get locEmptyNow => 'فارغ الآن';
+
+  @override
+  String get locEmptyNowHint => 'كل منتج يبدأ هنا من 0؛ لا حاجة للجرد';
+
+  @override
+  String get locActive => 'مستخدم';
+
+  @override
+  String get locActiveHint =>
+      'عند الإيقاف يحتفظ المكان بسجله ولا يُعرض في أي مكان';
+
+  @override
+  String get locTakeFrom => 'الأخذ من';
+
+  @override
+  String locTakeFromPlace(String place) {
+    return 'من: $place';
+  }
+
+  @override
+  String get locChoose => 'اختر مكاناً';
+
+  @override
+  String get sttClosed => 'انتهى هذا الجرد. لا يُعدّ فيه شيء آخر.';
+
+  @override
+  String get sttWhere => 'أين (اختياري)';
+
+  @override
+  String get sttWhereHint => 'الثلاجة، الغرفة الخلفية…';
+
+  @override
+  String get sttCountHintHidden =>
+      'امسح أو ابحث، ثم اكتب كم ترى. أسطر المنتج الواحد تُجمع. الجهاز الرئيسي يقارنها لاحقاً.';
+
+  @override
+  String get sttCountHint =>
+      'امسح أو ابحث، ثم اكتب كم ترى. أسطر المنتج الواحد تُجمع.';
+
+  @override
+  String get sttMyLines =>
+      'ما عُدّ على هذا الجهاز — اضغط على خطأ لعدّه من جديد';
+
+  @override
+  String sttExpected(String qty) {
+    return 'يجب أن يكون $qty';
+  }
+
+  @override
+  String get xfrTitle => 'النقل بين الأماكن';
+
+  @override
+  String get xfrSend => 'إرسال بضاعة';
+
+  @override
+  String xfrSendCount(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجين',
+      one: 'منتج واحد',
+    );
+    return 'إرسال $_temp0';
+  }
+
+  @override
+  String get xfrWaiting => 'بانتظار الاستلام';
+
+  @override
+  String get xfrNone => 'لا يوجد نقل بعد.';
+
+  @override
+  String get xfrNoneWaiting => 'لا شيء في الطريق.';
+
+  @override
+  String get xfrFrom => 'من';
+
+  @override
+  String get xfrTo => 'إلى';
+
+  @override
+  String get xfrAddHint => 'ابحث عن المنتجات المراد إرسالها أو امسحها.';
+
+  @override
+  String get xfrHowMany => 'كم سترسل؟';
+
+  @override
+  String xfrThereIs(String qty) {
+    return 'الموجود: $qty';
+  }
+
+  @override
+  String get xfrQty => 'الكمية';
+
+  @override
+  String get xfrStatusMoved => 'نُقل';
+
+  @override
+  String get xfrStatusOnTheWay => 'في الطريق';
+
+  @override
+  String get xfrStatusShort => 'استُلم، وجزء منه ما زال في الطريق';
+
+  @override
+  String get xfrStatusReceived => 'استُلم';
+
+  @override
+  String get xfrStatusCancelled => 'أُلغي';
+
+  @override
+  String get xfrKindReceived => 'استلام';
+
+  @override
+  String get xfrKindLater => 'وصل لاحقاً';
+
+  @override
+  String get xfrKindReturned => 'لم يخرج أصلاً';
+
+  @override
+  String get xfrKindLost => 'ضائع';
+
+  @override
+  String get xfrKindCancelled => 'إلغاء';
+
+  @override
+  String get xfrRefusedPlaces => 'اختر مكانين مختلفين مستخدمين.';
+
+  @override
+  String get xfrRefusedEmpty => 'أضف منتجاً واحداً على الأقل.';
+
+  @override
+  String xfrAlreadyDone(String what, String device) {
+    return 'تم من قبل: «$what» على $device.';
+  }
+
+  @override
+  String get xfrRefusedTooMuch => 'أكثر مما بقي في الطريق.';
+
+  @override
+  String get xfrRefusedNotOpen => 'لا يمكن تسجيل شيء على هذا النقل الآن.';
+
+  @override
+  String xfrSaved(String what) {
+    return 'تم الحفظ: $what';
+  }
+
+  @override
+  String get xfrReceive => 'استلام';
+
+  @override
+  String get xfrCancel => 'إلغاء النقل';
+
+  @override
+  String get xfrCancelTitle => 'إلغاء هذا النقل؟';
+
+  @override
+  String get xfrCancelText =>
+      'لم يُستلم شيء: كل شيء يعود إلى المكان الذي أُرسل منه.';
+
+  @override
+  String xfrSentQty(String qty) {
+    return 'أُرسل $qty';
+  }
+
+  @override
+  String xfrReceivedQty(String qty) {
+    return 'استُلم $qty';
+  }
+
+  @override
+  String xfrWayQty(String qty) {
+    return 'في الطريق $qty';
+  }
+
+  @override
+  String xfrExtraQty(String qty) {
+    return 'زيادة $qty';
+  }
+
+  @override
+  String xfrBackQty(String qty) {
+    return 'عاد $qty';
+  }
+
+  @override
+  String xfrLostQty(String qty) {
+    return 'ضاع $qty';
+  }
+
+  @override
+  String get xfrPapers => 'ما حدث له';
+
+  @override
+  String get xfrUndone => 'لم يُحتسب: سُجّل مرتين';
+
+  @override
+  String get xfrReceiveHint =>
+      'اكتب ما وصل فعلاً. الناقص يبقى في الطريق؛ والزيادة تُستلم.';
+
+  @override
+  String get xfrLaterHint => 'ما الذي وصل من الباقي بعد ذلك؟';
+
+  @override
+  String get xfrReturnedHint => 'ما الذي لم يخرج من الباقي؟ يعود إلى المُرسِل.';
+
+  @override
+  String get xfrLostHint => 'ما الذي ضاع من الباقي؟ يُشطب.';
+
+  @override
+  String get xfrPaperTitle => 'سند نقل';
+
+  @override
+  String xfrPaperNo(String no) {
+    return 'نقل رقم $no';
+  }
+
+  @override
+  String get xfrPaperLines => 'عدد المنتجات';
+
+  @override
+  String get xfrPaperHandedOver => 'المُسلِّم';
+
+  @override
+  String get xfrPaperTakenOver => 'المُستلِم';
+
+  @override
+  String xfrHomeForgotten(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count عملية نقل',
+      many: '$count عملية نقل',
+      few: '$count عمليات نقل',
+      two: 'عمليتا نقل',
+      one: 'عملية نقل واحدة',
+    );
+    return '$_temp0 لم تُستلم منذ 3 أيام';
+  }
+
+  @override
+  String get sttTitle => 'الجرد';
+
+  @override
+  String get sttNew => 'جرد جديد';
+
+  @override
+  String get sttNone =>
+      'لا يوجد جرد بعد. الجرد يتيح لعدة أشخاص العدّ، والجهاز الرئيسي يقارن قبل أن يتغير شيء.';
+
+  @override
+  String sttDefaultName(String date) {
+    return 'جرد $date';
+  }
+
+  @override
+  String get sttStatusOpen => 'مفتوح — جارٍ العدّ';
+
+  @override
+  String get sttStatusApplied => 'مُعتمد';
+
+  @override
+  String get sttStatusCancelled => 'ملغى';
+
+  @override
+  String get sttScopeAll => 'كل شيء';
+
+  @override
+  String get sttScopeGroup => 'مجموعات';
+
+  @override
+  String get sttScopeSupplier => 'بضاعة مورّد';
+
+  @override
+  String get sttScopeShelf => 'رفّ';
+
+  @override
+  String get sttScopeList => 'قائمة';
+
+  @override
+  String get sttName => 'الاسم (اختياري)';
+
+  @override
+  String get sttNameHint => 'نهاية السنة، المشروبات…';
+
+  @override
+  String get sttPlace => 'المكان';
+
+  @override
+  String get sttWhat => 'ما الذي يُعدّ';
+
+  @override
+  String get sttShelf => 'الرفّ';
+
+  @override
+  String get sttShelfHint => 'يُعدّ كل ما يوجد هناك؛ لا يوجد «غير معدود».';
+
+  @override
+  String get sttHide => 'إخفاء الكمية المتوقعة';
+
+  @override
+  String get sttHideHint => 'يُنصح به: يعدّ الناس ما يرونه لا ما يقوله التطبيق';
+
+  @override
+  String get sttStart => 'بدء العدّ';
+
+  @override
+  String sttAt(String place) {
+    return 'في: $place';
+  }
+
+  @override
+  String sttSize(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+    );
+    return '$_temp0 للعدّ';
+  }
+
+  @override
+  String sttLines(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count سطر معدود',
+      many: '$count سطراً معدوداً',
+      few: '$count أسطر معدودة',
+      two: 'سطران معدودان',
+      one: 'سطر واحد معدود',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sttHidden => 'من يعدّ لا يرى الكمية المتوقعة.';
+
+  @override
+  String get sttShown => 'من يعدّ يرى الكمية المتوقعة.';
+
+  @override
+  String sttClosedAt(String time) {
+    return 'انتهى $time';
+  }
+
+  @override
+  String get sttCount => 'عدّ';
+
+  @override
+  String get sttReview => 'المراجعة والاعتماد';
+
+  @override
+  String get sttCancel => 'إلغاء الجرد';
+
+  @override
+  String get sttCancelTitle => 'إلغاء هذا الجرد؟';
+
+  @override
+  String get sttCancelText =>
+      'لن يُحتسب شيء مما عُدّ فيه. ولا يمكن فتحه مرة أخرى.';
+
+  @override
+  String get sttReplaceTitle => 'عدّه من جديد';
+
+  @override
+  String sttReplaceWas(String qty) {
+    return 'كان السطر $qty. الرقم الجديد يحل محله.';
+  }
+
+  @override
+  String sttMatches(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج مطابق',
+      many: '$count منتجاً مطابقاً',
+      few: '$count منتجات مطابقة',
+      two: 'منتجان مطابقان',
+      one: 'منتج واحد مطابق',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sttMatchesTitle => 'مطابقة';
+
+  @override
+  String sttTotalDifference(String amount) {
+    return 'قيمة الفروقات $amount';
+  }
+
+  @override
+  String get sttQuietDevices => 'أجهزة لم ترسل بعد';
+
+  @override
+  String sttDifferences(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count فرق، الأكبر قيمة أولاً',
+      many: '$count فرقاً، الأكبر قيمة أولاً',
+      few: '$count فروقات، الأكبر قيمة أولاً',
+      two: 'فرقان، الأكبر قيمة أولاً',
+      one: 'فرق واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sttDifferenceLine(String expected, String counted) {
+    return 'المتوقع $expected، المعدود $counted';
+  }
+
+  @override
+  String get sttCountAgainHint =>
+      'لست متأكداً؟ قبل الاعتماد افتح الجرد على الجهاز الذي عدّه، واضغط على السطر تحت «ما عُدّ على هذا الجهاز» وعدّه من جديد: الرقم الجديد يحل محل الخطأ.';
+
+  @override
+  String get sttTwice => 'عُدّ على جهازين';
+
+  @override
+  String sttTwiceLine(String counts) {
+    return '$counts. نفس الرفّ مرتين؟';
+  }
+
+  @override
+  String get sttAddThem => 'جمعهما';
+
+  @override
+  String sttKeepOne(String device, String qty) {
+    return '$device فقط: $qty';
+  }
+
+  @override
+  String sttDeviceNo(String no) {
+    return 'جهاز $no';
+  }
+
+  @override
+  String get sttSoldMeanwhile => 'بيع أثناء العدّ';
+
+  @override
+  String sttSoldLine(String qty, String from, String to) {
+    return 'بيع $qty بين $from و$to';
+  }
+
+  @override
+  String get sttCountedAfter => 'عُدّ بعد البيع';
+
+  @override
+  String get sttCountedBefore => 'عُدّ قبل البيع';
+
+  @override
+  String sttMissing(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج غير معدود',
+      many: '$count منتجاً غير معدود',
+      few: '$count منتجات غير معدودة',
+      two: 'منتجان غير معدودين',
+      one: 'منتج واحد غير معدود',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sttMissingZero => 'اجعلها 0';
+
+  @override
+  String get sttMissingZeroHint => 'عند الإيقاف: تبقى كما هي';
+
+  @override
+  String get sttApply => 'اعتماد';
+
+  @override
+  String get sttApplyTitle => 'اعتماد الجرد؟';
+
+  @override
+  String sttApplyText(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج يأخذ',
+      many: '$count منتجاً يأخذ',
+      few: '$count منتجات تأخذ',
+      two: 'منتجان يأخذان',
+      one: 'منتج واحد يأخذ',
+    );
+    return '$_temp0 الرقم المعدود. لا يتغير الجرد بعد ذلك أبداً؛ والرقم الخاطئ يُعدّ من جديد.';
+  }
+
+  @override
+  String get sttApplyQuiet =>
+      'بعض الأجهزة لم ترسل بعد. ما عدّته دون اتصال سيصل متأخراً ويذهب إلى قائمة المراجعة.';
+
+  @override
+  String sttApplied(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+    );
+    return 'اعتُمد: $_temp0';
+  }
+
+  @override
+  String get sttEmpty => 'لم يُعدّ شيء بعد.';
+
+  @override
+  String locElsewhere(String place, String qty) {
+    return '$place: $qty';
+  }
+
+  @override
+  String locElsewhereMove(String place, String qty, String move) {
+    return '$place: $qty ← انقل $move';
+  }
+
+  @override
+  String get locReportTitle => 'تقرير الأماكن';
+
+  @override
+  String get locReport7 => '7 أيام';
+
+  @override
+  String get locReport30 => '30 يوماً';
+
+  @override
+  String get locReport90 => '90 يوماً';
+
+  @override
+  String get locReportNothing => 'لا شيء بعد.';
+
+  @override
+  String get locReportStock => 'المخزون والقيمة لكل مكان';
+
+  @override
+  String locReportProducts(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String locReportBelowZero(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+    );
+    return '$_temp0 تحت الصفر، غير مطروحة';
+  }
+
+  @override
+  String locReportNoCost(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج بلا تكلفة',
+      many: '$count منتجاً بلا تكلفة',
+      few: '$count منتجات بلا تكلفة',
+      two: 'منتجان بلا تكلفة',
+      one: 'منتج واحد بلا تكلفة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get locReportPeriod => 'الفترة والمكان';
+
+  @override
+  String get locReportAllPlaces => 'كل الأماكن';
+
+  @override
+  String get locReportMoves => 'الحركات حسب النوع';
+
+  @override
+  String locReportLines(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count سطر',
+      many: '$count سطراً',
+      few: '$count أسطر',
+      two: 'سطران',
+      one: 'سطر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get locReportLosses => 'الخسائر';
+
+  @override
+  String get locReportCountDifference => 'فرق الجرد';
+
+  @override
+  String get locAuditPlaces => 'الأماكن';
+
+  @override
+  String get locAuditStocktakeApplied => 'اعتماد جرد';
+
+  @override
+  String get locAuditStocktakeCancelled => 'إلغاء جرد';
+
+  @override
+  String get locAuditTransferTwice => 'نقل سُجّل مرتين';
+
+  @override
+  String get locAuditTransferExtra => 'استُلم أكثر مما أُرسل';
+
+  @override
+  String get locAuditLateCount => 'عدّ بعد انتهاء جرد';
+
+  @override
+  String get locFactOn => 'تشغيل عدة أماكن';
+
+  @override
+  String get locFactOff => 'إيقاف عدة أماكن';
+
+  @override
+  String locFactAdded(String name) {
+    return 'مكان جديد: $name';
+  }
+
+  @override
+  String locFactReceiptOn(String name) {
+    return '$name: يستلم بتأكيد';
+  }
+
+  @override
+  String locFactReceiptOff(String name) {
+    return '$name: يستلم بخطوة واحدة';
+  }
+
+  @override
+  String locFactActive(String name) {
+    return '$name مستخدم';
+  }
+
+  @override
+  String locFactInactive(String name) {
+    return '$name متوقف';
+  }
+
+  @override
+  String locFactDevice(String device, String place) {
+    return '$device يبيع من $place';
+  }
+
+  @override
+  String locFactZeroed(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count منتج صار 0',
+      many: '$count منتجاً صار 0',
+      few: '$count منتجات صارت 0',
+      two: 'منتجان صارا 0',
+      one: 'منتج واحد صار 0',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String locHandInTransfer(String doc) {
+    return 'نقل $doc';
+  }
+
+  @override
+  String locHandInReceipt(String what, String transfer) {
+    return '$what للنقل $transfer';
+  }
+
+  @override
+  String locHandInStocktake(String name, int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count سطر',
+      many: '$count سطراً',
+      few: '$count أسطر',
+      two: 'سطران',
+      one: 'سطر واحد',
+    );
+    return 'جرد $name: $_temp0';
+  }
+
+  @override
+  String get locPermTransfer => 'إرسال واستلام البضاعة بين الأماكن';
+
+  @override
+  String get locPermApprove => 'مراجعة الجرد واعتماده';
+
+  @override
+  String get locScopeStock => 'مخزون';
+
+  @override
+  String get locReasonLost => 'ضاع في الطريق';
+
+  @override
+  String locReviewTwiceTitle(String transfer) {
+    return 'النقل $transfer سُجّل مرتين';
+  }
+
+  @override
+  String locReviewTwiceText(String what, String device) {
+    return '«$what» على $device جاء بعد الكلمة الأولى ولم يُحتسب. تحقق من البضاعة إن كان المقصود كليهما.';
+  }
+
+  @override
+  String locReviewExtraTitle(String transfer) {
+    return 'وصل مع النقل $transfer أكثر مما أُرسل';
+  }
+
+  @override
+  String locReviewExtraText(String goods, String from) {
+    return '$goods. خُصمت من $from.';
+  }
+
+  @override
+  String locReviewLateTitle(String name) {
+    return 'عُدّ بعد انتهاء الجرد $name';
+  }
+
+  @override
+  String locReviewLateText(int nCount, String count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count سطر',
+      many: '$count سطراً',
+      few: '$count أسطر',
+      two: 'سطران',
+      one: 'سطر واحد',
+    );
+    return '$_temp0 من $device لم تُحتسب. عدّ المنتج من جديد إن كان الرقم خاطئاً.';
+  }
+
+  @override
+  String get purPlace => 'المكان';
 }

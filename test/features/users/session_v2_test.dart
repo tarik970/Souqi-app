@@ -245,6 +245,12 @@ void main() {
         'manager and the owner see everything', () async {
       var session = await UserSession.load(db(), keepUserId: cashier.id);
       for (final area in ScopeArea.values) {
+        // The stock is nobody's own (app 2.0.2): this device's place.
+        if (area == ScopeArea.stock) {
+          expect(session.scopeOf(area), DataScope.device);
+          expect(session.listScope(area).thisDeviceOnly, isTrue);
+          continue;
+        }
         expect(session.scopeOf(area), DataScope.own);
         final scope = session.listScope(area);
         expect(scope.userId, cashier.id);

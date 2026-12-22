@@ -19,6 +19,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/db_test_utils.dart';
 import 'ops_14d.dart';
+import 'place_sim.dart';
 import 'purchase_sim.dart';
 import 'shop_ops.dart';
 import 'sim_cards.dart';
@@ -143,6 +144,9 @@ void main() {
         sim,
         Random(seed),
         stock: seed % 5 != 4 && Platform.environment['SOUQI_STOCK'] != 'off',
+        // Several places (app 2.0.2): in every other seed that keeps stock
+        // (`set SOUQI_PLACES=off` — none, every seed the day of 2.0.1).
+        places: seed.isEven && Platform.environment['SOUQI_PLACES'] != 'off',
       );
       await chaos.run();
     }, timeout: const Timeout(Duration(minutes: 15)));
@@ -150,18 +154,22 @@ void main() {
 }
 
 class _Chaos {
-  _Chaos(this.sim, this.random, {required this.stock}) {
+  _Chaos(this.sim, this.random, {required this.stock, this.places = false}) {
     ops[sim.hub] = ShopOps(
       sim.hub.db,
       random,
       name: 'h',
       cipher: sim.hub.cipher,
       stock: stock,
+      places: places,
     );
   }
 
   /// The shop keeps stock some of the day (app 2.0.0).
   final bool stock;
+
+  /// It has several places, transfers and stocktakes (app 2.0.2).
+  final bool places;
 
   /// Every movement any device ever wrote.
   final StockBook goods = StockBook();
@@ -445,6 +453,7 @@ class _Chaos {
       name: before.name,
       cipher: device.cipher,
       stock: stock,
+      places: places,
     )
       ..deletedInvoices.addAll(before.deletedInvoices)
       ..deletedExpenses.addAll(before.deletedExpenses)
@@ -491,6 +500,7 @@ class _Chaos {
       name: _formerBefore!.name,
       cipher: old.cipher,
       stock: stock,
+      places: places,
     );
     // What the old Hub deleted and a counter of the shop still holds is
     // not deleted in the shop [chosen] leads now: an epoch reconcile
@@ -895,6 +905,7 @@ class _Chaos {
       name: before.name,
       cipher: before.cipher,
       stock: stock,
+      places: places,
     )
       ..deletedInvoices.addAll(before.deletedInvoices)
       ..deletedExpenses.addAll(before.deletedExpenses)
@@ -925,6 +936,7 @@ class _Chaos {
       name: 'c${sim.clients.length}x',
       cipher: device.cipher,
       stock: stock,
+      places: places,
     );
   }
 
@@ -1311,6 +1323,8 @@ class _Chaos {
     );
     // THE GOODS LAW (app 2.0.0), and no movement is lost.
     await SimStock.expectGoodsLaw(sim.hub, active, when: when);
+    // Law 4, transfers, and the stocktakes (app 2.0.2).
+    await SimPlaces.expectPlaceLaw(sim.hub, active, when: when);
     await goods.expectOnMain(
       sim.hub,
       excused: {...away, ?formerHub},

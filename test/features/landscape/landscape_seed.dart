@@ -3,6 +3,9 @@ import 'package:souqi/core/security/code_cipher.dart';
 import 'package:souqi/core/vouchers/code_import.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/repositories/customer_repository.dart';
+import 'package:souqi/data/repositories/location_repository.dart';
+import 'package:souqi/data/repositories/stocktake_repository.dart';
+import 'package:souqi/data/repositories/transfer_repository.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
 import 'package:souqi/data/repositories/product_group_repository.dart';
 import 'package:souqi/data/repositories/purchase_repository.dart';
@@ -15,7 +18,11 @@ import 'package:souqi/domain/models/customer.dart';
 import 'package:souqi/domain/models/product.dart';
 import 'package:souqi/domain/models/purchase.dart';
 import 'package:souqi/domain/models/stock.dart';
+import 'package:souqi/domain/models/stocktake.dart';
 import 'package:souqi/domain/models/supplier.dart';
+import 'package:souqi/domain/models/transfer.dart';
+import 'package:souqi/features/stock/transfer_paper.dart';
+import 'package:souqi/features/stock/transfer_screens.dart';
 
 import '../../data/db_test_utils.dart';
 import 'landscape_kit.dart';
@@ -294,3 +301,117 @@ Future<void> busyCardsShop(AppDatabase database) async {
   await SettingsRepository(database.db)
       .setString(SettingsKeys.shopType, 'CARDS');
 }
+
+/// A place's name as long as real ones get.
+const sidewaysStore = 'مستودع المنطقة الصناعية الكبير — الطابق الثاني';
+const sidewaysVan = 'سيارة التوزيع رقم 3 — خط الريف الشمالي';
+
+/// Transfer 2 of [busyPlaces], read once it is made (still on its way).
+StockTransfer? sidewaysTransfer;
+
+/// Stocktake 1 of [busyPlaces] (open), read once it is made.
+Stocktake? sidewaysStocktake;
+
+/// [busyStock] IN SEVERAL PLACES (app 2.0.2): place 3 the store (one step),
+/// place 4 the van (receives), a phone that sells from the van. Transfers:
+/// 1 to the van, received short; 2 to the van, on its way; 3 to the store;
+/// 4 cancelled. Stocktake 1 is open — counted on two phones, sold while
+/// counting, a line replaced —, stocktake 2 is applied.
+Future<void> busyPlaces(AppDatabase database) async {
+  await busyStock(database);
+  final db = database.db;
+  final places = LocationRepository(db);
+  await places.switchOn();
+  final shop = (await StockRepository(db).here())!.id;
+  final store =
+      await places.add(name: sidewaysStore, kind: StockLocation.warehouse);
+  final van = await places.add(name: sidewaysVan, kind: StockLocation.van);
+  await db.insert('devices', {
+    'device_no': 2,
+    'install_id': 'van-phone',
+    'paired_at': 1,
+    'name': 'هاتف سائق السيارة الثالثة — سامسونج',
+  });
+  await places.setDeviceLocation(2, van);
+  final stock = StockRepository(db);
+  await stock.count(
+    productId: 2,
+    locationId: store,
+    countedThousandths: 123456789,
+  );
+  await stock.restIsZero(locationId: van);
+  final transfers = TransferRepository(db);
+  TransferDraftLine line(int id, int qty) => TransferDraftLine(
+        productId: id,
+        productName: sidewaysProduct(id),
+        unitName: 'كرتونة كبيرة',
+        packageFactorThousandths: 12000,
+        qtyThousandths: qty * 1000,
+        baseQtyThousandths: qty * 12000,
+        baseUnitName: 'قطعة',
+      );
+  final first = await transfers.send(
+    fromId: shop,
+    toId: van,
+    lines: [line(1, 9999), line(4, 3), line(5, 1)],
+    note: 'تسليم صباح الخميس — التوقيع من السائق والمستودع',
+  );
+  final sent = (await transfers.transfer(first))!;
+  await transfers.receive(first, {
+    for (final l in sent.lines)
+      l.id: l.productId == 4 ? l.baseQtyThousandths - 6000 : l.baseQtyThousandths,
+  });
+  final second = await transfers.send(
+    fromId: shop,
+    toId: van,
+    lines: [line(1, 123), line(4, 1)],
+  );
+  sidewaysTransfer = await transfers.transfer(second);
+  await transfers.send(fromId: store, toId: shop, lines: [line(2, 5)]);
+  final cancelled =
+      await transfers.send(fromId: shop, toId: van, lines: [line(1, 1)]);
+  await transfers.cancel(cancelled, note: 'السيارة معطلة');
+
+  final takes = StocktakeRepository(db);
+  final open = await takes.open(
+    name: 'جرد نهاية السنة — الرفوف الأمامية والمستودع الخلفي',
+    locationId: shop,
+  );
+  await takes.count(open, productId: 1, countedThousandths: 123000000);
+  final wrong = await takes.count(open, productId: 4, countedThousandths: 1000);
+  await takes.count(open,
+      productId: 4, countedThousandths: 40500, replacesId: wrong);
+  await db.update('local_state', {'device_no': 2});
+  await takes.count(open, productId: 1, countedThousandths: 456789);
+  await takes.count(open, productId: 5, countedThousandths: 999999);
+  await db.update('local_state', {'device_no': 0});
+  sidewaysStocktake = await takes.stocktake(open);
+  final done = await takes.open(name: 'جرد رف الزيوت', locationId: van);
+  await takes.count(done, productId: 1, countedThousandths: 5000);
+  await takes.apply(done);
+}
+
+/// The paper of a transfer with everything long on it.
+TransferPaperScreen longTransferPaperScreen() => TransferPaperScreen(
+      title: 'TR-2-000123',
+      paper: transferPaper(
+        TransferPaper(
+          no: 2000000123,
+          prefix: 'TR',
+          at: DateTime(2026, 12, 22, 9, 30),
+          from: sidewaysStore,
+          to: sidewaysVan,
+          language: 'ar',
+          userName: 'عبد الرحمن محمد الأحمد',
+          note: 'تسليم صباح الخميس — التوقيع من السائق والمستودع',
+          lines: [
+            for (var i = 1; i <= 6; i++)
+              TransferPaperLine(
+                name: sidewaysProduct(i),
+                qtyThousandths: 123456789,
+                unitName: 'كرتونة كبيرة',
+              ),
+          ],
+        ),
+      ),
+    );

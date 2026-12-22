@@ -277,6 +277,10 @@ class SyncOutbox {
     ('purchase_return_items', 'stock_movements', 'purchase_return_item_id'),
     ('stock_transfers', 'stock_transfer_items', 'transfer_id'),
     ('transfer_receipts', 'transfer_receipt_items', 'receipt_id'),
+    // What a transfer and a paper about it moved (app 2.0.2): they go up
+    // whole, like a purchase.
+    ('stock_transfer_items', 'stock_movements', 'transfer_item_id'),
+    ('transfer_receipt_items', 'stock_movements', 'receipt_item_id'),
     ('shifts', 'shift_cash', 'shift_id'),
     ('shifts', 'cash_movements', 'shift_id'),
   ];

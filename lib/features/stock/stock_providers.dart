@@ -8,9 +8,12 @@ import '../../data/repositories/stock_repository.dart';
 import '../../domain/models/cart.dart';
 import '../../domain/models/stock.dart';
 import '../../domain/models/unit.dart';
+import '../../domain/models/permission.dart';
 import '../products/product_groups.dart';
 import '../products/products_providers.dart';
 import '../sale/sale_providers.dart';
+import '../users/user_session.dart';
+import 'location_providers.dart';
 
 /// STOCK ON THE SCREENS (app 2.0.0). Everything here is empty — and reads
 /// nothing — while the shop does not keep stock.
@@ -27,6 +30,34 @@ final stockPlaceProvider = FutureProvider<StockLocation?>(
       : null,
 );
 
+/// THE PLACE THE STOCK SCREENS SHOW (app 2.0.2): the one chosen on the
+/// stock list — null = where this device sells from. With one place, and
+/// for a role that sees only this device's place, it is always that one.
+class StockPlaceChoice extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void choose(int? locationId) => state = locationId;
+}
+
+final stockPlaceChoiceProvider =
+    NotifierProvider<StockPlaceChoice, int?>(StockPlaceChoice.new);
+
+/// The place the stock list, a product's stock and the value are about.
+final stockViewPlaceProvider = FutureProvider<StockLocation?>((ref) async {
+  final here = await ref.watch(stockPlaceProvider.future);
+  if (here == null || !featureOn(Feature.multiLocation)) return here;
+  final chosen = ref.watch(stockPlaceChoiceProvider);
+  final scope = ref.watch(
+    userSessionProvider.select((s) => s.scopeOf(ScopeArea.stock)),
+  );
+  if (chosen == null || chosen == here.id || scope != DataScope.all) {
+    return here;
+  }
+  final place = await ref.watch(stockRepositoryProvider).location(chosen);
+  return place == null || !place.isActive || place.isTransit ? here : place;
+});
+
 /// "Other devices can count stock" (a setting of the main device, for a
 /// shop without users).
 final countersStockProvider = FutureProvider<bool>(
@@ -39,7 +70,7 @@ final countersStockProvider = FutureProvider<bool>(
 final stockProgressProvider = FutureProvider.autoDispose<StockProgress>((
   ref,
 ) async {
-  final place = await ref.watch(stockPlaceProvider.future);
+  final place = await ref.watch(stockViewPlaceProvider.future);
   if (place == null) return const StockProgress();
   return ref.watch(stockRepositoryProvider).progress(locationId: place.id);
 });
@@ -50,7 +81,7 @@ final stockGroupProgressProvider =
   ref,
   groupId,
 ) async {
-  final place = await ref.watch(stockPlaceProvider.future);
+  final place = await ref.watch(stockViewPlaceProvider.future);
   if (place == null) return const StockProgress();
   return ref
       .watch(stockRepositoryProvider)
@@ -78,7 +109,7 @@ final stockListProvider =
   ref,
   query,
 ) async {
-  final place = await ref.watch(stockPlaceProvider.future);
+  final place = await ref.watch(stockViewPlaceProvider.future);
   if (place == null) return const [];
   return ref.watch(stockRepositoryProvider).list(
         locationId: place.id,
@@ -92,7 +123,7 @@ final stockListProvider =
 /// The stock of one product here; null = it is not counted at all.
 final stockOfProductProvider =
     FutureProvider.autoDispose.family<StockOnHand?, int>((ref, id) async {
-  final place = await ref.watch(stockPlaceProvider.future);
+  final place = await ref.watch(stockViewPlaceProvider.future);
   if (place == null) return null;
   final found = await ref
       .watch(stockRepositoryProvider)
@@ -105,7 +136,7 @@ final stockHistoryProvider = FutureProvider.autoDispose
   ref,
   key,
 ) async {
-  final place = await ref.watch(stockPlaceProvider.future);
+  final place = await ref.watch(stockViewPlaceProvider.future);
   if (place == null) return const [];
   return ref.watch(stockRepositoryProvider).history(
         productId: key.productId,
@@ -124,7 +155,7 @@ final stockValueProvider = FutureProvider.autoDispose<StockValueReport>((
   ref,
 ) async {
   final groupId = ref.watch(stockValueGroupProvider);
-  final place = await ref.watch(stockPlaceProvider.future);
+  final place = await ref.watch(stockViewPlaceProvider.future);
   if (place == null) return const StockValueReport();
   return ref
       .watch(stockRepositoryProvider)
@@ -137,7 +168,7 @@ final stockCostCheckProvider =
     FutureProvider.autoDispose<StockCostCheck?>((ref) async {
   if (!featureOn(Feature.purchases)) return null;
   final groupId = ref.watch(stockValueGroupProvider);
-  final place = await ref.watch(stockPlaceProvider.future);
+  final place = await ref.watch(stockViewPlaceProvider.future);
   if (place == null) return null;
   return ref
       .watch(stockRepositoryProvider)
@@ -217,6 +248,29 @@ Future<Map<int, StockShortage>> stockShortages(
   };
 }
 
+/// "TAKE FROM" (app 2.0.2): the place THIS sale takes its goods from, for a
+/// seller who may move stock — null = where this device sells from. One
+/// place per invoice; put back after every sale.
+class SaleTakeFrom extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void choose(int? locationId) => state = locationId;
+}
+
+final saleTakeFromProvider =
+    NotifierProvider<SaleTakeFrom, int?>(SaleTakeFrom.new);
+
+/// Where the sale on the screen takes its goods from.
+final salePlaceProvider = FutureProvider<StockLocation?>((ref) async {
+  final here = await ref.watch(stockPlaceProvider.future);
+  if (here == null || !featureOn(Feature.multiLocation)) return here;
+  final chosen = ref.watch(saleTakeFromProvider);
+  if (chosen == null || chosen == here.id) return here;
+  final place = await ref.watch(stockRepositoryProvider).location(chosen);
+  return place == null || !place.isActive || place.isTransit ? here : place;
+});
+
 /// THE SALE SCREEN'S NOTE. Empty — and nothing is read — while stock is off
 /// or the shop wants no warning. A note on the line and nothing more: Save
 /// stays one tap, unless the owner chose "Forbid".
@@ -224,7 +278,7 @@ final cartStockProvider =
     FutureProvider.autoDispose<Map<int, StockShortage>>((ref) async {
   if (!featureOn(Feature.inventory)) return const {};
   final lines = ref.watch(cartProvider.select((cart) => cart.lines));
-  final place = await ref.watch(stockPlaceProvider.future);
+  final place = await ref.watch(salePlaceProvider.future);
   if (place == null || place.belowZero == BelowZero.off || lines.isEmpty) {
     return const {};
   }
@@ -245,6 +299,8 @@ bool get stockIsACopy => DeviceGate.isClient;
 void refreshStockData(ProviderContainer container) {
   container
     ..invalidate(stockPlaceProvider)
+    ..invalidate(stockViewPlaceProvider)
+    ..invalidate(salePlaceProvider)
     ..invalidate(stockProgressProvider)
     ..invalidate(stockGroupProgressProvider)
     ..invalidate(stockLowCountProvider)
@@ -255,4 +311,6 @@ void refreshStockData(ProviderContainer container) {
     ..invalidate(stockCostCheckProvider)
     ..invalidate(stockTrackingProvider)
     ..invalidate(cartStockProvider);
+  // Several places (app 2.0.2): transfers and stocktakes move goods too.
+  refreshPlaceData(container);
 }

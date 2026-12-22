@@ -1339,9 +1339,12 @@ class _Receive {
     // ran ahead, closed after the clock was put right, the close looks older
     // — and a device cannot take its closed shift back as an open one.) A
     // shift's cash lines are counted by the close and by nothing else.
+    // AN APPLIED (OR CANCELLED) STOCKTAKE IS FINAL (app 2.0.2) the same
+    // way: a device's copy that is still open is an old copy.
     final closing = switch (table.name) {
       'shifts' => 'closed_at',
       'shift_cash' => 'counted_minor',
+      'stocktakes' => 'applied_at',
       _ => null,
     };
     final closedHere = closing != null &&
@@ -1783,8 +1786,10 @@ class _Receive {
       'SELECT 1 FROM voucher_batches WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM customer_accounts WHERE default_product_id = ? UNION ALL '
       'SELECT 1 FROM stock_movements WHERE product_id = ? UNION ALL '
-      'SELECT 1 FROM purchase_items WHERE product_id = ?) AS used',
-      [id, id, id, id, id],
+      'SELECT 1 FROM purchase_items WHERE product_id = ? UNION ALL '
+      'SELECT 1 FROM stock_transfer_items WHERE product_id = ? UNION ALL '
+      'SELECT 1 FROM stocktake_lines WHERE product_id = ?) AS used',
+      [id, id, id, id, id, id, id],
     );
     return rows.first['used'] == 1;
   }

@@ -467,6 +467,44 @@ void main() {
       expect(await hub().query('products'), hasLength(1));
     });
 
+    test('app 2.0.2: the product comes back IN ITS GROUP — the group it was '
+        'in when it was deleted, when that group is still there', () async {
+      final drinks = await hub().insert(
+        'product_groups',
+        {'name': 'Drinks', 'name_norm': 'drinks'},
+      );
+      final teaId = (await row(sim.hub, 'products', tea))!['id']! as int;
+      await hub().update(
+        'products',
+        {'group_id': drinks},
+        where: 'id = ?',
+        whereArgs: [teaId],
+      );
+      await everybody();
+      await delete(sim.hub, tea);
+      final was = jsonDecode(
+        (await SyncStore(hub()).readPrefix(ProductRevival.prefix))
+            .values
+            .single! as String,
+      ) as Map;
+      expect(was['group'], isNotNull, reason: 'the group is remembered');
+      await sell(c2, tea);
+      await everybody();
+      final item = (await list().items()).single;
+      expect(await list().restore(item), ReviewRestore.done);
+      final back = (await hub().query('products')).single;
+      expect(back['group_id'], drinks);
+      await everybody();
+      for (final device in [c2, c3]) {
+        final there = (await device.db.rawQuery(
+          'SELECT g.name FROM products p JOIN product_groups g '
+          'ON g.id = p.group_id',
+        ))
+            .single;
+        expect(there['name'], 'Drinks', reason: device.name);
+      }
+    });
+
     test('a product has the barcode (the list was not read since): that '
         'one, never a second', () async {
       await delete(sim.hub, tea);

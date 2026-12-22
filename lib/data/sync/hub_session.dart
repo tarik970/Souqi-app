@@ -764,6 +764,11 @@ class HubSession {
         // The device is about to take a customer's payment (app 1.4.6):
         // what they owe NOW, without what others have just announced.
         answer = await PaymentIntents.answer(db, device, ask, now: host.now());
+      case 'xfer':
+        // The device is about to receive or cancel a transfer (app 2.0.2):
+        // it takes everything the main device has — the papers about the
+        // transfer among it — and looks itself.
+        answer = {'ok': 1};
       case 'hold':
         // The device is about to leave the shop (or did not, after all):
         // it gives its cards back and is handed none meanwhile.

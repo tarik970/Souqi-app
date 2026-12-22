@@ -503,6 +503,18 @@ abstract final class SettingsKeys {
   /// buying.
   static const purchasesRolesAsked = 'purchases_roles_asked';
 
+  // Warehouses, transfers, stocktakes (app version 2.0.2). The SHOP'S
+  // choice too.
+  /// The shop's own switch of `Feature.multiLocation`, beside
+  /// [inventoryEnabled] (`LocationRepository.switchOn`). While it is not
+  /// '1' every device sells from the shop, whatever `devices.location_id`
+  /// says, and no screen names a location.
+  static const multiLocationEnabled = 'multi_location_enabled';
+
+  /// '1' once the owner was asked to give the managers the permissions of
+  /// transfers and stocktakes.
+  static const multiLocationRolesAsked = 'multi_location_roles_asked';
+
   /// THERMAL or A4: the papers of buying (this device's own choice, like
   /// the other papers').
   static const docFormatPurchase = 'doc_format_purchase';
@@ -788,6 +800,8 @@ abstract final class SettingsKeys {
     purchasesSince: '',
     purchaseTaxInCost: '',
     purchasesRolesAsked: '0',
+    multiLocationEnabled: '0',
+    multiLocationRolesAsked: '0',
     stockCheckedAt: '0',
     warnBelowCost: '0',
     dailySummaryEnabled: '0',

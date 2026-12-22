@@ -21,6 +21,7 @@ String writeOffReasonText(AppLocalizations l10n, WriteOffReason? reason) =>
       WriteOffReason.expired => l10n.stkReasonExpired,
       WriteOffReason.ownUse => l10n.stkReasonOwnUse,
       WriteOffReason.theft => l10n.stkReasonTheft,
+      WriteOffReason.lost => l10n.locReasonLost,
       WriteOffReason.other || null => l10n.stkReasonOther,
     };
 
@@ -94,6 +95,95 @@ String _qty(AuditEntry line, String locale) {
   );
 }
 
+/// What became of a transfer, as a review line names it.
+String _paperKind(AppLocalizations l10n, Object? kind) => switch (kind) {
+      'LATER' => l10n.xfrKindLater,
+      'RETURNED' => l10n.xfrKindReturned,
+      'LOST' => l10n.xfrKindLost,
+      'CANCELLED' => l10n.xfrKindCancelled,
+      _ => l10n.xfrKindReceived,
+    };
+
+String _text(Object? value) => value is String ? value : '';
+
+/// THE REVIEW LIST of several places (app 2.0.2): a transfer said twice
+/// (the later word did not count), more received than was sent, lines
+/// counted after a stocktake was finished.
+({String title, String body}) placeReviewText(
+  AppLocalizations l10n,
+  AuditEntry line, {
+  required String locale,
+}) {
+  final details = line.details;
+  final device = _text(details['device_name']).isEmpty
+      ? '#${details['device'] ?? ''}'
+      : _text(details['device_name']);
+  switch (AuditAction.fromDb(line.action)) {
+    case AuditAction.syncTransferTwice:
+      return (
+        title: l10n.locReviewTwiceTitle(_text(details['transfer'])),
+        body: l10n.locReviewTwiceText(
+          _paperKind(l10n, details['kind']),
+          device,
+        ),
+      );
+    case AuditAction.syncTransferExtra:
+      final items = details['items'];
+      final what = [
+        if (items is List)
+          for (final item in items)
+            if (item is List && item.length >= 3 && item[1] is int)
+              '${_text(item[0])}: '
+                  '${stockQty(item[1] as int, _text(item[2]), locale: locale)}',
+      ].join(', ');
+      final from = details['from_kind'] == StockLocation.shop &&
+              _text(details['from']).isEmpty
+          ? l10n.locShop
+          : _text(details['from']);
+      return (
+        title: l10n.locReviewExtraTitle(_text(details['transfer'])),
+        body: l10n.locReviewExtraText(what, from),
+      );
+    default:
+      final lines = details['lines'];
+      return (
+        title: l10n.locReviewLateTitle(_text(details['name'])),
+        body: l10n.locReviewLateText(
+          lines is int ? lines : 0,
+          formatMinor(lines is int ? lines : 0, decimals: 0, locale: locale),
+          device,
+        ),
+      );
+  }
+}
+
+/// A transfer, what became of one, or a stocktake's lines a removed device
+/// handed in (app 2.0.2); null for anything else.
+String? placeHandInTitle(
+  AppLocalizations l10n,
+  AuditEntry line, {
+  required String locale,
+}) {
+  final details = line.details;
+  return switch (details['kind']) {
+    'transfer' => l10n.locHandInTransfer(_text(details['doc'])),
+    'transfer_receipt' => l10n.locHandInReceipt(
+        _paperKind(l10n, details['entry']),
+        _text(details['transfer']),
+      ),
+    'stocktake' => l10n.locHandInStocktake(
+        _text(details['label']),
+        details['lines'] is int ? details['lines'] as int : 0,
+        formatMinor(
+          details['lines'] is int ? details['lines'] as int : 0,
+          decimals: 0,
+          locale: locale,
+        ),
+      ),
+    _ => null,
+  };
+}
+
 /// A count or a write-off a removed device handed in.
 String stockHandInTitle(
   AppLocalizations l10n,
@@ -142,6 +232,49 @@ List<String> stockAuditFacts(
       return [
         if (was is String) '$was → ${_unit(entry, locale)}',
       ];
+    // Several places (app 2.0.2).
+    case AuditAction.stockLocation:
+      final place = _text(details['place']);
+      return [
+        if (details['several'] == 1) l10n.locFactOn,
+        if (details['several'] == 0) l10n.locFactOff,
+        if (details['added'] is String) l10n.locFactAdded(_text(details['added'])),
+        if (details['renamed'] is String)
+          '${_text(details['was'])} → ${_text(details['renamed'])}',
+        if (details['receipt'] == 1)
+          l10n.locFactReceiptOn(_text(details['name'])),
+        if (details['receipt'] == 0)
+          l10n.locFactReceiptOff(_text(details['name'])),
+        if (details['active'] == 1) l10n.locFactActive(_text(details['name'])),
+        if (details['active'] == 0)
+          l10n.locFactInactive(_text(details['name'])),
+        if (details.containsKey('device'))
+          l10n.locFactDevice(
+            _text(details['device_name']),
+            place.isEmpty ? l10n.locShop : place,
+          ),
+      ];
+    case AuditAction.stocktakeApplied || AuditAction.stocktakeCancelled:
+      final products = details['products'];
+      final zeroed = details['zeroed'];
+      return [
+        if (_text(details['name']).isNotEmpty) _text(details['name']),
+        if (products is int)
+          l10n.locReportProducts(
+            products,
+            formatMinor(products, decimals: 0, locale: locale),
+          ),
+        if (zeroed is int)
+          l10n.locFactZeroed(
+            zeroed,
+            formatMinor(zeroed, decimals: 0, locale: locale),
+          ),
+      ];
+    case AuditAction.syncTransferTwice ||
+          AuditAction.syncTransferExtra ||
+          AuditAction.syncLateCount:
+      final text = placeReviewText(l10n, entry, locale: locale);
+      return [text.body];
     case AuditAction.stockSettings:
       return [
         if (details['inventory'] == 1) l10n.stkFactOn,

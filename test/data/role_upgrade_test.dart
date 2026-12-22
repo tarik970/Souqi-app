@@ -76,7 +76,12 @@ void main() {
     final cashier = await preset(RolePreset.cashier);
     expect(cashier.permissions, defaultCashierPermissions);
     for (final area in ScopeArea.values) {
-      expect(cashier.scopeOf(area), DataScope.own, reason: area.wire);
+      // The stock is nobody's own: a Cashier sees this device's place.
+      expect(
+        cashier.scopeOf(area),
+        area == ScopeArea.stock ? DataScope.device : DataScope.own,
+        reason: area.wire,
+      );
     }
     expect(cashier.maxDiscountBp, 0);
     expect(await stored(RolePreset.cashier), [
@@ -84,6 +89,7 @@ void main() {
       '@v2.1',
       '@v2.2',
       '@v2.3',
+      '@v2.4',
       'sell',
       'viewArchive',
       'shifts',
@@ -93,6 +99,7 @@ void main() {
       'scope.payments=own',
       'scope.shifts=own',
       'scope.expenses=own',
+      'scope.stock=device',
     ]);
 
     final manager = await preset(RolePreset.manager);
@@ -181,6 +188,7 @@ void main() {
       '@v2.1',
       '@v2.2',
       '@v2.3',
+      '@v2.4',
       'sell',
       'debtPayments',
       'shifts',
@@ -192,6 +200,7 @@ void main() {
       'scope.payments=all',
       'scope.shifts=own',
       'scope.expenses=all',
+      'scope.stock=all',
     ]);
 
     // "Reset to defaults" is how an existing shop gets today's Cashier.

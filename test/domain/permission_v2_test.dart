@@ -58,6 +58,9 @@ void main() {
           'receivePurchases',
           'manageSuppliers',
           'paySuppliers',
+          // app 2.0.2
+          'transferStock',
+          'approveStocktake',
         ],
       );
       // A name is what is stored: none twice.
@@ -124,6 +127,9 @@ void main() {
         Permission.receivePurchases,
         Permission.manageSuppliers,
         Permission.paySuppliers,
+        // app 2.0.2
+        Permission.transferStock,
+        Permission.approveStocktake,
       };
       expect(Permission.values.toSet().containsAll(asked), isTrue);
     });
@@ -136,6 +142,7 @@ void main() {
         Permission.manageDevices,
         Permission.deleteInvoices,
         Permission.bulkPriceCost,
+        Permission.approveStocktake,
       });
       expect(catalogPermissions, {
         Permission.addProducts,
@@ -151,7 +158,10 @@ void main() {
 
     test('the lists a role sees in part, and how much', () {
       expect([for (final a in ScopeArea.values) a.wire],
-          ['invoices', 'returns', 'payments', 'shifts', 'expenses']);
+          ['invoices', 'returns', 'payments', 'shifts', 'expenses', 'stock']);
+      // The stock (app 2.0.2): every place, or this device's.
+      expect(ScopeArea.stock.choices, [DataScope.all, DataScope.device]);
+      expect(ScopeArea.invoices.choices, DataScope.values);
       expect([for (final s in DataScope.values) s.wire],
           ['all', 'device', 'own']);
       for (final area in ScopeArea.values) {
@@ -175,7 +185,11 @@ void main() {
         Permission.closeShift,
       });
       for (final area in ScopeArea.values) {
-        expect(defaultCashierScopes[area], DataScope.own, reason: area.name);
+        expect(
+          defaultCashierScopes[area],
+          area == ScopeArea.stock ? DataScope.device : DataScope.own,
+          reason: area.name,
+        );
       }
       expect(RoleGrants.defaultDiscountOf(RolePreset.cashier), 0);
     });
@@ -227,6 +241,7 @@ void main() {
         '@v2.1',
         '@v2.2',
         '@v2.3',
+        '@v2.4',
         'sell',
         'viewArchive',
         'closeShift',
@@ -235,6 +250,7 @@ void main() {
         'scope.payments=all',
         'scope.shifts=device',
         'scope.expenses=all',
+        'scope.stock=all',
       ]);
     });
 
@@ -444,7 +460,10 @@ void main() {
       );
       expect(cashier.permissions, defaultCashierPermissions);
       for (final area in ScopeArea.values) {
-        expect(cashier.scopeOf(area), DataScope.own);
+        expect(
+          cashier.scopeOf(area),
+          area == ScopeArea.stock ? DataScope.device : DataScope.own,
+        );
       }
       final manager = RoleGrants.decode(
         v1Manager,

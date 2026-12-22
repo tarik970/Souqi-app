@@ -34,9 +34,8 @@ const bool inventoryEnabled = true;
 
 const bool purchasesEnabled = true;
 
-/// The last part of 2.0: a license can carry it already, this build has no
-/// screen of it (several locations: 2.0c).
-const bool multiLocationEnabled = false;
+/// Warehouses, transfers and stocktakes (app 2.0.2).
+const bool multiLocationEnabled = true;
 
 /// Accounts and debt both require customers. Asserted at startup.
 const bool featureFlagsConsistent =
@@ -120,7 +119,10 @@ enum Feature {
   /// average costs written back into the products when it goes off.
   purchases('purchases', purchasesEnabled, optIn: true),
 
-  /// Warehouses, transfers, vans.
+  /// Warehouses, transfers, stocktakes with several people (app 2.0.2).
+  /// OPT-IN, and only beside [inventory]: Settings → Stock → "Several
+  /// locations". Its switch does more than the others' too
+  /// (`LocationRepository.switchOn`): the hidden place "on the way".
   multiLocation('multiLocation', multiLocationEnabled, optIn: true);
 
   const Feature(this.wire, this.compiledIn, {this.optIn = false});

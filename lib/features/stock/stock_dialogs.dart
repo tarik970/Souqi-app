@@ -240,7 +240,7 @@ class _WriteOffDialogState extends State<WriteOffDialog> {
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final reason in WriteOffReason.values)
+              for (final reason in WriteOffReason.chosen)
                 ChoiceChip(
                   key: ValueKey('stock-reason-${reason.name}'),
                   label: Text(writeOffReasonText(l10n, reason)),

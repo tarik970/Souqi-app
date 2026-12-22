@@ -24,6 +24,7 @@ releasing and maintaining it.
 - [Payments, connecting and who is signed in (1.4.6)](#payments-connecting-and-who-is-signed-in-146)
 - [Stock (2.0.0)](#stock-200)
 - [Purchases and suppliers (2.0.1)](#purchases-and-suppliers-201)
+- [Several places and stocktakes (2.0.2)](#several-places-and-stocktakes-202)
 - [Printers](#printers)
 - [The error log](#the-error-log)
 - [Release checklist](#release-checklist)
@@ -249,7 +250,8 @@ dart run bin/keygen.dart issue --request K7QM-29XD-HF4P-8WZN --shop "Al Noor" --
   same thing.
 - **Stock (2.0.0)**: three more bits — `inventory` (counting, write-offs,
   minimum levels, the stock value), `purchases` (suppliers and deliveries,
-  since 2.0.1) and `multiLocation` (no screens yet: 2.0c) — and the bundle
+  since 2.0.1) and `multiLocation` (warehouses, vans, transfers and
+  stocktakes, since 2.0.2) — and the bundle
   `stock`, which is the three
   together. They are in `all` and NOT in `standard`:
   `--features standard,stock` is a grocery that keeps stock. A license issued
@@ -1811,6 +1813,52 @@ put right. Two earlier seeds found faults of the app: 26010 (a lost cost put
 back from "To review" left the average old) and 26208 (a void went up without
 its goods when the phone was lost between two batches).
 
+## Several places and stocktakes (2.0.2)
+
+Phase 2.0c of `docs/inventory-design.md` ("What building 2.0c settled" there
+has the reasons). Schema 15 as before, **protocol version 10: 2.0.1 and 2.0.2
+do not sync with each other**. The steps for two phones are
+`docs/phone-test-2.0c.md`.
+
+**Off until the owner switches it on** on the main device (Settings → Stock →
+"Several places"). Off: every device sells from the shop, and every paper and
+report is what it was, character for character.
+
+- **Places**: warehouses and vans, made on the main device, switched off but
+  never deleted. The main device says where each phone sells from. A van
+  receives with confirmation; a warehouse beside the shop in one step.
+- **Transfers**: "send" takes the goods out at once; the other place says what
+  really came. Short, extra, came later, never left, lost, cancelled, received
+  twice on two phones (the first word stands), and a reminder on the main
+  device after 3 days. The paper has no prices and two lines to sign.
+- **"Take from"**: one sale from another place, for who may transfer.
+- **Stocktakes**: opened on the main device for a place (everything, groups, a
+  supplier's goods, a shelf, a list), counted on any phone also offline, then
+  reviewed and applied in one step. Applied is final; lines that come later go
+  to the review list.
+- **Low stock** names the place that still has it ("Store: 96 → move 24").
+- **The places report**: stock and value per place, movements and losses.
+
+| What | Where |
+| --- | --- |
+| Places and where a phone sells from | `lib/data/repositories/location_repository.dart` |
+| Transfers | `lib/data/repositories/transfer_repository.dart` |
+| The first word about a transfer (main device) | `lib/data/sync/transfer_rules.dart` |
+| Stocktakes | `lib/data/repositories/stocktake_repository.dart` |
+| Low stock elsewhere, the places report | `lib/data/repositories/place_reports.dart` |
+| The screens and the transfer paper | `lib/features/stock/` |
+| The transfer law of the simulator | `test/sync/place_sim.dart` |
+
+Checked for 2.0.2 with the slow suite: timing 44/44, and chaos seeds
+27206–27405 of both kinds (400 runs, places, transfers and stocktakes in
+every even seed): 399 passed. The one that failed, sync seed 27368, is not
+about places: a delete the old main device made before a promote is struck
+from its hand-in when the new main device had pulled more of its log than
+it knew (`HubChange.retireReplaced`, `HandIn.strikeLines`, app 1.4.4).
+Seeds 27055 (a purchase voided on a new main device before its goods and
+supplier entries arrived) and lease seed 27101 fail the same way on 2.0.1.
+All three are open.
+
 ## Printers
 
 Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
@@ -1982,6 +2030,11 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       report and the daily summary are as before. Switched on, two phones: a
       delivery received offline, its average cost, a payment from the drawer.
       The full list is `docs/phone-test-2.0b.md`.
+- [ ] 2.0.2, updated without switching several places on: the papers and
+      reports are as before. Switched on, two phones: a transfer to a van
+      received short on the counter, a transfer received on both phones
+      offline counts once, a stocktake counted on both and applied on the
+      main device. The full list is `docs/phone-test-2.0c.md`.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

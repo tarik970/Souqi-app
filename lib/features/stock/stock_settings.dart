@@ -16,6 +16,7 @@ import '../security/audit_providers.dart';
 import '../settings/wholesale_settings.dart';
 import '../users/user_session.dart';
 import '../users/users_providers.dart';
+import 'location_screens.dart';
 import 'stock_providers.dart';
 import 'stock_text.dart';
 
@@ -55,7 +56,11 @@ class _StockSettingsSectionState extends ConsumerState<StockSettingsSection> {
         await offerToManagers(
           context,
           container,
-          wanted: stockPermissions.difference(purchasePermissions),
+          // (Those of purchases and of several places are offered when
+          // those are switched on.)
+          wanted: stockPermissions
+              .difference(purchasePermissions)
+              .difference(locationPermissions),
           askedKey: SettingsKeys.inventoryRolesAsked,
         );
       } else {
@@ -230,6 +235,8 @@ class _StockSettingsSectionState extends ConsumerState<StockSettingsSection> {
           ),
           // (Purchases need stock.)
           const PurchaseSettingsTiles(),
+          // (So do several places, app 2.0.2.)
+          const MultiLocationTiles(),
         ],
         const Divider(),
       ],

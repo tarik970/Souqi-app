@@ -138,6 +138,21 @@ void main() {
       'authorize:manageProducts', // …is the product edited
     ],
     'stock/stock_value_screen.dart': ['AdminLockGate:viewCostProfit'],
+    // ---- Several locations (app 2.0.2) ------------------------------------
+    'stock/transfer_screens.dart': [
+      'authorize:viewStock', // the transfers
+      'authorize:transferStock', // "Send"
+      'authorize:transferStock', // receive, cancel, what became of it
+    ],
+    'stock/stocktake_screens.dart': [
+      'authorize:viewStock', // the stocktakes
+      'authorize:approveStocktake', // "New stocktake"
+      'authorize:countStock', // "Count"
+      'authorize:approveStocktake', // the review
+      'authorize:approveStocktake', // cancel
+    ],
+    'stock/place_report_screen.dart': ['authorize:viewStock'],
+    'stock/location_screens.dart': [], // inside the settings
     // ---- Groups, purchases, suppliers (app 2.0.1) --------------------------
     'products/product_groups_screen.dart': ['authorize:manageProducts'],
     'products/correct_cost.dart': [
@@ -152,6 +167,7 @@ void main() {
       'authorize:manageProducts', // a barcode onto a saved product
     ],
     'purchases/purchase_detail_screen.dart': [
+      'authorize:receivePurchases', // a kept correction goes on (2.0.2)
       'authorizeBy:receivePurchases', // void, correct, return
       'authorize:cardCodes', // the codes of the cards that came
     ],

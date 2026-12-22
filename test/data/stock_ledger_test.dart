@@ -115,8 +115,16 @@ void main() {
         'paired_at': 1,
         'location_id': ware,
       });
+      // One place (app 2.0.2): the shop, whatever a device was once given.
+      expect(await (await ledger()).sellsFrom(deviceNo: 3), shop);
+      await SettingsRepository(db)
+          .setString(SettingsKeys.multiLocationEnabled, '1');
       expect(await (await ledger()).sellsFrom(deviceNo: 3), ware);
       expect(await (await ledger()).sellsFrom(deviceNo: 4), shop);
+      // A place switched off: the shop again.
+      await db.update('stock_locations', {'is_active': 0},
+          where: 'id = ?', whereArgs: [ware]);
+      expect(await (await ledger()).sellsFrom(deviceNo: 3), shop);
     });
   });
 

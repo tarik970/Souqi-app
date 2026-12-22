@@ -6,18 +6,24 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/sideways.dart';
+import '../../data/repositories/place_reports.dart';
 import '../../domain/models/stock.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../products/product_groups.dart';
 import '../security/admin_lock.dart';
 import '../users/authorize.dart';
 import '../vouchers/code_scan_screen.dart';
+import 'location_providers.dart';
+import 'location_screens.dart';
+import 'place_report_screen.dart';
 import 'stock_count_screen.dart';
 import 'stock_product_screen.dart';
 import 'stock_providers.dart';
 import 'stock_text.dart';
 import 'stock_value_screen.dart';
 import 'stock_widgets.dart';
+import 'stocktake_screens.dart';
+import 'transfer_screens.dart';
 
 /// Opens the stock list — behind `viewStock` in a shop with users.
 Future<void> openStock(
@@ -135,11 +141,15 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
               : stockGroupProgressProvider(group),
         )
         .value;
-    final list = ref.watch(
-      stockListProvider(
-        (filter: _filter, query: _query, groupId: group, limit: _limit),
-      ),
-    );
+    final query =
+        (filter: _filter, query: _query, groupId: group, limit: _limit);
+    final list = ref.watch(stockListProvider(query));
+    // Several places (app 2.0.2): where what is low here still is.
+    final elsewhere = _filter == StockFilter.low
+        ? ref.watch(stockElsewhereProvider(query)).value ?? const {}
+        : const <int, List<StockElsewhere>>{};
+    final places = featureOn(Feature.multiLocation);
+    final waiting = places ? ref.watch(transfersWaitingProvider).value ?? 0 : 0;
     final items = _shown = list.value ?? _shown;
 
     final filters = <(StockFilter, String, int?)>[
@@ -199,7 +209,11 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
               }
             });
           }
-          return _StockTile(item: items[index], locale: locale);
+          return _StockTile(
+            item: items[index],
+            locale: locale,
+            elsewhere: elsewhere[items[index].product.id] ?? const [],
+          );
         },
       );
     }
@@ -208,6 +222,38 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
       appBar: AppBar(
         title: Text(l10n.stkTitle),
         actions: [
+          // SEVERAL PLACES (app 2.0.2): transfers, stocktakes, the places.
+          if (places)
+            IconButton(
+              key: const ValueKey('stock-transfers'),
+              tooltip: l10n.xfrTitle,
+              icon: Badge(
+                isLabelVisible: waiting > 0,
+                label: Text(number(waiting)),
+                child: const Icon(Icons.swap_horiz),
+              ),
+              onPressed: () => openTransfers(context),
+            ),
+          if (places)
+            PopupMenuButton<String>(
+              key: const ValueKey('stock-more'),
+              onSelected: (what) => switch (what) {
+                'stocktakes' => openStocktakes(context),
+                _ => openPlaceReport(context),
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  key: const ValueKey('stock-more-stocktakes'),
+                  value: 'stocktakes',
+                  child: Text(l10n.sttTitle),
+                ),
+                PopupMenuItem(
+                  key: const ValueKey('stock-more-report'),
+                  value: 'report',
+                  child: Text(l10n.locReportTitle),
+                ),
+              ],
+            ),
           // What the goods are worth: only where a cost can be known.
           if (featureOn(Feature.profit))
             IconButton(
@@ -259,6 +305,7 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
               ],
             ),
           ),
+          const StockPlaceBar(),
           if (progress != null) StockProgressLine(progress: progress),
           SizedBox(
             width: double.infinity,
@@ -296,10 +343,17 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
 }
 
 class _StockTile extends ConsumerWidget {
-  const _StockTile({required this.item, required this.locale});
+  const _StockTile({
+    required this.item,
+    required this.locale,
+    this.elsewhere = const [],
+  });
 
   final StockItem item;
   final String locale;
+
+  /// Places that still have it, when it is low here (app 2.0.2).
+  final List<StockElsewhere> elsewhere;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -307,14 +361,37 @@ class _StockTile extends ConsumerWidget {
     final stock = item.stock;
     final unit = unitNameOf(ref, item.product.unitId);
     final min = stock.minThousandths;
+    final there = [
+      for (final place in elsewhere.take(2))
+        place.moveThousandths == null
+            ? l10n.locElsewhere(
+                placeName(l10n, place.place),
+                stockQty(place.qtyThousandths, unit, locale: locale),
+              )
+            : l10n.locElsewhereMove(
+                placeName(l10n, place.place),
+                stockQty(place.qtyThousandths, unit, locale: locale),
+                stockQty(place.moveThousandths!, unit, locale: locale),
+              ),
+    ];
+    final lines = [
+      if (!stock.isCounted)
+        l10n.stkNotCounted
+      else if (min != null)
+        l10n.stkMinimumIs(stockQty(min, unit, locale: locale)),
+      ...there,
+    ];
     return ListTile(
       key: ValueKey('stock-row-${item.product.id}'),
       title: Text(item.product.name),
-      subtitle: !stock.isCounted
-          ? Text(l10n.stkNotCounted)
-          : min == null
-              ? null
-              : Text(l10n.stkMinimumIs(stockQty(min, unit, locale: locale))),
+      subtitle: lines.isEmpty
+          ? null
+          : Text(
+              lines.join('\n'),
+              key: there.isEmpty
+                  ? null
+                  : ValueKey('stock-elsewhere-${item.product.id}'),
+            ),
       trailing: StockQtyText(
         stock.isCounted
             ? stockQty(stock.qtyThousandths, unit, locale: locale)

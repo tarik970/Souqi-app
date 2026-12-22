@@ -20,6 +20,7 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/debt.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../domain/models/purchase.dart';
+import '../../domain/models/stock.dart';
 import '../../domain/models/supplier.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../a4/a4_layout.dart';
@@ -30,6 +31,7 @@ import '../invoice/cashier_line.dart';
 import '../invoice/invoice_items_table.dart';
 import '../invoice/invoice_text.dart';
 import '../invoice/invoice_view.dart';
+import '../stock/location_providers.dart' show placeName;
 import 'purchase_text.dart';
 
 // ---- What is printed -------------------------------------------------------------
@@ -62,9 +64,14 @@ class GoodsPaper {
     this.method,
     this.note,
     this.voided = false,
+    this.place,
   });
 
   final GoodsPaperKind kind;
+
+  /// Where the goods came in (or went out from) — only in a shop with
+  /// several places (app 2.0.2); null prints nothing.
+  final StockLocation? place;
   final int no;
   final String? prefix;
 
@@ -103,8 +110,10 @@ class GoodsPaper {
     Purchase purchase, {
     required bool prices,
     Supplier? supplier,
+    StockLocation? place,
   }) =>
       GoodsPaper(
+        place: place,
         kind: GoodsPaperKind.purchase,
         no: purchase.seriesNo,
         prefix: purchase.seriesPrefix,
@@ -147,8 +156,10 @@ class GoodsPaper {
     PurchaseReturn document, {
     required bool prices,
     Supplier? supplier,
+    StockLocation? place,
   }) =>
       GoodsPaper(
+        place: place,
         kind: GoodsPaperKind.goodsBack,
         no: document.seriesNo,
         prefix: document.seriesPrefix,
@@ -387,6 +398,14 @@ class GoodsPaperView extends StatelessWidget {
               Text(
                 formatInvoiceDate(day.toLocal(), locale: s.language),
                 textDirection: TextDirection.ltr,
+              ),
+            ),
+          if (p.place case final place?)
+            pair(
+              l10n.purPlace,
+              Text(
+                placeName(l10n, place),
+                key: const ValueKey('goods-paper-place'),
               ),
             ),
           style.rule,
@@ -1038,6 +1057,8 @@ pw.Document buildA4Goods(
       if (docNo.isNotEmpty) A4Field(l10n.purDocNo, docNo),
       if (p.supplierDocAt case final day?)
         A4Field(l10n.purDocDay, kit.date(day)),
+      if (p.place case final place?)
+        A4Field(l10n.purPlace, placeName(l10n, place)),
     ],
     party: _a4Party(
       kit,

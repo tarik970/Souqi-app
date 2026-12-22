@@ -16,6 +16,7 @@ import '../../data/repositories/product_repository.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/stock.dart';
+import '../../domain/models/stocktake.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../price_check/price_lookup.dart';
 import '../../data/repositories/sale_costing.dart';
@@ -30,10 +31,12 @@ import '../security/admin_lock.dart';
 import '../users/authorize.dart';
 import '../users/user_session.dart';
 import '../vouchers/code_scan_screen.dart';
+import 'location_providers.dart';
 import 'stock_dialogs.dart';
 import 'stock_providers.dart';
 import 'stock_text.dart';
 import 'stock_widgets.dart';
+import 'stocktake_screens.dart';
 
 /// COUNTING THE STOCK (app 2.0.0, docs/inventory-design.md §4.3), made for
 /// speed: scan → the number pad is open → type → scan the next one. Nothing
@@ -53,12 +56,21 @@ import 'stock_widgets.dart';
 ///
 /// The camera, a hardware scanner (a keyboard that types digits and Enter)
 /// and typing all end in [_StockCountScreenState._look].
+///
+/// IN A STOCKTAKE ([stocktake], app 2.0.2, §6.4) the same page writes the
+/// stocktake's lines instead: nothing takes effect until the main device
+/// applies it, lines of one product are ADDED (the same thing stands on two
+/// shelves), the number there should be is shown only when the stocktake
+/// says so, and a mistake is counted again in place of its line.
 class StockCountScreen extends ConsumerStatefulWidget {
-  const StockCountScreen({super.key, this.groupId});
+  const StockCountScreen({super.key, this.groupId, this.stocktake});
 
   /// Counting one group of products first (app 2.0.1): what is left to
   /// count is that group's. Scanning counts anything, as ever.
   final int? groupId;
+
+  /// Counting for this stocktake (app 2.0.2).
+  final Stocktake? stocktake;
 
   @override
   ConsumerState<StockCountScreen> createState() => _StockCountScreenState();
@@ -72,9 +84,13 @@ class _Entry {
     required this.before,
     this.packageName,
     this.factorThousandths = 1000,
+    this.expected,
   });
 
   final Product product;
+
+  /// In a stocktake that shows it: what there should be.
+  final int? expected;
 
   /// On top of [before] (a second shelf) instead of in its place.
   final bool add;
@@ -108,6 +124,9 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
   final _searchFocus = FocusNode();
 
   late int? _group = widget.groupId;
+
+  /// In a stocktake: where the lines are being counted ("fridge").
+  final _where = TextEditingController();
   bool _onePerScan = false;
   _Entry? _entry;
   List<Product> _matches = const [];
@@ -142,6 +161,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
     WidgetsBinding.instance.removeObserver(this);
     _search.dispose();
     _searchFocus.dispose();
+    _where.dispose();
     super.dispose();
   }
 
@@ -343,14 +363,40 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
       return;
     }
     if (!await _commit() || !mounted) return;
-    final place = await _container.read(stockPlaceProvider.future);
-    if (place == null || !mounted) return;
+    final take = widget.stocktake;
+    final placeId =
+        take?.locationId ?? (await _container.read(stockViewPlaceProvider.future))?.id;
+    if (placeId == null || !mounted) return;
     final stock = (await _container
         .read(stockRepositoryProvider)
-        .stockOf([id], locationId: place.id))[id];
+        .stockOf([id], locationId: placeId))[id];
     if (!mounted) return;
     if (stock == null) {
       _say(l10n.stkNotTracked(product.name));
+      return;
+    }
+    if (take != null) {
+      // Lines are added: what this stocktake has of it so far.
+      final so = await _container
+          .read(stocktakeRepositoryProvider)
+          .countedSoFar(take.id, id);
+      if (!mounted) return;
+      _searchFocus.unfocus();
+      _search.clear();
+      setState(() {
+        _matches = const [];
+        _entry = _Entry(
+          product: product,
+          add: true,
+          before: so > 0 ? so : null,
+          packageName: packageName,
+          factorThousandths: factor,
+          expected: take.hideExpected || !stock.isCounted
+              ? null
+              : stock.qtyThousandths,
+        );
+        if (_onePerScan && scanned) _entry!.tally = factor;
+      });
       return;
     }
     var add = false;
@@ -395,8 +441,10 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
     _entry = null;
     if (mounted) setState(() {});
     if (qty == null) return true;
+    final take = widget.stocktake;
+    if (take != null) return _commitLine(take, entry, qty);
     try {
-      final place = await _container.read(stockPlaceProvider.future);
+      final place = await _container.read(stockViewPlaceProvider.future);
       if (place == null) return false;
       final total = await _container.read(stockRepositoryProvider).count(
             productId: entry.product.id!,
@@ -421,6 +469,81 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
         _say(refused ? deviceRefusalText(l10n, error) : l10n.saveFailedGeneric);
       }
       return false;
+    }
+  }
+
+  /// One line of the stocktake [take]: added to the others of the product.
+  Future<bool> _commitLine(Stocktake take, _Entry entry, int qty) async {
+    try {
+      await _container.read(stocktakeRepositoryProvider).count(
+            take.id,
+            productId: entry.product.id!,
+            countedThousandths: qty,
+            place: _where.text,
+          );
+      _done
+        ..removeWhere((line) => line.product.id == entry.product.id)
+        ..insert(0, (product: entry.product, qty: (entry.before ?? 0) + qty));
+      refreshPlaceData(_container);
+      if (mounted) setState(() {});
+      return true;
+    } on Object catch (error, stack) {
+      final closed = error is StocktakeException;
+      final refused = isDeviceRefusal(error);
+      if (!refused && !closed) {
+        reportError(error, stack, context: 'stocktake count');
+      }
+      // Nothing was written: it is on the page again — unless the
+      // stocktake is over, and nothing more can be.
+      if (!closed) _entry = entry;
+      if (mounted) {
+        setState(() {});
+        final l10n = AppLocalizations.of(context);
+        _say(
+          closed
+              ? l10n.sttClosed
+              : refused
+                  ? deviceRefusalText(l10n, error)
+                  : l10n.saveFailedGeneric,
+        );
+      }
+      return false;
+    }
+  }
+
+  /// A line of this device counted wrong: the right number takes its
+  /// place (0 = it was not there at all).
+  Future<void> _replace(StocktakeLine line) async {
+    final take = widget.stocktake;
+    if (take == null) return;
+    final locale = ref.read(appLocaleProvider).languageCode;
+    final qty = await showDialog<int>(
+      context: context,
+      builder: (_) => StocktakeReplaceDialog(
+        name: line.productName,
+        was: stockQty(line.countedThousandths, line.baseUnitName, locale: locale),
+      ),
+    );
+    if (qty == null || !mounted) return;
+    try {
+      await _container.read(stocktakeRepositoryProvider).count(
+            take.id,
+            productId: line.productId!,
+            countedThousandths: qty,
+            place: line.place,
+            replacesId: line.id,
+          );
+      refreshPlaceData(_container);
+    } on StocktakeException {
+      if (mounted) _say(AppLocalizations.of(context).sttClosed);
+    } on Object catch (error, stack) {
+      if (isDeviceRefusal(error)) {
+        if (mounted) {
+          _say(deviceRefusalText(AppLocalizations.of(context), error));
+        }
+        return;
+      }
+      reportError(error, stack, context: 'stocktake replace');
     }
   }
 
@@ -563,7 +686,13 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
         if (navigator.mounted) navigator.pop();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.stkCountTitlePage)),
+        appBar: AppBar(
+          title: Text(
+            widget.stocktake == null
+                ? l10n.stkCountTitlePage
+                : stocktakeTitle(l10n, widget.stocktake!),
+          ),
+        ),
         body: Column(
           children: [
             searchRow,
@@ -577,6 +706,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
   /// Nothing on the page: how a scan counts, what was counted just now, and
   /// what is not counted yet.
   Widget _idlePage(String locale) {
+    if (widget.stocktake case final take?) return _stocktakeIdle(take, locale);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final group = _group;
@@ -668,6 +798,84 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
     );
   }
 
+  /// In a stocktake: where it is being counted, and this device's lines —
+  /// each can be counted again.
+  Widget _stocktakeIdle(Stocktake take, String locale) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final mine = ref.watch(stocktakeMyLinesProvider(take.id)).value ?? const [];
+    return ListView(
+      key: const ValueKey('count-idle'),
+      padding:
+          EdgeInsets.only(bottom: 16 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: SegmentedButton<bool>(
+            key: const ValueKey('count-mode'),
+            segments: [
+              ButtonSegment(value: false, label: Text(l10n.stkModeType)),
+              ButtonSegment(value: true, label: Text(l10n.stkModeOne)),
+            ],
+            selected: {_onePerScan},
+            onSelectionChanged: (mode) =>
+                setState(() => _onePerScan = mode.first),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: TextField(
+            key: const ValueKey('stocktake-where'),
+            controller: _where,
+            maxLength: 40,
+            decoration: InputDecoration(
+              labelText: l10n.sttWhere,
+              hintText: l10n.sttWhereHint,
+              isDense: true,
+              counterText: '',
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Text(
+            take.hideExpected ? l10n.sttCountHintHidden : l10n.sttCountHint,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        if (mine.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              l10n.sttMyLines,
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(color: theme.colorScheme.primary),
+            ),
+          ),
+        for (final line in mine)
+          ListTile(
+            key: ValueKey('stocktake-line-${line.id}'),
+            dense: true,
+            enabled: !line.replaced && line.productId != null,
+            title: Text(
+              line.productName,
+              style: line.replaced
+                  ? const TextStyle(decoration: TextDecoration.lineThrough)
+                  : null,
+            ),
+            subtitle: (line.place ?? '').isEmpty ? null : Text(line.place!),
+            trailing: StockQtyText(
+              stockQty(line.countedThousandths, line.baseUnitName,
+                  locale: locale),
+            ),
+            onTap: line.replaced || line.productId == null
+                ? null
+                : () => _replace(line),
+          ),
+      ],
+    );
+  }
+
   Widget _entryPage(
     _Entry entry,
     String locale, {
@@ -700,6 +908,8 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
         l10n.stkIsInAll(stockQty(qty, unit, locale: locale)),
       if (entry.add && entry.before != null)
         l10n.stkAddsTo(stockQty(entry.before!, unit, locale: locale)),
+      if (entry.expected case final expected?)
+        l10n.sttExpected(stockQty(expected, unit, locale: locale)),
     ];
 
     final what = Column(

@@ -277,6 +277,8 @@ class PurchaseDraft {
     this.dueAt,
     this.note,
     this.correctsId,
+    this.correctionReason,
+    this.locationId,
   });
 
   final int? supplierId;
@@ -314,6 +316,14 @@ class PurchaseDraft {
   /// one in the same step.
   final int? correctsId;
 
+  /// Why it is corrected (app 2.0.2: a correction in progress is kept as a
+  /// draft like a delivery, and says why when it is received).
+  final String? correctionReason;
+
+  /// Where the goods come in (app 2.0.2, several locations); null = where
+  /// this device sells from (a correction: where the purchase was).
+  final int? locationId;
+
   bool get isEmpty =>
       lines.isEmpty &&
       supplierId == null &&
@@ -343,6 +353,8 @@ class PurchaseDraft {
     PurchasePayment? Function()? payment,
     DateTime? Function()? dueAt,
     String? Function()? note,
+    String? Function()? correctionReason,
+    int? Function()? locationId,
   }) =>
       PurchaseDraft(
         supplierId: supplierId == null ? this.supplierId : supplierId(),
@@ -362,6 +374,10 @@ class PurchaseDraft {
         dueAt: dueAt == null ? this.dueAt : dueAt(),
         note: note == null ? this.note : note(),
         correctsId: correctsId,
+        correctionReason: correctionReason == null
+            ? this.correctionReason
+            : correctionReason(),
+        locationId: locationId == null ? this.locationId : locationId(),
       );
 
   /// What `stock_drafts.content` holds.
@@ -382,6 +398,8 @@ class PurchaseDraft {
         'due': ?dueAt?.millisecondsSinceEpoch,
         'note': ?note,
         'corrects': ?correctsId,
+        'reason': ?correctionReason,
+        'place': ?locationId,
       });
 
   /// Null for a text this version cannot read.
@@ -411,6 +429,8 @@ class PurchaseDraft {
         dueAt: _at(json['due']),
         note: json['note'] as String?,
         correctsId: json['corrects'] as int?,
+        correctionReason: json['reason'] as String?,
+        locationId: json['place'] as int?,
       );
     } on Object {
       return null;

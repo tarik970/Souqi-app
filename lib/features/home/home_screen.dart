@@ -38,6 +38,7 @@ import '../stats/stats_screen.dart';
 import '../stock/stock_list_screen.dart';
 import '../stock/stock_providers.dart';
 import '../stock/stock_widgets.dart';
+import '../stock/transfer_screens.dart' show HomeForgottenTransfersCard;
 import '../sync/left_shop_notice.dart';
 import '../sync/removed_device.dart';
 import '../sync/review_list_screen.dart';
@@ -413,6 +414,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         HomeLowStockCard(
           onOpen: () => openStock(context, filter: StockFilter.low),
         ),
+        // Transfers not received for three days (2.0.2): the main device
+        // only; no height while there are none.
+        const HomeForgottenTransfersCard(),
         // The monthly expenses whose day has come (nothing is drawn while
         // none is due). A shop that keeps its figures behind the PIN sees
         // only how many, and records them on the Expenses screen.

@@ -52,7 +52,20 @@ enum WriteOffReason {
   expired('EXPIRED'),
   ownUse('OWN_USE'),
   theft('THEFT'),
-  other('OTHER');
+  other('OTHER'),
+
+  /// Lost on the way between two places (app 2.0.2): what a transfer sent
+  /// and nobody received, written off at "on the way".
+  lost('LOST');
+
+  /// What a person chooses on the write-off form ([lost] is the transfer's).
+  static const List<WriteOffReason> chosen = [
+    damaged,
+    expired,
+    ownUse,
+    theft,
+    other,
+  ];
 
   const WriteOffReason(this.db);
 
@@ -93,6 +106,8 @@ class StockLocation {
     required this.kind,
     this.belowZero = BelowZero.warn,
     this.isActive = true,
+    this.needsReceipt = true,
+    this.sortOrder = 0,
   });
 
   static const String shop = 'SHOP';
@@ -102,11 +117,20 @@ class StockLocation {
 
   final int id;
 
-  /// '' = the shop itself: shown as "Shop" in the app's language.
+  /// '' = the shop itself (and "on the way"): shown in the app's language.
   final String name;
   final String kind;
   final BelowZero belowZero;
   final bool isActive;
+
+  /// Goods sent here wait "on the way" until somebody here says what came
+  /// (app 2.0.2, design §10, Q18). Off = one step, nothing on the way — for
+  /// one person who carries the box across the yard.
+  final bool needsReceipt;
+  final int sortOrder;
+
+  bool get isShop => kind == shop;
+  bool get isTransit => kind == transit;
 
   factory StockLocation.fromMap(Map<String, Object?> map) => StockLocation(
         id: map['id']! as int,
@@ -114,6 +138,8 @@ class StockLocation {
         kind: (map['kind'] as String?) ?? shop,
         belowZero: BelowZero.fromDb(map['below_zero']),
         isActive: map['is_active'] != 0,
+        needsReceipt: map['needs_receipt'] != 0,
+        sortOrder: (map['sort_order'] as int?) ?? 0,
       );
 }
 

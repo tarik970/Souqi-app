@@ -176,7 +176,16 @@ enum Permission {
   /// What the shop owes its suppliers: the balances, paying, a starting
   /// balance or a correction. (Balances and payments — not what one thing
   /// cost.)
-  paySuppliers('paySuppliers');
+  paySuppliers('paySuppliers'),
+
+  // ---- app 2.0.2: several locations ----------------------------------------
+  /// Send goods to another place, receive them, say what became of a
+  /// transfer; "Take from" another place for one sale.
+  transferStock('transferStock'),
+
+  /// Open a stocktake, review it, apply or cancel it. (Counting in one is
+  /// [countStock].)
+  approveStocktake('approveStocktake');
 
   const Permission(this.wire);
 
@@ -246,6 +255,8 @@ const Map<PermissionGroup, List<Permission>> permissionGroups = {
     Permission.receivePurchases,
     Permission.manageSuppliers,
     Permission.paySuppliers,
+    Permission.transferStock,
+    Permission.approveStocktake,
   ],
   PermissionGroup.cards: [Permission.cardCodes],
   PermissionGroup.expenses: [
@@ -281,6 +292,9 @@ const Set<Permission> ownerAreaPermissions = {
   Permission.manageDevices,
   Permission.deleteInvoices,
   Permission.bulkPriceCost,
+  // Applying a stocktake (app 2.0.2): on the main device only, like the
+  // deletes and the bulk prices above.
+  Permission.approveStocktake,
 };
 
 /// What "Other devices can add products and change prices" (a setting of
@@ -301,6 +315,7 @@ const Set<Permission> countersStockPermissions = {
   Permission.adjustStock,
   Permission.receivePurchases,
   Permission.manageSuppliers,
+  Permission.transferStock,
 };
 
 /// EVERY permission of app 2.0 (docs/inventory-design.md §15): a role
@@ -311,6 +326,15 @@ const Set<Permission> stockPermissions = {
   Permission.adjustStock,
   Permission.sellBelowStock,
   ...purchasePermissions,
+  ...locationPermissions,
+};
+
+/// Of [stockPermissions], those that only mean something in a shop with
+/// several locations (app 2.0.2): the owner is asked to give them to the
+/// managers when several locations are switched on.
+const Set<Permission> locationPermissions = {
+  Permission.transferStock,
+  Permission.approveStocktake,
 };
 
 /// Of [stockPermissions], those that only mean something in a shop that
@@ -338,9 +362,20 @@ enum ScopeArea {
   shifts('shifts'),
 
   /// Expenses.
-  expenses('expenses');
+  expenses('expenses'),
+
+  /// THE STOCK (app 2.0.2): of every location, or ([DataScope.device]) only
+  /// of the one this device sells from. ([DataScope.own] means the same as
+  /// [DataScope.device] here: stock is nobody's own.) Only asked in a shop
+  /// with several locations.
+  stock('stock');
 
   const ScopeArea(this.wire);
+
+  /// The choices the role editor offers for this list.
+  List<DataScope> get choices => this == stock
+      ? const [DataScope.all, DataScope.device]
+      : DataScope.values;
 
   final String wire;
 
@@ -421,6 +456,8 @@ const Set<Permission> defaultManagerPermissions = {
   Permission.receivePurchases,
   Permission.manageSuppliers,
   Permission.paySuppliers,
+  Permission.transferStock,
+  Permission.approveStocktake,
 };
 
 /// A Manager sees every list whole.
@@ -430,6 +467,7 @@ const Map<ScopeArea, DataScope> defaultManagerScopes = {
   ScopeArea.payments: DataScope.all,
   ScopeArea.shifts: DataScope.all,
   ScopeArea.expenses: DataScope.all,
+  ScopeArea.stock: DataScope.all,
 };
 
 /// A Cashier sells for cash, sees their own invoices and opens and closes
@@ -448,6 +486,7 @@ const Map<ScopeArea, DataScope> defaultCashierScopes = {
   ScopeArea.payments: DataScope.own,
   ScopeArea.shifts: DataScope.own,
   ScopeArea.expenses: DataScope.own,
+  ScopeArea.stock: DataScope.device,
 };
 
 /// What the Manager and Cashier presets were made with before app 1.4.5
@@ -487,7 +526,7 @@ const int fullDiscountBp = 10000;
 /// and how that is stored in `roles.permissions` (one JSON list, as since
 /// 1.3.0; no schema change):
 ///
-///     ["@v2", "@v2.1", "@v2.2", "@v2.3", "sell", "viewArchive", …, "scope.invoices=own", …]
+///     ["@v2", "@v2.1", "@v2.2", "@v2.3", "@v2.4", "sell", "viewArchive", …, "scope.invoices=own", …]
 ///
 /// - `@v2` says the list was written by app 1.4.5 or later: its names mean
 ///   what [Permission] says today.
@@ -502,6 +541,10 @@ const int fullDiscountBp = 10000;
 ///   none: the owner gives them (asked once, when stock is switched on).
 /// - `@v2.3` says it was written by app 2.0.1 or later, which knows the
 ///   three permissions of buying. The same rule.
+/// - `@v2.4` says it was written by app 2.0.2 or later, which knows the
+///   permissions of transfers and stocktakes and the list scope of the
+///   stock. The same rule; a list without a stock scope sees every
+///   location.
 class RoleGrants {
   const RoleGrants({
     this.permissions = const {},
@@ -521,6 +564,7 @@ class RoleGrants {
   static const String v21Mark = '@v2.1';
   static const String v22Mark = '@v2.2';
   static const String v23Mark = '@v2.3';
+  static const String v24Mark = '@v2.4';
   static const String _scopePrefix = 'scope.';
 
   DataScope scopeOf(ScopeArea area) => scopes[area] ?? DataScope.all;
@@ -683,6 +727,7 @@ class RoleGrants {
         v21Mark,
         v22Mark,
         v23Mark,
+        v24Mark,
         for (final permission in Permission.values)
           if (permissions.contains(permission)) permission.wire,
         for (final area in ScopeArea.values)

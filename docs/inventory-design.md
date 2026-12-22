@@ -1,10 +1,10 @@
 # Souqi 2.0 — inventory, purchases, several stock locations (design)
 
 Status: **approved (2026-12-19; "Owner's decisions" at the end). Phase 2.0a
-is built (app 2.0.0+16, schema 15, protocol 8) and phase 2.0b (app 2.0.1+17,
-schema 15, protocol 9); what building them settled is in the last two
-sections, and where the text disagrees with them they are right.** 2.0c to
-2.0e are not built.
+is built (app 2.0.0+16, schema 15, protocol 8), phase 2.0b (app 2.0.1+17,
+schema 15, protocol 9) and phase 2.0c (app 2.0.2+18, schema 15, protocol
+10); what building them settled is in the last three sections, and where the
+text disagrees with them they are right.** 2.0d and 2.0e are not built.
 Base of the design: app 1.4.7+15, schema 14, sync protocol 7. Read with
 `docs/sync-design.md` ("sync §n" below) and `docs/cloud-design.md`
 ("cloud §n").
@@ -1322,3 +1322,118 @@ Where the code differs from the text above, or the text left it open:
 Not in 2.0b: the location on a purchase (one place until 2.0c), joining two
 suppliers into one account, groups inside groups, and a draft of a correction
 (the purchase itself is still there).
+
+## What building 2.0c settled (app 2.0.2)
+
+**What 2.0c writes:** warehouses and vans in `stock_locations` (and the
+hidden "on the way"), `devices.location_id`, `stock_transfers` + items,
+`transfer_receipts` + items, `stocktakes` + `stocktake_lines`, the movements
+`TRANSFER_OUT` / `TRANSFER_IN` and `COUNT` with `stocktake_id`, the
+write-off reason `LOST`, and the place of a sale ("take from") and of a
+purchase. **No schema change**: schema 15 had every table and column.
+**Protocol 10** (`docs/sync-design.md`).
+
+Where the code differs from the text above, or the text left it open:
+
+- **§3, several places are a switch of their own** (Settings → Stock →
+  "Several locations", setting `multi_location_enabled`), on the main device,
+  under the stock switch. Switched on it makes "on the way" (its id is
+  calculated from the shop's, so two main devices make one) and asks once
+  whether the managers get the new permissions. Switched off, every device
+  sells from the shop again, whatever place it was given; goods on the way
+  stay on the way, and nothing is deleted. **With it off nothing changes**:
+  no screen, paper or report shows a place.
+- **§3, a place is switched off, never deleted**, and not while a device sells
+  from it (the refusal names the device). The shop and "on the way" are never
+  switched off. Two places may not have the same name (letters and spaces as
+  `normalizeName` reads them).
+- **§3, a new place may start empty** ("the rest is zero" at once), so that
+  what is sent there is counted from the first transfer. Otherwise it is "not
+  counted" like any place, until it is counted.
+- **Q18, "receive with confirmation"** is a switch per place: on for a new van,
+  off for a new warehouse. It is read when a transfer is SENT: changing it
+  later does not change transfers on their way. A new van also forbids
+  selling below zero.
+- **§3, "take from"** is a chip on the sale screen, for a seller with
+  "Transfer stock", when there are two places or more. It is for ONE sale and
+  goes back to the device's own place after Save. The repository honours it
+  only while several places are on and the place is switched on; the sale
+  button reads nothing more than before. The per-line place stays for later.
+- **§10, the transfer paper** is a receipt-printer paper in the APP language
+  (it goes with the goods, not to a customer): from, to, the lines in the
+  unit they were sent in, no price, the note, two lines to sign ("handed
+  over" / "taken over"). Printed, shared or sent by WhatsApp like every other
+  paper. No A4 yet.
+- **§10, what became of a transfer** is a paper of its own (`transfer_receipts`).
+  "Received" and "Cancelled" say the first word, and only one of them stands.
+  After a short "received", what is still on the way is resolved line by line:
+  came later, never left (back to the sender), lost (written off on the way,
+  reason `LOST`). Each at most what is still on the way. **Sent = received +
+  on the way + lost + returned**, per line, on every device.
+- **§10, more received than sent** is taken in; the difference leaves the
+  sender. The main device puts it on the review list.
+- **§10 and §5.4, received twice**: the paper that reached the main device
+  first stands. Another first word (a second "received", "cancelled" at one
+  end while "received" at the other, more than was still on the way) is taken
+  back with the exact opposite of its movements, and the owner sees it on the
+  review list with the device that wrote it. Before receiving or cancelling, a
+  connected device asks the main device (5 s at most, message `xfer`) and
+  takes everything it has; with no answer it goes by its own copy.
+- **§10, not received for 3 days**: a card on the home screen of the main
+  device while something of a transfer to a place that confirms is still on
+  the way.
+- **§6.4, a stocktake is opened on the main device** (by someone with "Approve
+  stocktakes"), for one place: everything, a group, a supplier's goods, a
+  shelf or a list of products. A part is kept as uuids, so it means the same
+  on every device. The expected numbers are hidden by default.
+- **§6.4, counting** is the counting screen in "stocktake" mode, on any
+  device, also offline. Every number is a new line ADDED to the product's
+  lines; "where" (fridge, back room) is optional. A mistake is replaced by a
+  new line that names it (`replaces_id`). A line is refused once the
+  stocktake is applied or cancelled on that device.
+- **§6.4, the review** (main device): matches as a number; differences with
+  expected, counted, difference and — for who may see costs — the value,
+  largest first; "count again" is a sentence under them (on the device that
+  counted it, the line is tapped and replaced by a new one); counted by two devices → add them / keep
+  one device's; sold while counting → counted before / after (the count is
+  dated at the first or the last line); not counted → leave / set to 0 (a
+  shelf has no "not counted": nobody knows what is on it); devices not heard
+  from for 5 minutes, with when they were last heard.
+- **§6.4, apply** is one transaction on the main device: one `COUNT` per
+  product, dated at its own line, then the rule of a count. Applied or
+  cancelled is final on every device. **Lines that arrive afterwards** — the
+  lines of such a stocktake in a batch — are one question on the review list
+  per stocktake while it waits; nothing is applied by itself. (Not decided
+  by the counting phone's clock: a phone set wrong would hide them.)
+- **§11.1, low stock names the place that still has it**: on the stock list
+  (filter "low"), "Store: 96 → move 24". Another place counts when it is
+  counted and has more than its own minimum; "move" is what fills this place
+  to its "fill to" (or twice its minimum), at most what the other can spare.
+- **§19, reports per place**: Stock → menu → "Stock per place": the stock and
+  its value of every place ("on the way" while something is on it), the
+  movements of a period by kind and the losses (write-offs not taken back,
+  and what counting found) by reason, person and place. Values only for who
+  may see costs. The main device shows every place; a counter says "as of"
+  its last sync.
+- **§15**: "Transfer stock" (send, receive, cancel, what became of it, "take
+  from"), "Approve stocktakes" (open, review, apply, cancel — on the main
+  device), "Count stock" counts in a stocktake. The list scope of the stock:
+  every place or only this device's (the cashier's default). Mark `@v2.4`;
+  the role editor shows them only while several places are on. "Approve
+  stocktakes" is part of the owner's area (`ownerAreaPermissions`, like
+  deleting invoices): never on a counter, and with users a PIN entered too
+  long ago is asked again before a stocktake is opened or applied.
+- **2.0b leftovers**: a purchase is received at a place of the shop's choice
+  (the device's own by default), and its papers name the place while several
+  places are on. A correction that is not finished is kept as a draft, like a
+  delivery, and opens where it was left (the claim is asked for again). A
+  deleted product that is brought back from the review list goes back into
+  its group when the group is still there.
+- **§19.3**: point 4, the transfer law, and point 7, an applied stocktake
+  counts each product once, are `test/sync/place_sim.dart`, in the even chaos
+  seeds that keep stock.
+
+Not in 2.0c: a place per invoice line on the screen (the column is there), an
+A4 transfer paper, opening a stocktake on a counter, a "count again" button,
+transfers between vans and their phones' own routes (2.0d), and a stocktake
+of "on the way".

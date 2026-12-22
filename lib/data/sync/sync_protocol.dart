@@ -85,7 +85,19 @@ abstract final class SyncProtocol {
   /// device answers with "unknown", counters make product groups, and a void
   /// of a purchase is final. The two do not talk until both are updated
   /// ("update the app" on both); each goes on selling meanwhile.
-  static const int version = 9;
+  ///
+  /// 10 = app 2.0.2: SEVERAL LOCATIONS. No new message and no new table
+  /// (schema 15 has them all). A device may ask `xfer` (before it receives
+  /// a transfer), which a 2.0.1 main device answers with "unknown"; the main
+  /// device takes a second paper about a transfer back (REVERSAL movements
+  /// that name a paper of a transfer); a device's place
+  /// (`devices.location_id`) and the shop's switch `multi_location_enabled`
+  /// decide where it sells from, which a 2.0.1 counter ignores;
+  /// `roles.permissions` carries two new permissions, the stock scope and
+  /// the mark `@v2.4`; an applied stocktake is final. The two do not talk
+  /// until both are updated ("update the app" on both); each goes on selling
+  /// meanwhile.
+  static const int version = 10;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

@@ -524,15 +524,16 @@ void main() {
     });
 
     test('a code with "stock": stock is offered and waits for the shop\'s '
-        'switch; what this build has no screen of is not offered', () {
+        'switch; so are purchases and several places', () {
       FeatureGate.apply(featureMaskOf(['standard', 'stock']));
       expect(FeatureGate.isAvailable(Feature.inventory), isTrue);
       expect(featureOn(Feature.inventory), isFalse, reason: 'opt-in');
       FeatureGate.switchOn(Feature.values.where((f) => f.optIn));
       expect(featureOn(Feature.inventory), isTrue);
-      // ("stock" is the three of them; purchases since app 2.0.1.)
+      // ("stock" is the three of them; purchases since app 2.0.1, several
+      // places since app 2.0.2.)
       expect(featureOn(Feature.purchases), isTrue, reason: '2.0.1');
-      expect(featureOn(Feature.multiLocation), isFalse, reason: '2.0c');
+      expect(featureOn(Feature.multiLocation), isTrue, reason: '2.0.2');
 
       // Purchases (app 2.0.1) the same — and they need stock kept.
       FeatureGate.reset();

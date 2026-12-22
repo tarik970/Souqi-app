@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/features.dart';
 import '../../core/utils/date_ranges.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../core/widgets/load_error_view.dart';
@@ -8,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../debts/debt_output.dart';
 import '../debts/receipt_screen.dart' show StatementPeriod;
 import '../invoice/invoice_providers.dart';
+import '../stock/location_providers.dart';
 import 'purchase_papers.dart';
 import 'purchase_providers.dart';
 
@@ -30,6 +32,10 @@ class PurchasePaperScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final prices = ref.watch(seesCostsProvider);
+    // Where they came in: only in a shop with several places (app 2.0.2).
+    final places = featureOn(Feature.multiLocation)
+        ? ref.watch(allPlacesProvider).value
+        : null;
     return _PaperPage<GoodsPaper>(
       title: l10n.purPaperPurchase,
       copy: copy,
@@ -39,6 +45,7 @@ class PurchasePaperScreen extends ConsumerWidget {
                 : GoodsPaper.purchase(
                     purchase,
                     prices: prices,
+                    place: places?[purchase.locationId],
                     supplier:
                         ref.watch(supplierProvider(purchase.supplierId)).value,
                   ),
@@ -63,6 +70,13 @@ class PurchaseReturnPaperScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final prices = ref.watch(seesCostsProvider);
+    final places = featureOn(Feature.multiLocation)
+        ? ref.watch(allPlacesProvider).value
+        : null;
+    final from = ref.watch(purchaseReturnProvider(returnId)).value?.purchaseId;
+    final place = places == null || from == null
+        ? null
+        : places[ref.watch(purchaseProvider(from)).value?.locationId];
     return _PaperPage<GoodsPaper>(
       title: l10n.purPaperReturn,
       copy: copy,
@@ -72,6 +86,7 @@ class PurchaseReturnPaperScreen extends ConsumerWidget {
                 : GoodsPaper.goodsBack(
                     document,
                     prices: prices,
+                    place: place,
                     supplier:
                         ref.watch(supplierProvider(document.supplierId)).value,
                   ),

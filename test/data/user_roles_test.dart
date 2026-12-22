@@ -84,8 +84,14 @@ void main() {
         Permission.shifts,
         Permission.closeShift,
       });
+      // Their own of everything — and of the stock (app 2.0.2) the place
+      // their device sells from.
       for (final area in ScopeArea.values) {
-        expect(cashier.scopeOf(area), DataScope.own, reason: area.wire);
+        expect(
+          cashier.scopeOf(area),
+          area == ScopeArea.stock ? DataScope.device : DataScope.own,
+          reason: area.wire,
+        );
       }
       expect(cashier.permissions, defaultCashierPermissions);
       for (final permission in Permission.values) {

@@ -566,6 +566,9 @@ void main() {
             language: language,
           );
           for (final area in ScopeArea.values) {
+            // The places of the stock (app 2.0.2): only in a shop that has
+            // several, and this one has not.
+            if (area == ScopeArea.stock) continue;
             final where = '$language $phone, the menu of ${area.wire}';
             final menu = find.byKey(ValueKey('scope-${area.wire}'));
             await tester.scrollUntilVisible(

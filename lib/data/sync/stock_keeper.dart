@@ -9,9 +9,11 @@ import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/average_costs.dart';
 import '../repositories/stock_ledger.dart';
+import '../repositories/stocktake_repository.dart';
 import 'review_list.dart';
 import 'supplier_rules.dart';
 import 'sync_spec.dart';
+import 'transfer_rules.dart';
 
 /// WHAT THE MAIN DEVICE DOES ABOUT STOCK once rows of a device are in (app
 /// 2.0.0, docs/inventory-design.md §5.2, §6.2, §9.3) — with the triggers
@@ -125,6 +127,10 @@ abstract final class StockKeeper {
         }
       }
     }
+    // Transfers and stocktakes (app 2.0.2): the first word about a transfer
+    // stands, a line counted after its stocktake is a question.
+    touched.addAll(await TransferRules.afterBatch(txn, ledger, device, rows));
+    await StocktakeRepository.afterBatch(txn, device, rows);
     await ledger.settle(touched);
     for (final key in sold) {
       await _oversold(txn, ledger, key, device);

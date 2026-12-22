@@ -129,10 +129,19 @@ class StockRepository {
   /// Where this device sells from; null = no place has arrived yet.
   Future<StockLocation?> here() async {
     final rows = await _db.rawQuery(
-      'SELECT * FROM stock_locations WHERE id = COALESCE('
-      '(SELECT d.location_id FROM devices d '
-      'WHERE d.device_no = ${SyncSchema.deviceNoSql}), '
-      '${StockLedger.shopLocationSql})',
+      'SELECT * FROM stock_locations WHERE id = '
+      '${StockLedger.placeOfSql(SyncSchema.deviceNoSql)}',
+    );
+    return rows.isEmpty ? null : StockLocation.fromMap(rows.first);
+  }
+
+  /// A place by its id; null = not (yet) on this device.
+  Future<StockLocation?> location(int id) async {
+    final rows = await _db.query(
+      'stock_locations',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
     );
     return rows.isEmpty ? null : StockLocation.fromMap(rows.first);
   }

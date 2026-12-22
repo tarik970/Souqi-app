@@ -685,7 +685,27 @@ enum AuditAction {
   /// ON THE MAIN DEVICE, for the review list: two devices entered the same
   /// paper of a supplier; two devices added the same supplier.
   syncSameDelivery('SYNC_SAME_DELIVERY'),
-  syncSameSupplier('SYNC_SAME_SUPPLIER');
+  syncSameSupplier('SYNC_SAME_SUPPLIER'),
+
+  // ---- Several locations (app 2.0.2) ----------------------------------------
+  /// Several locations switched on or off; a location added, renamed,
+  /// switched off or on, told to receive with or without confirmation; where
+  /// a device sells from.
+  stockLocation('STOCK_LOCATION'),
+
+  /// A stocktake applied (how many products, the difference by value) or
+  /// cancelled.
+  stocktakeApplied('STOCKTAKE_APPLIED'),
+  stocktakeCancelled('STOCKTAKE_CANCELLED'),
+
+  /// ON THE MAIN DEVICE, for the review list: a paper about a transfer was
+  /// taken back (received twice, cancelled at one end and received at the
+  /// other, more than was still on the way); more was received than was
+  /// sent (the sender's stock was corrected); a line counted after its
+  /// stocktake was finished.
+  syncTransferTwice('SYNC_TRANSFER_TWICE'),
+  syncTransferExtra('SYNC_TRANSFER_EXTRA'),
+  syncLateCount('SYNC_LATE_COUNT');
 
   const AuditAction(this.db);
 

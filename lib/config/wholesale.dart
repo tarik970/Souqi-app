@@ -31,6 +31,9 @@ const Map<Feature, String> featureSwitchKeys = {
   // Purchases and suppliers (app version 2.0.1): the same section, switched
   // by `PurchaseSwitch`.
   Feature.purchases: SettingsKeys.purchasesEnabled,
+  // Several locations (app version 2.0.2): the same section, switched by
+  // `LocationRepository`.
+  Feature.multiLocation: SettingsKeys.multiLocationEnabled,
 };
 
 /// Reads the shop's switches and puts them in force ([FeatureGate]). Called
@@ -60,6 +63,9 @@ Future<void> setFeatureSwitch(
   }
   if (feature == Feature.purchases) {
     throw ArgumentError('PurchaseSwitch.on / off do this');
+  }
+  if (feature == Feature.multiLocation) {
+    throw ArgumentError('LocationRepository.switchOn / switchOff do this');
   }
   await settings.setBool(key, on);
   await loadFeatureSwitches(settings);

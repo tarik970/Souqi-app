@@ -45,6 +45,8 @@ String permissionLabel(AppLocalizations l10n, Permission permission) =>
       Permission.receivePurchases => l10n.purPermReceive,
       Permission.manageSuppliers => l10n.purPermSuppliers,
       Permission.paySuppliers => l10n.purPermPay,
+      Permission.transferStock => l10n.locPermTransfer,
+      Permission.approveStocktake => l10n.locPermApprove,
     };
 
 /// The heading of a group of permissions in the role editor.
@@ -70,6 +72,7 @@ String scopeAreaLabel(AppLocalizations l10n, ScopeArea area) => switch (area) {
       ScopeArea.payments => l10n.prmScopePayments,
       ScopeArea.shifts => l10n.prmScopeShifts,
       ScopeArea.expenses => l10n.prmScopeExpenses,
+      ScopeArea.stock => l10n.locScopeStock,
     };
 
 /// How much of a list a role sees.

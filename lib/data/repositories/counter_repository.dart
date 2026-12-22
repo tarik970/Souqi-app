@@ -36,6 +36,10 @@ class CounterRepository {
   static const purchaseReturnNo = 'purchase_return_no';
   static const supplierReceiptNo = 'supplier_receipt_no';
 
+  /// Transfers between two places, and what became of one (app 2.0.2).
+  static const transferNo = 'transfer_no';
+  static const transferReceiptNo = 'transfer_receipt_no';
+
   /// EVERY NUMBERED PAPER: the counter, and the table and column its numbers
   /// are in. What gives a joining device its block, raises a counter after
   /// its papers came back, and starts a replaced phone above the old one's
@@ -48,6 +52,8 @@ class CounterRepository {
     (purchaseNo, 'purchases', 'purchase_no'),
     (purchaseReturnNo, 'purchase_returns', 'return_no'),
     (supplierReceiptNo, 'supplier_transactions', 'receipt_no'),
+    (transferNo, 'stock_transfers', 'transfer_no'),
+    (transferReceiptNo, 'transfer_receipts', 'receipt_no'),
   ];
 
   /// Increments [name] and returns the new value.

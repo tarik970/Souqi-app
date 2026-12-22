@@ -1250,6 +1250,22 @@ class ClientRuntime extends SyncRuntime {
     return answer?['ok'] == 1 && owes is int ? owes : null;
   }
 
+  /// THIS DEVICE IS ABOUT TO SAY WHAT BECAME OF A TRANSFER (receive it,
+  /// cancel it — app 2.0.2): it asks the main device first, five seconds at
+  /// most, and takes everything it has, so that a transfer another device
+  /// received a moment ago is seen here. True = asked and caught up; false =
+  /// no answer: the device goes by its own copy (the main device puts a
+  /// second paper right later).
+  Future<bool> askTransfer(String transferUuid) async {
+    final answer = await _ask(
+      'xfer',
+      {'transfer': transferUuid},
+      pullAfter: true,
+      wait: const Duration(seconds: 5),
+    );
+    return answer?['ok'] == 1;
+  }
+
   /// Something was saved that the other devices should know NOW (a payment,
   /// a reversal): it goes up at once instead of at the next look
   /// ([outboxPoll]). Nothing on a device that is not connected.

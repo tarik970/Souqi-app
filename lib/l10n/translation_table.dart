@@ -16208,4 +16208,1004 @@ const Map<String, List<String>> translationTable = {
     'One supplier perhaps added twice',
     'Tedarikçi iki kez eklenmiş olabilir',
   ],
+  'locUnknown': [
+    'مكان غير معروف',
+    'Unknown place',
+    'Bilinmeyen yer',
+  ],
+  'locOnTheWay': [
+    'في الطريق',
+    'On the way',
+    'Yolda',
+  ],
+  'locShop': [
+    'المحل',
+    'Shop',
+    'Dükkân',
+  ],
+  'locNameTaken': [
+    'يوجد مكان آخر بهذا الاسم.',
+    'Another place has this name.',
+    'Bu adda başka bir yer var.',
+  ],
+  'locNoName': [
+    'اكتب اسماً.',
+    'Type a name.',
+    'Bir ad yazın.',
+  ],
+  'locInUse': [
+    'جهاز يبيع من هذا المكان: {names}. اختر له مكاناً آخر أولاً.',
+    'A device sells from this place: {names}. Give it another place first.',
+    'Bu yerden satış yapan bir cihaz var: {names}. Önce ona başka bir yer verin.',
+  ],
+  'locFixed': [
+    'لا يمكن تغيير هذا المكان بهذه الطريقة.',
+    'This place cannot be changed this way.',
+    'Bu yer bu şekilde değiştirilemez.',
+  ],
+  'locAskRolesTitle': [
+    'إعطاء المدراء صلاحيات الأماكن؟',
+    'Give managers the permissions for places?',
+    'Yöneticilere yer izinleri verilsin mi?',
+  ],
+  'locAskRolesText': [
+    'الأدوار الحالية لا تأخذ شيئاً جديداً وحدها. سيستطيع المدراء إرسال البضاعة واستلامها بين الأماكن واعتماد الجرد.',
+    'The roles you have get nothing new by themselves. Managers could then send and receive goods between places and apply stocktakes.',
+    'Mevcut roller kendiliğinden yeni bir şey almaz. Yöneticiler yerler arasında mal gönderip alabilir ve sayımları uygulayabilir.',
+  ],
+  'locSettingsUse': [
+    'عدة أماكن',
+    'Several places',
+    'Birden fazla yer',
+  ],
+  'locSettingsUseHint': [
+    'مستودعات وسيارات، نقل بينها، وجرد بعدة أشخاص',
+    'Warehouses and vans, transfers between them, stocktakes with several people',
+    'Depolar ve araçlar, aralarında transfer, birden fazla kişiyle sayım',
+  ],
+  'locPlacesTitle': [
+    'الأماكن',
+    'Places',
+    'Yerler',
+  ],
+  'locPlacesHint': [
+    'المستودعات والسيارات، ومن أين يبيع كل جهاز',
+    'Warehouses, vans, and where each device sells from',
+    'Depolar, araçlar ve her cihazın nereden sattığı',
+  ],
+  'locOnTitle': [
+    'استخدام عدة أماكن؟',
+    'Use several places?',
+    'Birden fazla yer kullanılsın mı?',
+  ],
+  'locOffTitle': [
+    'إيقاف عدة أماكن؟',
+    'Stop using several places?',
+    'Birden fazla yer kapatılsın mı?',
+  ],
+  'locOnText': [
+    'يمكنك بعدها إضافة مستودعات وسيارات، واختيار من أين يبيع كل جهاز، ونقل البضاعة بين الأماكن، والجرد بعدة أشخاص. لا يتغير شيء حتى تضيف مكاناً.',
+    'You can then add warehouses and vans, choose where each device sells from, send goods between places and count with several people. Until you add a place, nothing changes.',
+    'Ardından depo ve araç ekleyebilir, her cihazın nereden sattığını seçebilir, yerler arasında mal gönderebilir ve birden fazla kişiyle sayım yapabilirsiniz. Bir yer ekleyene kadar hiçbir şey değişmez.',
+  ],
+  'locOffText': [
+    'تعود كل الأجهزة للبيع من المحل ولا تذكر أي شاشة الأماكن. لا يُحذف شيء؛ وما في الطريق يبقى في الطريق.',
+    'Every device sells from the shop again and no screen names a place. Nothing is deleted; goods on the way stay on the way.',
+    'Tüm cihazlar yeniden dükkândan satar ve hiçbir ekran yer adı göstermez. Hiçbir şey silinmez; yoldaki mallar yolda kalır.',
+  ],
+  'locSwitchOn': [
+    'استخدام',
+    'Use',
+    'Kullan',
+  ],
+  'locSwitchOff': [
+    'إيقاف',
+    'Stop',
+    'Kapat',
+  ],
+  'locAdd': [
+    'مكان جديد',
+    'New place',
+    'Yeni yer',
+  ],
+  'locSwitchedOff': [
+    'متوقف',
+    'Switched off',
+    'Kapalı',
+  ],
+  'locNeedsReceiptShort': [
+    'يستلم بتأكيد',
+    'Receives with confirmation',
+    'Onayla teslim alır',
+  ],
+  'locOneStepShort': [
+    'يستلم بخطوة واحدة',
+    'Receives in one step',
+    'Tek adımda teslim alır',
+  ],
+  'locDevicesTitle': [
+    'من أين يبيع كل جهاز',
+    'Where each device sells from',
+    'Her cihaz nereden satar',
+  ],
+  'locDevicesHint': [
+    'البيع يأخذ بضاعته من هذا المكان. لا يتغير شيء في الماضي.',
+    'A sale takes its goods from this place. Nothing in the past moves.',
+    'Satış mallarını bu yerden alır. Geçmişte hiçbir şey değişmez.',
+  ],
+  'locKindShop': [
+    'المحل',
+    'The shop',
+    'Dükkân',
+  ],
+  'locKindVan': [
+    'سيارة',
+    'Van',
+    'Araç',
+  ],
+  'locKindWarehouse': [
+    'مستودع',
+    'Warehouse',
+    'Depo',
+  ],
+  'locName': [
+    'الاسم',
+    'Name',
+    'Ad',
+  ],
+  'locNeedsReceipt': [
+    'الاستلام بتأكيد',
+    'Receive with confirmation',
+    'Onayla teslim al',
+  ],
+  'locNeedsReceiptHint': [
+    'البضاعة المرسلة إلى هنا تبقى «في الطريق» حتى يقول أحد هنا ما وصل. عند الإيقاف: تصل فوراً (مستودع بجانب المحل).',
+    'Goods sent here stay "on the way" until somebody here says what came. Off: they arrive at once (a warehouse beside the shop).',
+    'Buraya gönderilen mallar, burada biri neyin geldiğini söyleyene kadar "yolda" kalır. Kapalıyken: hemen ulaşır (dükkânın yanındaki depo).',
+  ],
+  'locEmptyNow': [
+    'فارغ الآن',
+    'Empty now',
+    'Şu an boş',
+  ],
+  'locEmptyNowHint': [
+    'كل منتج يبدأ هنا من 0؛ لا حاجة للجرد',
+    'Every product starts at 0 here; nothing to count',
+    'Burada her ürün 0 ile başlar; sayılacak bir şey yok',
+  ],
+  'locActive': [
+    'مستخدم',
+    'In use',
+    'Kullanımda',
+  ],
+  'locActiveHint': [
+    'عند الإيقاف يحتفظ المكان بسجله ولا يُعرض في أي مكان',
+    'Switched off, the place keeps its history and is offered nowhere',
+    'Kapatılınca yer geçmişini korur ve hiçbir yerde sunulmaz',
+  ],
+  'locTakeFrom': [
+    'الأخذ من',
+    'Take from',
+    'Nereden alınsın',
+  ],
+  'locTakeFromPlace': [
+    'من: {place}',
+    'From: {place}',
+    'Nereden: {place}',
+  ],
+  'locChoose': [
+    'اختر مكاناً',
+    'Choose a place',
+    'Bir yer seçin',
+  ],
+  'sttClosed': [
+    'انتهى هذا الجرد. لا يُعدّ فيه شيء آخر.',
+    'This stocktake is finished. Nothing more is counted in it.',
+    'Bu sayım bitti. Artık içinde bir şey sayılmaz.',
+  ],
+  'sttWhere': [
+    'أين (اختياري)',
+    'Where (optional)',
+    'Nerede (isteğe bağlı)',
+  ],
+  'sttWhereHint': [
+    'الثلاجة، الغرفة الخلفية…',
+    'Fridge, back room…',
+    'Buzdolabı, arka oda…',
+  ],
+  'sttCountHintHidden': [
+    'امسح أو ابحث، ثم اكتب كم ترى. أسطر المنتج الواحد تُجمع. الجهاز الرئيسي يقارنها لاحقاً.',
+    'Scan or search, then type how many you see. Lines of one product are added up. The main device compares them later.',
+    'Tarayın veya arayın, sonra kaç tane gördüğünüzü yazın. Bir ürünün satırları toplanır. Ana cihaz sonra karşılaştırır.',
+  ],
+  'sttCountHint': [
+    'امسح أو ابحث، ثم اكتب كم ترى. أسطر المنتج الواحد تُجمع.',
+    'Scan or search, then type how many you see. Lines of one product are added up.',
+    'Tarayın veya arayın, sonra kaç tane gördüğünüzü yazın. Bir ürünün satırları toplanır.',
+  ],
+  'sttMyLines': [
+    'ما عُدّ على هذا الجهاز — اضغط على خطأ لعدّه من جديد',
+    'Counted on this device — tap a mistake to count it again',
+    'Bu cihazda sayılanlar — bir hatayı yeniden saymak için dokunun',
+  ],
+  'sttExpected': [
+    'يجب أن يكون {qty}',
+    'There should be {qty}',
+    'Olması gereken {qty}',
+  ],
+  'xfrTitle': [
+    'النقل بين الأماكن',
+    'Transfers',
+    'Transferler',
+  ],
+  'xfrSend': [
+    'إرسال بضاعة',
+    'Send goods',
+    'Mal gönder',
+  ],
+  'xfrSendCount': [
+    'إرسال {nCount, plural, =1{منتج واحد} =2{منتجين} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}',
+    'Send {nCount, plural, =1{1 product} other{{count} products}}',
+    '{nCount, plural, =1{1 ürün} other{{count} ürün}} gönder',
+  ],
+  'xfrWaiting': [
+    'بانتظار الاستلام',
+    'Waiting',
+    'Bekleyen',
+  ],
+  'xfrNone': [
+    'لا يوجد نقل بعد.',
+    'No transfers yet.',
+    'Henüz transfer yok.',
+  ],
+  'xfrNoneWaiting': [
+    'لا شيء في الطريق.',
+    'Nothing is on the way.',
+    'Yolda bir şey yok.',
+  ],
+  'xfrFrom': [
+    'من',
+    'From',
+    'Nereden',
+  ],
+  'xfrTo': [
+    'إلى',
+    'To',
+    'Nereye',
+  ],
+  'xfrAddHint': [
+    'ابحث عن المنتجات المراد إرسالها أو امسحها.',
+    'Search or scan the products to send.',
+    'Gönderilecek ürünleri arayın veya tarayın.',
+  ],
+  'xfrHowMany': [
+    'كم سترسل؟',
+    'How many to send?',
+    'Kaç tane gönderilecek?',
+  ],
+  'xfrThereIs': [
+    'الموجود: {qty}',
+    'There: {qty}',
+    'Orada: {qty}',
+  ],
+  'xfrQty': [
+    'الكمية',
+    'Quantity',
+    'Miktar',
+  ],
+  'xfrStatusMoved': [
+    'نُقل',
+    'Moved',
+    'Taşındı',
+  ],
+  'xfrStatusOnTheWay': [
+    'في الطريق',
+    'On the way',
+    'Yolda',
+  ],
+  'xfrStatusShort': [
+    'استُلم، وجزء منه ما زال في الطريق',
+    'Received, part still on the way',
+    'Teslim alındı, bir kısmı hâlâ yolda',
+  ],
+  'xfrStatusReceived': [
+    'استُلم',
+    'Received',
+    'Teslim alındı',
+  ],
+  'xfrStatusCancelled': [
+    'أُلغي',
+    'Cancelled',
+    'İptal edildi',
+  ],
+  'xfrKindReceived': [
+    'استلام',
+    'Received',
+    'Teslim alındı',
+  ],
+  'xfrKindLater': [
+    'وصل لاحقاً',
+    'Came later',
+    'Sonra geldi',
+  ],
+  'xfrKindReturned': [
+    'لم يخرج أصلاً',
+    'Never left',
+    'Hiç çıkmadı',
+  ],
+  'xfrKindLost': [
+    'ضائع',
+    'Lost',
+    'Kayıp',
+  ],
+  'xfrKindCancelled': [
+    'إلغاء',
+    'Cancelled',
+    'İptal',
+  ],
+  'xfrRefusedPlaces': [
+    'اختر مكانين مختلفين مستخدمين.',
+    'Choose two different places that are in use.',
+    'Kullanımda olan iki farklı yer seçin.',
+  ],
+  'xfrRefusedEmpty': [
+    'أضف منتجاً واحداً على الأقل.',
+    'Add at least one product.',
+    'En az bir ürün ekleyin.',
+  ],
+  'xfrAlreadyDone': [
+    'تم من قبل: «{what}» على {device}.',
+    'Already done: "{what}" on {device}.',
+    'Zaten yapıldı: "{what}", {device} üzerinde.',
+  ],
+  'xfrRefusedTooMuch': [
+    'أكثر مما بقي في الطريق.',
+    'More than is still on the way.',
+    'Yolda kalandan fazla.',
+  ],
+  'xfrRefusedNotOpen': [
+    'لا يمكن تسجيل شيء على هذا النقل الآن.',
+    'Nothing can be said about this transfer now.',
+    'Bu transfer için şu an bir şey kaydedilemez.',
+  ],
+  'xfrSaved': [
+    'تم الحفظ: {what}',
+    'Saved: {what}',
+    'Kaydedildi: {what}',
+  ],
+  'xfrReceive': [
+    'استلام',
+    'Receive',
+    'Teslim al',
+  ],
+  'xfrCancel': [
+    'إلغاء النقل',
+    'Cancel the transfer',
+    'Transferi iptal et',
+  ],
+  'xfrCancelTitle': [
+    'إلغاء هذا النقل؟',
+    'Cancel this transfer?',
+    'Bu transfer iptal edilsin mi?',
+  ],
+  'xfrCancelText': [
+    'لم يُستلم شيء: كل شيء يعود إلى المكان الذي أُرسل منه.',
+    'Nothing was received: everything goes back to the place it was sent from.',
+    'Hiçbir şey teslim alınmadı: her şey gönderildiği yere geri döner.',
+  ],
+  'xfrSentQty': [
+    'أُرسل {qty}',
+    'Sent {qty}',
+    'Gönderilen {qty}',
+  ],
+  'xfrReceivedQty': [
+    'استُلم {qty}',
+    'received {qty}',
+    'teslim alınan {qty}',
+  ],
+  'xfrWayQty': [
+    'في الطريق {qty}',
+    'on the way {qty}',
+    'yolda {qty}',
+  ],
+  'xfrExtraQty': [
+    'زيادة {qty}',
+    'extra {qty}',
+    'fazla {qty}',
+  ],
+  'xfrBackQty': [
+    'عاد {qty}',
+    'back {qty}',
+    'geri dönen {qty}',
+  ],
+  'xfrLostQty': [
+    'ضاع {qty}',
+    'lost {qty}',
+    'kayıp {qty}',
+  ],
+  'xfrPapers': [
+    'ما حدث له',
+    'What became of it',
+    'Ne oldu',
+  ],
+  'xfrUndone': [
+    'لم يُحتسب: سُجّل مرتين',
+    'did not count: said twice',
+    'sayılmadı: iki kez kaydedildi',
+  ],
+  'xfrReceiveHint': [
+    'اكتب ما وصل فعلاً. الناقص يبقى في الطريق؛ والزيادة تُستلم.',
+    'Type what really came. What is missing stays on the way; more than was sent is taken in.',
+    'Gerçekten geleni yazın. Eksik olan yolda kalır; gönderilenden fazlası teslim alınır.',
+  ],
+  'xfrLaterHint': [
+    'ما الذي وصل من الباقي بعد ذلك؟',
+    'What of the rest came after all?',
+    'Kalanın ne kadarı sonradan geldi?',
+  ],
+  'xfrReturnedHint': [
+    'ما الذي لم يخرج من الباقي؟ يعود إلى المُرسِل.',
+    'What of the rest never left? It goes back to the sender.',
+    'Kalanın ne kadarı hiç çıkmadı? Gönderene geri döner.',
+  ],
+  'xfrLostHint': [
+    'ما الذي ضاع من الباقي؟ يُشطب.',
+    'What of the rest is lost? It is written off.',
+    'Kalanın ne kadarı kayıp? Zarar olarak düşülür.',
+  ],
+  'xfrPaperTitle': [
+    'سند نقل',
+    'Transfer',
+    'Transfer fişi',
+  ],
+  'xfrPaperNo': [
+    'نقل رقم {no}',
+    'Transfer {no}',
+    'Transfer {no}',
+  ],
+  'xfrPaperLines': [
+    'عدد المنتجات',
+    'Products',
+    'Ürün sayısı',
+  ],
+  'xfrPaperHandedOver': [
+    'المُسلِّم',
+    'Handed over by',
+    'Teslim eden',
+  ],
+  'xfrPaperTakenOver': [
+    'المُستلِم',
+    'Received by',
+    'Teslim alan',
+  ],
+  'xfrHomeForgotten': [
+    '{nCount, plural, =1{عملية نقل واحدة} =2{عمليتا نقل} few{{count} عمليات نقل} many{{count} عملية نقل} other{{count} عملية نقل}} لم تُستلم منذ 3 أيام',
+    '{nCount, plural, =1{1 transfer} other{{count} transfers}} not received for 3 days',
+    '{nCount, plural, =1{1 transfer} other{{count} transfer}} 3 gündür teslim alınmadı',
+  ],
+  'sttTitle': [
+    'الجرد',
+    'Stocktakes',
+    'Sayımlar',
+  ],
+  'sttNew': [
+    'جرد جديد',
+    'New stocktake',
+    'Yeni sayım',
+  ],
+  'sttNone': [
+    'لا يوجد جرد بعد. الجرد يتيح لعدة أشخاص العدّ، والجهاز الرئيسي يقارن قبل أن يتغير شيء.',
+    'No stocktakes yet. A stocktake lets several people count, and the main device compares before anything changes.',
+    'Henüz sayım yok. Sayımda birkaç kişi sayar, ana cihaz bir şey değişmeden önce karşılaştırır.',
+  ],
+  'sttDefaultName': [
+    'جرد {date}',
+    'Stocktake of {date}',
+    '{date} sayımı',
+  ],
+  'sttStatusOpen': [
+    'مفتوح — جارٍ العدّ',
+    'Open — counting',
+    'Açık — sayılıyor',
+  ],
+  'sttStatusApplied': [
+    'مُعتمد',
+    'Applied',
+    'Uygulandı',
+  ],
+  'sttStatusCancelled': [
+    'ملغى',
+    'Cancelled',
+    'İptal edildi',
+  ],
+  'sttScopeAll': [
+    'كل شيء',
+    'Everything',
+    'Her şey',
+  ],
+  'sttScopeGroup': [
+    'مجموعات',
+    'Groups',
+    'Gruplar',
+  ],
+  'sttScopeSupplier': [
+    'بضاعة مورّد',
+    'A supplier\'s goods',
+    'Bir tedarikçinin malları',
+  ],
+  'sttScopeShelf': [
+    'رفّ',
+    'A shelf',
+    'Bir raf',
+  ],
+  'sttScopeList': [
+    'قائمة',
+    'A list',
+    'Bir liste',
+  ],
+  'sttName': [
+    'الاسم (اختياري)',
+    'Name (optional)',
+    'Ad (isteğe bağlı)',
+  ],
+  'sttNameHint': [
+    'نهاية السنة، المشروبات…',
+    'End of year, drinks…',
+    'Yıl sonu, içecekler…',
+  ],
+  'sttPlace': [
+    'المكان',
+    'Place',
+    'Yer',
+  ],
+  'sttWhat': [
+    'ما الذي يُعدّ',
+    'What is counted',
+    'Ne sayılacak',
+  ],
+  'sttShelf': [
+    'الرفّ',
+    'Shelf',
+    'Raf',
+  ],
+  'sttShelfHint': [
+    'يُعدّ كل ما يوجد هناك؛ لا يوجد «غير معدود».',
+    'Whatever is found there is counted; nothing is "not counted".',
+    'Orada ne bulunursa sayılır; "sayılmamış" olan yoktur.',
+  ],
+  'sttHide': [
+    'إخفاء الكمية المتوقعة',
+    'Hide what there should be',
+    'Olması gerekeni gizle',
+  ],
+  'sttHideHint': [
+    'يُنصح به: يعدّ الناس ما يرونه لا ما يقوله التطبيق',
+    'Recommended: people count what they see, not what the app says',
+    'Önerilir: kişiler uygulamanın söylediğini değil, gördüğünü sayar',
+  ],
+  'sttStart': [
+    'بدء العدّ',
+    'Start counting',
+    'Saymaya başla',
+  ],
+  'sttAt': [
+    'في: {place}',
+    'At: {place}',
+    'Yer: {place}',
+  ],
+  'sttSize': [
+    '{nCount, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}} للعدّ',
+    '{nCount, plural, =1{1 product} other{{count} products}} to count',
+    'Sayılacak {nCount, plural, =1{1 ürün} other{{count} ürün}}',
+  ],
+  'sttLines': [
+    '{nCount, plural, =1{سطر واحد معدود} =2{سطران معدودان} few{{count} أسطر معدودة} many{{count} سطراً معدوداً} other{{count} سطر معدود}}',
+    '{nCount, plural, =1{1 line counted} other{{count} lines counted}}',
+    '{nCount, plural, =1{1 satır sayıldı} other{{count} satır sayıldı}}',
+  ],
+  'sttHidden': [
+    'من يعدّ لا يرى الكمية المتوقعة.',
+    'The people counting do not see what there should be.',
+    'Sayanlar olması gerekeni görmez.',
+  ],
+  'sttShown': [
+    'من يعدّ يرى الكمية المتوقعة.',
+    'The people counting see what there should be.',
+    'Sayanlar olması gerekeni görür.',
+  ],
+  'sttClosedAt': [
+    'انتهى {time}',
+    'Finished {time}',
+    'Bitti {time}',
+  ],
+  'sttCount': [
+    'عدّ',
+    'Count',
+    'Say',
+  ],
+  'sttReview': [
+    'المراجعة والاعتماد',
+    'Review and apply',
+    'Gözden geçir ve uygula',
+  ],
+  'sttCancel': [
+    'إلغاء الجرد',
+    'Cancel the stocktake',
+    'Sayımı iptal et',
+  ],
+  'sttCancelTitle': [
+    'إلغاء هذا الجرد؟',
+    'Cancel this stocktake?',
+    'Bu sayım iptal edilsin mi?',
+  ],
+  'sttCancelText': [
+    'لن يُحتسب شيء مما عُدّ فيه. ولا يمكن فتحه مرة أخرى.',
+    'Nothing it counted takes effect. It cannot be opened again.',
+    'Sayılan hiçbir şey geçerli olmaz. Yeniden açılamaz.',
+  ],
+  'sttReplaceTitle': [
+    'عدّه من جديد',
+    'Count it again',
+    'Yeniden say',
+  ],
+  'sttReplaceWas': [
+    'كان السطر {qty}. الرقم الجديد يحل محله.',
+    'The line said {qty}. The new number takes its place.',
+    'Satırda {qty} yazıyordu. Yeni sayı onun yerini alır.',
+  ],
+  'sttMatches': [
+    '{nCount, plural, =1{منتج واحد مطابق} =2{منتجان مطابقان} few{{count} منتجات مطابقة} many{{count} منتجاً مطابقاً} other{{count} منتج مطابق}}',
+    '{nCount, plural, =1{1 product matches} other{{count} products match}}',
+    '{nCount, plural, =1{1 ürün tutuyor} other{{count} ürün tutuyor}}',
+  ],
+  'sttMatchesTitle': [
+    'مطابقة',
+    'Match',
+    'Tutanlar',
+  ],
+  'sttTotalDifference': [
+    'قيمة الفروقات {amount}',
+    'Differences worth {amount}',
+    'Farkların değeri {amount}',
+  ],
+  'sttQuietDevices': [
+    'أجهزة لم ترسل بعد',
+    'Devices that have not reported',
+    'Henüz bildirmeyen cihazlar',
+  ],
+  'sttDifferences': [
+    '{nCount, plural, =1{فرق واحد} =2{فرقان، الأكبر قيمة أولاً} few{{count} فروقات، الأكبر قيمة أولاً} many{{count} فرقاً، الأكبر قيمة أولاً} other{{count} فرق، الأكبر قيمة أولاً}}',
+    '{nCount, plural, =1{1 difference} other{{count} differences, largest value first}}',
+    '{nCount, plural, =1{1 fark} other{{count} fark, en büyük değer önce}}',
+  ],
+  'sttDifferenceLine': [
+    'المتوقع {expected}، المعدود {counted}',
+    'There should be {expected}, counted {counted}',
+    'Olması gereken {expected}, sayılan {counted}',
+  ],
+  'sttCountAgainHint': [
+    'لست متأكداً؟ قبل الاعتماد افتح الجرد على الجهاز الذي عدّه، واضغط على السطر تحت «ما عُدّ على هذا الجهاز» وعدّه من جديد: الرقم الجديد يحل محل الخطأ.',
+    'Not sure? Before applying, open the stocktake on the device that counted it, tap the line under "Counted on this device" and count again: the new number replaces the mistake.',
+    'Emin değil misiniz? Uygulamadan önce sayımı sayan cihazda açın, "Bu cihazda sayılanlar" altındaki satıra dokunun ve yeniden sayın: yeni sayı hatanın yerini alır.',
+  ],
+  'sttTwice': [
+    'عُدّ على جهازين',
+    'Counted by two devices',
+    'İki cihazda sayıldı',
+  ],
+  'sttTwiceLine': [
+    '{counts}. نفس الرفّ مرتين؟',
+    '{counts}. The same shelf twice?',
+    '{counts}. Aynı raf iki kez mi?',
+  ],
+  'sttAddThem': [
+    'جمعهما',
+    'Add them up',
+    'Topla',
+  ],
+  'sttKeepOne': [
+    '{device} فقط: {qty}',
+    'Only {device}: {qty}',
+    'Yalnız {device}: {qty}',
+  ],
+  'sttDeviceNo': [
+    'جهاز {no}',
+    'Device {no}',
+    'Cihaz {no}',
+  ],
+  'sttSoldMeanwhile': [
+    'بيع أثناء العدّ',
+    'Sold while it was being counted',
+    'Sayılırken satıldı',
+  ],
+  'sttSoldLine': [
+    'بيع {qty} بين {from} و{to}',
+    '{qty} sold between {from} and {to}',
+    '{from} ile {to} arasında {qty} satıldı',
+  ],
+  'sttCountedAfter': [
+    'عُدّ بعد البيع',
+    'Counted after the sales',
+    'Satışlardan sonra sayıldı',
+  ],
+  'sttCountedBefore': [
+    'عُدّ قبل البيع',
+    'Counted before the sales',
+    'Satışlardan önce sayıldı',
+  ],
+  'sttMissing': [
+    '{nCount, plural, =1{منتج واحد غير معدود} =2{منتجان غير معدودين} few{{count} منتجات غير معدودة} many{{count} منتجاً غير معدود} other{{count} منتج غير معدود}}',
+    '{nCount, plural, =1{1 product not counted} other{{count} products not counted}}',
+    '{nCount, plural, =1{1 ürün sayılmadı} other{{count} ürün sayılmadı}}',
+  ],
+  'sttMissingZero': [
+    'اجعلها 0',
+    'Set them to 0',
+    'Bunları 0 yap',
+  ],
+  'sttMissingZeroHint': [
+    'عند الإيقاف: تبقى كما هي',
+    'Off: they stay as they are',
+    'Kapalı: oldukları gibi kalır',
+  ],
+  'sttApply': [
+    'اعتماد',
+    'Apply',
+    'Uygula',
+  ],
+  'sttApplyTitle': [
+    'اعتماد الجرد؟',
+    'Apply the stocktake?',
+    'Sayım uygulansın mı?',
+  ],
+  'sttApplyText': [
+    '{nCount, plural, =1{منتج واحد يأخذ} =2{منتجان يأخذان} few{{count} منتجات تأخذ} many{{count} منتجاً يأخذ} other{{count} منتج يأخذ}} الرقم المعدود. لا يتغير الجرد بعد ذلك أبداً؛ والرقم الخاطئ يُعدّ من جديد.',
+    '{nCount, plural, =1{1 product gets} other{{count} products get}} the counted number. The stocktake is never changed afterwards; a wrong number is counted again.',
+    '{nCount, plural, =1{1 ürün} other{{count} ürün}} sayılan sayıyı alır. Sayım sonradan asla değişmez; yanlış bir sayı yeniden sayılır.',
+  ],
+  'sttApplyQuiet': [
+    'بعض الأجهزة لم ترسل بعد. ما عدّته دون اتصال سيصل متأخراً ويذهب إلى قائمة المراجعة.',
+    'Some devices have not reported yet. What they counted offline will arrive late and go to the review list.',
+    'Bazı cihazlar henüz bildirmedi. Çevrimdışı saydıkları geç gelir ve inceleme listesine düşer.',
+  ],
+  'sttApplied': [
+    'اعتُمد: {nCount, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}',
+    'Applied: {nCount, plural, =1{1 product} other{{count} products}}',
+    'Uygulandı: {nCount, plural, =1{1 ürün} other{{count} ürün}}',
+  ],
+  'sttEmpty': [
+    'لم يُعدّ شيء بعد.',
+    'Nothing was counted yet.',
+    'Henüz bir şey sayılmadı.',
+  ],
+  'locElsewhere': [
+    '{place}: {qty}',
+    '{place}: {qty}',
+    '{place}: {qty}',
+  ],
+  'locElsewhereMove': [
+    '{place}: {qty} ← انقل {move}',
+    '{place}: {qty} → move {move}',
+    '{place}: {qty} → {move} taşı',
+  ],
+  'locReportTitle': [
+    'تقرير الأماكن',
+    'Places report',
+    'Yerler raporu',
+  ],
+  'locReport7': [
+    '7 أيام',
+    '7 days',
+    '7 gün',
+  ],
+  'locReport30': [
+    '30 يوماً',
+    '30 days',
+    '30 gün',
+  ],
+  'locReport90': [
+    '90 يوماً',
+    '90 days',
+    '90 gün',
+  ],
+  'locReportNothing': [
+    'لا شيء بعد.',
+    'Nothing yet.',
+    'Henüz bir şey yok.',
+  ],
+  'locReportStock': [
+    'المخزون والقيمة لكل مكان',
+    'Stock and value per place',
+    'Yer başına stok ve değer',
+  ],
+  'locReportProducts': [
+    '{nCount, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}',
+    '{nCount, plural, =1{1 product} other{{count} products}}',
+    '{nCount, plural, =1{1 ürün} other{{count} ürün}}',
+  ],
+  'locReportBelowZero': [
+    '{nCount, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}} تحت الصفر، غير مطروحة',
+    '{nCount, plural, =1{1 product} other{{count} products}} below zero, not subtracted',
+    '{nCount, plural, =1{1 ürün} other{{count} ürün}} sıfırın altında, düşülmedi',
+  ],
+  'locReportNoCost': [
+    '{nCount, plural, =1{منتج واحد بلا تكلفة} =2{منتجان بلا تكلفة} few{{count} منتجات بلا تكلفة} many{{count} منتجاً بلا تكلفة} other{{count} منتج بلا تكلفة}}',
+    '{nCount, plural, =1{1 product without a cost} other{{count} products without a cost}}',
+    '{nCount, plural, =1{1 ürün maliyetsiz} other{{count} ürün maliyetsiz}}',
+  ],
+  'locReportPeriod': [
+    'الفترة والمكان',
+    'Period and place',
+    'Dönem ve yer',
+  ],
+  'locReportAllPlaces': [
+    'كل الأماكن',
+    'All places',
+    'Tüm yerler',
+  ],
+  'locReportMoves': [
+    'الحركات حسب النوع',
+    'Movements by type',
+    'Türe göre hareketler',
+  ],
+  'locReportLines': [
+    '{nCount, plural, =1{سطر واحد} =2{سطران} few{{count} أسطر} many{{count} سطراً} other{{count} سطر}}',
+    '{nCount, plural, =1{1 line} other{{count} lines}}',
+    '{nCount, plural, =1{1 satır} other{{count} satır}}',
+  ],
+  'locReportLosses': [
+    'الخسائر',
+    'Losses',
+    'Kayıplar',
+  ],
+  'locReportCountDifference': [
+    'فرق الجرد',
+    'Count difference',
+    'Sayım farkı',
+  ],
+  'locAuditPlaces': [
+    'الأماكن',
+    'Places',
+    'Yerler',
+  ],
+  'locAuditStocktakeApplied': [
+    'اعتماد جرد',
+    'Stocktake applied',
+    'Sayım uygulandı',
+  ],
+  'locAuditStocktakeCancelled': [
+    'إلغاء جرد',
+    'Stocktake cancelled',
+    'Sayım iptal edildi',
+  ],
+  'locAuditTransferTwice': [
+    'نقل سُجّل مرتين',
+    'Transfer said twice',
+    'Transfer iki kez kaydedildi',
+  ],
+  'locAuditTransferExtra': [
+    'استُلم أكثر مما أُرسل',
+    'More received than sent',
+    'Gönderilenden fazla teslim alındı',
+  ],
+  'locAuditLateCount': [
+    'عدّ بعد انتهاء جرد',
+    'Counted after a stocktake',
+    'Sayım bittikten sonra sayıldı',
+  ],
+  'locFactOn': [
+    'تشغيل عدة أماكن',
+    'Several places on',
+    'Birden fazla yer açık',
+  ],
+  'locFactOff': [
+    'إيقاف عدة أماكن',
+    'Several places off',
+    'Birden fazla yer kapalı',
+  ],
+  'locFactAdded': [
+    'مكان جديد: {name}',
+    'New place: {name}',
+    'Yeni yer: {name}',
+  ],
+  'locFactReceiptOn': [
+    '{name}: يستلم بتأكيد',
+    '{name}: receives with confirmation',
+    '{name}: onayla teslim alır',
+  ],
+  'locFactReceiptOff': [
+    '{name}: يستلم بخطوة واحدة',
+    '{name}: receives in one step',
+    '{name}: tek adımda teslim alır',
+  ],
+  'locFactActive': [
+    '{name} مستخدم',
+    '{name} in use',
+    '{name} kullanımda',
+  ],
+  'locFactInactive': [
+    '{name} متوقف',
+    '{name} switched off',
+    '{name} kapatıldı',
+  ],
+  'locFactDevice': [
+    '{device} يبيع من {place}',
+    '{device} sells from {place}',
+    '{device}, {place} yerinden satar',
+  ],
+  'locFactZeroed': [
+    '{nCount, plural, =1{منتج واحد صار 0} =2{منتجان صارا 0} few{{count} منتجات صارت 0} many{{count} منتجاً صار 0} other{{count} منتج صار 0}}',
+    '{nCount, plural, =1{1 product set to 0} other{{count} products set to 0}}',
+    '{nCount, plural, =1{1 ürün 0 yapıldı} other{{count} ürün 0 yapıldı}}',
+  ],
+  'locHandInTransfer': [
+    'نقل {doc}',
+    'Transfer {doc}',
+    'Transfer {doc}',
+  ],
+  'locHandInReceipt': [
+    '{what} للنقل {transfer}',
+    '{what} of transfer {transfer}',
+    '{transfer} transferi: {what}',
+  ],
+  'locHandInStocktake': [
+    'جرد {name}: {nCount, plural, =1{سطر واحد} =2{سطران} few{{count} أسطر} many{{count} سطراً} other{{count} سطر}}',
+    'Stocktake {name}: {nCount, plural, =1{1 line} other{{count} lines}}',
+    '{name} sayımı: {nCount, plural, =1{1 satır} other{{count} satır}}',
+  ],
+  'locPermTransfer': [
+    'إرسال واستلام البضاعة بين الأماكن',
+    'Send and receive goods between places',
+    'Yerler arasında mal gönderme ve alma',
+  ],
+  'locPermApprove': [
+    'مراجعة الجرد واعتماده',
+    'Review and apply stocktakes',
+    'Sayımları gözden geçirme ve uygulama',
+  ],
+  'locScopeStock': [
+    'مخزون',
+    'Stock of',
+    'Stok',
+  ],
+  'locReasonLost': [
+    'ضاع في الطريق',
+    'Lost on the way',
+    'Yolda kayboldu',
+  ],
+  'locReviewTwiceTitle': [
+    'النقل {transfer} سُجّل مرتين',
+    'Transfer {transfer} was said twice',
+    '{transfer} transferi iki kez kaydedildi',
+  ],
+  'locReviewTwiceText': [
+    '«{what}» على {device} جاء بعد الكلمة الأولى ولم يُحتسب. تحقق من البضاعة إن كان المقصود كليهما.',
+    '"{what}" on {device} came after the first word and did not count. Look at the goods if both were meant.',
+    '{device} üzerindeki "{what}" ilk kayıttan sonra geldi ve sayılmadı. İkisi de kastedildiyse malları kontrol edin.',
+  ],
+  'locReviewExtraTitle': [
+    'وصل مع النقل {transfer} أكثر مما أُرسل',
+    'More came with transfer {transfer} than was sent',
+    '{transfer} transferiyle gönderilenden fazlası geldi',
+  ],
+  'locReviewExtraText': [
+    '{goods}. خُصمت من {from}.',
+    '{goods}. It was taken off {from}.',
+    '{goods}. {from} yerinden düşüldü.',
+  ],
+  'locReviewLateTitle': [
+    'عُدّ بعد انتهاء الجرد {name}',
+    'Counted after stocktake {name} was finished',
+    '{name} sayımı bittikten sonra sayıldı',
+  ],
+  'locReviewLateText': [
+    '{nCount, plural, =1{سطر واحد} =2{سطران} few{{count} أسطر} many{{count} سطراً} other{{count} سطر}} من {device} لم تُحتسب. عدّ المنتج من جديد إن كان الرقم خاطئاً.',
+    '{nCount, plural, =1{1 line} other{{count} lines}} from {device} did not count. Count the product again if the number is wrong.',
+    '{device} cihazından {nCount, plural, =1{1 satır} other{{count} satır}} sayılmadı. Sayı yanlışsa ürünü yeniden sayın.',
+  ],
+  'purPlace': [
+    'المكان',
+    'Place',
+    'Yer',
+  ],
 };

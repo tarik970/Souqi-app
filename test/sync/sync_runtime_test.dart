@@ -574,7 +574,7 @@ void main() {
   test('app 1.4.2 asks to join a 1.4.3 shop (protocol 3 against 4): '
       '"update the app" — it is not added, and the phone joins like any '
       'other once it is updated', () async {
-    expect(SyncProtocol.version, 9);
+    expect(SyncProtocol.version, 10);
     hub.approver = (_) async => true;
     // App 1.4.4 (protocol 5) at a 1.4.5 shop (protocol 6, permissions
     // v2): the same — with a code of its own (a code serves one try).

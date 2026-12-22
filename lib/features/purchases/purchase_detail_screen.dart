@@ -7,6 +7,7 @@ import '../../config/features.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/save_guard.dart';
+import '../../data/repositories/purchase_repository.dart' show SavedDraft;
 import '../../data/sync/correction_claims.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/purchase.dart';
@@ -47,6 +48,47 @@ Future<InvoiceClaim?> claimPurchase({
     needsClaim: () => repository.needsClaim(purchaseId),
     onDone: () => refreshAfterPurchase(container),
     doneText: l10n.purErrVoided,
+  );
+}
+
+/// A KEPT CORRECTION OPENED FROM THE LIST (app 2.0.2): the purchase is
+/// claimed again — the main device's yes, as when the correction began —
+/// and the page opens where it was left. A purchase that was voided or is
+/// gone meanwhile takes its draft along.
+Future<void> openCorrectionDraft(BuildContext context, SavedDraft kept) async {
+  final purchaseId = kept.draft.correctsId;
+  if (purchaseId == null) return;
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (!await authorize(context, Permission.receivePurchases)) return;
+  final repository = container.read(purchaseRepositoryProvider);
+  final why = await repository.blockerOf(purchaseId);
+  if (why == PurchaseBlocker.alreadyVoided || why == PurchaseBlocker.gone) {
+    await repository.deleteDraft(kept.id);
+    container.invalidate(purchaseDraftsProvider);
+    messenger.showSnackBar(
+      SnackBar(content: Text(purchaseProblemText(l10n, PurchaseException(why!)))),
+    );
+    return;
+  }
+  final claim = await claimPurchase(
+    container: container,
+    messenger: messenger,
+    l10n: l10n,
+    purchaseId: purchaseId,
+  );
+  if (claim == null) return;
+  if (!navigator.mounted) return claim.letGo();
+  await navigator.push(
+    MaterialPageRoute<void>(
+      builder: (_) => PurchaseFormScreen(
+        draftId: kept.id,
+        claim: claim,
+        reason: kept.draft.correctionReason ?? '',
+      ),
+    ),
   );
 }
 
@@ -183,6 +225,26 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
         final start = await _begin();
         if (start == null) return;
         if (!mounted) return start.claim.letGo();
+        // A correction begun before and kept (app 2.0.2) goes on where it
+        // was left.
+        final repository = container.read(purchaseRepositoryProvider);
+        final kept = await repository.correctionDraftOf(_id);
+        if (kept != null) {
+          if (!navigator.mounted) return start.claim.letGo();
+          unawaited(
+            navigator.push(
+              MaterialPageRoute<void>(
+                builder: (_) => PurchaseFormScreen(
+                  draftId: kept.id,
+                  claim: start.claim,
+                  reason: kept.draft.correctionReason ?? '',
+                ),
+              ),
+            ),
+          );
+          return;
+        }
+        if (!mounted) return start.claim.letGo();
         final reason = prices
             ? l10n.purReasonPrices
             : await showDialog<String>(
@@ -195,7 +257,6 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
               );
         if (reason == null) return start.claim.letGo();
         // (The purchase as it is NOW: the claim brought its newest state.)
-        final repository = container.read(purchaseRepositoryProvider);
         final newest = await repository.byId(_id);
         if (newest == null || newest.isVoided || !navigator.mounted) {
           return start.claim.letGo();

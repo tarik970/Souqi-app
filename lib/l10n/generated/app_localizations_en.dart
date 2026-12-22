@@ -12561,4 +12561,832 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purAuditSameSupplier => 'One supplier perhaps added twice';
+
+  @override
+  String get locUnknown => 'Unknown place';
+
+  @override
+  String get locOnTheWay => 'On the way';
+
+  @override
+  String get locShop => 'Shop';
+
+  @override
+  String get locNameTaken => 'Another place has this name.';
+
+  @override
+  String get locNoName => 'Type a name.';
+
+  @override
+  String locInUse(String names) {
+    return 'A device sells from this place: $names. Give it another place first.';
+  }
+
+  @override
+  String get locFixed => 'This place cannot be changed this way.';
+
+  @override
+  String get locAskRolesTitle => 'Give managers the permissions for places?';
+
+  @override
+  String get locAskRolesText =>
+      'The roles you have get nothing new by themselves. Managers could then send and receive goods between places and apply stocktakes.';
+
+  @override
+  String get locSettingsUse => 'Several places';
+
+  @override
+  String get locSettingsUseHint =>
+      'Warehouses and vans, transfers between them, stocktakes with several people';
+
+  @override
+  String get locPlacesTitle => 'Places';
+
+  @override
+  String get locPlacesHint =>
+      'Warehouses, vans, and where each device sells from';
+
+  @override
+  String get locOnTitle => 'Use several places?';
+
+  @override
+  String get locOffTitle => 'Stop using several places?';
+
+  @override
+  String get locOnText =>
+      'You can then add warehouses and vans, choose where each device sells from, send goods between places and count with several people. Until you add a place, nothing changes.';
+
+  @override
+  String get locOffText =>
+      'Every device sells from the shop again and no screen names a place. Nothing is deleted; goods on the way stay on the way.';
+
+  @override
+  String get locSwitchOn => 'Use';
+
+  @override
+  String get locSwitchOff => 'Stop';
+
+  @override
+  String get locAdd => 'New place';
+
+  @override
+  String get locSwitchedOff => 'Switched off';
+
+  @override
+  String get locNeedsReceiptShort => 'Receives with confirmation';
+
+  @override
+  String get locOneStepShort => 'Receives in one step';
+
+  @override
+  String get locDevicesTitle => 'Where each device sells from';
+
+  @override
+  String get locDevicesHint =>
+      'A sale takes its goods from this place. Nothing in the past moves.';
+
+  @override
+  String get locKindShop => 'The shop';
+
+  @override
+  String get locKindVan => 'Van';
+
+  @override
+  String get locKindWarehouse => 'Warehouse';
+
+  @override
+  String get locName => 'Name';
+
+  @override
+  String get locNeedsReceipt => 'Receive with confirmation';
+
+  @override
+  String get locNeedsReceiptHint =>
+      'Goods sent here stay \"on the way\" until somebody here says what came. Off: they arrive at once (a warehouse beside the shop).';
+
+  @override
+  String get locEmptyNow => 'Empty now';
+
+  @override
+  String get locEmptyNowHint =>
+      'Every product starts at 0 here; nothing to count';
+
+  @override
+  String get locActive => 'In use';
+
+  @override
+  String get locActiveHint =>
+      'Switched off, the place keeps its history and is offered nowhere';
+
+  @override
+  String get locTakeFrom => 'Take from';
+
+  @override
+  String locTakeFromPlace(String place) {
+    return 'From: $place';
+  }
+
+  @override
+  String get locChoose => 'Choose a place';
+
+  @override
+  String get sttClosed =>
+      'This stocktake is finished. Nothing more is counted in it.';
+
+  @override
+  String get sttWhere => 'Where (optional)';
+
+  @override
+  String get sttWhereHint => 'Fridge, back room…';
+
+  @override
+  String get sttCountHintHidden =>
+      'Scan or search, then type how many you see. Lines of one product are added up. The main device compares them later.';
+
+  @override
+  String get sttCountHint =>
+      'Scan or search, then type how many you see. Lines of one product are added up.';
+
+  @override
+  String get sttMyLines =>
+      'Counted on this device — tap a mistake to count it again';
+
+  @override
+  String sttExpected(String qty) {
+    return 'There should be $qty';
+  }
+
+  @override
+  String get xfrTitle => 'Transfers';
+
+  @override
+  String get xfrSend => 'Send goods';
+
+  @override
+  String xfrSendCount(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return 'Send $_temp0';
+  }
+
+  @override
+  String get xfrWaiting => 'Waiting';
+
+  @override
+  String get xfrNone => 'No transfers yet.';
+
+  @override
+  String get xfrNoneWaiting => 'Nothing is on the way.';
+
+  @override
+  String get xfrFrom => 'From';
+
+  @override
+  String get xfrTo => 'To';
+
+  @override
+  String get xfrAddHint => 'Search or scan the products to send.';
+
+  @override
+  String get xfrHowMany => 'How many to send?';
+
+  @override
+  String xfrThereIs(String qty) {
+    return 'There: $qty';
+  }
+
+  @override
+  String get xfrQty => 'Quantity';
+
+  @override
+  String get xfrStatusMoved => 'Moved';
+
+  @override
+  String get xfrStatusOnTheWay => 'On the way';
+
+  @override
+  String get xfrStatusShort => 'Received, part still on the way';
+
+  @override
+  String get xfrStatusReceived => 'Received';
+
+  @override
+  String get xfrStatusCancelled => 'Cancelled';
+
+  @override
+  String get xfrKindReceived => 'Received';
+
+  @override
+  String get xfrKindLater => 'Came later';
+
+  @override
+  String get xfrKindReturned => 'Never left';
+
+  @override
+  String get xfrKindLost => 'Lost';
+
+  @override
+  String get xfrKindCancelled => 'Cancelled';
+
+  @override
+  String get xfrRefusedPlaces => 'Choose two different places that are in use.';
+
+  @override
+  String get xfrRefusedEmpty => 'Add at least one product.';
+
+  @override
+  String xfrAlreadyDone(String what, String device) {
+    return 'Already done: \"$what\" on $device.';
+  }
+
+  @override
+  String get xfrRefusedTooMuch => 'More than is still on the way.';
+
+  @override
+  String get xfrRefusedNotOpen =>
+      'Nothing can be said about this transfer now.';
+
+  @override
+  String xfrSaved(String what) {
+    return 'Saved: $what';
+  }
+
+  @override
+  String get xfrReceive => 'Receive';
+
+  @override
+  String get xfrCancel => 'Cancel the transfer';
+
+  @override
+  String get xfrCancelTitle => 'Cancel this transfer?';
+
+  @override
+  String get xfrCancelText =>
+      'Nothing was received: everything goes back to the place it was sent from.';
+
+  @override
+  String xfrSentQty(String qty) {
+    return 'Sent $qty';
+  }
+
+  @override
+  String xfrReceivedQty(String qty) {
+    return 'received $qty';
+  }
+
+  @override
+  String xfrWayQty(String qty) {
+    return 'on the way $qty';
+  }
+
+  @override
+  String xfrExtraQty(String qty) {
+    return 'extra $qty';
+  }
+
+  @override
+  String xfrBackQty(String qty) {
+    return 'back $qty';
+  }
+
+  @override
+  String xfrLostQty(String qty) {
+    return 'lost $qty';
+  }
+
+  @override
+  String get xfrPapers => 'What became of it';
+
+  @override
+  String get xfrUndone => 'did not count: said twice';
+
+  @override
+  String get xfrReceiveHint =>
+      'Type what really came. What is missing stays on the way; more than was sent is taken in.';
+
+  @override
+  String get xfrLaterHint => 'What of the rest came after all?';
+
+  @override
+  String get xfrReturnedHint =>
+      'What of the rest never left? It goes back to the sender.';
+
+  @override
+  String get xfrLostHint => 'What of the rest is lost? It is written off.';
+
+  @override
+  String get xfrPaperTitle => 'Transfer';
+
+  @override
+  String xfrPaperNo(String no) {
+    return 'Transfer $no';
+  }
+
+  @override
+  String get xfrPaperLines => 'Products';
+
+  @override
+  String get xfrPaperHandedOver => 'Handed over by';
+
+  @override
+  String get xfrPaperTakenOver => 'Received by';
+
+  @override
+  String xfrHomeForgotten(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count transfers',
+      one: '1 transfer',
+    );
+    return '$_temp0 not received for 3 days';
+  }
+
+  @override
+  String get sttTitle => 'Stocktakes';
+
+  @override
+  String get sttNew => 'New stocktake';
+
+  @override
+  String get sttNone =>
+      'No stocktakes yet. A stocktake lets several people count, and the main device compares before anything changes.';
+
+  @override
+  String sttDefaultName(String date) {
+    return 'Stocktake of $date';
+  }
+
+  @override
+  String get sttStatusOpen => 'Open — counting';
+
+  @override
+  String get sttStatusApplied => 'Applied';
+
+  @override
+  String get sttStatusCancelled => 'Cancelled';
+
+  @override
+  String get sttScopeAll => 'Everything';
+
+  @override
+  String get sttScopeGroup => 'Groups';
+
+  @override
+  String get sttScopeSupplier => 'A supplier\'s goods';
+
+  @override
+  String get sttScopeShelf => 'A shelf';
+
+  @override
+  String get sttScopeList => 'A list';
+
+  @override
+  String get sttName => 'Name (optional)';
+
+  @override
+  String get sttNameHint => 'End of year, drinks…';
+
+  @override
+  String get sttPlace => 'Place';
+
+  @override
+  String get sttWhat => 'What is counted';
+
+  @override
+  String get sttShelf => 'Shelf';
+
+  @override
+  String get sttShelfHint =>
+      'Whatever is found there is counted; nothing is \"not counted\".';
+
+  @override
+  String get sttHide => 'Hide what there should be';
+
+  @override
+  String get sttHideHint =>
+      'Recommended: people count what they see, not what the app says';
+
+  @override
+  String get sttStart => 'Start counting';
+
+  @override
+  String sttAt(String place) {
+    return 'At: $place';
+  }
+
+  @override
+  String sttSize(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return '$_temp0 to count';
+  }
+
+  @override
+  String sttLines(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count lines counted',
+      one: '1 line counted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sttHidden =>
+      'The people counting do not see what there should be.';
+
+  @override
+  String get sttShown => 'The people counting see what there should be.';
+
+  @override
+  String sttClosedAt(String time) {
+    return 'Finished $time';
+  }
+
+  @override
+  String get sttCount => 'Count';
+
+  @override
+  String get sttReview => 'Review and apply';
+
+  @override
+  String get sttCancel => 'Cancel the stocktake';
+
+  @override
+  String get sttCancelTitle => 'Cancel this stocktake?';
+
+  @override
+  String get sttCancelText =>
+      'Nothing it counted takes effect. It cannot be opened again.';
+
+  @override
+  String get sttReplaceTitle => 'Count it again';
+
+  @override
+  String sttReplaceWas(String qty) {
+    return 'The line said $qty. The new number takes its place.';
+  }
+
+  @override
+  String sttMatches(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products match',
+      one: '1 product matches',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sttMatchesTitle => 'Match';
+
+  @override
+  String sttTotalDifference(String amount) {
+    return 'Differences worth $amount';
+  }
+
+  @override
+  String get sttQuietDevices => 'Devices that have not reported';
+
+  @override
+  String sttDifferences(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count differences, largest value first',
+      one: '1 difference',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sttDifferenceLine(String expected, String counted) {
+    return 'There should be $expected, counted $counted';
+  }
+
+  @override
+  String get sttCountAgainHint =>
+      'Not sure? Before applying, open the stocktake on the device that counted it, tap the line under \"Counted on this device\" and count again: the new number replaces the mistake.';
+
+  @override
+  String get sttTwice => 'Counted by two devices';
+
+  @override
+  String sttTwiceLine(String counts) {
+    return '$counts. The same shelf twice?';
+  }
+
+  @override
+  String get sttAddThem => 'Add them up';
+
+  @override
+  String sttKeepOne(String device, String qty) {
+    return 'Only $device: $qty';
+  }
+
+  @override
+  String sttDeviceNo(String no) {
+    return 'Device $no';
+  }
+
+  @override
+  String get sttSoldMeanwhile => 'Sold while it was being counted';
+
+  @override
+  String sttSoldLine(String qty, String from, String to) {
+    return '$qty sold between $from and $to';
+  }
+
+  @override
+  String get sttCountedAfter => 'Counted after the sales';
+
+  @override
+  String get sttCountedBefore => 'Counted before the sales';
+
+  @override
+  String sttMissing(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products not counted',
+      one: '1 product not counted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sttMissingZero => 'Set them to 0';
+
+  @override
+  String get sttMissingZeroHint => 'Off: they stay as they are';
+
+  @override
+  String get sttApply => 'Apply';
+
+  @override
+  String get sttApplyTitle => 'Apply the stocktake?';
+
+  @override
+  String sttApplyText(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products get',
+      one: '1 product gets',
+    );
+    return '$_temp0 the counted number. The stocktake is never changed afterwards; a wrong number is counted again.';
+  }
+
+  @override
+  String get sttApplyQuiet =>
+      'Some devices have not reported yet. What they counted offline will arrive late and go to the review list.';
+
+  @override
+  String sttApplied(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return 'Applied: $_temp0';
+  }
+
+  @override
+  String get sttEmpty => 'Nothing was counted yet.';
+
+  @override
+  String locElsewhere(String place, String qty) {
+    return '$place: $qty';
+  }
+
+  @override
+  String locElsewhereMove(String place, String qty, String move) {
+    return '$place: $qty → move $move';
+  }
+
+  @override
+  String get locReportTitle => 'Places report';
+
+  @override
+  String get locReport7 => '7 days';
+
+  @override
+  String get locReport30 => '30 days';
+
+  @override
+  String get locReport90 => '90 days';
+
+  @override
+  String get locReportNothing => 'Nothing yet.';
+
+  @override
+  String get locReportStock => 'Stock and value per place';
+
+  @override
+  String locReportProducts(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String locReportBelowZero(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return '$_temp0 below zero, not subtracted';
+  }
+
+  @override
+  String locReportNoCost(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products without a cost',
+      one: '1 product without a cost',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get locReportPeriod => 'Period and place';
+
+  @override
+  String get locReportAllPlaces => 'All places';
+
+  @override
+  String get locReportMoves => 'Movements by type';
+
+  @override
+  String locReportLines(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get locReportLosses => 'Losses';
+
+  @override
+  String get locReportCountDifference => 'Count difference';
+
+  @override
+  String get locAuditPlaces => 'Places';
+
+  @override
+  String get locAuditStocktakeApplied => 'Stocktake applied';
+
+  @override
+  String get locAuditStocktakeCancelled => 'Stocktake cancelled';
+
+  @override
+  String get locAuditTransferTwice => 'Transfer said twice';
+
+  @override
+  String get locAuditTransferExtra => 'More received than sent';
+
+  @override
+  String get locAuditLateCount => 'Counted after a stocktake';
+
+  @override
+  String get locFactOn => 'Several places on';
+
+  @override
+  String get locFactOff => 'Several places off';
+
+  @override
+  String locFactAdded(String name) {
+    return 'New place: $name';
+  }
+
+  @override
+  String locFactReceiptOn(String name) {
+    return '$name: receives with confirmation';
+  }
+
+  @override
+  String locFactReceiptOff(String name) {
+    return '$name: receives in one step';
+  }
+
+  @override
+  String locFactActive(String name) {
+    return '$name in use';
+  }
+
+  @override
+  String locFactInactive(String name) {
+    return '$name switched off';
+  }
+
+  @override
+  String locFactDevice(String device, String place) {
+    return '$device sells from $place';
+  }
+
+  @override
+  String locFactZeroed(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products set to 0',
+      one: '1 product set to 0',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String locHandInTransfer(String doc) {
+    return 'Transfer $doc';
+  }
+
+  @override
+  String locHandInReceipt(String what, String transfer) {
+    return '$what of transfer $transfer';
+  }
+
+  @override
+  String locHandInStocktake(String name, int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return 'Stocktake $name: $_temp0';
+  }
+
+  @override
+  String get locPermTransfer => 'Send and receive goods between places';
+
+  @override
+  String get locPermApprove => 'Review and apply stocktakes';
+
+  @override
+  String get locScopeStock => 'Stock of';
+
+  @override
+  String get locReasonLost => 'Lost on the way';
+
+  @override
+  String locReviewTwiceTitle(String transfer) {
+    return 'Transfer $transfer was said twice';
+  }
+
+  @override
+  String locReviewTwiceText(String what, String device) {
+    return '\"$what\" on $device came after the first word and did not count. Look at the goods if both were meant.';
+  }
+
+  @override
+  String locReviewExtraTitle(String transfer) {
+    return 'More came with transfer $transfer than was sent';
+  }
+
+  @override
+  String locReviewExtraText(String goods, String from) {
+    return '$goods. It was taken off $from.';
+  }
+
+  @override
+  String locReviewLateTitle(String name) {
+    return 'Counted after stocktake $name was finished';
+  }
+
+  @override
+  String locReviewLateText(int nCount, String count, String device) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '$_temp0 from $device did not count. Count the product again if the number is wrong.';
+  }
+
+  @override
+  String get purPlace => 'Place';
 }

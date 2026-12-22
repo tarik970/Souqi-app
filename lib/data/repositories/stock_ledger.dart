@@ -11,6 +11,7 @@ import '../../core/utils/shop_clock.dart';
 import '../../domain/models/profit.dart' show returnedShareMinor;
 import '../../domain/models/purchase.dart' show unitCostE6;
 import '../../domain/models/stock.dart';
+import '../../domain/models/transfer.dart' show ReceiptKind;
 import '../db/sync_schema.dart';
 import 'average_costs.dart';
 
@@ -80,16 +81,40 @@ class StockLedger {
       "(SELECT l.id FROM stock_locations l WHERE l.kind = 'SHOP' "
       'ORDER BY l.is_active DESC, l.id LIMIT 1)';
 
+  /// "On the way" (app 2.0.2): one per shop, hidden — where a transfer's
+  /// goods are between sending and receiving.
+  static const String transitLocationSql =
+      "(SELECT l.id FROM stock_locations l WHERE l.kind = 'TRANSIT' "
+      'ORDER BY l.id LIMIT 1)';
+
+  /// Whether the shop has several places: its own switch (app 2.0.2), read
+  /// in the statement — never the licence of the device.
+  static const String severalPlacesSql =
+      "EXISTS (SELECT 1 FROM settings s WHERE s.key = "
+      "'${SettingsKeys.multiLocationEnabled}' AND s.value = '1')";
+
+  /// The place of device [deviceSql] (an SQL expression): its own while the
+  /// shop has several places and that place is switched on; else the shop.
+  static String placeOfSql(String deviceSql) =>
+      'COALESCE((SELECT d.location_id FROM devices d '
+      'JOIN stock_locations k ON k.id = d.location_id '
+      "WHERE d.device_no = $deviceSql AND k.is_active = 1 "
+      "AND k.kind != 'TRANSIT' AND $severalPlacesSql), $shopLocationSql)";
+
   /// Where device [deviceNo] (this one by default) sells from; null = the
-  /// location has not arrived yet.
+  /// location has not arrived yet. WITH ONE PLACE (several places off) the
+  /// shop, whatever a device was once given.
   Future<int?> sellsFrom({int? deviceNo}) async {
     final rows = await _db.rawQuery(
-      'SELECT COALESCE((SELECT d.location_id FROM devices d '
-      'WHERE d.device_no = ${deviceNo ?? SyncSchema.deviceNoSql}), '
-      '$shopLocationSql) AS id',
+      'SELECT ${placeOfSql('${deviceNo ?? SyncSchema.deviceNoSql}')} AS id',
     );
     return rows.first['id'] as int?;
   }
+
+  /// Whether the shop has several places (its switch).
+  static Future<bool> severalPlaces(DatabaseExecutor db) async =>
+      (await db.rawQuery('SELECT $severalPlacesSql AS on_')).first['on_'] ==
+      1;
 
   // ---- What the papers move ------------------------------------------------
 
@@ -559,6 +584,7 @@ class StockLedger {
     required int countedThousandths,
     DateTime? at,
     String? note,
+    int? stocktakeId,
   }) async {
     final product = await _product(productId);
     final known = await _level(productId, locationId);
@@ -582,6 +608,7 @@ class StockLedger {
       'counted_thousandths': countedThousandths,
       'value_base_minor': await valueOf(productId, difference),
       'note': _blankToNull(note),
+      'stocktake_id': stocktakeId,
     });
     return id;
   }
@@ -685,6 +712,205 @@ class StockLedger {
     }
   }
 
+  // ---- Transfers (app 2.0.2, design §10) ----------------------------------
+
+  /// A TRANSFER WAS SENT: its goods leave the sender and are "on the way" —
+  /// or, to a place that receives without confirmation, are there at once.
+  /// Every movement carries its line (`transfer_item_id`) and the date of
+  /// the paper. A transfer never changes a cost: the value is what the goods
+  /// are worth now, on both sides.
+  Future<Set<StockKey>> transferSent(int transferId) async {
+    final lines = await _db.rawQuery(
+      'SELECT t.id, t.uuid, t.product_id, t.base_qty_thousandths AS qty, '
+      't.base_unit_name, h.from_location_id, h.to_location_id, '
+      'h.needs_receipt, h.sent_at, h.transfer_no, h.series_no, '
+      'h.series_prefix, $transitLocationSql AS transit '
+      'FROM stock_transfer_items t JOIN stock_transfers h '
+      'ON h.id = t.transfer_id JOIN products p ON p.id = t.product_id '
+      'WHERE t.transfer_id = ? AND ${trackedSql('p')} '
+      'ORDER BY t.sort_order, t.id',
+      [transferId],
+    );
+    final moved = <StockKey>{};
+    for (final line in lines) {
+      final qty = line['qty']! as int;
+      final there = line['needs_receipt'] == 1
+          ? line['transit'] as int?
+          : line['to_location_id'] as int?;
+      if (qty <= 0 || there == null) continue;
+      final productId = line['product_id']! as int;
+      final value = await valueOf(productId, qty);
+      final common = {
+        'moved_at': line['sent_at'],
+        'product_id': productId,
+        'base_unit_name': line['base_unit_name'],
+        'doc_no': _docNo(line, 'transfer_no'),
+        'transfer_item_id': line['id'],
+      };
+      for (final key in [
+        await _write({
+          ...common,
+          'uuid': StockIds.of(line['uuid'], StockIds.transferOut),
+          'type': StockMovementType.transferOut.db,
+          'location_id': line['from_location_id'],
+          'qty_thousandths': -qty,
+          'value_base_minor': value == null ? null : -value,
+        }),
+        await _write({
+          ...common,
+          'uuid': StockIds.of(line['uuid'], StockIds.transferIn),
+          'type': StockMovementType.transferIn.db,
+          'location_id': there,
+          'qty_thousandths': qty,
+          'value_base_minor': value,
+        }),
+      ]) {
+        if (key != null) moved.add(key);
+      }
+    }
+    return moved;
+  }
+
+  /// WHAT IS STILL ON THE WAY of each line of a transfer: what its
+  /// movements (and those of the papers about it) left at "on the way" —
+  /// line id → quantity in base units.
+  static Future<Map<int, int>> onTheWay(
+    DatabaseExecutor db,
+    int transferId,
+  ) async =>
+      {
+        for (final row in await db.rawQuery(
+          'SELECT t.id, (SELECT COALESCE(SUM(m.qty_thousandths), 0) '
+          'FROM stock_movements m WHERE m.location_id = '
+          '$transitLocationSql AND (m.transfer_item_id = t.id '
+          'OR m.receipt_item_id IN (SELECT ri.id FROM transfer_receipt_items '
+          'ri WHERE ri.transfer_item_id = t.id))) AS n '
+          'FROM stock_transfer_items t WHERE t.transfer_id = ?',
+          [transferId],
+        ))
+          row['id']! as int: row['n']! as int,
+      };
+
+  /// A PAPER ABOUT A TRANSFER WAS WRITTEN ([receiptId]): the goods go where
+  /// it says, with its date. What is still on the way is read from the
+  /// movements this device has.
+  ///
+  /// - RECEIVED: what came is in; it leaves "on the way" up to what was on
+  ///   the way, and more than that leaves the SENDER (they sent more than
+  ///   they wrote).
+  /// - LATER: from "on the way" in. RETURNED, CANCELLED: from "on the way"
+  ///   back to the sender. LOST: written off on the way.
+  Future<Set<StockKey>> receiptWritten(int receiptId) async {
+    final lines = await _db.rawQuery(
+      'SELECT ri.id, ri.uuid, ri.transfer_item_id, ri.base_qty_thousandths '
+      'AS qty, ri.base_unit_name, t.product_id, r.kind, r.received_at, '
+      'r.receipt_no, r.series_no, r.series_prefix, h.id AS transfer_id, '
+      'h.from_location_id, h.to_location_id, '
+      '$transitLocationSql AS transit '
+      'FROM transfer_receipt_items ri '
+      'JOIN transfer_receipts r ON r.id = ri.receipt_id '
+      'JOIN stock_transfer_items t ON t.id = ri.transfer_item_id '
+      'JOIN stock_transfers h ON h.id = t.transfer_id '
+      'JOIN products p ON p.id = t.product_id '
+      'WHERE ri.receipt_id = ? AND ${trackedSql('p')} '
+      'ORDER BY ri.sort_order, ri.id',
+      [receiptId],
+    );
+    if (lines.isEmpty) return const {};
+    final way = await onTheWay(_db, lines.first['transfer_id']! as int);
+    final moved = <StockKey>{};
+    for (final line in lines) {
+      final qty = line['qty']! as int;
+      final transit = line['transit'] as int?;
+      if (qty <= 0 || transit == null) continue;
+      final productId = line['product_id']! as int;
+      final kind = ReceiptKind.fromDb(line['kind']);
+      final common = {
+        'moved_at': line['received_at'],
+        'product_id': productId,
+        'base_unit_name': line['base_unit_name'],
+        'doc_no': _docNo(line, 'receipt_no'),
+        'receipt_item_id': line['id'],
+      };
+      Future<void> move(String what, String type, int location, int q) async {
+        if (q == 0) return;
+        final value = await valueOf(productId, q);
+        final key = await _write({
+          ...common,
+          'uuid': StockIds.of(line['uuid'], what),
+          'type': type,
+          'location_id': location,
+          'qty_thousandths': q,
+          'value_base_minor': value,
+          if (type == StockMovementType.writeOff.db)
+            'reason': WriteOffReason.lost.db,
+        });
+        if (key != null) moved.add(key);
+      }
+
+      final from = line['from_location_id']! as int;
+      final to = line['to_location_id']! as int;
+      final waiting = way[line['transfer_item_id']] ?? 0;
+      switch (kind) {
+        case ReceiptKind.received:
+          await move(StockIds.receiptIn, StockMovementType.transferIn.db, to,
+              qty);
+          final taken = qty < waiting ? qty : (waiting > 0 ? waiting : 0);
+          await move(StockIds.receiptTransit,
+              StockMovementType.transferOut.db, transit, -taken);
+          await move(StockIds.receiptExtra, StockMovementType.transferOut.db,
+              from, -(qty - taken));
+        case ReceiptKind.later:
+          await move(StockIds.receiptIn, StockMovementType.transferIn.db, to,
+              qty);
+          await move(StockIds.receiptTransit,
+              StockMovementType.transferOut.db, transit, -qty);
+        case ReceiptKind.returned || ReceiptKind.cancelled:
+          await move(StockIds.receiptTransit,
+              StockMovementType.transferOut.db, transit, -qty);
+          await move(StockIds.receiptBack, StockMovementType.transferIn.db,
+              from, qty);
+        case ReceiptKind.lost:
+          await move(StockIds.receiptLost, StockMovementType.writeOff.db,
+              transit, -qty);
+      }
+    }
+    return moved;
+  }
+
+  /// THE MAIN DEVICE TAKES A PAPER ABOUT A TRANSFER BACK (another one had
+  /// said the first word, or it said more than was on the way): the exact
+  /// opposite of each of its movements, dated like it — so that a count made
+  /// since stays right ([settle]). Can run any number of times.
+  Future<Set<StockKey>> receiptUndone(int receiptId) async {
+    final rows = await _db.rawQuery(
+      'SELECT m.* FROM stock_movements m '
+      'JOIN transfer_receipt_items ri ON ri.id = m.receipt_item_id '
+      "WHERE ri.receipt_id = ? AND m.type != 'REVERSAL' ORDER BY m.id",
+      [receiptId],
+    );
+    final moved = <StockKey>{};
+    for (final row in rows) {
+      final value = row['value_base_minor'] as int?;
+      final key = await _write({
+        'uuid': StockIds.of(row['uuid'], StockIds.cancelled),
+        'type': StockMovementType.reversal.db,
+        'moved_at': row['moved_at'],
+        'location_id': row['location_id'],
+        'product_id': row['product_id'],
+        'qty_thousandths': -(row['qty_thousandths']! as int),
+        'base_unit_name': row['base_unit_name'],
+        'value_base_minor': value == null ? null : -value,
+        'reason': row['reason'],
+        'doc_no': row['doc_no'],
+        'receipt_item_id': row['receipt_item_id'],
+        'reverses_id': row['id'],
+      });
+      if (key != null) moved.add(key);
+    }
+    return moved;
+  }
+
   // ---- The rule of a count (design §6.2) -----------------------------------
 
   /// FOR THE LATEST COUNT of each product of [keys] at its location, made at
@@ -754,6 +980,11 @@ class StockLedger {
     final rows = await db.query('local_state', columns: ['role'], limit: 1);
     return rows.isNotEmpty && rows.first['role'] != 'C';
   }
+
+  /// What there was of a product at a location at [at], by the movements
+  /// this device has (that moment included).
+  Future<int> stockAt(int productId, int locationId, DateTime at) =>
+      _sumUpTo(productId, locationId, _ms(at));
 
   /// All movements of a product at a location up to [atMs], that moment
   /// included.
@@ -914,6 +1145,20 @@ abstract final class StockIds {
   /// cancelled. Of an entry of a supplier's account: its reversal.
   static const String cancelled = 'void';
 
+  /// Of a line of a transfer (app 2.0.2): out of the sender, into "on the
+  /// way" (or the place it was sent to).
+  static const String transferOut = 'transfer out';
+  static const String transferIn = 'transfer in';
+
+  /// Of a line of a paper about a transfer: in at the place it was sent
+  /// to; out of "on the way"; more than was sent, out of the sender; back
+  /// at the sender; lost on the way.
+  static const String receiptIn = 'receipt in';
+  static const String receiptTransit = 'receipt transit';
+  static const String receiptExtra = 'receipt extra';
+  static const String receiptBack = 'receipt back';
+  static const String receiptLost = 'receipt lost';
+
   static Uint8List of(Object? uuid, String kind) {
     final id = uuid! as Uint8List;
     final hash = sha256.convert([...id, ...kind.codeUnits]).bytes;
@@ -928,6 +1173,10 @@ abstract final class StockIds {
   /// same row.
   static Uint8List shopLocation(Uint8List? shopId) =>
       _onePerShop(shopId, 'shop location');
+
+  /// "On the way" (app 2.0.2): one per shop as well.
+  static Uint8List transitLocation(Uint8List? shopId) =>
+      _onePerShop(shopId, 'transit location');
 
   /// The built-in "Cash purchase (no supplier)": one per shop as well.
   static Uint8List cashSupplier(Uint8List? shopId) =>

@@ -17,6 +17,7 @@ import 'package:souqi/domain/models/shift.dart';
 import 'package:souqi/domain/models/stock.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'place_sim.dart';
 import 'purchase_sim.dart';
 import 'stock_sim.dart';
 
@@ -38,6 +39,10 @@ import 'stock_sim.dart';
 /// come in with a cost. The sales, voids and returns of every other step move
 /// their goods as the app's own do. And (app 2.0.1; [PurchaseOps]) everybody
 /// receives deliveries, pays suppliers, corrects costs and makes groups.
+/// SEVERAL PLACES ([places]; app 2.0.2, [PlaceOps]): the owner makes
+/// warehouses and vans and says where each device sells from; everybody
+/// sends goods between them and says what came; stocktakes are opened,
+/// counted on every device and applied.
 ///
 /// The steps write through plain SQL and, where the app's own rules make
 /// the order of writes matter (a shift and its cash), through the app's
@@ -50,10 +55,17 @@ class ShopOps {
     this.name = '',
     this.cipher,
     this.stock = false,
+    this.places = false,
   });
 
   /// The stock steps are part of the day.
   final bool stock;
+
+  /// The steps of several places are part of it too (app 2.0.2; only with
+  /// [stock]). Off, a seed is the day it was in 2.0.1.
+  final bool places;
+
+  late final PlaceOps _places = PlaceOps(db, random, _tag, client: client);
 
   /// The device's own key for card codes; without one it leaves cards alone.
   final CodeCipher? cipher;
@@ -189,6 +201,7 @@ class ShopOps {
         ? [
             ..._clientSteps,
             if (stock) ...[..._stockSteps, ..._purchases.steps],
+            if (stock && places) ..._places.steps,
           ]
         : [
             ..._steps,
@@ -196,6 +209,7 @@ class ShopOps {
               ..._stockSteps,
               ..._ownerStockSteps,
               ..._purchases.steps,
+              if (places) ..._places.steps,
             ],
             ('payment', 4, payment),
             ('product same code', 2, addProductWithCommonCode),
@@ -697,7 +711,7 @@ class ShopOps {
       productId: shelf.product,
       locationId: shelf.place,
       qtyThousandths: 500 * (1 + random.nextInt(6)),
-      reason: WriteOffReason.values[random.nextInt(WriteOffReason.values.length)],
+      reason: WriteOffReason.chosen[random.nextInt(WriteOffReason.chosen.length)],
       note: random.nextBool() ? 'note ${_tag()}' : null,
     );
   }

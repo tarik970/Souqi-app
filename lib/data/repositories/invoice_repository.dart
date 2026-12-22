@@ -63,7 +63,15 @@ class InvoiceRepository {
   /// credit limit nobody overrode — throws here and nothing at all is saved.
   /// Null = the debt ledger is off: the sale is simply paid and the ledger
   /// is not touched.
-  Future<Invoice> save(Invoice draft, {SalePayment? payment}) async {
+  ///
+  /// [takeFrom] (app 2.0.2): "Take from" another place for this one sale —
+  /// honoured while the shop has several places and that place is switched
+  /// on; otherwise the goods leave where this device sells from.
+  Future<Invoice> save(
+    Invoice draft, {
+    SalePayment? payment,
+    int? takeFrom,
+  }) async {
     if (draft.items.isEmpty) {
       throw ArgumentError.value(draft, 'draft', 'an invoice needs items');
     }
@@ -106,7 +114,9 @@ class InvoiceRepository {
       // STOCK (app 2.0.0): where the goods leave from; null = this shop
       // does not keep stock, and nothing below is different.
       final stock = await StockLedger.open(txn);
-      final place = await stock?.sellsFrom();
+      final place = stock == null
+          ? null
+          : await _takeFrom(txn, takeFrom) ?? await stock.sellsFrom();
       final id = await txn.insert('invoices', {
         ...draft.toRow(invoiceNo: invoiceNo),
         'location_id': ?place,
@@ -266,6 +276,18 @@ class InvoiceRepository {
   /// wholesale, and every sale without it — is the product's own price, as
   /// it always was; a sale at another price level, or by the package,
   /// writes THAT level's or package's price instead and leaves Retail alone.
+  /// The place a sale was told to take its goods from, when it may: several
+  /// places on, the place switched on and not "on the way".
+  static Future<int?> _takeFrom(DatabaseExecutor txn, int? id) async {
+    if (id == null) return null;
+    final rows = await txn.rawQuery(
+      'SELECT id FROM stock_locations WHERE id = ? AND is_active = 1 '
+      "AND kind != 'TRANSIT' AND ${StockLedger.severalPlacesSql}",
+      [id],
+    );
+    return rows.isEmpty ? null : id;
+  }
+
   static Future<void> _rememberPrice(
     Transaction txn,
     ProductRepository products,

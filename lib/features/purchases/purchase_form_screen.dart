@@ -31,6 +31,7 @@ import '../products/products_providers.dart';
 import '../returns/correction_claim.dart';
 import '../sale/new_barcode_item_dialog.dart';
 import '../sale/sale_providers.dart';
+import '../stock/location_screens.dart' show PlaceDropdown;
 import '../stock/stock_providers.dart';
 import '../stock/stock_text.dart' show stockQty;
 import '../sync/sync_providers.dart' show clientRuntimeProvider;
@@ -75,8 +76,9 @@ Future<void> openPurchaseForm(
 /// or "back" loses nothing. It is no stock and no debt until it is received.
 ///
 /// A CORRECTION ([PurchaseDraft.correctsId]) is the same page with the old
-/// lines in it; its [claim] is let go when it is not made after all, and it
-/// is not kept as a draft.
+/// lines in it; its [claim] is let go when it is not made after all. It is
+/// kept as a draft like a delivery (app 2.0.2), with its reason: opened
+/// again, it asks the main device's yes again first.
 ///
 /// Whoever may not see costs gets no price fields at all: the purchase then
 /// waits for its prices.
@@ -273,11 +275,14 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen>
     _keep();
   }
 
-  /// Keeps what is typed on this phone (a correction is not kept: the
-  /// purchase itself is still there). An empty page leaves nothing.
+  /// Keeps what is typed on this phone — a correction too, with why it is
+  /// corrected (app 2.0.2). An empty page leaves nothing.
   void _keep() {
-    if (_draft == null || _received || _saving || _isCorrection) return;
-    final draft = _collect();
+    if (_draft == null || _received || _saving) return;
+    var draft = _collect();
+    if (_isCorrection && widget.reason.isNotEmpty) {
+      draft = draft.copyWith(correctionReason: () => widget.reason);
+    }
     final purchases = _container.read(purchaseRepositoryProvider);
     _keeping = _keeping.then((_) async {
       if (_received) return;
@@ -463,12 +468,15 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen>
         ? await _container.read(pricingRepositoryProvider).packagesOf(productId)
         : const <ProductPackage>[];
     final units = await _container.read(unitMapProvider.future);
-    final place = await _container.read(stockPlaceProvider.future);
+    // Where the goods go: the place chosen on the form (app 2.0.2), else
+    // where this device sells from.
+    final place = _draft?.locationId ??
+        (await _container.read(stockPlaceProvider.future))?.id;
     final stock = place == null
         ? null
         : (await _container
             .read(stockRepositoryProvider)
-            .stockOf([productId], locationId: place.id))[productId];
+            .stockOf([productId], locationId: place))[productId];
     return PurchaseLineFacts(
       packages: packages,
       units: units,
@@ -907,6 +915,19 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen>
                   onChanged: _setDay,
                   onCleared: () => _setDay(null),
                 ),
+              // WHERE THE GOODS GO (app 2.0.2): a shop with several places
+              // chooses; a correction keeps the place of the purchase.
+              if (featureOn(Feature.multiLocation) && !_isCorrection) ...[
+                const SizedBox(height: 8),
+                PlaceDropdown(
+                  key: const ValueKey('purchase-place'),
+                  label: l10n.purPlace,
+                  value: draft.locationId ??
+                      ref.watch(stockPlaceProvider).value?.id,
+                  onChanged: (id) =>
+                      _change((d) => d.copyWith(locationId: () => id)),
+                ),
+              ],
               const SizedBox(height: 8),
               if (!_more)
                 Align(

@@ -156,7 +156,21 @@ abstract final class ProductRevival {
   ) async {
     final uuid = product['uuid'];
     if (uuid is! Uint8List || !await _isHub(db)) return;
+    // Its group (app 2.0.2): kept by the group's uuid — an id means nothing
+    // on another device, and the product made again goes back into it.
+    String? group;
+    if (product['group_id'] case final int groupId) {
+      final rows = await db.query(
+        'product_groups',
+        columns: ['uuid'],
+        where: 'id = ?',
+        whereArgs: [groupId],
+        limit: 1,
+      );
+      if (rows.isNotEmpty) group = SyncSchema.uuidText(rows.first['uuid']);
+    }
     await _write(db, SyncSchema.uuidText(uuid), {
+      'group': group,
       'barcode': product['barcode'],
       'code': product['code'],
       'name': product['name'],
@@ -445,6 +459,7 @@ abstract final class ProductRevival {
           (name == null ? null : normalizeName(name)),
       'row': record?['row'],
       'to': record?['to'],
+      'group': record?['group'],
     };
 
     final products = ProductRepository(txn);
@@ -606,6 +621,18 @@ abstract final class ProductRevival {
         {'track_stock': tracked},
         where: 'id = ?',
         whereArgs: [id],
+      );
+    }
+    // In its group again (app 2.0.2), when the group is still there — the
+    // way `ProductGroupRepository.assign` puts a product in one.
+    final group = SyncSchema.uuidFromText(memory['group'] as String?);
+    if (group != null) {
+      await txn.rawUpdate(
+        'UPDATE products SET group_id = '
+        '(SELECT g.id FROM product_groups g WHERE g.uuid = ?) '
+        'WHERE id = ? AND EXISTS '
+        '(SELECT 1 FROM product_groups g WHERE g.uuid = ?)',
+        [group, id, group],
       );
     }
     return id;
