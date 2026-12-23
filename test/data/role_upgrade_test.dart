@@ -100,6 +100,7 @@ void main() {
       'scope.shifts=own',
       'scope.expenses=own',
       'scope.stock=device',
+      'scope.activity=all',
     ]);
 
     final manager = await preset(RolePreset.manager);
@@ -201,6 +202,7 @@ void main() {
       'scope.shifts=own',
       'scope.expenses=all',
       'scope.stock=all',
+      'scope.activity=all',
     ]);
 
     // "Reset to defaults" is how an existing shop gets today's Cashier.

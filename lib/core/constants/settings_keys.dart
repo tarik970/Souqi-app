@@ -519,6 +519,52 @@ abstract final class SettingsKeys {
   /// the other papers').
   static const docFormatPurchase = 'doc_format_purchase';
 
+  // The activity log (app version 2.0.4): WHAT THE OWNER IS TOLD ABOUT. Each
+  // is a limit as text, '' = off; the SHOP'S choice, made on the main device.
+  /// This many voids by one user in a day.
+  static const alertVoids = 'alert_voids';
+
+  /// A discount of more than this many basis points of the sale / this much
+  /// of the base currency (minor units).
+  static const alertDiscountBp = 'alert_discount_bp';
+  static const alertDiscountAmount = 'alert_discount_amount';
+
+  /// Any sale below cost ('1').
+  static const alertBelowCost = 'alert_below_cost';
+
+  /// A drawer short of more than this (base currency, minor units; '0' = of
+  /// anything).
+  static const alertShortage = 'alert_shortage';
+
+  /// A price changed and changed back within this many minutes.
+  static const alertPriceBack = 'alert_price_back';
+
+  /// A counter that went on selling after not reaching the main device for
+  /// this many minutes.
+  static const alertOffline = 'alert_offline';
+
+  /// This many wrong PINs in a day, on one device.
+  static const alertPin = 'alert_pin';
+
+  /// "Alerts in the daily summary", '1' / '0'.
+  static const alertInSummary = 'alert_in_summary';
+
+  static const List<String> alertKeys = [
+    alertVoids,
+    alertDiscountBp,
+    alertDiscountAmount,
+    alertBelowCost,
+    alertShortage,
+    alertPriceBack,
+    alertOffline,
+    alertPin,
+    alertInSummary,
+  ];
+
+  /// The newest line of the activity log this device's owner has seen the
+  /// alerts of.
+  static const activitySeen = 'activity_seen';
+
   /// Epoch milliseconds of this device's last daily check of its stock
   /// numbers against their movements (app 2.0.0).
   static const stockCheckedAt = 'stock_checked_at';
@@ -592,6 +638,7 @@ abstract final class SettingsKeys {
     docFormatReceipt,
     docFormatStatement,
     docFormatPurchase,
+    activitySeen,
     debtReportFolderUri,
     debtReportFolderName,
     debtReportFolderKind,
@@ -640,6 +687,7 @@ abstract final class SettingsKeys {
     lastNewItemUnitId,
     autoDeleteLastRunAt,
     stockCheckedAt,
+    activitySeen,
     pinUserLockTimers,
     // (The shop it left; the one it joins brings its own users and PIN.)
     leftShopNotice,
@@ -801,6 +849,15 @@ abstract final class SettingsKeys {
     purchaseTaxInCost: '',
     purchasesRolesAsked: '0',
     multiLocationEnabled: '0',
+    alertVoids: '3',
+    alertDiscountBp: '2000',
+    alertDiscountAmount: '',
+    alertBelowCost: '1',
+    alertShortage: '0',
+    alertPriceBack: '30',
+    alertOffline: '120',
+    alertPin: '3',
+    alertInSummary: '1',
     multiLocationRolesAsked: '0',
     stockCheckedAt: '0',
     warnBelowCost: '0',

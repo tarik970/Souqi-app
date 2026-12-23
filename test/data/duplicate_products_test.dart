@@ -199,7 +199,7 @@ void main() {
       expect(itemRow['product_name'], 'ارز');
 
       // Logged.
-      final log = (await database.db.query('audit_log')).single;
+      final log = (await sensitive(database.db)).single;
       expect(log['action'], 'PRODUCT_MERGE');
       expect(log['product_id'], keep);
       expect(log['product_name'], 'أرز');
@@ -237,7 +237,7 @@ void main() {
       );
       // Nothing changed.
       expect((await products.getById(other))!.isActive, isTrue);
-      expect(await database.db.query('audit_log'), isEmpty);
+      expect(await sensitive(database.db), isEmpty);
 
       // The other way round it merges.
       final group = (await merges.duplicateGroups()).single;

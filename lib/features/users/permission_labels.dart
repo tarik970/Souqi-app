@@ -47,6 +47,7 @@ String permissionLabel(AppLocalizations l10n, Permission permission) =>
       Permission.paySuppliers => l10n.purPermPay,
       Permission.transferStock => l10n.locPermTransfer,
       Permission.approveStocktake => l10n.locPermApprove,
+      Permission.viewActivityLog => l10n.actPerm,
     };
 
 /// The heading of a group of permissions in the role editor.

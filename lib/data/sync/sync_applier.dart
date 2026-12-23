@@ -482,6 +482,20 @@ class _Run {
       }
       final id = await _idOf(parent, parentUuid);
       if (id == null) {
+        // A LINE OF AN INVOICE THE MAIN DEVICE DELETED leaves no word of its
+        // own (it went with its invoice). A card sold on it came here before
+        // the invoice did — a cut connection — and lost the invoice when the
+        // delete arrived ([parentGone]): it waits for no line either. A row
+        // that names a line names its invoice, unless that is gone (app
+        // 2.0.4, lease chaos seed 29135; the main device's own rule for this
+        // is in `SyncReceiver`).
+        if (parent == 'invoice_items' &&
+            table.columns.contains('invoice_id') &&
+            row.parents['invoice_id'] == null &&
+            table.canBeEmpty(column)) {
+          incoming[column] = null;
+          continue;
+        }
         final reason = 'no $parent $parentUuid for $column';
         if (!defer || !table.canBeEmpty(column)) return reason;
         deferred = reason;

@@ -216,8 +216,10 @@ void main() {
     // to the invoice (ON DELETE SET NULL) — which is NO change of the entry
     // since schema 14 (every device clears its own links when the
     // invoice's tombstone reaches it), so no line of its own.
+    // And ONE line of the activity log for the whole step ("Invoices
+    // deleted: 2,000", app 2.0.4).
     expect(tombstones, chunk);
-    expect(lines, chunk);
+    expect(lines, chunk + 1);
   }, timeout: long);
 
   /// WHAT IT ADDS TO THE FILE. Every synced row carries a uuid, the device's

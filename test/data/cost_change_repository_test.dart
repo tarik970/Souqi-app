@@ -44,7 +44,7 @@ void main() {
           .single['cost_minor'] as int?;
 
   Future<List<Map<String, Object?>>> audit() async => [
-        for (final row in await database.db.query('audit_log', orderBy: 'id'))
+        for (final row in await sensitive(database.db))
           {
             'action': row['action'],
             ...(jsonDecode(row['details'] as String) as Map<String, Object?>),
@@ -155,7 +155,7 @@ void main() {
 
     expect(await costOf(sugar), 2600);
     expect(await database.db.query('cost_changes'), isEmpty);
-    expect(await database.db.query('audit_log'), isEmpty);
+    expect(await sensitive(database.db), isEmpty);
   });
 
   test('apply: every cost, the undo record and the audit line together — '

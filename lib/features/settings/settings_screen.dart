@@ -7,6 +7,7 @@ import '../../config/wholesale.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../activity/activity_alerts_screen.dart' show ActivityAlertsTile;
 import '../backup/backup_screen.dart';
 import '../currencies/currencies_screen.dart';
 import '../daily_summary/daily_summary_settings_section.dart';
@@ -327,6 +328,8 @@ class SettingsScreen extends ConsumerWidget {
           // switch.
           if (!multiUser) const HubOnly(child: AdminRequirePinTile()),
           const AuditLogTile(),
+          // What the log tells the owner by itself (app 2.0.4).
+          const ActivityAlertsTile(),
           const HubOnly(child: PinAutoLockTile()),
           // (App 1.4.5 — this device's own choice, on a counter too.)
           const AskPinOnOpenTile(),

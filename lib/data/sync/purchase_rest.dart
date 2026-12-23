@@ -36,6 +36,15 @@ abstract final class PurchaseRest {
     DatabaseExecutor db,
     int purchaseId,
   ) async {
+    final device = await waitingDevice(db, purchaseId);
+    return device == null ? null : nameOf(db, device);
+  }
+
+  /// [waitingFor] as the number of the device.
+  static Future<int?> waitingDevice(
+    DatabaseExecutor db,
+    int purchaseId,
+  ) async {
     final identity = await SyncRepository(db).identity();
     if (identity == null || identity.role == DeviceRole.standalone) return null;
     final rows = await db.query(
@@ -52,7 +61,7 @@ abstract final class PurchaseRest {
         ? await _owing(db, maker, row)
         : null;
     if (await _whole(db, row, somebodyOwes: owing != null)) return null;
-    return _nameOf(db, owing ?? maker);
+    return owing ?? maker;
   }
 
   /// MAIN DEVICE: the device that may still bring something of a purchase
@@ -168,7 +177,8 @@ abstract final class PurchaseRest {
         .isEmpty;
   }
 
-  static Future<String> _nameOf(DatabaseExecutor db, int deviceNo) async {
+  /// A device by the name the shop gave it.
+  static Future<String> nameOf(DatabaseExecutor db, int deviceNo) async {
     final rows = await db.query(
       'devices',
       columns: ['name'],

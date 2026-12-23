@@ -228,14 +228,7 @@ class AuditLogTile extends StatelessWidget {
       title: Text(l10n.auditLogTitle),
       subtitle: Text(l10n.auditLogHint),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () async {
-        final navigator = Navigator.of(context);
-        if (!await requirePin(context)) return;
-        if (!navigator.mounted) return;
-        navigator.push(
-          MaterialPageRoute<void>(builder: (_) => const AuditLogScreen()),
-        );
-      },
+      onTap: () => openActivityLog(context),
     );
   }
 }

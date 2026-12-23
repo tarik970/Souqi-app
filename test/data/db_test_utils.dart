@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:souqi/core/utils/normalize.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/repositories/audit_repository.dart';
+import 'package:souqi/domain/models/voucher.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'quick_database.dart';
@@ -188,4 +190,68 @@ Future<void> damageTableUnder(Database db, String path, String table) async {
     ..setUint32(24, counter)
     ..setUint32(92, counter);
   file.writeAsBytesSync(bytes, flush: true);
+}
+
+/// WHAT IS WRITTEN IN THE ACTIVITY LOG SINCE APP 2.0.4 AND WAS NOT BEFORE: the
+/// everyday work. A test about a sensitive action asks "what does the log say
+/// of it" and leaves these out ([sensitive]); that they are written at all is
+/// test/data/activity_log_test.dart.
+const Set<String> everydayActions = {
+  'SALE',
+  'SALE_DISCOUNT',
+  'SALE_BELOW_COST',
+  'INVOICE_DELETE',
+  'PRICE_CHANGE',
+  'COST_CHANGE',
+  'PRODUCT_CREATE',
+  'PRODUCT_EDIT',
+  'PRODUCT_OFF',
+  'PRODUCT_ON',
+  'PRODUCT_DELETE',
+  'CUSTOMER_CREATE',
+  'CUSTOMER_EDIT',
+  'CUSTOMER_OFF',
+  'CUSTOMER_ON',
+  'DEBT_PAYMENT',
+  'DEBT_ADD',
+  'EXPENSE_ADD',
+  'STOCK_COUNT',
+  'STOCKTAKE_OPEN',
+  'PURCHASE_RECEIVE',
+  'TRANSFER_SEND',
+  'TRANSFER_RECEIVE',
+  'TRANSFER_CANCEL',
+  'SUPPLIER_PAYMENT',
+  'SUPPLIER_SAVE',
+  'SIGN_IN',
+  'SIGN_OUT',
+  'PIN_FAILED',
+  'SETTING_CHANGE',
+  'RATE_CHANGE',
+  'CURRENCY_CHANGE',
+};
+
+/// The rows of `audit_log` in the order they were written, without the
+/// [everydayActions].
+Future<List<Map<String, Object?>>> sensitive(DatabaseExecutor db) async => [
+      for (final row in await db.query('audit_log', orderBy: 'id'))
+        if (!everydayActions.contains(row['action'])) row,
+    ];
+
+/// [sensitive] as the app reads them: newest first.
+Future<List<AuditEntry>> sensitiveEntries(DatabaseExecutor db) async => [
+      for (final entry in await AuditRepository(db).list())
+        if (!everydayActions.contains(entry.action)) entry,
+    ];
+
+/// Takes lines out of the activity log — which nobody can in the app: with
+/// the triggers paused, as only the sync and a restore work.
+Future<void> emptyAuditLog(
+  DatabaseExecutor db, {
+  String? where,
+  List<Object?>? whereArgs,
+}) async {
+  await db.update('local_state', {'paused': 1});
+  await db.delete('audit_log', where: where, whereArgs: whereArgs);
+  await db.update('local_state', {'paused': 0});
 }

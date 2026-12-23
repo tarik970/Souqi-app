@@ -107,6 +107,7 @@ List<String> purchaseAuditFacts(
       };
   switch (AuditAction.fromDb(line.action)) {
     case AuditAction.purchaseVoid ||
+          AuditAction.purchaseVoidAnyway ||
           AuditAction.purchaseReturn ||
           AuditAction.supplierReversal ||
           AuditAction.supplierAdjustment:
@@ -114,6 +115,8 @@ List<String> purchaseAuditFacts(
         ?doc('doc'),
         ?_named(l10n, details['supplier']),
         ?auditCash(line, money),
+        if (_named(l10n, details['device_name']) case final String device)
+          l10n.purAuditMissingFrom(device),
       ];
     case AuditAction.syncSameDelivery:
       return [

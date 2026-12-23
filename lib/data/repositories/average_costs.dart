@@ -22,6 +22,12 @@ import '../../domain/models/stock.dart';
 /// product's own, as it always did. The shop's own SETTING decides, never a
 /// device's licence: two devices must not cost the same goods differently.
 abstract final class AverageCosts {
+  /// What moved goods and has nothing to do with the cost. (A return to the
+  /// supplier is already taken off its purchase — and so is its opposite, app
+  /// 2.0.4. What the index does not hold is read for a REVERSAL only.)
+  static const String _plain = 's.type NOT IN $_costed '
+      "AND (s.type != 'REVERSAL' OR s.purchase_return_item_id IS NULL)";
+
   static const String _costed =
       "('PURCHASE', 'PURCHASE_VOID', 'PURCHASE_RETURN', 'COST')";
 
@@ -143,10 +149,10 @@ abstract final class AverageCosts {
       'WHERE b.product_id = e.product_id AND b.moved_at < e.moved_at '
       'AND b.type IN $_costed ORDER BY b.moved_at DESC LIMIT 1), '
       '-9000000000000000) '
-      'AND s.type NOT IN $_costed) AS between_qty, '
+      'AND $_plain) AS between_qty, '
       '(SELECT COALESCE(SUM(s.qty_thousandths), 0) FROM stock_movements s '
       'WHERE s.product_id = e.product_id AND s.moved_at = e.moved_at '
-      'AND s.uuid < e.uuid AND s.type NOT IN $_costed) AS same_qty '
+      'AND s.uuid < e.uuid AND $_plain) AS same_qty '
       'FROM stock_movements e WHERE e.product_id = ? AND e.type IN $_costed '
       'ORDER BY e.moved_at, e.uuid',
       [productId],

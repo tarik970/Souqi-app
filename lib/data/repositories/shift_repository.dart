@@ -975,6 +975,7 @@ class ShiftRepository {
 
       var differenceBase = 0;
       final differences = <String, int>{};
+      final countedMoney = <String, int>{};
       for (final code in _ordered(
         {...openings.keys, ...moved.keys, ...counted.keys},
         baseCode,
@@ -1002,6 +1003,7 @@ class ShiftRepository {
         );
         differenceBase += inBase;
         if (difference != 0) differences[code] = difference;
+        if (countedMinor != 0) countedMoney[code] = countedMinor;
         final values = <String, Object?>{
           'sales_minor': flow.salesMinor,
           'refunds_minor': flow.refundsMinor,
@@ -1073,6 +1075,7 @@ class ShiftRepository {
           'user': shift['user_name'],
           'closed_by': closerName,
           'blind': blind ? true : null,
+          'counted': countedMoney.isEmpty ? null : countedMoney,
           'difference': differences.isEmpty ? null : differences,
           'difference_base': differenceBase,
         },

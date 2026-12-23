@@ -943,7 +943,7 @@ void main() {
           tester,
           () async => [
             for (final row
-                in await database.db.query('audit_log', orderBy: 'id'))
+                in await sensitive(database.db))
               row['action'],
           ],
         );

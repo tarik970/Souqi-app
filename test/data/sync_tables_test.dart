@@ -360,7 +360,10 @@ final Map<String, _Case> _cases = {
   ),
   'audit_log': _Case(
     (db, b) => db.insert('audit_log', {'created_at': 6000, 'action': 'ZZ'}),
-    {'details': '{"a":1}'},
+    null,
+    changeRefused: {'details': '{"a":1}'},
+    delete: _Delete.refused,
+    why: 'the activity log is never deleted from',
   ),
   // Stock (schema 15, stock_rows.dart).
   for (final table in MigrationV15.newTables)

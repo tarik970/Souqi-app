@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/core/money/exchange.dart';
 import 'package:souqi/data/db/app_database.dart';
-import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/counter_repository.dart';
 import 'package:souqi/data/repositories/customer_repository.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
@@ -133,7 +132,7 @@ void main() {
         ),
         throwsArgumentError,
       );
-      final log = await AuditRepository(db).list();
+      final log = await sensitiveEntries(db);
       expect(log.map((e) => e.action),
           ['DEBT_ADJUSTMENT', 'DEBT_ADJUSTMENT']);
       expect(log.last.details['amount'], -1500);
@@ -313,7 +312,7 @@ void main() {
       expect(lines.first.entry.id, reversal.id);
       expect(lines.first.entry.isEffective, isFalse);
 
-      final log = (await AuditRepository(db).list()).single;
+      final log = (await sensitiveEntries(db)).single;
       expect(log.action, 'DEBT_REVERSAL');
       expect(log.details['reason'], 'wrong customer');
       expect(log.details['customer'], 'Ahmad');
@@ -334,14 +333,14 @@ void main() {
           throwsA(isA<NotReversibleException>()));
       expect(await debts.balanceOf(ahmad), 0);
       expect(await db.query('debt_transactions'), hasLength(2));
-      expect(await AuditRepository(db).list(), hasLength(1));
+      expect(await sensitiveEntries(db), hasLength(1));
     });
 
     test('a reason is required, and without one nothing is written', () async {
       final debt = await owe(500);
       expect(() => debts.reverse(debt.id, reason: ' '), throwsArgumentError);
       expect(await db.query('debt_transactions'), hasLength(1));
-      expect(await AuditRepository(db).list(), isEmpty);
+      expect(await sensitiveEntries(db), isEmpty);
     });
 
     test('a reversed payment is not the "last payment", a reversed debt is '

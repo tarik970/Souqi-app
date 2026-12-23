@@ -7,6 +7,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/profit.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../sync/product_revival.dart';
+import 'activity_log.dart';
 import 'audit_repository.dart';
 import 'average_costs.dart';
 import 'stock_ledger.dart';
@@ -239,8 +240,10 @@ class ProductRepository {
     int id, {
     required int priceMinor,
     required String currencyCode,
+    int? invoiceNo,
   }) async {
     if (priceMinor <= 0) return false;
+    final before = await ActivityLog.row(_db, 'products', id);
     final changed = await _db.update(
       'products',
       {
@@ -250,6 +253,9 @@ class ProductRepository {
       where: 'id = ? AND currency_code = ? AND price_minor != ?',
       whereArgs: [id, currencyCode, priceMinor],
     );
+    if (changed > 0) {
+      await ActivityLog.productChanged(_db, id, before, invoiceNo: invoiceNo);
+    }
     return changed > 0;
   }
 
@@ -366,14 +372,17 @@ class ProductRepository {
     if (product.barcode != null && !replace) {
       return BarcodeAssignResult.hasOther;
     }
-    await _db.update(
-      'products',
-      {
-        'barcode': normalized,
-        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
-      },
-      where: 'id = ?',
-      whereArgs: [id],
+    await _change(
+      id,
+      (db) => db.update(
+        'products',
+        {
+          'barcode': normalized,
+          'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: [id],
+      ),
     );
     await _revive();
     return BarcodeAssignResult.assigned;
@@ -386,17 +395,32 @@ class ProductRepository {
     if (normalized == null || await isBarcodeTaken(normalized, excludeId: id)) {
       return;
     }
-    await _db.update(
-      'products',
-      {
-        'barcode': normalized,
-        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
-      },
-      where: 'id = ? AND barcode IS NULL',
-      whereArgs: [id],
+    await _change(
+      id,
+      (db) => db.update(
+        'products',
+        {
+          'barcode': normalized,
+          'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
+        },
+        where: 'id = ? AND barcode IS NULL',
+        whereArgs: [id],
+      ),
     );
     await _revive();
   }
+
+  /// Changes product [id] with [write], and says in the activity log what
+  /// changed (app 2.0.4) — both or neither.
+  Future<void> _change(
+    int id,
+    Future<void> Function(DatabaseExecutor db) write,
+  ) =>
+      ActivityLog.atomic(_db, (db) async {
+        final before = await ActivityLog.row(db, 'products', id);
+        await write(db);
+        await ActivityLog.productChanged(db, id, before);
+      });
 
   /// A short code as it is stored and looked up: [normalizeCode] (Western
   /// digits, no spaces or dashes, upper case) — the form every lookup
@@ -425,24 +449,32 @@ class ProductRepository {
   /// deleted product again and links its sales in the same breath.
   Future<int> insert(Product product, {bool revive = true}) async {
     final now = ShopClock.now().toUtc().millisecondsSinceEpoch;
-    final id = await _db.insert('products', {
-      ..._toRow(product),
-      'created_at': now,
-      'updated_at': now,
+    final id = await ActivityLog.atomic(_db, (db) async {
+      final id = await db.insert('products', {
+        ..._toRow(product),
+        'created_at': now,
+        'updated_at': now,
+      });
+      // (`ProductRevival` says what it does itself.)
+      if (revive) await ActivityLog.productMade(db, id);
+      return id;
     });
     if (revive) await _revive();
     return id;
   }
 
   Future<void> update(Product product) async {
-    await _db.update(
-      'products',
-      {
-        ..._toRow(product),
-        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
-      },
-      where: 'id = ?',
-      whereArgs: [product.id],
+    await _change(
+      product.id!,
+      (db) => db.update(
+        'products',
+        {
+          ..._toRow(product),
+          'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: [product.id],
+      ),
     );
     await _averageAgain(product.id!);
     await _revive();
@@ -492,15 +524,18 @@ class ProductRepository {
       );
       return;
     }
-    await _db.update(
-      'products',
-      {
-        'cost_minor': costMinor,
-        'cost_currency_code': currencyCode,
-        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
-      },
-      where: 'id = ?',
-      whereArgs: [id],
+    await _change(
+      id,
+      (db) => db.update(
+        'products',
+        {
+          'cost_minor': costMinor,
+          'cost_currency_code': currencyCode,
+          'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: [id],
+      ),
     );
     await _averageAgain(id);
   }
@@ -517,20 +552,21 @@ class ProductRepository {
     );
   }
 
-  Future<void> setActive(int id, bool active) async {
-    await _db.update(
-      'products',
-      {
-        'is_active': active ? 1 : 0,
-        'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
-      },
-      // Already so: nothing is written. (A stamp that moves while no column
-      // of the row changes is never sent — the main device's copy of the
-      // row would differ from every other device's for good.)
-      where: 'id = ? AND is_active IS NOT ?',
-      whereArgs: [id, active ? 1 : 0],
-    );
-  }
+  Future<void> setActive(int id, bool active) => _change(
+        id,
+        (db) => db.update(
+          'products',
+          {
+            'is_active': active ? 1 : 0,
+            'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
+          },
+          // Already so: nothing is written. (A stamp that moves while no
+          // column of the row changes is never sent — the main device's copy
+          // of the row would differ from every other device's for good.)
+          where: 'id = ? AND is_active IS NOT ?',
+          whereArgs: [id, active ? 1 : 0],
+        ),
+      );
 
   /// Hard-deletes the product unless it is referenced by invoice items or
   /// voucher stock, has stock movements (app 2.0.0), or is the default
@@ -568,16 +604,22 @@ class ProductRepository {
     // `ProductRevival`), in the same transaction: a counter that has not
     // heard may still sell the product, and the day it is made again those
     // sales are linked to it.
-    final db = _db;
-    if (db is Database) {
-      await db.transaction((txn) async {
-        await ProductRevival.rememberId(txn, id);
-        await txn.delete('products', where: 'id = ?', whereArgs: [id]);
-      });
-    } else {
+    await ActivityLog.atomic(_db, (db) async {
+      final gone = await ActivityLog.row(db, 'products', id);
       await ProductRevival.rememberId(db, id);
       await db.delete('products', where: 'id = ?', whereArgs: [id]);
-    }
+      if (gone == null) return;
+      // (Without a link: the row is not there any more.)
+      await AuditRepository(db).log(
+        AuditAction.productDelete,
+        productName: gone['name'] as String?,
+        details: {
+          'from': gone['price_minor'],
+          'currency': gone['currency_code'],
+          'barcode': gone['barcode'],
+        },
+      );
+    });
     return ProductDeleteResult.deleted;
   }
 

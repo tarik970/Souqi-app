@@ -66,8 +66,8 @@ void main() {
   group('schema', () {
     test('user_version is the latest migration', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
-      expect(rows.first.values.first, 15);
-      expect(AppDatabase.schemaVersion, 15);
+      expect(rows.first.values.first, 16);
+      expect(AppDatabase.schemaVersion, 16);
     });
 
     test('foreign keys are enforced', () async {
@@ -2052,8 +2052,8 @@ void main() {
         'gross_minor': 8500,
         'refund_minor': 8500,
       });
-      await DebtRepository(old)
-          .addManualDebt(customerId: ahmad, amountBaseMinor: 5000);
+      await insertOldManualDebt(old,
+          customerId: ahmad, amountBaseMinor: 5000);
       final batch = await insertVoucherBatch(old, productId: card);
       await insertVoucherCode(old,
           productId: card, batchId: batch, codeHash: 'h1');
@@ -2385,7 +2385,8 @@ void main() {
         'is_active': 1,
         'sort_order': 60,
       });
-      await PricingRepository(old).setLevelPrice(ids[0], 2, 8000);
+      await insertOldLevelPrice(old,
+          productId: ids[0], levelId: 2, priceMinor: 8000);
       await insertOldPackage(old,
           productId: ids[0], unitId: carton, barcode: '5901234123457');
 
@@ -2443,8 +2444,8 @@ void main() {
         'gross_minor': 8500,
         'refund_minor': 8500,
       });
-      await DebtRepository(old)
-          .addManualDebt(customerId: customer, amountBaseMinor: 5000);
+      await insertOldManualDebt(old,
+          customerId: customer, amountBaseMinor: 5000);
     }
 
     /// The (table, normalized column) pairs the step may rewrite.
@@ -2810,7 +2811,8 @@ void main() {
         'is_active': 1,
         'sort_order': 60,
       });
-      await PricingRepository(old).setLevelPrice(tea, 2, 8000);
+      await insertOldLevelPrice(old,
+          productId: tea, levelId: 2, priceMinor: 8000);
       await insertOldPackage(old,
           productId: tea, unitId: carton, barcode: '5901234123457');
 
@@ -2891,8 +2893,8 @@ void main() {
         'gross_minor': 8500,
         'refund_minor': 8500,
       });
-      await DebtRepository(old)
-          .addManualDebt(customerId: customer, amountBaseMinor: 5000);
+      await insertOldManualDebt(old,
+          customerId: customer, amountBaseMinor: 5000);
     }
 
     /// Every column version 12 adds, by table.
@@ -3135,6 +3137,7 @@ void main() {
       // to.
       for (final name in was.keys) {
         if (added.containsKey(name)) continue;
+        if (v16AuditIndexes.contains(name)) continue;
         expect(sqlBefore13(name, fresh[name]), was[name], reason: '$name');
       }
       await v11.close();

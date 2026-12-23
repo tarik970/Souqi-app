@@ -6,8 +6,9 @@ Status: **APPROVED by the owner on 2026-12-06 with the answers in
 1.4.5+13 (protocol 6) and 1.4.6+14 (protocol 7) followed real-phone
 testing; 2.0.0+16 (schema 15, protocol 8) added stock, 2.0.1+17
 (protocol 9) purchases and 2.0.2+18 (protocol 10) several locations; 2.0.3+19
-(protocol 10) mends three chaos seeds — see "What building 2.0.0 (stock)
-settled" and the three sections after it.** Where
+(protocol 10) mends three chaos seeds, 2.0.4+20 (schema 16, protocol 11) is the
+activity log — see "What building 2.0.0 (stock)
+settled" and the four sections after it.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -1267,6 +1268,49 @@ main device would not put a second paper about a transfer right.
   voiding counter meanwhile, so nobody voids the sale twice, and the void
   arrives with that counter's next connection. The card chaos now asks for
   exactly that.
+
+### What building 2.0.4 settled
+
+**Protocol 11 and schema 16.** 2.0.3 and 2.0.4 refuse each other with "update
+the app"; no message changed.
+
+- **The activity log is `audit_log`** (table 29), with three more columns:
+  the customer, the amount in the base currency, and the text a line is
+  searched by. It is a document like a sale: written once by the device that
+  did it, in the transaction of what it is about, and never changed. Two
+  triggers refuse an edit or a delete on every device, whoever is signed in.
+  What passes: the row's own stamps, a link that is cleared because its
+  product or customer is gone, and writes with the triggers paused (the sync,
+  a restore).
+- **Schema 16 is worked out by every device by itself.** The lines that are
+  there get the new columns while the table has no sync triggers: no new
+  version, nothing in `change_log`. Search text and amount come from the
+  line's own details, so all devices get the same.
+- **A line says how it was, not how it is**: names, old and new value are in
+  its details. The ids only open the document.
+- **Voids of this kind are said by the log**: "Void anyway" writes
+  `PURCHASE_VOID_ANYWAY`, and `PurchaseRepository.finishForcedVoids` reads it
+  when more of that purchase arrives. The log is never deleted from and goes
+  along to a new main device, so no key was needed. What arrives is taken
+  back under calculated ids, once.
+- **A merged customer stays switched off** (chaos 28018). A counter whose
+  clock ran ahead had made the customer; the main device merged it into
+  another one. After a promote the counter sent its whole row in the
+  reconcile, with the later stamp, and "active" won. The merge now wins over
+  such a row; only taking the merge back switches the customer on.
+- **A card waits for no line of a deleted invoice** (lease chaos 29135; the
+  same on 2.0.3). With batch costs a line is written once more after its
+  cards, so the cards travel first. A counter cut off in between held the
+  card and not the line; the main device then deleted the invoice, and the
+  card's row waited on that counter for ever (its data was right, but the sync
+  never said "nothing waits"). `SyncApplier` now has the main device's own
+  rule: a card that names a line and no invoice waits for nothing. Rows that
+  hang like this already are let go by the update.
+- **Who may read it** is in `roles.permissions` (`viewActivityLog`,
+  `scope.activity=all | own | device:<n> | user:<uuid>`). No role gets it by
+  the update.
+- **For the cloud** (`docs/cloud-design.md`) nothing has to change: the log is
+  one more table the owner reads.
 
 ---
 

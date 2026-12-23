@@ -516,10 +516,12 @@ void main() {
       expect(cashOut, contains('250'));
       expect(cashOut, contains(en.auditDetailReason('tea')));
       expect(cashOut, contains(en.auditUserApprovedBy('Tarek')));
-      // Closing: 50 short in pounds; the dollars matched and are not named.
+      // Closing: 50 short in pounds; the dollars matched and are named only
+      // as what was counted (app 2.0.4).
       expect(close, contains('−'));
       expect(close, contains('50'));
-      expect(close, isNot(contains('20.00')));
+      expect('20.00'.allMatches(close), hasLength(1));
+      expect(close, contains('4,700'));
       expect(close, isNot(contains(en.userReportBalanced)));
       expect(tester.takeException(), isNull);
     });
@@ -678,7 +680,13 @@ void main() {
         expect(find.byType(ListTile, skipOffstage: false), findsWidgets);
         await scrollThrough(tester, find.byKey(const ValueKey('audit-list')));
 
-        // One user's lines, on the same small screen.
+        // One user's lines, on the same small screen (the row of users goes
+        // up with the list: back to the top).
+        await tester.drag(
+          find.byKey(const ValueKey('audit-list')),
+          const Offset(0, 100000),
+        );
+        await settle(tester, 20);
         final chip = find.byKey(ValueKey('audit-user-${owner.id}'));
         await tester.ensureVisible(chip);
         await settle(tester, 3);

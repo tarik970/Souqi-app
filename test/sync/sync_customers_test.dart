@@ -552,6 +552,53 @@ void main() {
       }
     });
 
+    test('A COUNTER WHOSE CLOCK RAN AHEAD WHEN IT MADE THE CUSTOMER, and '
+        'that never heard of the merge, follows the new main device (chaos '
+        'seed 28018): the merged customer stays switched off on every '
+        'device, and the owner is asked nothing about it', () async {
+      // Counter 2's clock is an hour ahead: what it makes is stamped later
+      // than the merge that follows.
+      await c2.db.rawUpdate(
+        'UPDATE local_state SET clock_offset_ms = 3600000 WHERE id = 1',
+      );
+      final early = await customerOn(c2.db, 'Abu Clock');
+      final here = await customerOn(hub(), 'Abu Clock');
+      await settle();
+      // Counter 3 becomes the main device, and the owner merges the two
+      // there; Counter 2 has not connected since.
+      await HubChange.promote(c3.db, approvedBy: 'Owner');
+      sim.hub = c3;
+      sim.clients
+        ..clear()
+        ..add(c2);
+      await CustomerMergeRepository(c3.db).merge(
+        keepId: await idOf(c3.db, here),
+        mergeId: await idOf(c3.db, early),
+      );
+      // (Not a made-up case: the old copy really is the later one.)
+      expect(
+        (await rowByUuid(c2.db, 'customers', early))!['updated_at']! as int,
+        greaterThan(
+          (await rowByUuid(c3.db, 'customers', early))!['updated_at']! as int,
+        ),
+      );
+
+      await HubChange.follow(c2.db, await HubMoves.codeOf(c3));
+      await settle([c2]);
+
+      for (final db in [c3.db, c2.db]) {
+        expect((await rowByUuid(db, 'customers', early))!['is_active'], 0);
+        expect((await rowByUuid(db, 'customers', here))!['is_active'], 1);
+      }
+      expect(await auditNotes(c3.db, 'SYNC_CONFLICT'), isEmpty);
+      // And taking the merge back switches it on again, everywhere.
+      await CustomerMergeRepository(c3.db).undo(await idOf(c3.db, early));
+      await settle([c2]);
+      for (final db in [c3.db, c2.db]) {
+        expect((await rowByUuid(db, 'customers', early))!['is_active'], 1);
+      }
+    });
+
     test('a counter does not merge customers', () async {
       await expectLater(
         CustomerMergeRepository(c2.db).merge(

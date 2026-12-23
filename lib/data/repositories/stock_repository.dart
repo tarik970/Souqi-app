@@ -11,6 +11,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/stock.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
+import 'activity_log.dart';
 import 'audit_repository.dart';
 import 'average_costs.dart';
 import 'product_repository.dart';
@@ -401,13 +402,13 @@ class StockRepository {
       _db.transaction((txn) async {
         final ledger = await mayWrite(txn);
         var total = countedThousandths;
+        final there = await txn.query(
+          'stock_levels',
+          columns: ['qty_thousandths'],
+          where: 'product_id = ? AND location_id = ?',
+          whereArgs: [productId, locationId],
+        );
         if (add) {
-          final there = await txn.query(
-            'stock_levels',
-            columns: ['qty_thousandths'],
-            where: 'product_id = ? AND location_id = ?',
-            whereArgs: [productId, locationId],
-          );
           if (there.isNotEmpty) {
             total += there.first['qty_thousandths']! as int;
           }
@@ -420,8 +421,33 @@ class StockRepository {
           countedThousandths: total,
           note: note,
         );
+        final product = (await txn.rawQuery(
+          'SELECT p.name, u.name_ar, u.name_en FROM products p '
+          'LEFT JOIN units u ON u.id = p.unit_id WHERE p.id = ?',
+          [productId],
+        ))
+            .firstOrNull;
+        await AuditRepository(txn).log(
+          AuditAction.stockCount,
+          entityType: 'product',
+          entityId: productId,
+          productName: product?['name'] as String?,
+          details: {
+            'qty_from': there.firstOrNull?['qty_thousandths'],
+            'qty_to': total,
+            'unit': product?['name_ar'],
+            'unit_en': product?['name_en'],
+            'location_name': await ActivityLog.place(txn, locationId),
+            'note': _said(note),
+          },
+        );
         return total;
       });
+
+  static String? _said(String? note) {
+    final text = note?.trim() ?? '';
+    return text.isEmpty ? null : text;
+  }
 
   Future<void> writeOff({
     required int productId,
@@ -543,6 +569,20 @@ class StockRepository {
         final args = [productId, locationId];
         final there =
             await txn.query('stock_rules', where: where, whereArgs: args);
+        final was = there.firstOrNull?['min_thousandths'];
+        if (was != minThousandths) {
+          await AuditRepository(txn).log(
+            AuditAction.productEdit,
+            entityType: 'product',
+            entityId: productId,
+            details: {
+              'changes': {
+                'min_thousandths': [was, minThousandths],
+              },
+              'location_name': await ActivityLog.place(txn, locationId),
+            },
+          );
+        }
         if (there.isEmpty) {
           if (minThousandths == null) return;
           await txn.insert('stock_rules', {
@@ -577,14 +617,18 @@ class StockRepository {
   }
 
   Future<void> setTracking(int productId, {required bool? tracked}) =>
-      _db.update(
-        'products',
-        {'track_stock': tracked == null ? null : (tracked ? 1 : 0)},
-        where: tracked == null
-            ? 'id = ? AND track_stock IS NOT NULL'
-            : 'id = ? AND track_stock IS NOT ?',
-        whereArgs: [productId, if (tracked != null) tracked ? 1 : 0],
-      );
+      _db.transaction((txn) async {
+        final before = await ActivityLog.row(txn, 'products', productId);
+        await txn.update(
+          'products',
+          {'track_stock': tracked == null ? null : (tracked ? 1 : 0)},
+          where: tracked == null
+              ? 'id = ? AND track_stock IS NOT NULL'
+              : 'id = ? AND track_stock IS NOT ?',
+          whereArgs: [productId, if (tracked != null) tracked ? 1 : 0],
+        );
+        await ActivityLog.productChanged(txn, productId, before);
+      });
 
   // ---- Value -----------------------------------------------------------------
 

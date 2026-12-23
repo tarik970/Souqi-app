@@ -51,7 +51,9 @@ void main() {
     WidgetTester tester, [
     String table = 'expenses',
   ]) =>
-      onDb(tester, () => database.db.query(table, orderBy: 'id ASC'));
+      onDb(tester, () => table == 'audit_log'
+          ? sensitive(database.db)
+          : database.db.query(table, orderBy: 'id ASC'));
 
   Future<int> preset(WidgetTester tester, String presetKey) =>
       onDb(tester, () => presetCategory(database, presetKey));

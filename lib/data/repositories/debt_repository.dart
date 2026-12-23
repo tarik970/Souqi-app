@@ -309,7 +309,7 @@ class DebtRepository {
         );
       }
       final receiptNo = await _counters.next(txn, CounterRepository.receiptNo);
-      return _insert(
+      final entryId = await _insert(
         txn,
         customerId: customerId,
         type: DebtEntryType.payment,
@@ -325,6 +325,21 @@ class DebtRepository {
         createdAt: at ?? now,
         recordedAt: now,
       );
+      await AuditRepository(txn).log(
+        AuditAction.debtPayment,
+        entityType: 'debt_entry',
+        entityId: entryId,
+        customerId: customerId,
+        details: {
+          'customer': await _customerName(txn, customerId),
+          'receipt_no': receiptNo,
+          'amount': amountBase,
+          'method': method.db,
+          if (foreign) ...{'paid': amountMinor, 'currency': currencyCode},
+          'note': _blankToNull(note),
+        },
+      );
+      return entryId;
     });
     return (await entryById(id))!;
   }
@@ -396,6 +411,10 @@ class DebtRepository {
         createdAt: date,
         recordedAt: now,
       );
+      if (alsoInTransaction == null) {
+        await _saidAdded(txn, entryId, customerId, type, direction,
+            amountBaseMinor, note: note);
+      }
       await alsoInTransaction?.call(txn, entryId);
       return entryId;
     });
@@ -438,6 +457,29 @@ class DebtRepository {
       },
     );
   }
+
+  /// A debt without an invoice, an opening balance: a line in the log.
+  static Future<void> _saidAdded(
+    Transaction txn,
+    int entryId,
+    int customerId,
+    DebtEntryType type,
+    int direction,
+    int amountBaseMinor, {
+    String? note,
+  }) async =>
+      AuditRepository(txn).log(
+        AuditAction.debtAdd,
+        entityType: 'debt_entry',
+        entityId: entryId,
+        customerId: customerId,
+        details: {
+          'customer': await _customerName(txn, customerId),
+          'entry': type.db,
+          'amount': direction * amountBaseMinor,
+          'note': _blankToNull(note),
+        },
+      );
 
   static Future<String?> _customerName(
     DatabaseExecutor db,
@@ -503,6 +545,8 @@ class DebtRepository {
         createdAt: date,
         recordedAt: now,
       );
+      await _saidAdded(txn, entryId, customer.id!, DebtEntryType.openingBalance,
+          draft.customerOwes ? 1 : -1, draft.amountBaseMinor);
       return (entryId, customer.id!, customer.name, created);
     });
     return OpeningBalanceResult(

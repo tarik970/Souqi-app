@@ -198,6 +198,42 @@ class _SupplierBalanceDialogState extends ConsumerState<SupplierBalanceDialog> {
   }
 }
 
+/// A PURCHASE THE MAIN DEVICE HAS ONLY A PART OF (app 2.0.4): the rest is on
+/// [device]. Wait for it — or, when it never comes back, void the purchase
+/// anyway (pops true; the PIN, the warning and the reason come after).
+class PurchaseWaitingDialog extends StatelessWidget {
+  const PurchaseWaitingDialog({super.key, required this.device});
+
+  final String device;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      key: const ValueKey('purchase-waiting-dialog'),
+      scrollable: true,
+      icon: const Icon(Icons.hourglass_bottom),
+      title: Text(l10n.purAnywayTitle),
+      content: Text(l10n.purAnywayText(device)),
+      actions: [
+        TextButton(
+          key: const ValueKey('purchase-void-anyway'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(
+            l10n.purAnywayDo,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+        FilledButton(
+          key: const ValueKey('purchase-wait'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.purAnywayWait),
+        ),
+      ],
+    );
+  }
+}
+
 /// Why something is voided, cancelled or corrected, with what it does said
 /// above. Pops the reason — required, unless [optional].
 class PurchaseReasonDialog extends StatefulWidget {

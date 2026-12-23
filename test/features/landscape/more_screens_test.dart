@@ -12,10 +12,15 @@ import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/domain/models/activity.dart';
 import 'package:souqi/domain/models/expense.dart' show ExpenseDraft;
 import 'package:souqi/domain/models/hub_absence.dart';
 import 'package:souqi/domain/models/permission.dart' show DataScope, ScopeArea;
 import 'package:souqi/domain/models/shift.dart' show ShiftCount;
+import 'package:souqi/domain/models/voucher.dart' show AuditAction, AuditEntry;
+import 'package:souqi/features/activity/activity_alerts_screen.dart';
+import 'package:souqi/features/activity/activity_details_screen.dart';
+import 'package:souqi/features/activity/activity_filter_screen.dart';
 import 'package:souqi/features/archive/archive_screen.dart';
 import 'package:souqi/features/backup/backup_providers.dart';
 import 'package:souqi/features/customers/customer_detail_screen.dart';
@@ -29,6 +34,7 @@ import 'package:souqi/features/price_check/price_check_screen.dart';
 import 'package:souqi/features/sale/sale_invoice_screen.dart';
 import 'package:souqi/features/security/admin_lock.dart';
 import 'package:souqi/features/security/audit_log_screen.dart';
+import 'package:souqi/features/security/audit_providers.dart';
 import 'package:souqi/features/shifts/shift_detail_screen.dart';
 import 'package:souqi/features/shifts/shift_list_screen.dart';
 import 'package:souqi/features/shifts/shift_z_report_screen.dart';
@@ -47,6 +53,7 @@ import 'package:souqi/features/vouchers/product_stock_screen.dart';
 import '../../core/sync/fake_sync_platform.dart';
 import '../../data/db_test_utils.dart';
 import '../../data/device_reports_kit.dart' show DeviceStage;
+import '../activity/activity_seed.dart';
 import '../hub_only_test_kit.dart' show As, become;
 import '../invoice_test_utils.dart' show sypInvoice;
 import '../sync_test_kit.dart' show admit, makeClient, makeHub, pairRequest;
@@ -167,8 +174,49 @@ void main() {
     ),
     SidewaysScreen(
       'activity log',
-      seed: busyShop,
+      seed: (database) async {
+        await busyShop(database);
+        await busyActivityLog(database);
+      },
       build: () => const AuditLogScreen(),
+    ),
+    SidewaysScreen(
+      'activity log: the filters',
+      seed: busyShop,
+      build: () => const ActivityFilterScreen(
+        filter: ActivityFilter(kind: ActivityKind.voids, minAmount: 5000),
+        reader: ActivityReader.everything,
+      ),
+    ),
+    SidewaysScreen(
+      'activity log: one line in full',
+      seed: busyShop,
+      build: () => ActivityDetailsScreen(
+        entry: AuditEntry(
+          id: 1,
+          createdAt: DateTime.utc(2026, 11, 25, 12),
+          action: AuditAction.priceChange.db,
+          productName: 'Zeytinyağlı doğal sabun, hediyelik kutuda',
+          details: const {
+            'from': 123456789,
+            'to': 987654321,
+            'currency': 'SYP',
+          },
+        ),
+      ),
+    ),
+    SidewaysScreen(
+      'the alerts',
+      seed: (database) async {
+        await busyShop(database);
+        await busyActivityLog(database);
+      },
+      build: () => const ActivityAlertsScreen(),
+    ),
+    SidewaysScreen(
+      'the limits of the alerts',
+      seed: busyShop,
+      build: () => const ActivityAlertSettingsScreen(),
     ),
     SidewaysScreen(
       'card stock',

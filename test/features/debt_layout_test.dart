@@ -890,11 +890,8 @@ void main() {
           locale: locale,
           keyboard: false,
         );
-        expect(
-          find.byType(ListTile, skipOffstage: false),
-          findsNWidgets(3),
-        );
-        await scrollThrough(tester, find.byType(ListView));
+        expect(find.byKey(const ValueKey('audit-list')), findsOneWidget);
+        await scrollThrough(tester, find.byKey(const ValueKey('audit-list')));
       });
     });
   }

@@ -4,6 +4,7 @@ import '../../core/utils/due_dates.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/customer.dart';
+import 'activity_log.dart';
 import 'list_filter.dart';
 
 /// One row of the Customers screen.
@@ -151,9 +152,37 @@ class CustomerRepository {
     return null;
   }
 
-  Future<int> insert(Customer customer) => _db.insert('customers', {
-        ...customerRow(customer),
-        'created_at': _now(),
+  Future<int> insert(Customer customer) =>
+      ActivityLog.atomic(_db, (db) async {
+        final id = await db.insert('customers', {
+          ...customerRow(customer),
+          'created_at': _now(),
+        });
+        await ActivityLog.customerMade(db, id);
+        return id;
+      });
+
+  /// Changes customer [id] with [write], and says in the activity log what
+  /// changed (app 2.0.4) — both or neither.
+  Future<void> _change(
+    int id,
+    Future<void> Function(DatabaseExecutor db) write,
+  ) =>
+      ActivityLog.atomic(_db, (db) async {
+        final before = await ActivityLog.row(db, 'customers', id);
+        await write(db);
+        await ActivityLog.customerChanged(db, id, before);
+      });
+
+  /// The same for an account of a customer.
+  Future<void> _changeAccount(
+    int id,
+    Future<void> Function(DatabaseExecutor db) write,
+  ) =>
+      ActivityLog.atomic(_db, (db) async {
+        final before = await ActivityLog.row(db, 'customer_accounts', id);
+        await write(db);
+        if (before != null) await ActivityLog.accountChanged(db, id, before);
       });
 
   /// Creates a customer and, when [account] is given, their first account —
@@ -181,25 +210,27 @@ class CustomerRepository {
     return run(this);
   }
 
-  Future<void> update(Customer customer) async {
-    await _db.update(
-      'customers',
-      customerRow(customer),
-      where: 'id = ?',
-      whereArgs: [customer.id],
-    );
-  }
+  Future<void> update(Customer customer) => _change(
+        customer.id!,
+        (db) => db.update(
+          'customers',
+          customerRow(customer),
+          where: 'id = ?',
+          whereArgs: [customer.id],
+        ),
+      );
 
   /// Customers are never hard-deleted: their invoices, accounts and (later)
   /// debts point at them. Deactivating hides them from the search.
-  Future<void> setActive(int id, bool active) async {
-    await _db.update(
-      'customers',
-      {'is_active': active ? 1 : 0},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
+  Future<void> setActive(int id, bool active) => _change(
+        id,
+        (db) => db.update(
+          'customers',
+          {'is_active': active ? 1 : 0},
+          where: 'id = ?',
+          whereArgs: [id],
+        ),
+      );
 
   Future<Customer?> getById(int id) async {
     final rows = await _db.query(
@@ -284,28 +315,34 @@ class CustomerRepository {
       };
 
   Future<int> insertAccount(CustomerAccount account) =>
-      _db.insert('customer_accounts', {
-        ...accountRow(account),
-        'created_at': _now(),
+      ActivityLog.atomic(_db, (db) async {
+        final id = await db.insert('customer_accounts', {
+          ...accountRow(account),
+          'created_at': _now(),
+        });
+        await ActivityLog.accountChanged(db, id, null);
+        return id;
       });
 
-  Future<void> updateAccount(CustomerAccount account) async {
-    await _db.update(
-      'customer_accounts',
-      accountRow(account),
-      where: 'id = ?',
-      whereArgs: [account.id],
-    );
-  }
+  Future<void> updateAccount(CustomerAccount account) => _changeAccount(
+        account.id!,
+        (db) => db.update(
+          'customer_accounts',
+          accountRow(account),
+          where: 'id = ?',
+          whereArgs: [account.id],
+        ),
+      );
 
-  Future<void> setAccountActive(int id, bool active) async {
-    await _db.update(
-      'customer_accounts',
-      {'is_active': active ? 1 : 0},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
+  Future<void> setAccountActive(int id, bool active) => _changeAccount(
+        id,
+        (db) => db.update(
+          'customer_accounts',
+          {'is_active': active ? 1 : 0},
+          where: 'id = ?',
+          whereArgs: [id],
+        ),
+      );
 
   Future<CustomerAccount?> getAccount(int id) async {
     final rows = await _db.query(

@@ -1661,14 +1661,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pinReasonCodes => 'Kart kodları PIN ile korunur.';
 
   @override
-  String get auditLogTitle => 'İşlem kaydı';
+  String get auditLogTitle => 'Etkinlik günlüğü';
 
   @override
-  String get auditLogHint =>
-      'Gösterilen, yeniden yazdırılan, iptal edilen, yüklenen veya dışa aktarılan kodlar';
+  String get auditLogHint => 'Kim, neyi, ne zaman, hangi cihazda yaptı';
 
   @override
-  String get auditEmpty => 'Bu dönemde hassas işlem yok';
+  String get auditEmpty => 'Bu dönemde kayıt yok';
 
   @override
   String get loadMore => 'Daha fazla göster';
@@ -2046,14 +2045,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get voidCodeMessage =>
-      'Kart ne satılmış ne de stokta sayılır. Bu, işlem kaydına yazılır.';
+      'Kart ne satılmış ne de stokta sayılır. Bu, etkinlik günlüğüne yazılır.';
 
   @override
   String get returnCodeTitle => 'Bu kod stoğa geri alınsın mı?';
 
   @override
   String get returnCodeMessage =>
-      'Kart yeniden satışa açılır. Bu, işlem kaydına yazılır.';
+      'Kart yeniden satışa açılır. Bu, etkinlik günlüğüne yazılır.';
 
   @override
   String get reasonLabel => 'Neden';
@@ -2938,7 +2937,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pinAutoLockHint =>
-      'PIN\'in açtıkları — veresiye, işlem kaydı, kart kodları — bu süre boyunca dokunulmazsa, uygulamadan çıkınca ise hemen yeniden kilitlenir.';
+      'PIN\'in açtıkları — veresiye, etkinlik günlüğü, kart kodları — bu süre boyunca dokunulmazsa, uygulamadan çıkınca ise hemen yeniden kilitlenir.';
 
   @override
   String minutesCount(int minutes) {
@@ -6043,7 +6042,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String expenseDeleteMessage(String category, String amount) {
-    return '$category — $amount. Silme işlemi işlem kaydına yazılır.';
+    return '$category — $amount. Silme işlemi etkinlik günlüğüne yazılır.';
   }
 
   @override
@@ -8494,7 +8493,7 @@ class AppLocalizationsTr extends AppLocalizations {
       other: 'Bu cihaz ana cihaz olmadan $days gün daha satış yapacak.',
       one: 'Bu cihaz ana cihaz olmadan 1 gün daha satış yapacak.',
     );
-    return '$_temp0 Bu, işlem kaydına yazılır.';
+    return '$_temp0 Bu, etkinlik günlüğüne yazılır.';
   }
 
   @override
@@ -9995,7 +9994,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get handinReviewGoneBody =>
-      'Kaldırılan bir cihazdan alındı; o cihaz bunu burada silindikten sonra değiştirmişti. Geri konmadı; o cihazdaki hâli işlem kaydında saklanıyor.';
+      'Kaldırılan bir cihazdan alındı; o cihaz bunu burada silindikten sonra değiştirmişti. Geri konmadı; o cihazdaki hâli etkinlik günlüğünde saklanıyor.';
 
   @override
   String get hubmPromoteButton => 'Bu telefonu ana cihaz yap';
@@ -13325,4 +13324,704 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get purPlace => 'Yer';
+
+  @override
+  String get purWaitHint =>
+      'Cihaz hiç geri gelmezse, mal sahibi bu alışı yine de iptal edebilir — ana cihazda.';
+
+  @override
+  String get purAnywayTitle => 'Bu alışın bir kısmı henüz gelmedi';
+
+  @override
+  String purAnywayText(String device) {
+    return 'Bu alışın geri kalanı hâlâ $device cihazında. Cihaz yalnızca kapalı veya uzaktaysa bekleyin: ana cihazın yanında açın, geri kalanı kendisi gönderir.\n\nKaybolduysa veya bozulduysa ve geri gelmeyecekse, alışı yine de iptal edebilirsiniz. Mal sahibinin PIN\'i gerekir.';
+  }
+
+  @override
+  String get purAnywayWait => 'Bekle';
+
+  @override
+  String get purAnywayDo => 'Yine de iptal et';
+
+  @override
+  String purAnywayWarning(String device) {
+    return 'Alışın tamamı iptal edilir: gelen mallar stoktan çıkar, borcu ve ödemesi kalmaz. $device yine de geri gelirse, bu alıştan getirdikleri de geri alınır. Bu işlem geri alınamaz ve etkinlik günlüğüne yazılır.';
+  }
+
+  @override
+  String get purAuditVoidAnyway => 'Alış, geri kalanı beklenmeden iptal edildi';
+
+  @override
+  String purAuditMissingFrom(String device) {
+    return 'eksik: $device';
+  }
+
+  @override
+  String get ownerPinReason => 'Bunu yalnızca mal sahibi yapabilir.';
+
+  @override
+  String get actPerm => 'Etkinlik günlüğünü görme';
+
+  @override
+  String get actScopeLabel => 'Etkinlik günlüğü: kimin';
+
+  @override
+  String get actScopeAll => 'Her şey';
+
+  @override
+  String get actScopeOwn => 'Yalnızca kendi yaptıkları';
+
+  @override
+  String actScopeDevice(String device) {
+    return 'Yalnızca $device cihazı';
+  }
+
+  @override
+  String actScopeUser(String name) {
+    return 'Yalnızca $name kullanıcısı';
+  }
+
+  @override
+  String get actScopeNote => 'Günlüğün bir bölümünü görüyorsunuz.';
+
+  @override
+  String get actNotAllowed => 'Etkinlik günlüğünü açma izniniz yok.';
+
+  @override
+  String get actSale => 'Satış';
+
+  @override
+  String get actSaleDiscount => 'İndirim yapıldı';
+
+  @override
+  String get actSaleBelowCost => 'Maliyetin altında satış';
+
+  @override
+  String get actInvoiceDelete => 'Fişler silindi';
+
+  @override
+  String get actPriceChange => 'Fiyat değişti';
+
+  @override
+  String get actCostChange => 'Maliyet değişti';
+
+  @override
+  String get actProductCreate => 'Ürün eklendi';
+
+  @override
+  String get actProductEdit => 'Ürün değiştirildi';
+
+  @override
+  String get actProductOff => 'Ürün kapatıldı';
+
+  @override
+  String get actProductOn => 'Ürün yeniden açıldı';
+
+  @override
+  String get actProductDelete => 'Ürün silindi';
+
+  @override
+  String get actCustomerCreate => 'Müşteri eklendi';
+
+  @override
+  String get actCustomerEdit => 'Müşteri değiştirildi';
+
+  @override
+  String get actCustomerOff => 'Müşteri listeden kaldırıldı';
+
+  @override
+  String get actCustomerOn => 'Müşteri listeye geri alındı';
+
+  @override
+  String get actDebtPayment => 'Borç ödemesi alındı';
+
+  @override
+  String get actDebtAdd => 'Elle borç girildi';
+
+  @override
+  String get actExpenseAdd => 'Gider kaydedildi';
+
+  @override
+  String get actStockCount => 'Stok sayıldı';
+
+  @override
+  String get actStocktakeOpen => 'Sayım başlatıldı';
+
+  @override
+  String get actPurchaseReceive => 'Mal alındı';
+
+  @override
+  String get actTransferSend => 'Transfer gönderildi';
+
+  @override
+  String get actTransferReceive => 'Transfer: mallar geldi';
+
+  @override
+  String get actTransferLost => 'Transfer: yolda kaybolan mallar';
+
+  @override
+  String get actTransferReturned => 'Transfer: hiç çıkmayan mallar';
+
+  @override
+  String get actTransferCancel => 'Transfer iptal edildi';
+
+  @override
+  String get actSupplierPayment => 'Tedarikçiye ödeme';
+
+  @override
+  String get actSupplierSave => 'Tedarikçi eklendi veya değiştirildi';
+
+  @override
+  String get actSignIn => 'Oturum açıldı';
+
+  @override
+  String get actSignOut => 'Oturum kapatıldı';
+
+  @override
+  String get actPinFailed => 'Yanlış PIN girildi';
+
+  @override
+  String get actSettingChange => 'Ayar değişti';
+
+  @override
+  String get actRateChange => 'Döviz kuru değişti';
+
+  @override
+  String get actCurrencyChange => 'Para birimi değiştirildi';
+
+  @override
+  String actFactItems(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count kalem',
+      one: '1 kalem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actFactUnpaid(String amount) {
+    return 'hesaba yazılan: $amount';
+  }
+
+  @override
+  String actFactOffline(String time) {
+    return 'ana cihaza $time ulaşılamadı';
+  }
+
+  @override
+  String actFactSoldFor(String amount) {
+    return 'satış: $amount';
+  }
+
+  @override
+  String actFactCost(String amount) {
+    return 'maliyet $amount';
+  }
+
+  @override
+  String actFactPercent(String percent) {
+    return '%$percent';
+  }
+
+  @override
+  String actFactPaidIn(String amount) {
+    return 'ödenen: $amount';
+  }
+
+  @override
+  String actFactCounted(String amounts) {
+    return 'Sayılan: $amounts';
+  }
+
+  @override
+  String actFactAttempts(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'art arda $count yanlış deneme',
+      one: '1 yanlış deneme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actFactLocked(String time) {
+    return '$time kilitlendi';
+  }
+
+  @override
+  String get actFactRecovery => 'kurtarma kodu';
+
+  @override
+  String get actFactIdle => 'uygulamaya dokunulmadı';
+
+  @override
+  String get actFactNew => 'yeni';
+
+  @override
+  String get actFactCorrects => 'eski bir alışın yerine';
+
+  @override
+  String get actFactVoided => 'iptal edilmişti';
+
+  @override
+  String actFactOf(String date) {
+    return 'tarih: $date';
+  }
+
+  @override
+  String actFactAccount(String number) {
+    return 'Hesap $number';
+  }
+
+  @override
+  String actFactPlace(String name) {
+    return 'Yer: $name';
+  }
+
+  @override
+  String get actFieldActive => 'Kullanımda';
+
+  @override
+  String get actFieldLowStock => 'Kart sayısı uyarı sınırı';
+
+  @override
+  String get actFieldMinStock => 'En az stok';
+
+  @override
+  String get actFieldNeedsAccount => 'Kart veya hesap no ister';
+
+  @override
+  String get actFieldFromCodes => 'Kart stokundan satılır';
+
+  @override
+  String get actFieldTracked => 'Stoğu tutulur';
+
+  @override
+  String get actFieldDueDays => 'Ödeme süresi (gün)';
+
+  @override
+  String get actFieldNextDue => 'Sonraki yenileme';
+
+  @override
+  String get actFieldDeliveryDays => 'Teslimat süresi (gün)';
+
+  @override
+  String get actFieldNameAr => 'Arapça ad';
+
+  @override
+  String get actFieldNameEn => 'İngilizce ad';
+
+  @override
+  String get actFieldRound => 'Fiyat yuvarlama';
+
+  @override
+  String get actFieldFactor => 'İçindeki miktar';
+
+  @override
+  String get actListUnit => 'Birim';
+
+  @override
+  String get actListExpenseCategory => 'Gider kategorisi';
+
+  @override
+  String get actListRecurring => 'Aylık gider';
+
+  @override
+  String get actListGroup => 'Ürün grubu';
+
+  @override
+  String get actValueOn => 'açık';
+
+  @override
+  String get actValueOff => 'kapalı';
+
+  @override
+  String get actValueNone => '(boş)';
+
+  @override
+  String get actValueAuto => 'türüne göre';
+
+  @override
+  String get actValuePicture => 'resim';
+
+  @override
+  String get actKindSales => 'Satışlar';
+
+  @override
+  String get actKindVoids => 'İptaller ve iadeler';
+
+  @override
+  String get actKindDiscounts => 'İndirimler ve zararına satış';
+
+  @override
+  String get actKindPrices => 'Fiyatlar ve maliyetler';
+
+  @override
+  String get actKindProducts => 'Ürünler';
+
+  @override
+  String get actKindCustomers => 'Müşteriler';
+
+  @override
+  String get actKindDebts => 'Borçlar ve ödemeler';
+
+  @override
+  String get actKindCash => 'Vardiya, kasa ve giderler';
+
+  @override
+  String get actKindStock => 'Stok';
+
+  @override
+  String get actKindPurchases => 'Alışlar ve tedarikçiler';
+
+  @override
+  String get actKindCards => 'Kart kodları';
+
+  @override
+  String get actKindDeletes => 'Silmeler';
+
+  @override
+  String get actKindSignIns => 'Girişler ve PIN\'ler';
+
+  @override
+  String get actKindUsers => 'Kullanıcılar ve izinler';
+
+  @override
+  String get actKindSettings => 'Ayarlar ve lisans';
+
+  @override
+  String get actKindDevices => 'Cihazlar ve eşitleme';
+
+  @override
+  String get actKindBackups => 'Yedekler';
+
+  @override
+  String get actSearchHint => 'Ara: ad, numara, neden…';
+
+  @override
+  String get actFilter => 'Filtre';
+
+  @override
+  String get actFilterClear => 'Filtreyi temizle';
+
+  @override
+  String get actFilterType => 'Tür';
+
+  @override
+  String get actFilterUser => 'Kullanıcı';
+
+  @override
+  String get actFilterDevice => 'Cihaz';
+
+  @override
+  String get actFilterProduct => 'Ürün';
+
+  @override
+  String get actFilterCustomer => 'Müşteri';
+
+  @override
+  String get actFilterAny => 'Tümü';
+
+  @override
+  String get actFilterMin => 'Tutar: en az';
+
+  @override
+  String get actFilterMax => 'Tutar: en çok';
+
+  @override
+  String get actFilterShow => 'Göster';
+
+  @override
+  String get actEmptyFiltered => 'Günlükte bu filtreye uyan bir şey yok.';
+
+  @override
+  String actSince(String date) {
+    return 'Bu günlükte $date tarihinden beri her satış ve değişiklik var. Öncesinde yalnızca hassas işlemler bulunur.';
+  }
+
+  @override
+  String get actDetailsTitle => 'Etkinlik';
+
+  @override
+  String get actDetailWho => 'Kim';
+
+  @override
+  String get actDetailWhere => 'Cihaz';
+
+  @override
+  String get actDetailWhen => 'Ne zaman';
+
+  @override
+  String get actDetailWhat => 'Ayrıntılar';
+
+  @override
+  String get actDetailChanged => 'Ne değişti';
+
+  @override
+  String get actDetailBefore => 'Önce';
+
+  @override
+  String get actDetailAfter => 'Sonra';
+
+  @override
+  String get actDetailNoUser => 'Oturum açmış kullanıcı yoktu';
+
+  @override
+  String get actDetailFixed =>
+      'Bu günlüğün satırları değiştirilemez ve silinemez.';
+
+  @override
+  String get actOpenInvoice => 'Fişi aç';
+
+  @override
+  String get actOpenReturn => 'İadeyi aç';
+
+  @override
+  String get actOpenCustomer => 'Müşteriyi aç';
+
+  @override
+  String get actOpenProduct => 'Ürünü aç';
+
+  @override
+  String get actOpenPurchase => 'Alışı aç';
+
+  @override
+  String get actOpenSupplier => 'Tedarikçiyi aç';
+
+  @override
+  String get actOpenTransfer => 'Transferi aç';
+
+  @override
+  String get actOpenStocktake => 'Sayımı aç';
+
+  @override
+  String get actOpenShift => 'Vardiyayı aç';
+
+  @override
+  String get actOpenReceipt => 'Makbuzu aç';
+
+  @override
+  String get actOpenGone =>
+      'Bu belge artık bu cihazda değil: silinmiş ya da arşivlenmiş bir yılda (Ayarlar → Yıl arşivleme).';
+
+  @override
+  String get actExport => 'Dışa aktar';
+
+  @override
+  String get actExportExcel => 'Excel\'e aktar';
+
+  @override
+  String get actExportPdf => 'PDF\'e aktar';
+
+  @override
+  String get actExportWorking => 'Dosya hazırlanıyor…';
+
+  @override
+  String get actExportFailed => 'Dosya oluşturulamadı.';
+
+  @override
+  String actExportCut(String count) {
+    return 'Dosyada en yeni $count satır var. Kalanı için daha kısa bir dönem seçin.';
+  }
+
+  @override
+  String actExportFilter(String text) {
+    return 'Filtre: $text';
+  }
+
+  @override
+  String get actColWhat => 'Etkinlik';
+
+  @override
+  String get actAlertsTitle => 'Uyarılar';
+
+  @override
+  String actAlertsHome(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Bakılacak $count konu var',
+      one: 'Bakılacak 1 konu var',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertsNone(String count) {
+    return 'Son $count günde olağan dışı bir şey yok.';
+  }
+
+  @override
+  String actAlertVoids(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count iptal',
+      one: '1 iptal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertDiscount(int n, String count, String percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count büyük indirim, en çok $percent',
+      one: '1 büyük indirim, $percent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertBelowCost(int n, String count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count kalem maliyetin altında satıldı',
+      one: '1 kalem maliyetin altında satıldı',
+    );
+    return '$_temp0, zarar $amount';
+  }
+
+  @override
+  String actAlertShortage(String amount) {
+    return 'kasa açığı $amount';
+  }
+
+  @override
+  String actAlertPriceBack(String product, String time) {
+    return '$product fiyatı değiştirilip $time içinde geri alındı';
+  }
+
+  @override
+  String actAlertOffline(int n, String count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count satış',
+      one: '1 satış',
+    );
+    return 'ana cihaza ulaşılamazken $_temp0 ($time)';
+  }
+
+  @override
+  String actAlertPin(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count yanlış PIN',
+      one: '1 yanlış PIN',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertBy(String what, String name) {
+    return '$what — $name';
+  }
+
+  @override
+  String actAlertOn(String what, String device) {
+    return '$what — $device';
+  }
+
+  @override
+  String actAlertByOn(String what, String name, String device) {
+    return '$what — $name, $device';
+  }
+
+  @override
+  String actMinutes(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count dakika',
+      one: '1 dakika',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actHours(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count saat',
+      one: '1 saat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get actSetTitle => 'Uyarılar';
+
+  @override
+  String get actSetHint => 'Ana sayfada ve günlük özette size bildirilenler';
+
+  @override
+  String get actSetVoids => 'Bir kullanıcının bir günde çok iptali';
+
+  @override
+  String get actSetVoidsLimit => 'Kaç iptalden itibaren';
+
+  @override
+  String get actSetDiscount => 'Büyük indirimler';
+
+  @override
+  String get actSetDiscountPercent => 'Şu yüzdenin üstü (%)';
+
+  @override
+  String get actSetDiscountAmount => 'Şu tutarın üstü (isteğe bağlı)';
+
+  @override
+  String get actSetBelowCost => 'Maliyetin altında satışlar';
+
+  @override
+  String get actSetShortage => 'Vardiya kapanışında kasa açığı';
+
+  @override
+  String get actSetShortageLimit => 'Şu tutarın üstü (0 = her açık)';
+
+  @override
+  String get actSetPriceBack => 'Değiştirilip geri alınan fiyat';
+
+  @override
+  String get actSetPriceBackLimit => 'Kaç dakika içinde';
+
+  @override
+  String get actSetOffline => 'Ana cihaza ulaşılamazken satış';
+
+  @override
+  String get actSetOfflineLimit => 'Kaç dakikadan uzun (en az 30)';
+
+  @override
+  String get actSetPin => 'Yanlış PIN\'ler';
+
+  @override
+  String get actSetPinLimit => 'Günde kaç taneden itibaren';
+
+  @override
+  String get actSetSummary => 'Günlük özette de';
+
+  @override
+  String get actSetInvalid => 'Tam sayı girin.';
+
+  @override
+  String get auditCurrencyField => 'Para birimi';
+
+  @override
+  String get actFieldDecimals => 'Ondalık basamak';
+
+  @override
+  String get actColAmount => 'Tutar';
+
+  @override
+  String get actFilterAmountWrong => 'Bu bir tutar değil.';
+
+  @override
+  String get actOpenExpense => 'Gideri aç';
 }

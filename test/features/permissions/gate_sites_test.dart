@@ -169,6 +169,7 @@ void main() {
     'purchases/purchase_detail_screen.dart': [
       'authorize:receivePurchases', // a kept correction goes on (2.0.2)
       'authorizeBy:receivePurchases', // void, correct, return
+      'requireOwnerPin:-', // "Void anyway": the owner alone (2.0.4)
       'authorize:cardCodes', // the codes of the cards that came
     ],
     'purchases/changed_costs_screen.dart': ['authorize:editPrices'],
@@ -231,8 +232,17 @@ void main() {
       'requirePinIfSet:backupRestore',
     ],
     // ---- The Owner's alone ------------------------------------------------
-    // Changing the shop PIN; opening the audit log.
-    'security/security_settings.dart': ['requirePin:-', 'requirePin:-'],
+    // Changing the shop PIN.
+    'security/security_settings.dart': ['requirePin:-'],
+    // ---- The activity log (app 2.0.4) -------------------------------------
+    'security/audit_log_screen.dart': [
+      'authorizeBy:viewActivityLog', // a shop with users
+      'requirePin:-', // …and one without: its PIN
+    ],
+    'activity/activity_alerts_screen.dart': [
+      'requirePinIfSet:viewActivityLog', // the card of the home page
+      'requirePinIfSet:settings',
+    ],
     // Leaving a shop while the main device has not got everything (1.4b).
     // Opening "Devices & sync" is "manage the shop's devices" (app 1.4.5).
     'sync/devices_screen.dart': ['requirePinIfSet:manageDevices'],
@@ -245,7 +255,8 @@ void main() {
   };
 
   final gate = RegExp(
-    r'(?<![\w.])(requirePinIfSet|requirePin|ensurePinIsSet|authorizeBy|'
+    r'(?<![\w.])(requirePinIfSet|requirePin|requireOwnerPin|ensurePinIsSet|'
+    r'authorizeBy|'
     r'authorize|requireAdminAccess|adminSessionOf|AdminLockGate|'
     r'DebtLockGate)\s*\(',
   );

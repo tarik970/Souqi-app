@@ -8,6 +8,7 @@ import '../../domain/models/invoice.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/profit.dart';
+import 'activity_log.dart';
 import 'counter_repository.dart';
 import 'customer_repository.dart';
 import 'debt_repository.dart';
@@ -170,9 +171,9 @@ class InvoiceRepository {
         if (productId == null && item.productId != null) {
           // Sold as what it was; nothing to create or update.
         } else if (productId == null && item.saveAsProduct) {
-          productId = await _productForTypedItem(txn, products, item);
+          productId = await _productForTypedItem(txn, products, item, invoiceNo);
         } else if (productId != null && item.updateProductPrice) {
-          await _rememberPrice(txn, products, productId, item);
+          await _rememberPrice(txn, products, productId, item, invoiceNo);
         }
         // The cost snapshot, read here — inside the transaction — like the
         // price: a cost changed tomorrow never changes this sale's profit.
@@ -240,7 +241,7 @@ class InvoiceRepository {
         whereArgs: [id],
         limit: 1,
       );
-      return draft.copyWith(
+      final sale = draft.copyWith(
         id: id,
         invoiceNo: invoiceNo,
         items: saved,
@@ -250,6 +251,9 @@ class InvoiceRepository {
         ),
         cashierName: stamped.first['cashier_name'] as String?,
       );
+      // THE ACTIVITY LOG (app 2.0.4): one small row, in this transaction.
+      await ActivityLog.sale(txn, sale);
+      return sale;
     });
     // One invoice fewer in a trial.
     await guard?.saleSaved();
@@ -293,6 +297,7 @@ class InvoiceRepository {
     ProductRepository products,
     int productId,
     InvoiceItem item,
+    int invoiceNo,
   ) async {
     final level = item.priceLevelId ?? retailLevelId;
     if (item.packageId == null && level == retailLevelId) {
@@ -300,6 +305,7 @@ class InvoiceRepository {
         productId,
         priceMinor: item.origUnitPriceMinor,
         currencyCode: item.origCurrencyCode,
+        invoiceNo: invoiceNo,
       );
       return;
     }
@@ -309,6 +315,7 @@ class InvoiceRepository {
       levelId: level,
       priceMinor: item.origUnitPriceMinor,
       currencyCode: item.origCurrencyCode,
+      invoiceNo: invoiceNo,
     );
   }
 
@@ -320,6 +327,7 @@ class InvoiceRepository {
     Transaction txn,
     ProductRepository products,
     InvoiceItem item,
+    int invoiceNo,
   ) async {
     final barcode = item.newProductBarcode;
     // Asked HERE, inside the save's transaction, and once per item: what the
@@ -333,7 +341,7 @@ class InvoiceRepository {
       // Started from its barcode: the product learns it (if it had none).
       if (barcode != null) await products.adoptBarcode(existing.id!, barcode);
       if (item.updateProductPrice) {
-        await _rememberPrice(txn, products, existing.id!, item);
+        await _rememberPrice(txn, products, existing.id!, item, invoiceNo);
       }
       return existing.id!;
     }

@@ -3,12 +3,16 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../domain/models/hub_only.dart';
 import '../../core/utils/shop_clock.dart';
+import 'activity_log.dart';
 
 /// Typed access to the `settings` key/value table.
 class SettingsRepository {
   SettingsRepository(this._db);
 
   final DatabaseExecutor _db;
+
+  /// For a repository that writes settings and its own rows together.
+  DatabaseExecutor get executor => _db;
 
   /// Raw value, or null when the key is absent.
   Future<String?> getStringOrNull(String key) async {
@@ -52,17 +56,7 @@ class SettingsRepository {
       'UPDATE settings SET value = ?, updated_at = ? '
       'WHERE key = ? AND value != ?';
 
-  Future<void> setString(String key, String value) async {
-    final now = ShopClock.now().toUtc().millisecondsSinceEpoch;
-    try {
-      await _db.rawInsert(_insertSql, [key, value, now]);
-      // Changes nothing when the row was just made, or already said so.
-      await _db.rawUpdate(_updateSql, [value, now, key, value]);
-    } on DatabaseException catch (error) {
-      if (!isHubOnlyError(error)) rethrow;
-      await _writeOnClient({key: value}, now);
-    }
-  }
+  Future<void> setString(String key, String value) => setMany({key: value});
 
   /// THE DATABASE REFUSED ([isHubOnlyError]): this device is a CLIENT of a
   /// shop (app 1.4a) and [values] holds a setting of the SHOP, which only
@@ -79,8 +73,10 @@ class SettingsRepository {
     var refused = false;
     for (final MapEntry(:key, :value) in values.entries) {
       if (SettingsKeys.scopeOf(key) != SettingScope.shop) {
+        final before = await getStringOrNull(key);
         await _db.rawInsert(_insertSql, [key, value, now]);
         await _db.rawUpdate(_updateSql, [value, now, key, value]);
+        await ActivityLog.setting(_db, key, before, value);
         continue;
       }
       final current =
@@ -103,17 +99,42 @@ class SettingsRepository {
   Future<void> setMany(Map<String, String> values) async {
     if (values.isEmpty) return;
     final now = ShopClock.now().toUtc().millisecondsSinceEpoch;
-    final batch = _db.batch();
-    for (final entry in values.entries) {
-      batch.rawInsert(_insertSql, [entry.key, entry.value, now]);
-      batch.rawUpdate(_updateSql, [entry.value, now, entry.key, entry.value]);
-    }
     try {
-      await batch.commit(noResult: true);
+      // What changed is said in the activity log (app 2.0.4), in the same
+      // transaction.
+      final said = [
+        for (final key in values.keys)
+          if (ActivityLog.isSaid(key)) key,
+      ];
+      if (said.isEmpty) return await _write(_db, values, now);
+      await ActivityLog.atomic(_db, (db) async {
+        final settings = SettingsRepository(db);
+        final before = {
+          for (final key in said) key: await settings.getStringOrNull(key),
+        };
+        await _write(db, values, now);
+        for (final key in said) {
+          await ActivityLog.setting(db, key, before[key], values[key]!);
+        }
+      });
     } on DatabaseException catch (error) {
       if (!isHubOnlyError(error)) rethrow;
       await _writeOnClient(values, now);
     }
+  }
+
+  static Future<void> _write(
+    DatabaseExecutor db,
+    Map<String, String> values,
+    int now,
+  ) async {
+    final batch = db.batch();
+    for (final entry in values.entries) {
+      batch.rawInsert(_insertSql, [entry.key, entry.value, now]);
+      // Changes nothing when the row was just made, or already said so.
+      batch.rawUpdate(_updateSql, [entry.value, now, entry.key, entry.value]);
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<void> setInt(String key, int value) => setString(key, '$value');

@@ -97,7 +97,17 @@ abstract final class SyncProtocol {
   /// the mark `@v2.4`; an applied stocktake is final. The two do not talk
   /// until both are updated ("update the app" on both); each goes on selling
   /// meanwhile.
-  static const int version = 10;
+  ///
+  /// 11 = app 2.0.4: THE ACTIVITY LOG. No new message and no new table, but
+  /// schema 16: a line of `audit_log` carries the customer, the amount and
+  /// what it is looked up by; everything a person does is a line now, most of
+  /// them of actions a 2.0.3 device has no words for; `roles.permissions`
+  /// carries `viewActivityLog` and its scope; and a
+  /// purchase the main device voided without its missing part takes that part
+  /// back when it comes (a 2.0.3 device would keep it). The two do not talk
+  /// until both are updated ("update the app" on both); each goes on selling
+  /// meanwhile.
+  static const int version = 11;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

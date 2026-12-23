@@ -224,7 +224,9 @@ void main() {
     String table, {
     String? orderBy,
   }) =>
-      db(tester, () => database.db.query(table, orderBy: orderBy ?? 'id'));
+      db(tester, () => table == 'audit_log'
+          ? sensitive(database.db)
+          : database.db.query(table, orderBy: orderBy ?? 'id'));
 
   /// What the audit log holds, oldest first — without the "codes loaded"
   /// lines, which the fixture's own [load] writes.

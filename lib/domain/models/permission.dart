@@ -185,7 +185,12 @@ enum Permission {
 
   /// Open a stocktake, review it, apply or cancel it. (Counting in one is
   /// [countStock].)
-  approveStocktake('approveStocktake');
+  approveStocktake('approveStocktake'),
+
+  // ---- app 2.0.4: the activity log -----------------------------------------
+  /// Open the activity log — of everybody, of one device or of one user
+  /// ([ActivityScope], in the role).
+  viewActivityLog('viewActivityLog');
 
   const Permission(this.wire);
 
@@ -272,6 +277,7 @@ const Map<PermissionGroup, List<Permission>> permissionGroups = {
   PermissionGroup.reports: [
     Permission.viewStatistics,
     Permission.viewCostProfit,
+    Permission.viewActivityLog,
   ],
   PermissionGroup.admin: [
     Permission.settings,
@@ -295,6 +301,8 @@ const Set<Permission> ownerAreaPermissions = {
   // Applying a stocktake (app 2.0.2): on the main device only, like the
   // deletes and the bulk prices above.
   Permission.approveStocktake,
+  // Who did what (app 2.0.4).
+  Permission.viewActivityLog,
 };
 
 /// What "Other devices can add products and change prices" (a setting of
@@ -408,6 +416,58 @@ enum DataScope {
     }
     return null;
   }
+}
+
+/// WHOSE LINES OF THE ACTIVITY LOG a role reads (app 2.0.4), with
+/// [Permission.viewActivityLog]. Unlike [DataScope] it can name ONE device or
+/// ONE user of the shop — an accountant who looks after counter 2, a partner
+/// who watches one cashier. Devices by their number in the shop and users by
+/// the uuid of their row: both mean the same on every device.
+class ActivityScope {
+  const ActivityScope._(this.wire);
+
+  /// Everything the shop did.
+  static const ActivityScope all = ActivityScope._('all');
+
+  /// What the reader did themselves.
+  static const ActivityScope own = ActivityScope._('own');
+
+  /// Device [no] (0 = the main device).
+  factory ActivityScope.device(int no) => ActivityScope._('$_device$no');
+
+  /// The user whose row has [uuid] (hex).
+  factory ActivityScope.user(String uuid) => ActivityScope._('$_user$uuid');
+
+  static const String _device = 'device:';
+  static const String _user = 'user:';
+
+  /// How it is stored in the role: 'all', 'own', 'device:2', 'user:9f3c…'.
+  final String wire;
+
+  int? get deviceNo => wire.startsWith(_device)
+      ? int.tryParse(wire.substring(_device.length))
+      : null;
+
+  String? get userUuid =>
+      wire.startsWith(_user) ? wire.substring(_user.length) : null;
+
+  /// Null: a word this version does not know. (Whoever reads it then sees
+  /// only their own lines: never more than was meant.)
+  static ActivityScope? fromWire(String wire) {
+    if (wire == all.wire) return all;
+    if (wire == own.wire) return own;
+    final scope = ActivityScope._(wire);
+    return scope.deviceNo != null || (scope.userUuid ?? '').isNotEmpty
+        ? scope
+        : null;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ActivityScope && other.wire == wire;
+
+  @override
+  int get hashCode => wire.hashCode;
 }
 
 /// The preset roles' keys (`roles.preset_key`).
@@ -526,7 +586,7 @@ const int fullDiscountBp = 10000;
 /// and how that is stored in `roles.permissions` (one JSON list, as since
 /// 1.3.0; no schema change):
 ///
-///     ["@v2", "@v2.1", "@v2.2", "@v2.3", "@v2.4", "sell", "viewArchive", …, "scope.invoices=own", …]
+///     ["@v2", "@v2.1", "@v2.2", "@v2.3", "@v2.4", "sell", "viewArchive", …, "scope.invoices=own", …, "scope.activity=all"]
 ///
 /// - `@v2` says the list was written by app 1.4.5 or later: its names mean
 ///   what [Permission] says today.
@@ -545,10 +605,15 @@ const int fullDiscountBp = 10000;
 ///   permissions of transfers and stocktakes and the list scope of the
 ///   stock. The same rule; a list without a stock scope sees every
 ///   location.
+/// - `scope.activity=…` (app 2.0.4) is how much of the activity log a role
+///   with [Permission.viewActivityLog] reads. The log used to be the
+///   Owner's alone, so no role gets that permission by itself: the owner
+///   gives it.
 class RoleGrants {
   const RoleGrants({
     this.permissions = const {},
     this.scopes = const {},
+    this.activity = ActivityScope.all,
     this.v2 = true,
   });
 
@@ -556,6 +621,9 @@ class RoleGrants {
 
   /// Missing = [DataScope.all].
   final Map<ScopeArea, DataScope> scopes;
+
+  /// How much of the activity log.
+  final ActivityScope activity;
 
   /// The stored list carried the `@v2` mark.
   final bool v2;
@@ -565,6 +633,8 @@ class RoleGrants {
   static const String v22Mark = '@v2.2';
   static const String v23Mark = '@v2.3';
   static const String v24Mark = '@v2.4';
+
+  static const String _activityPrefix = 'scope.activity=';
   static const String _scopePrefix = 'scope.';
 
   DataScope scopeOf(ScopeArea area) => scopes[area] ?? DataScope.all;
@@ -653,6 +723,7 @@ class RoleGrants {
     final scopes = <ScopeArea, DataScope>{};
     var v2 = false;
     var v21 = false;
+    var activity = ActivityScope.all;
     if (stored != null && stored.isNotEmpty) {
       try {
         final decoded = jsonDecode(stored);
@@ -663,6 +734,11 @@ class RoleGrants {
               v2 = true;
             } else if (token == v21Mark) {
               v21 = true;
+            } else if (token.startsWith(_activityPrefix)) {
+              activity = ActivityScope.fromWire(
+                    token.substring(_activityPrefix.length),
+                  ) ??
+                  ActivityScope.own;
             } else if (token.startsWith(_scopePrefix)) {
               final parts = token.substring(_scopePrefix.length).split('=');
               if (parts.length != 2) continue;
@@ -685,7 +761,11 @@ class RoleGrants {
           scopes[ScopeArea.invoices] != DataScope.own) {
         permissions.add(Permission.correctOthers);
       }
-      return RoleGrants(permissions: permissions, scopes: scopes);
+      return RoleGrants(
+        permissions: permissions,
+        scopes: scopes,
+        activity: activity,
+      );
     }
     // The Owner's row says nothing and never did: `Role.allows` and
     // `Role.scopeOf` answer for it.
@@ -732,6 +812,7 @@ class RoleGrants {
           if (permissions.contains(permission)) permission.wire,
         for (final area in ScopeArea.values)
           '$_scopePrefix${area.wire}=${scopeOf(area).wire}',
+        '$_activityPrefix${activity.wire}',
       ]);
 }
 
@@ -743,6 +824,7 @@ class Role {
     this.name,
     this.permissions = const {},
     this.scopes = const {},
+    this.activity = ActivityScope.all,
     this.discountMaxBp = 0,
     this.isActive = true,
     this.sortOrder = 0,
@@ -765,6 +847,9 @@ class Role {
   /// through [scopeOf]: the Owner sees everything.
   final Map<ScopeArea, DataScope> scopes;
 
+  /// How much of the activity log it reads. Read through [activityScope].
+  final ActivityScope activity;
+
   /// The largest discount the role may give, in basis points of the
   /// subtotal (10000 = no limit). Only means something with
   /// [Permission.discount].
@@ -783,6 +868,14 @@ class Role {
   DataScope scopeOf(ScopeArea area) =>
       isOwner ? DataScope.all : (scopes[area] ?? DataScope.all);
 
+  /// How much of the activity log the role reads; null = none of it. The
+  /// Owner: everything, always.
+  ActivityScope? get activityScope => isOwner
+      ? ActivityScope.all
+      : allows(Permission.viewActivityLog)
+          ? activity
+          : null;
+
   /// The largest discount, in basis points: 0 without the permission.
   int get maxDiscountBp => isOwner
       ? fullDiscountBp
@@ -790,14 +883,18 @@ class Role {
           ? discountMaxBp
           : 0;
 
-  RoleGrants get grants =>
-      RoleGrants(permissions: permissions, scopes: scopes);
+  RoleGrants get grants => RoleGrants(
+        permissions: permissions,
+        scopes: scopes,
+        activity: activity,
+      );
 
   Role copyWith({
     String? name,
     bool clearName = false,
     Set<Permission>? permissions,
     Map<ScopeArea, DataScope>? scopes,
+    ActivityScope? activity,
     int? discountMaxBp,
     bool? isActive,
     int? sortOrder,
@@ -808,6 +905,7 @@ class Role {
         name: clearName ? null : (name ?? this.name),
         permissions: permissions ?? this.permissions,
         scopes: scopes ?? this.scopes,
+        activity: activity ?? this.activity,
         discountMaxBp: discountMaxBp ?? this.discountMaxBp,
         isActive: isActive ?? this.isActive,
         sortOrder: sortOrder ?? this.sortOrder,
@@ -818,8 +916,10 @@ class Role {
   static String encodePermissions(
     Set<Permission> permissions, [
     Map<ScopeArea, DataScope> scopes = const {},
+    ActivityScope activity = ActivityScope.all,
   ]) =>
-      RoleGrants(permissions: permissions, scopes: scopes).encode();
+      RoleGrants(permissions: permissions, scopes: scopes, activity: activity)
+          .encode();
 
   /// The permissions of a stored list, read as [RoleGrants.decode] reads
   /// them (a list of an older version with what it meant then). Names this
@@ -847,6 +947,7 @@ class Role {
       scopes: {
         for (final area in ScopeArea.values) area: grants.scopeOf(area),
       },
+      activity: grants.activity,
       discountMaxBp: discountMaxBp,
       isActive: (row['is_active'] as int?) != 0,
       sortOrder: (row['sort_order'] as int?) ?? 0,
@@ -856,7 +957,7 @@ class Role {
   Map<String, Object?> toRow() => {
         'preset_key': presetKey,
         'name': name,
-        'permissions': encodePermissions(permissions, scopes),
+        'permissions': encodePermissions(permissions, scopes, activity),
         'discount_max_bp': discountMaxBp.clamp(0, fullDiscountBp),
         'is_active': isActive ? 1 : 0,
         'sort_order': sortOrder,

@@ -4,6 +4,9 @@ import '../../core/format/series_number.dart';
 import '../../core/utils/normalize.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/invoice.dart';
+import '../../domain/models/voucher.dart';
+import 'activity_log.dart';
+import 'audit_repository.dart';
 import 'list_filter.dart';
 import 'sync_repository.dart';
 
@@ -432,7 +435,28 @@ class ArchiveRepository {
   }) async {
     await _clientNeverDeletes();
     final (sql, args) = deleteChunkQuery(filter, limit: limit);
-    return _db.rawDelete(sql, args);
+    return ActivityLog.atomic(_db, (db) async {
+      // Which ones, for the activity log: the same choice, read first.
+      final of = await db.rawQuery(
+        'SELECT COUNT(*) AS n, SUM(total_base_minor) AS total, '
+        'MIN(created_at) AS first, MAX(created_at) AS last '
+        '${sql.substring('DELETE '.length)}',
+        args,
+      );
+      final gone = await db.rawDelete(sql, args);
+      if (gone > 0) {
+        await AuditRepository(db).log(
+          AuditAction.invoiceDelete,
+          details: {
+            'invoices': gone,
+            'amount': of.first['total'],
+            'from_at': of.first['first'],
+            'to_at': of.first['last'],
+          },
+        );
+      }
+      return gone;
+    });
   }
 
   /// SEVERAL DEVICES (app 1.4a): invoices are deleted on the Hub only. A
@@ -477,9 +501,23 @@ class ArchiveRepository {
   /// A CLIENT of a shop never deletes invoices ([_clientNeverDeletes]).
   Future<bool> deleteInvoice(int id) async {
     await _clientNeverDeletes();
-    final deleted =
-        await _db.delete('invoices', where: 'id = ?', whereArgs: [id]);
-    return deleted > 0;
+    return ActivityLog.atomic(_db, (db) async {
+      final row = await ActivityLog.row(db, 'invoices', id);
+      if (row == null) return false;
+      await db.delete('invoices', where: 'id = ?', whereArgs: [id]);
+      await AuditRepository(db).log(
+        AuditAction.invoiceDelete,
+        customerId: row['customer_id'] as int?,
+        details: {
+          'invoice_no': row['invoice_no'],
+          'amount': row['total_base_minor'],
+          'customer': row['customer_name'],
+          'from_at': row['created_at'],
+          'voided': row['voided_at'] == null ? null : 1,
+        },
+      );
+      return true;
+    });
   }
 
   /// Who recorded an invoice and who voided it, by name: two more columns

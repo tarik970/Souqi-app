@@ -170,7 +170,7 @@ abstract final class SyncSpec {
       'shift_id': 'shifts',
     },
     'archived_days': {'archive_id': 'archive_runs'},
-    'audit_log': {'product_id': 'products'},
+    'audit_log': {'product_id': 'products', 'customer_id': 'customers'},
   };
 
   /// Columns where 0 is "none", not a row: the shift of a shop without
@@ -197,6 +197,9 @@ abstract final class SyncSpec {
     'location': 'stock_locations',
     'return': 'invoice_returns',
     'stock': 'stock_movements',
+    // (App 2.0.4, so that a tap on the line opens them on every device.)
+    'stocktake': 'stocktakes',
+    'transfer': 'stock_transfers',
     'purchase': 'purchases',
     'purchase_return': 'purchase_returns',
     'supplier': 'suppliers',

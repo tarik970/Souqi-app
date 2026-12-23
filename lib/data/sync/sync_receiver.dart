@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
+import '../repositories/customer_merge_repository.dart';
 import '../repositories/sync_repository.dart';
 import 'archive_mirror.dart';
 import 'code_leases.dart' show CodeLeases;
@@ -1380,11 +1381,22 @@ class _Receive {
     final voidedHere = const {'invoices', 'purchases'}.contains(table.name) &&
         local['voided_at'] != null &&
         incoming['voided_at'] == null;
+    // A CUSTOMER MERGED INTO ANOTHER ONE STAYS SWITCHED OFF (app 2.0.4,
+    // chaos 28018): a counter that never heard of the merge, and whose
+    // clock ran ahead when it made the customer, sends its whole row in a
+    // reconcile with a later stamp. Its "active" is an old copy. Only taking
+    // the merge back switches such a customer on again.
+    final mergedAway = table.name == 'customers' &&
+        local['is_active'] == 0 &&
+        incoming['is_active'] == 1 &&
+        await CustomerMergeRepository.isMergedAway(txn, uuid);
     for (var i = 0; i < columns.length; i++) {
       final column = columns[i];
       if (!incoming.containsKey(column)) continue;
       if (SyncTable.same(local[column], incoming[column])) continue;
-      if (closedHere || voidedHere && _voidColumns.contains(column)) {
+      if (closedHere ||
+          voidedHere && _voidColumns.contains(column) ||
+          mergedAway && column == 'is_active') {
         older = true;
         continue;
       }

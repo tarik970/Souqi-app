@@ -119,6 +119,7 @@ void main() {
           Permission.backupRestore,
           Permission.manageUsers,
           Permission.manageDevices,
+          Permission.viewActivityLog,
         },
       );
       for (final area in ScopeArea.values) {

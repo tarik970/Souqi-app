@@ -74,7 +74,7 @@ void main() {
       tester.runAsync(() => SettingsRepository(database.db).setMany(values));
 
   Future<List<Map<String, Object?>>> audit(WidgetTester tester) =>
-      db(tester, () => database.db.query('audit_log', orderBy: 'id'));
+      db(tester, () => sensitive(database.db));
 
   Future<Map<String, Object?>> currency(WidgetTester tester, String code) =>
       db(

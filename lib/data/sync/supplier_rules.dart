@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
+import '../repositories/purchase_repository.dart';
 import '../../core/format/document_number.dart';
 import 'review_list.dart';
 import 'sync_spec.dart';
@@ -30,6 +31,43 @@ abstract final class SupplierRules {
       if (row.table == 'purchases') await _delivery(txn, device, row);
       if (row.table == 'suppliers') await _supplier(txn, device, row);
     }
+    await _forcedVoids(txn, rows);
+  }
+
+  /// 3. WHAT ARRIVES OF A PURCHASE THE OWNER VOIDED WITHOUT WAITING FOR IT
+  ///    (app 2.0.4) is taken back as well.
+  static Future<void> _forcedVoids(
+    Transaction txn,
+    Iterable<WireRow> rows,
+  ) async {
+    final purchases = <String>{};
+    final lines = <String>{};
+    for (final row in rows) {
+      if (row.deleted) continue;
+      switch (row.table) {
+        case 'purchases':
+          purchases.add(row.uuidHex);
+        case 'purchase_items' || 'supplier_transactions' || 'purchase_returns':
+          if (row.parents['purchase_id'] case final String id) {
+            purchases.add(id);
+          }
+        case 'stock_movements':
+          if (row.parents['purchase_item_id'] case final String id) {
+            lines.add(id);
+          }
+      }
+    }
+    for (final line in lines) {
+      final found = await txn.rawQuery(
+        'SELECT p.uuid FROM purchase_items t '
+        'JOIN purchases p ON p.id = t.purchase_id WHERE t.uuid = ? LIMIT 1',
+        [SyncSchema.uuidFromText(line)],
+      );
+      if (found.isNotEmpty) {
+        purchases.add(SyncSchema.uuidText(found.first['uuid']));
+      }
+    }
+    await PurchaseRepository.finishForcedVoids(txn, purchases);
   }
 
   static String _number(Map<String, Object?> purchase) {

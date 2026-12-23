@@ -5,7 +5,6 @@ import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/migrations/migration_v14.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/archive_repository.dart';
-import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
 import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
@@ -369,10 +368,20 @@ void main() {
     });
 
     // -- The audit log and the counters.
-    final audit = AuditRepository(old);
-    await audit.log(AuditAction.values.first,
-        entityType: 'invoice', entityId: voided, details: {'no': 3});
-    await audit.log(AuditAction.values.last, details: {'x': 'y'});
+    // (As version 12 wrote it: today's repository also fills the columns of
+    // version 16.)
+    await old.insert('audit_log', {
+      'created_at': 1700000000100,
+      'action': AuditAction.values.first.db,
+      'entity_type': 'invoice',
+      'entity_id': voided,
+      'details': '{"no":3}',
+    });
+    await old.insert('audit_log', {
+      'created_at': 1700000000101,
+      'action': AuditAction.linkRepair.db,
+      'details': '{"x":"y"}',
+    });
     await old.update('counters', {'value': 4},
         where: 'name = ?', whereArgs: ['invoice_no']);
     await old.insert('counters', {'name': 'receipt_no', 'value': 2});
@@ -640,6 +649,7 @@ void main() {
       await v12.close();
       await databaseFactoryFfi.deleteDatabase(v12Path);
       for (final MapEntry(key: name, value: sql) in was.entries) {
+        if (v16AuditIndexes.contains(name)) continue;
         expect(sqlBefore13(name, freshSchema[name]), sql, reason: name);
       }
       // Every table with a new column is one version 12 had.

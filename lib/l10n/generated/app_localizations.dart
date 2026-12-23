@@ -2792,19 +2792,19 @@ abstract class AppLocalizations {
   /// No description provided for @auditLogTitle.
   ///
   /// In en, this message translates to:
-  /// **'Audit log'**
+  /// **'Activity log'**
   String get auditLogTitle;
 
   /// No description provided for @auditLogHint.
   ///
   /// In en, this message translates to:
-  /// **'Codes revealed, reprinted, voided, loaded or exported'**
+  /// **'Who did what, when and on which device'**
   String get auditLogHint;
 
   /// No description provided for @auditEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No sensitive actions in this period'**
+  /// **'Nothing was recorded in this period'**
   String get auditEmpty;
 
   /// No description provided for @loadMore.
@@ -3368,7 +3368,7 @@ abstract class AppLocalizations {
   /// No description provided for @voidCodeMessage.
   ///
   /// In en, this message translates to:
-  /// **'The card will count as neither sold nor in stock. This is written to the audit log.'**
+  /// **'The card will count as neither sold nor in stock. This is written to the activity log.'**
   String get voidCodeMessage;
 
   /// No description provided for @returnCodeTitle.
@@ -3380,7 +3380,7 @@ abstract class AppLocalizations {
   /// No description provided for @returnCodeMessage.
   ///
   /// In en, this message translates to:
-  /// **'The card becomes available for sale again. This is written to the audit log.'**
+  /// **'The card becomes available for sale again. This is written to the activity log.'**
   String get returnCodeMessage;
 
   /// No description provided for @reasonLabel.
@@ -4830,7 +4830,7 @@ abstract class AppLocalizations {
   /// No description provided for @pinAutoLockHint.
   ///
   /// In en, this message translates to:
-  /// **'What the PIN opens — the debts, the audit log, card codes — locks again after this long without a touch, and at once when you leave the app.'**
+  /// **'What the PIN opens — the debts, the activity log, card codes — locks again after this long without a touch, and at once when you leave the app.'**
   String get pinAutoLockHint;
 
   /// No description provided for @minutesCount.
@@ -9740,7 +9740,7 @@ abstract class AppLocalizations {
   /// No description provided for @expenseDeleteMessage.
   ///
   /// In en, this message translates to:
-  /// **'{category} — {amount}. The deletion is written to the audit log.'**
+  /// **'{category} — {amount}. The deletion is written to the activity log.'**
   String expenseDeleteMessage(String category, String amount);
 
   /// No description provided for @expensePinReasonEdit.
@@ -13589,7 +13589,7 @@ abstract class AppLocalizations {
   /// No description provided for @hubAbsenceExtendConfirm.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, =1{This device will sell for 1 more day without the main device.} other{This device will sell for {days} more days without the main device.}} This is written to the audit log.'**
+  /// **'{n, plural, =1{This device will sell for 1 more day without the main device.} other{This device will sell for {days} more days without the main device.}} This is written to the activity log.'**
   String hubAbsenceExtendConfirm(int n, String days);
 
   /// No description provided for @hubAbsenceExtendConfirmYes.
@@ -15673,7 +15673,7 @@ abstract class AppLocalizations {
   /// No description provided for @handinReviewGoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Received from a removed device, which changed it after it was deleted here. It was not put back; what that device held is kept in the audit log.'**
+  /// **'Received from a removed device, which changed it after it was deleted here. It was not put back; what that device held is kept in the activity log.'**
   String get handinReviewGoneBody;
 
   /// No description provided for @hubmPromoteButton.
@@ -20804,6 +20804,1140 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Place'**
   String get purPlace;
+
+  /// No description provided for @purWaitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If it never comes back, the owner can void this purchase anyway — on the main device.'**
+  String get purWaitHint;
+
+  /// No description provided for @purAnywayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A part of this purchase has not arrived'**
+  String get purAnywayTitle;
+
+  /// No description provided for @purAnywayText.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} still has the rest of this purchase. If that device is only switched off or away, wait: turn it on near the main device and it brings the rest by itself.\n\nIf it is lost or broken and never comes back, you can void the purchase anyway. The owner\'s PIN is needed.'**
+  String purAnywayText(String device);
+
+  /// No description provided for @purAnywayWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait'**
+  String get purAnywayWait;
+
+  /// No description provided for @purAnywayDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Void anyway'**
+  String get purAnywayDo;
+
+  /// No description provided for @purAnywayWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole purchase is voided: goods that arrived leave the stock, and nothing of it is owed or paid any more. If {device} comes back after all, what it still brings of this purchase is taken back too. This cannot be undone. It is written to the activity log.'**
+  String purAnywayWarning(String device);
+
+  /// No description provided for @purAuditVoidAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase voided without waiting for the rest'**
+  String get purAuditVoidAnyway;
+
+  /// No description provided for @purAuditMissingFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'missing: {device}'**
+  String purAuditMissingFrom(String device);
+
+  /// No description provided for @ownerPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner may do this.'**
+  String get ownerPinReason;
+
+  /// No description provided for @actPerm.
+  ///
+  /// In en, this message translates to:
+  /// **'View the activity log'**
+  String get actPerm;
+
+  /// No description provided for @actScopeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity log: whose'**
+  String get actScopeLabel;
+
+  /// No description provided for @actScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get actScopeAll;
+
+  /// No description provided for @actScopeOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Only what they did themselves'**
+  String get actScopeOwn;
+
+  /// No description provided for @actScopeDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the device {device}'**
+  String actScopeDevice(String device);
+
+  /// No description provided for @actScopeUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the user {name}'**
+  String actScopeUser(String name);
+
+  /// No description provided for @actScopeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You see a part of the log.'**
+  String get actScopeNote;
+
+  /// No description provided for @actNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not allowed to open the activity log.'**
+  String get actNotAllowed;
+
+  /// No description provided for @actSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale'**
+  String get actSale;
+
+  /// No description provided for @actSaleDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount given'**
+  String get actSaleDiscount;
+
+  /// No description provided for @actSaleBelowCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold below cost'**
+  String get actSaleBelowCost;
+
+  /// No description provided for @actInvoiceDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices deleted'**
+  String get actInvoiceDelete;
+
+  /// No description provided for @actPriceChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Price changed'**
+  String get actPriceChange;
+
+  /// No description provided for @actCostChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost changed'**
+  String get actCostChange;
+
+  /// No description provided for @actProductCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Product added'**
+  String get actProductCreate;
+
+  /// No description provided for @actProductEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Product changed'**
+  String get actProductEdit;
+
+  /// No description provided for @actProductOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Product switched off'**
+  String get actProductOff;
+
+  /// No description provided for @actProductOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Product switched on again'**
+  String get actProductOn;
+
+  /// No description provided for @actProductDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Product deleted'**
+  String get actProductDelete;
+
+  /// No description provided for @actCustomerCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer added'**
+  String get actCustomerCreate;
+
+  /// No description provided for @actCustomerEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer changed'**
+  String get actCustomerEdit;
+
+  /// No description provided for @actCustomerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer removed from the list'**
+  String get actCustomerOff;
+
+  /// No description provided for @actCustomerOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer back on the list'**
+  String get actCustomerOn;
+
+  /// No description provided for @actDebtPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt payment received'**
+  String get actDebtPayment;
+
+  /// No description provided for @actDebtAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt entered by hand'**
+  String get actDebtAdd;
+
+  /// No description provided for @actExpenseAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense recorded'**
+  String get actExpenseAdd;
+
+  /// No description provided for @actStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock counted'**
+  String get actStockCount;
+
+  /// No description provided for @actStocktakeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktake started'**
+  String get actStocktakeOpen;
+
+  /// No description provided for @actPurchaseReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods received'**
+  String get actPurchaseReceive;
+
+  /// No description provided for @actTransferSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer sent'**
+  String get actTransferSend;
+
+  /// No description provided for @actTransferReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer: goods arrived'**
+  String get actTransferReceive;
+
+  /// No description provided for @actTransferLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer: goods lost on the way'**
+  String get actTransferLost;
+
+  /// No description provided for @actTransferReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer: goods never left'**
+  String get actTransferReturned;
+
+  /// No description provided for @actTransferCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer cancelled'**
+  String get actTransferCancel;
+
+  /// No description provided for @actSupplierPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier paid'**
+  String get actSupplierPayment;
+
+  /// No description provided for @actSupplierSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier added or changed'**
+  String get actSupplierSave;
+
+  /// No description provided for @actSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get actSignIn;
+
+  /// No description provided for @actSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out'**
+  String get actSignOut;
+
+  /// No description provided for @actPinFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN entered'**
+  String get actPinFailed;
+
+  /// No description provided for @actSettingChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting changed'**
+  String get actSettingChange;
+
+  /// No description provided for @actRateChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange rate changed'**
+  String get actRateChange;
+
+  /// No description provided for @actCurrencyChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency changed'**
+  String get actCurrencyChange;
+
+  /// No description provided for @actFactItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 item} other{{count} items}}'**
+  String actFactItems(int n, String count);
+
+  /// No description provided for @actFactUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'on account: {amount}'**
+  String actFactUnpaid(String amount);
+
+  /// No description provided for @actFactOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'main device not reached for {time}'**
+  String actFactOffline(String time);
+
+  /// No description provided for @actFactSoldFor.
+  ///
+  /// In en, this message translates to:
+  /// **'sold for {amount}'**
+  String actFactSoldFor(String amount);
+
+  /// No description provided for @actFactCost.
+  ///
+  /// In en, this message translates to:
+  /// **'cost {amount}'**
+  String actFactCost(String amount);
+
+  /// No description provided for @actFactPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} %'**
+  String actFactPercent(String percent);
+
+  /// No description provided for @actFactPaidIn.
+  ///
+  /// In en, this message translates to:
+  /// **'paid: {amount}'**
+  String actFactPaidIn(String amount);
+
+  /// No description provided for @actFactCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted: {amounts}'**
+  String actFactCounted(String amounts);
+
+  /// No description provided for @actFactAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 wrong attempt in a row} other{{count} wrong attempts in a row}}'**
+  String actFactAttempts(int n, String count);
+
+  /// No description provided for @actFactLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'locked for {time}'**
+  String actFactLocked(String time);
+
+  /// No description provided for @actFactRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'recovery code'**
+  String get actFactRecovery;
+
+  /// No description provided for @actFactIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'nobody touched the app'**
+  String get actFactIdle;
+
+  /// No description provided for @actFactNew.
+  ///
+  /// In en, this message translates to:
+  /// **'new'**
+  String get actFactNew;
+
+  /// No description provided for @actFactCorrects.
+  ///
+  /// In en, this message translates to:
+  /// **'replaces an older purchase'**
+  String get actFactCorrects;
+
+  /// No description provided for @actFactVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'it was voided'**
+  String get actFactVoided;
+
+  /// No description provided for @actFactOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {date}'**
+  String actFactOf(String date);
+
+  /// No description provided for @actFactAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account {number}'**
+  String actFactAccount(String number);
+
+  /// No description provided for @actFactPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place: {name}'**
+  String actFactPlace(String name);
+
+  /// No description provided for @actFieldActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get actFieldActive;
+
+  /// No description provided for @actFieldLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn when cards are at or under'**
+  String get actFieldLowStock;
+
+  /// No description provided for @actFieldMinStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum stock'**
+  String get actFieldMinStock;
+
+  /// No description provided for @actFieldNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks for a card or account number'**
+  String get actFieldNeedsAccount;
+
+  /// No description provided for @actFieldFromCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold from the card stock'**
+  String get actFieldFromCodes;
+
+  /// No description provided for @actFieldTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock is kept'**
+  String get actFieldTracked;
+
+  /// No description provided for @actFieldDueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days to pay'**
+  String get actFieldDueDays;
+
+  /// No description provided for @actFieldNextDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next renewal'**
+  String get actFieldNextDue;
+
+  /// No description provided for @actFieldDeliveryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days until a delivery'**
+  String get actFieldDeliveryDays;
+
+  /// No description provided for @actFieldNameAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic name'**
+  String get actFieldNameAr;
+
+  /// No description provided for @actFieldNameEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English name'**
+  String get actFieldNameEn;
+
+  /// No description provided for @actFieldRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices are rounded to'**
+  String get actFieldRound;
+
+  /// No description provided for @actFieldFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'How many it holds'**
+  String get actFieldFactor;
+
+  /// No description provided for @actListUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get actListUnit;
+
+  /// No description provided for @actListExpenseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense category'**
+  String get actListExpenseCategory;
+
+  /// No description provided for @actListRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly expense'**
+  String get actListRecurring;
+
+  /// No description provided for @actListGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Product group'**
+  String get actListGroup;
+
+  /// No description provided for @actValueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'on'**
+  String get actValueOn;
+
+  /// No description provided for @actValueOff.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get actValueOff;
+
+  /// No description provided for @actValueNone.
+  ///
+  /// In en, this message translates to:
+  /// **'(empty)'**
+  String get actValueNone;
+
+  /// No description provided for @actValueAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'by its type'**
+  String get actValueAuto;
+
+  /// No description provided for @actValuePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'a picture'**
+  String get actValuePicture;
+
+  /// No description provided for @actKindSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get actKindSales;
+
+  /// No description provided for @actKindVoids.
+  ///
+  /// In en, this message translates to:
+  /// **'Voids & returns'**
+  String get actKindVoids;
+
+  /// No description provided for @actKindDiscounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Discounts & below cost'**
+  String get actKindDiscounts;
+
+  /// No description provided for @actKindPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices & costs'**
+  String get actKindPrices;
+
+  /// No description provided for @actKindProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get actKindProducts;
+
+  /// No description provided for @actKindCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get actKindCustomers;
+
+  /// No description provided for @actKindDebts.
+  ///
+  /// In en, this message translates to:
+  /// **'Debts & payments'**
+  String get actKindDebts;
+
+  /// No description provided for @actKindCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts, cash & expenses'**
+  String get actKindCash;
+
+  /// No description provided for @actKindStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get actKindStock;
+
+  /// No description provided for @actKindPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases & suppliers'**
+  String get actKindPurchases;
+
+  /// No description provided for @actKindCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Card codes'**
+  String get actKindCards;
+
+  /// No description provided for @actKindDeletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletes'**
+  String get actKindDeletes;
+
+  /// No description provided for @actKindSignIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-ins & PINs'**
+  String get actKindSignIns;
+
+  /// No description provided for @actKindUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users & permissions'**
+  String get actKindUsers;
+
+  /// No description provided for @actKindSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings & licence'**
+  String get actKindSettings;
+
+  /// No description provided for @actKindDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sync'**
+  String get actKindDevices;
+
+  /// No description provided for @actKindBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get actKindBackups;
+
+  /// No description provided for @actSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search: name, number, reason…'**
+  String get actSearchHint;
+
+  /// No description provided for @actFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get actFilter;
+
+  /// No description provided for @actFilterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the filter'**
+  String get actFilterClear;
+
+  /// No description provided for @actFilterType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get actFilterType;
+
+  /// No description provided for @actFilterUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get actFilterUser;
+
+  /// No description provided for @actFilterDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get actFilterDevice;
+
+  /// No description provided for @actFilterProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get actFilterProduct;
+
+  /// No description provided for @actFilterCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get actFilterCustomer;
+
+  /// No description provided for @actFilterAny.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get actFilterAny;
+
+  /// No description provided for @actFilterMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount from'**
+  String get actFilterMin;
+
+  /// No description provided for @actFilterMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to'**
+  String get actFilterMax;
+
+  /// No description provided for @actFilterShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get actFilterShow;
+
+  /// No description provided for @actEmptyFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the log fits this filter.'**
+  String get actEmptyFiltered;
+
+  /// No description provided for @actSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Every sale and change is in this log since {date}. Before that it has only the sensitive actions.'**
+  String actSince(String date);
+
+  /// No description provided for @actDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get actDetailsTitle;
+
+  /// No description provided for @actDetailWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who'**
+  String get actDetailWho;
+
+  /// No description provided for @actDetailWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get actDetailWhere;
+
+  /// No description provided for @actDetailWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get actDetailWhen;
+
+  /// No description provided for @actDetailWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get actDetailWhat;
+
+  /// No description provided for @actDetailChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed'**
+  String get actDetailChanged;
+
+  /// No description provided for @actDetailBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get actDetailBefore;
+
+  /// No description provided for @actDetailAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get actDetailAfter;
+
+  /// No description provided for @actDetailNoUser.
+  ///
+  /// In en, this message translates to:
+  /// **'No user was signed in'**
+  String get actDetailNoUser;
+
+  /// No description provided for @actDetailFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines of this log cannot be changed or deleted.'**
+  String get actDetailFixed;
+
+  /// No description provided for @actOpenInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the invoice'**
+  String get actOpenInvoice;
+
+  /// No description provided for @actOpenReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the return'**
+  String get actOpenReturn;
+
+  /// No description provided for @actOpenCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the customer'**
+  String get actOpenCustomer;
+
+  /// No description provided for @actOpenProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the product'**
+  String get actOpenProduct;
+
+  /// No description provided for @actOpenPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the purchase'**
+  String get actOpenPurchase;
+
+  /// No description provided for @actOpenSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the supplier'**
+  String get actOpenSupplier;
+
+  /// No description provided for @actOpenTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the transfer'**
+  String get actOpenTransfer;
+
+  /// No description provided for @actOpenStocktake.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the stocktake'**
+  String get actOpenStocktake;
+
+  /// No description provided for @actOpenShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the shift'**
+  String get actOpenShift;
+
+  /// No description provided for @actOpenReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the receipt'**
+  String get actOpenReceipt;
+
+  /// No description provided for @actOpenGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This document is no longer on this device: it was deleted, or it is in an archived year (Settings → Archive a year).'**
+  String get actOpenGone;
+
+  /// No description provided for @actExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get actExport;
+
+  /// No description provided for @actExportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to Excel'**
+  String get actExportExcel;
+
+  /// No description provided for @actExportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to PDF'**
+  String get actExportPdf;
+
+  /// No description provided for @actExportWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating the file…'**
+  String get actExportWorking;
+
+  /// No description provided for @actExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be made.'**
+  String get actExportFailed;
+
+  /// No description provided for @actExportCut.
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds only the newest lines (lines: {count}). For the rest, choose a shorter period.'**
+  String actExportCut(String count);
+
+  /// No description provided for @actExportFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter: {text}'**
+  String actExportFilter(String text);
+
+  /// No description provided for @actColWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get actColWhat;
+
+  /// No description provided for @actAlertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get actAlertsTitle;
+
+  /// No description provided for @actAlertsHome.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 thing to look at} other{{count} things to look at}}'**
+  String actAlertsHome(int n, String count);
+
+  /// No description provided for @actAlertsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing unusual. Days looked at: {count}.'**
+  String actAlertsNone(String count);
+
+  /// No description provided for @actAlertVoids.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 void} other{{count} voids}}'**
+  String actAlertVoids(int n, String count);
+
+  /// No description provided for @actAlertDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 large discount, {percent}} other{{count} large discounts, up to {percent}}}'**
+  String actAlertDiscount(int n, String count, String percent);
+
+  /// No description provided for @actAlertBelowCost.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 item sold below cost} other{{count} items sold below cost}}, loss {amount}'**
+  String actAlertBelowCost(int n, String count, String amount);
+
+  /// No description provided for @actAlertShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'cash short by {amount}'**
+  String actAlertShortage(String amount);
+
+  /// No description provided for @actAlertPriceBack.
+  ///
+  /// In en, this message translates to:
+  /// **'price of {product} changed and changed back within {time}'**
+  String actAlertPriceBack(String product, String time);
+
+  /// No description provided for @actAlertOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 sale} other{{count} sales}} while the main device was not reached ({time})'**
+  String actAlertOffline(int n, String count, String time);
+
+  /// No description provided for @actAlertPin.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 wrong PIN} other{{count} wrong PINs}}'**
+  String actAlertPin(int n, String count);
+
+  /// No description provided for @actAlertBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} by {name}'**
+  String actAlertBy(String what, String name);
+
+  /// No description provided for @actAlertOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} on {device}'**
+  String actAlertOn(String what, String device);
+
+  /// No description provided for @actAlertByOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} by {name} on {device}'**
+  String actAlertByOn(String what, String name, String device);
+
+  /// No description provided for @actMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 minute} other{{count} minutes}}'**
+  String actMinutes(int n, String count);
+
+  /// No description provided for @actHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 hour} other{{count} hours}}'**
+  String actHours(int n, String count);
+
+  /// No description provided for @actSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get actSetTitle;
+
+  /// No description provided for @actSetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What you are told about on the home page and in the daily summary'**
+  String get actSetHint;
+
+  /// No description provided for @actSetVoids.
+  ///
+  /// In en, this message translates to:
+  /// **'Many voids by one user in a day'**
+  String get actSetVoids;
+
+  /// No description provided for @actSetVoidsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'From how many voids'**
+  String get actSetVoidsLimit;
+
+  /// No description provided for @actSetDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Large discounts'**
+  String get actSetDiscount;
+
+  /// No description provided for @actSetDiscountPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Above percent (%)'**
+  String get actSetDiscountPercent;
+
+  /// No description provided for @actSetDiscountAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Above amount (optional)'**
+  String get actSetDiscountAmount;
+
+  /// No description provided for @actSetBelowCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales below cost'**
+  String get actSetBelowCost;
+
+  /// No description provided for @actSetShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash short when a shift is closed'**
+  String get actSetShortage;
+
+  /// No description provided for @actSetShortageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Above amount (0 = any shortage)'**
+  String get actSetShortageLimit;
+
+  /// No description provided for @actSetPriceBack.
+  ///
+  /// In en, this message translates to:
+  /// **'A price changed and changed back'**
+  String get actSetPriceBack;
+
+  /// No description provided for @actSetPriceBackLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Within how many minutes'**
+  String get actSetPriceBackLimit;
+
+  /// No description provided for @actSetOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales while the main device is not reached'**
+  String get actSetOffline;
+
+  /// No description provided for @actSetOfflineLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Longer than how many minutes (at least 30)'**
+  String get actSetOfflineLimit;
+
+  /// No description provided for @actSetPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PINs'**
+  String get actSetPin;
+
+  /// No description provided for @actSetPinLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'From how many in a day'**
+  String get actSetPinLimit;
+
+  /// No description provided for @actSetSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Also in the daily summary'**
+  String get actSetSummary;
+
+  /// No description provided for @actSetInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number.'**
+  String get actSetInvalid;
+
+  /// No description provided for @auditCurrencyField.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get auditCurrencyField;
+
+  /// No description provided for @actFieldDecimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Decimal places'**
+  String get actFieldDecimals;
+
+  /// No description provided for @actColAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get actColAmount;
+
+  /// No description provided for @actFilterAmountWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an amount.'**
+  String get actFilterAmountWrong;
+
+  /// No description provided for @actOpenExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the expense'**
+  String get actOpenExpense;
 }
 
 class _AppLocalizationsDelegate

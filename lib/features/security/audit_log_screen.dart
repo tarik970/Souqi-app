@@ -1,41 +1,113 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/load_error_view.dart';
-import '../../core/format/document_number.dart';
-import '../../core/money/money_format.dart';
+import '../../core/format/region_format.dart';
 import '../../core/providers.dart';
-import '../../core/utils/bidi.dart';
-import '../../core/utils/voucher_format.dart';
+import '../../core/utils/date_ranges.dart';
+import '../../core/widgets/load_error_view.dart';
 import '../../data/repositories/archive_repository.dart';
+import '../../domain/models/activity.dart';
+import '../../domain/models/permission.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../customers/customer_merge_text.dart';
-import '../purchases/purchase_providers.dart' show anyMoneyProvider;
-import '../purchases/purchase_text.dart';
-import '../stock/stock_text.dart';
-import '../sync/hand_in_review.dart';
+import '../activity/activity_details_screen.dart';
+import '../activity/activity_export.dart';
+import '../activity/activity_filter_screen.dart';
+import '../activity/activity_text.dart';
+import '../reports/list_filter_bar.dart';
+import '../users/authorize.dart';
+import '../users/user_session.dart';
 import 'audit_providers.dart';
-import 'audit_user_facts.dart';
+import 'pin_dialogs.dart';
 import 'pin_session.dart';
-import '../year_archive/archive_sync_widgets.dart' show archAuditFacts;
-import '../sync/hub_change_widgets.dart' show hubmAuditFacts;
-import '../../core/format/region_format.dart';
-import '../../core/l10n/languages.dart';
 
-/// The log of sensitive actions: when, what, on which product. Opened from
-/// the settings after the PIN (the caller asks for it — this screen only
-/// shows).
-class AuditLogScreen extends ConsumerWidget {
-  const AuditLogScreen({super.key});
+export '../activity/activity_text.dart' show auditActionLabel;
+
+/// OPENS THE ACTIVITY LOG for whoever may read it: behind the PIN in a shop
+/// without users, by "View activity log" in a shop with them — or once, by a
+/// manager's PIN, who then lends what THEY may see of it.
+Future<void> openActivityLog(
+  BuildContext context, {
+  ActivityFilter filter = ActivityFilter.none,
+}) async {
+  final navigator = Navigator.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final session = container.read(userSessionProvider);
+  ActivityReader? reader;
+  if (session.multiUser) {
+    final approval = await authorizeBy(context, Permission.viewActivityLog);
+    if (approval == null) return;
+    reader = container.read(activityReaderProvider);
+    if (approval.approvedByUserId case final int lender) {
+      for (final user in session.users) {
+        if (user.id != lender) continue;
+        final scope = session.roleOf(user)?.activityScope;
+        reader = scope == null
+            ? null
+            : ActivityReader(scope: scope, userId: lender);
+      }
+    }
+  } else {
+    if (!await requirePin(context)) return;
+    reader = ActivityReader.everything;
+  }
+  if (reader == null || !navigator.mounted) return;
+  await navigator.push(
+    MaterialPageRoute<void>(
+      builder: (_) => AuditLogScreen(filter: filter, reader: reader),
+    ),
+  );
+}
+
+/// THE ACTIVITY LOG (app 2.0.4): who did what, when, on which device — newest
+/// first, searched and filtered; a tap shows everything about a line and
+/// opens its document. Read only: nobody changes or deletes a line, and there
+/// is nothing here that would.
+///
+/// Opened by [openActivityLog], which asks for the PIN or the permission.
+class AuditLogScreen extends ConsumerStatefulWidget {
+  const AuditLogScreen({
+    super.key,
+    this.filter = ActivityFilter.none,
+    this.reader,
+  });
+
+  /// What is shown first (an alert opens its own lines).
+  final ActivityFilter filter;
+
+  /// Null = whoever is signed in.
+  final ActivityReader? reader;
 
   static const List<ArchivePeriod> periods = [
     ArchivePeriod.all,
     ArchivePeriod.today,
+    ArchivePeriod.yesterday,
     ArchivePeriod.thisWeek,
     ArchivePeriod.thisMonth,
     ArchivePeriod.custom,
   ];
+
+  @override
+  ConsumerState<AuditLogScreen> createState() => _AuditLogScreenState();
+}
+
+class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
+  late ActivityFilter _filter = widget.filter;
+  late ArchivePeriod _period =
+      widget.filter.from == null && widget.filter.to == null
+          ? ArchivePeriod.all
+          : ArchivePeriod.custom;
+  late final _search = TextEditingController(text: widget.filter.text);
+  Timer? _typing;
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
 
   static String _periodLabel(AppLocalizations l10n, ArchivePeriod period) =>
       switch (period) {
@@ -47,14 +119,15 @@ class AuditLogScreen extends ConsumerWidget {
         ArchivePeriod.custom => l10n.periodCustom,
       };
 
-  Future<void> _select(
-    BuildContext context,
-    WidgetRef ref,
-    ArchivePeriod value,
-  ) async {
+  void _dates(ArchivePeriod period, DateRange? range) => setState(() {
+        _period = period;
+        _filter =
+            _filter.copyWith(from: () => range?.from, to: () => range?.to);
+      });
+
+  Future<void> _select(ArchivePeriod value) async {
     if (value != ArchivePeriod.custom) {
-      ref.read(auditPeriodProvider.notifier).setPreset(value);
-      return;
+      return _dates(value, resolvePeriod(value));
     }
     final now = DateTime.now();
     final picked = await showDateRangePicker(
@@ -62,100 +135,293 @@ class AuditLogScreen extends ConsumerWidget {
       firstDate: DateTime(now.year - 10),
       lastDate: DateTime(now.year + 1, now.month, now.day),
     );
-    if (picked == null || !context.mounted) return;
-    ref
-        .read(auditPeriodProvider.notifier)
-        .setCustomRange(picked.start, picked.end);
+    if (picked == null || !mounted) return;
+    _dates(value, customRange(picked.start, picked.end));
+  }
+
+  /// A search starts when the typing pauses.
+  void _typed(String text) {
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 350), () => _find(text));
+    // (The cross that empties the box.)
+    setState(() {});
+  }
+
+  void _find(String text) {
+    _typing?.cancel();
+    if (!mounted) return;
+    setState(() => _filter = _filter.copyWith(text: text.trim()));
+  }
+
+  Future<void> _choose(ActivityReader reader) async {
+    final chosen = await Navigator.of(context).push(
+      MaterialPageRoute<ActivityFilter>(
+        builder: (_) => ActivityFilterScreen(filter: _filter, reader: reader),
+      ),
+    );
+    if (chosen != null && mounted) setState(() => _filter = chosen);
+  }
+
+  void _clear() {
+    _typing?.cancel();
+    _search.clear();
+    setState(() {
+      _filter = ActivityFilter.none;
+      _period = ArchivePeriod.all;
+    });
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final period = ref.watch(auditPeriodProvider);
-    final log = ref.watch(auditLogProvider);
-    final range = period.range;
-    final locale = ref.watch(appLocaleProvider).languageCode;
-    final dates = shortDateFormat(locale);
+    final reader = widget.reader ?? ref.watch(activityReaderProvider);
+    if (reader == null) {
+      // The permission was taken away while the log was open.
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.auditLogTitle)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              l10n.actNotAllowed,
+              key: const ValueKey('activity-refused'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+    final query = (filter: _filter, reader: reader);
+    final log = ref.watch(auditLogProvider(query));
+    final data = log.value;
 
     return PinGuardedRoute(
       child: Scaffold(
-      appBar: AppBar(title: Text(l10n.auditLogTitle)),
-      body: Column(
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Row(
-              children: [
-                for (final value in periods) ...[
-                  if (value != periods.first) const SizedBox(width: 8),
-                  ChoiceChip(
-                    key: ValueKey('audit-period-${value.name}'),
-                    label: Text(_periodLabel(l10n, value)),
-                    selected: period.preset == value,
-                    onSelected: (_) => _select(context, ref, value),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          // Whose lines (app 1.3.0) — only in a shop that has users.
-          const _AuditUserFilter(),
-          if (range != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  l10n.periodRangeLabel(
-                    dates.format(range.from),
-                    dates.format(range.to.subtract(const Duration(days: 1))),
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+        appBar: AppBar(
+          title: Text(l10n.auditLogTitle),
+          actions: [
+            Badge(
+              isLabelVisible: _filter.chosen > 0,
+              label: Text('${_filter.chosen}'),
+              offset: const Offset(-6, 6),
+              child: IconButton(
+                key: const ValueKey('activity-filter'),
+                tooltip: l10n.actFilter,
+                icon: const Icon(Icons.filter_list),
+                onPressed: () => _choose(reader),
               ),
             ),
-          Expanded(
-            child: log.when(
-              skipLoadingOnReload: true,
-              loading: () => const SizedBox.shrink(),
-              error: (e, stack) => LoadErrorView(e, stack),
-              data: (data) => data.entries.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          l10n.auditEmpty,
-                          key: const ValueKey('audit-empty'),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      key: const ValueKey('audit-list'),
-                      padding: const EdgeInsets.only(bottom: 24),
-                      itemCount: data.entries.length + (data.hasMore ? 1 : 0),
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        if (index >= data.entries.length) {
-                          return Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: OutlinedButton(
-                              key: const ValueKey('audit-load-more'),
-                              onPressed: () => ref
-                                  .read(auditLogProvider.notifier)
-                                  .loadMore(),
-                              child: Text(l10n.loadMore),
-                            ),
-                          );
-                        }
-                        return _AuditTile(entry: data.entries[index]);
+            ActivityExportButton(query: query),
+          ],
+        ),
+        body: CustomScrollView(
+          key: const ValueKey('audit-list'),
+          slivers: [
+            SliverToBoxAdapter(child: _head(l10n, reader)),
+            if (log.isLoading && data == null)
+              const SliverToBoxAdapter(
+                child: LinearProgressIndicator(key: ValueKey('audit-loading')),
+              )
+            else if (log.hasError && data == null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: LoadErrorView(
+                  log.error!,
+                  log.stackTrace ?? StackTrace.empty,
+                ),
+              )
+            else if (data != null && data.entries.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Text(
+                      _filter.chosen == 0 && _filter.text.isEmpty
+                          ? l10n.auditEmpty
+                          : l10n.actEmptyFiltered,
+                      key: const ValueKey('audit-empty'),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              )
+            else if (data != null)
+              SliverList.separated(
+                itemCount: data.entries.length + 1,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  if (index < data.entries.length) {
+                    return ActivityTile(entry: data.entries[index]);
+                  }
+                  return data.hasMore
+                      ? _MoreRow(
+                          key: ValueKey('audit-more-${data.entries.length}'),
+                          failed: data.failed,
+                          load: () => ref
+                              .read(auditLogProvider(query).notifier)
+                              .loadMore(),
+                        )
+                      : const _LogEnd();
+                },
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _head(AppLocalizations l10n, ActivityReader reader) {
+    final theme = Theme.of(context);
+    final locale = ref.watch(appLocaleProvider).languageCode;
+    final dates = shortDateFormat(locale);
+    final range = (_filter.from, _filter.to);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: TextField(
+            key: const ValueKey('activity-search'),
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            onChanged: _typed,
+            onSubmitted: _find,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: l10n.actSearchHint,
+              prefixIcon: const Icon(Icons.search),
+              border: const OutlineInputBorder(),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      key: const ValueKey('activity-search-clear'),
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _search.clear();
+                        _find('');
                       },
                     ),
             ),
           ),
-        ],
-      ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: Row(
+            children: [
+              for (final value in AuditLogScreen.periods) ...[
+                if (value != AuditLogScreen.periods.first)
+                  const SizedBox(width: 8),
+                ChoiceChip(
+                  key: ValueKey('audit-period-${value.name}'),
+                  label: Text(_periodLabel(l10n, value)),
+                  selected: _period == value,
+                  onSelected: (_) => _select(value),
+                ),
+              ],
+            ],
+          ),
+        ),
+        // Whose lines (app 1.3.0) — only in a shop that has users, and only
+        // for a reader who sees more than one of them.
+        if (reader.scope != ActivityScope.own && reader.scope.userUuid == null)
+          _UserChips(
+            selected: _filter.userId,
+            onSelected: (id) =>
+                setState(() => _filter = _filter.copyWith(userId: () => id)),
+          ),
+        if (range case (final from?, final to?))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              l10n.periodRangeLabel(
+                dates.format(from),
+                dates.format(to.subtract(const Duration(days: 1))),
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        if (_filter.chosen > (_filter.userId == null ? 0 : 1))
+          ActivityFilterChips(
+            filter: _filter,
+            onChanged: (filter) => setState(() => _filter = filter),
+          ),
+        if (!_filter.isNone)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('activity-clear'),
+              onPressed: _clear,
+              icon: const Icon(Icons.filter_list_off, size: 18),
+              label: Text(l10n.actFilterClear),
+            ),
+          ),
+        if (!reader.isWhole)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              l10n.actScopeNote,
+              key: const ValueKey('activity-scope-note'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+/// The last row while there is more: it asks for the next page the moment it
+/// comes into sight.
+class _MoreRow extends StatefulWidget {
+  const _MoreRow({super.key, required this.failed, required this.load});
+
+  final bool failed;
+  final VoidCallback load;
+
+  @override
+  State<_MoreRow> createState() => _MoreRowState();
+}
+
+class _MoreRowState extends State<_MoreRow> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.failed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.load();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.all(12),
+        child: OutlinedButton(
+          key: const ValueKey('audit-load-more'),
+          onPressed: widget.load,
+          child: Text(AppLocalizations.of(context).loadMore),
+        ),
+      );
+}
+
+/// Under the oldest line: since when everything is recorded.
+class _LogEnd extends ConsumerWidget {
+  const _LogEnd();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final since = ref.watch(activitySinceProvider).value;
+    if (since == null) return const SizedBox.shrink();
+    final locale = ref.watch(appLocaleProvider).languageCode;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        AppLocalizations.of(context)
+            .actSince(shortDateFormat(locale).format(since.toLocal())),
+        key: const ValueKey('activity-since'),
+        style: Theme.of(context).textTheme.bodySmall,
       ),
     );
   }
@@ -163,17 +429,17 @@ class AuditLogScreen extends ConsumerWidget {
 
 /// "All users" and one chip per user the shop has or had. Not there at all
 /// in a shop without users.
-class _AuditUserFilter extends ConsumerWidget {
-  const _AuditUserFilter();
+class _UserChips extends ConsumerWidget {
+  const _UserChips({required this.selected, required this.onSelected});
+
+  final int? selected;
+  final ValueChanged<int?> onSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final users = ref.watch(auditUsersProvider).value ?? const [];
     if (users.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final selected = ref.watch(auditUserFilterProvider);
-    void select(int? userId) =>
-        ref.read(auditUserFilterProvider.notifier).select(userId);
     return SingleChildScrollView(
       key: const ValueKey('audit-user-filter'),
       scrollDirection: Axis.horizontal,
@@ -184,7 +450,7 @@ class _AuditUserFilter extends ConsumerWidget {
             key: const ValueKey('audit-user-all'),
             label: Text(l10n.auditUserFilterAll),
             selected: selected == null,
-            onSelected: (_) => select(null),
+            onSelected: (_) => onSelected(null),
           ),
           for (final user in users) ...[
             const SizedBox(width: 8),
@@ -192,7 +458,7 @@ class _AuditUserFilter extends ConsumerWidget {
               key: ValueKey('audit-user-${user.id}'),
               label: Text(user.name),
               selected: selected == user.id,
-              onSelected: (_) => select(user.id),
+              onSelected: (_) => onSelected(user.id),
             ),
           ],
         ],
@@ -201,503 +467,52 @@ class _AuditUserFilter extends ConsumerWidget {
   }
 }
 
-/// The words for one logged action.
-String auditActionLabel(AppLocalizations l10n, String action) =>
-    switch (AuditAction.fromDb(action)) {
-      AuditAction.codeImport => l10n.auditCodeImport,
-      AuditAction.codeReveal => l10n.auditCodeReveal,
-      AuditAction.codeLookup => l10n.auditCodeLookup,
-      AuditAction.codeVoid => l10n.auditCodeVoid,
-      AuditAction.codeRestore => l10n.auditCodeRestore,
-      AuditAction.codeExport => l10n.auditCodeExport,
-      AuditAction.codeExpiryChange => l10n.auditCodeExpiryChange,
-      AuditAction.batchDelete => l10n.auditBatchDelete,
-      AuditAction.invoiceReprint => l10n.auditInvoiceReprint,
-      AuditAction.pinSet => l10n.auditPinSet,
-      AuditAction.pinChange => l10n.auditPinChange,
-      AuditAction.pinRemove => l10n.auditPinRemove,
-      AuditAction.recoveryCodeCreate => l10n.auditRecoveryCodeCreate,
-      AuditAction.pinRecover => l10n.auditPinRecover,
-      AuditAction.pinResetSigned => l10n.auditPinResetSigned,
-      AuditAction.debtReversal => l10n.auditDebtReversal,
-      AuditAction.debtAdjustment => l10n.auditDebtAdjustment,
-      AuditAction.creditLimitOverride => l10n.auditCreditLimitOverride,
-      AuditAction.debtReportOn => l10n.auditDebtReportOn,
-      AuditAction.debtReportOff => l10n.auditDebtReportOff,
-      AuditAction.debtReportFolder => l10n.auditDebtReportFolder,
-      AuditAction.priceBulkChange => l10n.auditPriceBulkChange,
-      AuditAction.priceBulkUndo => l10n.auditPriceBulkUndo,
-      AuditAction.backupCreate => l10n.auditBackupCreate,
-      AuditAction.backupRestore => l10n.auditBackupRestore,
-      AuditAction.backupAutoOn => l10n.auditBackupAutoOn,
-      AuditAction.backupAutoOff => l10n.auditBackupAutoOff,
-      AuditAction.backupPasswordChange => l10n.auditBackupPasswordChange,
-      AuditAction.licenseActivate => l10n.auditLicenseActivate,
-      AuditAction.barcodeDedup => l10n.auditBarcodeDedup,
-      AuditAction.linkRepair => l10n.auditLinkRepair,
-      AuditAction.invoiceVoid => l10n.auditInvoiceVoid,
-      AuditAction.invoiceReturn => l10n.auditInvoiceReturn,
-      AuditAction.voidAgeLimit => l10n.auditVoidAgeLimit,
-      AuditAction.adminLockOn => l10n.auditAdminLockOn,
-      AuditAction.adminLockOff => l10n.auditAdminLockOff,
-      AuditAction.paymentQrSet => l10n.auditPaymentQrSet,
-      AuditAction.paymentQrRemove => l10n.auditPaymentQrRemove,
-      AuditAction.paymentQrOn => l10n.auditPaymentQrOn,
-      AuditAction.paymentQrOff => l10n.auditPaymentQrOff,
-      AuditAction.paymentQrText => l10n.auditPaymentQrText,
-      AuditAction.customerPriceSet => l10n.specialPriceAuditSet,
-      AuditAction.customerPriceRemove => l10n.specialPriceAuditRemove,
-      AuditAction.priceLevelChange => l10n.priceLevelAuditChange,
-      AuditAction.productMerge => l10n.auditProductMerge,
-      AuditAction.legalFooterChange => l10n.auditLegalFooterChange,
-      AuditAction.costBulkChange => l10n.auditCostBulkChange,
-      AuditAction.costBulkUndo => l10n.auditCostBulkUndo,
-      AuditAction.expenseEdit => l10n.auditExpenseEdit,
-      AuditAction.expenseDelete => l10n.auditExpenseDelete,
-      AuditAction.archiveYear => l10n.auditArchiveYear,
-      AuditAction.dailySummaryOn => l10n.auditDailySummaryOn,
-      AuditAction.dailySummaryOff => l10n.auditDailySummaryOff,
-      AuditAction.userCreate => l10n.auditUserCreate,
-      AuditAction.userUpdate => l10n.auditUserUpdate,
-      AuditAction.userPinSet => l10n.auditUserPinSet,
-      AuditAction.userDeactivate => l10n.auditUserDeactivate,
-      AuditAction.userActivate => l10n.auditUserActivate,
-      AuditAction.userRemove => l10n.auditUserRemove,
-      AuditAction.usersPinReset => l10n.sfxAuditUsersPinReset,
-      AuditAction.roleChange => l10n.auditRoleChange,
-      AuditAction.managerOverride => l10n.auditManagerOverride,
-      AuditAction.shiftOpen => l10n.auditShiftOpen,
-      AuditAction.shiftClose => l10n.auditShiftClose,
-      AuditAction.cashIn => l10n.auditCashIn,
-      AuditAction.cashOut => l10n.auditCashOut,
-      AuditAction.shiftAdjustment => l10n.auditShiftAdjustment,
-      AuditAction.shiftSettings => l10n.auditShiftSettings,
-      AuditAction.deviceIdentity => l10n.auditDeviceIdentity,
-      AuditAction.deviceHub => l10n.auditDeviceHub,
-      AuditAction.devicePair => l10n.auditDevicePair,
-      AuditAction.deviceRevoke => l10n.auditDeviceRevoke,
-      AuditAction.deviceJoin => l10n.auditDeviceJoin,
-      AuditAction.deviceLeave => l10n.auditDeviceLeave,
-      AuditAction.syncConflict => l10n.auditSyncConflict,
-      AuditAction.syncDuplicate => l10n.auditSyncDuplicate,
-      AuditAction.syncDropped => l10n.auditSyncDropped,
-      AuditAction.syncOverLimit => l10n.auditSyncOverLimit,
-      AuditAction.hubAbsenceExtend => l10n.auditHubAbsenceExtend,
-      AuditAction.backupHandover => l10n.auditBackupHandover,
-      AuditAction.deviceUnsentLost => l10n.auditDeviceUnsentLost,
-      AuditAction.codeLease => l10n.auditCodeLease,
-      AuditAction.codeLeaseReturn => l10n.auditCodeLeaseReturn,
-      AuditAction.codeLeaseRecall => l10n.auditCodeLeaseRecall,
-      AuditAction.codeLeaseFrozen => l10n.auditCodeLeaseFrozen,
-      AuditAction.codeLeaseRelease => l10n.auditCodeLeaseRelease,
-      AuditAction.codeLeaseKeep => l10n.auditCodeLeaseKeep,
-      AuditAction.codeLeaseHand => l10n.prodAuditHand,
-      AuditAction.productRelinked => l10n.prodAuditRelinked,
-      AuditAction.codeLateSale => l10n.auditCodeLateSale,
-      AuditAction.codeSoldTwice => l10n.auditCodeSoldTwice,
-      AuditAction.syncProductKept => l10n.auditSyncProductKept,
-      AuditAction.syncSoldDeleted => l10n.auditSyncSoldDeleted,
-      AuditAction.syncCustomerTwin => l10n.custAuditTwin,
-      AuditAction.customerMerge => l10n.custAuditMerge,
-      AuditAction.customerMergeUndo => l10n.custAuditMergeUndo,
-      AuditAction.syncDoubleRenewal => l10n.custAuditDoubleRenewal,
-      AuditAction.syncHandedIn => l10n.handinAuditHandedIn,
-      AuditAction.deviceHandIn => l10n.handinAuditDeviceHandIn,
-      AuditAction.syncReconcile => l10n.reconAuditReconcile,
-      AuditAction.hubMove => l10n.auditHubMove,
-      AuditAction.hubPromote => l10n.auditHubPromote,
-      AuditAction.deviceReplace => l10n.auditDeviceReplace,
-      AuditAction.codeKeyImport => l10n.auditCodeKeyImport,
-      AuditAction.hubRestore => l10n.auditHubRestore,
-      AuditAction.codeWriteOff => l10n.auditCodeWriteOff,
-      AuditAction.syncLateSale => l10n.auditSyncLateSale,
-      AuditAction.syncDeleteKept => l10n.hubrAuditDeleteKept,
-      AuditAction.syncOverpaid => l10n.fixAuditOverpaid,
-      AuditAction.reviewDecision => l10n.auditReviewDecision,
-      AuditAction.stockWriteOff => l10n.stkAuditWriteOff,
-      AuditAction.stockWriteOffCancel => l10n.stkAuditWriteOffCancel,
-      AuditAction.stockSettings => l10n.stkAuditSettings,
-      AuditAction.stockRestZero => l10n.stkAuditRestZero,
-      AuditAction.stockBelowZero => l10n.stkAuditBelowZero,
-      AuditAction.syncOversold => l10n.stkAuditOversold,
-      AuditAction.syncCountAgain => l10n.stkAuditCountAgain,
-      AuditAction.purchaseVoid => l10n.purAuditVoid,
-      AuditAction.purchaseReturn => l10n.purAuditReturn,
-      AuditAction.supplierReversal => l10n.purAuditReversal,
-      AuditAction.supplierAdjustment => l10n.purAuditAdjustment,
-      AuditAction.costSet => l10n.purAuditCostSet,
-      AuditAction.purchaseSettings => l10n.purAuditSettings,
-      AuditAction.syncSameDelivery => l10n.purAuditSameDelivery,
-      AuditAction.syncSameSupplier => l10n.purAuditSameSupplier,
-      AuditAction.stockLocation => l10n.locAuditPlaces,
-      AuditAction.stocktakeApplied => l10n.locAuditStocktakeApplied,
-      AuditAction.stocktakeCancelled => l10n.locAuditStocktakeCancelled,
-      AuditAction.syncTransferTwice => l10n.locAuditTransferTwice,
-      AuditAction.syncTransferExtra => l10n.locAuditTransferExtra,
-      AuditAction.syncLateCount => l10n.locAuditLateCount,
-      // Written by a newer version of the app: show what was stored.
-      null => action,
-    };
-
-IconData _auditIcon(String action) => switch (AuditAction.fromDb(action)) {
-      AuditAction.codeImport => Icons.playlist_add,
-      AuditAction.codeReveal => Icons.visibility_outlined,
-      AuditAction.codeLookup => Icons.search,
-      AuditAction.codeVoid => Icons.block,
-      AuditAction.codeRestore => Icons.undo,
-      AuditAction.codeExport => Icons.ios_share,
-      AuditAction.codeExpiryChange => Icons.event,
-      AuditAction.batchDelete => Icons.delete_outline,
-      AuditAction.invoiceReprint => Icons.print_outlined,
-      AuditAction.pinSet ||
-      AuditAction.pinChange ||
-      AuditAction.pinRemove =>
-        Icons.lock_outline,
-      AuditAction.recoveryCodeCreate => Icons.key_outlined,
-      AuditAction.pinRecover || AuditAction.pinResetSigned => Icons.lock_reset,
-      AuditAction.debtReversal => Icons.undo,
-      AuditAction.debtAdjustment => Icons.tune,
-      AuditAction.creditLimitOverride => Icons.report_gmailerrorred_outlined,
-      AuditAction.debtReportOn || AuditAction.debtReportOff =>
-        Icons.summarize_outlined,
-      AuditAction.debtReportFolder => Icons.folder_outlined,
-      AuditAction.priceBulkChange => Icons.price_change_outlined,
-      AuditAction.priceBulkUndo => Icons.undo,
-      AuditAction.backupCreate ||
-      AuditAction.backupAutoOn ||
-      AuditAction.backupAutoOff =>
-        Icons.backup_outlined,
-      AuditAction.backupRestore => Icons.settings_backup_restore,
-      AuditAction.backupPasswordChange => Icons.password,
-      AuditAction.licenseActivate => Icons.verified_outlined,
-      AuditAction.barcodeDedup => Icons.qr_code_2,
-      AuditAction.linkRepair => Icons.cleaning_services_outlined,
-      AuditAction.invoiceVoid => Icons.block,
-      AuditAction.invoiceReturn => Icons.assignment_return_outlined,
-      AuditAction.voidAgeLimit => Icons.event_busy,
-      AuditAction.adminLockOn || AuditAction.adminLockOff => Icons.lock_outline,
-      AuditAction.paymentQrSet ||
-      AuditAction.paymentQrRemove ||
-      AuditAction.paymentQrOn ||
-      AuditAction.paymentQrOff ||
-      AuditAction.paymentQrText =>
-        Icons.qr_code_2,
-      AuditAction.customerPriceSet ||
-      AuditAction.customerPriceRemove =>
-        Icons.sell_outlined,
-      AuditAction.priceLevelChange => Icons.layers_outlined,
-      AuditAction.productMerge => Icons.merge_type,
-      AuditAction.legalFooterChange => Icons.gavel_outlined,
-      AuditAction.costBulkChange => Icons.price_change_outlined,
-      AuditAction.costBulkUndo => Icons.undo,
-      AuditAction.expenseEdit => Icons.edit_outlined,
-      AuditAction.expenseDelete => Icons.delete_outline,
-      AuditAction.archiveYear => Icons.inventory_2_outlined,
-      AuditAction.dailySummaryOn ||
-      AuditAction.dailySummaryOff =>
-        Icons.summarize_outlined,
-      AuditAction.userCreate ||
-      AuditAction.userUpdate ||
-      AuditAction.userActivate =>
-        Icons.person_outline,
-      AuditAction.userPinSet => Icons.password,
-      AuditAction.userDeactivate ||
-      AuditAction.userRemove =>
-        Icons.person_off_outlined,
-      AuditAction.usersPinReset => Icons.group_remove_outlined,
-      AuditAction.roleChange => Icons.admin_panel_settings_outlined,
-      AuditAction.managerOverride => Icons.verified_user_outlined,
-      AuditAction.shiftOpen => Icons.login,
-      AuditAction.shiftClose => Icons.logout,
-      AuditAction.cashIn => Icons.south_west,
-      AuditAction.cashOut => Icons.north_east,
-      AuditAction.shiftAdjustment => Icons.tune,
-      AuditAction.shiftSettings => Icons.point_of_sale,
-      AuditAction.deviceIdentity => Icons.phone_android,
-      AuditAction.deviceHub => Icons.hub_outlined,
-      AuditAction.devicePair => Icons.add_link,
-      AuditAction.deviceRevoke => Icons.link_off,
-      AuditAction.deviceJoin => Icons.add_link,
-      AuditAction.deviceLeave => Icons.link_off,
-      AuditAction.syncConflict => Icons.call_merge,
-      AuditAction.syncDuplicate => Icons.content_copy_outlined,
-      AuditAction.syncDropped => Icons.block,
-      AuditAction.syncOverLimit => Icons.warning_amber_outlined,
-      AuditAction.hubAbsenceExtend => Icons.more_time,
-      AuditAction.backupHandover => Icons.cloud_sync_outlined,
-      AuditAction.deviceUnsentLost => Icons.link_off,
-      AuditAction.codeLease => Icons.phonelink_outlined,
-      AuditAction.codeLeaseReturn => Icons.keyboard_return,
-      AuditAction.codeLeaseRecall => Icons.phonelink_erase_outlined,
-      AuditAction.codeLeaseFrozen => Icons.ac_unit,
-      AuditAction.codeLeaseRelease => Icons.lock_open_outlined,
-      AuditAction.codeLeaseKeep => Icons.ac_unit,
-      AuditAction.codeLeaseHand => Icons.back_hand_outlined,
-      AuditAction.productRelinked => Icons.link,
-      AuditAction.codeLateSale => Icons.history,
-      AuditAction.codeSoldTwice => Icons.report_gmailerrorred_outlined,
-      AuditAction.syncProductKept => Icons.inventory_2_outlined,
-      AuditAction.syncSoldDeleted => Icons.remove_shopping_cart_outlined,
-      AuditAction.syncCustomerTwin => Icons.people_outline,
-      AuditAction.customerMerge => Icons.call_merge,
-      AuditAction.customerMergeUndo => Icons.call_split,
-      AuditAction.syncDoubleRenewal => Icons.autorenew,
-      AuditAction.syncHandedIn => Icons.move_to_inbox_outlined,
-      AuditAction.deviceHandIn => Icons.phonelink_erase_outlined,
-      AuditAction.syncReconcile => Icons.compare_arrows,
-      AuditAction.hubMove => Icons.swap_horiz,
-      AuditAction.hubPromote => Icons.star_outline,
-      AuditAction.deviceReplace => Icons.phonelink_setup_outlined,
-      AuditAction.codeKeyImport => Icons.key_outlined,
-      AuditAction.hubRestore => Icons.settings_backup_restore,
-      AuditAction.codeWriteOff => Icons.money_off_outlined,
-      AuditAction.syncLateSale => Icons.history_toggle_off,
-      AuditAction.syncDeleteKept => Icons.restore_page_outlined,
-      AuditAction.syncOverpaid => Icons.price_check_outlined,
-      AuditAction.reviewDecision => Icons.fact_check_outlined,
-      AuditAction.stockWriteOff => Icons.delete_sweep_outlined,
-      AuditAction.stockWriteOffCancel => Icons.undo,
-      AuditAction.stockSettings => Icons.inventory_2_outlined,
-      AuditAction.stockRestZero => Icons.exposure_zero,
-      AuditAction.stockBelowZero => Icons.production_quantity_limits,
-      AuditAction.syncOversold => Icons.production_quantity_limits,
-      AuditAction.syncCountAgain => Icons.pin_outlined,
-      AuditAction.purchaseVoid => Icons.block,
-      AuditAction.purchaseReturn => Icons.assignment_return_outlined,
-      AuditAction.supplierReversal => Icons.undo,
-      AuditAction.supplierAdjustment => Icons.tune,
-      AuditAction.costSet => Icons.price_change_outlined,
-      AuditAction.purchaseSettings => Icons.local_shipping_outlined,
-      AuditAction.syncSameDelivery => Icons.content_copy_outlined,
-      AuditAction.syncSameSupplier => Icons.people_outline,
-      AuditAction.stockLocation => Icons.store_mall_directory_outlined,
-      AuditAction.stocktakeApplied => Icons.task_alt,
-      AuditAction.stocktakeCancelled => Icons.cancel_outlined,
-      AuditAction.syncTransferTwice => Icons.content_copy_outlined,
-      AuditAction.syncTransferExtra => Icons.add_box_outlined,
-      AuditAction.syncLateCount => Icons.schedule,
-      null => Icons.info_outline,
-    };
-
-class _AuditTile extends ConsumerWidget {
-  const _AuditTile({required this.entry});
+/// One line: what was done, its facts, when, by whom, on which device.
+class ActivityTile extends ConsumerWidget {
+  const ActivityTile({super.key, required this.entry});
 
   final AuditEntry entry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final locale = ref.watch(appLocaleProvider).languageCode;
     final theme = Theme.of(context);
-    final details = entry.details;
-    String number(Object? value) =>
-        formatMinor(value as int, decimals: 0, locale: locale);
-    // A document number: the log keeps the one the document is stored
-    // under, a person reads the one of its device's own series — with the
-    // prefix of that device ("B-17"; `AuditEntry.documentPrefixes`), so a
-    // line never names two papers at once. [key] is the key of the details
-    // the stored number is under.
-    String documentNo(String key) => documentNumber(
-          number(seriesNumberOf(details[key] as int)),
-          entry.documentPrefix(key),
-        );
-
-    // Small facts, each its own piece: a count, the card's last digits, the
-    // invoice, the reason that was typed.
-    // Debt actions carry the customer and base-currency amounts.
-    final base = ref.watch(baseCurrencyProvider).value;
-    String amount(Object? value) => formatMinor(
-          (value as int).abs(),
-          decimals: base?.decimalPlaces ?? 0,
-          locale: locale,
-          symbol: base == null
-              ? ''
-              : (base.symbol.isEmpty ? base.code : base.symbol),
-        );
-    final facts = <String>[
-      if (entry.productName != null) entry.productName!,
-      if (details['customer'] is String) details['customer'] as String,
-      // The device the main device's decision was about (app 1.4.1).
-      if (details['device_name'] is String) details['device_name'] as String,
-      // A device compared everything with the main device (app 1.4.3):
-      // how many rows went each way.
-      if (entry.action == AuditAction.syncReconcile.db &&
-          details['rows_up'] is int)
-        l10n.reconAuditRows(
-          number(details['rows_up']),
-          number(details['rows_down'] is int ? details['rows_down'] : 0),
-        ),
-      // A restore on the main device; a sale of an archived year (1.4.3).
-      if (entry.action == AuditAction.hubRestore.db ||
-          entry.action == AuditAction.syncLateSale.db)
-        ...archAuditFacts(l10n, entry, locale: locale),
-      // The main device changed (app 1.4.3): the step, the copy's age.
-      ...hubmAuditFacts(l10n, entry, locale: locale),
-      // An activation: the shop the license was issued to.
-      if (details['shop'] is String) details['shop'] as String,
-      // An expense: its category as it was called, and — below — its amount.
-      if (details['category'] is String) details['category'] as String,
-      // An archived period ("2025").
-      if (details['label'] is String) details['label'] as String,
-      if (details['amount'] is int) amount(details['amount']),
-      // An edited expense: what its amount was.
-      if (details['was'] is int) l10n.auditDetailWas(amount(details['was'])),
-      if (details['receipt_no'] is int)
-        l10n.receiptNoLabel(documentNo('receipt_no')),
-      if (details['new_balance'] is int && details['limit'] is int)
-        '${l10n.newBalanceLabel}: ${amount(details['new_balance'])} · '
-            '${l10n.creditLimitLabel}: ${amount(details['limit'])}',
-      // The approval was the shop's rule for a device that is out of touch
-      // (app 1.4.1), over the limit or not.
-      if (details['offline'] == 1) l10n.auditDetailOfflineRule,
-      // Until when the Owner let a device sell without the main device.
-      if (details['until'] is int)
-        l10n.auditDetailUntil(
-          shortDateFormat(locale).format(
-            DateTime.fromMillisecondsSinceEpoch(
-              details['until'] as int,
-              isUtc: true,
-            ).toLocal(),
-          ),
-        ),
-      // (A device's unsent work is counted in records — below.)
-      if (details['count'] is int &&
-          entry.action != AuditAction.deviceUnsentLost.db)
-        l10n.cardsCount(details['count'] as int, number(details['count'])),
-      // Cards handed to a device by hand (app 1.4.3): fewer than asked for;
-      // a device whose cards had been taken back.
-      if (details['asked'] is int) l10n.prodAuditAsked(number(details['asked'])),
-      if (details['again'] == 1) l10n.prodAuditGivenAgain,
-      // Sales of a deleted product linked to the product made again.
-      if (details['lines'] is int) l10n.prodAuditLines(number(details['lines'])),
-      if (details['was_name'] is String)
-        l10n.auditDetailWas(details['was_name'] as String),
-      if (details['made'] == 1) l10n.prodAuditMade,
-      if (details['on_sale_again'] == 1) l10n.prodAuditOnSaleAgain,
-      if (details['twin'] is String) l10n.prodAuditTwin,
-      if (details['found'] is int)
-        l10n.auditDetailFound(number(details['found'])),
-      if (details['tail'] is String && (details['tail'] as String).isNotEmpty)
-        ltrIsolate(maskWithTail(details['tail'] as String)),
-      if (details['serial'] is String)
-        l10n.serialLabel(ltrIsolate(details['serial'] as String)),
-      if (details['return_no'] is int)
-        l10n.returnNoLabel(documentNo('return_no')),
-      if (details['invoice_no'] is int)
-        l10n.invoiceNoLabel(documentNo('invoice_no')),
-      // The age limit of a void, as it was set (0 = none).
-      if (details['days'] is int)
-        details['days'] == 0
-            ? l10n.voidAgeNoLimit
-            : l10n.daysCount(details['days'] as int),
-      // The card or line account whose renewal dates a void put back.
-      if (details['account'] is String)
-        ltrIsolate(details['account'] as String),
-      if (details['folder'] is String)
-        l10n.auditDetailFolder(details['folder'] as String),
-      // The price level a bulk change or a level's settings were about.
-      if (details['level_ar'] is String || details['level_en'] is String)
-        localizedName(
-          ar: (details['level_ar'] ?? details['level_en']) as String,
-          en: (details['level_en'] ?? details['level_ar']) as String,
-          languageCode: locale,
-        ),
-      // Bulk price changes and backups.
-      if (details['percent'] is String) ltrIsolate(details['percent'] as String),
-      if (details['products'] is int)
-        l10n.auditDetailProducts(
-          details['products'] as int,
-          number(details['products']),
-        ),
-      // The products a version-7 upgrade took a duplicate barcode from.
-      if (details['names'] is String && (details['names'] as String).isNotEmpty)
-        details['names'] as String,
-      if (details['skipped'] is int)
-        l10n.auditDetailSkipped(number(details['skipped'])),
-      // Old links an update cleared (`AuditAction.linkRepair`).
-      if (details['links'] is int)
-        l10n.auditDetailLinks(
-          details['links'] as int,
-          number(details['links']),
-        ),
-      if (details['backup_at'] is int)
-        l10n.auditDetailBackupDate(shortDateFormat(locale).add_jm().format(
-              DateTime.fromMillisecondsSinceEpoch(
-                details['backup_at'] as int,
-                isUtc: true,
-              ).toLocal(),
-            )),
-      if (details['invoices'] is int)
-        l10n.auditDetailInvoices(
-          details['invoices'] as int,
-          number(details['invoices']),
-        ),
-      if (details['file'] is String) ltrIsolate(details['file'] as String),
-      // The payment QR: what it says (shortened), or that it is a picture;
-      // a changed line above or under it, as it now reads.
-      if (details['qr'] is String) ltrIsolate(details['qr'] as String),
-      if (details['qr_image'] == 1) l10n.paymentQrImageKind,
-      if (details['field'] is String)
-        details['field'] == 'note'
-            ? l10n.paymentQrNoteLabel
-            : l10n.paymentQrCaptionLabel,
-      if (details['text'] is String)
-        (details['text'] as String).isEmpty
-            ? l10n.paymentQrTextNone
-            : details['text'] as String,
-      // "Reset users and PIN" on a phone that had left its shop (app 1.4.5):
-      // how many users went, and that there was a PIN. (Their names and the
-      // backup's file are said above.)
-      if (details['users_removed'] is int)
-        l10n.sfxAuditUsersRemoved(details['users_removed'] as int),
-      if (details['pin_cleared'] == 1) l10n.sfxAuditPinCleared,
-      // Users, roles, "allowed by a manager", shifts and cash (app 1.3.0).
-      ...auditUserFacts(
-        l10n,
-        entry,
-        locale: locale,
-        currencies: ref.watch(currenciesProvider).value ?? const [],
-      ),
-      // Customers across devices (app 1.4.3): who was merged with whom,
-      // until when a twice-renewed account is paid.
-      ...custAuditFacts(l10n, entry, locale: locale),
-      // A removed device's hand-in (app 1.4.3): what came, how much.
-      ...handInAuditFacts(l10n, entry, locale: locale),
-      // Stock (app 2.0.0): how many, in which unit, why.
-      ...stockAuditFacts(l10n, entry, locale: locale),
-      // Purchases and suppliers (app 2.0.1): which paper, whose, how much.
-      ...purchaseAuditFacts(l10n, entry, ref.watch(anyMoneyProvider)),
-      if (!isStockAudit(entry) &&
-          details['reason'] is String &&
-          (details['reason'] as String).isNotEmpty)
-        l10n.auditDetailReason(details['reason'] as String),
-    ];
-
+    final text = ref.watch(activityTextProvider);
+    final facts = text.facts(entry);
+    final device = ref.watch(whoWhereProvider).device(l10n, entry.deviceNo);
     return ListTile(
       key: ValueKey('audit-${entry.id}'),
-      leading: Icon(_auditIcon(entry.action)),
-      title: Text(
-        handInAuditTitle(l10n, entry) ?? auditActionLabel(l10n, entry.action),
-      ),
+      leading: Icon(auditActionIcon(entry.action)),
+      title: Text(text.title(entry)),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (facts.isNotEmpty) Text(facts.join(' · ')),
+          if (facts.isNotEmpty)
+            Text(
+              facts.join(' · '),
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+            ),
           // WHO (app 1.3.0): the user who was signed in, in a shop that has
-          // users; a line from before it had them says only when.
+          // users; a line from before it had them says only when. WHERE (app
+          // 2.0.4): the device, in a shop that has several.
           Text(
             [
-              shortDateFormat(locale)
-                  .add_jm()
-                  .format(entry.createdAt.toLocal()),
+              text.when(entry),
               if (entry.userName case final name?) l10n.auditUserBy(name),
+              ?device,
             ].join(' · '),
             key: ValueKey('audit-${entry.id}-when'),
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.outline),
           ),
         ],
+      ),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ActivityDetailsScreen(entry: entry),
+        ),
       ),
     );
   }

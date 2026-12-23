@@ -2249,19 +2249,19 @@ const Map<String, List<String>> translationTable = {
     'Kart kodları PIN ile korunur.',
   ],
   'auditLogTitle': [
-    'سجل العمليات الحساسة',
-    'Audit log',
-    'İşlem kaydı',
+    'سجل النشاط',
+    'Activity log',
+    'Etkinlik günlüğü',
   ],
   'auditLogHint': [
-    'إظهار الرموز وإعادة طباعتها وإلغاؤها وتحميلها وتصديرها',
-    'Codes revealed, reprinted, voided, loaded or exported',
-    'Gösterilen, yeniden yazdırılan, iptal edilen, yüklenen veya dışa aktarılan kodlar',
+    'من فعل ماذا، ومتى، وعلى أي جهاز',
+    'Who did what, when and on which device',
+    'Kim, neyi, ne zaman, hangi cihazda yaptı',
   ],
   'auditEmpty': [
-    'لا توجد عمليات حساسة في هذه الفترة',
-    'No sensitive actions in this period',
-    'Bu dönemde hassas işlem yok',
+    'لم يُسجَّل شيء في هذه الفترة',
+    'Nothing was recorded in this period',
+    'Bu dönemde kayıt yok',
   ],
   'loadMore': [
     'عرض المزيد',
@@ -2729,9 +2729,9 @@ const Map<String, List<String>> translationTable = {
     'Bu kod iptal edilsin mi?',
   ],
   'voidCodeMessage': [
-    'لن تُحتسب البطاقة مباعة ولا في المخزون. تُسجَّل العملية في سجل العمليات الحساسة.',
-    'The card will count as neither sold nor in stock. This is written to the audit log.',
-    'Kart ne satılmış ne de stokta sayılır. Bu, işlem kaydına yazılır.',
+    'لن تُحتسب البطاقة مباعة ولا في المخزون. تُسجَّل العملية في سجل النشاط.',
+    'The card will count as neither sold nor in stock. This is written to the activity log.',
+    'Kart ne satılmış ne de stokta sayılır. Bu, etkinlik günlüğüne yazılır.',
   ],
   'returnCodeTitle': [
     'إعادة هذا الرمز إلى المخزون؟',
@@ -2739,9 +2739,9 @@ const Map<String, List<String>> translationTable = {
     'Bu kod stoğa geri alınsın mı?',
   ],
   'returnCodeMessage': [
-    'تصبح البطاقة متاحة للبيع من جديد. تُسجَّل العملية في سجل العمليات الحساسة.',
-    'The card becomes available for sale again. This is written to the audit log.',
-    'Kart yeniden satışa açılır. Bu, işlem kaydına yazılır.',
+    'تصبح البطاقة متاحة للبيع من جديد. تُسجَّل العملية في سجل النشاط.',
+    'The card becomes available for sale again. This is written to the activity log.',
+    'Kart yeniden satışa açılır. Bu, etkinlik günlüğüne yazılır.',
   ],
   'reasonLabel': [
     'السبب',
@@ -3939,9 +3939,9 @@ const Map<String, List<String>> translationTable = {
     'Yeniden kilitlenme süresi',
   ],
   'pinAutoLockHint': [
-    'ما يفتحه الرمز — الديون وسجل العمليات وأكواد البطاقات — يُقفل من جديد بعد هذه المدة دون لمس، وفوراً عند الخروج من التطبيق.',
-    'What the PIN opens — the debts, the audit log, card codes — locks again after this long without a touch, and at once when you leave the app.',
-    'PIN\'in açtıkları — veresiye, işlem kaydı, kart kodları — bu süre boyunca dokunulmazsa, uygulamadan çıkınca ise hemen yeniden kilitlenir.',
+    'ما يفتحه الرمز — الديون وسجل النشاط وأكواد البطاقات — يُقفل من جديد بعد هذه المدة دون لمس، وفوراً عند الخروج من التطبيق.',
+    'What the PIN opens — the debts, the activity log, card codes — locks again after this long without a touch, and at once when you leave the app.',
+    'PIN\'in açtıkları — veresiye, etkinlik günlüğü, kart kodları — bu süre boyunca dokunulmazsa, uygulamadan çıkınca ise hemen yeniden kilitlenir.',
   ],
   'minutesCount': [
     '{minutes, plural, =1{دقيقة واحدة} =2{دقيقتان} few{{minutes} دقائق} many{{minutes} دقيقة} other{{minutes} دقيقة}}',
@@ -8014,9 +8014,9 @@ const Map<String, List<String>> translationTable = {
     'Bu gider silinsin mi?',
   ],
   'expenseDeleteMessage': [
-    '{category} — {amount}. يُسجَّل الحذف في سجل العمليات الحساسة.',
-    '{category} — {amount}. The deletion is written to the audit log.',
-    '{category} — {amount}. Silme işlemi işlem kaydına yazılır.',
+    '{category} — {amount}. يُسجَّل الحذف في سجل النشاط.',
+    '{category} — {amount}. The deletion is written to the activity log.',
+    '{category} — {amount}. Silme işlemi etkinlik günlüğüne yazılır.',
   ],
   'expensePinReasonEdit': [
     'أدخل رمز PIN لتعديل مصروف.',
@@ -11214,9 +11214,9 @@ const Map<String, List<String>> translationTable = {
     'Bu cihaz satışa devam etsin mi?',
   ],
   'hubAbsenceExtendConfirm': [
-    '{n, plural, =1{سيبيع هذا الجهاز يوماً واحداً إضافياً دون الجهاز الرئيسي.} =2{سيبيع هذا الجهاز يومين إضافيين دون الجهاز الرئيسي.} few{سيبيع هذا الجهاز {days} أيام إضافية دون الجهاز الرئيسي.} many{سيبيع هذا الجهاز {days} يوماً إضافياً دون الجهاز الرئيسي.} other{سيبيع هذا الجهاز {days} يوم إضافي دون الجهاز الرئيسي.}} يُكتب ذلك في سجل العمليات الحساسة.',
-    '{n, plural, =1{This device will sell for 1 more day without the main device.} other{This device will sell for {days} more days without the main device.}} This is written to the audit log.',
-    '{n, plural, =1{Bu cihaz ana cihaz olmadan 1 gün daha satış yapacak.} other{Bu cihaz ana cihaz olmadan {days} gün daha satış yapacak.}} Bu, işlem kaydına yazılır.',
+    '{n, plural, =1{سيبيع هذا الجهاز يوماً واحداً إضافياً دون الجهاز الرئيسي.} =2{سيبيع هذا الجهاز يومين إضافيين دون الجهاز الرئيسي.} few{سيبيع هذا الجهاز {days} أيام إضافية دون الجهاز الرئيسي.} many{سيبيع هذا الجهاز {days} يوماً إضافياً دون الجهاز الرئيسي.} other{سيبيع هذا الجهاز {days} يوم إضافي دون الجهاز الرئيسي.}} يُكتب ذلك في سجل النشاط.',
+    '{n, plural, =1{This device will sell for 1 more day without the main device.} other{This device will sell for {days} more days without the main device.}} This is written to the activity log.',
+    '{n, plural, =1{Bu cihaz ana cihaz olmadan 1 gün daha satış yapacak.} other{Bu cihaz ana cihaz olmadan {days} gün daha satış yapacak.}} Bu, etkinlik günlüğüne yazılır.',
   ],
   'hubAbsenceExtendConfirmYes': [
     'سماح',
@@ -12939,9 +12939,9 @@ const Map<String, List<String>> translationTable = {
     'bu cihazda daha önce silinmişti',
   ],
   'handinReviewGoneBody': [
-    'استُلم من جهاز أُزيل من المحل، وكان قد عدّله بعد حذفه هنا. لم يُعَد إلى مكانه؛ ما كان على ذلك الجهاز محفوظ في سجل العمليات الحساسة.',
-    'Received from a removed device, which changed it after it was deleted here. It was not put back; what that device held is kept in the audit log.',
-    'Kaldırılan bir cihazdan alındı; o cihaz bunu burada silindikten sonra değiştirmişti. Geri konmadı; o cihazdaki hâli işlem kaydında saklanıyor.',
+    'استُلم من جهاز أُزيل من المحل، وكان قد عدّله بعد حذفه هنا. لم يُعَد إلى مكانه؛ ما كان على ذلك الجهاز محفوظ في سجل النشاط.',
+    'Received from a removed device, which changed it after it was deleted here. It was not put back; what that device held is kept in the activity log.',
+    'Kaldırılan bir cihazdan alındı; o cihaz bunu burada silindikten sonra değiştirmişti. Geri konmadı; o cihazdaki hâli etkinlik günlüğünde saklanıyor.',
   ],
   'hubmPromoteButton': [
     'اجعل هذا الهاتف الجهاز الرئيسي',
@@ -17212,5 +17212,950 @@ const Map<String, List<String>> translationTable = {
     'المكان',
     'Place',
     'Yer',
+  ],
+  'purWaitHint': [
+    'إذا لم يعد هذا الجهاز أبداً، يستطيع المالك إلغاء هذا الشراء على أي حال — من الجهاز الرئيسي.',
+    'If it never comes back, the owner can void this purchase anyway — on the main device.',
+    'Cihaz hiç geri gelmezse, mal sahibi bu alışı yine de iptal edebilir — ana cihazda.',
+  ],
+  'purAnywayTitle': [
+    'جزء من هذا الشراء لم يصل بعد',
+    'A part of this purchase has not arrived',
+    'Bu alışın bir kısmı henüz gelmedi',
+  ],
+  'purAnywayText': [
+    'ما زالت بقية هذا الشراء على {device}. إذا كان الجهاز مطفأً أو بعيداً فقط، فانتظر: شغّله بالقرب من الجهاز الرئيسي وسيرسل البقية وحده.\n\nأما إذا ضاع أو تعطّل ولن يعود، فيمكنك إلغاء الشراء على أي حال. يلزم رمز PIN الخاص بالمالك.',
+    '{device} still has the rest of this purchase. If that device is only switched off or away, wait: turn it on near the main device and it brings the rest by itself.\n\nIf it is lost or broken and never comes back, you can void the purchase anyway. The owner\'s PIN is needed.',
+    'Bu alışın geri kalanı hâlâ {device} cihazında. Cihaz yalnızca kapalı veya uzaktaysa bekleyin: ana cihazın yanında açın, geri kalanı kendisi gönderir.\n\nKaybolduysa veya bozulduysa ve geri gelmeyecekse, alışı yine de iptal edebilirsiniz. Mal sahibinin PIN\'i gerekir.',
+  ],
+  'purAnywayWait': [
+    'انتظار',
+    'Wait',
+    'Bekle',
+  ],
+  'purAnywayDo': [
+    'إلغاء على أي حال',
+    'Void anyway',
+    'Yine de iptal et',
+  ],
+  'purAnywayWarning': [
+    'يُلغى الشراء كله: تخرج البضاعة التي وصلت من المخزون، ولا يبقى منه دين ولا دفعة. وإذا عاد {device} رغم ذلك، فإن ما يرسله من هذا الشراء يُلغى أيضاً. لا يمكن التراجع عن هذا، ويُكتب في سجل النشاط.',
+    'The whole purchase is voided: goods that arrived leave the stock, and nothing of it is owed or paid any more. If {device} comes back after all, what it still brings of this purchase is taken back too. This cannot be undone. It is written to the activity log.',
+    'Alışın tamamı iptal edilir: gelen mallar stoktan çıkar, borcu ve ödemesi kalmaz. {device} yine de geri gelirse, bu alıştan getirdikleri de geri alınır. Bu işlem geri alınamaz ve etkinlik günlüğüne yazılır.',
+  ],
+  'purAuditVoidAnyway': [
+    'إلغاء شراء دون انتظار بقيته',
+    'Purchase voided without waiting for the rest',
+    'Alış, geri kalanı beklenmeden iptal edildi',
+  ],
+  'purAuditMissingFrom': [
+    'الناقص من: {device}',
+    'missing: {device}',
+    'eksik: {device}',
+  ],
+  'ownerPinReason': [
+    'هذا للمالك فقط.',
+    'Only the owner may do this.',
+    'Bunu yalnızca mal sahibi yapabilir.',
+  ],
+  'actPerm': [
+    'عرض سجل النشاط',
+    'View the activity log',
+    'Etkinlik günlüğünü görme',
+  ],
+  'actScopeLabel': [
+    'سجل النشاط: لمن',
+    'Activity log: whose',
+    'Etkinlik günlüğü: kimin',
+  ],
+  'actScopeAll': [
+    'كل شيء',
+    'Everything',
+    'Her şey',
+  ],
+  'actScopeOwn': [
+    'ما قام به المستخدم نفسه فقط',
+    'Only what they did themselves',
+    'Yalnızca kendi yaptıkları',
+  ],
+  'actScopeDevice': [
+    'الجهاز {device} فقط',
+    'Only the device {device}',
+    'Yalnızca {device} cihazı',
+  ],
+  'actScopeUser': [
+    'المستخدم {name} فقط',
+    'Only the user {name}',
+    'Yalnızca {name} kullanıcısı',
+  ],
+  'actScopeNote': [
+    'أنت ترى جزءاً من السجل.',
+    'You see a part of the log.',
+    'Günlüğün bir bölümünü görüyorsunuz.',
+  ],
+  'actNotAllowed': [
+    'لا يُسمح لك بفتح سجل النشاط.',
+    'You are not allowed to open the activity log.',
+    'Etkinlik günlüğünü açma izniniz yok.',
+  ],
+  'actSale': [
+    'بيع',
+    'Sale',
+    'Satış',
+  ],
+  'actSaleDiscount': [
+    'منح خصم',
+    'Discount given',
+    'İndirim yapıldı',
+  ],
+  'actSaleBelowCost': [
+    'بيع بأقل من التكلفة',
+    'Sold below cost',
+    'Maliyetin altında satış',
+  ],
+  'actInvoiceDelete': [
+    'حذف فواتير',
+    'Invoices deleted',
+    'Fişler silindi',
+  ],
+  'actPriceChange': [
+    'تغيير سعر',
+    'Price changed',
+    'Fiyat değişti',
+  ],
+  'actCostChange': [
+    'تغيير تكلفة',
+    'Cost changed',
+    'Maliyet değişti',
+  ],
+  'actProductCreate': [
+    'إضافة منتج',
+    'Product added',
+    'Ürün eklendi',
+  ],
+  'actProductEdit': [
+    'تعديل منتج',
+    'Product changed',
+    'Ürün değiştirildi',
+  ],
+  'actProductOff': [
+    'إيقاف منتج',
+    'Product switched off',
+    'Ürün kapatıldı',
+  ],
+  'actProductOn': [
+    'إعادة تفعيل منتج',
+    'Product switched on again',
+    'Ürün yeniden açıldı',
+  ],
+  'actProductDelete': [
+    'حذف منتج',
+    'Product deleted',
+    'Ürün silindi',
+  ],
+  'actCustomerCreate': [
+    'إضافة زبون',
+    'Customer added',
+    'Müşteri eklendi',
+  ],
+  'actCustomerEdit': [
+    'تعديل زبون',
+    'Customer changed',
+    'Müşteri değiştirildi',
+  ],
+  'actCustomerOff': [
+    'إزالة زبون من القائمة',
+    'Customer removed from the list',
+    'Müşteri listeden kaldırıldı',
+  ],
+  'actCustomerOn': [
+    'إعادة زبون إلى القائمة',
+    'Customer back on the list',
+    'Müşteri listeye geri alındı',
+  ],
+  'actDebtPayment': [
+    'استلام دفعة دين',
+    'Debt payment received',
+    'Borç ödemesi alındı',
+  ],
+  'actDebtAdd': [
+    'إدخال دين يدوياً',
+    'Debt entered by hand',
+    'Elle borç girildi',
+  ],
+  'actExpenseAdd': [
+    'تسجيل مصروف',
+    'Expense recorded',
+    'Gider kaydedildi',
+  ],
+  'actStockCount': [
+    'جرد كمية منتج',
+    'Stock counted',
+    'Stok sayıldı',
+  ],
+  'actStocktakeOpen': [
+    'بدء جرد',
+    'Stocktake started',
+    'Sayım başlatıldı',
+  ],
+  'actPurchaseReceive': [
+    'استلام بضاعة',
+    'Goods received',
+    'Mal alındı',
+  ],
+  'actTransferSend': [
+    'إرسال تحويل',
+    'Transfer sent',
+    'Transfer gönderildi',
+  ],
+  'actTransferReceive': [
+    'تحويل: وصول البضاعة',
+    'Transfer: goods arrived',
+    'Transfer: mallar geldi',
+  ],
+  'actTransferLost': [
+    'تحويل: بضاعة فُقدت في الطريق',
+    'Transfer: goods lost on the way',
+    'Transfer: yolda kaybolan mallar',
+  ],
+  'actTransferReturned': [
+    'تحويل: بضاعة لم تغادر',
+    'Transfer: goods never left',
+    'Transfer: hiç çıkmayan mallar',
+  ],
+  'actTransferCancel': [
+    'إلغاء تحويل',
+    'Transfer cancelled',
+    'Transfer iptal edildi',
+  ],
+  'actSupplierPayment': [
+    'دفعة لمورّد',
+    'Supplier paid',
+    'Tedarikçiye ödeme',
+  ],
+  'actSupplierSave': [
+    'إضافة أو تعديل مورّد',
+    'Supplier added or changed',
+    'Tedarikçi eklendi veya değiştirildi',
+  ],
+  'actSignIn': [
+    'تسجيل دخول',
+    'Signed in',
+    'Oturum açıldı',
+  ],
+  'actSignOut': [
+    'تسجيل خروج',
+    'Signed out',
+    'Oturum kapatıldı',
+  ],
+  'actPinFailed': [
+    'إدخال رمز PIN خاطئ',
+    'Wrong PIN entered',
+    'Yanlış PIN girildi',
+  ],
+  'actSettingChange': [
+    'تغيير إعداد',
+    'Setting changed',
+    'Ayar değişti',
+  ],
+  'actRateChange': [
+    'تغيير سعر الصرف',
+    'Exchange rate changed',
+    'Döviz kuru değişti',
+  ],
+  'actCurrencyChange': [
+    'تعديل عملة',
+    'Currency changed',
+    'Para birimi değiştirildi',
+  ],
+  'actFactItems': [
+    '{n, plural, =1{صنف واحد} =2{صنفان} few{{count} أصناف} many{{count} صنفاً} other{{count} صنف}}',
+    '{n, plural, =1{1 item} other{{count} items}}',
+    '{n, plural, =1{1 kalem} other{{count} kalem}}',
+  ],
+  'actFactUnpaid': [
+    'على الحساب: {amount}',
+    'on account: {amount}',
+    'hesaba yazılan: {amount}',
+  ],
+  'actFactOffline': [
+    'دون اتصال بالجهاز الرئيسي منذ {time}',
+    'main device not reached for {time}',
+    'ana cihaza {time} ulaşılamadı',
+  ],
+  'actFactSoldFor': [
+    'بيع بمبلغ {amount}',
+    'sold for {amount}',
+    'satış: {amount}',
+  ],
+  'actFactCost': [
+    'التكلفة {amount}',
+    'cost {amount}',
+    'maliyet {amount}',
+  ],
+  'actFactPercent': [
+    '{percent} %',
+    '{percent} %',
+    '%{percent}',
+  ],
+  'actFactPaidIn': [
+    'المدفوع: {amount}',
+    'paid: {amount}',
+    'ödenen: {amount}',
+  ],
+  'actFactCounted': [
+    'المعدود: {amounts}',
+    'Counted: {amounts}',
+    'Sayılan: {amounts}',
+  ],
+  'actFactAttempts': [
+    '{n, plural, =1{محاولة خاطئة واحدة} =2{محاولتان خاطئتان متتاليتان} few{{count} محاولات خاطئة متتالية} many{{count} محاولة خاطئة متتالية} other{{count} محاولة خاطئة متتالية}}',
+    '{n, plural, =1{1 wrong attempt in a row} other{{count} wrong attempts in a row}}',
+    '{n, plural, =1{1 yanlış deneme} other{art arda {count} yanlış deneme}}',
+  ],
+  'actFactLocked': [
+    'قُفل لمدة {time}',
+    'locked for {time}',
+    '{time} kilitlendi',
+  ],
+  'actFactRecovery': [
+    'رمز الاستعادة',
+    'recovery code',
+    'kurtarma kodu',
+  ],
+  'actFactIdle': [
+    'لم يستخدم أحد التطبيق',
+    'nobody touched the app',
+    'uygulamaya dokunulmadı',
+  ],
+  'actFactNew': [
+    'جديد',
+    'new',
+    'yeni',
+  ],
+  'actFactCorrects': [
+    'يحلّ محل شراء سابق',
+    'replaces an older purchase',
+    'eski bir alışın yerine',
+  ],
+  'actFactVoided': [
+    'كانت ملغاة',
+    'it was voided',
+    'iptal edilmişti',
+  ],
+  'actFactOf': [
+    'بتاريخ {date}',
+    'of {date}',
+    'tarih: {date}',
+  ],
+  'actFactAccount': [
+    'الحساب {number}',
+    'Account {number}',
+    'Hesap {number}',
+  ],
+  'actFactPlace': [
+    'المكان: {name}',
+    'Place: {name}',
+    'Yer: {name}',
+  ],
+  'actFieldActive': [
+    'قيد الاستخدام',
+    'In use',
+    'Kullanımda',
+  ],
+  'actFieldLowStock': [
+    'التنبيه عند بلوغ عدد البطاقات',
+    'Warn when cards are at or under',
+    'Kart sayısı uyarı sınırı',
+  ],
+  'actFieldMinStock': [
+    'الحد الأدنى للمخزون',
+    'Minimum stock',
+    'En az stok',
+  ],
+  'actFieldNeedsAccount': [
+    'يطلب رقم بطاقة أو حساب',
+    'Asks for a card or account number',
+    'Kart veya hesap no ister',
+  ],
+  'actFieldFromCodes': [
+    'يُباع من مخزون البطاقات',
+    'Sold from the card stock',
+    'Kart stokundan satılır',
+  ],
+  'actFieldTracked': [
+    'يُتابَع مخزونه',
+    'Stock is kept',
+    'Stoğu tutulur',
+  ],
+  'actFieldDueDays': [
+    'أيام السداد',
+    'Days to pay',
+    'Ödeme süresi (gün)',
+  ],
+  'actFieldNextDue': [
+    'التجديد القادم',
+    'Next renewal',
+    'Sonraki yenileme',
+  ],
+  'actFieldDeliveryDays': [
+    'أيام التوصيل',
+    'Days until a delivery',
+    'Teslimat süresi (gün)',
+  ],
+  'actFieldNameAr': [
+    'الاسم بالعربية',
+    'Arabic name',
+    'Arapça ad',
+  ],
+  'actFieldNameEn': [
+    'الاسم بالإنكليزية',
+    'English name',
+    'İngilizce ad',
+  ],
+  'actFieldRound': [
+    'تقريب الأسعار إلى',
+    'Prices are rounded to',
+    'Fiyat yuvarlama',
+  ],
+  'actFieldFactor': [
+    'كم تحتوي',
+    'How many it holds',
+    'İçindeki miktar',
+  ],
+  'actListUnit': [
+    'وحدة',
+    'Unit',
+    'Birim',
+  ],
+  'actListExpenseCategory': [
+    'فئة مصروف',
+    'Expense category',
+    'Gider kategorisi',
+  ],
+  'actListRecurring': [
+    'مصروف شهري',
+    'Monthly expense',
+    'Aylık gider',
+  ],
+  'actListGroup': [
+    'مجموعة منتجات',
+    'Product group',
+    'Ürün grubu',
+  ],
+  'actValueOn': [
+    'مفعّل',
+    'on',
+    'açık',
+  ],
+  'actValueOff': [
+    'متوقف',
+    'off',
+    'kapalı',
+  ],
+  'actValueNone': [
+    '(فارغ)',
+    '(empty)',
+    '(boş)',
+  ],
+  'actValueAuto': [
+    'حسب نوعه',
+    'by its type',
+    'türüne göre',
+  ],
+  'actValuePicture': [
+    'صورة',
+    'a picture',
+    'resim',
+  ],
+  'actKindSales': [
+    'المبيعات',
+    'Sales',
+    'Satışlar',
+  ],
+  'actKindVoids': [
+    'الإلغاءات والمرتجعات',
+    'Voids & returns',
+    'İptaller ve iadeler',
+  ],
+  'actKindDiscounts': [
+    'الخصومات والبيع بخسارة',
+    'Discounts & below cost',
+    'İndirimler ve zararına satış',
+  ],
+  'actKindPrices': [
+    'الأسعار والتكاليف',
+    'Prices & costs',
+    'Fiyatlar ve maliyetler',
+  ],
+  'actKindProducts': [
+    'المنتجات',
+    'Products',
+    'Ürünler',
+  ],
+  'actKindCustomers': [
+    'الزبائن',
+    'Customers',
+    'Müşteriler',
+  ],
+  'actKindDebts': [
+    'الديون والدفعات',
+    'Debts & payments',
+    'Borçlar ve ödemeler',
+  ],
+  'actKindCash': [
+    'الورديات والصندوق والمصاريف',
+    'Shifts, cash & expenses',
+    'Vardiya, kasa ve giderler',
+  ],
+  'actKindStock': [
+    'المخزون',
+    'Stock',
+    'Stok',
+  ],
+  'actKindPurchases': [
+    'المشتريات والمورّدون',
+    'Purchases & suppliers',
+    'Alışlar ve tedarikçiler',
+  ],
+  'actKindCards': [
+    'رموز البطاقات',
+    'Card codes',
+    'Kart kodları',
+  ],
+  'actKindDeletes': [
+    'عمليات الحذف',
+    'Deletes',
+    'Silmeler',
+  ],
+  'actKindSignIns': [
+    'الدخول ورموز PIN',
+    'Sign-ins & PINs',
+    'Girişler ve PIN\'ler',
+  ],
+  'actKindUsers': [
+    'المستخدمون والصلاحيات',
+    'Users & permissions',
+    'Kullanıcılar ve izinler',
+  ],
+  'actKindSettings': [
+    'الإعدادات والترخيص',
+    'Settings & licence',
+    'Ayarlar ve lisans',
+  ],
+  'actKindDevices': [
+    'الأجهزة والمزامنة',
+    'Devices & sync',
+    'Cihazlar ve eşitleme',
+  ],
+  'actKindBackups': [
+    'النسخ الاحتياطية',
+    'Backups',
+    'Yedekler',
+  ],
+  'actSearchHint': [
+    'بحث: اسم أو رقم أو سبب…',
+    'Search: name, number, reason…',
+    'Ara: ad, numara, neden…',
+  ],
+  'actFilter': [
+    'تصفية',
+    'Filter',
+    'Filtre',
+  ],
+  'actFilterClear': [
+    'إزالة التصفية',
+    'Clear the filter',
+    'Filtreyi temizle',
+  ],
+  'actFilterType': [
+    'النوع',
+    'Type',
+    'Tür',
+  ],
+  'actFilterUser': [
+    'المستخدم',
+    'User',
+    'Kullanıcı',
+  ],
+  'actFilterDevice': [
+    'الجهاز',
+    'Device',
+    'Cihaz',
+  ],
+  'actFilterProduct': [
+    'المنتج',
+    'Product',
+    'Ürün',
+  ],
+  'actFilterCustomer': [
+    'الزبون',
+    'Customer',
+    'Müşteri',
+  ],
+  'actFilterAny': [
+    'الكل',
+    'All',
+    'Tümü',
+  ],
+  'actFilterMin': [
+    'المبلغ من',
+    'Amount from',
+    'Tutar: en az',
+  ],
+  'actFilterMax': [
+    'المبلغ إلى',
+    'Amount to',
+    'Tutar: en çok',
+  ],
+  'actFilterShow': [
+    'عرض',
+    'Show',
+    'Göster',
+  ],
+  'actEmptyFiltered': [
+    'لا شيء في السجل يطابق هذه التصفية.',
+    'Nothing in the log fits this filter.',
+    'Günlükte bu filtreye uyan bir şey yok.',
+  ],
+  'actSince': [
+    'يحتوي هذا السجل كل بيع وتغيير منذ {date}. أما قبل ذلك ففيه العمليات الحساسة فقط.',
+    'Every sale and change is in this log since {date}. Before that it has only the sensitive actions.',
+    'Bu günlükte {date} tarihinden beri her satış ve değişiklik var. Öncesinde yalnızca hassas işlemler bulunur.',
+  ],
+  'actDetailsTitle': [
+    'النشاط',
+    'Activity',
+    'Etkinlik',
+  ],
+  'actDetailWho': [
+    'من',
+    'Who',
+    'Kim',
+  ],
+  'actDetailWhere': [
+    'الجهاز',
+    'Device',
+    'Cihaz',
+  ],
+  'actDetailWhen': [
+    'متى',
+    'When',
+    'Ne zaman',
+  ],
+  'actDetailWhat': [
+    'التفاصيل',
+    'Details',
+    'Ayrıntılar',
+  ],
+  'actDetailChanged': [
+    'ما الذي تغيّر',
+    'What changed',
+    'Ne değişti',
+  ],
+  'actDetailBefore': [
+    'قبل',
+    'Before',
+    'Önce',
+  ],
+  'actDetailAfter': [
+    'بعد',
+    'After',
+    'Sonra',
+  ],
+  'actDetailNoUser': [
+    'لم يكن أي مستخدم مسجلاً',
+    'No user was signed in',
+    'Oturum açmış kullanıcı yoktu',
+  ],
+  'actDetailFixed': [
+    'لا يمكن تعديل سطور هذا السجل أو حذفها.',
+    'Lines of this log cannot be changed or deleted.',
+    'Bu günlüğün satırları değiştirilemez ve silinemez.',
+  ],
+  'actOpenInvoice': [
+    'فتح الفاتورة',
+    'Open the invoice',
+    'Fişi aç',
+  ],
+  'actOpenReturn': [
+    'فتح المرتجع',
+    'Open the return',
+    'İadeyi aç',
+  ],
+  'actOpenCustomer': [
+    'فتح الزبون',
+    'Open the customer',
+    'Müşteriyi aç',
+  ],
+  'actOpenProduct': [
+    'فتح المنتج',
+    'Open the product',
+    'Ürünü aç',
+  ],
+  'actOpenPurchase': [
+    'فتح الشراء',
+    'Open the purchase',
+    'Alışı aç',
+  ],
+  'actOpenSupplier': [
+    'فتح المورّد',
+    'Open the supplier',
+    'Tedarikçiyi aç',
+  ],
+  'actOpenTransfer': [
+    'فتح التحويل',
+    'Open the transfer',
+    'Transferi aç',
+  ],
+  'actOpenStocktake': [
+    'فتح الجرد',
+    'Open the stocktake',
+    'Sayımı aç',
+  ],
+  'actOpenShift': [
+    'فتح الوردية',
+    'Open the shift',
+    'Vardiyayı aç',
+  ],
+  'actOpenReceipt': [
+    'فتح الإيصال',
+    'Open the receipt',
+    'Makbuzu aç',
+  ],
+  'actOpenGone': [
+    'لم يعد هذا المستند موجوداً على هذا الجهاز: إما حُذف أو أصبح في سنة مؤرشفة (الإعدادات ← أرشفة سنة).',
+    'This document is no longer on this device: it was deleted, or it is in an archived year (Settings → Archive a year).',
+    'Bu belge artık bu cihazda değil: silinmiş ya da arşivlenmiş bir yılda (Ayarlar → Yıl arşivleme).',
+  ],
+  'actExport': [
+    'تصدير',
+    'Export',
+    'Dışa aktar',
+  ],
+  'actExportExcel': [
+    'تصدير إلى Excel',
+    'Export to Excel',
+    'Excel\'e aktar',
+  ],
+  'actExportPdf': [
+    'تصدير إلى PDF',
+    'Export to PDF',
+    'PDF\'e aktar',
+  ],
+  'actExportWorking': [
+    'جارٍ إنشاء الملف…',
+    'Creating the file…',
+    'Dosya hazırlanıyor…',
+  ],
+  'actExportFailed': [
+    'تعذّر إنشاء الملف.',
+    'The file could not be made.',
+    'Dosya oluşturulamadı.',
+  ],
+  'actExportCut': [
+    'يحتوي الملف على أحدث الأسطر فقط (العدد: {count}). للباقي اختر فترة أقصر.',
+    'The file holds only the newest lines (lines: {count}). For the rest, choose a shorter period.',
+    'Dosyada en yeni {count} satır var. Kalanı için daha kısa bir dönem seçin.',
+  ],
+  'actExportFilter': [
+    'التصفية: {text}',
+    'Filter: {text}',
+    'Filtre: {text}',
+  ],
+  'actColWhat': [
+    'النشاط',
+    'Activity',
+    'Etkinlik',
+  ],
+  'actAlertsTitle': [
+    'تنبيهات',
+    'Alerts',
+    'Uyarılar',
+  ],
+  'actAlertsHome': [
+    '{n, plural, =1{أمر واحد يستحق النظر} =2{أمران يستحقان النظر} few{{count} أمور تستحق النظر} many{{count} أمراً يستحق النظر} other{{count} أمر يستحق النظر}}',
+    '{n, plural, =1{1 thing to look at} other{{count} things to look at}}',
+    '{n, plural, =1{Bakılacak 1 konu var} other{Bakılacak {count} konu var}}',
+  ],
+  'actAlertsNone': [
+    'لا شيء غير معتاد. الأيام المفحوصة: {count}.',
+    'Nothing unusual. Days looked at: {count}.',
+    'Son {count} günde olağan dışı bir şey yok.',
+  ],
+  'actAlertVoids': [
+    '{n, plural, =1{إلغاء واحد} =2{إلغاءان} few{{count} إلغاءات} many{{count} إلغاءً} other{{count} إلغاء}}',
+    '{n, plural, =1{1 void} other{{count} voids}}',
+    '{n, plural, =1{1 iptal} other{{count} iptal}}',
+  ],
+  'actAlertDiscount': [
+    '{n, plural, =1{خصم كبير واحد، {percent}} =2{خصمان كبيران، حتى {percent}} few{{count} خصومات كبيرة، حتى {percent}} many{{count} خصماً كبيراً، حتى {percent}} other{{count} خصم كبير، حتى {percent}}}',
+    '{n, plural, =1{1 large discount, {percent}} other{{count} large discounts, up to {percent}}}',
+    '{n, plural, =1{1 büyük indirim, {percent}} other{{count} büyük indirim, en çok {percent}}}',
+  ],
+  'actAlertBelowCost': [
+    '{n, plural, =1{صنف واحد بيع بأقل من التكلفة} =2{صنفان بيعا بأقل من التكلفة} few{{count} أصناف بيعت بأقل من التكلفة} many{{count} صنفاً بيع بأقل من التكلفة} other{{count} صنف بيع بأقل من التكلفة}}، الخسارة {amount}',
+    '{n, plural, =1{1 item sold below cost} other{{count} items sold below cost}}, loss {amount}',
+    '{n, plural, =1{1 kalem maliyetin altında satıldı} other{{count} kalem maliyetin altında satıldı}}, zarar {amount}',
+  ],
+  'actAlertShortage': [
+    'نقص في الصندوق {amount}',
+    'cash short by {amount}',
+    'kasa açığı {amount}',
+  ],
+  'actAlertPriceBack': [
+    'تغيّر سعر {product} ثم أُعيد خلال {time}',
+    'price of {product} changed and changed back within {time}',
+    '{product} fiyatı değiştirilip {time} içinde geri alındı',
+  ],
+  'actAlertOffline': [
+    '{n, plural, =1{عملية بيع واحدة} =2{عمليتا بيع} few{{count} عمليات بيع} many{{count} عملية بيع} other{{count} عملية بيع}} دون اتصال بالجهاز الرئيسي ({time})',
+    '{n, plural, =1{1 sale} other{{count} sales}} while the main device was not reached ({time})',
+    'ana cihaza ulaşılamazken {n, plural, =1{1 satış} other{{count} satış}} ({time})',
+  ],
+  'actAlertPin': [
+    '{n, plural, =1{رمز PIN خاطئ واحد} =2{رمزا PIN خاطئان} few{{count} رموز PIN خاطئة} many{{count} رمز PIN خاطئاً} other{{count} رمز PIN خاطئ}}',
+    '{n, plural, =1{1 wrong PIN} other{{count} wrong PINs}}',
+    '{n, plural, =1{1 yanlış PIN} other{{count} yanlış PIN}}',
+  ],
+  'actAlertBy': [
+    '{what} — {name}',
+    '{what} by {name}',
+    '{what} — {name}',
+  ],
+  'actAlertOn': [
+    '{what} على {device}',
+    '{what} on {device}',
+    '{what} — {device}',
+  ],
+  'actAlertByOn': [
+    '{what} — {name} على {device}',
+    '{what} by {name} on {device}',
+    '{what} — {name}, {device}',
+  ],
+  'actMinutes': [
+    '{n, plural, =1{دقيقة} =2{دقيقتين} few{{count} دقائق} many{{count} دقيقة} other{{count} دقيقة}}',
+    '{n, plural, =1{1 minute} other{{count} minutes}}',
+    '{n, plural, =1{1 dakika} other{{count} dakika}}',
+  ],
+  'actHours': [
+    '{n, plural, =1{ساعة} =2{ساعتين} few{{count} ساعات} many{{count} ساعة} other{{count} ساعة}}',
+    '{n, plural, =1{1 hour} other{{count} hours}}',
+    '{n, plural, =1{1 saat} other{{count} saat}}',
+  ],
+  'actSetTitle': [
+    'التنبيهات',
+    'Alerts',
+    'Uyarılar',
+  ],
+  'actSetHint': [
+    'ما يتم تنبيهك إليه في الصفحة الرئيسية وفي الملخص اليومي',
+    'What you are told about on the home page and in the daily summary',
+    'Ana sayfada ve günlük özette size bildirilenler',
+  ],
+  'actSetVoids': [
+    'إلغاءات كثيرة من مستخدم واحد في يوم',
+    'Many voids by one user in a day',
+    'Bir kullanıcının bir günde çok iptali',
+  ],
+  'actSetVoidsLimit': [
+    'ابتداءً من كم إلغاء',
+    'From how many voids',
+    'Kaç iptalden itibaren',
+  ],
+  'actSetDiscount': [
+    'الخصومات الكبيرة',
+    'Large discounts',
+    'Büyük indirimler',
+  ],
+  'actSetDiscountPercent': [
+    'أكثر من نسبة (%)',
+    'Above percent (%)',
+    'Şu yüzdenin üstü (%)',
+  ],
+  'actSetDiscountAmount': [
+    'أكثر من مبلغ (اختياري)',
+    'Above amount (optional)',
+    'Şu tutarın üstü (isteğe bağlı)',
+  ],
+  'actSetBelowCost': [
+    'البيع بأقل من التكلفة',
+    'Sales below cost',
+    'Maliyetin altında satışlar',
+  ],
+  'actSetShortage': [
+    'نقص الصندوق عند إغلاق الوردية',
+    'Cash short when a shift is closed',
+    'Vardiya kapanışında kasa açığı',
+  ],
+  'actSetShortageLimit': [
+    'أكثر من مبلغ (0 = أي نقص)',
+    'Above amount (0 = any shortage)',
+    'Şu tutarın üstü (0 = her açık)',
+  ],
+  'actSetPriceBack': [
+    'سعر تغيّر ثم أُعيد',
+    'A price changed and changed back',
+    'Değiştirilip geri alınan fiyat',
+  ],
+  'actSetPriceBackLimit': [
+    'خلال كم دقيقة',
+    'Within how many minutes',
+    'Kaç dakika içinde',
+  ],
+  'actSetOffline': [
+    'البيع دون اتصال بالجهاز الرئيسي',
+    'Sales while the main device is not reached',
+    'Ana cihaza ulaşılamazken satış',
+  ],
+  'actSetOfflineLimit': [
+    'أطول من كم دقيقة (30 على الأقل)',
+    'Longer than how many minutes (at least 30)',
+    'Kaç dakikadan uzun (en az 30)',
+  ],
+  'actSetPin': [
+    'رموز PIN خاطئة',
+    'Wrong PINs',
+    'Yanlış PIN\'ler',
+  ],
+  'actSetPinLimit': [
+    'ابتداءً من كم في اليوم',
+    'From how many in a day',
+    'Günde kaç taneden itibaren',
+  ],
+  'actSetSummary': [
+    'أيضاً في الملخص اليومي',
+    'Also in the daily summary',
+    'Günlük özette de',
+  ],
+  'actSetInvalid': [
+    'أدخل رقماً صحيحاً.',
+    'Enter a whole number.',
+    'Tam sayı girin.',
+  ],
+  'auditCurrencyField': [
+    'العملة',
+    'Currency',
+    'Para birimi',
+  ],
+  'actFieldDecimals': [
+    'عدد الخانات العشرية',
+    'Decimal places',
+    'Ondalık basamak',
+  ],
+  'actColAmount': [
+    'المبلغ',
+    'Amount',
+    'Tutar',
+  ],
+  'actFilterAmountWrong': [
+    'هذا ليس مبلغاً.',
+    'This is not an amount.',
+    'Bu bir tutar değil.',
+  ],
+  'actOpenExpense': [
+    'فتح المصروف',
+    'Open the expense',
+    'Gideri aç',
   ],
 };

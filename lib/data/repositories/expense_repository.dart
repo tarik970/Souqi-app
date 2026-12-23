@@ -5,6 +5,7 @@ import '../../core/money/exchange.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/expense.dart';
 import '../../domain/models/voucher.dart';
+import 'activity_log.dart';
 import 'audit_repository.dart';
 import 'device_scope.dart';
 import 'list_filter.dart';
@@ -113,6 +114,14 @@ class ExpenseRepository {
           [id, id],
         ));
         if (used == 1) throw const ExpenseCategoryInUseException();
+        final gone = await ActivityLog.row(txn, 'expense_categories', id);
+        if (gone != null) {
+          await ActivityLog.removed(
+            txn,
+            'expense_category',
+            '${gone['name'] ?? gone['preset_key']}',
+          );
+        }
         await txn.delete(
           'expense_categories',
           where: 'id = ?',
@@ -134,8 +143,9 @@ class ExpenseRepository {
     String? recurringMonth,
   }) async {
     final stamp = (now ?? ShopClock.now()).toUtc().millisecondsSinceEpoch;
-    return db.insert('expenses', {
-      ...await _amountRow(db, draft),
+    final amount = await _amountRow(db, draft);
+    final id = await db.insert('expenses', {
+      ...amount,
       'category_id': draft.categoryId,
       'spent_at': draft.spentAt.toUtc().millisecondsSinceEpoch,
       'note': _clean(draft.note),
@@ -145,6 +155,29 @@ class ExpenseRepository {
       'created_at': stamp,
       'updated_at': stamp,
     });
+    await AuditRepository(db).log(
+      AuditAction.expenseAdd,
+      entityType: 'expense',
+      entityId: id,
+      details: {
+        ...await _categoryOf(db, draft.categoryId),
+        'amount': amount['amount_base_minor'],
+        'note': _clean(draft.note),
+      },
+    );
+    return id;
+  }
+
+  /// The name of a category for the log: its own, or the key of a preset.
+  static Future<Map<String, Object?>> _categoryOf(
+    DatabaseExecutor db,
+    int id,
+  ) async {
+    final row = await ActivityLog.row(db, 'expense_categories', id);
+    return {
+      'category': row?['name'],
+      if (row?['name'] == null) 'category_key': row?['preset_key'],
+    };
   }
 
   static String? _clean(String? note) {
@@ -478,8 +511,17 @@ class ExpenseRepository {
   }
 
   /// Removes the template. The expenses it recorded stay.
-  Future<void> deleteRecurring(int id) =>
-      _db.delete('recurring_expenses', where: 'id = ?', whereArgs: [id]);
+  Future<void> deleteRecurring(int id) => _db.transaction((txn) async {
+        final gone = await ActivityLog.row(txn, 'recurring_expenses', id);
+        if (gone == null) return;
+        await txn
+            .delete('recurring_expenses', where: 'id = ?', whereArgs: [id]);
+        await ActivityLog.removed(
+          txn,
+          'recurring_expense',
+          '${gone['note'] ?? (await _categoryOf(txn, gone['category_id']! as int)).values.nonNulls.firstOrNull ?? ''}',
+        );
+      });
 
   /// THE REMINDER: the active recurring expenses whose day of the month has
   /// come ([now], local time) and that have no expense for this month yet.

@@ -10,6 +10,9 @@ import '../../core/utils/normalize.dart';
 import '../../data/repositories/user_repository.dart';
 import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../reports/report_device.dart' show reportDeviceLabel;
+import '../security/audit_providers.dart' show activityRepositoryProvider;
+import '../sync/sync_providers.dart' show shopDevicesProvider;
 import 'permission_labels.dart';
 import 'users_providers.dart';
 
@@ -180,6 +183,9 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
     for (final area in ScopeArea.values)
       area: widget.role?.scopeOf(area) ?? DataScope.all,
   };
+
+  /// What of the activity log the role sees (app 2.0.4).
+  late ActivityScope _activity = widget.role?.activity ?? ActivityScope.all;
   String? _nameError;
   String? _discountError;
   bool _saving = false;
@@ -215,6 +221,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
         for (final area in ScopeArea.values)
           area: defaults.scopes[area] ?? DataScope.all,
       };
+      _activity = ActivityScope.all;
       _discount.text = discountPercentText(defaults.discountMaxBp);
       _discountError = null;
     });
@@ -283,6 +290,7 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
               name: name.isEmpty ? null : name,
               permissions: _permissions,
               scopes: _scopes,
+              activity: _activity,
               discountMaxBp: maxBp,
               isActive: before?.isActive ?? true,
               sortOrder: before?.sortOrder ?? 0,
@@ -453,6 +461,20 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
                     ),
                   ),
                 ),
+              // WHOSE LINES of the activity log (app 2.0.4): the owner gives
+              // a manager one counter, an accountant everything.
+              if (permission == Permission.viewActivityLog &&
+                  !_isOwner &&
+                  _permissions.contains(Permission.viewActivityLog))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: _ActivityScopeField(
+                    value: _activity,
+                    onChanged: _saving
+                        ? null
+                        : (scope) => setState(() => _activity = scope),
+                  ),
+                ),
               ],
             ],
             // WHAT THE ROLE SEES in the lists (app 1.4.5). The Owner sees
@@ -553,6 +575,76 @@ class _RoleEditScreenState extends ConsumerState<RoleEditScreen> {
           ]),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// What a role can be given of the activity log: everything, their own, one
+/// device, one user — with their names.
+final _activityScopesProvider =
+    FutureProvider.autoDispose<List<(ActivityScope, String)>>((ref) async {
+  final l10n = lookupAppLocalizations(ref.watch(appLocaleProvider));
+  final devices = await ref.watch(shopDevicesProvider.future);
+  final repository = ref.watch(activityRepositoryProvider);
+  return [
+    (ActivityScope.all, l10n.actScopeAll),
+    (ActivityScope.own, l10n.actScopeOwn),
+    if (devices.length > 1)
+      for (final device in devices)
+        (
+          ActivityScope.device(device.deviceNo),
+          l10n.actScopeDevice(reportDeviceLabel(l10n, device)),
+        ),
+    for (final user in await ref.watch(userRepositoryProvider).users())
+      if (await repository.scopeOfUser(user.id!) case final scope?)
+        (scope, l10n.actScopeUser(user.name)),
+  ];
+});
+
+class _ActivityScopeField extends ConsumerWidget {
+  const _ActivityScopeField({required this.value, required this.onChanged});
+
+  final ActivityScope value;
+  final ValueChanged<ActivityScope>? onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final choices = [
+      ...ref.watch(_activityScopesProvider).value ??
+          [(ActivityScope.all, l10n.actScopeAll)],
+    ];
+    // A user or a device that is gone: still what the role has.
+    if (!choices.any((choice) => choice.$1 == value)) {
+      choices.add((
+        value,
+        value.deviceNo != null
+            ? l10n.actScopeDevice(l10n.syncDeviceNo(value.deviceNo!))
+            : l10n.actScopeUser('…'),
+      ));
+    }
+    return InputDecorator(
+      decoration: InputDecoration(labelText: l10n.actScopeLabel),
+      child: DropdownButton<ActivityScope>(
+        key: const ValueKey('role-activity-scope'),
+        value: value,
+        isExpanded: true,
+        isDense: true,
+        underline: const SizedBox.shrink(),
+        items: [
+          for (final (scope, label) in choices)
+            DropdownMenuItem(
+              key: ValueKey('role-activity-${scope.wire}'),
+              value: scope,
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: onChanged == null
+            ? null
+            : (scope) {
+                if (scope != null) onChanged!(scope);
+              },
       ),
     );
   }

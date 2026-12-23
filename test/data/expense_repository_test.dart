@@ -48,7 +48,7 @@ void main() {
   /// The audit log as [action, details, entity id] — lists, which `expect`
   /// compares piece by piece.
   Future<List<List<Object?>>> audit() async => [
-        for (final line in await db.query('audit_log', orderBy: 'id ASC'))
+        for (final line in await sensitive(db))
           [
             line['action'],
             line['details'] == null
@@ -155,7 +155,7 @@ void main() {
         now: day,
       );
       expect((await row(id))['amount_base_minor'], 130000);
-      expect(await audit(), isEmpty, reason: 'recording is not logged');
+      expect(await audit(), isEmpty);
 
       // The dollar moved since. A corrected note, date, category and drawer
       // mark leave the amount as it was recorded.
@@ -226,7 +226,7 @@ void main() {
           id,
         ],
       ]);
-      final lines = await db.query('audit_log', orderBy: 'id ASC');
+      final lines = await sensitive(db);
       expect(lines.first['entity_type'], 'expense');
       expect(lines.first['created_at'], later.toUtc().millisecondsSinceEpoch);
     });

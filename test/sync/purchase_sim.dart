@@ -286,6 +286,13 @@ abstract final class SimPurchases {
     );
   }
 
+  static Future<bool> voidedAnyway(DatabaseExecutor db, int id) async =>
+      (await db.query('audit_log',
+              where: "action = ? AND entity_type = 'purchase' "
+                  'AND entity_id = ?',
+              whereArgs: [AuditAction.purchaseVoidAnyway.db, id]))
+          .isNotEmpty;
+
   /// The purchases (ids on [main]) a device that is [away] has more rows of
   /// than [main]: its lines, its goods, what was owed and paid with it.
   static Future<Set<int>> _partial(
@@ -324,6 +331,11 @@ abstract final class SimPurchases {
         if (row == null || !out.add(row['id']! as int)) continue;
         final what = '$when — purchase ${row['purchase_no']}, of which '
             '${device.name} has more';
+        // ("Void anyway", app 2.0.4: the rest is taken back when it comes.)
+        if (row['voided_at'] != null &&
+            await voidedAnyway(main.db, row['id']! as int)) {
+          continue;
+        }
         expect(row['voided_at'], isNull, reason: '$what, is not voided');
         expect(
           await PurchaseRepository(main.db).waitingFor(row['id']! as int),
@@ -738,6 +750,29 @@ class ChaosPurchases {
     }
     await SimPurchases.end(sim, device, uuid);
     say('${device.name}: a purchase — $what');
+    if (device == sim.hub) await _voidAnyway(device);
+  }
+
+  /// The owner does not wait for a device that is away (app 2.0.4). Its own
+  /// random numbers: the steps of every older seed stay what they were.
+  final Random _impatient = Random(4711);
+
+  Future<void> _voidAnyway(SimDevice device) async {
+    final purchases = PurchaseRepository(device.db);
+    for (final row in await device.db.query('purchases',
+        columns: ['id', 'purchase_no'],
+        where: 'voided_at IS NULL',
+        orderBy: 'id')) {
+      final id = row['id']! as int;
+      final missing = await purchases.voidableAnyway(id);
+      if (missing == null || _impatient.nextInt(3) > 0) continue;
+      await PurchaseOps.allowed(() async {
+        await purchases.voidPurchaseAnyway(id, reason: 'not waiting');
+        done['anyway'] = (done['anyway'] ?? 0) + 1;
+        say('${device.name}: voids purchase ${row['purchase_no']} without '
+            'waiting for $missing');
+      });
+    }
   }
 
   Future<void> _ownerAnswers() async {

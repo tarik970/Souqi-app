@@ -750,6 +750,50 @@ void main() {
       cards.expectNeverTwice();
     });
 
+    test('A CARD THAT CAME BEFORE ITS LINE, and the main device deletes '
+        'the invoice before it comes (lease chaos seed 29135): the card waits '
+        'for nothing', () async {
+      await cards.load(card, 40);
+      await everybody();
+      final sold = await cards.sell(sim.hub, card, qty: 2);
+      // The line is written once more after its cards (its cost, a product
+      // merge): a row travels at its newest entry, so the cards go first.
+      await hub().rawUpdate(
+        'UPDATE invoice_items SET cost_unit_minor = 4000, '
+        "cost_currency_code = 'SYP'",
+      );
+      // Row by row, until a card is here and its line is not.
+      c2.batchLimit = 1;
+      Future<bool> cardWaits() async => [
+            for (final row in await SyncStore(c2.db).pending())
+              SyncSchema.tableOf(row['t']! as int),
+          ].contains('voucher_codes');
+      for (var i = 0; i < 40 && !await cardWaits(); i++) {
+        var came = 0;
+        await sim.sync(
+          c2,
+          cutHubBefore: (m) => m.type == SyncMessageType.rows && ++came > 1,
+        );
+      }
+      expect(await cardWaits(), isTrue, reason: 'the case this is about');
+      await hub().delete('invoices');
+      c2.batchLimit = 7;
+      // (`settleShop`: nothing is stuck, and every row is the main device's.)
+      await everybody();
+      expect(await SyncStore(c2.db).pendingCount(), 0);
+      final codes = await c2.db.query(
+        'voucher_codes',
+        where: "status = 'SOLD'",
+      );
+      expect(codes, hasLength(sold.length));
+      for (final code in codes) {
+        expect(code['invoice_id'], isNull);
+        expect(code['invoice_item_id'], isNull);
+      }
+      cards.expectNeverTwice();
+      await cards.expectOneOwner([sim.hub, c2, c3]);
+    });
+
     test('a sale whose upload is cut again and again arrives once', () async {
       await cards.load(card, 40);
       await everybody();

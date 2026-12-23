@@ -393,7 +393,7 @@ void main() {
       await shop.loadCodes('1111222233334444\n5555666677778888');
       await makeClient();
       // The audit line of loading the codes was written on the Hub.
-      await db().delete('audit_log');
+      await emptyAuditLog(db());
       await expectNothingWritten(
         () => shop.sell([shop.card()]),
         null,

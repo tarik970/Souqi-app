@@ -250,7 +250,7 @@ void main() {
     for (final path in const [
       'lib/features/vouchers/code_widgets.dart',
       'lib/features/vouchers/code_lookup_screen.dart',
-      'lib/features/security/audit_log_screen.dart',
+      'lib/features/activity/activity_text.dart',
       'lib/features/security/audit_user_facts.dart',
     ]) {
       final source = File(path).readAsStringSync();

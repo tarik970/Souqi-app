@@ -4,6 +4,9 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/platform/boot_clock.dart';
 import '../../core/security/lock_clock.dart';
 import '../../core/security/pin_hash.dart';
+import '../../domain/models/voucher.dart';
+import 'activity_log.dart';
+import 'audit_repository.dart';
 import 'settings_repository.dart';
 
 /// The settings rows of one lock-out: the count of wrong attempts, the
@@ -339,19 +342,45 @@ class PinRepository {
 
     final failed = await _settings.getInt(guard.attempts) + 1;
     if (failed < freeAttempts) {
-      await _settings.setInt(guard.attempts, failed);
+      await _failed(guard, failed, {guard.attempts: '$failed'});
       return PinWrong(freeAttempts - failed);
     }
     final length = lockFor(failed);
     final timer = LockTimer.starting(length, await _lockClock.read());
     final until = _now().add(length);
-    await _settings.setMany({
+    await _failed(guard, failed, {
       guard.attempts: '$failed',
       guard.lockedUntil: '${until.millisecondsSinceEpoch}',
       guard.timer: timer.encode(),
     });
     return PinLocked(until, left: length);
   }
+
+  /// Keeps the count of wrong attempts — and says each in the activity log
+  /// (app 2.0.4): that it was wrong, never what was typed.
+  Future<void> _failed(_Guard guard, int failed, Map<String, String> values) =>
+      ActivityLog.atomic(_settings.executor, (db) async {
+        await SettingsRepository(db).setMany(values);
+        final owner = await db.query(
+          'users',
+          columns: ['id', 'name'],
+          where: 'is_primary = 1',
+          limit: 1,
+        );
+        await AuditRepository(db).log(
+          AuditAction.pinFailed,
+          entityType: owner.isEmpty ? null : 'user',
+          entityId: owner.firstOrNull?['id'] as int?,
+          details: {
+            'user': owner.firstOrNull?['name'],
+            'attempts': failed,
+            'recovery': guard == _recoveryGuard ? 1 : null,
+            'locked_minutes': failed < freeAttempts
+                ? null
+                : (lockFor(failed).inSeconds + 59) ~/ 60,
+          },
+        );
+      });
 
   /// "Forgot PIN": replaces the PIN with [newPin] on the strength of the
   /// recovery [code], and returns the NEW recovery code. The old code stops

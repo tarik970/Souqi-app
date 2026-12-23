@@ -5,6 +5,7 @@ import '../../core/utils/shop_clock.dart';
 import '../../domain/models/transfer.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
+import 'audit_repository.dart';
 import 'counter_repository.dart';
 import 'stock_ledger.dart';
 import 'stock_repository.dart';
@@ -104,8 +105,45 @@ class TransferRepository {
         }
         final moved = await ledger.transferSent(id);
         await ledger.settleAsMain(moved, movedAt: now);
+        await _say(txn, AuditAction.transferSend, id, wanted.length, note);
         return id;
       });
+
+  /// The line of the log about transfer [id]: its number, from where to
+  /// where, how many products it is about now.
+  static Future<void> _say(
+    DatabaseExecutor txn,
+    AuditAction action,
+    int id,
+    int products,
+    String? note, {
+    ReceiptKind? kind,
+  }) async {
+    final row = (await txn.rawQuery(
+      'SELECT t.transfer_no, t.series_prefix, a.name AS from_name, '
+      'b.name AS to_name FROM stock_transfers t '
+      'LEFT JOIN stock_locations a ON a.id = t.from_location_id '
+      'LEFT JOIN stock_locations b ON b.id = t.to_location_id WHERE t.id = ?',
+      [id],
+    ))
+        .first;
+    await AuditRepository(txn).log(
+      action,
+      entityType: 'transfer',
+      entityId: id,
+      details: {
+        'doc': docNo(
+          row['transfer_no']! as int,
+          row['series_prefix'] as String?,
+        ),
+        'from_name': row['from_name'],
+        'to_name': row['to_name'],
+        'products': products,
+        'kind': kind?.db,
+        'note': _blankToNull(note),
+      },
+    );
+  }
 
   /// "On the way" must be there before goods go to it; on a counter it
   /// arrived with the switch.
@@ -216,6 +254,16 @@ class TransferRepository {
         }
         final moved = await ledger.receiptWritten(id);
         await ledger.settleAsMain(moved, movedAt: now);
+        await _say(
+          txn,
+          kind == ReceiptKind.cancelled
+              ? AuditAction.transferCancel
+              : AuditAction.transferReceive,
+          transferId,
+          lines.values.where((q) => q > 0).length,
+          note,
+          kind: kind,
+        );
         return id;
       });
 

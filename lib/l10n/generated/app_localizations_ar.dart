@@ -1709,14 +1709,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pinReasonCodes => 'رموز البطاقات محمية برمز القفل.';
 
   @override
-  String get auditLogTitle => 'سجل العمليات الحساسة';
+  String get auditLogTitle => 'سجل النشاط';
 
   @override
-  String get auditLogHint =>
-      'إظهار الرموز وإعادة طباعتها وإلغاؤها وتحميلها وتصديرها';
+  String get auditLogHint => 'من فعل ماذا، ومتى، وعلى أي جهاز';
 
   @override
-  String get auditEmpty => 'لا توجد عمليات حساسة في هذه الفترة';
+  String get auditEmpty => 'لم يُسجَّل شيء في هذه الفترة';
 
   @override
   String get loadMore => 'عرض المزيد';
@@ -2117,14 +2116,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voidCodeMessage =>
-      'لن تُحتسب البطاقة مباعة ولا في المخزون. تُسجَّل العملية في سجل العمليات الحساسة.';
+      'لن تُحتسب البطاقة مباعة ولا في المخزون. تُسجَّل العملية في سجل النشاط.';
 
   @override
   String get returnCodeTitle => 'إعادة هذا الرمز إلى المخزون؟';
 
   @override
   String get returnCodeMessage =>
-      'تصبح البطاقة متاحة للبيع من جديد. تُسجَّل العملية في سجل العمليات الحساسة.';
+      'تصبح البطاقة متاحة للبيع من جديد. تُسجَّل العملية في سجل النشاط.';
 
   @override
   String get reasonLabel => 'السبب';
@@ -3032,7 +3031,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pinAutoLockHint =>
-      'ما يفتحه الرمز — الديون وسجل العمليات وأكواد البطاقات — يُقفل من جديد بعد هذه المدة دون لمس، وفوراً عند الخروج من التطبيق.';
+      'ما يفتحه الرمز — الديون وسجل النشاط وأكواد البطاقات — يُقفل من جديد بعد هذه المدة دون لمس، وفوراً عند الخروج من التطبيق.';
 
   @override
   String minutesCount(int minutes) {
@@ -6215,7 +6214,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String expenseDeleteMessage(String category, String amount) {
-    return '$category — $amount. يُسجَّل الحذف في سجل العمليات الحساسة.';
+    return '$category — $amount. يُسجَّل الحذف في سجل النشاط.';
   }
 
   @override
@@ -8726,7 +8725,7 @@ class AppLocalizationsAr extends AppLocalizations {
       two: 'سيبيع هذا الجهاز يومين إضافيين دون الجهاز الرئيسي.',
       one: 'سيبيع هذا الجهاز يوماً واحداً إضافياً دون الجهاز الرئيسي.',
     );
-    return '$_temp0 يُكتب ذلك في سجل العمليات الحساسة.';
+    return '$_temp0 يُكتب ذلك في سجل النشاط.';
   }
 
   @override
@@ -10302,7 +10301,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get handinReviewGoneBody =>
-      'استُلم من جهاز أُزيل من المحل، وكان قد عدّله بعد حذفه هنا. لم يُعَد إلى مكانه؛ ما كان على ذلك الجهاز محفوظ في سجل العمليات الحساسة.';
+      'استُلم من جهاز أُزيل من المحل، وكان قد عدّله بعد حذفه هنا. لم يُعَد إلى مكانه؛ ما كان على ذلك الجهاز محفوظ في سجل النشاط.';
 
   @override
   String get hubmPromoteButton => 'اجعل هذا الهاتف الجهاز الرئيسي';
@@ -13729,4 +13728,734 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get purPlace => 'المكان';
+
+  @override
+  String get purWaitHint =>
+      'إذا لم يعد هذا الجهاز أبداً، يستطيع المالك إلغاء هذا الشراء على أي حال — من الجهاز الرئيسي.';
+
+  @override
+  String get purAnywayTitle => 'جزء من هذا الشراء لم يصل بعد';
+
+  @override
+  String purAnywayText(String device) {
+    return 'ما زالت بقية هذا الشراء على $device. إذا كان الجهاز مطفأً أو بعيداً فقط، فانتظر: شغّله بالقرب من الجهاز الرئيسي وسيرسل البقية وحده.\n\nأما إذا ضاع أو تعطّل ولن يعود، فيمكنك إلغاء الشراء على أي حال. يلزم رمز PIN الخاص بالمالك.';
+  }
+
+  @override
+  String get purAnywayWait => 'انتظار';
+
+  @override
+  String get purAnywayDo => 'إلغاء على أي حال';
+
+  @override
+  String purAnywayWarning(String device) {
+    return 'يُلغى الشراء كله: تخرج البضاعة التي وصلت من المخزون، ولا يبقى منه دين ولا دفعة. وإذا عاد $device رغم ذلك، فإن ما يرسله من هذا الشراء يُلغى أيضاً. لا يمكن التراجع عن هذا، ويُكتب في سجل النشاط.';
+  }
+
+  @override
+  String get purAuditVoidAnyway => 'إلغاء شراء دون انتظار بقيته';
+
+  @override
+  String purAuditMissingFrom(String device) {
+    return 'الناقص من: $device';
+  }
+
+  @override
+  String get ownerPinReason => 'هذا للمالك فقط.';
+
+  @override
+  String get actPerm => 'عرض سجل النشاط';
+
+  @override
+  String get actScopeLabel => 'سجل النشاط: لمن';
+
+  @override
+  String get actScopeAll => 'كل شيء';
+
+  @override
+  String get actScopeOwn => 'ما قام به المستخدم نفسه فقط';
+
+  @override
+  String actScopeDevice(String device) {
+    return 'الجهاز $device فقط';
+  }
+
+  @override
+  String actScopeUser(String name) {
+    return 'المستخدم $name فقط';
+  }
+
+  @override
+  String get actScopeNote => 'أنت ترى جزءاً من السجل.';
+
+  @override
+  String get actNotAllowed => 'لا يُسمح لك بفتح سجل النشاط.';
+
+  @override
+  String get actSale => 'بيع';
+
+  @override
+  String get actSaleDiscount => 'منح خصم';
+
+  @override
+  String get actSaleBelowCost => 'بيع بأقل من التكلفة';
+
+  @override
+  String get actInvoiceDelete => 'حذف فواتير';
+
+  @override
+  String get actPriceChange => 'تغيير سعر';
+
+  @override
+  String get actCostChange => 'تغيير تكلفة';
+
+  @override
+  String get actProductCreate => 'إضافة منتج';
+
+  @override
+  String get actProductEdit => 'تعديل منتج';
+
+  @override
+  String get actProductOff => 'إيقاف منتج';
+
+  @override
+  String get actProductOn => 'إعادة تفعيل منتج';
+
+  @override
+  String get actProductDelete => 'حذف منتج';
+
+  @override
+  String get actCustomerCreate => 'إضافة زبون';
+
+  @override
+  String get actCustomerEdit => 'تعديل زبون';
+
+  @override
+  String get actCustomerOff => 'إزالة زبون من القائمة';
+
+  @override
+  String get actCustomerOn => 'إعادة زبون إلى القائمة';
+
+  @override
+  String get actDebtPayment => 'استلام دفعة دين';
+
+  @override
+  String get actDebtAdd => 'إدخال دين يدوياً';
+
+  @override
+  String get actExpenseAdd => 'تسجيل مصروف';
+
+  @override
+  String get actStockCount => 'جرد كمية منتج';
+
+  @override
+  String get actStocktakeOpen => 'بدء جرد';
+
+  @override
+  String get actPurchaseReceive => 'استلام بضاعة';
+
+  @override
+  String get actTransferSend => 'إرسال تحويل';
+
+  @override
+  String get actTransferReceive => 'تحويل: وصول البضاعة';
+
+  @override
+  String get actTransferLost => 'تحويل: بضاعة فُقدت في الطريق';
+
+  @override
+  String get actTransferReturned => 'تحويل: بضاعة لم تغادر';
+
+  @override
+  String get actTransferCancel => 'إلغاء تحويل';
+
+  @override
+  String get actSupplierPayment => 'دفعة لمورّد';
+
+  @override
+  String get actSupplierSave => 'إضافة أو تعديل مورّد';
+
+  @override
+  String get actSignIn => 'تسجيل دخول';
+
+  @override
+  String get actSignOut => 'تسجيل خروج';
+
+  @override
+  String get actPinFailed => 'إدخال رمز PIN خاطئ';
+
+  @override
+  String get actSettingChange => 'تغيير إعداد';
+
+  @override
+  String get actRateChange => 'تغيير سعر الصرف';
+
+  @override
+  String get actCurrencyChange => 'تعديل عملة';
+
+  @override
+  String actFactItems(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count صنف',
+      many: '$count صنفاً',
+      few: '$count أصناف',
+      two: 'صنفان',
+      one: 'صنف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actFactUnpaid(String amount) {
+    return 'على الحساب: $amount';
+  }
+
+  @override
+  String actFactOffline(String time) {
+    return 'دون اتصال بالجهاز الرئيسي منذ $time';
+  }
+
+  @override
+  String actFactSoldFor(String amount) {
+    return 'بيع بمبلغ $amount';
+  }
+
+  @override
+  String actFactCost(String amount) {
+    return 'التكلفة $amount';
+  }
+
+  @override
+  String actFactPercent(String percent) {
+    return '$percent %';
+  }
+
+  @override
+  String actFactPaidIn(String amount) {
+    return 'المدفوع: $amount';
+  }
+
+  @override
+  String actFactCounted(String amounts) {
+    return 'المعدود: $amounts';
+  }
+
+  @override
+  String actFactAttempts(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count محاولة خاطئة متتالية',
+      many: '$count محاولة خاطئة متتالية',
+      few: '$count محاولات خاطئة متتالية',
+      two: 'محاولتان خاطئتان متتاليتان',
+      one: 'محاولة خاطئة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actFactLocked(String time) {
+    return 'قُفل لمدة $time';
+  }
+
+  @override
+  String get actFactRecovery => 'رمز الاستعادة';
+
+  @override
+  String get actFactIdle => 'لم يستخدم أحد التطبيق';
+
+  @override
+  String get actFactNew => 'جديد';
+
+  @override
+  String get actFactCorrects => 'يحلّ محل شراء سابق';
+
+  @override
+  String get actFactVoided => 'كانت ملغاة';
+
+  @override
+  String actFactOf(String date) {
+    return 'بتاريخ $date';
+  }
+
+  @override
+  String actFactAccount(String number) {
+    return 'الحساب $number';
+  }
+
+  @override
+  String actFactPlace(String name) {
+    return 'المكان: $name';
+  }
+
+  @override
+  String get actFieldActive => 'قيد الاستخدام';
+
+  @override
+  String get actFieldLowStock => 'التنبيه عند بلوغ عدد البطاقات';
+
+  @override
+  String get actFieldMinStock => 'الحد الأدنى للمخزون';
+
+  @override
+  String get actFieldNeedsAccount => 'يطلب رقم بطاقة أو حساب';
+
+  @override
+  String get actFieldFromCodes => 'يُباع من مخزون البطاقات';
+
+  @override
+  String get actFieldTracked => 'يُتابَع مخزونه';
+
+  @override
+  String get actFieldDueDays => 'أيام السداد';
+
+  @override
+  String get actFieldNextDue => 'التجديد القادم';
+
+  @override
+  String get actFieldDeliveryDays => 'أيام التوصيل';
+
+  @override
+  String get actFieldNameAr => 'الاسم بالعربية';
+
+  @override
+  String get actFieldNameEn => 'الاسم بالإنكليزية';
+
+  @override
+  String get actFieldRound => 'تقريب الأسعار إلى';
+
+  @override
+  String get actFieldFactor => 'كم تحتوي';
+
+  @override
+  String get actListUnit => 'وحدة';
+
+  @override
+  String get actListExpenseCategory => 'فئة مصروف';
+
+  @override
+  String get actListRecurring => 'مصروف شهري';
+
+  @override
+  String get actListGroup => 'مجموعة منتجات';
+
+  @override
+  String get actValueOn => 'مفعّل';
+
+  @override
+  String get actValueOff => 'متوقف';
+
+  @override
+  String get actValueNone => '(فارغ)';
+
+  @override
+  String get actValueAuto => 'حسب نوعه';
+
+  @override
+  String get actValuePicture => 'صورة';
+
+  @override
+  String get actKindSales => 'المبيعات';
+
+  @override
+  String get actKindVoids => 'الإلغاءات والمرتجعات';
+
+  @override
+  String get actKindDiscounts => 'الخصومات والبيع بخسارة';
+
+  @override
+  String get actKindPrices => 'الأسعار والتكاليف';
+
+  @override
+  String get actKindProducts => 'المنتجات';
+
+  @override
+  String get actKindCustomers => 'الزبائن';
+
+  @override
+  String get actKindDebts => 'الديون والدفعات';
+
+  @override
+  String get actKindCash => 'الورديات والصندوق والمصاريف';
+
+  @override
+  String get actKindStock => 'المخزون';
+
+  @override
+  String get actKindPurchases => 'المشتريات والمورّدون';
+
+  @override
+  String get actKindCards => 'رموز البطاقات';
+
+  @override
+  String get actKindDeletes => 'عمليات الحذف';
+
+  @override
+  String get actKindSignIns => 'الدخول ورموز PIN';
+
+  @override
+  String get actKindUsers => 'المستخدمون والصلاحيات';
+
+  @override
+  String get actKindSettings => 'الإعدادات والترخيص';
+
+  @override
+  String get actKindDevices => 'الأجهزة والمزامنة';
+
+  @override
+  String get actKindBackups => 'النسخ الاحتياطية';
+
+  @override
+  String get actSearchHint => 'بحث: اسم أو رقم أو سبب…';
+
+  @override
+  String get actFilter => 'تصفية';
+
+  @override
+  String get actFilterClear => 'إزالة التصفية';
+
+  @override
+  String get actFilterType => 'النوع';
+
+  @override
+  String get actFilterUser => 'المستخدم';
+
+  @override
+  String get actFilterDevice => 'الجهاز';
+
+  @override
+  String get actFilterProduct => 'المنتج';
+
+  @override
+  String get actFilterCustomer => 'الزبون';
+
+  @override
+  String get actFilterAny => 'الكل';
+
+  @override
+  String get actFilterMin => 'المبلغ من';
+
+  @override
+  String get actFilterMax => 'المبلغ إلى';
+
+  @override
+  String get actFilterShow => 'عرض';
+
+  @override
+  String get actEmptyFiltered => 'لا شيء في السجل يطابق هذه التصفية.';
+
+  @override
+  String actSince(String date) {
+    return 'يحتوي هذا السجل كل بيع وتغيير منذ $date. أما قبل ذلك ففيه العمليات الحساسة فقط.';
+  }
+
+  @override
+  String get actDetailsTitle => 'النشاط';
+
+  @override
+  String get actDetailWho => 'من';
+
+  @override
+  String get actDetailWhere => 'الجهاز';
+
+  @override
+  String get actDetailWhen => 'متى';
+
+  @override
+  String get actDetailWhat => 'التفاصيل';
+
+  @override
+  String get actDetailChanged => 'ما الذي تغيّر';
+
+  @override
+  String get actDetailBefore => 'قبل';
+
+  @override
+  String get actDetailAfter => 'بعد';
+
+  @override
+  String get actDetailNoUser => 'لم يكن أي مستخدم مسجلاً';
+
+  @override
+  String get actDetailFixed => 'لا يمكن تعديل سطور هذا السجل أو حذفها.';
+
+  @override
+  String get actOpenInvoice => 'فتح الفاتورة';
+
+  @override
+  String get actOpenReturn => 'فتح المرتجع';
+
+  @override
+  String get actOpenCustomer => 'فتح الزبون';
+
+  @override
+  String get actOpenProduct => 'فتح المنتج';
+
+  @override
+  String get actOpenPurchase => 'فتح الشراء';
+
+  @override
+  String get actOpenSupplier => 'فتح المورّد';
+
+  @override
+  String get actOpenTransfer => 'فتح التحويل';
+
+  @override
+  String get actOpenStocktake => 'فتح الجرد';
+
+  @override
+  String get actOpenShift => 'فتح الوردية';
+
+  @override
+  String get actOpenReceipt => 'فتح الإيصال';
+
+  @override
+  String get actOpenGone =>
+      'لم يعد هذا المستند موجوداً على هذا الجهاز: إما حُذف أو أصبح في سنة مؤرشفة (الإعدادات ← أرشفة سنة).';
+
+  @override
+  String get actExport => 'تصدير';
+
+  @override
+  String get actExportExcel => 'تصدير إلى Excel';
+
+  @override
+  String get actExportPdf => 'تصدير إلى PDF';
+
+  @override
+  String get actExportWorking => 'جارٍ إنشاء الملف…';
+
+  @override
+  String get actExportFailed => 'تعذّر إنشاء الملف.';
+
+  @override
+  String actExportCut(String count) {
+    return 'يحتوي الملف على أحدث الأسطر فقط (العدد: $count). للباقي اختر فترة أقصر.';
+  }
+
+  @override
+  String actExportFilter(String text) {
+    return 'التصفية: $text';
+  }
+
+  @override
+  String get actColWhat => 'النشاط';
+
+  @override
+  String get actAlertsTitle => 'تنبيهات';
+
+  @override
+  String actAlertsHome(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count أمر يستحق النظر',
+      many: '$count أمراً يستحق النظر',
+      few: '$count أمور تستحق النظر',
+      two: 'أمران يستحقان النظر',
+      one: 'أمر واحد يستحق النظر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertsNone(String count) {
+    return 'لا شيء غير معتاد. الأيام المفحوصة: $count.';
+  }
+
+  @override
+  String actAlertVoids(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count إلغاء',
+      many: '$count إلغاءً',
+      few: '$count إلغاءات',
+      two: 'إلغاءان',
+      one: 'إلغاء واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertDiscount(int n, String count, String percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count خصم كبير، حتى $percent',
+      many: '$count خصماً كبيراً، حتى $percent',
+      few: '$count خصومات كبيرة، حتى $percent',
+      two: 'خصمان كبيران، حتى $percent',
+      one: 'خصم كبير واحد، $percent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertBelowCost(int n, String count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count صنف بيع بأقل من التكلفة',
+      many: '$count صنفاً بيع بأقل من التكلفة',
+      few: '$count أصناف بيعت بأقل من التكلفة',
+      two: 'صنفان بيعا بأقل من التكلفة',
+      one: 'صنف واحد بيع بأقل من التكلفة',
+    );
+    return '$_temp0، الخسارة $amount';
+  }
+
+  @override
+  String actAlertShortage(String amount) {
+    return 'نقص في الصندوق $amount';
+  }
+
+  @override
+  String actAlertPriceBack(String product, String time) {
+    return 'تغيّر سعر $product ثم أُعيد خلال $time';
+  }
+
+  @override
+  String actAlertOffline(int n, String count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count عملية بيع',
+      many: '$count عملية بيع',
+      few: '$count عمليات بيع',
+      two: 'عمليتا بيع',
+      one: 'عملية بيع واحدة',
+    );
+    return '$_temp0 دون اتصال بالجهاز الرئيسي ($time)';
+  }
+
+  @override
+  String actAlertPin(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count رمز PIN خاطئ',
+      many: '$count رمز PIN خاطئاً',
+      few: '$count رموز PIN خاطئة',
+      two: 'رمزا PIN خاطئان',
+      one: 'رمز PIN خاطئ واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertBy(String what, String name) {
+    return '$what — $name';
+  }
+
+  @override
+  String actAlertOn(String what, String device) {
+    return '$what على $device';
+  }
+
+  @override
+  String actAlertByOn(String what, String name, String device) {
+    return '$what — $name على $device';
+  }
+
+  @override
+  String actMinutes(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count دقيقة',
+      many: '$count دقيقة',
+      few: '$count دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actHours(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count ساعة',
+      many: '$count ساعة',
+      few: '$count ساعات',
+      two: 'ساعتين',
+      one: 'ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get actSetTitle => 'التنبيهات';
+
+  @override
+  String get actSetHint =>
+      'ما يتم تنبيهك إليه في الصفحة الرئيسية وفي الملخص اليومي';
+
+  @override
+  String get actSetVoids => 'إلغاءات كثيرة من مستخدم واحد في يوم';
+
+  @override
+  String get actSetVoidsLimit => 'ابتداءً من كم إلغاء';
+
+  @override
+  String get actSetDiscount => 'الخصومات الكبيرة';
+
+  @override
+  String get actSetDiscountPercent => 'أكثر من نسبة (%)';
+
+  @override
+  String get actSetDiscountAmount => 'أكثر من مبلغ (اختياري)';
+
+  @override
+  String get actSetBelowCost => 'البيع بأقل من التكلفة';
+
+  @override
+  String get actSetShortage => 'نقص الصندوق عند إغلاق الوردية';
+
+  @override
+  String get actSetShortageLimit => 'أكثر من مبلغ (0 = أي نقص)';
+
+  @override
+  String get actSetPriceBack => 'سعر تغيّر ثم أُعيد';
+
+  @override
+  String get actSetPriceBackLimit => 'خلال كم دقيقة';
+
+  @override
+  String get actSetOffline => 'البيع دون اتصال بالجهاز الرئيسي';
+
+  @override
+  String get actSetOfflineLimit => 'أطول من كم دقيقة (30 على الأقل)';
+
+  @override
+  String get actSetPin => 'رموز PIN خاطئة';
+
+  @override
+  String get actSetPinLimit => 'ابتداءً من كم في اليوم';
+
+  @override
+  String get actSetSummary => 'أيضاً في الملخص اليومي';
+
+  @override
+  String get actSetInvalid => 'أدخل رقماً صحيحاً.';
+
+  @override
+  String get auditCurrencyField => 'العملة';
+
+  @override
+  String get actFieldDecimals => 'عدد الخانات العشرية';
+
+  @override
+  String get actColAmount => 'المبلغ';
+
+  @override
+  String get actFilterAmountWrong => 'هذا ليس مبلغاً.';
+
+  @override
+  String get actOpenExpense => 'فتح المصروف';
 }

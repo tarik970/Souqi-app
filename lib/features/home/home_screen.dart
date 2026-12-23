@@ -9,6 +9,7 @@ import '../../core/widgets/sideways.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/stock.dart' show StockFilter;
 import '../../l10n/generated/app_localizations.dart';
+import '../activity/activity_alerts_screen.dart';
 import '../archive/archive_screen.dart';
 import '../customers/customer_detail_screen.dart';
 import '../customers/customer_widgets.dart';
@@ -31,6 +32,7 @@ import '../purchases/purchase_providers.dart';
 import '../purchases/purchases_screen.dart';
 import '../sale/sale_screen.dart';
 import '../security/admin_lock.dart';
+import '../security/audit_log_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shifts/home_shift_card.dart';
 import '../setup/setup_screen.dart';
@@ -157,11 +159,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // Another device may have sold the last of something.
       ..invalidate(stockLowCountProvider)
       // …or have received goods without their prices.
-      ..invalidate(pricesMissingCountProvider);
+      ..invalidate(pricesMissingCountProvider)
+      ..invalidate(activityAlertsProvider);
   }
 
-  void _push(WidgetBuilder builder) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+  void _push(WidgetBuilder builder) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: builder))
+      .then((_) {
+    // What was done there may be something the owner wants to know (app
+    // 2.0.4). Asked for once back here, never while selling.
+    if (mounted) ref.invalidate(activityAlertsProvider);
+  });
 
   /// The three tiles behind "PIN to open settings, archive and statistics".
   /// The expenses are the owner's figures too: a fourth tile behind it.
@@ -182,6 +190,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // …and so has the stock: its own permission in a shop with users.
     if (item.id == 'stock') return openStock(context);
     if (item.id == 'purchases') return openPurchases(context);
+    if (item.id == 'activity') return openActivityLog(context);
     final permission = _adminTiles[item.id];
     // (Asked for every one of them: which are locked is not one answer any
     // more — a counter of a shop without users keeps its settings behind
@@ -347,6 +356,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           icon: Icons.payments_outlined,
           builder: (_) => const ExpensesScreen(),
         ),
+      // THE ACTIVITY LOG (app 2.0.4) of somebody the owner gave it to — a
+      // manager, an accountant — who may have no way into the settings,
+      // where the owner opens it.
+      if (ref.watch(
+        userSessionProvider.select(
+          (session) =>
+              session.multiUser &&
+              !session.isOwner &&
+              session.activityScope != null,
+        ),
+      ))
+        'activity': _NavItem(
+          id: 'activity',
+          label: l10n.auditLogTitle,
+          icon: Icons.fact_check_outlined,
+          // Opened by openActivityLog (see _open).
+          builder: (_) => const AuditLogScreen(),
+        ),
       'settings': _NavItem(
         id: 'settings',
         label: l10n.navSettings,
@@ -369,7 +396,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ?byId['purchases'],
         ],
         // …and Expenses follow Statistics.
-        if (id == 'stats') ?byId['expenses'],
+        if (id == 'stats') ...[?byId['expenses'], ?byId['activity']],
       ],
     ];
 
@@ -406,6 +433,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             _push((_) => const ReviewListScreen());
           },
         ),
+        // THE ALERTS (2.0.4) out of the activity log: the main device only;
+        // no height while there are none.
+        const HomeAlertsCard(),
         // The shift of whoever is signed in (1.3.0): no height at all while
         // shifts are off.
         const HomeShiftCard(),

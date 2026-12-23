@@ -15,6 +15,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../debts/debt_text.dart' show paymentMethodLabel;
 import '../debts/debt_widgets.dart' show DebtBadge, formatDay;
 import '../returns/correction_claim.dart';
+import '../security/pin_dialogs.dart' show requireOwnerPin;
 import '../stock/stock_text.dart' show stockQty;
 import '../sync/sync_providers.dart' show clientRuntimeProvider;
 import '../users/authorize.dart';
@@ -47,7 +48,11 @@ Future<InvoiceClaim?> claimPurchase({
     if (!messenger.mounted) return;
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.purErrWaiting(device))));
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${l10n.purErrWaiting(device)}\n${l10n.purWaitHint}'),
+        ),
+      );
   }
 
   // (A counter that has to ask gets what is missing with the answer.)
@@ -207,6 +212,10 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
         final l10n = AppLocalizations.of(context);
         final messenger = ScaffoldMessenger.of(context);
         final container = ProviderScope.containerOf(context, listen: false);
+        final missing =
+            await container.read(purchaseRepositoryProvider).voidableAnyway(_id);
+        if (missing != null) return _voidAnyway(purchase, missing);
+        if (!mounted) return;
         final start = await _begin();
         if (start == null) return;
         if (!mounted) return start.claim.letGo();
@@ -243,6 +252,48 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
         container.read(clientRuntimeProvider)?.pushNow();
         refreshAfterPurchase(container);
       });
+
+  /// "VOID ANYWAY" (app 2.0.4): [device] has the rest of the purchase and may
+  /// never come back. The choice, the owner's PIN — asked however long ago
+  /// it was entered —, the warning, the reason.
+  Future<void> _voidAnyway(Purchase purchase, String device) async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (_) => PurchaseWaitingDialog(device: device),
+    );
+    if (go != true || !mounted) return;
+    final approval = await requireOwnerPin(context, reason: l10n.ownerPinReason);
+    if (approval == null || !mounted) return;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => PurchaseReasonDialog(
+        title: l10n.purVoidTitle(
+          paperNo(l10n, purchase.seriesNo, purchase.seriesPrefix),
+        ),
+        message: l10n.purAnywayWarning(device),
+        action: l10n.purAnywayDo,
+      ),
+    );
+    if (reason == null || !mounted) return;
+    await runSave<bool>(context, what: 'purchase void anyway', () async {
+      try {
+        await container.read(purchaseRepositoryProvider).voidPurchaseAnyway(
+              _id,
+              reason: reason,
+              approvedBy: approval.approvedByName,
+            );
+        return true;
+      } on PurchaseException catch (problem) {
+        _say(messenger, purchaseProblemText(l10n, problem));
+        return false;
+      }
+    });
+    refreshAfterPurchase(container);
+  }
 
   /// "Correct", or "Fill in the prices" ([prices]): the same page with the
   /// same lines; receiving it voids this one in the same step.

@@ -250,6 +250,21 @@ class PurchaseRepository {
         'corrects_id': draft.correctsId,
         'note': _blankToNull(draft.note),
       });
+      await AuditRepository(txn).log(
+        AuditAction.purchaseReceive,
+        entityType: 'purchase',
+        entityId: id,
+        amountMinor: book.toBase(totals.totalMinor, draft.currencyCode),
+        details: {
+          'doc': await _docNo(txn, 'purchases', 'purchase_no', id),
+          'supplier': supplier.name,
+          'cash_amount': totals.totalMinor,
+          'currency': draft.currencyCode,
+          'products': draft.lines.length,
+          'corrects': draft.correctsId == null ? null : 1,
+          'note': _blankToNull(draft.note),
+        },
+      );
       final costs = purchaseLineCosts(draft);
       for (final (index, line) in draft.lines.indexed) {
         await txn.insert('purchase_items', {
@@ -532,6 +547,127 @@ class PurchaseRepository {
     });
   }
 
+  /// ON THE MAIN DEVICE: the device a purchase that is still to be voided
+  /// waits for ([waitingFor]) — it can be voided without the rest
+  /// ([voidPurchaseAnyway]). Null = nothing is missing, or this is not the
+  /// main device.
+  Future<String?> voidableAnyway(int purchaseId) async {
+    if (await SyncRepository(_db).role() != DeviceRole.hub) return null;
+    if (await blockerOf(purchaseId) != null) return null;
+    return PurchaseRest.waitingFor(_db, purchaseId);
+  }
+
+  /// "VOID ANYWAY" (app 2.0.4, the owner's decision): a purchase of which a
+  /// part never arrived, because the device that has the rest does not come
+  /// back ([waitingFor]). ON THE MAIN DEVICE ONLY, with the owner's PIN (the
+  /// screen asks); written to the activity log with the name of the device.
+  ///
+  /// Whatever of the purchase arrives after all is taken back as it comes
+  /// ([finishForcedVoids]): a purchase voided this way keeps nothing — no
+  /// goods, no debt, no payment.
+  Future<void> voidPurchaseAnyway(
+    int purchaseId, {
+    required String reason,
+    String? approvedBy,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw ArgumentError.value(reason, 'reason', 'a reason is required');
+    }
+    await guard?.ensureCanRecordDebt();
+    await _db.transaction((txn) async {
+      if (await SyncRepository(txn).role() != DeviceRole.hub) {
+        throw const HubOnlyException();
+      }
+      await _voidIn(
+        txn,
+        await StockRepository.mayWrite(txn),
+        purchaseId,
+        reason: reason.trim(),
+        approvedBy: approvedBy,
+        anyway: true,
+      );
+    });
+  }
+
+  /// MAIN DEVICE, after rows of a device were taken: [purchases] (uuids,
+  /// hex) got rows. Where one of them was voided although a part was missing
+  /// ([voidPurchaseAnyway]) — or is the purchase such a one corrected —,
+  /// what has now arrived is taken back too. Under calculated ids, so
+  /// nothing is taken back twice. The log says which purchases they are: it
+  /// is never deleted from, and it goes with the shop to a new main device.
+  static Future<void> finishForcedVoids(
+    DatabaseExecutor txn,
+    Set<String> purchases,
+  ) async {
+    if (purchases.isEmpty) return;
+    final forced = await txn.rawQuery(
+      'SELECT DISTINCT p.id, p.void_reason FROM audit_log a '
+      'JOIN purchases p ON p.id = a.entity_id '
+      "WHERE a.action = ? AND a.entity_type = 'purchase' "
+      'AND p.voided_at IS NOT NULL',
+      [AuditAction.purchaseVoidAnyway.db],
+    );
+    for (final row in forced) {
+      final id = row['id']! as int;
+      final chain = await _chainOf(txn, id);
+      if (!chain.any((one) => purchases.contains(one.uuid))) continue;
+      if (await StockLedger.open(txn) case final stock?) {
+        await stock.settleAsMain({
+          ...await stock.purchaseVoided(id),
+          ...await stock.purchaseReturnsUndone(id),
+        });
+      }
+      for (final entry in await _standingEntries(txn, chain)) {
+        await SupplierRepository.cancel(
+          txn,
+          entry,
+          reason: (row['void_reason'] as String?) ?? '',
+        );
+      }
+    }
+  }
+
+  /// [purchaseId] and the purchases it corrected, one after the other.
+  static Future<List<({int id, String uuid})>> _chainOf(
+    DatabaseExecutor txn,
+    int purchaseId,
+  ) async {
+    final chain = <({int id, String uuid})>[];
+    Object? link = purchaseId;
+    while (link is int && !chain.any((one) => one.id == link)) {
+      final rows = await txn.query(
+        'purchases',
+        columns: ['uuid', 'corrects_id'],
+        where: 'id = ?',
+        whereArgs: [link],
+      );
+      if (rows.isEmpty) break;
+      chain.add((id: link, uuid: SyncSchema.uuidText(rows.first['uuid'])));
+      link = rows.first['corrects_id'];
+    }
+    return chain;
+  }
+
+  /// What is owed and what was paid on [chain] and was not taken back yet —
+  /// also a payment that was made with a purchase a later one corrected, and
+  /// stood.
+  static Future<List<Map<String, Object?>>> _standingEntries(
+    DatabaseExecutor txn,
+    List<({int id, String uuid})> chain,
+  ) async =>
+      [
+        for (final one in chain)
+          ...await txn.rawQuery(
+            'SELECT t.*, (SELECT s.closed_at IS NULL FROM shifts s '
+            'WHERE s.id = t.shift_id) AS shift_open '
+            'FROM supplier_transactions t '
+            "WHERE t.purchase_id = ? AND t.type != 'REVERSAL' "
+            'AND NOT EXISTS (SELECT 1 FROM supplier_transactions rv '
+            'WHERE rv.reverses_id = t.id) ORDER BY t.id',
+            [one.id],
+          ),
+      ];
+
   /// The same inside [txn] (the owner's review list: "it is one delivery").
   static Future<void> voidIn(
     Transaction txn,
@@ -585,16 +721,33 @@ class PurchaseRepository {
     required String reason,
     String? approvedBy,
     _PaidSame? replacement,
+    bool anyway = false,
   }) async {
     final rows = await _purchaseRows(txn, purchaseId);
     if (rows.isEmpty) throw const PurchaseException(PurchaseBlocker.gone);
     final row = rows.first;
-    final refusal = await _refusal(txn, row['uuid'], deciding: true);
+    var refusal = await _refusal(txn, row['uuid'], deciding: true);
     final blocker = _blocker(row);
+    // VOIDED WITHOUT THE REST: then the device that has it does not stand in
+    // the way either — it may believe the purchase its own, or hold the
+    // right to correct it, and is not coming back. Another device at it does.
+    int? without;
+    if (anyway && blocker == null) {
+      without = await PurchaseRest.waitingDevice(txn, purchaseId);
+      final uuid = row['uuid'];
+      const kind = CorrectionClaims.purchase;
+      final holder = await CorrectionClaims.holder(txn, kind, uuid);
+      if (without != null && (holder == null || holder == without)) {
+        refusal = null;
+        if (holder != null) await CorrectionClaims.done(txn, kind, uuid);
+      }
+    }
     // Only a part of it is here: what comes later would stay. (Said before
     // "a device is at it": the same device, and the truer reason. A counter
     // asks for the purchase first — with the yes comes what is missing.)
-    if (blocker == null && refusal != HubOnlyReason.needsHub) {
+    if (blocker == null &&
+        without == null &&
+        refusal != HubOnlyReason.needsHub) {
       if (await PurchaseRest.waitingFor(txn, purchaseId) case final device?) {
         throw PurchaseException(PurchaseBlocker.waiting, name: device);
       }
@@ -618,28 +771,8 @@ class PurchaseRepository {
 
     // What is owed and what was paid — also a payment that was made with the
     // purchase THIS one corrected, and stood.
-    final entries = <Map<String, Object?>>[];
-    Object? link = purchaseId;
-    while (link is int) {
-      entries.addAll(
-        await txn.rawQuery(
-          'SELECT t.*, (SELECT s.closed_at IS NULL FROM shifts s '
-          'WHERE s.id = t.shift_id) AS shift_open '
-          'FROM supplier_transactions t '
-          "WHERE t.purchase_id = ? AND t.type != 'REVERSAL' "
-          'AND NOT EXISTS (SELECT 1 FROM supplier_transactions rv '
-          'WHERE rv.reverses_id = t.id) ORDER BY t.id',
-          [link],
-        ),
-      );
-      final before = await txn.query(
-        'purchases',
-        columns: ['corrects_id'],
-        where: 'id = ?',
-        whereArgs: [link],
-      );
-      link = before.isEmpty ? null : before.first['corrects_id'];
-    }
+    final entries =
+        await _standingEntries(txn, await _chainOf(txn, purchaseId));
     final payments = [
       for (final entry in entries)
         if (entry['type'] == SupplierEntryType.payment.db) entry,
@@ -662,10 +795,15 @@ class PurchaseRepository {
     await _corrected(txn, row['uuid']);
     final number = row['purchase_no']! as int;
     await AuditRepository(txn).log(
-      AuditAction.purchaseVoid,
+      without == null
+          ? AuditAction.purchaseVoid
+          : AuditAction.purchaseVoidAnyway,
       entityType: 'purchase',
       entityId: purchaseId,
       details: {
+        // Whose part of it never arrived.
+        if (without != null)
+          'device_name': await PurchaseRest.nameOf(txn, without),
         'doc': documentFileNumber(
           seriesNumberOf(number),
           shownPrefixOf(row['series_prefix'] as String?, number),

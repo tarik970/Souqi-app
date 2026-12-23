@@ -949,7 +949,8 @@ void main() {
       expect(await list().count(), 2);
       final items = await list().items();
       expect(items.first.id, greaterThan(items.last.id), reason: 'newest first');
-      await hub().delete('audit_log', where: 'id = ?', whereArgs: [items.last.id]);
+      await emptyAuditLog(hub(),
+          where: 'id = ?', whereArgs: [items.last.id]);
       expect(await list().items(), hasLength(1));
       expect(await list().count(), 1);
       // The main device stops sharing: the list goes with the shop.

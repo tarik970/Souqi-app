@@ -5,6 +5,9 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/product_group.dart';
+import '../../domain/models/voucher.dart';
+import 'activity_log.dart';
+import 'audit_repository.dart';
 import 'stock_ledger.dart';
 
 /// PRODUCT GROUPS (app 2.0.1): made, renamed, switched off — never deleted,
@@ -92,11 +95,18 @@ class ProductGroupRepository {
       if (there != null) {
         throw ProductGroupTakenException(there['name']! as String);
       }
+      final before = await ActivityLog.row(txn, 'product_groups', id);
       await txn.update(
         'product_groups',
         {'name': text, 'name_norm': norm},
         where: 'id = ?',
         whereArgs: [id],
+      );
+      await ActivityLog.renamed(
+        txn,
+        'product_group',
+        before?['name'] as String?,
+        text,
       );
     });
   }
@@ -117,13 +127,40 @@ class ProductGroupRepository {
   Future<int> assign(Iterable<int> productIds, int? groupId) =>
       _db.transaction((txn) async {
         final now = ShopClock.now().toUtc().millisecondsSinceEpoch;
+        final group = await ActivityLog.row(txn, 'product_groups', groupId);
         var changed = 0;
+        int? first;
+        Object? was;
         for (final id in productIds) {
-          changed += await txn.update(
+          if (first == null) {
+            final before = await ActivityLog.row(txn, 'products', id);
+            was = (await ActivityLog.row(
+              txn,
+              'product_groups',
+              before?['group_id'] as int?,
+            ))?['name'];
+          }
+          final n = await txn.update(
             'products',
             {'group_id': groupId, 'updated_at': now},
             where: 'id = ? AND COALESCE(group_id, 0) <> ?',
             whereArgs: [id, groupId ?? 0],
+          );
+          if (n > 0) first ??= id;
+          changed += n;
+        }
+        if (changed > 0) {
+          // One product: a change of it. Many at once: one line for all.
+          await AuditRepository(txn).log(
+            AuditAction.productEdit,
+            entityType: changed == 1 ? 'product' : null,
+            entityId: changed == 1 ? first : null,
+            details: {
+              if (changed > 1) 'products': changed,
+              'changes': {
+                'group': [if (changed == 1) was else null, group?['name']],
+              },
+            },
           );
         }
         return changed;

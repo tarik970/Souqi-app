@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/normalize.dart';
 import '../../domain/models/unit.dart';
+import 'activity_log.dart';
 
 /// Thrown when deleting a unit that products still reference.
 class UnitInUseException implements Exception {
@@ -72,14 +73,23 @@ class UnitRepository {
   }
 
   /// Renames a custom unit. Presets cannot be edited.
-  Future<void> updateCustom(int id, String name) async {
-    await _db.update(
-      'units',
-      {'name_ar': name.trim(), 'name_en': name.trim()},
-      where: 'id = ? AND is_preset = 0',
-      whereArgs: [id],
-    );
-  }
+  Future<void> updateCustom(int id, String name) =>
+      ActivityLog.atomic(_db, (db) async {
+        final before = await ActivityLog.row(db, 'units', id);
+        final changed = await db.update(
+          'units',
+          {'name_ar': name.trim(), 'name_en': name.trim()},
+          where: 'id = ? AND is_preset = 0',
+          whereArgs: [id],
+        );
+        if (changed == 0) return;
+        await ActivityLog.renamed(
+          db,
+          'unit',
+          before?['name_ar'] as String?,
+          name.trim(),
+        );
+      });
 
   Future<int> countProductsUsing(int unitId) async {
     return Sqflite.firstIntValue(await _db.rawQuery(
@@ -101,7 +111,13 @@ class UnitRepository {
     if (used > 0) {
       throw UnitInUseException(used);
     }
-    await _db.delete('units', where: 'id = ? AND is_preset = 0',
-        whereArgs: [id]);
+    await ActivityLog.atomic(_db, (db) async {
+      final before = await ActivityLog.row(db, 'units', id);
+      final gone = await db.delete('units',
+          where: 'id = ? AND is_preset = 0', whereArgs: [id]);
+      if (gone > 0) {
+        await ActivityLog.removed(db, 'unit', '${before?['name_ar'] ?? ''}');
+      }
+    });
   }
 }

@@ -58,6 +58,9 @@ void main() {
       'device identity, restore fill-in, change-log compaction, '
           'whether the main device is connected right now',
     ),
+    // The same question at a sale: "for how long has the main device been
+    // out of reach" (app 2.0.4), against the same stamp.
+    'activity_log.dart': (1, 'how long the main device was out of reach'),
     // "Is this client out of touch with the shop's books" (the offline
     // credit rule, app 1.4.1): how long ago THIS device last synced — the
     // stamp it is compared with is the one the connection wrote on this

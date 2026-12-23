@@ -194,7 +194,11 @@ Map<String, Object?> pre13(String table, Map<String, Object?> row) {
   for (final column in v15AddedColumns[table] ?? const <String>[]) {
     expect(row[column], anyOf(isNull, 0), reason: '$table.$column');
   }
-  final added = [...?v13AddedColumns[table], ...?v15AddedColumns[table]];
+  final added = [
+    ...?v13AddedColumns[table],
+    ...?v15AddedColumns[table],
+    ...?v16AddedColumns[table],
+  ];
   return {
     for (final MapEntry(:key, :value) in row.entries)
       if (!added.contains(key)) key: value,
@@ -237,9 +241,31 @@ const Map<String, List<String>> v15AddedColumns = {
   'shift_cash': ['suppliers_minor'],
 };
 
-/// A CREATE TABLE text of today without what version 15 appended.
+/// The columns version 16 appended (the activity log, app 2.0.4). NOT empty
+/// on the lines that were there: the upgrade works them out
+/// (test/data/migration_v16_test.dart).
+const Map<String, List<String>> v16AddedColumns = {
+  'audit_log': ['customer_id', 'amount_minor', 'search'],
+};
+
+/// The indexes of the audit log version 16 dropped or made anew.
+const Set<String> v16AuditIndexes = {
+  'idx_audit_created',
+  'idx_audit_action',
+  'idx_audit_product',
+};
+
+/// A CREATE TABLE text of today without what versions 15 and 16 appended.
 String tableSqlBefore15(String table, String sql) {
   var text = sql;
+  for (final column in v16AddedColumns[table] ?? const <String>[]) {
+    final pattern = RegExp(
+      ', $column (INTEGER|TEXT)'
+      r'( REFERENCES \w+\(id\)( ON DELETE SET NULL)?)?',
+    );
+    expect(pattern.hasMatch(text), isTrue, reason: '$table.$column in\n$sql');
+    text = text.replaceFirst(pattern, '');
+  }
   for (final column in v15AddedColumns[table] ?? const <String>[]) {
     final pattern = RegExp(
       ', $column INTEGER'
@@ -253,7 +279,9 @@ String tableSqlBefore15(String table, String sql) {
 
 /// [sql] of the schema object [name] as version 14 had it.
 Object? sqlBefore15(Object? name, Object? sql) =>
-    sql is String && v15AddedColumns.containsKey(name)
+    sql is String &&
+            (v15AddedColumns.containsKey(name) ||
+                v16AddedColumns.containsKey(name))
         ? tableSqlBefore15(name! as String, sql)
         : sql;
 
@@ -350,8 +378,17 @@ void dropSchema14Notes(Map<String, List<Map<String, Object?>>> dump) =>
 
 /// WHAT VERSION 15 ADDED IS EMPTY — every new table, every new column of every
 /// row — and is then taken out of [dump] (of a database of today), so that a
-/// test about an older step compares what that step left.
+/// test about an older step compares what that step left. (And what version
+/// 16 worked out for the lines of the activity log.)
 void dropSchema15(Map<String, List<Map<String, Object?>>> dump) {
+  for (final MapEntry(key: table, value: columns) in v16AddedColumns.entries) {
+    for (final row in dump[table] ?? const <Map<String, Object?>>[]) {
+      for (final column in columns) {
+        expect(row.containsKey(column), isTrue, reason: '$table.$column');
+        row.remove(column);
+      }
+    }
+  }
   for (final table in v15NewTables) {
     expect(dump.remove(table), isEmpty, reason: table);
   }
@@ -393,3 +430,36 @@ Object? sqlBefore13(Object? name, Object? sql) =>
     sql is String && v13AddedColumns.containsKey(name)
         ? tableSqlBefore13(name! as String, sql)
         : sql;
+
+/// A price at a wholesale level as the app wrote it until 2.0.3: the row
+/// alone. (Today's repository also writes the line of the activity log, for
+/// which an old database has no columns.)
+Future<int> insertOldLevelPrice(
+  DatabaseExecutor db, {
+  required int productId,
+  required int levelId,
+  required int priceMinor,
+}) =>
+    db.insert('product_level_prices', {
+      'product_id': productId,
+      'level_id': levelId,
+      'price_minor': priceMinor,
+    });
+
+/// A debt written by hand, as the app wrote it until 2.0.3.
+Future<int> insertOldManualDebt(
+  DatabaseExecutor db, {
+  required int customerId,
+  required int amountBaseMinor,
+}) {
+  final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+  return db.insert('debt_transactions', {
+    'customer_id': customerId,
+    'type': 'MANUAL_DEBT',
+    'direction': 1,
+    'amount_base_minor': amountBaseMinor,
+    'due_at': now + const Duration(days: 30).inMilliseconds,
+    'created_at': now,
+    'recorded_at': now,
+  });
+}

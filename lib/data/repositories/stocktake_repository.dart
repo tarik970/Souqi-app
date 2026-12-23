@@ -10,6 +10,7 @@ import '../db/sync_schema.dart';
 import '../sync/device_repository.dart';
 import '../sync/review_list.dart';
 import '../sync/sync_spec.dart';
+import 'activity_log.dart';
 import 'audit_repository.dart';
 import 'stock_ledger.dart';
 import 'stock_repository.dart';
@@ -53,7 +54,7 @@ class StocktakeRepository {
   }) =>
       _db.transaction((txn) async {
         await StockRepository.mayWrite(txn);
-        return txn.insert('stocktakes', {
+        final id = await txn.insert('stocktakes', {
           'name': name.trim(),
           'location_id': locationId,
           'scope': scope.db,
@@ -66,6 +67,17 @@ class StocktakeRepository {
           'opened_at': _ms(ShopClock.now()),
           'note': _blankToNull(note),
         });
+        await AuditRepository(txn).log(
+          AuditAction.stocktakeOpen,
+          entityType: 'stocktake',
+          entityId: id,
+          details: {
+            'name': name.trim(),
+            'location_name': await ActivityLog.place(txn, locationId),
+            'note': _blankToNull(note),
+          },
+        );
+        return id;
       });
 
   /// The uuids (text) of [ids] of [table] — products, product groups or

@@ -96,9 +96,14 @@ void main() {
     // The audit log's details: each read is a type test; the number
     // itself is read by its key in `documentNo(key)`, which shows it
     // through `seriesNumberOf` with its device's prefix (app 1.4.1).
-    'lib/features/security/audit_log_screen.dart': (
+    // The lines of the activity log moved out of the screen in app 2.0.4.
+    'lib/features/activity/activity_text.dart': (
       3,
       '3 type tests',
+    ),
+    'lib/features/activity/activity_details_screen.dart': (
+      2,
+      '2 null tests: which kind of document does "Open" open?',
     ),
     'lib/features/security/audit_user_facts.dart': (
       2,

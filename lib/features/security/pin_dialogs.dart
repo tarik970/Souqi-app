@@ -74,6 +74,28 @@ Future<bool> requirePin(
   return ok == true;
 }
 
+/// THE OWNER'S PIN, ALWAYS (app 2.0.4) — for what cannot be undone and only
+/// the owner decides ("Void anyway"): asked also when it was entered a
+/// minute ago. In a shop with users: the signed-in Owner's own PIN, or — for
+/// anybody else — an Owner's, once. In a shop without users: the shop's PIN
+/// (chosen now if there is none). Null = not allowed.
+Future<Approval?> requireOwnerPin(
+  BuildContext context, {
+  String? reason,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final session = container.read(userSessionProvider);
+  if (!session.multiUser) {
+    return await requirePin(context, reason: reason) ? Approval.own : null;
+  }
+  if (!session.isOwner) return authorizeBy(context, null);
+  final entered = await showDialog<bool>(
+    context: context,
+    builder: (_) => const OwnPinDialog(),
+  );
+  return entered == true ? Approval.own : null;
+}
+
 /// SEVERAL DEVICES (app 1.4.1): the shop's PIN — like its users and roles —
 /// comes from the main device. A client of a shop that has no PIN yet does
 /// not open "Choose a PIN" (the database would refuse it when it is

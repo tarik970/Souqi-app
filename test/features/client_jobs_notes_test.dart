@@ -125,7 +125,7 @@ void main() {
       onDb(tester, () => SyncRepository(database.db).pendingUploads());
 
   Future<List<String>> audit(WidgetTester tester) => onDb(tester, () async {
-        final rows = await database.db.query('audit_log', orderBy: 'id');
+        final rows = await sensitive(database.db);
         return [for (final row in rows) row['action']! as String];
       });
 

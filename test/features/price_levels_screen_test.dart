@@ -33,7 +33,7 @@ void main() {
 
   Future<List<Map<String, Object?>>> audit(WidgetTester tester) => onDb(
         tester,
-        () => database.db.query('audit_log', orderBy: 'id ASC'),
+        () => sensitive(database.db),
       );
 
   Finder tile(int id) => find.byKey(ValueKey('price-level-$id'));

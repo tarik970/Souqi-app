@@ -8,7 +8,6 @@ import 'package:souqi/config/features.dart';
 import 'package:souqi/core/constants/settings_keys.dart';
 import 'package:souqi/core/providers.dart';
 import 'package:souqi/data/db/app_database.dart';
-import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/customer_repository.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
 import 'package:souqi/data/repositories/invoice_repository.dart';
@@ -183,7 +182,9 @@ void main() {
     String table, {
     String? orderBy,
   }) =>
-      db(tester, () => database.db.query(table, orderBy: orderBy ?? 'id'));
+      db(tester, () => table == 'audit_log'
+          ? sensitive(database.db)
+          : database.db.query(table, orderBy: orderBy ?? 'id'));
 
   Future<int> balance(WidgetTester tester, int customer) =>
       db(tester, () => debts.balanceOf(customer));
@@ -770,7 +771,7 @@ void main() {
 
         expect(find.byType(SaleInvoiceScreen), findsOneWidget);
         expect(await balance(tester, ahmad), 14000);
-        final log = (await db(tester, () => AuditRepository(database.db).list()))
+        final log = (await db(tester, () => sensitiveEntries(database.db)))
             .single;
         expect(log.action, 'CREDIT_LIMIT_OVERRIDE');
         expect(log.details['customer'], 'Ahmad Hasan');
@@ -1056,7 +1057,7 @@ void main() {
           reason: 'a reversal cannot be reversed');
 
       final log =
-          (await db(tester, () => AuditRepository(database.db).list())).single;
+          (await db(tester, () => sensitiveEntries(database.db))).single;
       expect(log.action, 'DEBT_REVERSAL');
       expect(log.details['reason'], 'wrong customer');
       expect(log.details['receipt_no'], 1);

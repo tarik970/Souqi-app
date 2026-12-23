@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../activity/activity_alerts_screen.dart' show activityAlertsProvider;
 import '../expenses/expense_providers.dart';
 import '../products/bulk_price_screen.dart' show refreshPrices;
 import '../products/cost_providers.dart';
@@ -14,6 +15,7 @@ import '../settings/storage_providers.dart' show continueArchiveOf;
 import '../settings/wholesale_settings.dart' show refreshWholesaleState;
 import '../year_archive/archive_sync_widgets.dart' show cardsAwaitedProvider;
 import '../shifts/shift_providers.dart';
+import '../security/audit_providers.dart' show auditLogProvider;
 import '../users/user_session.dart';
 import '../users/users_providers.dart';
 import 'live_apply.dart';
@@ -152,6 +154,16 @@ class SyncRefresher {
         }),
       );
     }
+    // THE ACTIVITY LOG of another device arrived (app 2.0.4): what it says
+    // the owner should know, and the log itself where it is open. (Not "the
+    // books" below: every price that is changed has a line there now.)
+    if (tables.contains('audit_log')) {
+      container.invalidate(auditLogProvider);
+      refreshReview(container);
+    }
+    if (tables.contains('audit_log') || settings) {
+      container.invalidate(activityAlertsProvider);
+    }
     if (tables.contains('devices')) {
       container
         ..invalidate(shopDevicesProvider)
@@ -201,5 +213,6 @@ class SyncRefresher {
       !_shifts.contains(table) &&
       !_people.contains(table) &&
       table != 'expenses' &&
+      table != 'audit_log' &&
       table != 'devices';
 }

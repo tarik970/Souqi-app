@@ -537,6 +537,37 @@ class StockLedger {
     return moved;
   }
 
+  /// GOODS WENT BACK from a purchase that was voided without waiting for the
+  /// rest of it (app 2.0.4): of such a purchase nothing stays, this neither.
+  Future<Set<StockKey>> purchaseReturnsUndone(int purchaseId) async {
+    final rows = await _db.rawQuery(
+      'SELECT m.* FROM stock_movements m '
+      'JOIN purchase_return_items b ON b.id = m.purchase_return_item_id '
+      'JOIN purchase_returns r ON r.id = b.purchase_return_id '
+      "WHERE r.purchase_id = ? AND m.type = 'PURCHASE_RETURN' ORDER BY m.id",
+      [purchaseId],
+    );
+    final moved = <StockKey>{};
+    for (final row in rows) {
+      final value = row['value_base_minor'] as int?;
+      final key = await _write({
+        'uuid': StockIds.of(row['uuid'], StockIds.cancelled),
+        'type': StockMovementType.reversal.db,
+        'moved_at': row['moved_at'],
+        'location_id': row['location_id'],
+        'product_id': row['product_id'],
+        'qty_thousandths': -(row['qty_thousandths']! as int),
+        'base_unit_name': row['base_unit_name'],
+        'value_base_minor': value == null ? null : -value,
+        'doc_no': row['doc_no'],
+        'purchase_return_item_id': row['purchase_return_item_id'],
+        'reverses_id': row['id'],
+      });
+      if (key != null) moved.add(key);
+    }
+    return moved;
+  }
+
   /// "CORRECT THE COST": from now on one base unit of [productId] costs
   /// [costE6] (millionths of a minor unit of [currencyCode]) — the average
   /// starts again from there. Moves nothing. Returns the id of the entry.

@@ -1087,7 +1087,11 @@ void main() {
           reason: name,
         );
       }
-      expect(schema13.keys.toSet().difference(created.keys.toSet()), isEmpty);
+      expect(
+        schema13.keys.toSet().difference(created.keys.toSet()),
+        {'idx_audit_created'},
+        reason: 'version 16 reads the activity log by another index',
+      );
       // What it made AGAIN: the change log, the tombstones, and every
       // trigger that reads the device. Everything else is word for word
       // what version 13 left — every table of the shop's data above all.
@@ -1103,6 +1107,7 @@ void main() {
       };
       for (final MapEntry(key: name, value: sql) in schema13.entries) {
         if (remade.contains(name)) continue;
+        if (v16AuditIndexes.contains(name)) continue;
         expect(sqlBefore15(name, unnormalised[name]), sql, reason: name);
       }
       for (final name in remade) {

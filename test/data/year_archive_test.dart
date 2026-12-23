@@ -6,12 +6,15 @@ import 'package:souqi/core/backup/archive_file.dart';
 import 'package:souqi/core/backup/backup_crypto.dart';
 import 'package:souqi/data/backup/year_archive_service.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/repositories/activity_repository.dart';
 import 'package:souqi/data/repositories/archive_repository.dart';
 import 'package:souqi/data/repositories/invoice_correction_repository.dart';
 import 'package:souqi/data/repositories/profit_repository.dart';
 import 'package:souqi/data/repositories/stats_repository.dart';
 import 'package:souqi/data/repositories/year_archive_repository.dart';
+import 'package:souqi/domain/models/activity.dart';
 import 'package:souqi/domain/models/voucher.dart';
+import 'package:souqi/features/activity/activity_details_screen.dart';
 import 'package:sqflite/sqflite.dart' show Sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -791,6 +794,34 @@ void main() {
       // The codes of the archived sale can still be read where they are
       // kept: the code stock.
       expect(await shop.codeStatuses(), ['SOLD', 'SOLD']);
+    });
+
+    test('THE ACTIVITY LOG of the year stays, and can be read and searched '
+        '(app 2.0.4): its sales, their amounts, whose they were — only the '
+        'paper itself is in the archive', () async {
+      final log = ActivityRepository(shop.db);
+      final filter = ActivityFilter(
+        kind: ActivityKind.sales,
+        customerId: shop.ahmad,
+      );
+      List<(int, int?, Object?)> of(ActivityPage page) => [
+            for (final e in page.entries)
+              (e.id, e.amountMinor, e.details['invoice_no']),
+          ];
+      final before = of(await log.page(filter));
+      expect(before, isNotEmpty);
+      await bench.archive(shop.db);
+      expect(of(await log.page(filter)), before);
+      final gone = [
+        for (final entry in (await log.page(filter)).entries)
+          await activityTargetOf(shop.db, entry, may: (_) => true),
+      ];
+      expect(
+        [for (final target in gone) target?.kind],
+        everyElement(ActivityTargetKind.invoice),
+      );
+      expect([for (final target in gone) target?.id], contains(isNull),
+          reason: 'the archived ones are said to be gone from here');
     });
 
     test('the run and its audit line: label, invoices, file, amount',

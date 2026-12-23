@@ -14,8 +14,11 @@ import 'package:souqi/data/repositories/debt_repository.dart';
 import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
+import 'package:souqi/domain/models/activity.dart';
 import 'package:souqi/domain/models/cart.dart';
 import 'package:souqi/domain/models/customer.dart';
+import 'package:souqi/features/activity/activity_alerts_screen.dart';
+import 'package:souqi/features/activity/activity_filter_screen.dart';
 import 'package:souqi/features/archive/archive_screen.dart';
 import 'package:souqi/features/archive/invoice_detail_screen.dart';
 import 'package:souqi/features/currencies/currencies_screen.dart';
@@ -57,6 +60,8 @@ import 'package:souqi/features/sale/rates_sheet.dart';
 import 'package:souqi/features/sale/sale_invoice_screen.dart';
 import 'package:souqi/features/sale/sale_providers.dart';
 import 'package:souqi/features/sale/sale_screen.dart';
+import 'package:souqi/features/security/audit_log_screen.dart';
+import 'package:souqi/features/security/audit_providers.dart';
 import 'package:souqi/features/security/pin_dialogs.dart';
 import 'package:souqi/features/security/pin_recovery.dart';
 import 'package:souqi/features/settings/device_settings.dart';
@@ -3305,6 +3310,53 @@ void main() {
       shown: find.byKey(const ValueKey('purchase-reason-dialog')),
       button: dialogCancel,
       keyboard: true,
+    ),
+    Closable(
+      'activity log: the filters page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ActivityFilterScreen(
+                filter: ActivityFilter.none,
+                reader: ActivityReader.everything,
+              ),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(ActivityFilterScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'activity log page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AuditLogScreen()),
+          )),
+      open: openHost,
+      shown: find.byType(AuditLogScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'the limits of the alerts page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ActivityAlertSettingsScreen(),
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(ActivityAlertSettingsScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'purchase: a part of it has not arrived',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const PurchaseWaitingDialog(device: 'Counter 2'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('purchase-waiting-dialog')),
+      button: find.byKey(const ValueKey('purchase-wait')),
     ),
     Closable(
       'supplier: balance at the start dialog',

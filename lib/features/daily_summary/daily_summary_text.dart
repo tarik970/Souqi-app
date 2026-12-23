@@ -1,9 +1,11 @@
 import '../../core/format/region_format.dart';
+import '../../core/l10n/languages.dart';
 import '../../core/money/money_format.dart';
 import '../../core/platform/report_platform.dart';
 import '../../data/repositories/daily_summary_repository.dart';
 import '../../domain/models/daily_summary.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../activity/alert_text.dart';
 
 /// The words of the daily summary — the notification, the text the owner
 /// shares, and the pieces the screen and the paper have in common. Pure:
@@ -254,6 +256,16 @@ class SummaryLines {
           value: summaryCount(summary.lowStockCount, language),
         );
 
+  /// THE ALERTS OF THE DAY (app 2.0.4): "3 voids by Ahmad", "Cash short by
+  /// 5,000 by Sami on B".
+  List<String> get alerts => [
+        for (final alert in summary.alerts)
+          capitalizeFirst(
+            activityAlertText(l10n, alert, locale: language, money: _money),
+            language,
+          ),
+      ];
+
   /// "Sugar" → its amount, the best seller first.
   List<SummaryLine> get topProducts => [
         for (final product in summary.topProducts)
@@ -305,6 +317,13 @@ String dailySummaryText(
       ..add('${l10n.shiftsTitle}:')
       ..addAll(shifts.map(line));
     if (lines.shiftsTotal case final total?) out.add(line(total));
+  }
+  final alerts = lines.alerts;
+  if (alerts.isNotEmpty) {
+    out
+      ..add('')
+      ..add('${l10n.actAlertsTitle}:')
+      ..addAll(alerts.map((alert) => '• $alert'));
   }
   final top = lines.topProducts;
   if (top.isNotEmpty) {

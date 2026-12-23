@@ -49,6 +49,9 @@ void main() {
     'devices': {'location_id'},
     'voucher_batches': {'purchase_item_id'},
     'shift_cash': {'suppliers_minor'},
+    // Version 16 (the activity log): worked out for the lines that were
+    // there, see migration_v16_test.dart.
+    'audit_log': {'customer_id', 'amount_minor', 'search'},
   };
   const localTables = {'stock_levels', 'stock_costs', 'stock_drafts'};
 
@@ -89,7 +92,15 @@ void main() {
           final row = Map.of(after[table]![i]);
           for (final column in added) {
             expect(row.containsKey(column), isTrue, reason: '$table.$column');
-            expect(row.remove(column), isNull, reason: '$table.$column');
+            final value = row.remove(column);
+            if (table == 'audit_log') continue;
+            expect(value, isNull, reason: '$table.$column');
+          }
+          if (table == 'audit_log' &&
+              row['entity_type'] == 'product' &&
+              rows[i]['product_id'] == null) {
+            expect(row['product_id'], row['entity_id']);
+            row['product_id'] = null;
           }
           expect(row, rows[i], reason: '$table, row $i');
         }

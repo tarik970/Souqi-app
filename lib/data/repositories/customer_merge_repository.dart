@@ -200,6 +200,11 @@ class CustomerMergeRepository {
     return hex;
   }
 
+  /// MAIN DEVICE: whether the customer [uuid] was merged into another one
+  /// (and that was not taken back).
+  static Future<bool> isMergedAway(DatabaseExecutor db, Object? uuid) async =>
+      await SyncStore(db).read('$mergedPrefix${_hex(uuid)}') != null;
+
   static const List<(String, String, String)> _links = [
     ('accounts', 'customer_accounts', 'customer_id'),
     ('invoices', 'invoices', 'customer_id'),
@@ -435,6 +440,12 @@ class CustomerMergeRepository {
       if (row.deleted) continue;
       String? customer;
       final table = row.table;
+      if (row.table == 'customers') {
+        // The merged customer itself, which this device did not have when
+        // it learned of the merge: switched off ([_absorb]).
+        if (target(row.uuidHex) != null) late[row.uuidHex] ??= {};
+        continue;
+      }
       if (row.table == 'debt_transactions') {
         customer = row.parents['customer_id'];
       } else {

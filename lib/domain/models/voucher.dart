@@ -308,6 +308,11 @@ class AuditEntry {
     this.userId,
     this.userName,
     this.documentPrefixes = const {},
+    this.entityType,
+    this.entityId,
+    this.customerId,
+    this.amountMinor,
+    this.deviceNo = 0,
   });
 
   final int id;
@@ -328,6 +333,18 @@ class AuditEntry {
   /// before it had them.
   final int? userId;
   final String? userName;
+
+  /// What the line is about, and the customer it belongs to (app 2.0.4): what
+  /// a tap opens. The row may be gone — deleted, or in an archived year.
+  final String? entityType;
+  final int? entityId;
+  final int? customerId;
+
+  /// The line's amount in the base currency, where it has one.
+  final int? amountMinor;
+
+  /// The device it was done on (0 = the first device of the shop).
+  final int deviceNo;
 
   /// One of [AuditAction]'s `db` values; kept as text so a row written by a
   /// newer version of the app still lists.
@@ -357,6 +374,11 @@ class AuditEntry {
         userId: userId,
         userName: userName,
         documentPrefixes: prefixes,
+        entityType: entityType,
+        entityId: entityId,
+        customerId: customerId,
+        amountMinor: amountMinor,
+        deviceNo: deviceNo,
       );
 }
 
@@ -668,6 +690,11 @@ enum AuditAction {
   /// A purchase voided (also as the first half of a correction): its number,
   /// supplier, total and why; goods sent back to the supplier.
   purchaseVoid('PURCHASE_VOID'),
+
+  /// "Void anyway" (app 2.0.4): a purchase of which a part never arrived,
+  /// because the device that has it does not come back — voided by the owner
+  /// on the main device; `device_name` is whose part is missing.
+  purchaseVoidAnyway('PURCHASE_VOID_ANYWAY'),
   purchaseReturn('PURCHASE_RETURN'),
 
   /// An entry of a supplier's account cancelled, a starting balance or a
@@ -705,7 +732,67 @@ enum AuditAction {
   /// stocktake was finished.
   syncTransferTwice('SYNC_TRANSFER_TWICE'),
   syncTransferExtra('SYNC_TRANSFER_EXTRA'),
-  syncLateCount('SYNC_LATE_COUNT');
+  syncLateCount('SYNC_LATE_COUNT'),
+
+  // ---- The activity log (app 2.0.4) -------------------------------------------
+  /// EVERY SALE: its number, total, customer and discount; on a counter that
+  /// had not reached the main device for a while, for how many minutes. Its
+  /// discount and every line sold below cost have a line of their own.
+  sale('SALE'),
+  saleDiscount('SALE_DISCOUNT'),
+  saleBelowCost('SALE_BELOW_COST'),
+
+  /// One invoice deleted (its number, total, customer), or many at once (how
+  /// many, up to which day, or by the automatic clean-up).
+  invoiceDelete('INVOICE_DELETE'),
+
+  /// One saved price or cost changed, by hand or by a sale: what it was and
+  /// what it is, and of what (the product, one of its packages, a level).
+  priceChange('PRICE_CHANGE'),
+  costChange('COST_CHANGE'),
+
+  /// A product or a customer added, changed (`changes`: field → what it was,
+  /// what it is), switched off or on, deleted.
+  productCreate('PRODUCT_CREATE'),
+  productEdit('PRODUCT_EDIT'),
+  productOff('PRODUCT_OFF'),
+  productOn('PRODUCT_ON'),
+  productDelete('PRODUCT_DELETE'),
+  customerCreate('CUSTOMER_CREATE'),
+  customerEdit('CUSTOMER_EDIT'),
+  customerOff('CUSTOMER_OFF'),
+  customerOn('CUSTOMER_ON'),
+
+  /// A payment taken from a customer; a debt or a starting balance written
+  /// down by hand.
+  debtPayment('DEBT_PAYMENT'),
+  debtAdd('DEBT_ADD'),
+
+  expenseAdd('EXPENSE_ADD'),
+
+  /// Goods counted, a stocktake begun, goods received, sent to another place,
+  /// received there, called back; a supplier paid, added or changed.
+  stockCount('STOCK_COUNT'),
+  stocktakeOpen('STOCKTAKE_OPEN'),
+  purchaseReceive('PURCHASE_RECEIVE'),
+  transferSend('TRANSFER_SEND'),
+  transferReceive('TRANSFER_RECEIVE'),
+  transferCancel('TRANSFER_CANCEL'),
+  supplierPayment('SUPPLIER_PAYMENT'),
+  supplierSave('SUPPLIER_SAVE'),
+
+  /// Who signed in and out, and every wrong PIN: whose, and which one in a
+  /// row. Never what was typed.
+  signIn('SIGN_IN'),
+  signOut('SIGN_OUT'),
+  pinFailed('PIN_FAILED'),
+
+  /// A setting that has no action of its own: which, what it was, what it is.
+  settingChange('SETTING_CHANGE'),
+
+  /// An exchange rate; a currency added, changed, switched on or off.
+  rateChange('RATE_CHANGE'),
+  currencyChange('CURRENCY_CHANGE');
 
   const AuditAction(this.db);
 

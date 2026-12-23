@@ -1,11 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:souqi/config/features.dart';
 import 'package:souqi/data/db/sync_schema.dart';
+import 'package:souqi/data/repositories/audit_repository.dart';
+import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/product_group_repository.dart';
 import 'package:souqi/data/repositories/purchase_switch.dart';
+import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/domain/models/permission.dart';
 import 'package:souqi/domain/models/supplier.dart';
+import 'package:souqi/domain/models/voucher.dart';
 import 'package:souqi/features/home/home_screen.dart';
 import 'package:souqi/features/products/product_form_screen.dart';
 import 'package:souqi/features/products/product_groups_screen.dart';
@@ -352,10 +358,8 @@ void main() {
       expect(await has(tester, shop.shop.sugar), 3);
     });
 
-    permTest('not all of it has arrived here (app 2.0.3): void and correct say '
-        'which device the rest comes from, and ask nothing', (tester) async {
-      await open(tester);
-      final id = await onDb(tester, () async {
+    /// A purchase of Counter 2, a line of which is still to come.
+    Future<int> waiting(WidgetTester tester) => onDb(tester, () async {
         final db = shop.shop.db;
         await makeHub(shop.shop.database);
         final counter = await admit(
@@ -375,20 +379,105 @@ void main() {
         );
         return id;
       });
+
+    permTest('not all of it has arrived here (app 2.0.3): correct says which '
+        'device the rest comes from and asks nothing; void asks whether to '
+        'wait', (tester) async {
+      await open(tester);
+      final id = await waiting(tester);
       const text = 'Waiting for the rest of this purchase from Counter 2';
       await show(tester, PurchaseDetailScreen(purchaseId: id));
-      for (final item in ['purchase-void', 'purchase-correct']) {
-        await menu(tester, item);
-        expect(key('purchase-reason-dialog'), findsNothing, reason: item);
-        expect(find.text(text), findsOneWidget, reason: item);
-        ScaffoldMessenger.of(tester.element(key('purchase-menu')))
-            .clearSnackBars();
-        await animated(tester);
-        expect(find.text(text), findsNothing);
-      }
+      await menu(tester, 'purchase-correct');
+      expect(key('purchase-reason-dialog'), findsNothing);
+      expect(find.textContaining(text), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(key('purchase-menu')))
+          .clearSnackBars();
+      await animated(tester);
+      expect(find.textContaining(text), findsNothing);
+
+      await menu(tester, 'purchase-void');
+      expect(key('purchase-waiting-dialog'), findsOneWidget);
+      expect(find.textContaining('Counter 2 still has the rest'),
+          findsOneWidget);
+      await tester.tap(key('purchase-wait'));
+      await animated(tester);
+      expect(key('purchase-waiting-dialog'), findsNothing);
+      expect(key('pin-entry-dialog'), findsNothing);
+      expect(find.text('Voided'), findsNothing);
       // Goods can go back all the same.
       await menu(tester, 'purchase-return');
       expect(find.byType(PurchaseReturnScreen), findsOneWidget);
+    });
+
+    permTest('VOID ANYWAY (app 2.0.4): the PIN — also when it was entered a '
+        'moment ago —, the warning, a reason; then it is voided and the '
+        'activity log says so', (tester) async {
+      await open(tester);
+      final id = await waiting(tester);
+      await onDb(tester, () async {
+        await PinRepository(SettingsRepository(shop.shop.db)).set('1234');
+        return true;
+      });
+      await show(tester, PurchaseDetailScreen(purchaseId: id));
+
+      Future<void> enter(String pin) async {
+        await tester.enterText(
+          find.descendant(
+            of: key('pin-entry-dialog'),
+            matching: find.byType(EditableText),
+          ),
+          pin,
+        );
+        await tester.tap(key('pin-entry-ok'));
+        await animated(tester);
+        await settle(tester, 20);
+      }
+
+      Future<bool> isVoided() => onDb(
+            tester,
+            () async =>
+                (await shop.purchases.byId(id))!.isVoided,
+          );
+
+      await menu(tester, 'purchase-void');
+      await tester.tap(key('purchase-void-anyway'));
+      await animated(tester);
+      expect(key('pin-entry-dialog'), findsOneWidget);
+      // The wrong one gets nowhere.
+      await enter('9999');
+      expect(key('pin-entry-dialog'), findsOneWidget);
+      expect(await isVoided(), isFalse);
+      await enter('1234');
+      expect(key('purchase-reason-dialog'), findsOneWidget);
+      expect(find.textContaining('This cannot be undone'), findsOneWidget);
+      // Without a reason nothing happens.
+      await tester.tap(key('purchase-reason-ok'));
+      await animated(tester);
+      expect(await isVoided(), isFalse);
+      await tester.tap(find.text('Cancel'));
+      await animated(tester);
+      expect(await isVoided(), isFalse);
+
+      // Again: the PIN is asked again.
+      await menu(tester, 'purchase-void');
+      await tester.tap(key('purchase-void-anyway'));
+      await animated(tester);
+      expect(key('pin-entry-dialog'), findsOneWidget);
+      await enter('1234');
+      await type(tester, 'purchase-reason', 'the phone is lost');
+      await tester.tap(key('purchase-reason-ok'));
+      await animated(tester);
+      await settle(tester, 20);
+      expect(await isVoided(), isTrue);
+      expect(find.text('Voided'), findsOneWidget);
+      final line = await onDb(
+        tester,
+        () async => (await AuditRepository(shop.shop.db).list())
+            .firstWhere((e) => e.action == AuditAction.purchaseVoidAnyway.db),
+      );
+      expect(line.details['device_name'], 'Counter 2');
+      expect(line.details['reason'], 'the phone is lost');
+      expect(jsonEncode(line.details), isNot(contains('1234')));
     });
 
     permTest('correct: the old lines are there; the old one leads to the new '

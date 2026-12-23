@@ -63,7 +63,9 @@ void main() {
       );
 
   Future<List<Map<String, Object?>>> rows(WidgetTester tester, String table) =>
-      db(tester, () => database.db.query(table, orderBy: 'id ASC'));
+      db(tester, () => table == 'audit_log'
+          ? sensitive(database.db)
+          : database.db.query(table, orderBy: 'id ASC'));
 
   Future<void> pump(
     WidgetTester tester,

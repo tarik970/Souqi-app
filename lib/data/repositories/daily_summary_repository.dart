@@ -2,10 +2,12 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/utils/shop_clock.dart';
+import '../../domain/models/activity.dart';
 import '../../domain/models/daily_summary.dart';
 import '../../domain/models/debt_report.dart';
 import '../../domain/models/profit.dart';
 import '../../domain/models/shift.dart';
+import 'activity_alerts.dart';
 import 'debt_repository.dart';
 import 'device_scope.dart';
 import 'profit_repository.dart';
@@ -141,11 +143,13 @@ class DailySummaryRepository {
   /// on (`featureOn(Feature.shifts)`) — the day's shifts are read too.
   /// [withStock]: the shop keeps stock (`featureOn(Feature.inventory)`) —
   /// how many products are low is read too, for today's summary.
+  /// [withAlerts]: whoever it is for may see the whole activity log.
   Future<DailySummary> forDay(
     DateTime day, {
     required bool withProfit,
     bool withShifts = false,
     bool withStock = false,
+    bool withAlerts = false,
     int? deviceNo,
   }) async {
     final sale = DeviceScope.number('i.invoice_no', deviceNo);
@@ -261,6 +265,25 @@ class DailySummaryRepository {
       archivedLeftOut: period.archivedLeftOut,
       lowStockCount:
           withStock && from == localDayOf(ShopClock.now()) ? await _low() : 0,
+      alerts: withAlerts ? await _alerts(from, to, deviceNo) : const [],
+    );
+  }
+
+  /// What the activity log says of the day that the owner wants to know (app
+  /// 2.0.4) — nothing while the shop does not want it in here.
+  Future<List<ActivityAlert>> _alerts(
+    DateTime from,
+    DateTime to,
+    int? deviceNo,
+  ) async {
+    final alerts = ActivityAlerts(_db);
+    final limits = await alerts.limits();
+    if (!limits.inSummary) return const [];
+    return alerts.between(
+      from,
+      to,
+      limits: limits,
+      reach: (userId: null, deviceNo: deviceNo),
     );
   }
 

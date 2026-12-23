@@ -105,7 +105,7 @@ void main() {
       );
 
   Future<List<String>> audit(WidgetTester tester) => db(tester, () async {
-        final rows = await database.db.query('audit_log', orderBy: 'id');
+        final rows = await sensitive(database.db);
         return [for (final row in rows) row['action'] as String];
       });
 
@@ -272,7 +272,7 @@ void main() {
           findsNothing);
       final rows = await db(
         tester,
-        () => database.db.query('audit_log', orderBy: 'id'),
+        () => sensitive(database.db),
       );
       expect(rows.single['action'], 'DEBT_REPORT_FOLDER');
       expect(rows.single['details'] as String, contains('Reports'));

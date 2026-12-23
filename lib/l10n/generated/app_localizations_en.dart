@@ -1660,14 +1660,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinReasonCodes => 'Card codes are protected by the PIN.';
 
   @override
-  String get auditLogTitle => 'Audit log';
+  String get auditLogTitle => 'Activity log';
 
   @override
-  String get auditLogHint =>
-      'Codes revealed, reprinted, voided, loaded or exported';
+  String get auditLogHint => 'Who did what, when and on which device';
 
   @override
-  String get auditEmpty => 'No sensitive actions in this period';
+  String get auditEmpty => 'Nothing was recorded in this period';
 
   @override
   String get loadMore => 'Show more';
@@ -2047,14 +2046,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voidCodeMessage =>
-      'The card will count as neither sold nor in stock. This is written to the audit log.';
+      'The card will count as neither sold nor in stock. This is written to the activity log.';
 
   @override
   String get returnCodeTitle => 'Return this code to stock?';
 
   @override
   String get returnCodeMessage =>
-      'The card becomes available for sale again. This is written to the audit log.';
+      'The card becomes available for sale again. This is written to the activity log.';
 
   @override
   String get reasonLabel => 'Reason';
@@ -2941,7 +2940,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinAutoLockHint =>
-      'What the PIN opens — the debts, the audit log, card codes — locks again after this long without a touch, and at once when you leave the app.';
+      'What the PIN opens — the debts, the activity log, card codes — locks again after this long without a touch, and at once when you leave the app.';
 
   @override
   String minutesCount(int minutes) {
@@ -6059,7 +6058,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expenseDeleteMessage(String category, String amount) {
-    return '$category — $amount. The deletion is written to the audit log.';
+    return '$category — $amount. The deletion is written to the activity log.';
   }
 
   @override
@@ -8523,7 +8522,7 @@ class AppLocalizationsEn extends AppLocalizations {
           'This device will sell for $days more days without the main device.',
       one: 'This device will sell for 1 more day without the main device.',
     );
-    return '$_temp0 This is written to the audit log.';
+    return '$_temp0 This is written to the activity log.';
   }
 
   @override
@@ -10048,7 +10047,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get handinReviewGoneBody =>
-      'Received from a removed device, which changed it after it was deleted here. It was not put back; what that device held is kept in the audit log.';
+      'Received from a removed device, which changed it after it was deleted here. It was not put back; what that device held is kept in the activity log.';
 
   @override
   String get hubmPromoteButton => 'Make this phone the main device';
@@ -13394,4 +13393,706 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purPlace => 'Place';
+
+  @override
+  String get purWaitHint =>
+      'If it never comes back, the owner can void this purchase anyway — on the main device.';
+
+  @override
+  String get purAnywayTitle => 'A part of this purchase has not arrived';
+
+  @override
+  String purAnywayText(String device) {
+    return '$device still has the rest of this purchase. If that device is only switched off or away, wait: turn it on near the main device and it brings the rest by itself.\n\nIf it is lost or broken and never comes back, you can void the purchase anyway. The owner\'s PIN is needed.';
+  }
+
+  @override
+  String get purAnywayWait => 'Wait';
+
+  @override
+  String get purAnywayDo => 'Void anyway';
+
+  @override
+  String purAnywayWarning(String device) {
+    return 'The whole purchase is voided: goods that arrived leave the stock, and nothing of it is owed or paid any more. If $device comes back after all, what it still brings of this purchase is taken back too. This cannot be undone. It is written to the activity log.';
+  }
+
+  @override
+  String get purAuditVoidAnyway =>
+      'Purchase voided without waiting for the rest';
+
+  @override
+  String purAuditMissingFrom(String device) {
+    return 'missing: $device';
+  }
+
+  @override
+  String get ownerPinReason => 'Only the owner may do this.';
+
+  @override
+  String get actPerm => 'View the activity log';
+
+  @override
+  String get actScopeLabel => 'Activity log: whose';
+
+  @override
+  String get actScopeAll => 'Everything';
+
+  @override
+  String get actScopeOwn => 'Only what they did themselves';
+
+  @override
+  String actScopeDevice(String device) {
+    return 'Only the device $device';
+  }
+
+  @override
+  String actScopeUser(String name) {
+    return 'Only the user $name';
+  }
+
+  @override
+  String get actScopeNote => 'You see a part of the log.';
+
+  @override
+  String get actNotAllowed => 'You are not allowed to open the activity log.';
+
+  @override
+  String get actSale => 'Sale';
+
+  @override
+  String get actSaleDiscount => 'Discount given';
+
+  @override
+  String get actSaleBelowCost => 'Sold below cost';
+
+  @override
+  String get actInvoiceDelete => 'Invoices deleted';
+
+  @override
+  String get actPriceChange => 'Price changed';
+
+  @override
+  String get actCostChange => 'Cost changed';
+
+  @override
+  String get actProductCreate => 'Product added';
+
+  @override
+  String get actProductEdit => 'Product changed';
+
+  @override
+  String get actProductOff => 'Product switched off';
+
+  @override
+  String get actProductOn => 'Product switched on again';
+
+  @override
+  String get actProductDelete => 'Product deleted';
+
+  @override
+  String get actCustomerCreate => 'Customer added';
+
+  @override
+  String get actCustomerEdit => 'Customer changed';
+
+  @override
+  String get actCustomerOff => 'Customer removed from the list';
+
+  @override
+  String get actCustomerOn => 'Customer back on the list';
+
+  @override
+  String get actDebtPayment => 'Debt payment received';
+
+  @override
+  String get actDebtAdd => 'Debt entered by hand';
+
+  @override
+  String get actExpenseAdd => 'Expense recorded';
+
+  @override
+  String get actStockCount => 'Stock counted';
+
+  @override
+  String get actStocktakeOpen => 'Stocktake started';
+
+  @override
+  String get actPurchaseReceive => 'Goods received';
+
+  @override
+  String get actTransferSend => 'Transfer sent';
+
+  @override
+  String get actTransferReceive => 'Transfer: goods arrived';
+
+  @override
+  String get actTransferLost => 'Transfer: goods lost on the way';
+
+  @override
+  String get actTransferReturned => 'Transfer: goods never left';
+
+  @override
+  String get actTransferCancel => 'Transfer cancelled';
+
+  @override
+  String get actSupplierPayment => 'Supplier paid';
+
+  @override
+  String get actSupplierSave => 'Supplier added or changed';
+
+  @override
+  String get actSignIn => 'Signed in';
+
+  @override
+  String get actSignOut => 'Signed out';
+
+  @override
+  String get actPinFailed => 'Wrong PIN entered';
+
+  @override
+  String get actSettingChange => 'Setting changed';
+
+  @override
+  String get actRateChange => 'Exchange rate changed';
+
+  @override
+  String get actCurrencyChange => 'Currency changed';
+
+  @override
+  String actFactItems(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actFactUnpaid(String amount) {
+    return 'on account: $amount';
+  }
+
+  @override
+  String actFactOffline(String time) {
+    return 'main device not reached for $time';
+  }
+
+  @override
+  String actFactSoldFor(String amount) {
+    return 'sold for $amount';
+  }
+
+  @override
+  String actFactCost(String amount) {
+    return 'cost $amount';
+  }
+
+  @override
+  String actFactPercent(String percent) {
+    return '$percent %';
+  }
+
+  @override
+  String actFactPaidIn(String amount) {
+    return 'paid: $amount';
+  }
+
+  @override
+  String actFactCounted(String amounts) {
+    return 'Counted: $amounts';
+  }
+
+  @override
+  String actFactAttempts(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count wrong attempts in a row',
+      one: '1 wrong attempt in a row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actFactLocked(String time) {
+    return 'locked for $time';
+  }
+
+  @override
+  String get actFactRecovery => 'recovery code';
+
+  @override
+  String get actFactIdle => 'nobody touched the app';
+
+  @override
+  String get actFactNew => 'new';
+
+  @override
+  String get actFactCorrects => 'replaces an older purchase';
+
+  @override
+  String get actFactVoided => 'it was voided';
+
+  @override
+  String actFactOf(String date) {
+    return 'of $date';
+  }
+
+  @override
+  String actFactAccount(String number) {
+    return 'Account $number';
+  }
+
+  @override
+  String actFactPlace(String name) {
+    return 'Place: $name';
+  }
+
+  @override
+  String get actFieldActive => 'In use';
+
+  @override
+  String get actFieldLowStock => 'Warn when cards are at or under';
+
+  @override
+  String get actFieldMinStock => 'Minimum stock';
+
+  @override
+  String get actFieldNeedsAccount => 'Asks for a card or account number';
+
+  @override
+  String get actFieldFromCodes => 'Sold from the card stock';
+
+  @override
+  String get actFieldTracked => 'Stock is kept';
+
+  @override
+  String get actFieldDueDays => 'Days to pay';
+
+  @override
+  String get actFieldNextDue => 'Next renewal';
+
+  @override
+  String get actFieldDeliveryDays => 'Days until a delivery';
+
+  @override
+  String get actFieldNameAr => 'Arabic name';
+
+  @override
+  String get actFieldNameEn => 'English name';
+
+  @override
+  String get actFieldRound => 'Prices are rounded to';
+
+  @override
+  String get actFieldFactor => 'How many it holds';
+
+  @override
+  String get actListUnit => 'Unit';
+
+  @override
+  String get actListExpenseCategory => 'Expense category';
+
+  @override
+  String get actListRecurring => 'Monthly expense';
+
+  @override
+  String get actListGroup => 'Product group';
+
+  @override
+  String get actValueOn => 'on';
+
+  @override
+  String get actValueOff => 'off';
+
+  @override
+  String get actValueNone => '(empty)';
+
+  @override
+  String get actValueAuto => 'by its type';
+
+  @override
+  String get actValuePicture => 'a picture';
+
+  @override
+  String get actKindSales => 'Sales';
+
+  @override
+  String get actKindVoids => 'Voids & returns';
+
+  @override
+  String get actKindDiscounts => 'Discounts & below cost';
+
+  @override
+  String get actKindPrices => 'Prices & costs';
+
+  @override
+  String get actKindProducts => 'Products';
+
+  @override
+  String get actKindCustomers => 'Customers';
+
+  @override
+  String get actKindDebts => 'Debts & payments';
+
+  @override
+  String get actKindCash => 'Shifts, cash & expenses';
+
+  @override
+  String get actKindStock => 'Stock';
+
+  @override
+  String get actKindPurchases => 'Purchases & suppliers';
+
+  @override
+  String get actKindCards => 'Card codes';
+
+  @override
+  String get actKindDeletes => 'Deletes';
+
+  @override
+  String get actKindSignIns => 'Sign-ins & PINs';
+
+  @override
+  String get actKindUsers => 'Users & permissions';
+
+  @override
+  String get actKindSettings => 'Settings & licence';
+
+  @override
+  String get actKindDevices => 'Devices & sync';
+
+  @override
+  String get actKindBackups => 'Backups';
+
+  @override
+  String get actSearchHint => 'Search: name, number, reason…';
+
+  @override
+  String get actFilter => 'Filter';
+
+  @override
+  String get actFilterClear => 'Clear the filter';
+
+  @override
+  String get actFilterType => 'Type';
+
+  @override
+  String get actFilterUser => 'User';
+
+  @override
+  String get actFilterDevice => 'Device';
+
+  @override
+  String get actFilterProduct => 'Product';
+
+  @override
+  String get actFilterCustomer => 'Customer';
+
+  @override
+  String get actFilterAny => 'All';
+
+  @override
+  String get actFilterMin => 'Amount from';
+
+  @override
+  String get actFilterMax => 'Amount to';
+
+  @override
+  String get actFilterShow => 'Show';
+
+  @override
+  String get actEmptyFiltered => 'Nothing in the log fits this filter.';
+
+  @override
+  String actSince(String date) {
+    return 'Every sale and change is in this log since $date. Before that it has only the sensitive actions.';
+  }
+
+  @override
+  String get actDetailsTitle => 'Activity';
+
+  @override
+  String get actDetailWho => 'Who';
+
+  @override
+  String get actDetailWhere => 'Device';
+
+  @override
+  String get actDetailWhen => 'When';
+
+  @override
+  String get actDetailWhat => 'Details';
+
+  @override
+  String get actDetailChanged => 'What changed';
+
+  @override
+  String get actDetailBefore => 'Before';
+
+  @override
+  String get actDetailAfter => 'After';
+
+  @override
+  String get actDetailNoUser => 'No user was signed in';
+
+  @override
+  String get actDetailFixed =>
+      'Lines of this log cannot be changed or deleted.';
+
+  @override
+  String get actOpenInvoice => 'Open the invoice';
+
+  @override
+  String get actOpenReturn => 'Open the return';
+
+  @override
+  String get actOpenCustomer => 'Open the customer';
+
+  @override
+  String get actOpenProduct => 'Open the product';
+
+  @override
+  String get actOpenPurchase => 'Open the purchase';
+
+  @override
+  String get actOpenSupplier => 'Open the supplier';
+
+  @override
+  String get actOpenTransfer => 'Open the transfer';
+
+  @override
+  String get actOpenStocktake => 'Open the stocktake';
+
+  @override
+  String get actOpenShift => 'Open the shift';
+
+  @override
+  String get actOpenReceipt => 'Open the receipt';
+
+  @override
+  String get actOpenGone =>
+      'This document is no longer on this device: it was deleted, or it is in an archived year (Settings → Archive a year).';
+
+  @override
+  String get actExport => 'Export';
+
+  @override
+  String get actExportExcel => 'Export to Excel';
+
+  @override
+  String get actExportPdf => 'Export to PDF';
+
+  @override
+  String get actExportWorking => 'Creating the file…';
+
+  @override
+  String get actExportFailed => 'The file could not be made.';
+
+  @override
+  String actExportCut(String count) {
+    return 'The file holds only the newest lines (lines: $count). For the rest, choose a shorter period.';
+  }
+
+  @override
+  String actExportFilter(String text) {
+    return 'Filter: $text';
+  }
+
+  @override
+  String get actColWhat => 'Activity';
+
+  @override
+  String get actAlertsTitle => 'Alerts';
+
+  @override
+  String actAlertsHome(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count things to look at',
+      one: '1 thing to look at',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertsNone(String count) {
+    return 'Nothing unusual. Days looked at: $count.';
+  }
+
+  @override
+  String actAlertVoids(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count voids',
+      one: '1 void',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertDiscount(int n, String count, String percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count large discounts, up to $percent',
+      one: '1 large discount, $percent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertBelowCost(int n, String count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count items sold below cost',
+      one: '1 item sold below cost',
+    );
+    return '$_temp0, loss $amount';
+  }
+
+  @override
+  String actAlertShortage(String amount) {
+    return 'cash short by $amount';
+  }
+
+  @override
+  String actAlertPriceBack(String product, String time) {
+    return 'price of $product changed and changed back within $time';
+  }
+
+  @override
+  String actAlertOffline(int n, String count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count sales',
+      one: '1 sale',
+    );
+    return '$_temp0 while the main device was not reached ($time)';
+  }
+
+  @override
+  String actAlertPin(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count wrong PINs',
+      one: '1 wrong PIN',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actAlertBy(String what, String name) {
+    return '$what by $name';
+  }
+
+  @override
+  String actAlertOn(String what, String device) {
+    return '$what on $device';
+  }
+
+  @override
+  String actAlertByOn(String what, String name, String device) {
+    return '$what by $name on $device';
+  }
+
+  @override
+  String actMinutes(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String actHours(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get actSetTitle => 'Alerts';
+
+  @override
+  String get actSetHint =>
+      'What you are told about on the home page and in the daily summary';
+
+  @override
+  String get actSetVoids => 'Many voids by one user in a day';
+
+  @override
+  String get actSetVoidsLimit => 'From how many voids';
+
+  @override
+  String get actSetDiscount => 'Large discounts';
+
+  @override
+  String get actSetDiscountPercent => 'Above percent (%)';
+
+  @override
+  String get actSetDiscountAmount => 'Above amount (optional)';
+
+  @override
+  String get actSetBelowCost => 'Sales below cost';
+
+  @override
+  String get actSetShortage => 'Cash short when a shift is closed';
+
+  @override
+  String get actSetShortageLimit => 'Above amount (0 = any shortage)';
+
+  @override
+  String get actSetPriceBack => 'A price changed and changed back';
+
+  @override
+  String get actSetPriceBackLimit => 'Within how many minutes';
+
+  @override
+  String get actSetOffline => 'Sales while the main device is not reached';
+
+  @override
+  String get actSetOfflineLimit => 'Longer than how many minutes (at least 30)';
+
+  @override
+  String get actSetPin => 'Wrong PINs';
+
+  @override
+  String get actSetPinLimit => 'From how many in a day';
+
+  @override
+  String get actSetSummary => 'Also in the daily summary';
+
+  @override
+  String get actSetInvalid => 'Enter a whole number.';
+
+  @override
+  String get auditCurrencyField => 'Currency';
+
+  @override
+  String get actFieldDecimals => 'Decimal places';
+
+  @override
+  String get actColAmount => 'Amount';
+
+  @override
+  String get actFilterAmountWrong => 'This is not an amount.';
+
+  @override
+  String get actOpenExpense => 'Open the expense';
 }

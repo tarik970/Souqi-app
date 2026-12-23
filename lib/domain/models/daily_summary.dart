@@ -1,4 +1,5 @@
 import '../../data/repositories/stats_repository.dart';
+import 'activity.dart';
 import 'debt_report.dart';
 import 'profit.dart';
 import 'shift.dart';
@@ -31,7 +32,12 @@ class DailySummary {
     this.archivedLeftOut = false,
     this.lowStockCount = 0,
     this.cashSuppliersBaseMinor = 0,
+    this.alerts = const [],
   });
+
+  /// THE ALERTS OF THE DAY out of the activity log (app 2.0.4). Empty where
+  /// the shop does not want them in here, and for who may not read the log.
+  final List<ActivityAlert> alerts;
 
   /// Paid to suppliers out of the drawer on the day, less what they gave
   /// back into it (app 2.0.1): the fifth part of [expectedCashBaseMinor].

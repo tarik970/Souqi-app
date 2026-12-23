@@ -6,6 +6,7 @@ import 'package:souqi/core/format/region_format.dart';
 import 'package:souqi/core/money/money_format.dart';
 import 'package:souqi/core/platform/report_platform.dart';
 import 'package:souqi/data/repositories/stats_repository.dart';
+import 'package:souqi/domain/models/activity.dart';
 import 'package:souqi/domain/models/daily_summary.dart';
 import 'package:souqi/domain/models/debt_report.dart';
 import 'package:souqi/domain/models/profit.dart';
@@ -274,6 +275,64 @@ Top products:
 2. Tea — 6,000 ل.س
 3. Bag — 1,200 ل.س'''
           .trimLeft());
+    });
+
+    test('THE ALERTS (app 2.0.4) come last, one line each; a day without '
+        'any says nothing', () {
+      final summary = DailySummary(
+        day: day,
+        currency: syp,
+        alerts: [
+          ActivityAlert(
+            kind: ActivityAlertKind.voids,
+            day: day,
+            newestId: 9,
+            at: day,
+            count: 3,
+            userName: 'Ahmad',
+          ),
+          ActivityAlert(
+            kind: ActivityAlertKind.shortage,
+            day: day,
+            newestId: 8,
+            at: day,
+            amountMinor: -5000,
+            deviceNo: 1,
+            deviceName: 'B · Counter 2',
+          ),
+        ],
+      );
+      for (final language in ['en', 'ar', 'tr']) {
+        final l10n = l10nOf(language);
+        final text = dailySummaryText(
+          l10n,
+          summary,
+          language: language,
+          debtOn: false,
+        );
+        final lines = text.split('\n');
+        final at = lines.indexOf('${l10n.actAlertsTitle}:');
+        expect(at, greaterThan(0), reason: text);
+        final said = lines.sublist(at + 1);
+        expect(said, hasLength(2), reason: text);
+        expect(said.first, allOf(startsWith('• '), contains('Ahmad')));
+        expect(said.last, contains('Counter 2'));
+        expect(said.last, isNot(contains('-')));
+        expect(
+          dailySummaryText(
+            l10n,
+            theDay(),
+            language: language,
+            debtOn: false,
+          ),
+          isNot(contains(l10n.actAlertsTitle)),
+        );
+      }
+      expect(
+        dailySummaryText(l10nOf('en'), summary, language: 'en', debtOn: false),
+        endsWith('• 3 voids by Ahmad\n'
+            '• Cash short by 5,000 ل.س on B · Counter 2'),
+      );
     });
 
     test('without the profit, the ledger and the shop\'s name', () {

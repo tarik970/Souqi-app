@@ -278,6 +278,7 @@ class DailySummaryBody extends ConsumerWidget {
     final debts = lines.debts;
     final top = lines.topProducts;
     final shifts = lines.shifts;
+    final alerts = lines.alerts;
     final cash = lines.expectedCash;
 
     return ListView(
@@ -348,6 +349,13 @@ class DailySummaryBody extends ConsumerWidget {
               for (final line in shifts) _Line(line, small: true),
               if (lines.shiftsTotal case final total?) _Line(total),
             ],
+          ),
+        // What the owner should look at (2.0.4).
+        if (alerts.isNotEmpty)
+          _Block(
+            keyName: 'daily-summary-alerts',
+            title: l10n.actAlertsTitle,
+            children: [for (final alert in alerts) _Note(alert)],
           ),
         if (top.isNotEmpty)
           _Block(

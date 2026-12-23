@@ -151,6 +151,16 @@ abstract final class SoftLinkRepair {
           row['id']! as int,
       ];
     }
+    // Since schema 16 the activity log refuses every edit
+    // (`MigrationV16.guards`), a link that names another row among them.
+    // This repair is the one thing that takes such a link away: the guard
+    // steps aside for it, inside the caller's transaction.
+    final guard = (await db.rawQuery(
+      "SELECT sql FROM sqlite_master WHERE type = 'trigger' "
+      "AND name = 'trg_audit_frozen'",
+    ))
+        .firstOrNull;
+    if (guard != null) await db.execute('DROP TRIGGER trg_audit_frozen');
     final byKind = <String, int>{};
     var gone = 0;
     var wrong = 0;
@@ -171,6 +181,7 @@ abstract final class SoftLinkRepair {
       gone += dangling[proof]!;
       wrong += ids.length - dangling[proof]!;
     }
+    if (guard != null) await db.execute(guard['sql']! as String);
     return LinkRepairResult(byKind: byKind, gone: gone, wrong: wrong);
   }
 

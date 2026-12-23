@@ -97,7 +97,7 @@ void main() {
 
   Future<List<Map<String, Object?>>> audit(WidgetTester tester) => db(
         tester,
-        () => database.db.query('audit_log', orderBy: 'id'),
+        () => sensitive(database.db),
       );
 
   Future<void> seed(WidgetTester tester, Map<String, String> values) =>

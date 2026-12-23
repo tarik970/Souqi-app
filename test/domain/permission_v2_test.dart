@@ -61,6 +61,8 @@ void main() {
           // app 2.0.2
           'transferStock',
           'approveStocktake',
+          // app 2.0.4
+          'viewActivityLog',
         ],
       );
       // A name is what is stored: none twice.
@@ -130,6 +132,8 @@ void main() {
         // app 2.0.2
         Permission.transferStock,
         Permission.approveStocktake,
+        // app 2.0.4
+        Permission.viewActivityLog,
       };
       expect(Permission.values.toSet().containsAll(asked), isTrue);
     });
@@ -143,6 +147,7 @@ void main() {
         Permission.deleteInvoices,
         Permission.bulkPriceCost,
         Permission.approveStocktake,
+        Permission.viewActivityLog,
       });
       expect(catalogPermissions, {
         Permission.addProducts,
@@ -205,6 +210,8 @@ void main() {
           Permission.backupRestore,
           Permission.manageUsers,
           Permission.manageDevices,
+          // (App 2.0.4: the owner gives it, and says whose lines.)
+          Permission.viewActivityLog,
         },
       );
       for (final area in ScopeArea.values) {
@@ -251,7 +258,60 @@ void main() {
         'scope.shifts=device',
         'scope.expenses=all',
         'scope.stock=all',
+        'scope.activity=all',
       ]);
+    });
+
+    test('the activity log (app 2.0.4): everything, one device, one user, '
+        'their own — written and read; a word of a newer app shows only '
+        'their own', () {
+      for (final scope in [
+        ActivityScope.all,
+        ActivityScope.own,
+        ActivityScope.device(0),
+        ActivityScope.device(3),
+        ActivityScope.user('9f3c'),
+      ]) {
+        final stored = Role.encodePermissions(
+          {Permission.viewActivityLog},
+          const {},
+          scope,
+        );
+        expect(RoleGrants.decode(stored).activity, scope);
+        expect(ActivityScope.fromWire(scope.wire), scope);
+      }
+      expect(ActivityScope.device(3).deviceNo, 3);
+      expect(ActivityScope.user('9f3c').userUuid, '9f3c');
+      expect(ActivityScope.all.deviceNo, isNull);
+      expect(
+        RoleGrants.decode('["@v2","scope.activity=group:4"]').activity,
+        ActivityScope.own,
+      );
+    });
+
+    test('nobody gains the activity log by the update: it was the owner\'s, '
+        'also for a role that opens the settings', () {
+      final old = RoleGrants.decode(
+        '["@v2","@v2.4","sell","settings","scope.invoices=all"]',
+      );
+      expect(old.permissions.contains(Permission.viewActivityLog), isFalse);
+      const role = Role(
+        permissions: {Permission.settings},
+        activity: ActivityScope.all,
+      );
+      expect(role.activityScope, isNull);
+      expect(
+        const Role(
+          permissions: {Permission.viewActivityLog},
+          activity: ActivityScope.own,
+        ).activityScope,
+        ActivityScope.own,
+      );
+      expect(
+        const Role(presetKey: RolePreset.owner, activity: ActivityScope.own)
+            .activityScope,
+        ActivityScope.all,
+      );
     });
 
     test('what is written is what is read, for every permission and scope',

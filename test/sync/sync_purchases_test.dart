@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/average_costs.dart';
 import 'package:souqi/data/repositories/product_group_repository.dart';
 import 'package:souqi/data/repositories/purchase_repository.dart';
@@ -475,6 +476,96 @@ void main() {
         await laws('voided');
         expect(await SimStock.of(three, tea), 0);
         expect(await owed(three), 0);
+      });
+    }
+
+    for (final (what, stop, returned) in [
+      ('only the paper', 'SELECT COUNT(*) >= 1 FROM purchases', false),
+      ('the paper and one line', 'SELECT COUNT(*) >= 1 FROM purchase_items',
+          false),
+      ('all but the payments',
+          "SELECT COUNT(*) >= 1 FROM supplier_transactions", false),
+      ('all but the payments — and the old one sent goods back meanwhile —',
+          "SELECT COUNT(*) >= 1 FROM supplier_transactions", true),
+    ]) {
+      test('VOID ANYWAY (app 2.0.4): $what had arrived, and the old main '
+          'device does not come back. The new one voids it, with the name of '
+          'the other in the log — and when the old one comes after all, what '
+          'it still brings is taken back', () async {
+        final old = sim.hub;
+        final uuid = await receiveMuch(old);
+        final name = (await two.db.query('devices',
+                columns: ['name'], where: 'device_no = 0'))
+            .single['name']! as String;
+        while (await count(two, stop) == 0) {
+          expect(await oneRow(two), isTrue);
+        }
+        await HubChange.promote(two.db, approvedBy: 'Owner');
+        sim.hub = two;
+        sim.clients.remove(two);
+        await HubMoves.follow(sim, three, two, sim.random, (_) {});
+        await sim.sync(three);
+        if (returned) {
+          final there = PurchaseRepository(old.db);
+          final id = await SimPurchases.idOf(old, 'purchases', uuid);
+          await there.returnGoods(
+            id,
+            {(await there.byId(id))!.items.first.id: 3000},
+            cashMinor: 100,
+            toDrawer: true,
+          );
+        }
+
+        final id = await SimPurchases.idOf(two, 'purchases', uuid);
+        final purchases = PurchaseRepository(two.db);
+        // Not on a counter, and never where nothing is missing.
+        final there = await SimPurchases.idOf(three, 'purchases', uuid);
+        expect(await PurchaseRepository(three.db).voidableAnyway(there), isNull);
+        await expectLater(
+          PurchaseRepository(three.db)
+              .voidPurchaseAnyway(there, reason: 'lost'),
+          throwsA(isA<HubOnlyException>()),
+        );
+        expect(await purchases.voidableAnyway(id), name);
+        // A counter that is at it stands in the way, as always.
+        expect(
+          await SimPurchases.claim(sim, three, uuid, waiting: (_) {}),
+          isNull,
+        );
+        await expectLater(
+          purchases.voidPurchaseAnyway(id, reason: 'lost'),
+          throwsA(isA<HubOnlyException>()),
+        );
+        expect((await purchases.byId(id))!.isVoided, isFalse);
+        await SimPurchases.end(sim, three, uuid);
+
+        await purchases.voidPurchaseAnyway(id, reason: 'the phone is lost');
+        expect((await purchases.byId(id))!.isVoided, isTrue);
+        final said = (await AuditRepository(two.db).list())
+            .where((line) => line.action == AuditAction.purchaseVoidAnyway.db)
+            .single;
+        expect(said.details['device_name'], name);
+        expect(said.details['reason'], 'the phone is lost');
+        await sim.sync(three);
+        for (final device in [two, three]) {
+          expect(await SimStock.of(device, tea), 0, reason: device.name);
+          expect(await owed(device), 0, reason: device.name);
+        }
+
+        expect(await HubMoves.tell(sim, two, old), isTrue);
+        await HubChange.retireReplaced(old.db);
+        expect((await sim.sync(old)).handedIn, isTrue);
+        await laws('the old one came back');
+        expect(
+          await count(two, 'SELECT COUNT(*) FROM purchase_items'),
+          2,
+          reason: 'its rows are kept',
+        );
+        for (final device in [two, three]) {
+          expect(await SimStock.of(device, tea), 0, reason: device.name);
+          expect(await SimStock.of(device, sugar), 0, reason: device.name);
+          expect(await owed(device), 0, reason: device.name);
+        }
       });
     }
 

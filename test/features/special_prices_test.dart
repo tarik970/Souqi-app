@@ -219,7 +219,7 @@ void main() {
       );
 
   Future<List<Map<String, Object?>>> audit(WidgetTester tester) =>
-      db(tester, () => database.db.query('audit_log', orderBy: 'id'));
+      db(tester, () => sensitive(database.db));
 
   Map<String, Object?> detailsOf(Map<String, Object?> row) =>
       jsonDecode(row['details']! as String) as Map<String, Object?>;

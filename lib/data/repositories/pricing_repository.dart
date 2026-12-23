@@ -4,6 +4,8 @@ import '../../core/utils/barcode.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
+import '../../domain/models/voucher.dart' show AuditAction;
+import 'activity_log.dart';
 
 /// A product may have at most [maxPackagesPerProduct] packages.
 class PackageLimitException implements Exception {
@@ -168,11 +170,51 @@ class PricingRepository {
   Future<void> setLevelPrice(
     int productId,
     int levelId,
-    int? priceMinor,
-  ) async {
+    int? priceMinor, {
+    int? invoiceNo,
+  }) async {
     if (levelId <= retailLevelId) {
       throw ArgumentError.value(levelId, 'levelId', 'Retail is the product');
     }
+    await _atomic((db) async {
+      final before = await PricingRepository(db).levelPricesOf(productId);
+      await PricingRepository(db)._setLevelPrice(productId, levelId, priceMinor);
+      await PricingRepository(db)
+          ._saidLevels(productId, before, invoiceNo: invoiceNo);
+    });
+  }
+
+  /// Says in the activity log (app 2.0.4) which prices above Retail differ
+  /// from [before].
+  Future<void> _saidLevels(
+    int productId,
+    Map<int, int> before, {
+    int? invoiceNo,
+  }) async {
+    final after = await levelPricesOf(productId);
+    final levels = {...before.keys, ...after.keys};
+    if (levels.every((level) => before[level] == after[level])) return;
+    final product = await ActivityLog.row(_db, 'products', productId);
+    for (final level in levels) {
+      if (before[level] == after[level]) continue;
+      await ActivityLog.price(
+        _db,
+        productId: productId,
+        productName: product?['name'] as String?,
+        from: before[level],
+        to: after[level],
+        currency: product?['currency_code'] as String?,
+        levelId: level,
+        invoiceNo: invoiceNo,
+      );
+    }
+  }
+
+  Future<void> _setLevelPrice(
+    int productId,
+    int levelId,
+    int? priceMinor,
+  ) async {
     if (priceMinor == null) {
       await _db.delete(
         'product_level_prices',
@@ -202,16 +244,18 @@ class PricingRepository {
   /// levels missing from [prices], or mapped to null, have none afterwards.
   Future<void> setLevelPrices(int productId, Map<int, int?> prices) =>
       _atomic((db) async {
+        final repository = PricingRepository(db);
+        final before = await repository.levelPricesOf(productId);
         await db.delete(
           'product_level_prices',
           where: 'product_id = ?',
           whereArgs: [productId],
         );
-        final repository = PricingRepository(db);
         for (final MapEntry(key: levelId, value: price) in prices.entries) {
           if (price == null || levelId <= retailLevelId) continue;
-          await repository.setLevelPrice(productId, levelId, price);
+          await repository._setLevelPrice(productId, levelId, price);
         }
+        await repository._saidLevels(productId, before);
       });
 
   // ---- Packages ------------------------------------------------------------
@@ -369,6 +413,7 @@ class PricingRepository {
     }
 
     final repository = PricingRepository(db);
+    final before = await repository.packagesOf(productId);
     // A package IS its unit ("the carton of this product"): the row of
     // the same unit is updated, a unit that is new gets a new row, and
     // the rows whose unit is no longer listed are removed.
@@ -447,8 +492,78 @@ class PricingRepository {
       }
       saved.add(package.copyWith(id: () => id, sortOrder: i));
     }
+    await repository._saidPackages(productId, before, saved);
     return saved;
   });
+
+  /// Says in the activity log (app 2.0.4) what became of the packages of a
+  /// product: added, removed, another factor or barcode — and every price and
+  /// cost that differs.
+  Future<void> _saidPackages(
+    int productId,
+    List<ProductPackage> before,
+    List<ProductPackage> after,
+  ) async {
+    final old = {for (final package in before) package.id: package};
+    final now = {for (final package in after) package.id: package};
+    if (old.isEmpty && now.isEmpty) return;
+    final product = await ActivityLog.row(_db, 'products', productId);
+    final name = product?['name'] as String?;
+    Future<String?> unit(ProductPackage of) async =>
+        (await ActivityLog.row(_db, 'units', of.unitId))?['name_ar'] as String?;
+    Future<void> edited(ProductPackage of, Map<String, List<Object?>> what) =>
+        ActivityLog.packageChanged(_db, productId, name, unit(of), what);
+    for (final MapEntry(key: id, value: was) in old.entries) {
+      if (now.containsKey(id)) continue;
+      await edited(was, {
+        'package_factor': [was.factorThousandths, null],
+      });
+    }
+    for (final MapEntry(key: id, value: package) in now.entries) {
+      final was = old[id];
+      final changed = {
+        if (was?.factorThousandths != package.factorThousandths)
+          'package_factor': [was?.factorThousandths, package.factorThousandths],
+        if (was?.barcode != package.barcode)
+          'barcode': [was?.barcode, package.barcode],
+      };
+      if (changed.isNotEmpty) await edited(package, changed);
+      Future<void> price(
+        int? from,
+        int? to, {
+        int? level,
+        bool cost = false,
+      }) async {
+        if (from == to) return;
+        await ActivityLog.price(
+          _db,
+          action: cost ? AuditAction.costChange : AuditAction.priceChange,
+          productId: productId,
+          productName: name,
+          from: from,
+          to: to,
+          currency: product?[cost ? 'cost_currency_code' : 'currency_code']
+              as String?,
+          packageId: id,
+          levelId: level,
+        );
+      }
+
+      await price(was?.priceMinor, package.priceMinor);
+      await price(was?.costMinor, package.costMinor, cost: true);
+      for (final level in {
+        ...?was?.levelPrices.keys,
+        ...package.levelPrices.keys,
+      }) {
+        if (level <= retailLevelId) continue;
+        await price(
+          was?.levelPrices[level],
+          package.levelPrices[level],
+          level: level,
+        );
+      }
+    }
+  }
 
   // ---- A customer's special prices ---------------------------------------
 
@@ -636,6 +751,7 @@ class PricingRepository {
     int? levelId,
     required int priceMinor,
     required String currencyCode,
+    int? invoiceNo,
   }) async {
     if (priceMinor <= 0) return false;
     final rows = await _db.query(
@@ -658,6 +774,12 @@ class PricingRepository {
         limit: 1,
       );
       if (packages.isEmpty) return false; // removed while in the cart
+      final package = (await packagesOf(productId))
+          .where((one) => one.id == packageId)
+          .firstOrNull;
+      final was = level == retailLevelId
+          ? package?.priceMinor
+          : package?.levelPrices[level];
       if (level == retailLevelId) {
         await _db.update(
           'product_packages',
@@ -680,18 +802,37 @@ class PricingRepository {
           });
         }
       }
+      await ActivityLog.price(
+        _db,
+        productId: productId,
+        from: was,
+        to: priceMinor,
+        currency: currencyCode,
+        packageId: packageId,
+        levelId: level == retailLevelId ? null : level,
+        invoiceNo: invoiceNo,
+      );
       return true;
     }
     if (level == retailLevelId) {
+      final before = await ActivityLog.row(_db, 'products', productId);
       final changed = await _db.update(
         'products',
         {'price_minor': priceMinor, 'updated_at': _now()},
         where: 'id = ? AND price_minor != ?',
         whereArgs: [productId, priceMinor],
       );
+      if (changed > 0) {
+        await ActivityLog.productChanged(
+          _db,
+          productId,
+          before,
+          invoiceNo: invoiceNo,
+        );
+      }
       return changed > 0;
     }
-    await setLevelPrice(productId, level, priceMinor);
+    await setLevelPrice(productId, level, priceMinor, invoiceNo: invoiceNo);
     return true;
   }
 }

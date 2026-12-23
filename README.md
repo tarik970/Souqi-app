@@ -402,7 +402,7 @@ counter's own license says.)
 
 ## Database versions
 
-The schema is at **version 15**. Each version is one class in
+The schema is at **version 16**. Each version is one class in
 `lib/data/db/migrations/`, listed in `AppDatabase.migrations`.
 
 1. **A schema change is always a new version step**, added at the end.
@@ -457,6 +457,7 @@ What each version did:
 | 13 | Users, shifts and the sync groundwork (1.3.0). No existing value changes; every existing row gains a `uuid`, this device's id and version 1. On every table of shop data (`SyncSchema.tables`): `uuid`, `device_id`, `row_version`, `created_at`, `updated_at`, `created_by_user_id`, `updated_by_user_id`, a unique index on the uuid and three triggers. New tables: `local_state` (this device: id, name, number prefix, signed-in user, `paused`), `change_log`, `deleted_rows` (tombstones); `roles` (the three presets seeded), `users`, `user_pin_guards`; `shifts`, `shift_cash`, `cash_movements` (with the triggers that freeze a closed shift). New columns: `cashier_name` on invoices, returns and ledger entries; `invoices.voided_by_user_id` / `void_shift_id`; `shift_id` on invoices, returns, ledger entries and expenses; `series_prefix` / `series_no` on invoices, returns and ledger entries; `counters.block_end`; `voucher_codes.reserved_device_id`; `created_by_user_id` on `price_changes` / `cost_changes` |
 | 14 | Several devices in one shop (1.4.0). No row is lost and no value a person reads changes. Every `uuid` is REGENERATED in SQL as a 16-byte time-ordered BLOB (it was 36 characters of text; no other device has seen the old one) and every row's `device_id` becomes the device NUMBER (`'0'`); `change_log` and `deleted_rows` are rebuilt for that form and start empty, with a column mask per update (`cols`), the device number, and an index by row. `local_state` gains `device_no`, `role` ('S' on every existing phone), `shop_id`, `epoch`, `clock_offset_ms`, `ro_mask`. New tables: `devices` (the shop's devices; synced), `sync_state`, `sync_peers`, `local_setting_keys` (this device's own; never in a backup). Document numbers keep their values: the stored number is `device number × 10⁹ + series number` and every existing phone is device 0. Links without `REFERENCES` into tables whose ids SQLite hands out again (an audit line's product and subject, the customer a card code was sold to) are cleared where they point at no row, and `trg_soft_links_*` keep them honest from now on (three partial indexes). Tested on a populated version 13 database (`test/data/migration_v14_test.dart`). **Since app 1.4.1 the same step also clears the links that point at a WRONG row** (a product or card batch whose id SQLite had handed out again) and writes one `LINK_REPAIR` audit line with the count, and it leaves a note (`counters.schema14_vacuum`) so that the file is compacted once after the first start — only when free storage is at least twice the file. A database that 1.4.0 had already brought to 14 gets both once at its first start with 1.4.1 (`Schema14Followup`; no schema change — `test/data/soft_link_repair_test.dart`, `schema14_vacuum_test.dart`) |
 | 15 | Stock (2.0.0). **No row is touched and none is made**: new, empty tables and new, empty columns, so it takes as long in a shop with 50,000 invoices as in an empty one. Tables, synced: `stock_locations`, `stock_rules` (minimum levels), `stock_movements` (the ledger) and — empty until the version that has their screens — `suppliers`, `stocktakes` + `stocktake_lines`, `stock_transfers` + items, `transfer_receipts` + items, `purchases` + items, `purchase_returns` + items, `supplier_transactions`, `product_groups`. This device's own, never sent, empty in a backup and rebuilt: `stock_levels`, `stock_costs`; `stock_drafts`. Columns: `products.track_stock` / `supplier_id` / `group_id`, `invoices.location_id`, `invoice_items.location_id` (empty = the invoice's), `invoice_return_items.location_id` (empty = the sold line's), `devices.location_id`, `voucher_batches.purchase_item_id`, `shift_cash.suppliers_minor`. Tested on a populated version 14 database (`test/data/migration_v15_test.dart`) and with a counter's unsent 1.4.7 work (`test/sync/sync_upgrade_147_test.dart`) |
+| 16 | The activity log (2.0.4). No line is lost or changed for a person: `audit_log` gets `customer_id`, `amount_minor` and `search`, filled for the lines that are there (without a new row version and without a line in `change_log`: every device works out the same), four indexes for the filters, and two triggers that refuse every edit and delete. |
 
 11. An ARCHIVED year is gone from `invoices` but not from the figures: a
     query that sums sales, tax, returns or profit of a period must add the
@@ -1880,6 +1881,56 @@ the same way on 2.0.2 and is open: after a promote, a customer the new main
 device had merged into another one is switched on again. It owes nothing and
 nothing points at it.
 
+### 2.0.4: the activity log
+
+Schema **16** and **protocol version 11: 2.0.3 and 2.0.4 refuse each other**
+("update the app") until every phone of the shop has 2.0.4; each goes on
+selling meanwhile. The reasons are in `docs/sync-design.md`, "What building
+2.0.4 settled".
+
+- **The audit log is now the activity log** (Settings → Security). It has a
+  line for everything a person does: sales, voids, returns, discounts, sales
+  below cost, prices and costs (old → new), deletes, shifts and cash, debts,
+  stock, purchases, sign-ins and wrong PINs, users and roles, settings,
+  devices, backups, the licence. A line says who, on which device, when (shop
+  time) and what changed. A PIN, a card code or a password is never in it.
+- **Nobody can change or delete a line**, the owner included: triggers refuse
+  it. The lines sync like a sale. Archiving a year leaves them where they are.
+- **Search and filters**: user, device, type, dates, product, customer,
+  amount. Sixty lines at a time; the filtered list goes to Excel (up to
+  50,000 lines) or PDF (up to 2,000).
+- **"View the activity log"** is a permission of its own, with a scope:
+  everything, one device, one user, or only what they did themselves. The
+  owner always sees everything. **No role gets it by the update**: the owner
+  gives it.
+- **Alerts** (Settings → Security → Alerts): many voids, large discounts,
+  sales below cost, cash short, a price changed and changed back, sales while
+  the main device was not reached, wrong PINs. Each has its own limit and can
+  be off. They are read from the log, on Home of the main device and at the
+  end of the daily summary.
+- **"Void anyway"** for a purchase whose rest is on a device that never comes
+  back: main device only, the owner's PIN each time, a warning, a reason, a
+  line in the log. Whatever still arrives is taken back.
+- Chaos seed 28018 is closed: a merged customer stays switched off also when
+  the counter that made it had a clock that ran ahead. So is lease seed 29135
+  (new, the same on 2.0.3): a sold card no longer waits on a counter for the
+  line of an invoice the main device deleted.
+
+Checked for 2.0.4: the full suite (8,246 tests), the timing tests (46), and
+chaos seeds 28018, 27055, 27101, 27368, 29135 and 29000–29299 of both kinds.
+With 500,000 lines in the log a page takes under 30 ms, the slowest search
+0.7 s, and a sale of five lines 0.2 ms (quiet machine) to 5 ms (busy) more
+than without the log (on a desktop).
+
+| What | Where |
+| --- | --- |
+| The words, the kinds, the scope, an alert | `lib/domain/models/activity.dart`, `voucher.dart` (`AuditAction`) |
+| What the repositories write | `lib/data/repositories/activity_log.dart` |
+| Search text and amount of a line | `lib/data/repositories/activity_index.dart` |
+| Reading it: pages, filters, scope | `lib/data/repositories/activity_repository.dart` |
+| The alerts and their limits | `lib/data/repositories/activity_alerts.dart` |
+| The screens, the export | `lib/features/activity/`, `lib/features/security/audit_log_screen.dart` |
+
 ## Printers
 
 Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
@@ -2060,6 +2111,11 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       the counter and sent is voided on the main device in one step, and
       corrected in one step on the counter. ("Waiting for the rest…" must NOT
       come up when both phones show "Synced".)
+- [ ] 2.0.4, two phones (both must be updated): what a counter did offline is
+      in the log of the main device with its user and its time; a manager with
+      the scope "one user" sees only those lines; three voids are on Home and
+      in the shared daily summary. The full list is
+      `docs/phone-test-2.0.4.md`.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

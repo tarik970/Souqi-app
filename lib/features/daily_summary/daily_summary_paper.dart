@@ -104,6 +104,11 @@ class DailySummaryView extends StatelessWidget {
             if (lines.shiftsTotal case final total?)
               pair(total, label: style.bold, value: style.bold),
           ],
+          if (lines.alerts case final alerts when alerts.isNotEmpty) ...[
+            style.rule,
+            Text(l10n.actAlertsTitle, style: style.bold),
+            for (final alert in alerts) Text('• $alert'),
+          ],
           if (top.isNotEmpty) ...[
             style.rule,
             Text(l10n.dailySummaryTopProducts, style: style.bold),

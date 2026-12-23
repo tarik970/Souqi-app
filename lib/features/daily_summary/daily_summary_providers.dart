@@ -4,7 +4,9 @@ import '../../config/features.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/daily_summary_repository.dart';
 import '../../domain/models/daily_summary.dart';
+import '../../domain/models/permission.dart';
 import '../reports/report_device.dart';
+import '../users/user_session.dart';
 import 'daily_summary_settings.dart';
 
 class DailySummarySettingsNotifier
@@ -45,6 +47,10 @@ final dailySummaryProvider =
         withProfit: featureOn(Feature.profit),
         withShifts: featureOn(Feature.shifts),
         withStock: featureOn(Feature.inventory),
+        // Names and amounts out of the activity log: for who may read all of
+        // it.
+        withAlerts:
+            ref.watch(userSessionProvider).activityScope == ActivityScope.all,
         deviceNo: ref.watch(reportDeviceProvider(ReportArea.dailySummary)),
       ),
 );

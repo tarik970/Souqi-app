@@ -8,6 +8,7 @@ import '../../domain/models/debt.dart';
 import '../../domain/models/supplier.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
+import 'activity_log.dart';
 import 'audit_repository.dart';
 import 'counter_repository.dart';
 import 'currency_book.dart';
@@ -88,13 +89,19 @@ class SupplierRepository {
     };
     return _db.transaction((txn) async {
       await StockRepository.mayWrite(txn);
-      if (supplier.id == 0) return txn.insert('suppliers', row);
+      if (supplier.id == 0) {
+        final id = await txn.insert('suppliers', row);
+        await ActivityLog.supplierSaved(txn, id, null);
+        return id;
+      }
+      final before = await ActivityLog.row(txn, 'suppliers', supplier.id);
       await txn.update(
         'suppliers',
         row,
         where: 'id = ? AND is_cash = 0',
         whereArgs: [supplier.id],
       );
+      await ActivityLog.supplierSaved(txn, supplier.id, before);
       return supplier.id;
     });
   }
@@ -104,12 +111,16 @@ class SupplierRepository {
   Future<void> setActive(int id, {required bool active}) =>
       _db.transaction((txn) async {
         await StockRepository.mayWrite(txn);
+        final before = await ActivityLog.row(txn, 'suppliers', id);
         await txn.update(
           'suppliers',
           {'is_active': active ? 1 : 0},
           where: 'id = ? AND is_cash = 0',
           whereArgs: [id],
         );
+        if (before != null) {
+          await ActivityLog.supplierSaved(txn, id, before);
+        }
       });
 
   Future<Supplier?> byId(int id) async {
@@ -558,8 +569,8 @@ class SupplierRepository {
   }) async {
     await guard?.ensureCanRecordDebt();
     final id = await _db.transaction((txn) async {
-      await _notCash(txn, supplierId);
-      return post(
+      final name = await _notCash(txn, supplierId);
+      final id = await post(
         txn,
         book: await CurrencyBook.load(txn),
         supplierId: supplierId,
@@ -576,6 +587,26 @@ class SupplierRepository {
             await _counters.next(txn, CounterRepository.supplierReceiptNo),
         note: note,
       );
+      final row = (await ActivityLog.row(txn, 'supplier_transactions', id))!;
+      final number = row['receipt_no'] as int?;
+      await AuditRepository(txn).log(
+        AuditAction.supplierPayment,
+        entityType: 'supplier_entry',
+        entityId: id,
+        details: {
+          'supplier': name,
+          if (number != null)
+            'doc': documentFileNumber(
+              seriesNumberOf(number),
+              shownPrefixOf(row['series_prefix'] as String?, number),
+            ),
+          'cash_amount': amountMinor,
+          'currency': currencyCode,
+          'method': method.db,
+          'note': _blankToNull(note),
+        },
+      );
+      return id;
     });
     return (await entryById(id))!;
   }

@@ -104,6 +104,7 @@ String _outsidePlurals(String message) {
 /// (a device's number, a percentage, a list of names). A new message
 /// belongs here only when it is one of those; "{count} invoices" is not.
 const _countsSaidAsLabels = {
+  'actExportCut', 'actAlertsNone',
   'itemsCount', 'archiveItemsLabel', 'historyMoreItems', 'dueSectionOverdue',
   'dueSectionToday', 'dueSeeAll', 'auditDetailFound', 'stockCount',
   'stockLowWarning', 'importToAdd', 'importAdded', 'scanCount',

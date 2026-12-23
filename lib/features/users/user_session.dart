@@ -9,12 +9,14 @@ import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
+import '../../data/repositories/audit_repository.dart';
 import '../../data/repositories/pin_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../data/repositories/user_repository.dart';
 import '../../data/sync/sync_store.dart';
 import '../../domain/models/permission.dart';
+import '../../domain/models/voucher.dart';
 import '../security/pin_session.dart';
 
 /// WHO IS USING THE APP (app 1.3.0) — and the one place that says whether
@@ -186,6 +188,12 @@ class UserSession {
         DataScope.device => const ListScope(thisDeviceOnly: true),
         DataScope.own => ListScope(userId: currentId ?? -1),
       };
+
+  /// How much of the activity log whoever is signed in reads (app 2.0.4);
+  /// null = none of it. Without users: all of it — the shop's PIN is in
+  /// front of it.
+  ActivityScope? get activityScope =>
+      multiUser ? role?.activityScope : ActivityScope.all;
 
   /// Whether the signed-in user is an Owner (without users: yes).
   bool get isOwner => !multiUser || (role?.isOwner ?? false);
@@ -524,7 +532,7 @@ class UserSessionNotifier extends Notifier<UserSession> {
   /// Nobody touched the app for the "lock again after" time.
   void _idle() {
     if (!state.remembered) {
-      unawaited(lock());
+      unawaited(lock(idle: true));
       return;
     }
     _timer?.cancel();
@@ -581,10 +589,38 @@ class UserSessionNotifier extends Notifier<UserSession> {
     _touchedAt = ref.read(pinClockProvider).stamp();
   }
 
+  /// Who came and who went, for the activity log (app 2.0.4).
+  Future<void> _said(AuditAction action, int userId) =>
+      _saidIn(ref.read(databaseProvider).db, action, userId);
+
+  static Future<void> _saidIn(
+    DatabaseExecutor db,
+    AuditAction action,
+    int userId, {
+    bool idle = false,
+  }) async {
+    final user = await db.query(
+      'users',
+      columns: ['name'],
+      where: 'id = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
+    if (user.isEmpty) return;
+    await AuditRepository(db).log(
+      action,
+      entityType: 'user',
+      entityId: userId,
+      details: {'user': user.first['name'], 'idle': idle ? 1 : null},
+    );
+  }
+
   Future<void> _enter(int userId) => _oneAfterTheOther(() async {
         if (!ref.mounted) return;
         final db = ref.read(databaseProvider).db;
+        final again = state.currentId == userId;
         await ref.read(syncRepositoryProvider).setCurrentUser(userId);
+        if (!again) await _said(AuditAction.signIn, userId);
         await SessionMemory(userId, await SessionMemory.pinMark(db, userId))
             .write(db);
         if (!ref.mounted) return;
@@ -669,11 +705,12 @@ class UserSessionNotifier extends Notifier<UserSession> {
 
   /// Back to the sign-in screen ("Switch user", or the auto-lock). Nothing
   /// happens in a shop that is not multi-user.
-  Future<void> lock() async {
+  Future<void> lock({bool idle = false}) async {
     _timer?.cancel();
     _timer = null;
     _touchedAt = null;
     if (!state.multiUser || state.currentId == null) return;
+    final leaving = state.currentId!;
     state = state.withCurrent(null);
     // Whatever a PIN or a manager opened closes with the session.
     ref.read(pinLockSignalProvider.notifier).lockNow();
@@ -682,6 +719,8 @@ class UserSessionNotifier extends Notifier<UserSession> {
     await _oneAfterTheOther(() async {
       // (Somebody may have signed in since.)
       if (ref.mounted && state.currentId != null) return;
+      // (Before the session is empty: the line carries who left.)
+      await _saidIn(db, AuditAction.signOut, leaving, idle: idle);
       await sync.setCurrentUser(null);
       await SessionMemory.nobody.write(db);
     });

@@ -4,7 +4,6 @@ import 'package:souqi/core/security/code_cipher.dart';
 import 'package:souqi/core/vouchers/code_import.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/repositories/archive_repository.dart';
-import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/customer_repository.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
 import 'package:souqi/data/repositories/invoice_repository.dart';
@@ -315,7 +314,7 @@ void main() {
       final saved = await invoices.save(draft(total: 4000, customerId: ahmad),
           payment: const SalePayment(paidMinor: 0));
       expect(saved.newBalanceBaseMinor, 10000);
-      expect(await AuditRepository(db).list(), isEmpty);
+      expect(await sensitiveEntries(db), isEmpty);
     });
 
     test('going over it is refused with the numbers, and nothing is saved',
@@ -343,7 +342,7 @@ void main() {
       );
       expect(saved.newBalanceBaseMinor, 11000);
       expect(await debts.balanceOf(ahmad), 11000);
-      final log = (await AuditRepository(db).list()).single;
+      final log = (await sensitiveEntries(db)).single;
       expect(log.action, 'CREDIT_LIMIT_OVERRIDE');
       expect(log.details['customer'], 'Ahmad');
       expect(log.details['invoice_no'], saved.invoiceNo);
@@ -357,7 +356,7 @@ void main() {
         draft(total: 1000, customerId: ahmad),
         payment: const SalePayment(paidMinor: 0, overrideCreditLimit: true),
       );
-      expect(await AuditRepository(db).list(), isEmpty);
+      expect(await sensitiveEntries(db), isEmpty);
     });
 
     test('the limit only stops NEW debt: a cash sale is never blocked',

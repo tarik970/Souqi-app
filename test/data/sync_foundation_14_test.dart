@@ -356,7 +356,11 @@ class _World {
     'shift_cash',
     'cash_movements',
     'debt_transactions',
+    'audit_log',
   };
+
+  /// A line of the activity log is never edited (app 2.0.4).
+  static const Set<String> neverChanged = {'audit_log'};
 }
 
 /// A child row whose [column] points at a parent that can be deleted.
@@ -567,6 +571,18 @@ void main() {
               returnId: parent);
           return (parent: 'invoice_returns', parentId: parent, childId: child);
         },
+        'audit_log.customer_id': () async {
+          final parent = await insertCustomer(db, name: 'Said once');
+          return (
+            parent: 'customers',
+            parentId: parent,
+            childId: await db.insert('audit_log', {
+              'created_at': 6000,
+              'action': 'ZZ',
+              'customer_id': parent,
+            }),
+          );
+        },
         'expenses.recurring_id': () async {
           final parent = await world.insert('recurring_expenses');
           return (
@@ -672,6 +688,18 @@ void main() {
         final uuid = SyncSchema.uuidText(before['uuid']);
         final head = await sync.head();
 
+        if (_World.neverChanged.contains(table)) {
+          // A line of the activity log speaks of whom it spoke of.
+          await expectLater(
+            db.rawUpdate(
+              'UPDATE "$table" SET "$column" = NULL WHERE id = ?',
+              [made.childId],
+            ),
+            throwsA(isA<DatabaseException>()),
+            reason: link,
+          );
+          continue;
+        }
         expect(
           await db.rawUpdate(
             'UPDATE "$table" SET "$column" = NULL WHERE id = ?',
@@ -1130,7 +1158,9 @@ void main() {
         await expectLater(
           db.rawUpdate(
               'UPDATE "$table" SET "$column" = ? WHERE rowid = ?', [value, id]),
-          refusedWith(SyncSchema.hubOnlyError),
+          _World.neverChanged.contains(table)
+              ? throwsA(isA<DatabaseException>())
+              : refusedWith(SyncSchema.hubOnlyError),
           reason: '$table: update',
         );
         await expectLater(
@@ -1193,6 +1223,10 @@ void main() {
           });
         } else {
           await world.insert(table);
+        }
+        if (_World.neverChanged.contains(table)) {
+          await setState({'ro_mask': 0});
+          continue;
         }
         expect(
           await db.rawUpdate(

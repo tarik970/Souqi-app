@@ -4,6 +4,9 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/money/exchange.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/currency.dart';
+import '../../domain/models/voucher.dart' show AuditAction;
+import 'activity_log.dart';
+import 'audit_repository.dart';
 import 'settings_repository.dart';
 
 /// Thrown when disabling or deleting would break the base currency.
@@ -61,12 +64,67 @@ class CurrencyRepository {
     final next = Sqflite.firstIntValue(await _db.rawQuery(
             'SELECT COALESCE(MAX(sort_order), -1) + 1 FROM currencies')) ??
         0;
-    await _db.insert('currencies', {
-      ...currency.toMap(),
-      'code': currency.code.toUpperCase(),
-      'sort_order': next,
-    });
+    await _said(currency.code.toUpperCase(), (db) => db.insert('currencies', {
+          ...currency.toMap(),
+          'code': currency.code.toUpperCase(),
+          'sort_order': next,
+        }));
   }
+
+  /// Changes currency [code] with [write], and says in the activity log what
+  /// changed (app 2.0.4) — both or neither.
+  Future<void> _said(
+    String code,
+    Future<void> Function(DatabaseExecutor db) write,
+  ) =>
+      ActivityLog.atomic(_db, (db) async {
+        Future<Map<String, Object?>?> read() async => (await db.query(
+              'currencies',
+              where: 'code = ?',
+              whereArgs: [code],
+              limit: 1,
+            ))
+                .firstOrNull;
+        final before = await read();
+        await write(db);
+        final now = await read();
+        if (now == null) return;
+        final audit = AuditRepository(db);
+        if (before != null &&
+            (before['rate_num'] != now['rate_num'] ||
+                before['rate_den'] != now['rate_den'] ||
+                (before['rate_updated_at'] == null &&
+                    now['rate_updated_at'] != null))) {
+          await audit.log(
+            AuditAction.rateChange,
+            details: {
+              'code': code,
+              if (before['rate_updated_at'] != null)
+                'rate_before': [before['rate_num'], before['rate_den']],
+              'rate': [now['rate_num'], now['rate_den']],
+            },
+          );
+        }
+        final changed = before == null
+            ? const <String, List<Object?>>{}
+            : ActivityLog.changes(before, now, const [
+                'name_ar',
+                'name_en',
+                'symbol',
+                'decimal_places',
+                'is_active',
+                'price_round_minor',
+              ]);
+        if (before == null || changed.isNotEmpty) {
+          await audit.log(
+            AuditAction.currencyChange,
+            details: {
+              'code': code,
+              if (before == null) 'added': 1 else 'changes': changed,
+            },
+          );
+        }
+      });
 
   /// Whether any amount is stored in [code]: a product's price, an invoice
   /// (as its currency, its base or an extra total), an invoice line, a
@@ -109,11 +167,14 @@ class CurrencyRepository {
   /// level's rule, a package priced as base × factor), in minor units of
   /// the currency. 1 = no rounding.
   Future<void> setPriceRounding(String code, int stepMinor) async {
-    await _db.update(
-      'currencies',
-      {'price_round_minor': stepMinor < 1 ? 1 : stepMinor},
-      where: 'code = ?',
-      whereArgs: [code],
+    await _said(
+      code,
+      (db) => db.update(
+        'currencies',
+        {'price_round_minor': stepMinor < 1 ? 1 : stepMinor},
+        where: 'code = ?',
+        whereArgs: [code],
+      ),
     );
   }
 
@@ -134,29 +195,35 @@ class CurrencyRepository {
         await isInUse(currency.code)) {
       throw CurrencyInUseException(currency.code);
     }
-    await _db.update(
-      'currencies',
-      {
-        'name_ar': currency.nameAr,
-        'name_en': currency.nameEn,
-        'symbol': currency.symbol,
-        'decimal_places': currency.decimalPlaces,
-      },
-      where: 'code = ?',
-      whereArgs: [currency.code],
+    await _said(
+      currency.code,
+      (db) => db.update(
+        'currencies',
+        {
+          'name_ar': currency.nameAr,
+          'name_en': currency.nameEn,
+          'symbol': currency.symbol,
+          'decimal_places': currency.decimalPlaces,
+        },
+        where: 'code = ?',
+        whereArgs: [currency.code],
+      ),
     );
   }
 
   Future<void> updateRate(String code, RateFraction rate) async {
-    await _db.update(
-      'currencies',
-      {
-        'rate_num': rate.numerator,
-        'rate_den': rate.denominator,
-        'rate_updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
-      },
-      where: 'code = ?',
-      whereArgs: [code],
+    await _said(
+      code,
+      (db) => db.update(
+        'currencies',
+        {
+          'rate_num': rate.numerator,
+          'rate_den': rate.denominator,
+          'rate_updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
+        },
+        where: 'code = ?',
+        whereArgs: [code],
+      ),
     );
   }
 
@@ -165,11 +232,14 @@ class CurrencyRepository {
     if (!active && code == await baseCode()) {
       throw const BaseCurrencyException();
     }
-    await _db.update(
-      'currencies',
-      {'is_active': active ? 1 : 0},
-      where: 'code = ?',
-      whereArgs: [code],
+    await _said(
+      code,
+      (db) => db.update(
+        'currencies',
+        {'is_active': active ? 1 : 0},
+        where: 'code = ?',
+        whereArgs: [code],
+      ),
     );
   }
 

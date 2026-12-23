@@ -179,7 +179,11 @@ class UserRepository {
           'roles',
           {
             'name': name == null || name.isEmpty ? null : name,
-            'permissions': Role.encodePermissions(permissions, scopes),
+            'permissions': Role.encodePermissions(
+              permissions,
+              scopes,
+              before.isOwner ? before.activity : role.activity,
+            ),
             'discount_max_bp': maxBp,
             'is_active': before.isOwner || role.isActive ? 1 : 0,
           },
@@ -191,6 +195,8 @@ class UserRepository {
             for (final area in ScopeArea.values)
               if (role.scopeOf(area) != before.scopeOf(area))
                 '${area.wire}=${role.scopeOf(area).wire}',
+          if (!before.isOwner && role.activity != before.activity)
+            'activity=${role.activity.wire}',
         ];
         await audit.log(
           AuditAction.roleChange,
@@ -254,7 +260,13 @@ class UserRepository {
         final role = Role.fromMap(row, inUse: users > 0);
         await txn.update(
           'roles',
-          {'permissions': Role.encodePermissions(role.permissions, role.scopes)},
+          {
+            'permissions': Role.encodePermissions(
+              role.permissions,
+              role.scopes,
+              role.activity,
+            ),
+          },
           where: 'id = ?',
           whereArgs: [id],
         );
@@ -756,6 +768,16 @@ class UserRepository {
         await txn.insert('user_pin_guards', {'user_id': id, ...row});
       }
       await _putTimer(txn, id, timer);
+      await AuditRepository(txn).log(
+        AuditAction.pinFailed,
+        entityType: 'user',
+        entityId: id,
+        details: {
+          'user': user.name,
+          'attempts': failed,
+          'locked_minutes': until == null ? null : (length.inSeconds + 59) ~/ 60,
+        },
+      );
     });
     return until == null
         ? PinWrong(PinRepository.freeAttempts - failed)
