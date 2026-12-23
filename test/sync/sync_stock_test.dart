@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/data/db/sync_schema.dart';
+import 'package:souqi/data/repositories/location_repository.dart';
 import 'package:souqi/data/repositories/product_repository.dart';
 import 'package:souqi/data/repositories/stock_ledger.dart';
 import 'package:souqi/data/repositories/stock_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/data/repositories/transfer_repository.dart';
 import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/hub_change.dart';
 import 'package:souqi/data/sync/review_list.dart';
@@ -12,10 +14,12 @@ import 'package:souqi/data/sync/sync_outbox.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
 import 'package:souqi/domain/models/hub_only.dart';
 import 'package:souqi/domain/models/stock.dart';
+import 'package:souqi/domain/models/transfer.dart';
 import 'package:souqi/domain/models/voucher.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'ops_14d.dart';
+import 'place_sim.dart';
 import 'simulator.dart';
 import 'stock_sim.dart';
 
@@ -754,5 +758,129 @@ void main() {
         );
       },
     );
+  });
+
+  group('the first word about a transfer stands (app 2.0.5)', () {
+    /// 10 of tea on the way to the van, known to every device; its uuid.
+    Future<Object> sent() async {
+      await SimStock.switchOn(sim.hub);
+      await SimStock.count(sim.hub, tea, 20);
+      final places = LocationRepository(sim.hub.db);
+      await places.switchOn();
+      final van = await places.add(name: 'Van', kind: StockLocation.van);
+      final product =
+          (await SimShop.row(sim.hub, 'products', tea))!['id']! as int;
+      final id = await TransferRepository(sim.hub.db).send(
+        fromId: await SimStock.shop(sim.hub),
+        toId: van,
+        lines: [
+          TransferDraftLine(
+            productId: product,
+            productName: 'Tea',
+            qtyThousandths: 10000,
+            baseQtyThousandths: 10000,
+          ),
+        ],
+      );
+      await settleDown();
+      return (await sim.hub.db.query(
+        'stock_transfers',
+        where: 'id = ?',
+        whereArgs: [id],
+      )).single['uuid']!;
+    }
+
+    Future<StockTransfer> on(SimDevice device, Object uuid) async {
+      final row = (await device.db.query(
+        'stock_transfers',
+        where: 'uuid = ?',
+        whereArgs: [uuid],
+      )).single;
+      return (await TransferRepository(device.db)
+          .transfer(row['id']! as int))!;
+    }
+
+    Future<void> receive(SimDevice device, Object uuid, int thousandths) async {
+      final there = await on(device, uuid);
+      await TransferRepository(device.db).receive(there.id, {
+        for (final line in there.lines) line.id: thousandths,
+      });
+    }
+
+    test('RECEIVED ON TWO PHONES, AND STOCK IS SWITCHED OFF BEFORE THE '
+        'PAPERS ARRIVE (chaos 29648, 29652): the second one is taken back '
+        'all the same, and stays so when stock is on again', () async {
+      final uuid = await sent();
+      await receive(two, uuid, 10000);
+      await receive(three, uuid, 9000);
+      await SimStock.switchOff(sim.hub);
+      await settleDown();
+      Future<void> right(String when) async {
+        for (final device in [sim.hub, two, three]) {
+          final read = await on(device, uuid);
+          expect(
+            [
+              for (final paper in read.receipts)
+                if (paper.kind.opens && !paper.undone) paper,
+            ],
+            hasLength(1),
+            reason: '$when: ${device.name}',
+          );
+          expect(read.onTheWayThousandths, 0, reason: '$when: ${device.name}');
+        }
+        await SimPlaces.expectPlaceLaw(sim.hub, sim.clients, when: when);
+      }
+
+      await right('off');
+      expect(await waiting(AuditAction.syncTransferTwice), hasLength(1));
+      await SimStock.switchOn(sim.hub);
+      await settleDown();
+      await right('on again');
+    });
+
+    test('a device that takes over as the main device decides what it holds '
+        'undecided', () async {
+      final uuid = await sent();
+      await receive(two, uuid, 10000);
+      await settleDown();
+      // A second first word that nobody has decided about.
+      final db = two.db;
+      Future<int> copy(
+        String table,
+        Map<String, Object?> row,
+        Map<String, Object?> more,
+      ) => db.insert(table, {
+        for (final MapEntry(:key, :value) in row.entries)
+          if (!const {
+            'id', 'uuid', 'row_version', 'updated_at', 'device_id', //
+          }.contains(key))
+            key: value,
+        ...more,
+      });
+      final paper = (await db.query('transfer_receipts')).single;
+      final item = (await db.query('transfer_receipt_items')).single;
+      final again = await copy('transfer_receipts', paper, {
+        'receipt_no': (paper['receipt_no']! as int) + 1,
+      });
+      final line = await copy('transfer_receipt_items', item, {
+        'receipt_id': again,
+      });
+      for (final move in await db.query(
+        'stock_movements',
+        where: 'receipt_item_id = ?',
+        whereArgs: [item['id']],
+      )) {
+        await copy('stock_movements', move, {'receipt_item_id': line});
+      }
+      expect((await on(two, uuid)).onTheWayThousandths, isNegative);
+      await HubChange.promote(two.db, approvedBy: 'Owner');
+      final read = await on(two, uuid);
+      expect(read.onTheWayThousandths, 0);
+      expect(
+        [for (final paper in read.receipts) paper.undone],
+        [false, true],
+      );
+      await SimPlaces.expectPlaceLaw(two, const [], when: 'promoted');
+    });
   });
 }

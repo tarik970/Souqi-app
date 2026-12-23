@@ -9,6 +9,7 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
+import '../../core/widgets/hardware_keys.dart';
 import '../../core/widgets/number_pad.dart';
 import '../../core/widgets/sideways.dart';
 import '../../domain/models/hub_only.dart';
@@ -188,6 +189,20 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
     }
     final text = _text[id] ?? '';
     _setText(id, text.isEmpty ? '' : text.substring(0, text.length - 1));
+  }
+
+  /// What was typed, to be put back after a scan.
+  VoidCallback _remember() {
+    final (text, pristine, active) = ({..._text}, {..._pristine}, _active);
+    return () => setState(() {
+      _text
+        ..clear()
+        ..addAll(text);
+      _pristine
+        ..clear()
+        ..addAll(pristine);
+      _active = active;
+    });
   }
 
   /// Everything that is still returnable: every line in full, every card.
@@ -517,8 +532,20 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
         ),
       ],
     );
-    if (!sideways) return page;
-    return Row(
+    // A keyboard, and the scanner that is one (app 2.0.5): what it scans is
+    // no quantity, and there is nothing to look for on this page.
+    Widget typed(Widget child) => HardwareKeypad(
+      enabled: active != null,
+      onDigit: (digit) => _tapDigit(active!, digit),
+      onSeparator: () => _tapSeparator(active!),
+      onBackspace: () => _backspace(active!),
+      onClear: () => _setText(active!.item.id!, ''),
+      onEnter: refund == null || _saving ? null : () => _continue(lines),
+      remember: _remember,
+      child: child,
+    );
+    if (!sideways) return typed(page);
+    return typed(Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(child: page),
@@ -563,7 +590,7 @@ class _ReturnItemsScreenState extends ConsumerState<ReturnItemsScreen> {
             ),
           ),
       ],
-    );
+    ));
   }
 }
 

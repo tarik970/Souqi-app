@@ -303,12 +303,15 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
         final l10n = AppLocalizations.of(context);
         final navigator = Navigator.of(context);
         final container = ProviderScope.containerOf(context, listen: false);
+        final repository = container.read(purchaseRepositoryProvider);
+        final missing = await repository.voidableAnyway(_id);
+        if (missing != null) return _correctAnyway(purchase, missing);
+        if (!mounted) return;
         final start = await _begin();
         if (start == null) return;
         if (!mounted) return start.claim.letGo();
         // A correction begun before and kept (app 2.0.2) goes on where it
         // was left.
-        final repository = container.read(purchaseRepositoryProvider);
         final kept = await repository.correctionDraftOf(_id);
         if (kept != null) {
           if (!navigator.mounted) return start.claim.letGo();
@@ -356,6 +359,58 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
           ),
         );
       });
+
+  /// "CORRECT ANYWAY" (app 2.0.5): like [_voidAnyway], and then the page of a
+  /// correction with what did arrive. One that was begun and kept goes on
+  /// where it was left — with the PIN again.
+  Future<void> _correctAnyway(Purchase purchase, String device) async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final repository = container.read(purchaseRepositoryProvider);
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (_) => PurchaseWaitingDialog(device: device, correct: true),
+    );
+    if (go != true || !mounted) return;
+    final approval = await requireOwnerPin(context, reason: l10n.ownerPinReason);
+    if (approval == null) return;
+    final kept = await repository.correctionDraftOf(_id);
+    if (!mounted) return;
+    final reason = kept != null
+        ? kept.draft.correctionReason ?? ''
+        : await showDialog<String>(
+            context: context,
+            builder: (_) => PurchaseReasonDialog(
+              title: l10n.purCorrectTitle,
+              message: l10n.purAnywayCorrectWarning(device),
+              action: l10n.purAnywayCorrect,
+            ),
+          );
+    if (reason == null) return;
+    final newest = await repository.byId(_id);
+    if (newest == null || newest.isVoided) return;
+    final draft = kept == null
+        ? await repository.draftToCorrect(newest, incomplete: true)
+        : null;
+    if (!navigator.mounted) return;
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => PurchaseFormScreen(
+            draftId: kept?.id,
+            draft: draft,
+            reason: reason,
+            anyway: (
+              approvedBy: approval.approvedByName,
+              oldTotalMinor: newest.totalMinor,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<void> _return(Purchase purchase) => _guarded(() async {
         final navigator = Navigator.of(context);

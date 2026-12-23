@@ -14,10 +14,13 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/pricing.dart';
 import '../../domain/models/product.dart';
+import '../../domain/models/purchase.dart' show packageCostMinorOf;
 import '../../domain/models/unit.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../users/authorize.dart';
 import '../vouchers/code_scan_screen.dart';
+import 'correct_cost.dart';
+import 'cost_providers.dart';
 
 /// Whether two barcodes are one code: any stored form of the one is a
 /// stored form of the other (the one barcode normalizer — a UPC-A and its
@@ -81,7 +84,15 @@ class PackageEditScreen extends ConsumerStatefulWidget {
     this.levels = const [],
     this.costCurrency,
     this.baseCostMinor,
+    this.averageCurrency,
+    this.productName = '',
   });
+
+  /// THE AVERAGE COST (app 2.0.5): its currency, when the saved product
+  /// [productId] has one and it may be seen — the package costs the average ×
+  /// what it holds, and is corrected from here ([correctCost]). Null = none.
+  final Currency? averageCurrency;
+  final String productName;
 
   /// COST (app 1.2.0): the product's COST currency — a package's own cost
   /// is in it. Null = the cost is not shown here (the profit feature is off,
@@ -377,6 +388,57 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
               levelId: parseAmountMinor(controller.text, decimals: _decimals)!,
         },
       );
+
+  /// What the package costs by the product's average, and "Correct the cost"
+  /// for the whole package.
+  Widget _averageCost(
+    AppLocalizations l10n,
+    String locale,
+    Currency currency,
+    int factor,
+    String unitName,
+  ) {
+    final productId = widget.productId;
+    if (productId == null) return const SizedBox.shrink();
+    final average = ref
+        .watch(productCostProvider((productId: productId, packageId: null)))
+        .value
+        ?.averageE6;
+    if (average == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            key: const ValueKey('package-average-cost'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              '${l10n.costPackageLabel}: ${formatPackagePrice(
+                packageCostMinorOf(average, factorThousandths: factor),
+                currency,
+                locale,
+              )}',
+            ),
+            subtitle: Text(l10n.costPackageAverage),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const ValueKey('package-correct-cost'),
+              onPressed: () => correctCost(
+                context,
+                productId: productId,
+                name: widget.productName,
+                package: (name: unitName, factorThousandths: factor),
+              ),
+              child: Text(l10n.costCorrect),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -675,6 +737,9 @@ class _PackageEditScreenState extends ConsumerState<PackageEditScreen> {
                   ),
                 ),
               ],
+              if (widget.averageCurrency case final currency?)
+                if (factor != null)
+                  _averageCost(l10n, locale, currency, factor, unitName(_unitId)),
               const SizedBox(height: 24),
               FilledButton(
                 key: const ValueKey('package-done'),

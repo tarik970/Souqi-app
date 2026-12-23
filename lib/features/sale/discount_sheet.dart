@@ -135,6 +135,20 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
       symbol: symbol,
     );
 
+    // Save, and Enter in the field (on a keyboard, or the "done" key).
+    // Read as it stands now: Enter may come before the last digit is drawn.
+    void save() {
+      final value = _parse(currency.decimalPlaces);
+      if (value == null) return;
+      Navigator.of(context).pop(
+        DiscountResult(
+          _type == DiscountType.amount
+              ? Discount.amount(value)
+              : Discount.percent(value),
+        ),
+      );
+    }
+
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -180,6 +194,10 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
                     : l10n.invalidDiscount,
               ),
               onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.done,
+              // Nothing wrong is closed over: the field stays, with its red
+              // line, until it says a discount.
+              onEditingComplete: save,
             ),
           ),
           const SizedBox(height: 16),
@@ -231,15 +249,7 @@ class _DiscountSheetState extends ConsumerState<DiscountSheet> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton(
-                  onPressed: value == null
-                      ? null
-                      : () => Navigator.of(context).pop(
-                          DiscountResult(
-                            _type == DiscountType.amount
-                                ? Discount.amount(value)
-                                : Discount.percent(value),
-                          ),
-                        ),
+                  onPressed: value == null ? null : save,
                   child: Text(l10n.save),
                 ),
               ),

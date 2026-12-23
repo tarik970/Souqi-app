@@ -51,7 +51,8 @@ String supplierEntryText(
     SupplierEntryType.payment => l10n.purEntryPayment,
     SupplierEntryType.purchaseReturn => '${l10n.purEntryReturn}$number',
     SupplierEntryType.opening => l10n.purEntryOpening,
-    SupplierEntryType.adjustment => l10n.purEntryAdjustment,
+    // (With a number: what was open of a merged supplier's purchase.)
+    SupplierEntryType.adjustment => '${l10n.purEntryAdjustment}$number',
     SupplierEntryType.reversal => l10n.purEntryReversal,
     SupplierEntryType.refund => '${l10n.purEntryRefund}$number',
     null => l10n.purEntryOther,
@@ -108,6 +109,7 @@ List<String> purchaseAuditFacts(
   switch (AuditAction.fromDb(line.action)) {
     case AuditAction.purchaseVoid ||
           AuditAction.purchaseVoidAnyway ||
+          AuditAction.purchaseCorrectAnyway ||
           AuditAction.purchaseReturn ||
           AuditAction.supplierReversal ||
           AuditAction.supplierAdjustment:
@@ -118,6 +120,18 @@ List<String> purchaseAuditFacts(
         if (_named(l10n, details['device_name']) case final String device)
           l10n.purAuditMissingFrom(device),
       ];
+    case AuditAction.supplierMerge || AuditAction.supplierMergeUndo:
+      return [
+        ?_named(l10n, details['supplier']),
+        if (_named(l10n, details['other_name']) case final String other)
+          line.action == AuditAction.supplierMerge.db
+              ? l10n.custAuditMergedOne(other)
+              : l10n.custAuditOutOf(other),
+        if (details['late'] == 1) l10n.custAuditLate,
+        if (details['moved'] case final Map moved)
+          for (final MapEntry(key: code, value: minor) in moved.entries)
+            if (code is String && minor is int) money(minor, code),
+      ];
     case AuditAction.syncSameDelivery:
       return [
         ?doc('doc'),
@@ -125,7 +139,7 @@ List<String> purchaseAuditFacts(
         ?_named(l10n, details['supplier']),
       ];
     case AuditAction.costSet:
-      return [?auditCash(line, money)];
+      return [?_named(l10n, details['package']), ?auditCash(line, money)];
     case AuditAction.purchaseSettings:
       return [
         if (details['purchases'] == 1) l10n.purFactOn,

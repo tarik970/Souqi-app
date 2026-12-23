@@ -183,14 +183,19 @@ enum Permission {
   /// transfer; "Take from" another place for one sale.
   transferStock('transferStock'),
 
-  /// Open a stocktake, review it, apply or cancel it. (Counting in one is
-  /// [countStock].)
+  /// Open a stocktake (since app 2.0.5 on any device), review it, apply or
+  /// cancel it (the main device). (Counting in one is [countStock].)
   approveStocktake('approveStocktake'),
 
   // ---- app 2.0.4: the activity log -----------------------------------------
   /// Open the activity log — of everybody, of one device or of one user
   /// ([ActivityScope], in the role).
-  viewActivityLog('viewActivityLog');
+  viewActivityLog('viewActivityLog'),
+
+  // ---- app 2.0.5: the cash drawer ------------------------------------------
+  /// Open the cash drawer by hand. (With a sale it opens by itself, as the
+  /// printer's settings say: that takes nothing but [sell].)
+  openDrawer('openDrawer');
 
   const Permission(this.wire);
 
@@ -272,6 +277,7 @@ const Map<PermissionGroup, List<Permission>> permissionGroups = {
     Permission.shifts,
     Permission.closeShift,
     Permission.cashInOut,
+    Permission.openDrawer,
     Permission.manageShifts,
   ],
   PermissionGroup.reports: [
@@ -324,6 +330,8 @@ const Set<Permission> countersStockPermissions = {
   Permission.receivePurchases,
   Permission.manageSuppliers,
   Permission.transferStock,
+  // On a counter: opening one (it is applied on the main device only).
+  Permission.approveStocktake,
 };
 
 /// EVERY permission of app 2.0 (docs/inventory-design.md §15): a role
@@ -518,6 +526,7 @@ const Set<Permission> defaultManagerPermissions = {
   Permission.paySuppliers,
   Permission.transferStock,
   Permission.approveStocktake,
+  Permission.openDrawer,
 };
 
 /// A Manager sees every list whole.
@@ -586,7 +595,7 @@ const int fullDiscountBp = 10000;
 /// and how that is stored in `roles.permissions` (one JSON list, as since
 /// 1.3.0; no schema change):
 ///
-///     ["@v2", "@v2.1", "@v2.2", "@v2.3", "@v2.4", "sell", "viewArchive", …, "scope.invoices=own", …, "scope.activity=all"]
+///     ["@v2", "@v2.1", "@v2.2", "@v2.3", "@v2.4", "@v2.5", "sell", "viewArchive", …, "scope.invoices=own", …, "scope.activity=all"]
 ///
 /// - `@v2` says the list was written by app 1.4.5 or later: its names mean
 ///   what [Permission] says today.
@@ -609,6 +618,9 @@ const int fullDiscountBp = 10000;
 ///   with [Permission.viewActivityLog] reads. The log used to be the
 ///   Owner's alone, so no role gets that permission by itself: the owner
 ///   gives it.
+/// - `@v2.5` says it was written by app 2.0.5 or later, which knows
+///   [Permission.openDrawer]. A list without it does not have it: whoever
+///   opened no drawer yesterday opens none today until the owner says so.
 class RoleGrants {
   const RoleGrants({
     this.permissions = const {},
@@ -633,6 +645,7 @@ class RoleGrants {
   static const String v22Mark = '@v2.2';
   static const String v23Mark = '@v2.3';
   static const String v24Mark = '@v2.4';
+  static const String v25Mark = '@v2.5';
 
   static const String _activityPrefix = 'scope.activity=';
   static const String _scopePrefix = 'scope.';
@@ -808,6 +821,7 @@ class RoleGrants {
         v22Mark,
         v23Mark,
         v24Mark,
+        v25Mark,
         for (final permission in Permission.values)
           if (permissions.contains(permission)) permission.wire,
         for (final area in ScopeArea.values)

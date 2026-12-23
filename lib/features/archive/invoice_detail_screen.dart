@@ -33,6 +33,8 @@ import '../vouchers/code_widgets.dart';
 import '../vouchers/voucher_providers.dart';
 import 'archive_providers.dart';
 import '../../core/format/region_format.dart';
+import '../../core/l10n/languages.dart';
+import '../stock/location_providers.dart';
 
 /// One archived invoice: the receipt itself through [InvoicePaperPreview],
 /// the full [InvoiceActions] bar, and what can be done to it — RETURN ITEMS,
@@ -279,6 +281,31 @@ class _Body extends ConsumerWidget {
               textAlign: TextAlign.center,
             ),
           ),
+        // Lines that came from another place than the rest (app 2.0.5).
+        if (featureOn(Feature.multiLocation))
+          for (final place in {
+            for (final item in invoice.items) ?item.locationId,
+          })
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                l10n.locLineFrom(
+                  placeNameOf(
+                    l10n,
+                    ref.watch(allPlacesProvider).value ?? const {},
+                    place,
+                  ),
+                  [
+                    for (final item in invoice.items)
+                      if (item.locationId == place) item.productName,
+                  ].join(listSeparator(locale)),
+                ),
+                key: ValueKey('invoice-from-$place'),
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.outline),
+                textAlign: TextAlign.center,
+              ),
+            ),
         const SizedBox(height: 8),
         Text(
           formatMinor(

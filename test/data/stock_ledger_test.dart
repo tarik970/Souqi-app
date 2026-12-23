@@ -516,6 +516,41 @@ void main() {
           150 * 1000000);
     });
 
+    test('voided on one device, sent back on another (chaos 29482): the '
+        'goods that went back are gone, and the next purchase mixes with what '
+        'is really there', () {
+      const gone = CostEvent(
+        type: StockMovementType.purchaseVoid,
+        qtyThousandths: -10000,
+        purchaseLine: 2,
+      );
+      const back = CostEvent(
+        type: StockMovementType.purchaseReturn,
+        qtyThousandths: -5000,
+        purchaseLine: 2,
+      );
+      final both = [buy(10, 100, line: 1), buy(10, 200, line: 2), gone, back];
+      // 5 at 100 and 5 at 200 (it was 10 at 100).
+      expect(average([...both, buy(5, 200, line: 3)]), 150 * 1000000);
+      // The return taken back as well: 10 at 100 and 10 at 200.
+      expect(
+        average([
+          ...both,
+          const CostEvent(
+            type: StockMovementType.reversal,
+            qtyThousandths: 5000,
+          ),
+          buy(10, 200, line: 3),
+        ]),
+        150 * 1000000,
+      );
+      // Its purchase has not arrived yet: the same.
+      expect(
+        average([buy(10, 100, line: 1), back, buy(5, 200, line: 3)]),
+        150 * 1000000,
+      );
+    });
+
     test('set by hand, another currency, the product\'s own cost', () {
       expect(
         average([

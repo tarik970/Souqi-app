@@ -11823,10 +11823,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get purReviewSupplierText =>
-      'İki cihaz bu ad veya telefonla tedarikçi oluşturdu. Tek kişiyse yenisi kapatılır, eskisiyle devam edersiniz; hesabındakiler orada kalır.';
+      'İki cihaz bu ad veya telefonla tedarikçi oluşturdu. Tek kişiyse yenisine ait her şey eskisine geçer: alışlar, ürünler ve borcunuz. Geri alınabilir.';
 
   @override
-  String get purReviewOneSupplier => 'Aynı kişi';
+  String get purReviewOneSupplier => 'Aynı kişi — birleştir';
 
   @override
   String get purReviewTwoSuppliers => 'İki ayrı kişi';
@@ -13012,7 +13012,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sttCountAgainHint =>
-      'Emin değil misiniz? Uygulamadan önce sayımı sayan cihazda açın, \"Bu cihazda sayılanlar\" altındaki satıra dokunun ve yeniden sayın: yeni sayı hatanın yerini alır.';
+      'Bir sayıdan emin değil misiniz? Gidip bakın, sonra \"Yeniden say\"a dokunup girin: yeni sayı hatanın yerini alır.';
 
   @override
   String get sttTwice => 'İki cihazda sayıldı';
@@ -13327,7 +13327,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get purWaitHint =>
-      'Cihaz hiç geri gelmezse, mal sahibi bu alışı yine de iptal edebilir — ana cihazda.';
+      'Cihaz hiç geri gelmezse, mal sahibi bu alışı yine de iptal edebilir veya düzeltebilir — ana cihazda.';
 
   @override
   String get purAnywayTitle => 'Bu alışın bir kısmı henüz gelmedi';
@@ -14024,4 +14024,168 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get actOpenExpense => 'Gideri aç';
+
+  @override
+  String get drwTitle => 'Para çekmecesi';
+
+  @override
+  String get drwHint => 'Bu yazıcıya bir para çekmecesi bağlı';
+
+  @override
+  String get drwLabelMode =>
+      'Etiket modunda (TSPL) mümkün değil: yazıcının bu modda çekmece komutu yoktur. Yazıcıyı fiş moduna (ESC/POS) alın.';
+
+  @override
+  String get drwWhen => 'Çekmeceyi aç';
+
+  @override
+  String get drwNone => 'Çekmece yok';
+
+  @override
+  String get drwNever => 'Kendiliğinden asla';
+
+  @override
+  String get drwOnCash => 'Her nakit satışta';
+
+  @override
+  String get drwOnAll => 'Her satışta';
+
+  @override
+  String get drwOpenNow => 'Çekmeceyi aç';
+
+  @override
+  String get drwOpened => 'Yazıcıya çekmeceyi açma komutu gönderildi.';
+
+  @override
+  String get drwNotOpened => 'Satış kaydedildi, ancak çekmece açılmadı.';
+
+  @override
+  String get drwPerm => 'Satış olmadan para çekmecesini açma';
+
+  @override
+  String get drwAuditOpen => 'Para çekmecesi açıldı';
+
+  @override
+  String get drwFactByHand => 'Satış olmadan';
+
+  @override
+  String purAnywayTextCorrect(String device) {
+    return 'Bu alışın geri kalanı hâlâ $device cihazında. Cihaz yalnızca kapalı veya uzaktaysa bekleyin: ana cihazın yanında açın, geri kalanı kendisi gönderir.\n\nKaybolduysa veya bozulduysa ve geri gelmeyecekse, alışı yine de düzeltebilir, eksik olanı kendiniz yazabilirsiniz. Mal sahibinin PIN\'i gerekir.';
+  }
+
+  @override
+  String get purAnywayCorrect => 'Yine de düzelt';
+
+  @override
+  String purAnywayCorrectWarning(String device) {
+    return 'Düzeltilmiş alış, aynı tarihle eskisinin yerine geçer. Yalnızca gelen kısım doldurulur: tedarikçinin belgesiyle karşılaştırın ve eksik olanı ekleyin. $device yine de geri gelirse, eski alıştan getirdikleri geri alınır. Etkinlik günlüğüne yazılır.';
+  }
+
+  @override
+  String get purAnywayIncomplete =>
+      'Eski alışın bir kısmı hiç gelmedi. Satırları ve ödemeyi tedarikçinin belgesiyle karşılaştırın, eksik olanı ekleyin.';
+
+  @override
+  String purAnywayOldTotal(String total) {
+    return 'Eski alışın toplamı $total idi.';
+  }
+
+  @override
+  String get purAuditCorrectAnyway =>
+      'Alış, geri kalanı beklenmeden düzeltildi';
+
+  @override
+  String get actNotifyChannel => 'Etkinlik günlüğü uyarıları';
+
+  @override
+  String get actNotifyTitle => 'Bu telefonda bildir';
+
+  @override
+  String get actNotifyHint =>
+      'Bunlardan biri fark edilir edilmez bildirim gelir, Souqi arka plandayken de. Yalnızca bu telefon için.';
+
+  @override
+  String get actNotifyOpen => 'Ne olduğunu görmek için Souqi\'yi açın.';
+
+  @override
+  String locLineFrom(String place, String names) {
+    return '$place konumundan: $names';
+  }
+
+  @override
+  String get sttAgain => 'Yeniden say';
+
+  @override
+  String sttAgainWas(String qty) {
+    return 'Şimdiye kadar sayılan: $qty. Yeni sayı, bu ürün için tüm cihazlarda sayılanların yerini alır.';
+  }
+
+  @override
+  String get sttOpenHere =>
+      'Her cihaz bu sayım için sayabilir. Sonucu ana cihaz kontrol eder ve uygular.';
+
+  @override
+  String get purMergeMenu => 'Başka bir tedarikçiyle birleştir';
+
+  @override
+  String get purMergePick => 'Hangi tedarikçi?';
+
+  @override
+  String purMergeTitle(String name, String other) {
+    return '«$name», «$other» ile birleştirilsin mi?';
+  }
+
+  @override
+  String purMergeText(String name, String other) {
+    return '«$name» tedarikçisine ait her şey «$other» tedarikçisine geçer: alışlar, geri gönderilen mallar, ürünler ve her para birimindeki borcunuz. «$name» kapatılır; eski hareketleri okunabilir. Tedarikçi sayfasından geri alabilirsiniz.';
+  }
+
+  @override
+  String get purMergeDo => 'Birleştir';
+
+  @override
+  String get purMergePinReason => 'Tedarikçileri birleştirme';
+
+  @override
+  String purMergedSnack(String name) {
+    return '«$name» ile birleştirildi. Tedarikçi sayfasından geri alınabilir.';
+  }
+
+  @override
+  String purMergedIntoBanner(String name) {
+    return '«$name» ile birleştirildi. Bu tedarikçiye ait her şey artık orada.';
+  }
+
+  @override
+  String purAbsorbedLine(String name) {
+    return '«$name» bu tedarikçiyle birleştirildi.';
+  }
+
+  @override
+  String purUndoMergeText(String name, String other) {
+    return '«$name» yeniden ayrı bir tedarikçi olur ve «$other» tedarikçisine taşınanları geri alır: alışlar, ürünler ve bakiyeler. O günden beri «$other» tedarikçisine yapılan ödemeler onda kalır.';
+  }
+
+  @override
+  String purUndoBlocked(String name) {
+    return '«$name» sonradan başka bir tedarikçiyle birleştirildi. Önce o birleştirmeyi geri alın.';
+  }
+
+  @override
+  String get purAuditMerge => 'Tedarikçiler birleştirildi';
+
+  @override
+  String get purAuditMergeUndo => 'Tedarikçi birleştirmesi geri alındı';
+
+  @override
+  String get costCorrectOf => 'Neyin maliyeti?';
+
+  @override
+  String costCorrectEach(String amount, String unit) {
+    return 'Bir $unit için yaklaşık $amount';
+  }
+
+  @override
+  String get costPackageAverage =>
+      'Ortalama maliyet × içindeki miktar. Burada paket olarak düzeltebilirsiniz; birim maliyeti ona uyar.';
 }

@@ -12174,10 +12174,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get purReviewSupplierText =>
-      'أنشأ جهازان مورداً بهذا الاسم أو الهاتف. إن كانا واحداً فسيوقف الأحدث وتتابع مع الأقدم؛ وما في حسابه يبقى فيه.';
+      'أنشأ جهازان مورداً بهذا الاسم أو الهاتف. إن كانا واحداً ينتقل كل ما يخص الأحدث إلى الأقدم: المشتريات والمنتجات وما عليك. ويمكن التراجع.';
 
   @override
-  String get purReviewOneSupplier => 'هو واحد';
+  String get purReviewOneSupplier => 'هو واحد — ادمجهما';
 
   @override
   String get purReviewTwoSuppliers => 'هما اثنان';
@@ -13386,7 +13386,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sttCountAgainHint =>
-      'لست متأكداً؟ قبل الاعتماد افتح الجرد على الجهاز الذي عدّه، واضغط على السطر تحت «ما عُدّ على هذا الجهاز» وعدّه من جديد: الرقم الجديد يحل محل الخطأ.';
+      'لست متأكداً من رقم؟ اذهب وتحقق، ثم اضغط «عُدّ من جديد» واكتب الرقم الصحيح: يحل محل الخطأ.';
 
   @override
   String get sttTwice => 'عُدّ على جهازين';
@@ -13731,7 +13731,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get purWaitHint =>
-      'إذا لم يعد هذا الجهاز أبداً، يستطيع المالك إلغاء هذا الشراء على أي حال — من الجهاز الرئيسي.';
+      'إذا لم يعد هذا الجهاز أبداً، يستطيع المالك إلغاء هذا الشراء أو تصحيحه على أي حال — من الجهاز الرئيسي.';
 
   @override
   String get purAnywayTitle => 'جزء من هذا الشراء لم يصل بعد';
@@ -14458,4 +14458,167 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get actOpenExpense => 'فتح المصروف';
+
+  @override
+  String get drwTitle => 'درج النقد';
+
+  @override
+  String get drwHint => 'درج نقد موصول بهذه الطابعة';
+
+  @override
+  String get drwLabelMode =>
+      'غير ممكن في وضع الملصقات (TSPL): لا يوجد في هذا الوضع أمر لفتح الدرج. حوّل الطابعة إلى وضع الإيصالات (ESC/POS).';
+
+  @override
+  String get drwWhen => 'فتح الدرج';
+
+  @override
+  String get drwNone => 'لا يوجد درج';
+
+  @override
+  String get drwNever => 'لا يُفتح تلقائياً';
+
+  @override
+  String get drwOnCash => 'مع كل بيع نقدي';
+
+  @override
+  String get drwOnAll => 'مع كل بيع';
+
+  @override
+  String get drwOpenNow => 'افتح الدرج';
+
+  @override
+  String get drwOpened => 'أُرسل أمر فتح الدرج إلى الطابعة.';
+
+  @override
+  String get drwNotOpened => 'حُفظ البيع، لكن الدرج لم يُفتح.';
+
+  @override
+  String get drwPerm => 'فتح درج النقد من دون بيع';
+
+  @override
+  String get drwAuditOpen => 'فُتح درج النقد';
+
+  @override
+  String get drwFactByHand => 'من دون بيع';
+
+  @override
+  String purAnywayTextCorrect(String device) {
+    return 'ما زالت بقية هذا الشراء على $device. إذا كان الجهاز مطفأً أو بعيداً فقط، فانتظر: شغّله بالقرب من الجهاز الرئيسي وسيرسل البقية وحده.\n\nأما إذا ضاع أو تعطّل ولن يعود، فيمكنك تصحيح الشراء على أي حال وإدخال ما ينقص بنفسك. يلزم رمز PIN الخاص بالمالك.';
+  }
+
+  @override
+  String get purAnywayCorrect => 'تصحيح على أي حال';
+
+  @override
+  String purAnywayCorrectWarning(String device) {
+    return 'يحل الشراء المصحَّح محل القديم بالتاريخ نفسه. لا يظهر فيه إلا ما وصل: قارنه بورقة المورّد وأضف ما ينقص. وإذا عاد $device رغم ذلك، فإن ما يرسله من الشراء القديم يُلغى. يُكتب هذا في سجل النشاط.';
+  }
+
+  @override
+  String get purAnywayIncomplete =>
+      'جزء من الشراء القديم لم يصل. قارن الأسطر والدفعة بورقة المورّد وأضف ما ينقص.';
+
+  @override
+  String purAnywayOldTotal(String total) {
+    return 'كان مجموع الشراء القديم $total.';
+  }
+
+  @override
+  String get purAuditCorrectAnyway => 'تصحيح شراء دون انتظار بقيته';
+
+  @override
+  String get actNotifyChannel => 'تنبيهات سجل النشاط';
+
+  @override
+  String get actNotifyTitle => 'إشعار على هذا الهاتف';
+
+  @override
+  String get actNotifyHint =>
+      'إشعار فور ملاحظة أحد هذه الأمور، حتى عندما يكون Souqi في الخلفية. لهذا الهاتف فقط.';
+
+  @override
+  String get actNotifyOpen => 'افتح Souqi لمعرفة التفاصيل.';
+
+  @override
+  String locLineFrom(String place, String names) {
+    return 'من $place: $names';
+  }
+
+  @override
+  String get sttAgain => 'عُدّ من جديد';
+
+  @override
+  String sttAgainWas(String qty) {
+    return 'المعدود حتى الآن: $qty. الرقم الجديد يحل محل كل ما عُدّ لهذا المنتج على كل الأجهزة.';
+  }
+
+  @override
+  String get sttOpenHere =>
+      'كل الأجهزة تستطيع العدّ فيه. الجهاز الرئيسي يراجع النتيجة ويعتمدها.';
+
+  @override
+  String get purMergeMenu => 'دمج مع مورد آخر';
+
+  @override
+  String get purMergePick => 'أي مورد هو؟';
+
+  @override
+  String purMergeTitle(String name, String other) {
+    return 'دمج «$name» في «$other»؟';
+  }
+
+  @override
+  String purMergeText(String name, String other) {
+    return 'ينتقل إلى «$other» كل ما يخص «$name»: المشتريات والبضاعة المُعادة والمنتجات وما عليك بكل عملة. يوقف «$name» وتبقى حركاته القديمة للقراءة. يمكنك التراجع من صفحة المورد.';
+  }
+
+  @override
+  String get purMergeDo => 'دمج';
+
+  @override
+  String get purMergePinReason => 'دمج الموردين';
+
+  @override
+  String purMergedSnack(String name) {
+    return 'تم الدمج في «$name». يمكن التراجع من صفحة المورد.';
+  }
+
+  @override
+  String purMergedIntoBanner(String name) {
+    return 'مدموج في «$name». كل ما يخص هذا المورد صار هناك.';
+  }
+
+  @override
+  String purAbsorbedLine(String name) {
+    return 'دُمج «$name» في هذا المورد.';
+  }
+
+  @override
+  String purUndoMergeText(String name, String other) {
+    return 'يعود «$name» مورداً مستقلاً ويستعيد ما نُقل إلى «$other»: المشتريات والمنتجات والأرصدة. الدفعات التي دُفعت لـ«$other» بعد الدمج تبقى عنده.';
+  }
+
+  @override
+  String purUndoBlocked(String name) {
+    return 'دُمج «$name» نفسه في مورد آخر بعد ذلك. تراجع عن ذلك الدمج أولاً.';
+  }
+
+  @override
+  String get purAuditMerge => 'دمج موردين';
+
+  @override
+  String get purAuditMergeUndo => 'تراجع عن دمج موردين';
+
+  @override
+  String get costCorrectOf => 'تكلفة ماذا؟';
+
+  @override
+  String costCorrectEach(String amount, String unit) {
+    return 'نحو $amount لكل $unit';
+  }
+
+  @override
+  String get costPackageAverage =>
+      'متوسط التكلفة × ما تحتويه العبوة. يمكنك تصحيحها هنا للعبوة كاملة، وتتبعها تكلفة الوحدة.';
 }

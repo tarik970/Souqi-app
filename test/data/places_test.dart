@@ -6,6 +6,7 @@ import 'package:souqi/core/money/exchange.dart';
 import 'package:souqi/core/utils/shop_clock.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/sync_schema.dart';
+import 'package:souqi/data/repositories/invoice_correction_repository.dart';
 import 'package:souqi/data/repositories/invoice_repository.dart';
 import 'package:souqi/data/repositories/location_repository.dart';
 import 'package:souqi/data/repositories/place_reports.dart';
@@ -481,6 +482,72 @@ void main() {
       expect(await level(sugar, shop), 95);
     });
 
+    test('COUNT AGAIN in the review (2.0.5): one number in place of all that '
+        'was counted, by every device; a line that comes in later shows '
+        'beside it', () async {
+      final id = await takes.open(name: 'Shelf', locationId: shop);
+      await takes.count(id, productId: sugar, countedThousandths: 30000);
+      await takes.count(id, productId: sugar, countedThousandths: 20000);
+      await db.update('local_state', {'device_no': 2});
+      await takes.count(id, productId: sugar, countedThousandths: 40000);
+      await db.update('local_state', {'device_no': 0});
+      expect((await takes.review(id)).twice, hasLength(1));
+
+      await takes.recount(id, productId: sugar, countedThousandths: 98000);
+      var review = await takes.review(id);
+      expect(review.twice, isEmpty);
+      expect(review.differences.single.countedThousandths, 98000);
+      expect(review.differences.single.differenceThousandths, -2000);
+      expect((await takes.stocktake(id))!.lineCount, 1);
+      expect(
+        [
+          for (final line in await takes.lines(id, here: true))
+            if (!line.replaced) line.countedThousandths,
+        ],
+        [98000],
+      );
+      // Again, and it was not there at all.
+      await takes.recount(id, productId: sugar, countedThousandths: 0);
+      review = await takes.review(id);
+      expect(review.differences.single.countedThousandths, 0);
+      expect((await takes.stocktake(id))!.lineCount, 1);
+      await takes.recount(id, productId: sugar, countedThousandths: 99000);
+
+      // A device that was away sends what it counted: shown, not lost.
+      await db.update('local_state', {'device_no': 2});
+      await takes.count(id, productId: sugar, countedThousandths: 1000);
+      await db.update('local_state', {'device_no': 0});
+      review = await takes.review(id);
+      expect(review.twice.single.byDevice, {0: 99000, 2: 1000});
+      await takes.apply(
+        id,
+        choices: StocktakeChoices(keepDevice: {sugar: 0}),
+      );
+      expect(await level(sugar, shop), 99);
+      await expectLater(
+        takes.recount(id, productId: sugar, countedThousandths: 1000),
+        refused(StocktakeRefusal.closed),
+      );
+    });
+
+    test('A COUNTER opens a stocktake (2.0.5) and counts in it; without '
+        'users only where counters may move stock', () async {
+      await role('C');
+      final id = await takes.open(name: 'Van', locationId: shop);
+      await takes.count(id, productId: sugar, countedThousandths: 1000);
+      expect((await takes.stocktake(id))!.isOpen, isTrue);
+      await db.insert(
+        'settings',
+        {'key': SettingsKeys.countersStock, 'value': '0', 'updated_at': 0},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await expectLater(
+        takes.open(name: 'No', locationId: shop),
+        throwsA(isA<HubOnlyException>()),
+      );
+      await role('S');
+    });
+
     test('SOLD WHILE COUNTING: the sale between two lines is shown; the '
         'count is dated at the last line (or the first)', () async {
       final invoices = InvoiceRepository(db);
@@ -624,6 +691,57 @@ void main() {
       await places.switchOff();
       expect(await placeOfSale(store), shop);
       expect(await level(sugar, store), -2);
+    });
+  });
+
+  group('take from, line by line (app 2.0.5)', () {
+    test('two lines of one sale from two places; a void puts each back where '
+        'it was; a place that is off is the sale\'s', () async {
+      final line = CartLine(
+        productId: sugar,
+        name: 'Sugar',
+        kind: ProductKind.goods,
+        unitPriceMinor: 1000,
+        priceCurrencyCode: 'SYP',
+        qtyThousandths: 2000,
+      );
+      final cart = const Cart()
+          .add(line)
+          .add(line.copyWith(locationId: () => store, qtyThousandths: 5000))
+          .add(line);
+      // The place is part of what a line is.
+      expect(
+        [for (final line in cart.lines) (line.locationId, line.qtyThousandths)],
+        [(null, 4000), (store, 5000)],
+      );
+      Future<Invoice> sell(Cart cart) => InvoiceRepository(db).save(
+            Invoice.fromCart(
+              cart: cart,
+              ctx: _ctx(),
+              createdAt: DateTime.now(),
+            ),
+          );
+      Future<List<Object?>> own(int id) async => [
+            for (final row in await db.query('invoice_items',
+                columns: ['location_id'],
+                where: 'invoice_id = ?',
+                whereArgs: [id],
+                orderBy: 'sort_order'))
+              row['location_id'],
+          ];
+      final sale = await sell(cart);
+      expect(await own(sale.id!), [null, store]);
+      expect((await InvoiceRepository(db).getById(sale.id!))!.items.last.locationId,
+          store);
+      expect((await level(sugar, shop), await level(sugar, store)), (96, -5));
+      await InvoiceCorrectionRepository(db)
+          .voidInvoice(sale.id!, reason: 'twice');
+      expect((await level(sugar, shop), await level(sugar, store)), (100, 0));
+
+      await places.setActive(store, false);
+      final after = await sell(cart);
+      expect(await own(after.id!), [null, null]);
+      expect(await level(sugar, shop), 91);
     });
   });
 

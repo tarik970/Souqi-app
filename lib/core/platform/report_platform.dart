@@ -65,7 +65,11 @@ enum ReportNoticeSlot {
   report(4810, 'debt_reports', ReportLaunchAction.openDebtors),
 
   /// The daily summary (app 1.2.0): tap → the summary screen.
-  summary(4811, 'daily_summary', ReportLaunchAction.openSummary);
+  summary(4811, 'daily_summary', ReportLaunchAction.openSummary),
+
+  /// The alerts of the activity log (app 2.0.5), several side by side
+  /// ([ReportNotice.tag]): tap → the lines it is about.
+  alert(4812, 'activity_alerts', ReportLaunchAction.openAlert);
 
   const ReportNoticeSlot(this.notificationId, this.channelId, this.tap);
 
@@ -91,6 +95,8 @@ class ReportNotice {
     this.shareLabel,
     this.openFolderLabel,
     this.slot = ReportNoticeSlot.report,
+    this.tag,
+    this.entry,
   });
 
   final ReportNoticeSlot slot;
@@ -107,6 +113,13 @@ class ReportNotice {
   final String? shareLabel;
   final String? openFolderLabel;
 
+  /// Notifications of one slot with different tags stand side by side; the
+  /// same tag replaces.
+  final String? tag;
+
+  /// What a tap is about ([ReportPlatform.takeLaunchEntry]).
+  final int? entry;
+
   Map<String, Object?> toArgs() => {
         'channelName': channelName,
         'title': title,
@@ -117,6 +130,8 @@ class ReportNotice {
         'notificationId': slot.notificationId,
         'channelId': slot.channelId,
         'tapAction': slot.tap.wire,
+        if (tag != null) 'tag': tag,
+        if (entry != null) 'entry': entry,
       };
 }
 
@@ -128,7 +143,10 @@ enum ReportLaunchAction {
   openFolder('folder'),
 
   /// The daily summary's notification: the summary screen.
-  openSummary('summary');
+  openSummary('summary'),
+
+  /// An alert of the activity log.
+  openAlert('alert');
 
   const ReportLaunchAction(this.wire);
 
@@ -191,6 +209,10 @@ abstract class ReportPlatform {
 
   /// The notification action the app was opened with, once.
   Future<ReportLaunchAction?> takeLaunchAction();
+
+  /// The [ReportNotice.entry] of the notification last taken; null = it had
+  /// none.
+  Future<int?> takeLaunchEntry();
 
   /// Called when the app is opened from the notification while it is
   /// already running, and when the background job has finished.
@@ -333,6 +355,9 @@ class MethodChannelReportPlatform implements ReportPlatform {
   @override
   Future<ReportLaunchAction?> takeLaunchAction() async =>
       ReportLaunchAction.fromWire(await _call<String>('takeLaunchAction'));
+
+  @override
+  Future<int?> takeLaunchEntry() => _call<int>('takeLaunchEntry');
 
   @override
   void setListener({

@@ -118,7 +118,7 @@ void main() {
 
   testWidgets('a scanner typing while the search box is NOT focused still '
       'lands in it, and Enter adds the product', (tester) async {
-    await db(tester, () => insertWithBarcode('Biscuits', '777', 500));
+    await db(tester, () => insertWithBarcode('Biscuits', '78', 500));
     await pumpSale(tester);
     final field = tester.widget<TextField>(
       find.byKey(const ValueKey('sale-search-field')),
@@ -130,12 +130,16 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.digit7);
     await settle(tester, 2);
     expect(field.controller!.text, '7');
-    expect(field.focusNode!.hasFocus, isTrue);
-    // The rest of the code goes in through the text field itself.
-    await tester.enterText(find.byKey(const ValueKey('sale-search-field')), '777');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    // (App 2.0.5: not focused while the keys are coming — a field that has
+    // just been focused would lose the middle of a fast scan.)
+    expect(field.focusNode!.hasFocus, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit9);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit8);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await settle(tester);
     expect(totalText(tester), '500 ل.س');
+    expect(field.focusNode!.hasFocus, isTrue);
   });
 
   testWidgets('an unknown barcode: never an item by itself — one tap makes a '

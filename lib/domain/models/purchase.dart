@@ -947,6 +947,20 @@ int priceKeepingMargin({
 int minorOfE6(int costE6) =>
     divRoundHalfUp(BigInt.from(costE6), BigInt.from(1000000));
 
+/// What one BASE unit costs (millionths) when a package of
+/// [factorThousandths] base units costs [costMinor]; null = [costMinor] is
+/// the cost of one base unit itself (app 2.0.5, "Correct the cost").
+int unitCostE6From(int costMinor, {int? factorThousandths}) => divRoundHalfUp(
+      BigInt.from(costMinor) * BigInt.from(1000000) * BigInt.from(1000),
+      BigInt.from(factorThousandths ?? 1000),
+    );
+
+/// …and the way back: what a package of [factorThousandths] costs.
+int packageCostMinorOf(int costE6, {int? factorThousandths}) => divRoundHalfUp(
+      BigInt.from(costE6) * BigInt.from(factorThousandths ?? 1000),
+      BigInt.from(1000000) * BigInt.from(1000),
+    );
+
 /// What is left of [priceMinor] after a cost of [costE6], in basis points of
 /// the price, across two currencies; null = the price is 0.
 int? marginBpOf({

@@ -35,6 +35,32 @@ enum OutputMode {
   bool get shares => this != OutputMode.print;
 }
 
+/// WHEN THE CASH DRAWER OPENS BY ITSELF (app 2.0.5). [none] = no drawer is
+/// connected to the printer: no button, no question, nothing.
+enum DrawerOpening {
+  none(''),
+
+  /// Only by hand ("Open the drawer").
+  never('NEVER'),
+
+  /// With every sale something was paid for on the spot.
+  cash('CASH'),
+
+  /// With every sale, one wholly on credit too.
+  all('ALL');
+
+  const DrawerOpening(this.db);
+
+  final String db;
+
+  static DrawerOpening fromDb(String? value) =>
+      values.firstWhere((m) => m.db == value, orElse: () => DrawerOpening.none);
+
+  /// Whether a sale opens it; [paidNow] = money changed hands.
+  bool opensFor({required bool paidNow}) =>
+      this == DrawerOpening.all || (this == DrawerOpening.cash && paidNow);
+}
+
 /// How a currency is written next to an amount.
 enum CurrencyDisplay {
   symbol('SYMBOL'),
@@ -85,6 +111,7 @@ class InvoiceSettings {
     this.printChunkDelayMs = 12,
     this.tsplOneIsBlack = false,
     this.keepPrinterConnected = false,
+    this.cashDrawer = DrawerOpening.none,
     this.baseFontSize = 22,
     this.shopName = '',
     this.logoPng,
@@ -133,6 +160,7 @@ class InvoiceSettings {
     this.receiptFormat = DocumentFormat.thermal,
     this.statementFormat = DocumentFormat.thermal,
     this.purchaseFormat = DocumentFormat.thermal,
+    this.transferFormat = DocumentFormat.thermal,
     this.a4Notes = '',
     this.a4SignatureLines = true,
     this.legal = const LegalSettings(),
@@ -165,6 +193,7 @@ class InvoiceSettings {
   /// Purchases, goods sent back, payments to a supplier and a supplier's
   /// statement (app 2.0.1): one choice for the four.
   final DocumentFormat purchaseFormat;
+  final DocumentFormat transferFormat;
 
   /// The stored format of [kind].
   DocumentFormat formatOf(DocumentKind kind) => switch (kind) {
@@ -173,6 +202,7 @@ class InvoiceSettings {
         DocumentKind.receipt => receiptFormat,
         DocumentKind.statement => statementFormat,
         DocumentKind.purchase => purchaseFormat,
+        DocumentKind.transfer => transferFormat,
       };
 
   /// These settings with [kind] going out in [format].
@@ -183,6 +213,7 @@ class InvoiceSettings {
         DocumentKind.receipt => copyWith(receiptFormat: format),
         DocumentKind.statement => copyWith(statementFormat: format),
         DocumentKind.purchase => copyWith(purchaseFormat: format),
+        DocumentKind.transfer => copyWith(transferFormat: format),
       };
 
   /// Notes printed under the totals of every A4 invoice ('' = none).
@@ -232,6 +263,17 @@ class InvoiceSettings {
   /// default: a classic Bluetooth printer takes one phone at a time, and
   /// a connection kept open would lock every other phone out.
   final bool keepPrinterConnected;
+
+  /// The cash drawer plugged into the printer, and when it opens by itself
+  /// (app 2.0.5).
+  final DrawerOpening cashDrawer;
+
+  /// The app can open a drawer: one is connected, to a printer that has a
+  /// command for it. (TSPL — label mode — has none.)
+  bool get canOpenDrawer =>
+      hasPrinter &&
+      cashDrawer != DrawerOpening.none &&
+      printerLanguage == PrinterLanguage.escPos;
 
   static const List<int> chunkSizes = [1024, 512, 256];
   static const List<int> chunkDelaysMs = [12, 30, 60];
@@ -606,6 +648,7 @@ class InvoiceSettings {
           chunkDelaysMs.contains(chunkDelay) ? chunkDelay! : 12,
       tsplOneIsBlack: _bool(get(SettingsKeys.tsplOneIsBlack)),
       keepPrinterConnected: _bool(get(SettingsKeys.keepPrinterConnected)),
+      cashDrawer: DrawerOpening.fromDb(get(SettingsKeys.cashDrawer)),
       baseFontSize: (int.tryParse(get(SettingsKeys.baseFontSize)) ?? 22)
           .clamp(minFontSize, maxFontSize),
       shopName: get(SettingsKeys.shopName),
@@ -658,6 +701,8 @@ class InvoiceSettings {
           DocumentFormat.fromDb(get(SettingsKeys.docFormatStatement)),
       purchaseFormat:
           DocumentFormat.fromDb(get(SettingsKeys.docFormatPurchase)),
+      transferFormat:
+          DocumentFormat.fromDb(get(SettingsKeys.docFormatTransfer)),
       a4Notes: get(SettingsKeys.a4Notes),
       a4SignatureLines: _bool(get(SettingsKeys.a4SignatureLines)),
       legal: LegalSettings.fromMap(stored),
@@ -688,6 +733,7 @@ class InvoiceSettings {
         SettingsKeys.printChunkDelayMs: '$printChunkDelayMs',
         SettingsKeys.tsplOneIsBlack: tsplOneIsBlack ? '1' : '0',
         SettingsKeys.keepPrinterConnected: keepPrinterConnected ? '1' : '0',
+        SettingsKeys.cashDrawer: cashDrawer.db,
         SettingsKeys.baseFontSize: '$baseFontSize',
         SettingsKeys.shopName: shopName,
         SettingsKeys.shopLogoBase64:
@@ -740,6 +786,7 @@ class InvoiceSettings {
         SettingsKeys.docFormatReceipt: receiptFormat.db,
         SettingsKeys.docFormatStatement: statementFormat.db,
         SettingsKeys.docFormatPurchase: purchaseFormat.db,
+        SettingsKeys.docFormatTransfer: transferFormat.db,
         SettingsKeys.a4Notes: a4Notes,
         SettingsKeys.a4SignatureLines: a4SignatureLines ? '1' : '0',
         ...legal.toMap(),
@@ -761,6 +808,7 @@ class InvoiceSettings {
     int? printChunkDelayMs,
     bool? tsplOneIsBlack,
     bool? keepPrinterConnected,
+    DrawerOpening? cashDrawer,
     int? baseFontSize,
     String? shopName,
     Uint8List? Function()? logoPng,
@@ -809,6 +857,7 @@ class InvoiceSettings {
     DocumentFormat? receiptFormat,
     DocumentFormat? statementFormat,
     DocumentFormat? purchaseFormat,
+    DocumentFormat? transferFormat,
     String? a4Notes,
     bool? a4SignatureLines,
     LegalSettings? legal,
@@ -832,6 +881,7 @@ class InvoiceSettings {
       printChunkDelayMs: printChunkDelayMs ?? this.printChunkDelayMs,
       tsplOneIsBlack: tsplOneIsBlack ?? this.tsplOneIsBlack,
       keepPrinterConnected: keepPrinterConnected ?? this.keepPrinterConnected,
+      cashDrawer: cashDrawer ?? this.cashDrawer,
       baseFontSize: baseFontSize ?? this.baseFontSize,
       shopName: shopName ?? this.shopName,
       logoPng: logoPng != null ? logoPng() : this.logoPng,
@@ -882,6 +932,7 @@ class InvoiceSettings {
       receiptFormat: receiptFormat ?? this.receiptFormat,
       statementFormat: statementFormat ?? this.statementFormat,
       purchaseFormat: purchaseFormat ?? this.purchaseFormat,
+      transferFormat: transferFormat ?? this.transferFormat,
       a4Notes: a4Notes ?? this.a4Notes,
       a4SignatureLines: a4SignatureLines ?? this.a4SignatureLines,
       legal: legal ?? this.legal,

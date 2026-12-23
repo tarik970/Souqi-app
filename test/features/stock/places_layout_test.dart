@@ -6,6 +6,7 @@ import 'package:souqi/domain/models/transfer.dart';
 import 'package:souqi/features/home/home_screen.dart';
 import 'package:souqi/features/sale/sale_providers.dart';
 import 'package:souqi/features/sale/sale_screen.dart';
+import 'package:souqi/features/stock/location_providers.dart';
 import 'package:souqi/features/stock/location_screens.dart';
 import 'package:souqi/features/stock/place_report_screen.dart';
 import 'package:souqi/features/stock/stock_count_screen.dart';
@@ -150,6 +151,24 @@ void main() {
             expect(key('sale-take-from'), findsOneWidget);
           },
         );
+        // One line from another place (app 2.0.5): on the line, in its sheet.
+        final container = appOf(tester);
+        final places = await onDb(
+          tester,
+          () => container.read(stockPlacesProvider.future),
+        );
+        container.read(cartProvider.notifier).add(
+              lineOf(product, pieces: 999999)
+                  .copyWith(locationId: () => places.last.id),
+            );
+        await settle(tester);
+        final line = container.read(cartProvider).lines.last;
+        expect(tester.takeException(), isNull);
+        await reach(tester, key('cart-line-from-${line.id}'));
+        await tester.tap(key('cart-line-from-${line.id}'));
+        await animated(tester);
+        expect(key('line-take-from'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       });
 
       permTest('the dialogs', (tester) async {
@@ -170,6 +189,12 @@ void main() {
           const StocktakeReplaceDialog(
             name: long,
             was: '123,456.789 كرتونة كبيرة',
+          ),
+          const StocktakeReplaceDialog(
+            name: long,
+            was: '123,456.789 كرتونة كبيرة',
+            unitName: 'كرتونة كبيرة',
+            all: true,
           ),
           const StocktakeApplyDialog(
             count: 123456,

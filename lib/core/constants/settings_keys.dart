@@ -55,6 +55,11 @@ abstract final class SettingsKeys {
   /// so a second phone can print on the same printer.
   static const keepPrinterConnected = 'keep_printer_connected';
 
+  /// THE CASH DRAWER plugged into the receipt printer (app 2.0.5): '' = there
+  /// is none (the default: nothing about a drawer is shown anywhere), else
+  /// when the app opens it by itself — NEVER / CASH / ALL (`DrawerOpening`).
+  static const cashDrawer = 'cash_drawer';
+
   // Invoice content.
   static const baseFontSize = 'base_font_size';
   static const headerText = 'header_text';
@@ -519,6 +524,10 @@ abstract final class SettingsKeys {
   /// the other papers').
   static const docFormatPurchase = 'doc_format_purchase';
 
+  /// THERMAL or A4: the paper of a transfer (app version 2.0.5; this
+  /// device's own choice too).
+  static const docFormatTransfer = 'doc_format_transfer';
+
   // The activity log (app version 2.0.4): WHAT THE OWNER IS TOLD ABOUT. Each
   // is a limit as text, '' = off; the SHOP'S choice, made on the main device.
   /// This many voids by one user in a day.
@@ -564,6 +573,11 @@ abstract final class SettingsKeys {
   /// The newest line of the activity log this device's owner has seen the
   /// alerts of.
   static const activitySeen = 'activity_seen';
+
+  /// "Notify me on this phone" (app 2.0.5): the alerts as notifications of
+  /// THIS device, '1' / '0'; and the newest line of the log it was told of.
+  static const alertNotify = 'alert_notify';
+  static const alertNotified = 'alert_notified';
 
   /// Epoch milliseconds of this device's last daily check of its stock
   /// numbers against their movements (app 2.0.0).
@@ -621,6 +635,7 @@ abstract final class SettingsKeys {
     printChunkDelayMs,
     tsplOneIsBlack,
     keepPrinterConnected,
+    cashDrawer,
   };
 
   /// THIS DEVICE AND WHOEVER HOLDS IT (scope [SettingScope.device]): the
@@ -638,7 +653,10 @@ abstract final class SettingsKeys {
     docFormatReceipt,
     docFormatStatement,
     docFormatPurchase,
+    docFormatTransfer,
     activitySeen,
+    alertNotify,
+    alertNotified,
     debtReportFolderUri,
     debtReportFolderName,
     debtReportFolderKind,
@@ -688,6 +706,7 @@ abstract final class SettingsKeys {
     autoDeleteLastRunAt,
     stockCheckedAt,
     activitySeen,
+    alertNotified,
     pinUserLockTimers,
     // (The shop it left; the one it joins brings its own users and PIN.)
     leftShopNotice,
@@ -739,6 +758,7 @@ abstract final class SettingsKeys {
     printChunkDelayMs: '12',
     tsplOneIsBlack: '0',
     keepPrinterConnected: '0',
+    cashDrawer: '',
     baseFontSize: '22',
     headerText: '',
     footerText: '',
@@ -823,6 +843,7 @@ abstract final class SettingsKeys {
     docFormatReceipt: 'THERMAL',
     docFormatStatement: 'THERMAL',
     docFormatPurchase: 'THERMAL',
+    docFormatTransfer: 'THERMAL',
     a4Notes: '',
     a4SignatureLines: '1',
     country: '',
@@ -858,6 +879,7 @@ abstract final class SettingsKeys {
     alertOffline: '120',
     alertPin: '3',
     alertInSummary: '1',
+    alertNotify: '1',
     multiLocationRolesAsked: '0',
     stockCheckedAt: '0',
     warnBelowCost: '0',

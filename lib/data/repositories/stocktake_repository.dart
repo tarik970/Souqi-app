@@ -176,10 +176,73 @@ class StocktakeRepository {
         });
       });
 
+  /// "COUNT AGAIN" in the review (app 2.0.5): [countedThousandths], counted
+  /// now, in place of EVERYTHING the stocktake has of [productId] — whoever
+  /// counted it, on however many shelves. Each line that stood is replaced:
+  /// the first by the new number, the others by nothing at all, so a line
+  /// of a device that has not reported yet still shows beside it ("counted
+  /// by two devices"). Refused once the stocktake is over.
+  Future<void> recount(
+    int stocktakeId, {
+    required int productId,
+    required int countedThousandths,
+  }) =>
+      _db.transaction((txn) async {
+        await StockRepository.mayWrite(txn);
+        if (countedThousandths < 0) {
+          throw ArgumentError.value(countedThousandths, 'countedThousandths');
+        }
+        final open = await txn.query(
+          'stocktakes',
+          columns: ['id'],
+          where: "id = ? AND status = 'OPEN'",
+          whereArgs: [stocktakeId],
+          limit: 1,
+        );
+        if (open.isEmpty) {
+          throw const StocktakeException(StocktakeRefusal.closed);
+        }
+        final standing = await txn.rawQuery(
+          'SELECT l.id, l.product_name, l.base_unit_name, l.counted_at '
+          'FROM stocktake_lines l '
+          'WHERE l.stocktake_id = ? AND l.product_id = ? AND $_standingSql '
+          'ORDER BY l.id',
+          [stocktakeId, productId],
+        );
+        if (standing.isEmpty) return;
+        // One moment for all of them; never before a line it replaces (a
+        // device whose clock ran ahead).
+        var at = _ms(ShopClock.now());
+        for (final line in standing) {
+          final counted = line['counted_at']! as int;
+          if (counted > at) at = counted;
+        }
+        for (final (index, line) in standing.indexed) {
+          await txn.insert('stocktake_lines', {
+            'stocktake_id': stocktakeId,
+            'product_id': productId,
+            'product_name': line['product_name'],
+            'base_unit_name': line['base_unit_name'],
+            'counted_thousandths': index == 0 ? countedThousandths : 0,
+            'counted_at': at,
+            'replaces_id': line['id'],
+          });
+        }
+      });
+
   // ---- Reading -------------------------------------------------------------------
 
   static const String _standingSql =
       'NOT EXISTS (SELECT 1 FROM stocktake_lines r WHERE r.replaces_id = l.id)';
+
+  /// Not one of the empty lines [recount] puts in place of the second,
+  /// third… line of a product: they say nothing to a reader.
+  static const String _saidSql =
+      'NOT (l.counted_thousandths = 0 AND l.replaces_id IS NOT NULL AND '
+      'EXISTS (SELECT 1 FROM stocktake_lines f '
+      'WHERE f.stocktake_id = l.stocktake_id AND f.product_id = l.product_id '
+      'AND f.counted_at = l.counted_at AND f.id < l.id '
+      'AND f.replaces_id IS NOT NULL))';
 
   static Stocktake _stocktake(Map<String, Object?> row) {
     final scope = StocktakeScope.fromDb(row['scope']);
@@ -220,7 +283,8 @@ class StocktakeRepository {
   Future<List<Stocktake>> list({bool open = false, int limit = 100}) async => [
         for (final row in await _db.rawQuery(
           'SELECT s.*, (SELECT COUNT(*) FROM stocktake_lines l '
-          'WHERE l.stocktake_id = s.id AND $_standingSql) AS line_count '
+          'WHERE l.stocktake_id = s.id AND $_standingSql AND $_saidSql) '
+          'AS line_count '
           'FROM stocktakes s ${open ? "WHERE s.status = 'OPEN' " : ''}'
           "ORDER BY s.status = 'OPEN' DESC, s.opened_at DESC, s.id DESC "
           'LIMIT ?',
@@ -232,8 +296,8 @@ class StocktakeRepository {
   Future<Stocktake?> stocktake(int id) async {
     final rows = await _db.rawQuery(
       'SELECT s.*, (SELECT COUNT(*) FROM stocktake_lines l '
-      'WHERE l.stocktake_id = s.id AND $_standingSql) AS line_count '
-      'FROM stocktakes s WHERE s.id = ?',
+      'WHERE l.stocktake_id = s.id AND $_standingSql AND $_saidSql) '
+      'AS line_count FROM stocktakes s WHERE s.id = ?',
       [id],
     );
     return rows.isEmpty ? null : _stocktake(rows.first);
@@ -252,7 +316,7 @@ class StocktakeRepository {
       'CAST(l.device_id AS INTEGER) AS device_no, '
       'NOT $_standingSql AS replaced FROM stocktake_lines l '
       'LEFT JOIN users u ON u.id = l.created_by_user_id '
-      'WHERE l.stocktake_id = ? '
+      'WHERE l.stocktake_id = ? AND $_saidSql '
       '${productId == null ? '' : 'AND l.product_id = ? '}'
       '${here ? 'AND l.device_id = ${SyncSchema.deviceSql} ' : ''}'
       'ORDER BY l.counted_at DESC, l.id DESC LIMIT ?',

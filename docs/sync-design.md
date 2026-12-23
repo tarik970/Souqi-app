@@ -7,8 +7,9 @@ Status: **APPROVED by the owner on 2026-12-06 with the answers in
 testing; 2.0.0+16 (schema 15, protocol 8) added stock, 2.0.1+17
 (protocol 9) purchases and 2.0.2+18 (protocol 10) several locations; 2.0.3+19
 (protocol 10) mends three chaos seeds, 2.0.4+20 (schema 16, protocol 11) is the
-activity log — see "What building 2.0.0 (stock)
-settled" and the four sections after it.** Where
+activity log and 2.0.5+21 (protocol 12) two suppliers that are one and
+stocktakes opened on a counter — see "What building 2.0.0 (stock)
+settled" and the five sections after it.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -1311,6 +1312,61 @@ the app"; no message changed.
   the update.
 - **For the cloud** (`docs/cloud-design.md`) nothing has to change: the log is
   one more table the owner reads.
+
+### What building 2.0.5 settled
+
+**Protocol 12; schema 16 unchanged.** 2.0.4 and 2.0.5 refuse each other with
+"update the app"; no message changed and there is no new table. What the rows
+mean did change, in four places: supplier merges, stocktakes opened on a
+counter, the second count, and `openDrawer` in `roles.permissions` (`@v2.5`).
+
+- **Two suppliers that are one** follow the rules of two customers, on the
+  main device only. Purchases, goods sent back and products change their
+  `supplier_id`. A row of `supplier_transactions` never does: the balance of
+  every currency goes over by entries of type ADJUSTMENT. On the kept account
+  there is one for each bill that is still open, with the bill's number and
+  the day it is due, so "to pay" says the same bills as before.
+  - What the main device moved is remembered under `smerged:` and `smerge:` in
+    `sync_state`. They go along to a new main device; one that has only the
+    log reads the merges out of it (`smergeb:`).
+  - What a counter still writes on the merged supplier is moved on when its
+    batch arrives (`absorbLate`), and so is what this device writes itself by
+    voiding an old purchase (`afterEntry`).
+  - Undo puts back exactly what the merge moved. What happened on the kept
+    account since stays there. A merge whose kept supplier was itself merged
+    is undone in the opposite order.
+- **A stocktake opened on a counter** is a row like any other; the main device
+  reviews, applies and cancels it as before. Two counters may open one each
+  for the same place: both are listed, and each is applied or cancelled.
+- **"Count again" on the main device** replaces the lines of every device. The
+  first line takes the new number, every other one is replaced by a line of 0
+  that the lists leave out. Nothing is edited, so a counter that is away
+  cannot bring the old number back.
+- **"Correct anyway"** writes the void of "Void anyway" and the new purchase in
+  one transaction, with a line of its own, `PURCHASE_CORRECT_ANYWAY`.
+  `finishForcedVoids` reads both lines when more of the old purchase arrives.
+- **A place per line of a sale** needed nothing: `invoice_items.location_id`
+  has travelled since schema 15.
+- **The average cost counts the goods as the movements do** (chaos 29482; the
+  same since 2.0.1). A purchase voided on one device whose goods were sent
+  back on another that was apart leaves the return standing: those goods are
+  gone. `replayAverageCost` left them out together with the purchase, while a
+  purchase taken as one step (`AverageCosts.stepBefore`) reads the stock
+  itself, so two devices could mix the next delivery with different numbers.
+  A return of a voided purchase, or of one that has not arrived, now counts as
+  the movement it is.
+- **The first word about a transfer stands with stock switched off too**
+  (chaos 29648, 29652; the same since 2.0.2). Two phones received one transfer
+  while apart, and the owner switched stock off before the second paper
+  arrived: `StockKeeper.afterBatch` ended early, so the second paper was never
+  taken back and "on the way" stayed below zero after stock was on again. The
+  papers were written while stock was on and their goods moved, so
+  `TransferRules.afterBatch` now runs either way. A device that takes over as
+  the main device also decides every transfer it holds more than one paper
+  about (`TransferRules.decideAll`).
+- **Notifications** are worked out on each device from its own copy of the
+  log. The main device hears of a counter's work when that counter connects,
+  and no earlier.
 
 ---
 

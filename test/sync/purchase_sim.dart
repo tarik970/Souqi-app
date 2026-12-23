@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:souqi/data/repositories/product_group_repository.dart';
 import 'package:souqi/data/repositories/purchase_repository.dart';
 import 'package:souqi/data/repositories/purchase_switch.dart';
 import 'package:souqi/data/repositories/stock_ledger.dart';
+import 'package:souqi/data/repositories/supplier_merge_repository.dart';
 import 'package:souqi/data/repositories/supplier_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/sync/correction_claims.dart';
@@ -242,7 +244,11 @@ abstract final class SimPurchases {
     const net = 'COALESCE((SELECT SUM(t.direction * t.amount_minor) '
         'FROM supplier_transactions t '
         'LEFT JOIN supplier_transactions o ON o.id = t.reverses_id '
-        'WHERE t.supplier_id = h.supplier_id AND ';
+        // (On the account it was written on: a merge moves the paper and
+        // the balance, never an entry. The transport somebody else was paid
+        // is on the built-in supplier.)
+        'WHERE (t.supplier_id = h.supplier_id OR t.supplier_id NOT IN '
+        '(SELECT id FROM suppliers WHERE is_cash = 1)) AND ';
     for (final row in await db.rawQuery(
       'SELECT h.id, h.purchase_no, h.voided_at, h.total_minor, '
       '$net t.purchase_id = h.id AND t.purchase_return_id IS NULL '
@@ -279,6 +285,24 @@ abstract final class SimPurchases {
       expect(owed.keys.where((key) => key.startsWith(uuid)), isEmpty,
           reason: '$when — what is bought for cash is paid');
     }
+    // MONEY NEVER STAYS ON A SUPPLIER THAT WAS MERGED AWAY (app 2.0.5).
+    for (final hex in (await _mergedNow(db)).keys) {
+      final gone = await db.query('suppliers',
+          where: 'uuid = ?', whereArgs: [SyncSchema.uuidFromText(hex)]);
+      if (gone.isEmpty) continue;
+      expect(owed.keys.where((key) => key.startsWith(hex)), isEmpty,
+          reason: '$when — nothing is owed to merged supplier $hex');
+      expect(gone.single['is_active'], 0,
+          reason: '$when — merged supplier $hex is switched off');
+      for (final table in ['purchases', 'purchase_returns', 'products']) {
+        expect(
+          await db.query(table,
+              where: 'supplier_id = ?', whereArgs: [gone.single['id']]),
+          isEmpty,
+          reason: '$when — no $table of merged supplier $hex stayed behind',
+        );
+      }
+    }
     expect(
       (await db.query('suppliers', where: 'is_cash = 1')).length,
       lessThanOrEqualTo(1),
@@ -286,11 +310,48 @@ abstract final class SimPurchases {
     );
   }
 
+  /// MAIN DEVICE: merged supplier → the one it was merged into.
+  static Future<Map<String, String>> _mergedNow(Database db) async => {
+        for (final MapEntry(:key, :value) in (await SyncStore(db)
+                .readPrefix(SupplierMergeRepository.mergedPrefix))
+            .entries)
+          key.substring(SupplierMergeRepository.mergedPrefix.length): '$value',
+      };
+
+  /// WHO IS ONE WITH WHOM: any supplier (uuid) → one name for all that were
+  /// ever merged with it, by the log of the shop. A merge moves papers and
+  /// balances between them, and invents or loses nothing of their sum.
+  static Future<String Function(String)> oneOf(Database db) async {
+    final parent = <String, String>{};
+    String root(String id) {
+      var at = id;
+      while (parent[at] != null) {
+        at = parent[at]!;
+      }
+      return at;
+    }
+
+    for (final line in await db.query('audit_log',
+        columns: ['details'],
+        where: 'action = ?',
+        whereArgs: [AuditAction.supplierMerge.db])) {
+      final details = jsonDecode(line['details']! as String) as Map;
+      final a = root('${details['row']}');
+      final b = root('${details['other']}');
+      if (a != b) parent[a] = b;
+    }
+    return root;
+  }
+
   static Future<bool> voidedAnyway(DatabaseExecutor db, int id) async =>
       (await db.query('audit_log',
-              where: "action = ? AND entity_type = 'purchase' "
+              where: "action IN (?, ?) AND entity_type = 'purchase' "
                   'AND entity_id = ?',
-              whereArgs: [AuditAction.purchaseVoidAnyway.db, id]))
+              whereArgs: [
+            AuditAction.purchaseVoidAnyway.db,
+            AuditAction.purchaseCorrectAnyway.db,
+            id,
+          ]))
           .isNotEmpty;
 
   /// The purchases (ids on [main]) a device that is [away] has more rows of
@@ -757,6 +818,9 @@ class ChaosPurchases {
   /// random numbers: the steps of every older seed stay what they were.
   final Random _impatient = Random(4711);
 
+  /// Whether it is voided or corrected then (app 2.0.5).
+  final Random _corrects = Random(815);
+
   Future<void> _voidAnyway(SimDevice device) async {
     final purchases = PurchaseRepository(device.db);
     for (final row in await device.db.query('purchases',
@@ -766,7 +830,27 @@ class ChaosPurchases {
       final id = row['id']! as int;
       final missing = await purchases.voidableAnyway(id);
       if (missing == null || _impatient.nextInt(3) > 0) continue;
+      // Stock or purchases switched off: the page with the button is gone.
+      if (!await PurchaseSwitch.isOn(device.db)) continue;
       await PurchaseOps.allowed(() async {
+        if (_corrects.nextBool()) {
+          final draft = await purchases.draftToCorrect(
+            (await purchases.byId(id))!,
+            incomplete: true,
+          );
+          final paid = draft.payment?.amountMinor ?? 0;
+          if (draft.lines.isNotEmpty && paid <= draft.totals.totalMinor) {
+            await purchases.receive(
+              draft,
+              correctionReason: 'not waiting',
+              anyway: true,
+            );
+            done['corrected anyway'] = (done['corrected anyway'] ?? 0) + 1;
+            say('${device.name}: corrects purchase ${row['purchase_no']} '
+                'without waiting for $missing');
+            return;
+          }
+        }
         await purchases.voidPurchaseAnyway(id, reason: 'not waiting');
         done['anyway'] = (done['anyway'] ?? 0) + 1;
         say('${device.name}: voids purchase ${row['purchase_no']} without '
@@ -775,7 +859,47 @@ class ChaosPurchases {
     }
   }
 
+  /// Its own dice (the steps of the older seeds stay what they were): two
+  /// suppliers become one, or a merge is taken back (app 2.0.5).
+  final Random _merges = Random(817);
+
+  Future<void> _ownerMerges() async {
+    final db = sim.hub.db;
+    final merges = SupplierMergeRepository(db);
+    final open = [
+      for (final row in await db.query('suppliers',
+          where: 'is_cash = 0', orderBy: 'id'))
+        row['id']! as int,
+    ];
+    if (open.length < 2 || _merges.nextInt(3) > 0) return;
+    if (_merges.nextInt(3) == 0) {
+      for (final id in open) {
+        final into = (await merges.infoOf(id)).mergedInto;
+        if (into == null || !into.undoable) continue;
+        try {
+          await merges.undo(id);
+          done['unmerged'] = (done['unmerged'] ?? 0) + 1;
+          say('the owner takes the merge of supplier $id back');
+        } on SupplierMergeException catch (refused) {
+          say('the owner cannot take the merge of $id back: $refused');
+        }
+        return;
+      }
+      return;
+    }
+    final keep = open[_merges.nextInt(open.length)];
+    final merge = open[_merges.nextInt(open.length)];
+    try {
+      await merges.merge(keepId: keep, mergeId: merge);
+      done['merged'] = (done['merged'] ?? 0) + 1;
+      say('the owner merges supplier $merge into $keep');
+    } on SupplierMergeException {
+      // One of them is merged away already, or it is the same one.
+    }
+  }
+
   Future<void> _ownerAnswers() async {
+    await _ownerMerges();
     final review = ReviewList(sim.hub.db);
     for (final line in await review.items()) {
       if (line.action != AuditAction.syncSameDelivery.db &&
@@ -849,8 +973,13 @@ class SupplierBook {
     String when = '',
   }) async {
     var whole = true;
+    final one = await SimPurchases.oneOf(main.db);
+    Map<String, Object?> asOne(Map<String, Object?> facts) =>
+        {...facts, 'supplier': one('${facts['supplier']}')};
     for (final table in _scan.keys) {
       final here = await _held(main.db, table);
+      // (An entry stays on the account it was written on, merged or not.)
+      final moves = table != 'supplier_transactions';
       final elsewhere = <String>{
         for (final device in excused) ...(await _held(device.db, table)).keys,
       };
@@ -865,7 +994,7 @@ class SupplierBook {
           }
           continue;
         }
-        expect(row, facts,
+        expect(moves ? asOne(row) : row, moves ? asOne(facts) : facts,
             reason: '$when — $table $uuid of ${maker.name} is what it was');
       }
       expect(missing, isEmpty,
@@ -875,12 +1004,20 @@ class SupplierBook {
     if (!whole) return;
     final sums = <String, int>{};
     for (final (_, facts) in _made['supplier_transactions']!.values) {
-      final key = '${facts['supplier']} ${facts['currency_code']}';
+      final key = '${one('${facts['supplier']}')} ${facts['currency_code']}';
       sums[key] = (sums[key] ?? 0) +
           (facts['direction']! as int) * (facts['amount_minor']! as int);
     }
     sums.removeWhere((_, owed) => owed == 0);
-    expect(await SimPurchases.balances(main.db), sums,
+    final there = <String, int>{};
+    for (final MapEntry(:key, :value)
+        in (await SimPurchases.balances(main.db)).entries) {
+      final [supplier, code] = key.split(' ');
+      there['${one(supplier)} $code'] =
+          (there['${one(supplier)} $code'] ?? 0) + value;
+    }
+    there.removeWhere((_, owed) => owed == 0);
+    expect(there, sums,
         reason: '$when — what is owed to every supplier is what was '
             'recorded, on whatever device');
   }

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +8,7 @@ import '../../core/logging/error_log.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/barcode.dart';
+import '../../core/widgets/hardware_keys.dart';
 import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/number_pad.dart';
 import '../../core/widgets/sideways.dart';
@@ -145,19 +145,29 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
   /// it is being closed.
   late final ProviderContainer _container;
 
+  // A USB / Bluetooth scanner types the code and Enter: the same rule as on
+  // the price check — into the search box while no field has the focus.
+  late final HardwareSearch _keys;
+
   static const int _maxDigits = 9;
 
   @override
   void initState() {
     super.initState();
     _container = ProviderScope.containerOf(context, listen: false);
-    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    _keys = HardwareSearch(
+      page: this,
+      controller: _search,
+      // (While a product is being counted the keys are its number.)
+      enabled: () => _entry == null || _matches.isNotEmpty,
+      onSubmit: _submit,
+    );
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    _keys.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _search.dispose();
     _searchFocus.dispose();
@@ -170,36 +180,6 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) unawaited(_commit());
-  }
-
-  // A USB / Bluetooth scanner types the code and Enter: the same rule as on
-  // the price check — into the search box while no field has the focus.
-  bool _onHardwareKey(KeyEvent event) {
-    if (event is! KeyDownEvent || _searchFocus.hasFocus || !mounted) {
-      return false;
-    }
-    final route = ModalRoute.of(context);
-    if (route == null || !route.isCurrent) return false;
-    final focused = FocusManager.instance.primaryFocus?.context?.widget;
-    if (focused is EditableText) return false;
-    if (event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-      if (_search.text.trim().isEmpty) return false;
-      _submit(_search.text);
-      return true;
-    }
-    final character = event.character;
-    if (character == null ||
-        character.isEmpty ||
-        character.codeUnitAt(0) < 0x20) {
-      return false;
-    }
-    final text = _search.text + character;
-    _search.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    return true;
   }
 
   void _say(String message) {
@@ -606,6 +586,28 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
           ..tally = 0;
       });
 
+  void _separator(_Entry entry) {
+    if (entry.text.contains('.')) return;
+    _type(entry, entry.text.isEmpty ? '0.' : '${entry.text}.');
+  }
+
+  void _back(_Entry entry) => _type(
+        entry,
+        entry.text.isEmpty
+            ? ''
+            : entry.text.substring(0, entry.text.length - 1),
+      );
+
+  /// What is typed of [entry], to be put back after a scan.
+  VoidCallback _remember(_Entry entry) {
+    final (text, tally) = (entry.text, entry.tally);
+    return () => setState(() {
+          entry
+            ..text = text
+            ..tally = tally;
+        });
+  }
+
   void _digit(_Entry entry, String digit) {
     var text = entry.text;
     if (text.contains('.')) {
@@ -693,11 +695,23 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
                 : stocktakeTitle(l10n, widget.stocktake!),
           ),
         ),
-        body: Column(
-          children: [
-            searchRow,
-            Expanded(child: page),
-          ],
+        body: HardwareKeypad(
+          // The number of the product on the page (app 2.0.5). A scanner is
+          // told from a person: its code is the next product.
+          enabled: entry != null && _matches.isEmpty,
+          onDigit: (digit) => _digit(entry!, digit),
+          onSeparator: () => _separator(entry!),
+          onBackspace: () => _back(entry!),
+          onClear: () => _type(entry!, ''),
+          onEnter: entry?.qty == null ? null : _commit,
+          remember: () => _remember(entry!),
+          onScan: _submit,
+          child: Column(
+            children: [
+              searchRow,
+              Expanded(child: page),
+            ],
+          ),
         ),
       ),
     );
@@ -974,16 +988,8 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
         keyHeight: keyHeight,
         keyGap: gap,
         onDigit: (digit) => _digit(entry, digit),
-        onSeparator: () {
-          if (entry.text.contains('.')) return;
-          _type(entry, entry.text.isEmpty ? '0.' : '${entry.text}.');
-        },
-        onBackspace: () => _type(
-          entry,
-          entry.text.isEmpty
-              ? ''
-              : entry.text.substring(0, entry.text.length - 1),
-        ),
+        onSeparator: () => _separator(entry),
+        onBackspace: () => _back(entry),
         onClear: () => _type(entry, ''),
       );
     }

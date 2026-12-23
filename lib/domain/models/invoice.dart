@@ -67,6 +67,7 @@ class InvoiceItem {
     this.taxRateBp,
     this.cost,
     this.netBaseMinor,
+    this.locationId,
   });
 
   // --- Cost & profit (app 1.2.0; snapshots written by the repository) -----
@@ -109,9 +110,14 @@ class InvoiceItem {
         taxRateBp: taxRateBp,
         cost: cost,
         netBaseMinor: netBaseMinor,
+        locationId: locationId,
       );
 
   final int? id;
+
+  /// The place this line took its goods from, where that is another than the
+  /// invoice's own (app 2.0.5); null = the invoice's.
+  final int? locationId;
 
   /// The tax rate this line was sold at, in basis points (2000 = 20 %): a
   /// snapshot of the product's rate — or the shop's default — at the sale.
@@ -221,6 +227,7 @@ class InvoiceItem {
         baseQtyThousandths: baseQtyThousandths,
         baseUnitName: baseUnitName,
         taxRateBp: taxRateBp,
+        locationId: locationId,
       );
 
   Map<String, Object?> toRow({required int invoiceId, required int sortOrder}) =>
@@ -275,6 +282,7 @@ class InvoiceItem {
         taxRateBp: map['tax_rate_bp'] as int?,
         cost: CostSnapshot.fromRow(map),
         netBaseMinor: map['net_base_minor'] as int?,
+        locationId: map['location_id'] as int?,
       );
 }
 
@@ -558,6 +566,7 @@ class Invoice {
                 ? null
                 : ctx.tax.rateFor(line.line.taxRateBp),
             productId: line.line.productId,
+            locationId: line.line.locationId,
             productName: line.line.name,
             productCode: line.line.code,
             kind: line.line.kind,

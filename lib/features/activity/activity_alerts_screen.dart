@@ -16,10 +16,14 @@ import '../security/audit_log_screen.dart';
 import '../security/audit_providers.dart';
 import '../security/pin_dialogs.dart';
 import '../security/pin_session.dart';
+import '../debts/report/report_providers.dart'
+    show reportNotificationsAllowedProvider;
+import '../invoice/invoice_providers.dart' show nativeBridgeProvider;
 import '../users/roles_screen.dart'
     show discountPercentText, parseDiscountPercent;
 import '../users/user_session.dart';
 import 'activity_text.dart';
+import 'alert_notifier.dart' show alertNotifyProvider;
 import 'alert_text.dart';
 
 /// THE ALERTS (app 2.0.4): what the activity log says that an owner wants to
@@ -172,14 +176,6 @@ class _ActivityAlertsScreenState extends ConsumerState<ActivityAlertsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final text = ref.watch(activityTextProvider);
-    final date = shortDateFormat(text.locale);
-    final days = formatMinor(
-      ActivityAlerts.days,
-      decimals: 0,
-      locale: text.locale,
-    );
     return PinGuardedRoute(
       child: Scaffold(
         appBar: AppBar(
@@ -193,7 +189,27 @@ class _ActivityAlertsScreenState extends ConsumerState<ActivityAlertsScreen> {
             ),
           ],
         ),
-        body: FutureBuilder(
+        body: Column(
+          children: [
+            const AlertNotifySwitch(),
+            const Divider(height: 1),
+            Expanded(child: _list(l10n)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _list(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final text = ref.watch(activityTextProvider);
+    final date = shortDateFormat(text.locale);
+    final days = formatMinor(
+      ActivityAlerts.days,
+      decimals: 0,
+      locale: text.locale,
+    );
+    return FutureBuilder(
           future: _alerts,
           builder: (context, loaded) {
             if (loaded.hasError) {
@@ -250,12 +266,86 @@ class _ActivityAlertsScreenState extends ConsumerState<ActivityAlertsScreen> {
               },
             );
           },
-        ),
-      ),
-    );
+        );
   }
 }
 
+/// "Notify me on this phone" (app 2.0.5): each device's own switch, for
+/// whoever reads the alerts there. Below it, when the phone itself says no:
+/// why nothing comes, and the way to allow it.
+class AlertNotifySwitch extends ConsumerStatefulWidget {
+  const AlertNotifySwitch({super.key});
+
+  @override
+  ConsumerState<AlertNotifySwitch> createState() => _AlertNotifySwitchState();
+}
+
+class _AlertNotifySwitchState extends ConsumerState<AlertNotifySwitch> {
+  bool _busy = false;
+
+  Future<void> _set(bool on) async {
+    if (_busy) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    setState(() => _busy = true);
+    try {
+      await container
+          .read(settingsRepositoryProvider)
+          .setString(SettingsKeys.alertNotify, on ? '1' : '0');
+      container
+        ..invalidate(alertNotifyProvider)
+        ..invalidate(auditLogProvider);
+      if (on) await _allow();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _allow() async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    try {
+      await container.read(nativeBridgeProvider).requestNotificationPermission();
+    } on Object {
+      // Stays blocked; the line stays.
+    }
+    container.invalidate(reportNotificationsAllowedProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(demoModeProvider)) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final on = ref.watch(alertNotifyProvider).value ?? true;
+    final allowed =
+        ref.watch(reportNotificationsAllowedProvider).value ?? true;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SwitchListTile(
+          key: const ValueKey('alerts-notify'),
+          title: Text(l10n.actNotifyTitle),
+          subtitle: Text(l10n.actNotifyHint),
+          value: on,
+          onChanged: _busy ? null : _set,
+        ),
+        if (on && !allowed)
+          ListTile(
+            key: const ValueKey('alerts-notify-blocked'),
+            dense: true,
+            leading: Icon(
+              Icons.notifications_off_outlined,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            title: Text(l10n.debtReportNotificationsBlocked),
+            trailing: TextButton(
+              key: const ValueKey('alerts-notify-allow'),
+              onPressed: _allow,
+              child: Text(l10n.debtReportAllowNotifications),
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// Settings → Security → "Alerts".
 class ActivityAlertsTile extends StatelessWidget {

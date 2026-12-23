@@ -24,6 +24,7 @@ import 'currency_book.dart';
 import 'purchase_switch.dart';
 import 'stock_ledger.dart';
 import 'stock_repository.dart';
+import 'supplier_merge_repository.dart';
 import 'supplier_repository.dart';
 import 'sync_repository.dart';
 
@@ -144,10 +145,17 @@ class PurchaseRepository {
   /// no rate for its currency, a cash purchase that is not paid, more paid
   /// than it costs, a purchase that cannot be corrected any more. Nothing is
   /// written then.
+  ///
+  /// [anyway] = "CORRECT ANYWAY" (app 2.0.5, the owner's decision): the
+  /// purchase it corrects never arrived whole ([waitingFor]). Like
+  /// [voidPurchaseAnyway]: on the main device only, with the owner's PIN
+  /// (the screen asks), and in the activity log with the name of the device.
   Future<int> receive(
     PurchaseDraft draft, {
     int? draftId,
     String correctionReason = '',
+    bool anyway = false,
+    String? approvedBy,
   }) async {
     if (draft.lines.isEmpty) {
       throw const PurchaseException(PurchaseBlocker.nothing);
@@ -159,17 +167,32 @@ class PurchaseRepository {
     }
     await guard?.ensureCanRecordDebt();
     return _db.transaction((txn) async {
+      if (anyway && await SyncRepository(txn).role() != DeviceRole.hub) {
+        throw const HubOnlyException();
+      }
       final stock = await StockRepository.mayWrite(txn);
       if (!await PurchaseSwitch.isOn(txn)) {
         throw StateError('purchases are off');
       }
-      final suppliers = await txn.query(
+      var suppliers = await txn.query(
         'suppliers',
         where: 'id = ?',
         whereArgs: [draft.supplierId],
       );
       if (suppliers.isEmpty) {
         throw const PurchaseException(PurchaseBlocker.gone);
+      }
+      // A list kept since before its supplier was merged into another one
+      // (app 2.0.5): that one's.
+      final own = SyncSchema.uuidText(suppliers.first['uuid']);
+      final kept = await SupplierMergeRepository.keptOf(txn, own);
+      if (kept != null && kept != own) {
+        final other = await txn.query(
+          'suppliers',
+          where: 'uuid = ?',
+          whereArgs: [SyncSchema.uuidFromText(kept)],
+        );
+        if (other.isNotEmpty) suppliers = other;
       }
       final supplier = Supplier.fromMap(suppliers.first);
       for (final line in draft.lines) {
@@ -209,7 +232,9 @@ class PurchaseRepository {
           stock,
           corrects,
           reason: correctionReason,
+          approvedBy: approvedBy,
           replacement: _PaidSame(draft, supplier),
+          anyway: anyway,
         );
       }
 
@@ -549,8 +574,8 @@ class PurchaseRepository {
 
   /// ON THE MAIN DEVICE: the device a purchase that is still to be voided
   /// waits for ([waitingFor]) — it can be voided without the rest
-  /// ([voidPurchaseAnyway]). Null = nothing is missing, or this is not the
-  /// main device.
+  /// ([voidPurchaseAnyway]), or corrected ([receive] with `anyway`). Null =
+  /// nothing is missing, or this is not the main device.
   Future<String?> voidableAnyway(int purchaseId) async {
     if (await SyncRepository(_db).role() != DeviceRole.hub) return null;
     if (await blockerOf(purchaseId) != null) return null;
@@ -591,7 +616,8 @@ class PurchaseRepository {
 
   /// MAIN DEVICE, after rows of a device were taken: [purchases] (uuids,
   /// hex) got rows. Where one of them was voided although a part was missing
-  /// ([voidPurchaseAnyway]) — or is the purchase such a one corrected —,
+  /// ([voidPurchaseAnyway], or corrected so) — or is the purchase such a one
+  /// corrected —,
   /// what has now arrived is taken back too. Under calculated ids, so
   /// nothing is taken back twice. The log says which purchases they are: it
   /// is never deleted from, and it goes with the shop to a new main device.
@@ -603,9 +629,12 @@ class PurchaseRepository {
     final forced = await txn.rawQuery(
       'SELECT DISTINCT p.id, p.void_reason FROM audit_log a '
       'JOIN purchases p ON p.id = a.entity_id '
-      "WHERE a.action = ? AND a.entity_type = 'purchase' "
+      "WHERE a.action IN (?, ?) AND a.entity_type = 'purchase' "
       'AND p.voided_at IS NOT NULL',
-      [AuditAction.purchaseVoidAnyway.db],
+      [
+        AuditAction.purchaseVoidAnyway.db,
+        AuditAction.purchaseCorrectAnyway.db,
+      ],
     );
     for (final row in forced) {
       final id = row['id']! as int;
@@ -659,7 +688,9 @@ class PurchaseRepository {
         for (final one in chain)
           ...await txn.rawQuery(
             'SELECT t.*, (SELECT s.closed_at IS NULL FROM shifts s '
-            'WHERE s.id = t.shift_id) AS shift_open '
+            'WHERE s.id = t.shift_id) AS shift_open, '
+            '(SELECT s.is_cash FROM suppliers s '
+            'WHERE s.id = t.supplier_id) AS to_cash '
             'FROM supplier_transactions t '
             "WHERE t.purchase_id = ? AND t.type != 'REVERSAL' "
             'AND NOT EXISTS (SELECT 1 FROM supplier_transactions rv '
@@ -778,10 +809,13 @@ class PurchaseRepository {
         if (entry['type'] == SupplierEntryType.payment.db) entry,
     ];
     // A CORRECTION THAT LEAVES THE PAYMENT AS IT WAS LEAVES IT ALONE: the
-    // money changed hands once, and its receipt stays true.
+    // money changed hands once, and its receipt stays true. (Not without the
+    // rest: nothing at all stays on such a purchase, whatever still comes —
+    // [finishForcedVoids] — so the new one brings its own payment.)
     final stands = replacement != null &&
+        without == null &&
         payments.length == 1 &&
-        replacement.sameAs(payments.first);
+        replacement.sameAs(payments.first, supplierId: row['supplier_id']);
     int? openShift;
     for (final entry in entries) {
       if (stands && identical(entry, payments.first)) continue;
@@ -797,7 +831,9 @@ class PurchaseRepository {
     await AuditRepository(txn).log(
       without == null
           ? AuditAction.purchaseVoid
-          : AuditAction.purchaseVoidAnyway,
+          : replacement == null
+              ? AuditAction.purchaseVoidAnyway
+              : AuditAction.purchaseCorrectAnyway,
       entityType: 'purchase',
       entityId: purchaseId,
       details: {
@@ -1145,10 +1181,22 @@ class PurchaseRepository {
 
   /// [purchase] as a draft again: what "Correct" starts from. Same lines,
   /// same date, the same payment.
-  Future<PurchaseDraft> draftToCorrect(Purchase purchase) async {
+  ///
+  /// [incomplete]: a part of it never arrived. The paper says how much was
+  /// paid; where that payment is among what is missing, it is filled in as
+  /// cash that did not come out of a drawer — the drawer of the device that
+  /// is away is not this one's, and whoever corrects sees it and can say
+  /// otherwise.
+  Future<PurchaseDraft> draftToCorrect(
+    Purchase purchase, {
+    bool incomplete = false,
+  }) async {
     final payments = await _db.rawQuery(
       'SELECT t.* FROM supplier_transactions t '
-      "WHERE t.supplier_id = ? AND t.type = 'PAYMENT' "
+      // (On the account it was written on, which may have been merged into
+      // this one since — but never the transport somebody else was paid.)
+      'WHERE (t.supplier_id = ? OR NOT EXISTS (SELECT 1 FROM suppliers s '
+      "WHERE s.id = t.supplier_id AND s.is_cash = 1)) AND t.type = 'PAYMENT' "
       'AND t.doc_no IS NOT NULL AND t.purchase_id IN '
       '(${(await _chain(purchase.id)).join(', ')}) '
       'AND NOT EXISTS (SELECT 1 FROM supplier_transactions rv '
@@ -1161,6 +1209,17 @@ class PurchaseRepository {
         : payments
             .where((row) => row['amount_minor'] == purchase.paidMinor)
             .firstOrNull;
+    final neverCame = incomplete &&
+        paid == null &&
+        purchase.paidMinor > 0 &&
+        // (One that is here and was taken back was "not paid after all".)
+        (await _db.rawQuery(
+          "SELECT 1 FROM supplier_transactions WHERE type = 'PAYMENT' "
+          'AND amount_minor = ? AND purchase_id IN '
+          '(${(await _chain(purchase.id)).join(', ')}) LIMIT 1',
+          [purchase.paidMinor],
+        ))
+            .isEmpty;
     return PurchaseDraft(
       supplierId: purchase.supplierId,
       supplierDocNo: purchase.supplierDocNo,
@@ -1193,7 +1252,13 @@ class PurchaseRepository {
       taxMinor: purchase.taxMinor,
       taxInCost: purchase.taxInCost,
       payment: paid == null
-          ? null
+          ? neverCame
+              ? PurchasePayment(
+                  amountMinor: purchase.paidMinor,
+                  method: PaymentMethod.cash,
+                  fromDrawer: false,
+                )
+              : null
           : PurchasePayment(
               amountMinor: paid['amount_minor']! as int,
               method:
@@ -1350,12 +1415,15 @@ class _PaidSame {
   final PurchaseDraft draft;
   final Supplier supplier;
 
-  bool sameAs(Map<String, Object?> entry) {
+  /// [supplierId]: whose the purchase is that is corrected — its payment may
+  /// stand on an account that was merged into that one since.
+  bool sameAs(Map<String, Object?> entry, {Object? supplierId}) {
     final payment = draft.payment;
     return payment != null &&
         !supplier.isCash &&
         payment.amountMinor > 0 &&
-        entry['supplier_id'] == supplier.id &&
+        (entry['supplier_id'] == supplier.id ||
+            supplierId == supplier.id && entry['to_cash'] != 1) &&
         entry['currency_code'] == draft.currencyCode &&
         entry['amount_minor'] == payment.amountMinor &&
         entry['payment_method'] == payment.method.db &&

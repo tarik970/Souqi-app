@@ -24,6 +24,7 @@ import '../users/user_session.dart';
 import 'invoice_output.dart';
 import 'invoice_preview.dart';
 import 'invoice_providers.dart';
+import 'cash_drawer.dart';
 import 'contact_numbers_settings.dart';
 import 'logo_codec.dart';
 import 'output_messages.dart';
@@ -466,11 +467,18 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           DocumentKind.receipt => l10n.docKindReceipt,
           DocumentKind.statement => l10n.docKindStatement,
           DocumentKind.purchase => l10n.docKindPurchase,
+          DocumentKind.transfer => l10n.xfrTitle,
         };
-    // (The papers of purchases only in a shop that enters them.)
+    // (The papers of purchases only in a shop that enters them, the one of
+    // transfers only in a shop with several places.)
     final kinds = [
       for (final kind in DocumentKind.values)
-        if (kind != DocumentKind.purchase || featureOn(Feature.purchases)) kind,
+        if (switch (kind) {
+          DocumentKind.purchase => featureOn(Feature.purchases),
+          DocumentKind.transfer => featureOn(Feature.multiLocation),
+          _ => true,
+        })
+          kind,
     ];
     final anyA4 = kinds.any((kind) => s.formatOf(kind) == DocumentFormat.a4);
     return [
@@ -668,6 +676,12 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             ? null
             : (value) => _change((s) => s.copyWith(cutPaper: value)),
       ),
+      if (s.hasPrinter)
+        CashDrawerSettings(
+          settings: s,
+          onChanged: (opening) =>
+              _change((s) => s.copyWith(cashDrawer: opening)),
+        ),
     ];
   }
 

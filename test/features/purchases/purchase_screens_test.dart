@@ -6,10 +6,13 @@ import 'package:souqi/config/features.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/pin_repository.dart';
+import 'package:souqi/data/repositories/pricing_repository.dart';
 import 'package:souqi/data/repositories/product_group_repository.dart';
 import 'package:souqi/data/repositories/purchase_switch.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
+import 'package:souqi/data/repositories/supplier_merge_repository.dart';
 import 'package:souqi/domain/models/permission.dart';
+import 'package:souqi/domain/models/pricing.dart';
 import 'package:souqi/domain/models/supplier.dart';
 import 'package:souqi/domain/models/voucher.dart';
 import 'package:souqi/features/home/home_screen.dart';
@@ -380,20 +383,20 @@ void main() {
         return id;
       });
 
-    permTest('not all of it has arrived here (app 2.0.3): correct says which '
-        'device the rest comes from and asks nothing; void asks whether to '
-        'wait', (tester) async {
+    permTest('not all of it has arrived here (app 2.0.3): correct and void '
+        'say which device has the rest and ask whether to wait',
+        (tester) async {
       await open(tester);
       final id = await waiting(tester);
-      const text = 'Waiting for the rest of this purchase from Counter 2';
       await show(tester, PurchaseDetailScreen(purchaseId: id));
       await menu(tester, 'purchase-correct');
-      expect(key('purchase-reason-dialog'), findsNothing);
-      expect(find.textContaining(text), findsOneWidget);
-      ScaffoldMessenger.of(tester.element(key('purchase-menu')))
-          .clearSnackBars();
+      expect(key('purchase-waiting-dialog'), findsOneWidget);
+      expect(find.textContaining('you can correct the purchase anyway'),
+          findsOneWidget);
+      await tester.tap(key('purchase-wait'));
       await animated(tester);
-      expect(find.textContaining(text), findsNothing);
+      expect(key('purchase-waiting-dialog'), findsNothing);
+      expect(key('pin-entry-dialog'), findsNothing);
 
       await menu(tester, 'purchase-void');
       expect(key('purchase-waiting-dialog'), findsOneWidget);
@@ -478,6 +481,53 @@ void main() {
       expect(line.details['device_name'], 'Counter 2');
       expect(line.details['reason'], 'the phone is lost');
       expect(jsonEncode(line.details), isNot(contains('1234')));
+    });
+
+    permTest('CORRECT ANYWAY (app 2.0.5): the PIN, the reason, the page with '
+        'what arrived and a word about the rest; then the corrected one '
+        'stands and the activity log says so', (tester) async {
+      await open(tester);
+      final id = await waiting(tester);
+      await onDb(tester, () async {
+        await PinRepository(SettingsRepository(shop.shop.db)).set('1234');
+        return true;
+      });
+      await show(tester, PurchaseDetailScreen(purchaseId: id));
+      await menu(tester, 'purchase-correct');
+      await tester.tap(key('purchase-correct-anyway'));
+      await animated(tester);
+      expect(key('pin-entry-dialog'), findsOneWidget);
+      await tester.enterText(
+        find.descendant(
+          of: key('pin-entry-dialog'),
+          matching: find.byType(EditableText),
+        ),
+        '1234',
+      );
+      await tester.tap(key('pin-entry-ok'));
+      await animated(tester);
+      await settle(tester, 20);
+      expect(find.textContaining('Only what arrived is filled in'),
+          findsOneWidget);
+      await type(tester, 'purchase-reason', 'the phone is lost');
+      await tester.tap(key('purchase-reason-ok'));
+      await animated(tester);
+      await settle(tester, 20);
+      expect(key('purchase-incomplete'), findsOneWidget);
+      expect(find.textContaining('The old purchase was for'), findsOneWidget);
+      await tap(tester, 'purchase-line-0');
+      await type(tester, 'purchase-qty', '7');
+      await tap(tester, 'purchase-line-save');
+      await tap(tester, 'purchase-receive');
+      await settle(tester, 20);
+      expect(await onDb(tester, shop.owed), 7000);
+      final line = await onDb(
+        tester,
+        () async => (await AuditRepository(shop.shop.db).list()).firstWhere(
+            (e) => e.action == AuditAction.purchaseCorrectAnyway.db),
+      );
+      expect(line.details['device_name'], 'Counter 2');
+      expect(line.details['reason'], 'the phone is lost');
     });
 
     permTest('correct: the old lines are there; the old one leads to the new '
@@ -650,6 +700,59 @@ void main() {
       expect(key('supplier-pay'), findsNothing);
     });
 
+    permTest('"Merge with another supplier" (app 2.0.5): who it really is, '
+        'one question, the kept account — and back', (tester) async {
+      await open(tester);
+      final twin = await onDb(tester, () async {
+        final id = await shop.suppliers.save(const Supplier(name: 'Ahmed'));
+        await shop.receive([shop.line(shop.shop.sugar, 3)], from: id);
+        return id;
+      });
+      await show(tester, SupplierAccountScreen(supplierId: twin));
+      expect(key('supplier-merge-notice'), findsNothing);
+      await tap(tester, 'supplier-menu');
+      await tester.tap(key('supplier-menu-merge'));
+      await animated(tester);
+      await settle(tester);
+      // Neither itself nor the built-in one, and nobody new.
+      expect(key('supplier-$twin'), findsNothing);
+      expect(key('supplier-1'), findsNothing);
+      expect(key('supplier-new'), findsNothing);
+      await tap(tester, 'supplier-${shop.ahmad}');
+      expect(key('supplier-merge-dialog'), findsOneWidget);
+      await tester.tap(key('sync-confirm-yes'));
+      await animated(tester);
+      await settle(tester, 24);
+      expect(await onDb(tester, shop.owed), 3000);
+      expect(
+        tester
+            .widget<SupplierAccountScreen>(find.byType(SupplierAccountScreen))
+            .supplierId,
+        shop.ahmad,
+      );
+      await tap(tester, 'supplier-undo-merge-$twin');
+      expect(key('supplier-undo-merge-dialog'), findsOneWidget);
+      await tester.tap(key('sync-confirm-yes'));
+      await animated(tester);
+      await settle(tester, 24);
+      expect(await onDb(tester, shop.owed), 0);
+      expect(key('supplier-merge-notice'), findsNothing);
+    });
+
+    permTest('the account of a merged supplier: no payment and no goods, a '
+        'line that says where it went', (tester) async {
+      await open(tester);
+      final twin = await onDb(tester, () async {
+        final id = await shop.suppliers.save(const Supplier(name: 'Ahmed'));
+        await SupplierMergeRepository(shop.shop.db)
+            .merge(keepId: shop.ahmad, mergeId: id);
+        return id;
+      });
+      await show(tester, SupplierAccountScreen(supplierId: twin));
+      expect(key('supplier-undo-merge'), findsOneWidget);
+      expect(key('supplier-pay'), findsNothing);
+    });
+
     permTest('a supplier that is switched off is not offered', (tester) async {
       await open(tester);
       await show(
@@ -753,6 +856,64 @@ void main() {
         () => shop.shop.db.query('stock_movements', where: "type = 'COST'"),
       );
       expect(cost.single['unit_cost_e6'], 350 * 1000000);
+    });
+
+    permTest('a package has no average of its own: it says what it costs, and '
+        'may be corrected by the package (app 2.0.5)', (tester) async {
+      await open(tester, features: const [Feature.profit, Feature.packages]);
+      final product = await onDb(tester, () async {
+        final db = shop.shop.db;
+        await PricingRepository(db).savePackages(shop.shop.sugar, [
+          ProductPackage(
+            productId: shop.shop.sugar,
+            unitId: await db.insert('units', {
+              'name_ar': 'كرتونة',
+              'name_en': 'Carton',
+              'is_preset': 0,
+              'is_active': 1,
+              'sort_order': 99,
+            }),
+            factorThousandths: 12000,
+          ),
+        ]);
+        await shop.receive([shop.line(shop.shop.sugar, 24, price: 90)]);
+        return shop.shop.product(shop.shop.sugar);
+      });
+      await show(tester, ProductFormScreen(product: product));
+      await tap(tester, 'package-row-0');
+      await settle(tester);
+      await reach(tester, key('package-average-cost'));
+      Finder says(String text) => find.descendant(
+            of: key('package-average-cost'),
+            matching: find.textContaining(text),
+          );
+      expect(says('1,080'), findsOneWidget);
+      expect(key('package-cost'), findsNothing);
+      await tap(tester, 'package-correct-cost');
+      await settle(tester);
+      expect(key('correct-cost-dialog'), findsOneWidget);
+      expect(key('correct-cost-unit'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(key('correct-cost-field')).controller!.text,
+        '1080',
+      );
+      await type(tester, 'correct-cost-field', '1200');
+      expect(find.textContaining('About'), findsOneWidget);
+      // For the piece: what was typed stays.
+      await tester.tap(key('correct-cost-unit'));
+      await animated(tester);
+      await tester.tap(find.textContaining('Carton').last);
+      await animated(tester);
+      await type(tester, 'correct-cost-reason', 'price list');
+      await tester.tap(key('correct-cost-save'));
+      await animated(tester);
+      await settle(tester, 24);
+      expect(says('1,200'), findsOneWidget);
+      final cost = await onDb(
+        tester,
+        () => shop.shop.db.query('stock_movements', where: "type = 'COST'"),
+      );
+      expect(cost.single['unit_cost_e6'], 100 * 1000000);
     });
 
     permTest('losses are a line of the profit, the check a line of the stock '

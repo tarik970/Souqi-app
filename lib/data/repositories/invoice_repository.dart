@@ -67,7 +67,9 @@ class InvoiceRepository {
   ///
   /// [takeFrom] (app 2.0.2): "Take from" another place for this one sale —
   /// honoured while the shop has several places and that place is switched
-  /// on; otherwise the goods leave where this device sells from.
+  /// on; otherwise the goods leave where this device sells from. A line may
+  /// name a place of its own ([InvoiceItem.locationId], app 2.0.5), under
+  /// the same rule.
   Future<Invoice> save(
     Invoice draft, {
     SalePayment? payment,
@@ -180,9 +182,13 @@ class InvoiceRepository {
         var cost = productId == null
             ? null
             : await costing.forLine(txn, productId: productId, item: item);
+        final own = place == null || item.locationId == place
+            ? null
+            : await _takeFrom(txn, item.locationId);
         final itemId = await txn.insert('invoice_items', {
           ...item.toRow(invoiceId: id, sortOrder: i),
           'product_id': productId,
+          'location_id': ?own,
           ...?cost?.toRow(),
           'net_base_minor': nets[i],
         });

@@ -15339,14 +15339,14 @@ const Map<String, List<String>> translationTable = {
     '«{name}» iki kez eklendi',
   ],
   'purReviewSupplierText': [
-    'أنشأ جهازان مورداً بهذا الاسم أو الهاتف. إن كانا واحداً فسيوقف الأحدث وتتابع مع الأقدم؛ وما في حسابه يبقى فيه.',
-    'Two devices made a supplier with this name or phone. If it is one, the newer one is switched off and you go on with the older one; what is on its account stays there.',
-    'İki cihaz bu ad veya telefonla tedarikçi oluşturdu. Tek kişiyse yenisi kapatılır, eskisiyle devam edersiniz; hesabındakiler orada kalır.',
+    'أنشأ جهازان مورداً بهذا الاسم أو الهاتف. إن كانا واحداً ينتقل كل ما يخص الأحدث إلى الأقدم: المشتريات والمنتجات وما عليك. ويمكن التراجع.',
+    'Two devices made a supplier with this name or phone. If it is one, everything of the newer one goes to the older one: purchases, products and what you owe. It can be undone.',
+    'İki cihaz bu ad veya telefonla tedarikçi oluşturdu. Tek kişiyse yenisine ait her şey eskisine geçer: alışlar, ürünler ve borcunuz. Geri alınabilir.',
   ],
   'purReviewOneSupplier': [
-    'هو واحد',
-    'It is one',
-    'Aynı kişi',
+    'هو واحد — ادمجهما',
+    'It is one — merge',
+    'Aynı kişi — birleştir',
   ],
   'purReviewTwoSuppliers': [
     'هما اثنان',
@@ -16889,9 +16889,9 @@ const Map<String, List<String>> translationTable = {
     'Olması gereken {expected}, sayılan {counted}',
   ],
   'sttCountAgainHint': [
-    'لست متأكداً؟ قبل الاعتماد افتح الجرد على الجهاز الذي عدّه، واضغط على السطر تحت «ما عُدّ على هذا الجهاز» وعدّه من جديد: الرقم الجديد يحل محل الخطأ.',
-    'Not sure? Before applying, open the stocktake on the device that counted it, tap the line under "Counted on this device" and count again: the new number replaces the mistake.',
-    'Emin değil misiniz? Uygulamadan önce sayımı sayan cihazda açın, "Bu cihazda sayılanlar" altındaki satıra dokunun ve yeniden sayın: yeni sayı hatanın yerini alır.',
+    'لست متأكداً من رقم؟ اذهب وتحقق، ثم اضغط «عُدّ من جديد» واكتب الرقم الصحيح: يحل محل الخطأ.',
+    'Not sure about a number? Go and look, then tap "Count again" and enter it: it replaces the mistake.',
+    'Bir sayıdan emin değil misiniz? Gidip bakın, sonra "Yeniden say"a dokunup girin: yeni sayı hatanın yerini alır.',
   ],
   'sttTwice': [
     'عُدّ على جهازين',
@@ -17214,9 +17214,9 @@ const Map<String, List<String>> translationTable = {
     'Yer',
   ],
   'purWaitHint': [
-    'إذا لم يعد هذا الجهاز أبداً، يستطيع المالك إلغاء هذا الشراء على أي حال — من الجهاز الرئيسي.',
-    'If it never comes back, the owner can void this purchase anyway — on the main device.',
-    'Cihaz hiç geri gelmezse, mal sahibi bu alışı yine de iptal edebilir — ana cihazda.',
+    'إذا لم يعد هذا الجهاز أبداً، يستطيع المالك إلغاء هذا الشراء أو تصحيحه على أي حال — من الجهاز الرئيسي.',
+    'If it never comes back, the owner can void or correct this purchase anyway — on the main device.',
+    'Cihaz hiç geri gelmezse, mal sahibi bu alışı yine de iptal edebilir veya düzeltebilir — ana cihazda.',
   ],
   'purAnywayTitle': [
     'جزء من هذا الشراء لم يصل بعد',
@@ -18157,5 +18157,225 @@ const Map<String, List<String>> translationTable = {
     'فتح المصروف',
     'Open the expense',
     'Gideri aç',
+  ],
+  'drwTitle': [
+    'درج النقد',
+    'Cash drawer',
+    'Para çekmecesi',
+  ],
+  'drwHint': [
+    'درج نقد موصول بهذه الطابعة',
+    'A cash drawer is plugged into this printer',
+    'Bu yazıcıya bir para çekmecesi bağlı',
+  ],
+  'drwLabelMode': [
+    'غير ممكن في وضع الملصقات (TSPL): لا يوجد في هذا الوضع أمر لفتح الدرج. حوّل الطابعة إلى وضع الإيصالات (ESC/POS).',
+    'Not possible in label mode (TSPL): the printer has no command for a drawer there. Switch the printer to receipt mode (ESC/POS).',
+    'Etiket modunda (TSPL) mümkün değil: yazıcının bu modda çekmece komutu yoktur. Yazıcıyı fiş moduna (ESC/POS) alın.',
+  ],
+  'drwWhen': [
+    'فتح الدرج',
+    'Open the drawer',
+    'Çekmeceyi aç',
+  ],
+  'drwNone': [
+    'لا يوجد درج',
+    'No drawer',
+    'Çekmece yok',
+  ],
+  'drwNever': [
+    'لا يُفتح تلقائياً',
+    'Never by itself',
+    'Kendiliğinden asla',
+  ],
+  'drwOnCash': [
+    'مع كل بيع نقدي',
+    'On every cash sale',
+    'Her nakit satışta',
+  ],
+  'drwOnAll': [
+    'مع كل بيع',
+    'On every sale',
+    'Her satışta',
+  ],
+  'drwOpenNow': [
+    'افتح الدرج',
+    'Open the drawer',
+    'Çekmeceyi aç',
+  ],
+  'drwOpened': [
+    'أُرسل أمر فتح الدرج إلى الطابعة.',
+    'The printer was told to open the drawer.',
+    'Yazıcıya çekmeceyi açma komutu gönderildi.',
+  ],
+  'drwNotOpened': [
+    'حُفظ البيع، لكن الدرج لم يُفتح.',
+    'The sale is saved, but the drawer did not open.',
+    'Satış kaydedildi, ancak çekmece açılmadı.',
+  ],
+  'drwPerm': [
+    'فتح درج النقد من دون بيع',
+    'Open the cash drawer without a sale',
+    'Satış olmadan para çekmecesini açma',
+  ],
+  'drwAuditOpen': [
+    'فُتح درج النقد',
+    'Cash drawer opened',
+    'Para çekmecesi açıldı',
+  ],
+  'drwFactByHand': [
+    'من دون بيع',
+    'Without a sale',
+    'Satış olmadan',
+  ],
+  'purAnywayTextCorrect': [
+    'ما زالت بقية هذا الشراء على {device}. إذا كان الجهاز مطفأً أو بعيداً فقط، فانتظر: شغّله بالقرب من الجهاز الرئيسي وسيرسل البقية وحده.\n\nأما إذا ضاع أو تعطّل ولن يعود، فيمكنك تصحيح الشراء على أي حال وإدخال ما ينقص بنفسك. يلزم رمز PIN الخاص بالمالك.',
+    '{device} still has the rest of this purchase. If that device is only switched off or away, wait: turn it on near the main device and it brings the rest by itself.\n\nIf it is lost or broken and never comes back, you can correct the purchase anyway and type in what is missing. The owner\'s PIN is needed.',
+    'Bu alışın geri kalanı hâlâ {device} cihazında. Cihaz yalnızca kapalı veya uzaktaysa bekleyin: ana cihazın yanında açın, geri kalanı kendisi gönderir.\n\nKaybolduysa veya bozulduysa ve geri gelmeyecekse, alışı yine de düzeltebilir, eksik olanı kendiniz yazabilirsiniz. Mal sahibinin PIN\'i gerekir.',
+  ],
+  'purAnywayCorrect': [
+    'تصحيح على أي حال',
+    'Correct anyway',
+    'Yine de düzelt',
+  ],
+  'purAnywayCorrectWarning': [
+    'يحل الشراء المصحَّح محل القديم بالتاريخ نفسه. لا يظهر فيه إلا ما وصل: قارنه بورقة المورّد وأضف ما ينقص. وإذا عاد {device} رغم ذلك، فإن ما يرسله من الشراء القديم يُلغى. يُكتب هذا في سجل النشاط.',
+    'The corrected purchase takes the place of the old one, with the same date. Only what arrived is filled in: compare it with the supplier\'s paper and add what is missing. If {device} comes back after all, what it still brings of the old purchase is taken back. It is written to the activity log.',
+    'Düzeltilmiş alış, aynı tarihle eskisinin yerine geçer. Yalnızca gelen kısım doldurulur: tedarikçinin belgesiyle karşılaştırın ve eksik olanı ekleyin. {device} yine de geri gelirse, eski alıştan getirdikleri geri alınır. Etkinlik günlüğüne yazılır.',
+  ],
+  'purAnywayIncomplete': [
+    'جزء من الشراء القديم لم يصل. قارن الأسطر والدفعة بورقة المورّد وأضف ما ينقص.',
+    'A part of the old purchase never arrived. Compare the lines and the payment with the supplier\'s paper and add what is missing.',
+    'Eski alışın bir kısmı hiç gelmedi. Satırları ve ödemeyi tedarikçinin belgesiyle karşılaştırın, eksik olanı ekleyin.',
+  ],
+  'purAnywayOldTotal': [
+    'كان مجموع الشراء القديم {total}.',
+    'The old purchase was for {total}.',
+    'Eski alışın toplamı {total} idi.',
+  ],
+  'purAuditCorrectAnyway': [
+    'تصحيح شراء دون انتظار بقيته',
+    'Purchase corrected without waiting for the rest',
+    'Alış, geri kalanı beklenmeden düzeltildi',
+  ],
+  'actNotifyChannel': [
+    'تنبيهات سجل النشاط',
+    'Alerts of the activity log',
+    'Etkinlik günlüğü uyarıları',
+  ],
+  'actNotifyTitle': [
+    'إشعار على هذا الهاتف',
+    'Notify me on this phone',
+    'Bu telefonda bildir',
+  ],
+  'actNotifyHint': [
+    'إشعار فور ملاحظة أحد هذه الأمور، حتى عندما يكون Souqi في الخلفية. لهذا الهاتف فقط.',
+    'A notification as soon as one of these is noticed, also while Souqi is in the background. Only for this phone.',
+    'Bunlardan biri fark edilir edilmez bildirim gelir, Souqi arka plandayken de. Yalnızca bu telefon için.',
+  ],
+  'actNotifyOpen': [
+    'افتح Souqi لمعرفة التفاصيل.',
+    'Open Souqi to see what it is.',
+    'Ne olduğunu görmek için Souqi\'yi açın.',
+  ],
+  'locLineFrom': [
+    'من {place}: {names}',
+    'From {place}: {names}',
+    '{place} konumundan: {names}',
+  ],
+  'sttAgain': [
+    'عُدّ من جديد',
+    'Count again',
+    'Yeniden say',
+  ],
+  'sttAgainWas': [
+    'المعدود حتى الآن: {qty}. الرقم الجديد يحل محل كل ما عُدّ لهذا المنتج على كل الأجهزة.',
+    'Counted so far: {qty}. The new number takes the place of everything counted for this product, on every device.',
+    'Şimdiye kadar sayılan: {qty}. Yeni sayı, bu ürün için tüm cihazlarda sayılanların yerini alır.',
+  ],
+  'sttOpenHere': [
+    'كل الأجهزة تستطيع العدّ فيه. الجهاز الرئيسي يراجع النتيجة ويعتمدها.',
+    'Every device can count for it. The main device checks the result and applies it.',
+    'Her cihaz bu sayım için sayabilir. Sonucu ana cihaz kontrol eder ve uygular.',
+  ],
+  'purMergeMenu': [
+    'دمج مع مورد آخر',
+    'Merge with another supplier',
+    'Başka bir tedarikçiyle birleştir',
+  ],
+  'purMergePick': [
+    'أي مورد هو؟',
+    'Which supplier is it?',
+    'Hangi tedarikçi?',
+  ],
+  'purMergeTitle': [
+    'دمج «{name}» في «{other}»؟',
+    'Merge «{name}» into «{other}»?',
+    '«{name}», «{other}» ile birleştirilsin mi?',
+  ],
+  'purMergeText': [
+    'ينتقل إلى «{other}» كل ما يخص «{name}»: المشتريات والبضاعة المُعادة والمنتجات وما عليك بكل عملة. يوقف «{name}» وتبقى حركاته القديمة للقراءة. يمكنك التراجع من صفحة المورد.',
+    '«{other}» gets everything of «{name}»: purchases, goods sent back, products, and what you owe in every currency. «{name}» is switched off; its old entries can still be read. You can undo this on the supplier\'s page.',
+    '«{name}» tedarikçisine ait her şey «{other}» tedarikçisine geçer: alışlar, geri gönderilen mallar, ürünler ve her para birimindeki borcunuz. «{name}» kapatılır; eski hareketleri okunabilir. Tedarikçi sayfasından geri alabilirsiniz.',
+  ],
+  'purMergeDo': [
+    'دمج',
+    'Merge',
+    'Birleştir',
+  ],
+  'purMergePinReason': [
+    'دمج الموردين',
+    'Merging suppliers',
+    'Tedarikçileri birleştirme',
+  ],
+  'purMergedSnack': [
+    'تم الدمج في «{name}». يمكن التراجع من صفحة المورد.',
+    'Merged into «{name}». It can be undone on the supplier\'s page.',
+    '«{name}» ile birleştirildi. Tedarikçi sayfasından geri alınabilir.',
+  ],
+  'purMergedIntoBanner': [
+    'مدموج في «{name}». كل ما يخص هذا المورد صار هناك.',
+    'Merged into «{name}». Everything of this supplier is there now.',
+    '«{name}» ile birleştirildi. Bu tedarikçiye ait her şey artık orada.',
+  ],
+  'purAbsorbedLine': [
+    'دُمج «{name}» في هذا المورد.',
+    '«{name}» was merged into this supplier.',
+    '«{name}» bu tedarikçiyle birleştirildi.',
+  ],
+  'purUndoMergeText': [
+    'يعود «{name}» مورداً مستقلاً ويستعيد ما نُقل إلى «{other}»: المشتريات والمنتجات والأرصدة. الدفعات التي دُفعت لـ«{other}» بعد الدمج تبقى عنده.',
+    '«{name}» becomes a supplier of its own again and gets back what was moved to «{other}»: purchases, products and the balances. Payments made to «{other}» since then stay with «{other}».',
+    '«{name}» yeniden ayrı bir tedarikçi olur ve «{other}» tedarikçisine taşınanları geri alır: alışlar, ürünler ve bakiyeler. O günden beri «{other}» tedarikçisine yapılan ödemeler onda kalır.',
+  ],
+  'purUndoBlocked': [
+    'دُمج «{name}» نفسه في مورد آخر بعد ذلك. تراجع عن ذلك الدمج أولاً.',
+    '«{name}» was itself merged into another supplier since. Undo that merge first.',
+    '«{name}» sonradan başka bir tedarikçiyle birleştirildi. Önce o birleştirmeyi geri alın.',
+  ],
+  'purAuditMerge': [
+    'دمج موردين',
+    'Suppliers merged',
+    'Tedarikçiler birleştirildi',
+  ],
+  'purAuditMergeUndo': [
+    'تراجع عن دمج موردين',
+    'Supplier merge undone',
+    'Tedarikçi birleştirmesi geri alındı',
+  ],
+  'costCorrectOf': [
+    'تكلفة ماذا؟',
+    'The cost of',
+    'Neyin maliyeti?',
+  ],
+  'costCorrectEach': [
+    'نحو {amount} لكل {unit}',
+    'About {amount} for one {unit}',
+    'Bir {unit} için yaklaşık {amount}',
+  ],
+  'costPackageAverage': [
+    'متوسط التكلفة × ما تحتويه العبوة. يمكنك تصحيحها هنا للعبوة كاملة، وتتبعها تكلفة الوحدة.',
+    'The average cost × what it holds. Correct it here by the package: the single piece follows.',
+    'Ortalama maliyet × içindeki miktar. Burada paket olarak düzeltebilirsiniz; birim maliyeti ona uyar.',
   ],
 };

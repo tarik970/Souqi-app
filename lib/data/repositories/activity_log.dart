@@ -515,6 +515,7 @@ abstract final class ActivityLog {
     SettingsKeys.stockCheckedAt,
     SettingsKeys.leftShopNotice,
     SettingsKeys.activitySeen,
+    SettingsKeys.alertNotified,
   };
 
   static const int _shownLength = 60;

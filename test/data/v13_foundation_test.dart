@@ -81,10 +81,11 @@ void main() {
     expect(roles.map((r) => r.presetKey), ['OWNER', 'MANAGER', 'CASHIER']);
     // The lists schema 13 wrote, read with what they meant (app 1.4.5:
     // nobody loses what they could do; the stock permissions of 2.0.0 the
-    // owner gives)…
+    // owner gives, and the cash drawer's of 2.0.5)…
     expect(
       roles[1].permissions,
-      defaultManagerPermissions.difference(stockPermissions),
+      defaultManagerPermissions
+          .difference({...stockPermissions, Permission.openDrawer}),
     );
     expect(roles[2].permissions.containsAll(v1CashierPermissions), isTrue);
     // …and written the new way on the app's first start: nobody has the

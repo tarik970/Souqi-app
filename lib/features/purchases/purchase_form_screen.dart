@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +10,7 @@ import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/barcode.dart';
 import '../../core/utils/shop_clock.dart';
+import '../../core/widgets/hardware_keys.dart';
 import '../../core/widgets/save_guard.dart';
 import '../../core/widgets/sideways.dart';
 import '../../data/repositories/product_repository.dart';
@@ -90,6 +90,7 @@ class PurchaseFormScreen extends ConsumerStatefulWidget {
     this.draft,
     this.claim = InvoiceClaim.none,
     this.reason = '',
+    this.anyway,
   });
 
   final int? supplierId;
@@ -99,6 +100,11 @@ class PurchaseFormScreen extends ConsumerStatefulWidget {
 
   /// Why a purchase is corrected.
   final String reason;
+
+  /// "Correct anyway" (app 2.0.5): a part of the purchase never arrived, and
+  /// the owner allowed it with the PIN. Said at the top of the page, with
+  /// what the whole purchase came to.
+  final ({String? approvedBy, int oldTotalMinor})? anyway;
 
   @override
   ConsumerState<PurchaseFormScreen> createState() => _PurchaseFormScreenState();
@@ -140,13 +146,21 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen>
 
   late final ProviderContainer _container;
 
+  // A USB / Bluetooth scanner types the code and Enter — as on the counting
+  // page: into the search box while no field has the focus.
+  late final HardwareSearch _keys;
+
   bool get _isCorrection => _draft?.correctsId != null;
 
   @override
   void initState() {
     super.initState();
     _container = ProviderScope.containerOf(context, listen: false);
-    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    _keys = HardwareSearch(
+      page: this,
+      controller: _search,
+      onSubmit: _submit,
+    );
     WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
   }
@@ -208,7 +222,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen>
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    _keys.dispose();
     WidgetsBinding.instance.removeObserver(this);
     if (!_received) unawaited(widget.claim.letGo());
     _search.dispose();
@@ -302,36 +316,6 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen>
   }
 
   // ---- Finding a product --------------------------------------------------------
-
-  // A USB / Bluetooth scanner types the code and Enter — as on the counting
-  // page: into the search box while no field has the focus.
-  bool _onHardwareKey(KeyEvent event) {
-    if (event is! KeyDownEvent || _searchFocus.hasFocus || !mounted) {
-      return false;
-    }
-    final route = ModalRoute.of(context);
-    if (route == null || !route.isCurrent) return false;
-    final focused = FocusManager.instance.primaryFocus?.context?.widget;
-    if (focused is EditableText) return false;
-    if (event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-      if (_search.text.trim().isEmpty) return false;
-      _submit(_search.text);
-      return true;
-    }
-    final character = event.character;
-    if (character == null ||
-        character.isEmpty ||
-        character.codeUnitAt(0) < 0x20) {
-      return false;
-    }
-    final text = _search.text + character;
-    _search.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    return true;
-  }
 
   void _say(String message) {
     if (!mounted) return;
@@ -689,6 +673,8 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen>
               draft,
               draftId: _draftId,
               correctionReason: widget.reason,
+              anyway: widget.anyway != null,
+              approvedBy: widget.anyway?.approvedBy,
             );
           } on PurchaseException catch (problem) {
             messenger
@@ -829,6 +815,27 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen>
             key: const ValueKey('purchase-form'),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
+              if (widget.anyway case final anyway?)
+                Card(
+                  key: const ValueKey('purchase-incomplete'),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  color: theme.colorScheme.tertiaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      [
+                        l10n.purAnywayIncomplete,
+                        if (costs)
+                          l10n.purAnywayOldTotal(
+                            money(anyway.oldTotalMinor, code),
+                          ),
+                      ].join('\n'),
+                      style: TextStyle(
+                        color: theme.colorScheme.onTertiaryContainer,
+                      ),
+                    ),
+                  ),
+                ),
               Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,

@@ -40,7 +40,9 @@ class StockQtyField extends StatelessWidget {
           controller: controller,
           autofocus: autofocus,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.done,
+          textInputAction: onSubmitted == null
+              ? TextInputAction.next
+              : TextInputAction.done,
           onChanged: onChanged,
           onSubmitted: onSubmitted == null ? null : (_) => onSubmitted!(),
           decoration: InputDecoration(

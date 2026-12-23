@@ -695,12 +695,21 @@ enum AuditAction {
   /// because the device that has it does not come back — voided by the owner
   /// on the main device; `device_name` is whose part is missing.
   purchaseVoidAnyway('PURCHASE_VOID_ANYWAY'),
+
+  /// "Correct anyway" (app 2.0.5): the same, and a corrected purchase took
+  /// its place.
+  purchaseCorrectAnyway('PURCHASE_CORRECT_ANYWAY'),
   purchaseReturn('PURCHASE_RETURN'),
 
   /// An entry of a supplier's account cancelled, a starting balance or a
   /// correction written.
   supplierReversal('SUPPLIER_REVERSAL'),
   supplierAdjustment('SUPPLIER_ADJUSTMENT'),
+
+  /// Two suppliers merged into one, or a merge taken back (app 2.0.5): both
+  /// names, what moved per currency, how many purchases.
+  supplierMerge('SUPPLIER_MERGE'),
+  supplierMergeUndo('SUPPLIER_MERGE_UNDO'),
 
   /// The cost of a product set by hand where the shop works with average
   /// costs: what it was, what it is, why.
@@ -792,7 +801,12 @@ enum AuditAction {
 
   /// An exchange rate; a currency added, changed, switched on or off.
   rateChange('RATE_CHANGE'),
-  currencyChange('CURRENCY_CHANGE');
+  currencyChange('CURRENCY_CHANGE'),
+
+  // ---- The cash drawer (app 2.0.5) ----------------------------------------
+  /// The drawer was opened by the app: with a sale (`invoice_no`) or by hand
+  /// (`by_hand`), on which device and by whom.
+  drawerOpen('DRAWER_OPEN');
 
   const AuditAction(this.db);
 

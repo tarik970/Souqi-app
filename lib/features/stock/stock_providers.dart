@@ -194,7 +194,7 @@ String unitNameOf(WidgetRef ref, int? unitId) {
 
 /// A product of the cart of which more is sold than this device knows of.
 class StockShortage {
-  const StockShortage({
+  StockShortage({
     required this.productId,
     required this.name,
     required this.unitName,
@@ -214,6 +214,9 @@ class StockShortage {
   final int wantedThousandths;
 
   int get leftThousandths => haveThousandths - wantedThousandths;
+
+  /// The place it is sold from does not go below zero.
+  bool forbidden = false;
 }
 
 /// WHAT [lines] TAKE MORE THAN THERE IS at [locationId], by product (design
@@ -234,6 +237,7 @@ Future<Map<int, StockShortage>> stockShortages(
   }
   if (wanted.isEmpty) return const {};
   final stock = await repository.stockOf(wanted.keys, locationId: locationId);
+
   return {
     for (final MapEntry(key: id, value: qty) in wanted.entries)
       if (stock[id] case final have?
@@ -261,6 +265,45 @@ class SaleTakeFrom extends Notifier<int?> {
 final saleTakeFromProvider =
     NotifierProvider<SaleTakeFrom, int?>(SaleTakeFrom.new);
 
+/// [stockShortages] of a sale whose lines may come from different places
+/// (app 2.0.5), by the id of the LINE. Each place has its own rule for
+/// selling below zero; only the places whose rule is one of [rules] are
+/// asked at all.
+Future<Map<int, StockShortage>> saleShortages(
+  StockRepository repository,
+  Iterable<CartLine> lines, {
+  required StockLocation here,
+  required Set<BelowZero> rules,
+}) async {
+  final places = {here.id: here};
+  final by = <int, List<CartLine>>{};
+  for (final line in lines) {
+    final own = featureOn(Feature.multiLocation) ? line.locationId : null;
+    var place = here;
+    if (own != null) {
+      place = places[own] ??= switch (await repository.location(own)) {
+        final StockLocation found when found.isActive && !found.isTransit =>
+          found,
+        // Switched off since: the sale takes them where it takes the rest.
+        _ => here,
+      };
+    }
+    (by[place.id] ??= []).add(line);
+  }
+  final out = <int, StockShortage>{};
+  for (final MapEntry(key: place, value: lines) in by.entries) {
+    if (!rules.contains(places[place]!.belowZero)) continue;
+    final short = await stockShortages(repository, lines, locationId: place);
+    for (final line in lines) {
+      if (short[line.productId] case final item?) {
+        out[line.id] = item
+          ..forbidden = places[place]!.belowZero == BelowZero.forbid;
+      }
+    }
+  }
+  return out;
+}
+
 /// Where the sale on the screen takes its goods from.
 final salePlaceProvider = FutureProvider<StockLocation?>((ref) async {
   final here = await ref.watch(stockPlaceProvider.future);
@@ -271,7 +314,7 @@ final salePlaceProvider = FutureProvider<StockLocation?>((ref) async {
   return place == null || !place.isActive || place.isTransit ? here : place;
 });
 
-/// THE SALE SCREEN'S NOTE. Empty — and nothing is read — while stock is off
+/// THE SALE SCREEN'S NOTE, by line. Empty — and nothing is read — while stock is off
 /// or the shop wants no warning. A note on the line and nothing more: Save
 /// stays one tap, unless the owner chose "Forbid".
 final cartStockProvider =
@@ -279,13 +322,12 @@ final cartStockProvider =
   if (!featureOn(Feature.inventory)) return const {};
   final lines = ref.watch(cartProvider.select((cart) => cart.lines));
   final place = await ref.watch(salePlaceProvider.future);
-  if (place == null || place.belowZero == BelowZero.off || lines.isEmpty) {
-    return const {};
-  }
-  return stockShortages(
+  if (place == null || lines.isEmpty) return const {};
+  return saleShortages(
     ref.watch(stockRepositoryProvider),
     lines,
-    locationId: place.id,
+    here: place,
+    rules: {...BelowZero.values}..remove(BelowZero.off),
   );
 });
 

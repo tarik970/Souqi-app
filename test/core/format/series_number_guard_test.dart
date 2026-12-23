@@ -87,6 +87,10 @@ void main() {
       1,
       'the audit line of a reprint',
     ),
+    'lib/features/invoice/cash_drawer.dart': (
+      1,
+      'the audit line of a cash drawer that opened with a sale',
+    ),
     // `VoidReasonDialog.invoiceNo` is the TEXT the caller already made with
     // `documentNumber(… invoice.seriesNo …)`: a String, not a number.
     'lib/features/returns/void_flow.dart': (

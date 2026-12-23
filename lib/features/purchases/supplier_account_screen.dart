@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/save_guard.dart';
@@ -19,6 +20,7 @@ import 'purchase_paper_screens.dart';
 import 'purchase_providers.dart';
 import 'purchase_text.dart';
 import 'supplier_form_screen.dart';
+import 'supplier_merge_actions.dart';
 import 'supplier_payment_screen.dart';
 import 'to_pay_screen.dart';
 
@@ -38,7 +40,7 @@ class SupplierAccountScreen extends ConsumerStatefulWidget {
       _SupplierAccountScreenState();
 }
 
-enum _AccountMenu { edit, statement, opening, adjust }
+enum _AccountMenu { edit, statement, opening, adjust, merge }
 
 class _SupplierAccountScreenState extends ConsumerState<SupplierAccountScreen> {
   static const int _page = 50;
@@ -83,6 +85,18 @@ class _SupplierAccountScreenState extends ConsumerState<SupplierAccountScreen> {
       ),
     );
     refreshAfterPurchase(container);
+  }
+
+  /// "It is another supplier too" (app 2.0.5): on to the one that is kept.
+  Future<void> _merge(Supplier supplier) async {
+    final navigator = Navigator.of(context);
+    final kept = await mergeSupplier(context, supplier);
+    if (kept == null || !navigator.mounted) return;
+    await navigator.pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => SupplierAccountScreen(supplierId: kept.id),
+      ),
+    );
   }
 
   Future<void> _cancel(SupplierEntry entry) async {
@@ -165,6 +179,9 @@ class _SupplierAccountScreenState extends ConsumerState<SupplierAccountScreen> {
                 : Center(child: Text(l10n.purErrSupplierGone)),
       );
     }
+    // (Main device: merged into another supplier — nothing new comes here.)
+    final mergedAway =
+        ref.watch(supplierMergeInfoProvider(_id)).value?.mergedInto != null;
     final balances = mayPay
         ? ref.watch(supplierBalancesProvider(_id)).value
         : const <MoneyOf>[];
@@ -196,6 +213,7 @@ class _SupplierAccountScreenState extends ConsumerState<SupplierAccountScreen> {
         );
 
     final head = <Widget>[
+      SupplierMergeNotice(supplier: supplier),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Column(
@@ -228,28 +246,29 @@ class _SupplierAccountScreenState extends ConsumerState<SupplierAccountScreen> {
           ],
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (!supplier.isCash)
-              FilledButton.icon(
-                key: const ValueKey('supplier-pay'),
-                onPressed: _pay,
-                icon: const Icon(Icons.payments_outlined),
-                label: Text(l10n.purPay),
+      if (!mergedAway)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (!supplier.isCash)
+                FilledButton.icon(
+                  key: const ValueKey('supplier-pay'),
+                  onPressed: _pay,
+                  icon: const Icon(Icons.payments_outlined),
+                  label: Text(l10n.purPay),
+                ),
+              OutlinedButton.icon(
+                key: const ValueKey('supplier-receive'),
+                onPressed: () => openPurchaseForm(context, supplierId: _id),
+                icon: const Icon(Icons.add_shopping_cart),
+                label: Text(l10n.purReceiveGoods),
               ),
-            OutlinedButton.icon(
-              key: const ValueKey('supplier-receive'),
-              onPressed: () => openPurchaseForm(context, supplierId: _id),
-              icon: const Icon(Icons.add_shopping_cart),
-              label: Text(l10n.purReceiveGoods),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       if (open.isNotEmpty) ...[
         heading(l10n.purToPay),
         for (final line in open)
@@ -304,6 +323,8 @@ class _SupplierAccountScreenState extends ConsumerState<SupplierAccountScreen> {
                     await _adjust(opening: true);
                   case _AccountMenu.adjust:
                     await _adjust(opening: false);
+                  case _AccountMenu.merge:
+                    await _merge(supplier);
                 }
               },
               itemBuilder: (_) => [
@@ -327,6 +348,12 @@ class _SupplierAccountScreenState extends ConsumerState<SupplierAccountScreen> {
                   value: _AccountMenu.adjust,
                   child: Text(l10n.purCorrectBalance),
                 ),
+                if (!mergedAway && !DeviceGate.isClient)
+                  PopupMenuItem(
+                    key: const ValueKey('supplier-menu-merge'),
+                    value: _AccountMenu.merge,
+                    child: Text(l10n.purMergeMenu),
+                  ),
               ],
             ),
         ],

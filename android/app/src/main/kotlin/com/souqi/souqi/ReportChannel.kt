@@ -139,6 +139,7 @@ class ReportChannel(
                 result.success(null)
             }
             "takeLaunchAction" -> result.success(ReportLaunch.take())
+            "takeLaunchEntry" -> result.success(ReportLaunch.takeEntry())
             "workerFinished" -> {
                 result.success(null)
                 onWorkerFinished?.invoke()
@@ -166,13 +167,18 @@ class ReportChannel(
 /**
  * What the report notification was tapped for, held until the app's Dart
  * side takes it (`takeLaunchAction`): "debtors", "share", "folder" — or
- * "summary", the tap on the daily summary's notification.
+ * "summary", the tap on the daily summary's notification; or "alert", an
+ * alert of the activity log, with the line it is about ([ENTRY]).
  */
 object ReportLaunch {
     const val EXTRA = "souqi_report_action"
+    const val ENTRY = "souqi_report_entry"
 
     @Volatile
     private var pending: String? = null
+
+    @Volatile
+    private var entry: Int? = null
 
     /** Keeps the action [intent] carries; true when it carried one. */
     fun offer(intent: Intent?): Boolean {
@@ -183,9 +189,17 @@ object ReportLaunch {
             return false
         }
         val action = intent.getStringExtra(EXTRA) ?: return false
+        entry = if (intent.hasExtra(ENTRY)) intent.getIntExtra(ENTRY, 0) else null
         intent.removeExtra(EXTRA)
+        intent.removeExtra(ENTRY)
         pending = action
         return true
+    }
+
+    fun takeEntry(): Int? {
+        val line = entry
+        entry = null
+        return line
     }
 
     fun take(): String? {
@@ -208,11 +222,20 @@ object ReportNotifications {
     private const val CHANNEL_ID = "debt_reports"
     private const val NOTIFICATION_ID = 4810
 
-    private fun tap(context: Context, action: String, requestCode: Int): PendingIntent {
+    private fun tap(
+        context: Context,
+        action: String,
+        requestCode: Int,
+        entry: Int? = null,
+    ): PendingIntent {
+        // (The entry is part of the action: Android tells pending intents
+        // apart by it, not by their extras.)
+        val name = if (entry == null) action else "${action}_$entry"
         val intent = Intent(context, MainActivity::class.java)
-            .setAction("com.souqi.souqi.REPORT_$action")
+            .setAction("com.souqi.souqi.REPORT_$name")
             .putExtra(ReportLaunch.EXTRA, action)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (entry != null) intent.putExtra(ReportLaunch.ENTRY, entry)
         return PendingIntent.getActivity(
             context,
             requestCode,
@@ -232,6 +255,9 @@ object ReportNotifications {
         val channelId = call.argument<String>("channelId") ?: CHANNEL_ID
         val notificationId = call.argument<Int>("notificationId") ?: NOTIFICATION_ID
         val tapAction = call.argument<String>("tapAction") ?: "debtors"
+        // Several alerts of the activity log stand side by side (app 2.0.5).
+        val tag = call.argument<String>("tag")
+        val entry = call.argument<Number>("entry")?.toInt()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val system = context.getSystemService(NotificationManager::class.java)
             system?.createNotificationChannel(
@@ -250,7 +276,7 @@ object ReportNotifications {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(tap(context, tapAction, 1))
+            .setContentIntent(tap(context, tapAction, 1, entry))
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
@@ -261,7 +287,7 @@ object ReportNotifications {
             builder.addAction(0, it, tap(context, "folder", 3))
         }
         try {
-            manager.notify(notificationId, builder.build())
+            manager.notify(tag, notificationId, builder.build())
         } catch (_: SecurityException) {
             // The notification permission was taken back in the meantime.
         }

@@ -924,7 +924,7 @@ void main() {
       // The same for app 1.4.2 (protocol 3) at a 1.4.3 Hub (protocol 4):
       // the two do not mix — a 1.4.2 device does not know that it may be
       // let in to hand in, nor how to ask for an invoice.
-      expect(SyncProtocol.version, 11);
+      expect(SyncProtocol.version, 12);
       final last = await hello({...good(), 'v': 3, 'app': '1.4.2+10'});
       expect(last!.reason, SyncRefusal.version);
       expect(last.details['app'], Sim.appVersion);
@@ -944,6 +944,11 @@ void main() {
       );
       expect(before204!.reason, SyncRefusal.version);
       expect(before204.details['app'], Sim.appVersion);
+      // And for app 2.0.4 (protocol 11, the same schema) at a 2.0.5 main
+      // device (supplier merges, stocktakes opened on a counter).
+      final before205 = await hello({...good(), 'v': 11, 'app': '2.0.4+20'});
+      expect(before205!.reason, SyncRefusal.version);
+      expect(before205.details['app'], Sim.appVersion);
       expect(
         (await hello({...good(), 'shop': '00' * 16}))!.reason,
         SyncRefusal.wrongShop,

@@ -131,6 +131,7 @@ void main() {
       'newItemUnitProvider': 'the unit this device used last',
       'askPinOnOpenProvider': 'asked on this device only',
       'askWhoEveryTimeProvider': 'asked on this device only',
+      'alertNotifyProvider': 'the notifications of one device',
       'dailySummarySettingsProvider': 'the daily summary of one device: its '
           'switch and its hour are device keys',
       // Read once for what they do.

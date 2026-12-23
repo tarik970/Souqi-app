@@ -81,10 +81,17 @@ Future<void> openStocktakes(BuildContext context) async {
 class StocktakesScreen extends ConsumerWidget {
   const StocktakesScreen({super.key});
 
+  /// On any device (app 2.0.5): a counter opens one too; the main device
+  /// reviews and applies it.
   Future<void> _new(BuildContext context) async {
-    if (refusedOnClient(context)) return;
     final navigator = Navigator.of(context);
-    if (!await authorize(context, Permission.approveStocktake)) return;
+    if (!await authorize(
+      context,
+      Permission.approveStocktake,
+      allDevices: true,
+    )) {
+      return;
+    }
     if (!navigator.mounted) return;
     final id = await navigator.push<int>(
       MaterialPageRoute<int>(builder: (_) => const StocktakeOpenScreen()),
@@ -156,15 +163,13 @@ class StocktakesScreen extends ConsumerWidget {
     }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.sttTitle)),
-      floatingActionButton: DeviceGate.isClient
-          ? null
-          : FloatingActionButton.extended(
-              key: const ValueKey('stocktake-new'),
-              heroTag: null,
-              onPressed: () => _new(context),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.sttNew),
-            ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const ValueKey('stocktake-new'),
+        heroTag: null,
+        onPressed: () => _new(context),
+        icon: const Icon(Icons.add),
+        label: Text(l10n.sttNew),
+      ),
       body: body,
     );
   }
@@ -434,6 +439,15 @@ class _StocktakeOpenScreenState extends ConsumerState<StocktakeOpenScreen> {
             value: _hide,
             onChanged: (on) => setState(() => _hide = on),
           ),
+          if (DeviceGate.isClient)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                l10n.sttOpenHere,
+                key: const ValueKey('stocktake-open-here'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
           const SizedBox(height: 12),
           FilledButton.icon(
             key: const ValueKey('stocktake-open-save'),
@@ -637,19 +651,24 @@ class StocktakeCancelDialog extends StatelessWidget {
   }
 }
 
-/// "Count it again": the right number in place of a line. Pops the
-/// quantity in thousandths (0 = it was not there).
+/// "Count it again": the right number in place of a line — or, in the
+/// review ([all]), of everything counted for the product. Pops the quantity
+/// in thousandths (0 = it was not there).
 class StocktakeReplaceDialog extends StatefulWidget {
   const StocktakeReplaceDialog({
     super.key,
     required this.name,
     required this.was,
+    this.unitName = '',
+    this.all = false,
   });
 
   final String name;
 
   /// What the line said, as it is read.
   final String was;
+  final String unitName;
+  final bool all;
 
   @override
   State<StocktakeReplaceDialog> createState() => _StocktakeReplaceDialogState();
@@ -688,7 +707,9 @@ class _StocktakeReplaceDialogState extends State<StocktakeReplaceDialog> {
         children: [
           Text(widget.name, style: theme.textTheme.titleMedium),
           Text(
-            l10n.sttReplaceWas(widget.was),
+            widget.all
+                ? l10n.sttAgainWas(widget.was)
+                : l10n.sttReplaceWas(widget.was),
             style: TextStyle(color: theme.colorScheme.outline),
           ),
           const SizedBox(height: 12),
@@ -696,7 +717,7 @@ class _StocktakeReplaceDialogState extends State<StocktakeReplaceDialog> {
             key: const ValueKey('stocktake-replace-qty'),
             controller: _qty,
             label: l10n.stkCountedLabel,
-            unitName: '',
+            unitName: widget.unitName,
             errorText: _error,
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
@@ -741,6 +762,60 @@ class _StocktakeReviewScreenState extends ConsumerState<StocktakeReviewScreen> {
   final Set<int> _before = {};
   bool _zero = false;
   bool _busy = false;
+
+  /// "COUNT AGAIN" (app 2.0.5): somebody goes and looks, and the number
+  /// typed here takes the place of everything counted for the product.
+  Future<void> _again(StocktakeItem item) async {
+    final l10n = AppLocalizations.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final locale = ref.read(appLocaleProvider).languageCode;
+    final qty = await showDialog<int>(
+      context: context,
+      builder: (_) => StocktakeReplaceDialog(
+        name: item.name,
+        was: stockQty(item.countedThousandths, item.unitName, locale: locale),
+        unitName: item.unitName ?? '',
+        all: true,
+      ),
+    );
+    if (qty == null || !mounted) return;
+    try {
+      await container.read(stocktakeRepositoryProvider).recount(
+        widget.stocktakeId,
+        productId: item.productId,
+        countedThousandths: qty,
+      );
+      // What was chosen between the old lines is not a question any more.
+      if (mounted) {
+        setState(() {
+          _keep.remove(item.productId);
+          _before.remove(item.productId);
+        });
+      }
+    } on StocktakeException {
+      if (mounted) _say(context, l10n.sttClosed);
+    } on Object catch (error, stack) {
+      if (isDeviceRefusal(error)) {
+        if (mounted) _say(context, deviceRefusalText(l10n, error));
+      } else {
+        reportError(error, stack, context: 'stocktake recount');
+        if (mounted) _say(context, l10n.saveFailedGeneric);
+      }
+    } finally {
+      refreshPlaceData(container);
+    }
+  }
+
+  Widget _againButton(AppLocalizations l10n, StocktakeItem item, String where) =>
+      TextButton.icon(
+        key: ValueKey('stocktake-again-$where-${item.productId}'),
+        style: TextButton.styleFrom(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+        ),
+        onPressed: _busy ? null : () => _again(item),
+        icon: const Icon(Icons.replay, size: 18),
+        label: Text(l10n.sttAgain),
+      );
 
   Future<void> _apply(StocktakeReview review) async {
     final l10n = AppLocalizations.of(context);
@@ -918,6 +993,7 @@ class _StocktakeReviewScreenState extends ConsumerState<StocktakeReviewScreen> {
                                   ),
                                   style: theme.textTheme.bodySmall,
                                 ),
+                                _againButton(l10n, item, 'diff'),
                               ],
                             ),
                           ),
@@ -1000,6 +1076,7 @@ class _StocktakeReviewScreenState extends ConsumerState<StocktakeReviewScreen> {
                                 ),
                             ],
                           ),
+                          _againButton(l10n, item, 'twice'),
                         ],
                       ),
                     ),

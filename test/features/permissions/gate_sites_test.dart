@@ -38,6 +38,7 @@ void main() {
       'authorize:expenses', // "Record an expense" from the sale
       'authorize:changePrice', // another price level for the sale
     ],
+    'invoice/cash_drawer.dart': ['authorizeBy:openDrawer'], // by hand (2.0.5)
     'sale/quantity_sheet.dart': ['authorize:changePrice'],
     'sale/payment_sheet.dart': [
       'authorizeBy:sellOnCredit+sellPartial', // fully on credit / a part
@@ -170,6 +171,7 @@ void main() {
       'authorize:receivePurchases', // a kept correction goes on (2.0.2)
       'authorizeBy:receivePurchases', // void, correct, return
       'requireOwnerPin:-', // "Void anyway": the owner alone (2.0.4)
+      'requireOwnerPin:-', // "Correct anyway" (2.0.5)
       'authorize:cardCodes', // the codes of the cards that came
     ],
     'purchases/changed_costs_screen.dart': ['authorize:editPrices'],
@@ -179,6 +181,10 @@ void main() {
       'authorizeBy:manageSuppliers', // the balance
       'authorizeBy:paySuppliers+manageSuppliers', // an entry cancelled
       'authorize:paySuppliers', // the statement
+    ],
+    'purchases/supplier_merge_actions.dart': [
+      'authorizeBy:manageSuppliers', // a merge and its undo
+      'requirePinIfSet:-', // …the owner's PIN in a shop without users
     ],
     'purchases/to_pay_screen.dart': ['authorize:paySuppliers'],
     // ---- Customers --------------------------------------------------------
@@ -242,6 +248,9 @@ void main() {
     'activity/activity_alerts_screen.dart': [
       'requirePinIfSet:viewActivityLog', // the card of the home page
       'requirePinIfSet:settings',
+    ],
+    'activity/alert_notifier.dart': [
+      'requirePinIfSet:viewActivityLog', // a tap on a notification (2.0.5)
     ],
     // Leaving a shop while the main device has not got everything (1.4b).
     // Opening "Devices & sync" is "manage the shop's devices" (app 1.4.5).

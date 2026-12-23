@@ -383,6 +383,7 @@ class _PurchaseReturnScreenState extends ConsumerState<PurchaseReturnScreen> {
             TextField(
               key: ValueKey('return-qty-${item.id}'),
               controller: _fieldOf(item),
+              textInputAction: TextInputAction.next,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),

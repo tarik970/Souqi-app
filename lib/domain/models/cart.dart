@@ -88,7 +88,12 @@ class CartLine {
     this.listSource,
     this.alsoSetRetail = false,
     this.taxRateBp,
+    this.locationId,
   });
+
+  /// The place THIS LINE takes its goods from (app 2.0.5), chosen on the
+  /// line; null = where the sale takes them from.
+  final int? locationId;
 
   /// The product's own tax rate in basis points (2000 = 20 %), or null for
   /// the shop's default rate — and for every line while the tax is off
@@ -212,6 +217,7 @@ class CartLine {
   bool mergesWith(CartLine other) {
     if (other.unitId != unitId ||
         other.packageId != packageId ||
+        other.locationId != locationId ||
         other.unitPriceMinor != unitPriceMinor ||
         other.priceCurrencyCode != priceCurrencyCode) {
       return false;
@@ -249,6 +255,7 @@ class CartLine {
     String? Function()? baseUnitName,
     PriceSource? Function()? priceSource,
     bool? alsoSetRetail,
+    int? Function()? locationId,
   }) {
     return CartLine(
       id: id ?? this.id,
@@ -277,6 +284,7 @@ class CartLine {
       listSource: listSource,
       alsoSetRetail: alsoSetRetail ?? this.alsoSetRetail,
       taxRateBp: taxRateBp,
+      locationId: locationId != null ? locationId() : this.locationId,
     );
   }
 
@@ -314,6 +322,7 @@ class CartLine {
         listSource: list.source,
         alsoSetRetail: alsoSetRetail,
         taxRateBp: taxRateBp,
+        locationId: locationId,
       );
 
   /// [other] folded into this line: the quantities add up. A typed item

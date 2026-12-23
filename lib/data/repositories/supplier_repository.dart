@@ -14,6 +14,7 @@ import 'counter_repository.dart';
 import 'currency_book.dart';
 import 'stock_ledger.dart';
 import 'stock_repository.dart';
+import 'supplier_merge_repository.dart';
 
 /// An entry of a supplier's account that cannot be cancelled by itself: it
 /// was cancelled already, is a cancellation, or belongs to a paper (a
@@ -89,6 +90,7 @@ class SupplierRepository {
     };
     return _db.transaction((txn) async {
       await StockRepository.mayWrite(txn);
+      if (await _mergedAway(txn, supplier.id)) row['is_active'] = 0;
       if (supplier.id == 0) {
         final id = await txn.insert('suppliers', row);
         await ActivityLog.supplierSaved(txn, id, null);
@@ -106,11 +108,26 @@ class SupplierRepository {
     });
   }
 
+  /// Merged into another supplier (app 2.0.5): switched on again only by
+  /// taking the merge back.
+  static Future<bool> _mergedAway(DatabaseExecutor txn, int id) async {
+    if (id == 0) return false;
+    final rows = await txn.query(
+      'suppliers',
+      columns: ['uuid'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return rows.isNotEmpty &&
+        await SupplierMergeRepository.isMergedAway(txn, rows.first['uuid']);
+  }
+
   /// A supplier that is never deleted is switched off; the built-in one
   /// stays.
   Future<void> setActive(int id, {required bool active}) =>
       _db.transaction((txn) async {
         await StockRepository.mayWrite(txn);
+        if (active && await _mergedAway(txn, id)) return;
         final before = await ActivityLog.row(txn, 'suppliers', id);
         await txn.update(
           'suppliers',
@@ -134,7 +151,8 @@ class SupplierRepository {
   }
 
   /// The supplier somebody who types [name] and [phone] most likely means —
-  /// the same phone, or the same name and no phone that says otherwise.
+  /// the same phone, or the same name and no phone that says otherwise. For
+  /// one that was merged into another supplier, that other one.
   Future<Supplier?> twinOf(String name, {String? phone, int? exceptId}) async {
     final nameNorm = normalizeName(name);
     final phoneNorm = normalizePhone(phone ?? '');
@@ -155,7 +173,19 @@ class SupplierRepository {
       orderBy: 'is_active DESC, id',
       limit: 1,
     );
-    return rows.isEmpty ? null : Supplier.fromMap(rows.first);
+    if (rows.isEmpty) return null;
+    final own = SyncSchema.uuidText(rows.first['uuid']);
+    final kept = await SupplierMergeRepository.keptOf(_db, own);
+    if (kept == null || kept == own) return Supplier.fromMap(rows.first);
+    final other = await _db.query(
+      'suppliers',
+      where: 'uuid = ?',
+      whereArgs: [SyncSchema.uuidFromText(kept)],
+      limit: 1,
+    );
+    // (The one that is being edited: nobody else.)
+    if (other.isEmpty || other.first['id'] == exceptId) return null;
+    return Supplier.fromMap(other.first);
   }
 
   /// The suppliers by name, the built-in one first, each with what is owed.
@@ -280,42 +310,58 @@ class SupplierRepository {
       final supplier = await byId(id);
       if (supplier == null) continue;
       for (final MapEntry(key: code, value: balance) in owing.entries) {
-        var left = balance;
-        var offset = 0;
-        while (left > 0) {
-          const page = 50;
-          final rows = await _db.rawQuery(
-            'SELECT t.* FROM supplier_transactions t '
-            'WHERE t.supplier_id = ? AND t.currency_code = ? '
-            "AND t.direction = 1 AND t.type NOT IN ('REFUND', 'REVERSAL') "
-            'AND $_notReversed '
-            'ORDER BY t.dated_at DESC, t.uuid DESC LIMIT $page OFFSET ?',
-            [id, code, offset],
+        for (final (:row, :unpaidMinor)
+            in await openDebits(_db, id, code, balance)) {
+          final entry = SupplierEntry.fromMap(row);
+          out.add(
+            ToPay(
+              supplier: supplier,
+              currencyCode: code,
+              amountMinor: entry.amountMinor,
+              unpaidMinor: unpaidMinor,
+              datedAt: entry.datedAt,
+              type: entry.type,
+              dueAt: entry.dueAt,
+              docNo: entry.docNo,
+              purchaseId: entry.purchaseId,
+            ),
           );
-          for (final row in rows) {
-            if (left <= 0) break;
-            final entry = SupplierEntry.fromMap(row);
-            final unpaid =
-                entry.amountMinor < left ? entry.amountMinor : left;
-            left -= unpaid;
-            out.add(
-              ToPay(
-                supplier: supplier,
-                currencyCode: code,
-                amountMinor: entry.amountMinor,
-                unpaidMinor: unpaid,
-                datedAt: entry.datedAt,
-                type: entry.type,
-                dueAt: entry.dueAt,
-                docNo: entry.docNo,
-                purchaseId: entry.purchaseId,
-              ),
-            );
-          }
-          if (rows.length < page) break;
-          offset += page;
         }
       }
+    }
+    return out;
+  }
+
+  /// The debits of [supplierId] in [code] that make up its [balance] (> 0),
+  /// NEWEST first, each with what is unpaid of it.
+  static Future<List<({Map<String, Object?> row, int unpaidMinor})>> openDebits(
+    DatabaseExecutor db,
+    int supplierId,
+    String code,
+    int balance,
+  ) async {
+    final out = <({Map<String, Object?> row, int unpaidMinor})>[];
+    var left = balance;
+    var offset = 0;
+    while (left > 0) {
+      const page = 50;
+      final rows = await db.rawQuery(
+        'SELECT t.* FROM supplier_transactions t '
+        'WHERE t.supplier_id = ? AND t.currency_code = ? '
+        "AND t.direction = 1 AND t.type NOT IN ('REFUND', 'REVERSAL') "
+        'AND $_notReversed '
+        'ORDER BY t.dated_at DESC, t.uuid DESC LIMIT $page OFFSET ?',
+        [supplierId, code, offset],
+      );
+      for (final row in rows) {
+        if (left <= 0) break;
+        final amount = row['amount_minor']! as int;
+        final unpaid = amount < left ? amount : left;
+        left -= unpaid;
+        out.add((row: row, unpaidMinor: unpaid));
+      }
+      if (rows.length < page) break;
+      offset += page;
     }
     return out;
   }
@@ -325,14 +371,24 @@ class SupplierRepository {
   Future<int> unpaidOfPurchase(int purchaseId) async {
     final rows = await _db.query(
       'purchases',
-      columns: ['supplier_id'],
+      columns: ['supplier_id', 'purchase_no', 'series_prefix'],
       where: 'id = ?',
       whereArgs: [purchaseId],
     );
     if (rows.isEmpty) return 0;
+    final number = rows.first['purchase_no']! as int;
+    final docNo = documentFileNumber(
+      seriesNumberOf(number),
+      shownPrefixOf(rows.first['series_prefix'] as String?, number),
+    );
     for (final open
         in await toPay(supplierId: rows.first['supplier_id']! as int)) {
-      if (open.purchaseId == purchaseId) return open.unpaidMinor;
+      if (open.purchaseId == purchaseId ||
+          // (Its supplier was merged into this one: what was open of it is
+          // an entry of this account, with its number.)
+          open.type == SupplierEntryType.adjustment && open.docNo == docNo) {
+        return open.unpaidMinor;
+      }
     }
     return 0;
   }
@@ -450,7 +506,8 @@ class SupplierRepository {
   /// ONE ENTRY, in the transaction of what it belongs to. [amountMinor] (> 0)
   /// of [currencyCode] is what the debt changes by; [paidMinor] of
   /// [paidCurrencyCode] what was handed over, where that was another
-  /// currency. Only cash comes out of the drawer.
+  /// currency. Only cash comes out of the drawer. [forMerge]: written by a
+  /// merge itself.
   static Future<int> post(
     DatabaseExecutor txn, {
     required CurrencyBook book,
@@ -471,7 +528,8 @@ class SupplierRepository {
     int? shiftId,
     DateTime? dueAt,
     String? note,
-  }) {
+    bool forMerge = false,
+  }) async {
     if (amountMinor <= 0) {
       throw ArgumentError.value(amountMinor, 'amountMinor', 'must be > 0');
     }
@@ -480,7 +538,7 @@ class SupplierRepository {
         paidCurrencyCode != currencyCode;
     final money = type == SupplierEntryType.payment ||
         type == SupplierEntryType.refund;
-    return txn.insert('supplier_transactions', {
+    final id = await txn.insert('supplier_transactions', {
       'supplier_id': supplierId,
       'type': type.db,
       'direction': direction,
@@ -508,6 +566,8 @@ class SupplierRepository {
       // The moment it was written down: the day the drawer gave the money.
       'created_at': _ms(ShopClock.now()),
     });
+    if (!forMerge) await SupplierMergeRepository.afterEntry(txn, supplierId);
+    return id;
   }
 
   /// CANCELS entry [row] (its row) with the exact opposite, dated like it:
@@ -527,7 +587,7 @@ class SupplierRepository {
       limit: 1,
     );
     if (there.isNotEmpty) return null;
-    return txn.insert('supplier_transactions', {
+    final id = await txn.insert('supplier_transactions', {
       'uuid': StockIds.of(row['uuid'], StockIds.cancelled),
       for (final column in const [
         'supplier_id',
@@ -550,6 +610,8 @@ class SupplierRepository {
       'note': reason,
       'created_at': _ms(ShopClock.now()),
     });
+    await SupplierMergeRepository.afterEntry(txn, row['supplier_id']! as int);
+    return id;
   }
 
   /// A PAYMENT to [supplierId]: [amountMinor] of their balance in

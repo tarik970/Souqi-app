@@ -754,8 +754,9 @@ class A4Kit {
     );
   }
 
-  /// "Received by" and "Seller", each over a line to sign on.
-  pw.Widget signatureLines() {
+  /// "Received by" and "Seller" — or the two [labels] of a paper that names
+  /// its own — each over a line to sign on.
+  pw.Widget signatureLines([(String, String)? labels]) {
     pw.Widget line(String label) => pw.Expanded(
           child: pw.Column(
             mainAxisSize: pw.MainAxisSize.min,
@@ -771,9 +772,9 @@ class A4Kit {
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        line(l10n.a4ReceivedBy),
+        line(labels?.$1 ?? l10n.a4ReceivedBy),
         pw.SizedBox(width: 90),
-        line(l10n.a4Seller),
+        line(labels?.$2 ?? l10n.a4Seller),
       ],
     );
   }
@@ -839,6 +840,9 @@ class A4Kit {
 /// them at full width, where they may run over pages; the signature lines
 /// then come after them, as they do after [after].
 ///
+/// [signedBy]: who signs a paper that is made to be signed (a transfer) —
+/// there whatever the shop chose for its invoices.
+///
 /// Synchronous on purpose: nothing here needs locale data to be loaded (the
 /// dates are numeric), so it can be built anywhere.
 pw.Document buildA4Document(
@@ -859,6 +863,7 @@ pw.Document buildA4Document(
   bool cancelled = false,
   bool paymentQr = false,
   bool signatures = true,
+  (String, String)? signedBy,
   bool legalFooter = false,
 }) {
   final s = kit.s;
@@ -1132,7 +1137,8 @@ pw.Document buildA4Document(
       ) >
       500;
   final withQr = paymentQr && s.hasPaymentQr;
-  final withSignatures = signatures && s.a4SignatureLines;
+  final withSignatures =
+      signedBy != null || (signatures && s.a4SignatureLines);
   final signaturesInClosing = withSignatures && !longNotes && after.isEmpty;
   final closing = <pw.Widget>[
     if (totals.isNotEmpty)
@@ -1148,7 +1154,7 @@ pw.Document buildA4Document(
     ],
     if (signaturesInClosing) ...[
       pw.SizedBox(height: 18),
-      kit.signatureLines(),
+      kit.signatureLines(signedBy),
     ],
   ];
 
@@ -1226,7 +1232,7 @@ pw.Document buildA4Document(
         ...after,
         if (withSignatures && !signaturesInClosing) ...[
           pw.SizedBox(height: 18),
-          kit.signatureLines(),
+          kit.signatureLines(signedBy),
         ],
       ],
     ),

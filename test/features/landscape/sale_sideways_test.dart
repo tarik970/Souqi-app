@@ -1,11 +1,12 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:souqi/core/constants/settings_keys.dart';
 import 'package:souqi/core/format/region_format.dart';
+import 'package:souqi/core/utils/normalize.dart';
 import 'package:souqi/core/widgets/sideways.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/repositories/customer_repository.dart';
@@ -307,14 +308,11 @@ void main() {
           );
           final row = find.text('Sunflower oil 1 L, imported');
           expect(row, findsWidgets);
-          // At the LARGE font, in the narrow half of the smallest phone, this
-          // name takes three lines (60 dp of the 80): its first line is
-          // whole above the keyboard, the rest is one drag away. KNOWN, not
-          // solved in 1.4.5 — a row of one line would cut the names apart
-          // that tell two products from each other.
-          final name = tester.getRect(row.first);
+          // (Until 2.0.5 it took three lines at the large font in the narrow
+          // half of the smallest phone, the last of them under the
+          // keyboard.)
           expect(
-            scale > 1.0 ? math.min(name.bottom, name.top + 21 * scale) : name.bottom,
+            tester.getRect(row.first).bottom,
             lessThanOrEqualTo(usable.bottom + 0.5),
             reason: 'the name of the first product found, whole above the '
                 'keyboard',
@@ -324,6 +322,60 @@ void main() {
           expectNothingThrown(tester, 'keyboard down again');
         });
       }
+    }
+  }
+
+  // A LONG NAME (app 2.0.5): 640×360 at font 1.3 with the keyboard up. What
+  // tells two products apart is often the END of the name.
+  for (final language in sidewaysLanguages) {
+    for (final (name, typed) in const [
+      ('زيت دوار الشمس المستورد 5 لتر — عبوة اقتصادية كبيرة', 'زيت'),
+      (
+        'زيت دوار الشمس المستورد 5 لتر — عبوة اقتصادية كبيرة',
+        'زيت دوار الشمس المستورد 5 لتر — عبوة',
+      ),
+      ('Sunflower oil 5 L, imported, large family pack', 'Sunf'),
+      (
+        'Sunflower oil 5 L, imported, large family pack',
+        'Sunflower oil 5 L, imported, large',
+      ),
+    ]) {
+      testWidgets('a long name is read whole above the keyboard '
+          '($language, «$typed»)', (tester) async {
+        await seed(tester);
+        await tester.runAsync(
+          () async {
+            await database.db.delete('products');
+            await insertProduct(database.db, name: name, unitId: 1);
+            await database.db
+                .update('products', {'name_norm': normalizeName(name)});
+          },
+        );
+        await pumpSale(tester, smallSideways, scale: 1.3, language: language);
+        await tester.enterText(searchField, typed);
+        await sidewaysSettle(tester, 4);
+        sidewaysKeyboardUp(tester, smallSideways, up: true);
+        await sidewaysSettle(tester, 6);
+        expectNothingThrown(tester, 'typing with the keyboard up');
+        final usable = usableRect(tester);
+        final row = find.descendant(
+          of: find.byType(ListTile),
+          matching: find.text(name),
+        );
+        expect(row, findsOneWidget);
+        final rect = tester.getRect(row);
+        expect(rect.top, greaterThanOrEqualTo(usable.top - 0.5));
+        expect(rect.bottom, lessThanOrEqualTo(usable.bottom + 0.5));
+        final text = tester.renderObject<RenderParagraph>(
+          find.descendant(of: row, matching: find.byType(RichText)),
+        );
+        expect(text.didExceedMaxLines, isFalse);
+        expectUsable(
+          tester,
+          find.byKey(const ValueKey('add-new-item')),
+          '"+ Add" above the keyboard',
+        );
+      });
     }
   }
 

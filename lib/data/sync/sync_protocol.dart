@@ -107,7 +107,19 @@ abstract final class SyncProtocol {
   /// back when it comes (a 2.0.3 device would keep it). The two do not talk
   /// until both are updated ("update the app" on both); each goes on selling
   /// meanwhile.
-  static const int version = 11;
+  ///
+  /// 12 = app 2.0.5. No new message, no new table, schema 16. What the rows
+  /// MEAN changed: two suppliers may be one (the main device moves what a
+  /// counter wrote on the one that was merged away, and the entries that
+  /// carry a balance over name the bill they are for — a 2.0.4 device would
+  /// call that bill paid); a stocktake may be opened on a counter, and the
+  /// lines of a second count say 0 of the first; a line of a sale may take
+  /// from a place of its own; `roles.permissions` carries `openDrawer` and
+  /// the mark `@v2.5`; the drawer, the merge and "Correct anyway" are lines
+  /// of the activity log a 2.0.4 device has no words for. The two do not
+  /// talk until both are updated ("update the app" on both); each goes on
+  /// selling meanwhile.
+  static const int version = 12;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

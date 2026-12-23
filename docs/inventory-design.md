@@ -3,7 +3,8 @@
 Status: **approved (2026-12-19; "Owner's decisions" at the end). Phase 2.0a
 is built (app 2.0.0+16, schema 15, protocol 8), phase 2.0b (app 2.0.1+17,
 schema 15, protocol 9) and phase 2.0c (app 2.0.2+18, schema 15, protocol
-10; 2.0.3+19 only mends, 2.0.4+20 adds "Void anyway", §8.3); what building them settled is in the last three sections, and where the
+10; 2.0.3+19 only mends, 2.0.4+20 adds "Void anyway", §8.3; 2.0.5+21 builds most of what was left
+over); what building them settled is in the last four sections, and where the
 text disagrees with them they are right.** 2.0d and 2.0e are not built.
 Base of the design: app 1.4.7+15, schema 14, sync protocol 7. Read with
 `docs/sync-design.md` ("sync §n" below) and `docs/cloud-design.md`
@@ -1448,6 +1449,38 @@ Where the code differs from the text above, or the text left it open:
   seeds that keep stock.
 
 Not in 2.0c: a place per invoice line on the screen (the column is there), an
-A4 transfer paper, opening a stocktake on a counter, a "count again" button,
-transfers between vans and their phones' own routes (2.0d), and a stocktake
-of "on the way".
+A4 transfer paper, opening a stocktake on a counter, a "count again" button
+(these four came with 2.0.5), transfers between vans and their phones' own
+routes (2.0d), and a stocktake of "on the way".
+
+## What building 2.0.5 settled
+
+Schema 16 as before, protocol 12.
+
+- **§3, "take from" per line.** The quantity sheet has a chip "From: …" for a
+  seller with "Transfer stock", for goods only. Empty = where the sale takes
+  from. The line in the cart names the place when it is another one. Save
+  still reads nothing more than before.
+- **§10, the transfer paper in A4** is a choice of the device like the other
+  A4 papers: the app language, no prices, two lines to sign on the last page.
+- **§6.4, a stocktake may be opened on every device** by someone with "Approve
+  stocktakes"; the review, "Apply" and "Cancel" stay on the main device.
+- **§6.4, "Count again"** is a button in the review, at every difference and at
+  every product two devices counted. It asks for the new number; that takes
+  the place of everything counted for the product.
+- **§7.3, the cost of a package.** A carton and its pieces are the same goods,
+  so there is ONE average, per base unit, and a package costs the average ×
+  what it holds. A second average for the package would let the same goods
+  cost two things, and a sale by the piece and one by the carton would show
+  different profits. What was missing is the way to TYPE it: "Correct the
+  cost" now asks "the cost of": the piece, or one of the packages. 1,000 for a
+  carton of 12 writes one `COST` entry of 83.333333 for the piece, kept to a
+  millionth, so a sold carton costs exactly 1,000. It is also on the page of
+  the package.
+- **§8.3, "Correct anyway"** for a purchase that still waits for a part: the
+  owner's PIN every time, a reason, a line in the log, like "Void anyway". A
+  complete purchase could be corrected since 2.0.1 (its menu → "Correct").
+- **§8.4, "It is one supplier"** on the review list, and "Merge with another
+  supplier" in the menu of an account, now merge the two accounts: every
+  currency, purchases, goods sent back and products. It can be undone
+  (docs/sync-design.md, "What building 2.0.5 settled").

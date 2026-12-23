@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/core/constants/settings_keys.dart';
+import 'package:souqi/core/money/exchange.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/average_costs.dart';
@@ -21,6 +22,8 @@ import 'package:souqi/data/repositories/supplier_repository.dart';
 import 'package:souqi/data/sync/review_list.dart';
 import 'package:souqi/domain/models/cost_change.dart';
 import 'package:souqi/domain/models/debt.dart';
+import 'package:souqi/domain/models/invoice.dart';
+import 'package:souqi/domain/models/product.dart' show ProductKind;
 import 'package:souqi/domain/models/product_group.dart';
 import 'package:souqi/domain/models/purchase.dart';
 import 'package:souqi/domain/models/shift.dart';
@@ -595,6 +598,50 @@ void main() {
           .singleWhere((l) => l.action == AuditAction.syncConflict.db);
       expect(await review.restore(asked), ReviewRestore.done);
       expect(await average(), 250);
+    });
+
+    test('typed by the package (app 2.0.5): the carton costs exactly what was '
+        'typed, its pieces a twelfth', () async {
+      await purchases.receive(draft([line(sugar, 24, price: 90)]));
+      await ProductRepository(db).setCost(
+        sugar,
+        costMinor: 1000,
+        currencyCode: 'SYP',
+        reason: 'price list',
+        package: (name: 'Carton', factorThousandths: 12000),
+      );
+      final entry =
+          (await db.query('stock_movements', where: "type = 'COST'")).single;
+      expect(entry['unit_cost_e6'], 83333333);
+      final cost = await SaleCosting.costOf(db, sugar);
+      expect(cost.costMinor, 83);
+      expect(
+        packageCostMinorOf(cost.averageE6!, factorThousandths: 12000),
+        1000,
+      );
+      // A line of three cartons: worked out from the average itself.
+      final costing = await SaleCosting.load(db, baseCurrencyCode: 'SYP');
+      final snapshot = await costing.forLine(
+        db,
+        productId: sugar,
+        item: const InvoiceItem(
+          productName: 'Sugar',
+          packageId: 1,
+          kind: ProductKind.goods,
+          qtyThousandths: 3000,
+          baseQtyThousandths: 36000,
+          origUnitPriceMinor: 1500,
+          origCurrencyCode: 'SYP',
+          origRate: RateFraction.one,
+          unitPriceMinor: 1500,
+          lineTotalMinor: 4500,
+        ),
+      );
+      expect(snapshot!.baseMinor, 3000);
+      final said = (await AuditRepository(db).list())
+          .firstWhere((entry) => entry.action == AuditAction.costSet.db);
+      expect(said.details['package'], 'Carton');
+      expect(said.details['cash_amount'], 1000);
     });
 
     test('a product with an average gets an entry; a bulk change too, and it '

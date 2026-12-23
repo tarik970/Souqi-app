@@ -12,6 +12,7 @@ import '../../core/format/document_number.dart';
 import '../../config/features.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../core/printing/calibration_pattern.dart';
+import '../../core/printing/escpos.dart' show EscPos;
 import '../../core/printing/pdf_builder.dart';
 import '../../core/printing/png_encoder.dart';
 import '../../core/printing/print_job.dart';
@@ -332,6 +333,29 @@ class InvoiceOutput {
           chunkDelayMs: settings.printChunkDelayMs,
         ),
       );
+
+  // ---- The cash drawer (app 2.0.5) -------------------------------------
+
+  /// Opens the cash drawer plugged into the receipt printer, and says so once
+  /// the command has reached the printer. False: this device has no drawer
+  /// set up, or its printer has no command for one (label mode). Whether a
+  /// drawer really hangs on the cable no printer says. [askPermission]: only
+  /// where a person asked for it — a sale opens no system dialog.
+  Future<bool> openDrawer({required bool askPermission}) async {
+    var settings = await _ref.read(invoiceSettingsProvider.future);
+    if (settings.cashDrawer == DrawerOpening.none || !settings.hasPrinter) {
+      return false;
+    }
+    await ensureBluetoothReady(askPermission: askPermission);
+    settings = await resolvePrinter(settings);
+    if (!settings.canOpenDrawer) return false;
+    await send(
+      settings,
+      settings.printerAddress!,
+      Uint8List.fromList(EscPos.openDrawer),
+    );
+    return true;
+  }
 
   // ---- Printer diagnostics ---------------------------------------------
 

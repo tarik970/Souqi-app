@@ -5,6 +5,7 @@ import 'package:souqi/data/repositories/product_group_repository.dart';
 import 'package:souqi/data/repositories/purchase_repository.dart';
 import 'package:souqi/data/repositories/purchase_switch.dart';
 import 'package:souqi/data/repositories/stock_ledger.dart';
+import 'package:souqi/data/repositories/supplier_merge_repository.dart';
 import 'package:souqi/data/repositories/supplier_repository.dart';
 import 'package:souqi/data/sync/device_repository.dart';
 import 'package:souqi/data/sync/hub_change.dart';
@@ -251,8 +252,9 @@ void main() {
       expect(await waiting(AuditAction.syncSameDelivery), isEmpty);
     });
 
-    test('the same supplier on two devices: "it is one" switches the '
-        'newcomer off, its account stays', () async {
+    test('the same supplier on two devices: "it is one" merges the newcomer '
+        'into the first — purchases, debt; and it can be taken back',
+        () async {
       final first =
           await SimPurchases.supplier(two, 'Said', phone: '0933 111 222');
       final again =
@@ -270,8 +272,78 @@ void main() {
         for (final uuid in [first, again])
           (await SimShop.row(two, 'suppliers', uuid))!['is_active'],
       ];
-      expect(rows.toSet(), {0, 1});
+      expect(rows, [1, 0]);
+      for (final device in [sim.hub, two, three]) {
+        expect(await owed(device, first), 200, reason: device.name);
+        expect(await owed(device, again), 0, reason: device.name);
+      }
+      await SupplierMergeRepository(sim.hub.db)
+          .undo(await SimPurchases.idOf(sim.hub, 'suppliers', again));
+      await laws('taken back');
+      expect(await owed(two, first), 0);
       expect(await owed(two, again), 200);
+      expect((await SimShop.row(two, 'suppliers', again))!['is_active'], 1);
+    });
+
+    test('LATE: what a counter that was away writes on a merged supplier '
+        'goes on to the one that was kept', () async {
+      final said = await SimPurchases.supplier(sim.hub, 'Said');
+      await laws('two suppliers');
+      final id = await SimPurchases.idOf(sim.hub, 'suppliers', said);
+      final keep = await SimPurchases.idOf(sim.hub, 'suppliers', ahmad);
+      await SupplierMergeRepository(sim.hub.db)
+          .merge(keepId: keep, mergeId: id);
+      // Counter 2 has not heard of it.
+      final late = await SimPurchases.receive(two, said, {tea: 3}, price: 100);
+      await SupplierRepository(two.db).pay(
+        supplierId: await SimPurchases.idOf(two, 'suppliers', said),
+        amountMinor: 100,
+        currencyCode: 'SYP',
+      );
+      await laws('it is back');
+      for (final device in [sim.hub, two, three]) {
+        expect(await owed(device), 200, reason: device.name);
+        expect(await owed(device, said), 0, reason: device.name);
+      }
+      // Voided on the main device: the debt goes back where it is now.
+      await voidIt(sim.hub, late);
+      await laws('voided');
+      expect(await owed(two), -100);
+      expect(await owed(two, said), 0);
+      await SupplierMergeRepository(sim.hub.db).undo(id);
+      await laws('taken back');
+      expect(await owed(two), 0);
+      expect(await owed(two, said), -100);
+    });
+
+    test('a counter that becomes the main device knows the merges from the '
+        'log', () async {
+      final said = await SimPurchases.supplier(sim.hub, 'Said');
+      await laws('two suppliers');
+      final old = sim.hub;
+      await SupplierMergeRepository(old.db).merge(
+        keepId: await SimPurchases.idOf(old, 'suppliers', ahmad),
+        mergeId: await SimPurchases.idOf(old, 'suppliers', said),
+      );
+      await sim.sync(two);
+      await SimPurchases.receive(three, said, {tea: 2}, price: 100);
+      await HubChange.promote(two.db, approvedBy: 'Owner');
+      sim.hub = two;
+      sim.clients.remove(two);
+      await HubMoves.follow(sim, three, two, sim.random, (_) {});
+      await laws('the new main device');
+      expect(await owed(two), 200);
+      expect(await owed(two, said), 0);
+      final id = await SimPurchases.idOf(two, 'suppliers', said);
+      await expectLater(
+        SupplierMergeRepository(two.db).undo(id),
+        throwsA(isA<SupplierMergeException>()),
+      );
+      // The old one hands its record over: now it can be taken back.
+      expect(await HubMoves.tell(sim, two, old), isTrue);
+      await HubChange.retireReplaced(old.db);
+      await sim.sync(old);
+      await laws('the old one is back');
     });
   });
 
@@ -565,6 +637,104 @@ void main() {
           expect(await SimStock.of(device, tea), 0, reason: device.name);
           expect(await SimStock.of(device, sugar), 0, reason: device.name);
           expect(await owed(device), 0, reason: device.name);
+        }
+      });
+    }
+
+    for (final (what, stop, returned) in [
+      ('only the paper', 'SELECT COUNT(*) >= 1 FROM purchases', false),
+      ('the paper and one line', 'SELECT COUNT(*) >= 1 FROM purchase_items',
+          false),
+      ('all but the payments',
+          "SELECT COUNT(*) >= 1 FROM supplier_transactions", false),
+      ('all but the payments — and the old one sent goods back meanwhile —',
+          "SELECT COUNT(*) >= 1 FROM supplier_transactions", true),
+    ]) {
+      test('CORRECT ANYWAY (app 2.0.5): $what had arrived. The corrected '
+          'purchase stands alone, with its own payment — also when the old '
+          'main device comes after all', () async {
+        final old = sim.hub;
+        final uuid = await receiveMuch(old);
+        while (await count(two, stop) == 0) {
+          expect(await oneRow(two), isTrue);
+        }
+        await HubChange.promote(two.db, approvedBy: 'Owner');
+        sim.hub = two;
+        sim.clients.remove(two);
+        await HubMoves.follow(sim, three, two, sim.random, (_) {});
+        await sim.sync(three);
+        if (returned) {
+          final there = PurchaseRepository(old.db);
+          final id = await SimPurchases.idOf(old, 'purchases', uuid);
+          await there.returnGoods(
+            id,
+            {(await there.byId(id))!.items.first.id: 3000},
+            cashMinor: 100,
+            toDrawer: true,
+          );
+        }
+
+        final id = await SimPurchases.idOf(two, 'purchases', uuid);
+        final purchases = PurchaseRepository(two.db);
+        final before = (await purchases.byId(id))!;
+        final name = await purchases.voidableAnyway(id);
+        // What did not arrive of the payment is on the paper.
+        final begun = await purchases.draftToCorrect(before, incomplete: true);
+        expect(before.paidMinor, greaterThan(0));
+        expect(begun.payment!.amountMinor, before.paidMinor);
+        expect(begun.payment!.fromDrawer, isFalse);
+        final draft = begun.copyWith(lines: [
+          PurchaseLine(
+            productId: await SimPurchases.idOf(two, 'products', tea),
+            name: 'Tea',
+            qtyThousandths: 7000,
+            priceMinor: 1000,
+          ),
+        ]);
+        await expectLater(
+          purchases.receive(draft, correctionReason: 'lost'),
+          throwsA(isA<PurchaseException>()),
+        );
+        await expectLater(
+          PurchaseRepository(three.db).receive(
+            draft,
+            correctionReason: 'lost',
+            anyway: true,
+          ),
+          throwsA(isA<HubOnlyException>()),
+        );
+        final fixed = await purchases.receive(
+          draft,
+          correctionReason: 'the phone is lost',
+          anyway: true,
+          approvedBy: 'Owner',
+        );
+        expect((await purchases.byId(id))!.isVoided, isTrue);
+        expect(await purchases.correctedBy(id), fixed);
+        expect(await purchases.waitingFor(fixed), isNull);
+        final said = (await AuditRepository(two.db).list())
+            .where(
+              (line) => line.action == AuditAction.purchaseCorrectAnyway.db,
+            )
+            .single;
+        expect(said.details['device_name'], name);
+        expect(said.details['reason'], 'the phone is lost');
+        expect(said.details['approved_by'], 'Owner');
+        final owes = 7000 - before.paidMinor;
+        await sim.sync(three);
+        for (final device in [two, three]) {
+          expect(await SimStock.of(device, tea), 7, reason: device.name);
+          expect(await owed(device), owes, reason: device.name);
+        }
+
+        expect(await HubMoves.tell(sim, two, old), isTrue);
+        await HubChange.retireReplaced(old.db);
+        expect((await sim.sync(old)).handedIn, isTrue);
+        await laws('the old one came back');
+        for (final device in [two, three]) {
+          expect(await SimStock.of(device, tea), 7, reason: device.name);
+          expect(await SimStock.of(device, sugar), 0, reason: device.name);
+          expect(await owed(device), owes, reason: device.name);
         }
       });
     }

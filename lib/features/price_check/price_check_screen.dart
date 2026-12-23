@@ -9,6 +9,7 @@ import '../../core/money/money_format.dart';
 import '../../core/platform/screen_awake.dart';
 import '../../core/providers.dart';
 import '../../core/utils/bidi.dart';
+import '../../core/widgets/hardware_keys.dart';
 import '../../domain/models/product.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../users/user_session.dart';
@@ -273,50 +274,27 @@ class _PriceCheckPanelState extends ConsumerState<PriceCheckPanel> {
   int _request = 0;
   Timer? _reset;
 
+  // A USB / Bluetooth scanner types the code and Enter: into the search box,
+  // also while nothing has the focus — the same rule as on the sale screen.
+  late final HardwareSearch _keys;
+
   @override
   void initState() {
     super.initState();
-    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    _keys = HardwareSearch(
+      page: this,
+      controller: _search,
+      onSubmit: _submit,
+    );
   }
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    _keys.dispose();
     _reset?.cancel();
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
-  }
-
-  // A USB / Bluetooth scanner is a keyboard: it types the code and Enter.
-  // While this page is on top and no text field has the focus, what it
-  // types goes into the search box — the same rule as on the sale screen.
-  bool _onHardwareKey(KeyEvent event) {
-    if (event is! KeyDownEvent || _searchFocus.hasFocus || !mounted) {
-      return false;
-    }
-    final route = ModalRoute.of(context);
-    if (route == null || !route.isCurrent) return false;
-    final focused = FocusManager.instance.primaryFocus?.context?.widget;
-    if (focused is EditableText) return false;
-    if (event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-      if (_search.text.trim().isEmpty) return false;
-      _submit(_search.text);
-      return true;
-    }
-    final character = event.character;
-    if (character == null ||
-        character.isEmpty ||
-        character.codeUnitAt(0) < 0x20) {
-      return false;
-    }
-    final text = _search.text + character;
-    _search.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    return true;
   }
 
   /// The counter device forgets what it showed, for the next customer.

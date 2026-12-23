@@ -17,6 +17,7 @@ import 'package:souqi/core/licensing/license_status.dart';
 import 'package:souqi/core/providers.dart';
 import 'package:souqi/core/security/code_cipher.dart';
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/repositories/activity_alerts.dart';
 import 'package:souqi/data/repositories/schema14_followup.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/domain/models/cart.dart';
@@ -909,6 +910,11 @@ void main() {
         databaseBytes: () async => 0,
         freeBytes: () async => null,
         vacuum: () async => false,
+      );
+      // …and so is where the notifications of the alerts begin (app 2.0.5).
+      await SettingsRepository(real.db).setInt(
+        SettingsKeys.alertNotified,
+        await ActivityAlerts(real.db).newestLine(),
       );
     });
     final before = await snapshot(tester);

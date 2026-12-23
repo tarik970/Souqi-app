@@ -155,6 +155,10 @@ void main() {
           const PurchaseWaitingDialog(
             device: 'Counter by the back door, upstairs',
           ),
+          const PurchaseWaitingDialog(
+            device: 'Counter by the back door, upstairs',
+            correct: true,
+          ),
         ]) {
           await look(tester, Scaffold(body: Center(child: dialog)), locale);
         }

@@ -330,6 +330,7 @@ class _PurchaseLineScreenState extends ConsumerState<PurchaseLineScreen> {
             child: TextField(
               key: const ValueKey('purchase-free'),
               controller: _free,
+              textInputAction: TextInputAction.next,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() => _freeError = null),

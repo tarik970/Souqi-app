@@ -21,9 +21,13 @@ import 'supplier_form_screen.dart';
 /// With [pick] it is the picker of a delivery: a tap pops the [Supplier],
 /// and "New supplier" takes the name that was typed.
 class SuppliersScreen extends ConsumerStatefulWidget {
-  const SuppliersScreen({super.key, this.pick = false});
+  const SuppliersScreen({super.key, this.pick = false, this.mergeOf});
 
   final bool pick;
+
+  /// Picking whom this supplier is merged into (app 2.0.5): neither itself
+  /// nor the built-in one, and nobody new.
+  final int? mergeOf;
 
   @override
   ConsumerState<SuppliersScreen> createState() => _SuppliersScreenState();
@@ -106,19 +110,22 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
         ),
         children: [
           for (final account in accounts)
-            ListTile(
-              key: ValueKey('supplier-${account.supplier.id}'),
-              enabled: account.supplier.isActive || !widget.pick,
-              leading: Icon(
-                account.supplier.isCash
-                    ? Icons.storefront_outlined
-                    : Icons.local_shipping_outlined,
+            if (widget.mergeOf == null ||
+                account.supplier.id != widget.mergeOf &&
+                    !account.supplier.isCash)
+              ListTile(
+                key: ValueKey('supplier-${account.supplier.id}'),
+                enabled: account.supplier.isActive || !widget.pick,
+                leading: Icon(
+                  account.supplier.isCash
+                      ? Icons.storefront_outlined
+                      : Icons.local_shipping_outlined,
+                ),
+                title: Text(supplierName(l10n, account.supplier)),
+                subtitle: _facts(l10n, theme, account, money, balances),
+                trailing: widget.pick ? null : const Icon(Icons.chevron_right),
+                onTap: () => _open(account.supplier),
               ),
-              title: Text(supplierName(l10n, account.supplier)),
-              subtitle: _facts(l10n, theme, account, money, balances),
-              trailing: widget.pick ? null : const Icon(Icons.chevron_right),
-              onTap: () => _open(account.supplier),
-            ),
           if (accounts.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
@@ -135,15 +142,23 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.pick ? l10n.purPickSupplier : l10n.purSuppliers),
+        title: Text(
+          widget.mergeOf != null
+              ? l10n.purMergePick
+              : widget.pick
+                  ? l10n.purPickSupplier
+                  : l10n.purSuppliers,
+        ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const ValueKey('supplier-new'),
-        heroTag: null,
-        onPressed: _new,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.purNewSupplier),
-      ),
+      floatingActionButton: widget.mergeOf != null
+          ? null
+          : FloatingActionButton.extended(
+              key: const ValueKey('supplier-new'),
+              heroTag: null,
+              onPressed: _new,
+              icon: const Icon(Icons.add),
+              label: Text(l10n.purNewSupplier),
+            ),
       body: FoldingColumn(
         children: [
           Padding(

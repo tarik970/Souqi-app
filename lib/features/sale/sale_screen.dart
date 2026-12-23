@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../currencies/rate_text.dart';
 import '../../core/logging/error_log.dart';
+import '../../core/widgets/hardware_keys.dart';
 import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/sideways.dart';
@@ -40,6 +40,7 @@ import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart';
 import '../expenses/expense_form_screen.dart';
 import '../hub_absence/hub_absence_gate.dart';
+import '../invoice/cash_drawer.dart';
 import '../invoice/invoice_providers.dart';
 import '../invoice/invoice_text.dart' show formatBasisPoints;
 import '../license/license_gate.dart';
@@ -52,6 +53,7 @@ import '../security/pin_dialogs.dart';
 import '../settings/storage_providers.dart';
 import '../shifts/sale_shift_gate.dart';
 import '../stats/stats_providers.dart';
+import '../stock/location_providers.dart' show placeName, stockPlacesProvider;
 import '../stock/location_screens.dart' show TakeFromChip;
 import '../stock/stock_providers.dart';
 import '../stock/stock_text.dart';
@@ -102,7 +104,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    _keys.dispose();
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -240,8 +242,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       return;
     }
     if (!mounted) return;
-    final line = await showQuantitySheet(
-      context,
+    final line = await _quantitySheet(
       line: CartLine(
         name: name,
         kind: ProductKind.goods,
@@ -277,7 +278,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     if (!mounted) return;
     final draft = await _lineFor(product, sheet: sheet);
     if (!mounted) return;
-    final line = await showQuantitySheet(context, line: draft, pricing: sheet);
+    final line = await _quantitySheet(line: draft, pricing: sheet);
     if (line == null || !mounted) return;
     ref.read(cartProvider.notifier).add(line);
     _clearSearch();
@@ -288,8 +289,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   /// price, unit and kind, and a line at the same price and unit folds into
   /// it — one product-to-be, one line.
   Future<void> _tapPending(CartLine pending) async {
-    final line = await showQuantitySheet(
-      context,
+    final line = await _quantitySheet(
       line: pending.copyWith(id: 0, qtyThousandths: 1000),
     );
     if (line == null || !mounted) return;
@@ -303,8 +303,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         ? await _sheetPricing(line.productId)
         : null;
     if (!mounted) return;
-    final edited = await showQuantitySheet(
-      context,
+    final edited = await _quantitySheet(
       line: line,
       isEdit: true,
       pricing: sheet,
@@ -651,40 +650,41 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   //
   // A USB / Bluetooth scanner is a keyboard: it types the code and Enter.
   // With the search box focused that is simply `_submitSearch`. When the
-  // focus is elsewhere (the seller tapped the cart), the first keystrokes
-  // would be lost — so while this screen is on top and no other text field
-  // has the focus, typed characters go into the search box, and Enter
-  // submits it.
+  // focus is elsewhere (the seller tapped the cart, or nothing at all), what
+  // is typed goes into the search box all the same, and Enter submits it.
+  late final HardwareSearch _keys;
 
-  bool _onHardwareKey(KeyEvent event) {
-    if (event is! KeyDownEvent || _searchFocus.hasFocus || !mounted) {
-      return false;
-    }
-    final route = ModalRoute.of(context);
-    if (route == null || !route.isCurrent) return false;
-    final focused = FocusManager.instance.primaryFocus?.context?.widget;
-    if (focused is EditableText) return false;
-    if (event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-      if (_search.text.trim().isEmpty) return false;
-      _submitSearch(_search.text);
-      return true;
-    }
-    final character = event.character;
-    if (character == null ||
-        character.isEmpty ||
-        character.codeUnitAt(0) < 0x20) {
-      return false;
-    }
-    final text = _search.text + character;
-    _search.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    ref.read(saleSearchProvider.notifier).set(text);
-    _searchFocus.requestFocus();
-    return true;
+  /// A scan that came while the quantity sheet was open: the line on the
+  /// sheet is in the cart, and now this code is sold like any other.
+  String? _scannedOverSheet;
+
+  void _afterSheet() {
+    final code = _scannedOverSheet;
+    _scannedOverSheet = null;
+    if (code == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_submitSearch(code));
+    });
   }
+
+  /// The quantity sheet of [line]; what a scanner types into it is not a
+  /// quantity but the next thing to sell ([_afterSheet]).
+  Future<CartLine?> _quantitySheet({
+    required CartLine line,
+    bool isEdit = false,
+    bool startAtPrice = false,
+    bool priceUnlocked = false,
+    SheetPricing? pricing,
+  }) =>
+      showQuantitySheet(
+        context,
+        line: line,
+        isEdit: isEdit,
+        startAtPrice: startAtPrice,
+        priceUnlocked: priceUnlocked,
+        pricing: pricing,
+        onScan: (code) => _scannedOverSheet = code,
+      ).whenComplete(_afterSheet);
 
   @override
   void initState() {
@@ -693,7 +693,12 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     // is new each time. Without this it came back EMPTY over a list still
     // filtered by the old text — and the cart seemed to have vanished.
     _search.text = ref.read(saleSearchProvider);
-    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    _keys = HardwareSearch(
+      page: this,
+      controller: _search,
+      onChanged: ref.read(saleSearchProvider.notifier).set,
+      onSubmit: _submitSearch,
+    );
   }
 
   Future<void> _addQuickItem() async {
@@ -842,16 +847,23 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     final l10n = AppLocalizations.of(context);
     final place = await ref.read(salePlaceProvider.future);
     if (!mounted) return const _StockAnswer(allowed: false);
-    if (place == null || place.belowZero != BelowZero.forbid) return go;
-    final short = await stockShortages(
+    if (place == null) return go;
+    // (A line may come from another place, with a rule of its own.)
+    if (place.belowZero != BelowZero.forbid &&
+        cart.lines.every((line) => line.locationId == null)) {
+      return go;
+    }
+    final found = await saleShortages(
       ref.read(stockRepositoryProvider),
       cart.lines,
-      locationId: place.id,
+      here: place,
+      rules: const {BelowZero.forbid},
     );
+    final short = found.values.toSet();
     if (!mounted) return const _StockAnswer(allowed: false);
     if (short.isEmpty) return go;
     final items = [
-      for (final item in short.values.take(3))
+      for (final item in short.take(3))
         l10n.stkShortLine(
           item.name,
           stockQty(item.haveThousandths, item.unitName, locale: _locale),
@@ -865,7 +877,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       );
       return _StockAnswer(
         allowed: by != null && mounted,
-        short: short.values.toList(),
+        short: short.toList(),
         approvedByName: by?.approvedByName,
       );
     }
@@ -881,7 +893,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     final ok = await requirePin(context, reason: l10n.stkPinReason(items));
     return _StockAnswer(
       allowed: ok && mounted,
-      short: short.values.toList(),
+      short: short.toList(),
     );
   }
 
@@ -1101,6 +1113,17 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
           unawaited(_logBelowStock(container, saved.id, stock));
         }
       }
+      // THE CASH DRAWER (app 2.0.5): the sale is saved and nothing waits for
+      // the printer. (Without a drawer in the printer's settings: nothing.)
+      unawaited(
+        openDrawerAfterSale(
+          container,
+          saved,
+          paidNow: (payment?.paidMinor ?? saved.totalMinor) > 0,
+          messenger: messenger,
+          l10n: l10n,
+        ),
+      );
       if (!mounted) return;
       navigator.pushReplacement(
         MaterialPageRoute(
@@ -1269,6 +1292,9 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
 
     // Read here so the menu knows it the first time it opens.
     ref.watch(priceCheckEnabledProvider);
+    final drawer = ref.watch(
+      invoiceSettingsProvider.select((s) => s.value?.canOpenDrawer ?? false),
+    );
 
     // A PHONE HELD SIDEWAYS (app 1.4.5) has a layout of its own — see
     // [_SaleLayout]. Upright, everything below is what it always was.
@@ -1371,6 +1397,12 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                     );
                   },
                   child: Text(l10n.expenseRecordMenu),
+                ),
+              if (drawer)
+                PopupMenuItem<void>(
+                  key: const ValueKey('sale-menu-drawer'),
+                  onTap: () => openDrawerByHand(this.context),
+                  child: Text(l10n.drwOpenNow),
                 ),
               if (cart.isNotEmpty)
                 PopupMenuItem<void>(
@@ -1966,6 +1998,12 @@ class _SearchResults extends ConsumerWidget {
   /// the first product found is read whole under it, not guessed from the
   /// top of its name. (The same rows, only their height: nothing is rebuilt
   /// when the keyboard comes or goes.)
+  ///
+  /// THE NAME HAS THE WHOLE ROW (app 2.0.5): the two icons beside it took 80
+  /// of the 300 dp on a small phone, and at a large system font a long name
+  /// then ran to three or four lines, under the keyboard. Without them, and
+  /// with its lines close together, it is two lines, and both are read.
+  /// "+ Add" stays one line, however much was typed.
   final bool compact;
 
   final ValueChanged<Product> onTap;
@@ -2053,6 +2091,8 @@ class _SearchResults extends ConsumerWidget {
                 ),
                 title: Text(
                   l10n.addNewItem(typed),
+                  maxLines: compact ? 1 : null,
+                  overflow: compact ? TextOverflow.ellipsis : null,
                   style: TextStyle(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.w600,
@@ -2071,12 +2111,27 @@ class _SearchResults extends ConsumerWidget {
             return ListTile(
               dense: compact ? true : null,
               visualDensity: compact ? VisualDensity.compact : null,
-              leading: Icon(
-                product.kind == ProductKind.goods
-                    ? Icons.shopping_basket
-                    : Icons.sim_card,
+              minVerticalPadding: compact ? 0 : null,
+              leading: compact
+                  ? null
+                  : Icon(
+                      product.kind == ProductKind.goods
+                          ? Icons.shopping_basket
+                          : Icons.sim_card,
+                    ),
+              title: Text(
+                product.name,
+                style: compact
+                    ? const TextStyle(fontSize: 14, height: 1.2)
+                    : null,
+                strutStyle: compact
+                    ? const StrutStyle(
+                        fontSize: 14,
+                        height: 1.2,
+                        forceStrutHeight: true,
+                      )
+                    : null,
               ),
-              title: Text(product.name),
               subtitle: currency == null
                   ? null
                   : Text(
@@ -2103,7 +2158,7 @@ class _SearchResults extends ConsumerWidget {
                                 ),
                       ].join(' · '),
                     ),
-              trailing: const Icon(Icons.add_circle_outline),
+              trailing: compact ? null : const Icon(Icons.add_circle_outline),
               onTap: () => onTap(product),
             );
           },
@@ -2205,8 +2260,11 @@ class _CartList extends ConsumerWidget {
     final short = featureOn(Feature.inventory)
         ? ref.watch(cartStockProvider).value ?? const <int, StockShortage>{}
         : const <int, StockShortage>{};
-    final stockForbidden = short.isNotEmpty &&
-        ref.watch(salePlaceProvider).value?.belowZero == BelowZero.forbid;
+    // The lines that come from another place than the sale (app 2.0.5).
+    final places = featureOn(Feature.multiLocation) &&
+            totals.lines.any((entry) => entry.line.locationId != null)
+        ? ref.watch(stockPlacesProvider).value ?? const <StockLocation>[]
+        : const <StockLocation>[];
 
     /// "Only 2 piece left" — or, with none there, what the stock becomes.
     String stockNote(StockShortage item) => item.haveThousandths > 0
@@ -2388,12 +2446,24 @@ class _CartList extends ConsumerWidget {
                     color: theme.colorScheme.error,
                   ),
                 ),
-              if (short[line.productId] case final item?)
+              if (places
+                      .where((place) => place.id == line.locationId)
+                      .firstOrNull
+                  case final place?)
+                Text(
+                  l10n.locTakeFromPlace(placeName(l10n, place)),
+                  key: ValueKey('cart-line-from-${line.id}'),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.tertiary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              if (short[line.id] case final item?)
                 Text(
                   stockNote(item),
                   key: ValueKey('cart-line-stock-${line.id}'),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: stockForbidden
+                    color: item.forbidden
                         ? theme.colorScheme.error
                         : theme.colorScheme.primary,
                   ),

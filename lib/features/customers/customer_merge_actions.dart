@@ -203,74 +203,14 @@ class CustomerMergeNotice extends ConsumerWidget {
     final info = ref.watch(customerMergeInfoProvider(customerId)).value;
     if (info == null || info.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-
-    Widget row(String text, {required Key key, required VoidCallback? undo}) =>
-        Container(
-          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 4),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(top: 2, end: 8),
-                    child: Icon(
-                      Icons.call_merge,
-                      size: 20,
-                      color: theme.colorScheme.onSecondaryContainer,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      text,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSecondaryContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (undo != null)
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton(
-                    key: key,
-                    onPressed: undo,
-                    child: Text(l10n.custUndoMerge),
-                  ),
-                )
-              else
-                // Known here from the audit log only (this device became
-                // main without a hand-over): no exact undo record yet.
-                Padding(
-                  key: key,
-                  padding: const EdgeInsetsDirectional.fromSTEB(28, 4, 8, 6),
-                  child: Text(
-                    l10n.custUndoAfterHandOver,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSecondaryContainer,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-
     return Column(
       key: const ValueKey('cust-merge-notice'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (info.mergedInto case final into?)
-          row(
-            l10n.custMergedIntoBanner(into.name),
-            key: ValueKey(
+          MergeNoticeRow(
+            text: l10n.custMergedIntoBanner(into.name),
+            undoKey: ValueKey(
               into.undoable ? 'cust-undo-merge' : 'cust-undo-merge-later',
             ),
             undo: !into.undoable
@@ -283,9 +223,9 @@ class CustomerMergeNotice extends ConsumerWidget {
                   ),
           ),
         for (final one in info.absorbed)
-          row(
-            l10n.custAbsorbedLine(one.name),
-            key: ValueKey(
+          MergeNoticeRow(
+            text: l10n.custAbsorbedLine(one.name),
+            undoKey: ValueKey(
               one.undoable
                   ? 'cust-undo-merge-${one.id}'
                   : 'cust-undo-merge-later-${one.id}',
@@ -300,6 +240,84 @@ class CustomerMergeNotice extends ConsumerWidget {
                   ),
           ),
       ],
+    );
+  }
+}
+
+/// One merge on the page of a customer or a supplier: what was merged, and
+/// "Undo merge" — or, where [undo] is null, that it is undone once the
+/// former main device has connected.
+class MergeNoticeRow extends StatelessWidget {
+  const MergeNoticeRow({
+    super.key,
+    required this.text,
+    required this.undoKey,
+    required this.undo,
+  });
+
+  final String text;
+  final Key undoKey;
+  final VoidCallback? undo;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 2, end: 8),
+                child: Icon(
+                  Icons.call_merge,
+                  size: 20,
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  text,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (undo != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                key: undoKey,
+                onPressed: undo,
+                child: Text(l10n.custUndoMerge),
+              ),
+            )
+          else
+            // Known here from the audit log only (this device became
+            // main without a hand-over): no exact undo record yet.
+            Padding(
+              key: undoKey,
+              padding: const EdgeInsetsDirectional.fromSTEB(28, 4, 8, 6),
+              child: Text(
+                l10n.custUndoAfterHandOver,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

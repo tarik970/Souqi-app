@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:souqi/app.dart';
+import 'package:souqi/core/platform/report_platform.dart';
 import 'package:souqi/core/providers.dart';
 import 'package:souqi/core/security/code_cipher.dart';
 import 'package:souqi/data/db/app_database.dart';
@@ -11,6 +12,7 @@ import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/user_repository.dart';
 import 'package:souqi/domain/models/permission.dart';
+import 'package:souqi/features/debts/report/report_providers.dart';
 import 'package:souqi/features/invoice/invoice_providers.dart';
 import 'package:souqi/features/users/user_session.dart';
 import 'package:souqi/l10n/generated/app_localizations.dart';
@@ -110,6 +112,7 @@ Future<ProviderContainer> pumpAs(
   Size size = const Size(600, 1300),
   double textScale = 1.0,
   bool realTheme = false,
+  ReportPlatform? reports,
 }) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = size * 2;
@@ -129,6 +132,7 @@ Future<ProviderContainer> pumpAs(
         nativeBridgeProvider.overrideWithValue(FakeNativeBridge()),
         secretKeyStoreProvider.overrideWithValue(InMemoryKeyStore()),
         userSessionProvider.overrideWith(() => UserSessionNotifier(session)),
+        if (reports != null) reportPlatformProvider.overrideWithValue(reports),
       ],
       child: MaterialApp(
         locale: Locale(locale),

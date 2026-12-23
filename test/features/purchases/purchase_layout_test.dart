@@ -2,7 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:souqi/config/features.dart';
 import 'package:souqi/core/format/region_format.dart';
+import 'package:souqi/data/repositories/currency_repository.dart';
+import 'package:souqi/data/repositories/sale_costing.dart';
+import 'package:souqi/data/repositories/settings_repository.dart';
+import 'package:souqi/data/repositories/supplier_merge_repository.dart';
+import 'package:souqi/data/repositories/supplier_repository.dart';
+import 'package:souqi/domain/models/pricing.dart';
+import 'package:souqi/domain/models/supplier.dart';
 import 'package:souqi/features/home/home_screen.dart';
+import 'package:souqi/features/products/correct_cost.dart';
+import 'package:souqi/features/products/package_edit_screen.dart';
 import 'package:souqi/features/products/product_form_screen.dart';
 import 'package:souqi/features/products/product_groups_screen.dart';
 import 'package:souqi/features/products/products_screen.dart';
@@ -155,6 +164,73 @@ void main() {
           await look(tester, build(), locale);
         });
       }
+
+      permTest('a package with an average cost, and correcting it by the '
+          'package (app 2.0.5)', (tester) async {
+        await seed(tester);
+        final (currency, average) = await onDb(tester, () async {
+          final cost = await SaleCosting.costOf(shop.db, 1);
+          return (
+            await CurrencyRepository(shop.db, SettingsRepository(shop.db)).getByCode(cost.currencyCode!),
+            cost.averageE6!,
+          );
+        });
+        await look(
+          tester,
+          PackageEditScreen(
+            productId: 1,
+            productName: sidewaysProduct(1),
+            baseUnitId: 4,
+            package: const ProductPackage(
+              productId: 1,
+              unitId: 1,
+              factorThousandths: 1234567,
+            ),
+            currency: currency!,
+            averageCurrency: currency,
+          ),
+          locale,
+          ready: () async {
+            await settle(tester, 12);
+            await reach(tester, key('package-average-cost'));
+          },
+        );
+        await look(
+          tester,
+          Scaffold(
+            body: CorrectCostDialog(
+              name: sidewaysProduct(1),
+              currencyCode: 'SYP',
+              decimals: 2,
+              averageE6: average,
+              units: [
+                (name: 'قطعة', factorThousandths: null),
+                (name: 'كرتونة كبيرة', factorThousandths: 1234567),
+              ],
+              start: 1,
+            ),
+          ),
+          locale,
+        );
+      });
+
+      permTest('two suppliers that were merged (app 2.0.5)', (tester) async {
+        await seed(tester);
+        final kept = await onDb(tester, () async {
+          final id = await SupplierRepository(shop.db)
+              .save(const Supplier(name: sidewaysSupplier));
+          await SupplierMergeRepository(shop.db).merge(keepId: id, mergeId: 2);
+          return id;
+        });
+        for (final id in [kept, 2]) {
+          await look(tester, SupplierAccountScreen(supplierId: id), locale);
+        }
+        await look(
+          tester,
+          SuppliersScreen(pick: true, mergeOf: kept),
+          locale,
+        );
+      });
 
       permTest('receiving, everything open, and a line of it', (tester) async {
         await seed(tester);

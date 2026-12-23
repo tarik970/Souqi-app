@@ -58,6 +58,18 @@ abstract final class EscPos {
   /// Printers without a cutter ignore it.
   static const List<int> cut = [0x1D, 0x56, 0x42, 0x00];
 
+  /// ESC p m t1 t2 — a pulse on the cash drawer socket of the printer (the
+  /// RJ11 plug). [connector] 0 = pin 2, 1 = pin 5; the pulse is on for
+  /// 25 × 2 ms and off for 250 × 2 ms, what every drawer opens on.
+  static List<int> drawerPulse(int connector) =>
+      [0x1B, 0x70, connector, 0x19, 0xFA];
+
+  /// OPEN THE CASH DRAWER (app 2.0.5): the pulse on both pins, one after the
+  /// other — which of the two a drawer listens to is a matter of its cable,
+  /// and nobody in a shop knows it. No drawer connected: nothing happens.
+  /// Nothing is printed and no paper moves.
+  static List<int> get openDrawer => [...drawerPulse(0), ...drawerPulse(1)];
+
   /// GS v 0 m xL xH yL yH — header of a raster bit image, [widthBytes] bytes
   /// per row and [rows] rows, normal scale (m = 0). The image data follows.
   static List<int> rasterHeader({required int widthBytes, required int rows}) => [

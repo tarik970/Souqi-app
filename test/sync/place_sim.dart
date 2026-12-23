@@ -37,8 +37,13 @@ class PlaceOps {
       ('device place', 1, devicePlace),
       ('stocktake opened', 2, openStocktake),
       ('stocktake applied', 2, applyStocktake),
-    ],
+    ] else
+      // A counter opens one too (app 2.0.5).
+      ('stocktake opened', 1, openStocktake),
   ];
+
+  /// Its own dice, so that the steps of the older seeds stay what they were.
+  final Random _again = Random(816);
 
   T? _one<T>(List<T> of) => of.isEmpty ? null : of[random.nextInt(of.length)];
 
@@ -179,7 +184,17 @@ class PlaceOps {
       await takes.cancel(id);
       return;
     }
-    final review = await takes.review(id);
+    var review = await takes.review(id);
+    // "Count again" (app 2.0.5): in place of whatever was counted.
+    if (review.differences.isNotEmpty && _again.nextInt(3) == 0) {
+      final item = review.differences[_again.nextInt(review.differences.length)];
+      await takes.recount(
+        id,
+        productId: item.productId,
+        countedThousandths: 1000 * _again.nextInt(30),
+      );
+      review = await takes.review(id);
+    }
     await takes.apply(
       id,
       choices: StocktakeChoices(

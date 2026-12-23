@@ -8,6 +8,7 @@ import '../../../config/features.dart';
 import '../../../core/platform/native_bridge.dart';
 import '../../../core/platform/report_platform.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../activity/alert_notifier.dart';
 import '../../daily_summary/daily_summary_screen.dart';
 import '../../invoice/invoice_providers.dart';
 import '../debt_providers.dart';
@@ -34,6 +35,13 @@ Future<void> handleReportLaunch(
     return;
   }
   final container = ProviderScope.containerOf(context, listen: false);
+  // An alert of the activity log (app 2.0.5), behind the log's own door.
+  if (action == ReportLaunchAction.openAlert) {
+    final entry =
+        await container.read(reportPlatformProvider).takeLaunchEntry();
+    if (context.mounted) await openAlertNotice(context, entry);
+    return;
+  }
   // The debtors list and the report files belong to the debt ledger; the
   // folder is also where the daily BACKUP goes, with the ledger off.
   final debtOn = featureOn(Feature.debt);
@@ -49,7 +57,7 @@ Future<void> handleReportLaunch(
     ..showSnackBar(SnackBar(content: Text(text)));
 
   switch (action) {
-    case ReportLaunchAction.openSummary:
+    case ReportLaunchAction.openSummary || ReportLaunchAction.openAlert:
       // Handled above, before the debt gate.
       break;
     case ReportLaunchAction.openDebtors:
@@ -132,7 +140,11 @@ class _ReportLaunchListenerState extends ConsumerState<ReportLaunchListener> {
         );
       },
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _take());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _take();
+      // From here on the alerts of the activity log are notifications too.
+      if (mounted) ref.read(alertNotifierProvider);
+    });
   }
 
   Future<void> _take() async {

@@ -12,6 +12,7 @@ import '../../domain/models/activity.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../activity/activity_alerts_screen.dart' show ActivityAlertsScreen;
 import '../activity/activity_details_screen.dart';
 import '../activity/activity_export.dart';
 import '../activity/activity_filter_screen.dart';
@@ -200,6 +201,20 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
         appBar: AppBar(
           title: Text(l10n.auditLogTitle),
           actions: [
+            // The alerts and "Notify me on this phone" (app 2.0.5) — on a
+            // counter too, for whoever reads the log there by themselves.
+            if (widget.filter.isNone &&
+                ref.watch(activityReaderProvider) == reader)
+              IconButton(
+                key: const ValueKey('activity-alerts'),
+                tooltip: l10n.actAlertsTitle,
+                icon: const Icon(Icons.notifications_active_outlined),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ActivityAlertsScreen(),
+                  ),
+                ),
+              ),
             Badge(
               isLabelVisible: _filter.chosen > 0,
               label: Text('${_filter.chosen}'),

@@ -1931,6 +1931,48 @@ than without the log (on a desktop).
 | The alerts and their limits | `lib/data/repositories/activity_alerts.dart` |
 | The screens, the export | `lib/features/activity/`, `lib/features/security/audit_log_screen.dart` |
 
+### 2.0.5: the cash drawer, keyboards, and what was left over
+
+Schema 16 as before and **protocol version 12: 2.0.4 and 2.0.5 refuse each
+other** ("update the app") until every phone of the shop has 2.0.5; each goes
+on selling meanwhile. The reasons are in `docs/sync-design.md` and
+`docs/inventory-design.md`, "What building 2.0.5 settled".
+
+- **Cash drawer** (Invoice settings → printer): one that is plugged into the
+  receipt printer opens never, on every cash sale or on every sale, and by
+  hand from the sale menu for who has the permission. Every opening is in the
+  activity log. **ESC/POS only**: the label language TSPL has no command for a
+  drawer, so a printer in label mode has to be switched to receipt mode.
+- **Keyboards and scanners in keyboard mode** (USB or Bluetooth) work on every
+  number pad; a scanner sells on the sale screen without a tap on a field.
+- **"Correct anyway"** for a purchase whose rest never comes: main device, the
+  owner's PIN, a line in the log.
+- **Alerts as notifications** on the main device and on the phone of a user
+  who may view the activity log; Alerts → "Notify me on this phone" turns them
+  off for that phone. They are worked out on the phone: one that is not
+  connected, or where Souqi was closed, hears of it later.
+- **A place per line** of a sale, the **transfer paper in A4**, a **stocktake
+  opened on a counter**, **"Count again"** in its review, **merging two
+  suppliers** with undo, and **"Correct the cost" by the package**.
+- Sideways on the smallest phone at the large font, a long product name in
+  the search is read whole above the keyboard.
+
+Mended on the way, found by new chaos seeds: the average cost after the return
+of a purchase that was voided on another device (29482, wrong since 2.0.1),
+and two phones that received one transfer while stock was being switched off
+(29648, 29652, since 2.0.2).
+
+Checked for 2.0.5: the full suite (8,359 tests), the timing tests (46), and
+chaos seeds 29300–29899 of both kinds.
+
+| What | Where |
+| --- | --- |
+| The drawer | `lib/features/invoice/cash_drawer.dart`, `EscPos.openDrawer` |
+| Keyboard and scanner keys | `lib/core/widgets/hardware_keys.dart` |
+| Notifications | `lib/features/activity/alert_notifier.dart`, `ReportChannel.kt` |
+| Merging suppliers | `lib/data/repositories/supplier_merge_repository.dart` |
+| Cost by the package | `lib/features/products/correct_cost.dart` |
+
 ## Printers
 
 Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
@@ -2116,6 +2158,8 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       the scope "one user" sees only those lines; three voids are on Home and
       in the shared daily summary. The full list is
       `docs/phone-test-2.0.4.md`.
+- [ ] 2.0.5: everything since 1.4.7 on two phones, in sessions:
+      `docs/phone-test-2.0.5.md`.
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

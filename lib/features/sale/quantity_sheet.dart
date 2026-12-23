@@ -8,6 +8,7 @@ import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/fit_one_line.dart';
+import '../../core/widgets/hardware_keys.dart';
 import '../../core/widgets/number_pad.dart';
 import '../../core/widgets/sideways.dart';
 import '../../domain/models/cart.dart';
@@ -17,6 +18,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/unit.dart';
 import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../stock/location_screens.dart' show LineTakeFromChip;
 import '../users/authorize.dart';
 import '../vouchers/voucher_providers.dart';
 import 'sale_providers.dart';
@@ -33,6 +35,7 @@ Future<CartLine?> showQuantitySheet(
   bool startAtPrice = false,
   bool priceUnlocked = false,
   SheetPricing? pricing,
+  ValueChanged<String>? onScan,
 }) {
   return showModalBottomSheet<CartLine>(
     context: context,
@@ -44,6 +47,7 @@ Future<CartLine?> showQuantitySheet(
       startAtPrice: startAtPrice,
       priceUnlocked: priceUnlocked,
       pricing: pricing,
+      onScan: onScan,
     ),
   );
 }
@@ -134,6 +138,7 @@ class QuantitySheet extends ConsumerStatefulWidget {
     this.startAtPrice = false,
     this.priceUnlocked = false,
     this.pricing,
+    this.onScan,
   });
 
   final CartLine line;
@@ -149,6 +154,12 @@ class QuantitySheet extends ConsumerStatefulWidget {
 
   /// See [SheetPricing]; null = no wholesale pricing for this line.
   final SheetPricing? pricing;
+
+  /// A scanner in keyboard mode typed this code while the sheet was open
+  /// (app 2.0.5): the line is taken as it stands — as Add would — and whoever
+  /// opened the sheet sells the code next. A line that cannot be added yet
+  /// (no price) stays open, its numbers untouched.
+  final ValueChanged<String>? onScan;
 
   @override
   ConsumerState<QuantitySheet> createState() => _QuantitySheetState();
@@ -243,6 +254,7 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
       alsoSetRetail: _isTypedItem
           ? _alsoRetail && levelAboveRetail && !_dontSave
           : null,
+      locationId: () => _locationId,
     );
     if (catalog == null) return line;
     final list = catalog.priceOf(_packageId);
@@ -279,6 +291,12 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
   /// found out the first time the seller reaches for it.
   late bool _priceOpen = widget.priceUnlocked;
   bool _asking = false;
+
+  /// The place this line takes its goods from; null = the sale's.
+  late int? _locationId = widget.line.locationId;
+
+  /// What the main button does now; null while it is greyed.
+  VoidCallback? _addLine;
 
   /// "Change price at sale": true at once for a user who may (and in a shop
   /// without users — nothing is asked, nothing is shown); otherwise the
@@ -521,110 +539,142 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
       );
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: LayoutBuilder(
-            builder: (context, constraints) => _SidewaysSheet(
-              sideways: sideways,
-              maxHeight: constraints.maxHeight,
-              padding: scrollPadding,
-              keypad: keypadOf,
-              upright: (form) => SingleChildScrollView(
-                key: const ValueKey('qty-sheet-scroll'),
+    void add() => Navigator.of(context).pop(
+      _result(
+        qty: qty!,
+        priceMinor: priceMinor!,
+        currencyCode: priceCurrency.code,
+        kind: kind,
+        unitName: unitName,
+        levelAboveRetail: levelAboveRetail,
+      ),
+    );
+
+    _addLine = valid ? add : null;
+
+    return HardwareKeypad(
+      onDigit: _tapDigit,
+      onSeparator: _tapSeparator,
+      onBackspace: _backspace,
+      onClear: () => _setBuffer(''),
+      onEnter: _addLine,
+      remember: _remember,
+      onScan: widget.onScan == null ? null : _scanned,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: LayoutBuilder(
+              builder: (context, constraints) => _SidewaysSheet(
+                sideways: sideways,
+                maxHeight: constraints.maxHeight,
                 padding: scrollPadding,
-                child: KeypadFit(
-                  availableHeight:
-                      constraints.maxHeight - scrollPadding.vertical,
-                  minKeypadHeight: _keypadGap + NumberPad.minHeight,
-                  maxKeypadHeight: _keypadGap + NumberPad.height,
-                  keypad: LayoutBuilder(
-                    builder: (context, pad) => Padding(
-                      padding: const EdgeInsets.only(top: _keypadGap),
-                      child: keypadOf(pad.maxHeight - _keypadGap),
+                keypad: keypadOf,
+                upright: (form) => SingleChildScrollView(
+                  key: const ValueKey('qty-sheet-scroll'),
+                  padding: scrollPadding,
+                  child: KeypadFit(
+                    availableHeight:
+                        constraints.maxHeight - scrollPadding.vertical,
+                    minKeypadHeight: _keypadGap + NumberPad.minHeight,
+                    maxKeypadHeight: _keypadGap + NumberPad.height,
+                    keypad: LayoutBuilder(
+                      builder: (context, pad) => Padding(
+                        padding: const EdgeInsets.only(top: _keypadGap),
+                        child: keypadOf(pad.maxHeight - _keypadGap),
+                      ),
                     ),
+                    top: form,
                   ),
-                  top: form,
                 ),
-              ),
-              form: _form(
-                l10n: l10n,
-                theme: theme,
-                locale: locale,
-                ctx: ctx,
-                priceCurrency: priceCurrency,
-                invoiceCurrency: invoiceCurrency,
-                sellable: sellable,
-                units: units,
-                kind: kind,
-                unitName: unitName,
-                qty: qty,
-                priceMinor: priceMinor,
-                lineTotal: lineTotal,
-                updatesProductPrice: updatesProductPrice,
-                cardsLeft: cardsLeft,
-                overStock: overStock,
-                alsoRetailLabel: levelAboveRetail && retailName != null
-                    ? l10n.newItemAlsoRetail(
-                        saleLevel.nameFor(locale),
-                        retailName,
-                      )
-                    : null,
+                form: _form(
+                  l10n: l10n,
+                  theme: theme,
+                  locale: locale,
+                  ctx: ctx,
+                  priceCurrency: priceCurrency,
+                  invoiceCurrency: invoiceCurrency,
+                  sellable: sellable,
+                  units: units,
+                  kind: kind,
+                  unitName: unitName,
+                  qty: qty,
+                  priceMinor: priceMinor,
+                  lineTotal: lineTotal,
+                  updatesProductPrice: updatesProductPrice,
+                  cardsLeft: cardsLeft,
+                  overStock: overStock,
+                  alsoRetailLabel: levelAboveRetail && retailName != null
+                      ? l10n.newItemAlsoRetail(
+                          saleLevel.nameFor(locale),
+                          retailName,
+                        )
+                      : null,
+                ),
               ),
             ),
           ),
-        ),
-        Padding(
-          // The keyboard's inset sits under the buttons, so the footer stays
-          // just above an OS keyboard raised over the sheet.
-          //
-          // The sheet reaches the bottom edge of the screen (the bottom
-          // sheet applies no safe area there), and on an edge-to-edge phone
-          // the navigation bar is drawn over that edge: the buttons sit
-          // above it too.
-          padding: EdgeInsets.fromLTRB(
-            16,
-            4,
-            16,
-            12 +
-                math.max(
-                  MediaQuery.viewInsetsOf(context).bottom,
-                  MediaQuery.viewPaddingOf(context).bottom,
+          Padding(
+            // The keyboard's inset sits under the buttons, so the footer stays
+            // just above an OS keyboard raised over the sheet.
+            //
+            // The sheet reaches the bottom edge of the screen (the bottom
+            // sheet applies no safe area there), and on an edge-to-edge phone
+            // the navigation bar is drawn over that edge: the buttons sit
+            // above it too.
+            padding: EdgeInsets.fromLTRB(
+              16,
+              4,
+              16,
+              12 +
+                  math.max(
+                    MediaQuery.viewInsetsOf(context).bottom,
+                    MediaQuery.viewPaddingOf(context).bottom,
+                  ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.cancel),
+                  ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton(
+                    onPressed: valid ? add : null,
+                    child: Text(widget.isEdit ? l10n.updateLine : l10n.addToCart),
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l10n.cancel),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: FilledButton(
-                  onPressed: valid
-                      ? () => Navigator.of(context).pop(
-                          _result(
-                            qty: qty,
-                            priceMinor: priceMinor,
-                            currencyCode: priceCurrency.code,
-                            kind: kind,
-                            unitName: unitName,
-                            levelAboveRetail: levelAboveRetail,
-                          ),
-                        )
-                      : null,
-                  child: Text(widget.isEdit ? l10n.updateLine : l10n.addToCart),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
+  }
+
+  /// What is typed in the two fields, to be put back after a scan.
+  VoidCallback _remember() {
+    final (qty, price) = (_qtyText, _priceText);
+    final pristine = {..._pristine};
+    return () => setState(() {
+      _qtyText = qty;
+      _priceText = price;
+      _pristine.addAll(pristine);
+    });
+  }
+
+  /// (The numbers are back in the next frame, and with them what Add would
+  /// add.)
+  void _scanned(String code) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _addLine == null) return;
+      widget.onScan!(code);
+      _addLine!();
+    });
   }
 
   /// The scrolling part: name, unit chips, the two big fields, the "more"
@@ -682,6 +732,15 @@ class _QuantitySheetState extends ConsumerState<QuantitySheet> {
               ),
               textAlign: TextAlign.center,
             ),
+          ),
+        // Several places (app 2.0.5): where this one line comes from. Goods
+        // only — a service leaves no shelf.
+        if (featureOn(Feature.multiLocation) &&
+            !_isTypedItem &&
+            widget.line.kind == ProductKind.goods)
+          LineTakeFromChip(
+            chosen: _locationId,
+            onChosen: (id) => setState(() => _locationId = id),
           ),
         // A card sold from code stock: how many there are to sell — and, in
         // the error colour, that the quantity asks for more than that.

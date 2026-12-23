@@ -18553,13 +18553,13 @@ abstract class AppLocalizations {
   /// No description provided for @purReviewSupplierText.
   ///
   /// In en, this message translates to:
-  /// **'Two devices made a supplier with this name or phone. If it is one, the newer one is switched off and you go on with the older one; what is on its account stays there.'**
+  /// **'Two devices made a supplier with this name or phone. If it is one, everything of the newer one goes to the older one: purchases, products and what you owe. It can be undone.'**
   String get purReviewSupplierText;
 
   /// No description provided for @purReviewOneSupplier.
   ///
   /// In en, this message translates to:
-  /// **'It is one'**
+  /// **'It is one — merge'**
   String get purReviewOneSupplier;
 
   /// No description provided for @purReviewTwoSuppliers.
@@ -20418,7 +20418,7 @@ abstract class AppLocalizations {
   /// No description provided for @sttCountAgainHint.
   ///
   /// In en, this message translates to:
-  /// **'Not sure? Before applying, open the stocktake on the device that counted it, tap the line under \"Counted on this device\" and count again: the new number replaces the mistake.'**
+  /// **'Not sure about a number? Go and look, then tap \"Count again\" and enter it: it replaces the mistake.'**
   String get sttCountAgainHint;
 
   /// No description provided for @sttTwice.
@@ -20808,7 +20808,7 @@ abstract class AppLocalizations {
   /// No description provided for @purWaitHint.
   ///
   /// In en, this message translates to:
-  /// **'If it never comes back, the owner can void this purchase anyway — on the main device.'**
+  /// **'If it never comes back, the owner can void or correct this purchase anyway — on the main device.'**
   String get purWaitHint;
 
   /// No description provided for @purAnywayTitle.
@@ -21938,6 +21938,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the expense'**
   String get actOpenExpense;
+
+  /// No description provided for @drwTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash drawer'**
+  String get drwTitle;
+
+  /// No description provided for @drwHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A cash drawer is plugged into this printer'**
+  String get drwHint;
+
+  /// No description provided for @drwLabelMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Not possible in label mode (TSPL): the printer has no command for a drawer there. Switch the printer to receipt mode (ESC/POS).'**
+  String get drwLabelMode;
+
+  /// No description provided for @drwWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the drawer'**
+  String get drwWhen;
+
+  /// No description provided for @drwNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No drawer'**
+  String get drwNone;
+
+  /// No description provided for @drwNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never by itself'**
+  String get drwNever;
+
+  /// No description provided for @drwOnCash.
+  ///
+  /// In en, this message translates to:
+  /// **'On every cash sale'**
+  String get drwOnCash;
+
+  /// No description provided for @drwOnAll.
+  ///
+  /// In en, this message translates to:
+  /// **'On every sale'**
+  String get drwOnAll;
+
+  /// No description provided for @drwOpenNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the drawer'**
+  String get drwOpenNow;
+
+  /// No description provided for @drwOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'The printer was told to open the drawer.'**
+  String get drwOpened;
+
+  /// No description provided for @drwNotOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'The sale is saved, but the drawer did not open.'**
+  String get drwNotOpened;
+
+  /// No description provided for @drwPerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the cash drawer without a sale'**
+  String get drwPerm;
+
+  /// No description provided for @drwAuditOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash drawer opened'**
+  String get drwAuditOpen;
+
+  /// No description provided for @drwFactByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a sale'**
+  String get drwFactByHand;
+
+  /// No description provided for @purAnywayTextCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} still has the rest of this purchase. If that device is only switched off or away, wait: turn it on near the main device and it brings the rest by itself.\n\nIf it is lost or broken and never comes back, you can correct the purchase anyway and type in what is missing. The owner\'s PIN is needed.'**
+  String purAnywayTextCorrect(String device);
+
+  /// No description provided for @purAnywayCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct anyway'**
+  String get purAnywayCorrect;
+
+  /// No description provided for @purAnywayCorrectWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The corrected purchase takes the place of the old one, with the same date. Only what arrived is filled in: compare it with the supplier\'s paper and add what is missing. If {device} comes back after all, what it still brings of the old purchase is taken back. It is written to the activity log.'**
+  String purAnywayCorrectWarning(String device);
+
+  /// No description provided for @purAnywayIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'A part of the old purchase never arrived. Compare the lines and the payment with the supplier\'s paper and add what is missing.'**
+  String get purAnywayIncomplete;
+
+  /// No description provided for @purAnywayOldTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'The old purchase was for {total}.'**
+  String purAnywayOldTotal(String total);
+
+  /// No description provided for @purAuditCorrectAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase corrected without waiting for the rest'**
+  String get purAuditCorrectAnyway;
+
+  /// No description provided for @actNotifyChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts of the activity log'**
+  String get actNotifyChannel;
+
+  /// No description provided for @actNotifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me on this phone'**
+  String get actNotifyTitle;
+
+  /// No description provided for @actNotifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A notification as soon as one of these is noticed, also while Souqi is in the background. Only for this phone.'**
+  String get actNotifyHint;
+
+  /// No description provided for @actNotifyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Souqi to see what it is.'**
+  String get actNotifyOpen;
+
+  /// No description provided for @locLineFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {place}: {names}'**
+  String locLineFrom(String place, String names);
+
+  /// No description provided for @sttAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Count again'**
+  String get sttAgain;
+
+  /// No description provided for @sttAgainWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted so far: {qty}. The new number takes the place of everything counted for this product, on every device.'**
+  String sttAgainWas(String qty);
+
+  /// No description provided for @sttOpenHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device can count for it. The main device checks the result and applies it.'**
+  String get sttOpenHere;
+
+  /// No description provided for @purMergeMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge with another supplier'**
+  String get purMergeMenu;
+
+  /// No description provided for @purMergePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Which supplier is it?'**
+  String get purMergePick;
+
+  /// No description provided for @purMergeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge «{name}» into «{other}»?'**
+  String purMergeTitle(String name, String other);
+
+  /// No description provided for @purMergeText.
+  ///
+  /// In en, this message translates to:
+  /// **'«{other}» gets everything of «{name}»: purchases, goods sent back, products, and what you owe in every currency. «{name}» is switched off; its old entries can still be read. You can undo this on the supplier\'s page.'**
+  String purMergeText(String name, String other);
+
+  /// No description provided for @purMergeDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get purMergeDo;
+
+  /// No description provided for @purMergePinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging suppliers'**
+  String get purMergePinReason;
+
+  /// No description provided for @purMergedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged into «{name}». It can be undone on the supplier\'s page.'**
+  String purMergedSnack(String name);
+
+  /// No description provided for @purMergedIntoBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged into «{name}». Everything of this supplier is there now.'**
+  String purMergedIntoBanner(String name);
+
+  /// No description provided for @purAbsorbedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was merged into this supplier.'**
+  String purAbsorbedLine(String name);
+
+  /// No description provided for @purUndoMergeText.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» becomes a supplier of its own again and gets back what was moved to «{other}»: purchases, products and the balances. Payments made to «{other}» since then stay with «{other}».'**
+  String purUndoMergeText(String name, String other);
+
+  /// No description provided for @purUndoBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» was itself merged into another supplier since. Undo that merge first.'**
+  String purUndoBlocked(String name);
+
+  /// No description provided for @purAuditMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers merged'**
+  String get purAuditMerge;
+
+  /// No description provided for @purAuditMergeUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier merge undone'**
+  String get purAuditMergeUndo;
+
+  /// No description provided for @costCorrectOf.
+  ///
+  /// In en, this message translates to:
+  /// **'The cost of'**
+  String get costCorrectOf;
+
+  /// No description provided for @costCorrectEach.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount} for one {unit}'**
+  String costCorrectEach(String amount, String unit);
+
+  /// No description provided for @costPackageAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'The average cost × what it holds. Correct it here by the package: the single piece follows.'**
+  String get costPackageAverage;
 }
 
 class _AppLocalizationsDelegate

@@ -94,10 +94,14 @@ class ActivityAlerts {
   }
 
   /// Everything the log holds now has been looked at.
-  Future<void> markSeen() async {
+  Future<void> markSeen() async => SettingsRepository(_db)
+      .setInt(SettingsKeys.activitySeen, await newestLine());
+
+  /// The newest line of the log on this device, by the order it came in
+  /// (0 = an empty log).
+  Future<int> newestLine() async {
     final rows = await _db.rawQuery('SELECT MAX(id) AS id FROM audit_log');
-    await SettingsRepository(_db)
-        .setInt(SettingsKeys.activitySeen, (rows.first['id'] as int?) ?? 0);
+    return (rows.first['id'] as int?) ?? 0;
   }
 
   /// The alerts of the lines from [from] (inclusive) to [to] (exclusive).

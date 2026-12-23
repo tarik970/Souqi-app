@@ -86,14 +86,19 @@ ListScope listScopeOf(BuildContext context, ScopeArea area) =>
 /// [opensAScreen] = this check stands in front of a SCREEN (the PIN gates
 /// of `requirePin`), not of a change: a client still looks at the debts,
 /// the expenses, the users — so nothing is refused there.
+/// [allDevices] = the one thing [permission] allows that a client does too
+/// (opening a stocktake, app 2.0.5: the main device still applies it).
 Future<bool> authorize(
   BuildContext context,
   Permission? permission, {
   String? detail,
   int? discountBp,
   bool opensAScreen = false,
+  bool allDevices = false,
 }) async {
-  final hubOnly = permission == null ? null : _hubOnlyOnClient[permission];
+  final hubOnly = permission == null || allDevices
+      ? null
+      : _hubOnlyOnClient[permission];
   if (hubOnly != null && !opensAScreen && DeviceGate.isClient) {
     showDeviceRefusal(context, HubOnlyException(hubOnly));
     return false;
@@ -172,7 +177,8 @@ const Map<Permission, HubOnlyReason> _hubOnlyOnClient = {
   Permission.deleteInvoices: HubOnlyReason.deleteInvoices,
   Permission.bulkPriceCost: HubOnlyReason.generic,
   Permission.manageUsers: HubOnlyReason.generic,
-  // A stocktake is reviewed and applied on the main device (app 2.0.2).
+  // A stocktake is reviewed and applied on the main device (app 2.0.2);
+  // opening one is asked with `allDevices` (app 2.0.5).
   Permission.approveStocktake: HubOnlyReason.generic,
 };
 
@@ -387,6 +393,8 @@ class _ManagerOverrideDialogState extends ConsumerState<ManagerOverrideDialog> {
             TextField(
               key: const ValueKey('manager-override-pin'),
               controller: _pin,
+              // Ready to type, on a keyboard too, like the own PIN's window.
+              autofocus: true,
               enabled: !_checking,
               obscureText: true,
               enableSuggestions: false,

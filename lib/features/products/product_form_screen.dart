@@ -391,6 +391,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     Currency currency,
     List<PriceLevel> levels,
     Currency? costCurrency,
+    Currency? averageCurrency,
   ) async {
     final baseUnitId = _unitId;
     if (baseUnitId == null) return;
@@ -424,6 +425,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           baseCostMinor: costCurrency == null
               ? null
               : _typedCostMinor(costCurrency),
+          averageCurrency: averageCurrency,
+          productName: _initial?.name ?? '',
         ),
       ),
     );
@@ -1179,6 +1182,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   controller: _price,
                   child: TextFormField(
                     controller: _price,
+                    textInputAction: TextInputAction.next,
                     decoration: InputDecoration(labelText: l10n.productPrice),
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
@@ -1346,6 +1350,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   child: TextFormField(
                     key: ValueKey('product-level-price-${level.id}'),
                     controller: _levelController(level, decimals),
+                    textInputAction: TextInputAction.next,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
@@ -1426,6 +1431,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   currency,
                   levels,
                   costShown ? costCurrency : null,
+                  averageShown ? costCurrency : null,
                 ),
                 trailing: PopupMenuButton<_PackageAction>(
                   key: ValueKey('package-menu-$index'),
@@ -1462,6 +1468,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                         currency,
                         levels,
                         costShown ? costCurrency : null,
+                        averageShown ? costCurrency : null,
                       ),
                 icon: const Icon(Icons.add),
                 label: Text(l10n.packageAdd),

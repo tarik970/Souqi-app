@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:souqi/config/features.dart';
+import 'package:souqi/data/repositories/supplier_merge_repository.dart';
 import 'package:souqi/features/archive/archive_screen.dart';
 import 'package:souqi/features/currencies/currencies_screen.dart';
 import 'package:souqi/features/customers/customers_screen.dart';
@@ -201,6 +202,16 @@ void main() {
     SidewaysScreen(
       'the account of a supplier',
       seed: busyPurchases,
+      features: everything,
+      build: () => const SupplierAccountScreen(supplierId: 2),
+    ),
+    SidewaysScreen(
+      'the account of a merged supplier',
+      seed: (database) async {
+        await busyPurchases(database);
+        await SupplierMergeRepository(database.db)
+            .merge(keepId: 3, mergeId: 2);
+      },
       features: everything,
       build: () => const SupplierAccountScreen(supplierId: 2),
     ),

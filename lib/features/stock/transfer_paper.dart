@@ -6,10 +6,13 @@
 library;
 
 import 'package:flutter/widgets.dart';
+import 'package:pdf/widgets.dart' as pw;
 
+import '../../config/wholesale.dart';
 import '../../core/format/document_number.dart';
 import '../../core/money/money_format.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../a4/a4_layout.dart';
 import '../debts/debt_output.dart';
 import '../debts/debt_papers.dart';
 import '../invoice/cashier_line.dart';
@@ -164,9 +167,78 @@ class TransferPaperView extends StatelessWidget {
   }
 }
 
+/// The transfer as an A4 page (app 2.0.5): what the strip says — the two
+/// places, every product with its quantity, no price — with the two lines to
+/// sign beside each other at the end.
+pw.Document buildA4Transfer(
+  TransferPaper paper, {
+  required A4Context context,
+  bool copy = false,
+}) {
+  final p = paper;
+  // In the app's language, like the strip.
+  final kit = A4Kit(
+    A4Context(
+      settings: context.settings.copyWith(language: p.language),
+      currencies: context.currencies,
+      fonts: context.fonts,
+    ),
+  );
+  final l10n = kit.l10n;
+  final user = printedCashierName(kit.s, p.userName);
+  final columns = [
+    A4Column(l10n.a4ColNo, fixed: 24, align: A4Align.center),
+    A4Column(l10n.a4ColItem, flex: 6),
+    A4Column(l10n.a4ColUnit, flex: 2),
+    A4Column(l10n.a4ColQty, flex: 2, align: A4Align.end),
+  ];
+  return buildA4Document(
+    kit,
+    heading: l10n.xfrPaperNo(documentNumber(kit.digits(p.no), p.prefix)),
+    meta: [
+      A4Field(l10n.dateLabel, kit.dateTime(p.at)),
+      if (user.isNotEmpty) A4Field(l10n.deviceCashierLabel, user),
+    ],
+    party: [
+      A4Field(l10n.xfrFrom, p.from, bold: true),
+      A4Field(l10n.xfrTo, p.to, bold: true),
+    ],
+    copy: copy,
+    cancelled: p.cancelled,
+    body: [
+      kit.table(columns, [
+        for (final (index, line) in p.lines.indexed)
+          [
+            kit.cellText(kit.digits(index + 1), align: A4Align.center),
+            kit.cellText(line.name),
+            kit.cellText(line.unitName?.trim() ?? ''),
+            kit.cellText(
+              formatQuantity(line.qtyThousandths, locale: kit.language),
+              align: A4Align.end,
+              bold: true,
+            ),
+          ],
+      ]),
+    ],
+    notesTitle: l10n.receiptNoteLabel,
+    notes: [p.note ?? ''],
+    totals: [
+      kit.pair(
+        l10n.xfrPaperLines,
+        kit.text(kit.digits(p.lines.length), bold: true),
+        bold: true,
+      ),
+    ],
+    signedBy: (l10n.xfrPaperHandedOver, l10n.xfrPaperTakenOver),
+  );
+}
+
 /// The transfer for the output pipeline: the receipt strip (shared as a
-/// picture or a PDF), no A4 form.
+/// picture or a PDF), or an A4 page where this device prints transfers so.
 LedgerPaper transferPaper(TransferPaper paper) => LedgerPaper(
+      kind: DocumentKind.transfer,
+      a4: (context, {required copy}) =>
+          buildA4Transfer(paper, context: context, copy: copy),
       fileName: 'transfer-${documentFileNumber(paper.no, paper.prefix)}',
       caption: (l10n) => '${l10n.xfrPaperNo(documentNumber('${paper.no}', paper.prefix))}'
           ' — ${paper.from} → ${paper.to}',

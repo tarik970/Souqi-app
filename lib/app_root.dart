@@ -19,6 +19,7 @@ import 'data/repositories/settings_repository.dart';
 import 'data/repositories/sync_repository.dart';
 import 'data/repositories/user_repository.dart';
 import 'data/sync/hand_in.dart';
+import 'features/activity/alert_notifier.dart';
 import 'features/demo/demo_mode.dart';
 import 'features/settings/storage_providers.dart';
 import 'features/startup/database_guard.dart';
@@ -210,6 +211,7 @@ class _SouqiRootState extends State<SouqiRoot> {
   Future<void> _enterDemo(DemoRequest request) async {
     if (_demo != null || _demoBusy) return;
     _demoBusy = true;
+    AlertNotifier.paused = true;
     try {
       final session = await openDemoSession(
         real: _start.database,
@@ -228,6 +230,8 @@ class _SouqiRootState extends State<SouqiRoot> {
       });
     } finally {
       _demoBusy = false;
+      // (It could not be prepared: the shop goes on.)
+      if (_demo == null) AlertNotifier.paused = false;
     }
   }
 
@@ -280,6 +284,7 @@ class _SouqiRootState extends State<SouqiRoot> {
       );
       final factory = widget.demoFactory;
       if (mounted) {
+        AlertNotifier.paused = false;
         setState(() {
           _demo = null;
           _backFromDemo = true;
@@ -304,6 +309,7 @@ class _SouqiRootState extends State<SouqiRoot> {
   void dispose() {
     final session = _demo;
     if (session != null) {
+      AlertNotifier.paused = false;
       closeDemoSession(session, factory: widget.demoFactory);
     }
     super.dispose();

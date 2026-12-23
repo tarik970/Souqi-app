@@ -101,6 +101,15 @@ class FakeReportPlatform implements ReportPlatform {
     return action;
   }
 
+  int? launchEntry;
+
+  @override
+  Future<int?> takeLaunchEntry() async {
+    final entry = launchEntry;
+    launchEntry = null;
+    return entry;
+  }
+
   @override
   void setListener({
     void Function()? onLaunchAction,

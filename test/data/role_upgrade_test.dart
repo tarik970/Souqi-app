@@ -90,6 +90,7 @@ void main() {
       '@v2.2',
       '@v2.3',
       '@v2.4',
+      '@v2.5',
       'sell',
       'viewArchive',
       'shifts',
@@ -190,6 +191,7 @@ void main() {
       '@v2.2',
       '@v2.3',
       '@v2.4',
+      '@v2.5',
       'sell',
       'debtPayments',
       'shifts',
@@ -249,7 +251,8 @@ void main() {
     // when the owner says so (asked when stock is switched on).
     expect(
       manager.permissions,
-      defaultManagerPermissions.difference(stockPermissions),
+      defaultManagerPermissions
+            .difference({...stockPermissions, Permission.openDrawer}),
     );
     expect(manager.allows(Permission.manageDevices), isFalse);
     expect(manager.allows(Permission.settings), isFalse);

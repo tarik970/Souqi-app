@@ -202,9 +202,16 @@ class _SupplierBalanceDialogState extends ConsumerState<SupplierBalanceDialog> {
 /// [device]. Wait for it — or, when it never comes back, void the purchase
 /// anyway (pops true; the PIN, the warning and the reason come after).
 class PurchaseWaitingDialog extends StatelessWidget {
-  const PurchaseWaitingDialog({super.key, required this.device});
+  const PurchaseWaitingDialog({
+    super.key,
+    required this.device,
+    this.correct = false,
+  });
 
   final String device;
+
+  /// It was to be corrected, not voided (app 2.0.5).
+  final bool correct;
 
   @override
   Widget build(BuildContext context) {
@@ -214,13 +221,19 @@ class PurchaseWaitingDialog extends StatelessWidget {
       scrollable: true,
       icon: const Icon(Icons.hourglass_bottom),
       title: Text(l10n.purAnywayTitle),
-      content: Text(l10n.purAnywayText(device)),
+      content: Text(
+        correct
+            ? l10n.purAnywayTextCorrect(device)
+            : l10n.purAnywayText(device),
+      ),
       actions: [
         TextButton(
-          key: const ValueKey('purchase-void-anyway'),
+          key: ValueKey(
+            correct ? 'purchase-correct-anyway' : 'purchase-void-anyway',
+          ),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(
-            l10n.purAnywayDo,
+            correct ? l10n.purAnywayCorrect : l10n.purAnywayDo,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ),

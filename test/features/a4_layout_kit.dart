@@ -157,8 +157,13 @@ void a4LayoutTests(AppDatabase Function() database) {
       testWidgets('the invoice settings fit with the document formats and '
           'the A4 extras ($locale)', (tester) async {
         await allOnA4(tester, locale);
-        // (With purchases on their papers have a format as well.)
-        FeatureGate.switchOn([Feature.inventory, Feature.purchases]);
+        // (With purchases on their papers have a format as well, and with
+        // several places the one of a transfer.)
+        FeatureGate.switchOn([
+          Feature.inventory,
+          Feature.purchases,
+          Feature.multiLocation,
+        ]);
         await pumpPhone(tester, const InvoiceSettingsScreen(), locale: locale);
         // The form's own list: the preview above it scrolls too.
         final form = find

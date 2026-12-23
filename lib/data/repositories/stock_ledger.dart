@@ -49,6 +49,13 @@ class StockLedger {
     return since == null ? null : StockLedger._(db, since);
   }
 
+  /// The ledger TO TAKE BACK a paper with ([receiptUndone]), whether the
+  /// shop keeps stock now or not: papers about a transfer that were written
+  /// while it did can reach the main device after it was switched off, and
+  /// their goods moved (app 2.0.5, chaos 29652).
+  static Future<StockLedger> forPapers(DatabaseExecutor db) async =>
+      StockLedger._(db, await switchedOnAt(db) ?? 0);
+
   /// When the shop switched inventory on (epoch ms); null = it is off.
   static Future<int?> switchedOnAt(DatabaseExecutor db) async {
     final rows = await db.query(

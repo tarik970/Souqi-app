@@ -188,6 +188,7 @@ const List<String> _carriedSettings = [
   SettingsKeys.printChunkDelayMs,
   SettingsKeys.tsplOneIsBlack,
   SettingsKeys.keepPrinterConnected,
+  SettingsKeys.cashDrawer,
   SettingsKeys.baseFontSize,
   SettingsKeys.shareWidthMm,
 ];
@@ -382,6 +383,9 @@ class DemoReportPlatform implements ReportPlatform {
 
   @override
   Future<ReportLaunchAction?> takeLaunchAction() async => null;
+
+  @override
+  Future<int?> takeLaunchEntry() async => null;
 
   @override
   void setListener({

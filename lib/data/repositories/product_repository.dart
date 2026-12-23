@@ -4,7 +4,7 @@ import '../../core/utils/barcode.dart';
 import '../../core/utils/normalize.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/product.dart';
-import '../../domain/models/profit.dart';
+import '../../domain/models/purchase.dart' show minorOfE6, unitCostE6From;
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../sync/product_revival.dart';
 import 'activity_log.dart';
@@ -492,20 +492,26 @@ class ProductRepository {
   /// [currencyCode].
   ///
   /// A product WITH AN AVERAGE gets a `COST` entry: from now on it costs
-  /// that, and what was sold keeps the cost it was sold with. Said in the
+  /// that, and what was sold keeps the cost it was sold with. [package]
+  /// (app 2.0.5): [costMinor] is what a whole package of it costs. Said in the
   /// activity log, with [reason].
   Future<void> setCost(
     int id, {
     required int costMinor,
     required String currencyCode,
     String? reason,
+    ({String name, int factorThousandths})? package,
   }) async {
+    final unitE6 = unitCostE6From(
+      costMinor,
+      factorThousandths: package?.factorThousandths,
+    );
     if (await AverageCosts.has(_db, id)) {
       final was = await AverageCosts.now(_db, id);
       await StockLedger.setCost(
         _db,
         productId: id,
-        costE6: costMinor * ProductCost.averageScale,
+        costE6: unitE6,
         currencyCode: currencyCode,
         note: reason,
       );
@@ -517,6 +523,7 @@ class ProductRepository {
         details: {
           'cash_amount': costMinor,
           'currency': currencyCode,
+          'package': package?.name,
           'was_e6': was.averageE6,
           'was_currency': was.currencyCode,
           'reason': note.isEmpty ? null : note,
@@ -529,7 +536,7 @@ class ProductRepository {
       (db) => db.update(
         'products',
         {
-          'cost_minor': costMinor,
+          'cost_minor': minorOfE6(unitE6),
           'cost_currency_code': currencyCode,
           'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
         },

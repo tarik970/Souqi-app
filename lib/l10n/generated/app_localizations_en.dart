@@ -11885,10 +11885,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purReviewSupplierText =>
-      'Two devices made a supplier with this name or phone. If it is one, the newer one is switched off and you go on with the older one; what is on its account stays there.';
+      'Two devices made a supplier with this name or phone. If it is one, everything of the newer one goes to the older one: purchases, products and what you owe. It can be undone.';
 
   @override
-  String get purReviewOneSupplier => 'It is one';
+  String get purReviewOneSupplier => 'It is one — merge';
 
   @override
   String get purReviewTwoSuppliers => 'They are two';
@@ -13081,7 +13081,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sttCountAgainHint =>
-      'Not sure? Before applying, open the stocktake on the device that counted it, tap the line under \"Counted on this device\" and count again: the new number replaces the mistake.';
+      'Not sure about a number? Go and look, then tap \"Count again\" and enter it: it replaces the mistake.';
 
   @override
   String get sttTwice => 'Counted by two devices';
@@ -13396,7 +13396,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purWaitHint =>
-      'If it never comes back, the owner can void this purchase anyway — on the main device.';
+      'If it never comes back, the owner can void or correct this purchase anyway — on the main device.';
 
   @override
   String get purAnywayTitle => 'A part of this purchase has not arrived';
@@ -14095,4 +14095,168 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actOpenExpense => 'Open the expense';
+
+  @override
+  String get drwTitle => 'Cash drawer';
+
+  @override
+  String get drwHint => 'A cash drawer is plugged into this printer';
+
+  @override
+  String get drwLabelMode =>
+      'Not possible in label mode (TSPL): the printer has no command for a drawer there. Switch the printer to receipt mode (ESC/POS).';
+
+  @override
+  String get drwWhen => 'Open the drawer';
+
+  @override
+  String get drwNone => 'No drawer';
+
+  @override
+  String get drwNever => 'Never by itself';
+
+  @override
+  String get drwOnCash => 'On every cash sale';
+
+  @override
+  String get drwOnAll => 'On every sale';
+
+  @override
+  String get drwOpenNow => 'Open the drawer';
+
+  @override
+  String get drwOpened => 'The printer was told to open the drawer.';
+
+  @override
+  String get drwNotOpened => 'The sale is saved, but the drawer did not open.';
+
+  @override
+  String get drwPerm => 'Open the cash drawer without a sale';
+
+  @override
+  String get drwAuditOpen => 'Cash drawer opened';
+
+  @override
+  String get drwFactByHand => 'Without a sale';
+
+  @override
+  String purAnywayTextCorrect(String device) {
+    return '$device still has the rest of this purchase. If that device is only switched off or away, wait: turn it on near the main device and it brings the rest by itself.\n\nIf it is lost or broken and never comes back, you can correct the purchase anyway and type in what is missing. The owner\'s PIN is needed.';
+  }
+
+  @override
+  String get purAnywayCorrect => 'Correct anyway';
+
+  @override
+  String purAnywayCorrectWarning(String device) {
+    return 'The corrected purchase takes the place of the old one, with the same date. Only what arrived is filled in: compare it with the supplier\'s paper and add what is missing. If $device comes back after all, what it still brings of the old purchase is taken back. It is written to the activity log.';
+  }
+
+  @override
+  String get purAnywayIncomplete =>
+      'A part of the old purchase never arrived. Compare the lines and the payment with the supplier\'s paper and add what is missing.';
+
+  @override
+  String purAnywayOldTotal(String total) {
+    return 'The old purchase was for $total.';
+  }
+
+  @override
+  String get purAuditCorrectAnyway =>
+      'Purchase corrected without waiting for the rest';
+
+  @override
+  String get actNotifyChannel => 'Alerts of the activity log';
+
+  @override
+  String get actNotifyTitle => 'Notify me on this phone';
+
+  @override
+  String get actNotifyHint =>
+      'A notification as soon as one of these is noticed, also while Souqi is in the background. Only for this phone.';
+
+  @override
+  String get actNotifyOpen => 'Open Souqi to see what it is.';
+
+  @override
+  String locLineFrom(String place, String names) {
+    return 'From $place: $names';
+  }
+
+  @override
+  String get sttAgain => 'Count again';
+
+  @override
+  String sttAgainWas(String qty) {
+    return 'Counted so far: $qty. The new number takes the place of everything counted for this product, on every device.';
+  }
+
+  @override
+  String get sttOpenHere =>
+      'Every device can count for it. The main device checks the result and applies it.';
+
+  @override
+  String get purMergeMenu => 'Merge with another supplier';
+
+  @override
+  String get purMergePick => 'Which supplier is it?';
+
+  @override
+  String purMergeTitle(String name, String other) {
+    return 'Merge «$name» into «$other»?';
+  }
+
+  @override
+  String purMergeText(String name, String other) {
+    return '«$other» gets everything of «$name»: purchases, goods sent back, products, and what you owe in every currency. «$name» is switched off; its old entries can still be read. You can undo this on the supplier\'s page.';
+  }
+
+  @override
+  String get purMergeDo => 'Merge';
+
+  @override
+  String get purMergePinReason => 'Merging suppliers';
+
+  @override
+  String purMergedSnack(String name) {
+    return 'Merged into «$name». It can be undone on the supplier\'s page.';
+  }
+
+  @override
+  String purMergedIntoBanner(String name) {
+    return 'Merged into «$name». Everything of this supplier is there now.';
+  }
+
+  @override
+  String purAbsorbedLine(String name) {
+    return '«$name» was merged into this supplier.';
+  }
+
+  @override
+  String purUndoMergeText(String name, String other) {
+    return '«$name» becomes a supplier of its own again and gets back what was moved to «$other»: purchases, products and the balances. Payments made to «$other» since then stay with «$other».';
+  }
+
+  @override
+  String purUndoBlocked(String name) {
+    return '«$name» was itself merged into another supplier since. Undo that merge first.';
+  }
+
+  @override
+  String get purAuditMerge => 'Suppliers merged';
+
+  @override
+  String get purAuditMergeUndo => 'Supplier merge undone';
+
+  @override
+  String get costCorrectOf => 'The cost of';
+
+  @override
+  String costCorrectEach(String amount, String unit) {
+    return 'About $amount for one $unit';
+  }
+
+  @override
+  String get costPackageAverage =>
+      'The average cost × what it holds. Correct it here by the package: the single piece follows.';
 }

@@ -13,6 +13,7 @@ import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/counter_repository.dart';
 import '../repositories/customer_merge_repository.dart';
+import '../repositories/supplier_merge_repository.dart';
 import '../repositories/sync_repository.dart';
 import 'code_key_import.dart';
 import 'code_leases.dart';
@@ -222,6 +223,10 @@ abstract final class HubChange {
     // log, until the old main's `merge:` record arrives: a move before
     // that must take it along, or the undo would miss it.
     'mergeb:',
+    // The same for suppliers (app 2.0.5).
+    SupplierMergeRepository.mergedPrefix,
+    SupplierMergeRepository.recordPrefix,
+    SupplierMergeRepository.rebuiltPrefix,
     'renew:',
     'pgone:',
     HandInDesk.gonePrefix,
@@ -535,6 +540,8 @@ abstract final class HubChange {
     );
     // Customer merges, rebuilt from the audit log (app 1.4.3).
     await CustomerMergeRepository.rebuild(txn);
+    // Supplier merges likewise (app 2.0.5).
+    await SupplierMergeRepository.rebuild(txn);
     // THE OLD MAIN DEVICE IS NO DEVICE OF THE SHOP ANY MORE (app 1.4.4):
     // when it comes back it hands in, once, what it has that this one
     // lacks, and is retired — like a removed device ([HandInDesk.replaced],
@@ -1381,6 +1388,7 @@ abstract final class HubChange {
     }
     // Merges arrive after what was written on their customers (app 1.4.3).
     await CustomerMergeRepository.sweep(txn);
+    await SupplierMergeRepository.sweep(txn);
     // EVERY HAND-IN STILL OPEN holds this device's log from here on (app
     // 1.4.4): what it deletes from now on must still be here when that
     // device hands in (`HandInDesk.holding`).

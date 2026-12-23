@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../activity/activity_alerts_screen.dart' show activityAlertsProvider;
+import '../activity/alert_notifier.dart' show alertNotifierProvider;
 import '../expenses/expense_providers.dart';
 import '../products/bulk_price_screen.dart' show refreshPrices;
 import '../products/cost_providers.dart';
@@ -163,6 +164,9 @@ class SyncRefresher {
     }
     if (tables.contains('audit_log') || settings) {
       container.invalidate(activityAlertsProvider);
+    }
+    if (tables.contains('audit_log')) {
+      container.read(alertNotifierProvider).poke();
     }
     if (tables.contains('devices')) {
       container

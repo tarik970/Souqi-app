@@ -68,6 +68,20 @@ abstract final class TransferRules {
     return moved;
   }
 
+  /// Every transfer with more than one paper about it, decided once more — a
+  /// device that takes over as the main device.
+  static Future<void> decideAll(
+    DatabaseExecutor txn,
+    StockLedger ledger,
+  ) async {
+    for (final row in await txn.rawQuery(
+      'SELECT transfer_id FROM transfer_receipts '
+      'GROUP BY transfer_id HAVING COUNT(*) > 1 ORDER BY transfer_id',
+    )) {
+      await decide(txn, ledger, row['transfer_id']! as int);
+    }
+  }
+
   /// THE RULE for one transfer. [fresh]: the papers that have just arrived
   /// (only they are told about as "more received than sent").
   static Future<Set<StockKey>> decide(

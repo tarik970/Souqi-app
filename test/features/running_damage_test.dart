@@ -200,6 +200,19 @@ void main() {
       () => find.byType(HomeScreen).evaluate().isNotEmpty,
       'the home screen',
     );
+    // What the app writes once at its start (app 2.0.5) is in the file before
+    // that is damaged: a write in the same moment would hide the damage.
+    var noted = false;
+    while (!noted) {
+      await tester.pump(const Duration(milliseconds: 16));
+      noted = (await tester.runAsync(
+        () async => (await shop.db.query(
+          'settings',
+          where: 'key = ?',
+          whereArgs: [SettingsKeys.alertNotified],
+        )).isNotEmpty,
+      ))!;
+    }
 
     // As `main` does it, with the tester in place of `runApp`.
     DatabaseTrouble? trouble;

@@ -64,7 +64,19 @@ abstract final class StockKeeper {
     await costs(txn, rows);
     await SupplierRules.afterBatch(txn, device, rows);
     final ledger = await StockLedger.open(txn);
-    if (ledger == null) return;
+    if (ledger == null) {
+      // STOCK IS SWITCHED OFF, but the papers in this batch were written
+      // while it was on, and moved goods: the first word stands all the
+      // same. (Not left for the day it is switched on again: nothing would
+      // look at them then.)
+      await TransferRules.afterBatch(
+        txn,
+        await StockLedger.forPapers(txn),
+        device,
+        rows,
+      );
+      return;
+    }
     final invoices = <String>{};
     final returns = <String>{};
     final movements = <Uint8List>[];
@@ -371,8 +383,11 @@ abstract final class StockKeeper {
 
   /// A DEVICE TAKES OVER AS THE MAIN DEVICE: what it sold before it had
   /// heard of the switch is nobody else's to complete any more, and the
-  /// counts it holds are checked once, all of them.
+  /// counts it holds are checked once, all of them. So are the transfers
+  /// about which it holds more than one paper (its own may never have
+  /// reached the main device it replaces).
   static Future<void> settleAll(Transaction db) async {
+    await TransferRules.decideAll(db, await StockLedger.forPapers(db));
     final ledger = await StockLedger.open(db);
     if (ledger == null) return;
     final invoices = <String>{};

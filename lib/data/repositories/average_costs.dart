@@ -22,11 +22,10 @@ import '../../domain/models/stock.dart';
 /// product's own, as it always did. The shop's own SETTING decides, never a
 /// device's licence: two devices must not cost the same goods differently.
 abstract final class AverageCosts {
-  /// What moved goods and has nothing to do with the cost. (A return to the
-  /// supplier is already taken off its purchase — and so is its opposite, app
-  /// 2.0.4. What the index does not hold is read for a REVERSAL only.)
-  static const String _plain = 's.type NOT IN $_costed '
-      "AND (s.type != 'REVERSAL' OR s.purchase_return_item_id IS NULL)";
+  /// What moved goods and has nothing to do with the cost. (The opposite of
+  /// a return to the supplier too: it is only written for a purchase that is
+  /// voided, whose returns count as the movements they are.)
+  static const String _plain = 's.type NOT IN $_costed';
 
   static const String _costed =
       "('PURCHASE', 'PURCHASE_VOID', 'PURCHASE_RETURN', 'COST')";

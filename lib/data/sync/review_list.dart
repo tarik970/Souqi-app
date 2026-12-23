@@ -9,6 +9,7 @@ import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/average_costs.dart';
 import '../repositories/customer_merge_repository.dart';
+import '../repositories/supplier_merge_repository.dart';
 import '../repositories/debt_repository.dart';
 import '../repositories/document_prefix_repository.dart';
 import '../repositories/purchase_repository.dart';
@@ -287,10 +288,10 @@ class ReviewList {
       AuditAction.syncOverpaid =>
         details['payment'] is String && details['amount'] is int,
       // "It is one delivery": the newcomer is voided. "It is one supplier":
-      // the newcomer is switched off.
-      AuditAction.syncSameDelivery ||
+      // the newcomer is merged into the one that was here (app 2.0.5).
+      AuditAction.syncSameDelivery => details['row'] is String,
       AuditAction.syncSameSupplier =>
-        details['row'] is String,
+        details['row'] is String && details['other'] is String,
       _ => false,
     };
   }
@@ -370,7 +371,12 @@ class ReviewList {
               reason: voidNote,
               approvedBy: approvedBy,
             ),
-          AuditAction.syncSameSupplier => await _supplierOff(txn, line),
+          AuditAction.syncSameSupplier => await _mergeSuppliers(
+              txn,
+              line,
+              approvedBy: approvedBy,
+              notes: mergeNotes,
+            ),
           _ => ReviewRestore.notPossible,
         };
         if (result == ReviewRestore.done || result == ReviewRestore.gone) {
@@ -422,18 +428,34 @@ class ReviewList {
     return ReviewRestore.done;
   }
 
-  static Future<ReviewRestore> _supplierOff(
+  /// Two suppliers that are one (app 2.0.5): the newcomer is merged into the
+  /// one that was here, or into whoever THAT one was merged into since.
+  static Future<ReviewRestore> _mergeSuppliers(
     Transaction txn,
-    AuditEntry line,
-  ) async {
-    final row = await _row(txn, 'suppliers', line.details['row']);
-    if (row == null || row['is_active'] == 0) return ReviewRestore.gone;
-    await txn.update(
+    AuditEntry line, {
+    String? approvedBy,
+    ({String merged, String kept})? notes,
+  }) async {
+    final merge = await _row(txn, 'suppliers', line.details['row']);
+    final keep = await _row(
+      txn,
       'suppliers',
-      {'is_active': 0},
-      where: 'id = ?',
-      whereArgs: [row['id']],
+      await SupplierMergeRepository.keptOf(txn, line.details['other']),
     );
+    if (keep == null || merge == null) return ReviewRestore.gone;
+    try {
+      await SupplierMergeRepository.mergeIn(
+        txn,
+        keepId: keep['id']! as int,
+        mergeId: merge['id']! as int,
+        approvedBy: approvedBy,
+        noteMerged: notes?.merged,
+        noteKept: notes?.kept,
+      );
+    } on SupplierMergeException {
+      // (Refused before anything was written.)
+      return ReviewRestore.gone;
+    }
     return ReviewRestore.done;
   }
 

@@ -112,7 +112,10 @@ enum DocumentKind {
 
   /// The four papers of buying (app 2.0.1): goods received, goods sent back,
   /// money paid to a supplier, a supplier's statement. One choice for all.
-  purchase(SettingsKeys.docFormatPurchase);
+  purchase(SettingsKeys.docFormatPurchase),
+
+  /// The paper that goes with goods from one place to another (app 2.0.5).
+  transfer(SettingsKeys.docFormatTransfer);
 
   const DocumentKind(this.settingsKey);
 

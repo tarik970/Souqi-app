@@ -33,6 +33,11 @@ class AuditRepository {
   /// Rows the screen loads at once.
   static const int pageSize = 200;
 
+  /// Told of every line this device writes, the moment it is written — still
+  /// inside the transaction of its action, so only to look LATER (app 2.0.5,
+  /// `AlertNotifier`).
+  static void Function()? onLine;
+
   /// Returns the id of the line.
   ///
   /// A line ABOUT a product or a customer ([entityType]) belongs to them
@@ -66,6 +71,7 @@ class AuditRepository {
     // (Only an amount "in some currency" asks for the shop's own.)
     final base = clean.containsKey('currency') ? await _baseCurrency() : null;
     try {
+      onLine?.call();
       return await _db.rawInsert(
         'INSERT INTO audit_log (created_at, action, entity_type, entity_id, '
         'details, product_id, product_name, customer_id, amount_minor, search) '

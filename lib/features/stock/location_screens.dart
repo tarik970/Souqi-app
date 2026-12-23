@@ -744,9 +744,9 @@ class _LocationEditScreenState extends ConsumerState<LocationEditScreen> {
 // ---- Choosing a place --------------------------------------------------------------
 
 /// "TAKE FROM: Warehouse 2" on the sale screen (§3): for a seller who may
-/// move stock, in a shop with more than one place. One place per invoice;
-/// put back after the sale. Never in the way of the sale button: the chip
-/// reads nothing the sale waits for.
+/// move stock, in a shop with more than one place. For the whole sale — a
+/// line may say otherwise ([LineTakeFromChip]); put back after it. Never in
+/// the way of the sale button: the chip reads nothing the sale waits for.
 class TakeFromChip extends ConsumerWidget {
   const TakeFromChip({super.key});
 
@@ -758,27 +758,88 @@ class TakeFromChip extends ConsumerWidget {
     }
     final places = ref.watch(stockPlacesProvider).value ?? const [];
     if (places.length < 2) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context);
     final here = ref.watch(stockPlaceProvider).value;
-    final chosen = ref.watch(saleTakeFromProvider);
+    return _TakeFromMenu(
+      name: 'sale-take-from',
+      places: places,
+      usual: here?.id,
+      chosen: ref.watch(saleTakeFromProvider),
+      onChosen: ref.read(saleTakeFromProvider.notifier).choose,
+    );
+  }
+}
+
+/// "From: Warehouse 2" for ONE LINE of the sale (app 2.0.5), in its quantity
+/// sheet: [chosen] null = where the sale takes its goods from. For the same
+/// person, in the same shop as [TakeFromChip]; nothing for everybody else.
+class LineTakeFromChip extends ConsumerWidget {
+  const LineTakeFromChip({
+    super.key,
+    required this.chosen,
+    required this.onChosen,
+  });
+
+  final int? chosen;
+  final ValueChanged<int?> onChosen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!featureOn(Feature.multiLocation) ||
+        !ref.watch(allowsProvider(Permission.transferStock))) {
+      return const SizedBox.shrink();
+    }
+    final places = ref.watch(stockPlacesProvider).value ?? const [];
+    if (places.length < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Center(
+        child: _TakeFromMenu(
+          name: 'line-take-from',
+          places: places,
+          usual: ref.watch(salePlaceProvider).value?.id,
+          chosen: chosen,
+          onChosen: onChosen,
+        ),
+      ),
+    );
+  }
+}
+
+/// The chip and its menu: [usual] is chosen by choosing nothing.
+class _TakeFromMenu extends StatelessWidget {
+  const _TakeFromMenu({
+    required this.name,
+    required this.places,
+    required this.usual,
+    required this.chosen,
+    required this.onChosen,
+  });
+
+  final String name;
+  final List<StockLocation> places;
+  final int? usual;
+  final int? chosen;
+  final ValueChanged<int?> onChosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final now = places.firstWhere(
       (place) => place.id == chosen,
       orElse: () => places.firstWhere(
-        (place) => place.id == here?.id,
+        (place) => place.id == usual,
         orElse: () => places.first,
       ),
     );
-    final moved = chosen != null && chosen != here?.id;
+    final moved = chosen != null && chosen != usual;
     return PopupMenuButton<int>(
-      key: const ValueKey('sale-take-from'),
+      key: ValueKey(name),
       tooltip: l10n.locTakeFrom,
-      onSelected: (id) => ref
-          .read(saleTakeFromProvider.notifier)
-          .choose(id == here?.id ? null : id),
+      onSelected: (id) => onChosen(id == usual ? null : id),
       itemBuilder: (_) => [
         for (final place in places)
           CheckedPopupMenuItem(
-            key: ValueKey('sale-take-from-${place.id}'),
+            key: ValueKey('$name-${place.id}'),
             value: place.id,
             checked: place.id == now.id,
             child: Text(placeName(l10n, place)),

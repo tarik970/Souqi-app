@@ -15,6 +15,7 @@ import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customer_merge_actions.dart';
 import '../customers/customer_merge_text.dart';
+import '../purchases/supplier_merge_actions.dart' show supplierMergeNotesOf;
 import '../security/pin_dialogs.dart';
 import '../purchases/purchase_text.dart';
 import '../stock/stock_text.dart';
@@ -733,6 +734,10 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
           widget.line,
           refundNote: l10n.fixOverpaidNote,
           voidNote: l10n.purReviewVoidNote,
+          mergeNotes:
+              widget.line.action == AuditAction.syncSameSupplier.db
+                  ? supplierMergeNotesOf(l10n, widget.line)
+                  : null,
         ),
         what: 'review restore',
       );
@@ -746,7 +751,12 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
         if (table is String) table,
         if (deleting) ...{'invoice_items', 'invoice_returns'},
         if (refunding) 'debt_transactions',
-        if (purchasing != null) ...{'purchases', 'suppliers', 'stock_movements'},
+        if (purchasing != null) ...{
+          'purchases',
+          'suppliers',
+          'supplier_transactions',
+          'stock_movements',
+        },
         if (widget.line.productId != null || broughtBack) 'products',
       });
       refreshReview(container);

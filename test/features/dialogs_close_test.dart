@@ -3263,6 +3263,38 @@ void main() {
       button: find.byType(BackButton),
       isPage: true,
     ),
+    // Two suppliers that are one (app 2.0.5).
+    Closable(
+      'whom a supplier is merged into page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SuppliersScreen(pick: true, mergeOf: 2)),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(SuppliersScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    for (final (key, title) in const [
+      ('supplier-merge-dialog', 'Merge «Ahmed» into «Ahmad»?'),
+      ('supplier-undo-merge-dialog', 'Undo the merge?'),
+    ])
+      Closable(
+        'suppliers: $key — the question',
+        home: host((context) => showDialog<bool>(
+              context: context,
+              builder: (_) => SyncConfirmDialog(
+                key: ValueKey(key),
+                icon: Icons.call_merge,
+                title: title,
+                message: 'What moves is said here.',
+                confirm: 'Merge',
+              ),
+            )),
+        open: openHost,
+        shown: find.byKey(ValueKey(key)),
+        button: find.byKey(const ValueKey('sync-confirm-cancel')),
+      ),
     Closable(
       'pay a supplier page',
       home: host((context) => Navigator.of(context).push(
@@ -3457,6 +3489,28 @@ void main() {
               currencyCode: 'SYP',
               decimals: 0,
               costMinor: 750,
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('correct-cost-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'correct the cost dialog, by the package',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const CorrectCostDialog(
+              name: 'Sugar',
+              currencyCode: 'SYP',
+              decimals: 0,
+              costMinor: 83,
+              averageE6: 83333333,
+              units: [
+                (name: 'Piece', factorThousandths: null),
+                (name: 'Carton', factorThousandths: 12000),
+              ],
+              start: 1,
             ),
           )),
       open: openHost,
@@ -3990,6 +4044,17 @@ void main() {
       home: host((context) => showDialog<void>(
             context: context,
             builder: (_) => const StocktakeReplaceDialog(name: 'Sugar', was: '12 piece'),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('stocktake-replace-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'stocktakes: count again dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const StocktakeReplaceDialog(name: 'Sugar', was: '12 piece', all: true),
           )),
       open: openHost,
       shown: find.byKey(const ValueKey('stocktake-replace-dialog')),

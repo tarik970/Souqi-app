@@ -387,7 +387,10 @@ typedef AverageCost = ({int? averageE6, String? currencyCode});
 ///   (max(stock, 0) + q)`. A stock of zero or below starts again from the
 ///   price of the purchase.
 /// - A voided purchase counts as if it had never been there; what went back
-///   to the supplier makes its purchase smaller.
+///   to the supplier makes its purchase smaller. What went back of a purchase
+///   that was voided as well (two devices, app 2.0.5) left the shop all the
+///   same: the stock here is always the one of the movements, or a purchase
+///   taken as one step (`AverageCosts.stepBefore`) would find another one.
 /// - A cost set by hand starts again from that value.
 /// - Everything else changes the stock and not the average.
 ///
@@ -400,11 +403,13 @@ AverageCost replayAverageCost(
   int? start,
   String? startCurrency,
 }) {
+  final came = <int>{};
   final voided = <int>{};
   final returned = <int, int>{};
   for (final event in events) {
     final line = event.purchaseLine;
     if (line == null) continue;
+    if (event.type == StockMovementType.purchase) came.add(line);
     if (event.type == StockMovementType.purchaseVoid) voided.add(line);
     if (event.type == StockMovementType.purchaseReturn) {
       returned[line] = (returned[line] ?? 0) + event.qtyThousandths.abs();
@@ -437,9 +442,15 @@ AverageCost replayAverageCost(
           }
         }
         stock += qty;
-      case StockMovementType.purchaseVoid || StockMovementType.purchaseReturn:
-        // (Already taken off their purchase.)
-        if (line == null) stock += event.qtyThousandths;
+      case StockMovementType.purchaseVoid:
+        // (Its purchase was left out — when it is here.)
+        if (!came.contains(line)) stock += event.qtyThousandths;
+      case StockMovementType.purchaseReturn:
+        // (Already taken off its purchase, unless that was left out or has
+        // not arrived.)
+        if (!came.contains(line) || voided.contains(line)) {
+          stock += event.qtyThousandths;
+        }
       case _:
         stock += event.qtyThousandths;
     }

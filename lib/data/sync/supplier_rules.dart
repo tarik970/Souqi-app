@@ -6,6 +6,7 @@ import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/purchase_repository.dart';
+import '../repositories/supplier_merge_repository.dart';
 import '../../core/format/document_number.dart';
 import 'review_list.dart';
 import 'sync_spec.dart';
@@ -19,13 +20,16 @@ import 'sync_spec.dart';
 ///    supplier and with the same number on the supplier's paper as one that
 ///    was here. "It is one delivery" voids the newcomer.
 /// 2. THE SAME SUPPLIER TWICE: a new supplier with the phone, or the name, of
-///    one that was here. "It is one" switches the newcomer off.
+///    one that was here. "It is one" merges the newcomer into it (app 2.0.5,
+///    `SupplierMergeRepository`).
 abstract final class SupplierRules {
   static Future<void> afterBatch(
     Transaction txn,
     int device,
     Iterable<WireRow> rows,
   ) async {
+    // What was written on a supplier that was merged away goes on first.
+    await SupplierMergeRepository.absorbLate(txn, rows);
     for (final row in rows) {
       if (row.deleted || row.cols != WireRow.allColumns) continue;
       if (row.table == 'purchases') await _delivery(txn, device, row);

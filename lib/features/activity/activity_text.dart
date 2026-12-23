@@ -9,6 +9,7 @@ import '../../core/money/money_format.dart';
 import '../../core/utils/bidi.dart';
 import '../../core/utils/voucher_format.dart';
 import '../../domain/models/currency.dart';
+import '../../domain/models/invoice_settings.dart' show DrawerOpening;
 import '../../domain/models/product.dart';
 import '../../domain/models/transfer.dart';
 import '../../domain/models/voucher.dart';
@@ -16,6 +17,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../currencies/rate_text.dart';
 import '../customers/customer_merge_text.dart';
 import '../expenses/expense_text.dart';
+import '../invoice/drawer_text.dart';
 import '../purchases/purchase_providers.dart' show AnyMoney;
 import '../purchases/purchase_text.dart';
 import '../stock/stock_text.dart';
@@ -150,9 +152,12 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.syncCountAgain => l10n.stkAuditCountAgain,
       AuditAction.purchaseVoid => l10n.purAuditVoid,
       AuditAction.purchaseVoidAnyway => l10n.purAuditVoidAnyway,
+      AuditAction.purchaseCorrectAnyway => l10n.purAuditCorrectAnyway,
       AuditAction.purchaseReturn => l10n.purAuditReturn,
       AuditAction.supplierReversal => l10n.purAuditReversal,
       AuditAction.supplierAdjustment => l10n.purAuditAdjustment,
+      AuditAction.supplierMerge => l10n.purAuditMerge,
+      AuditAction.supplierMergeUndo => l10n.purAuditMergeUndo,
       AuditAction.costSet => l10n.purAuditCostSet,
       AuditAction.purchaseSettings => l10n.purAuditSettings,
       AuditAction.syncSameDelivery => l10n.purAuditSameDelivery,
@@ -195,6 +200,7 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.settingChange => l10n.actSettingChange,
       AuditAction.rateChange => l10n.actRateChange,
       AuditAction.currencyChange => l10n.actCurrencyChange,
+      AuditAction.drawerOpen => l10n.drwAuditOpen,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -323,9 +329,12 @@ IconData auditActionIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.syncOversold => Icons.production_quantity_limits,
       AuditAction.syncCountAgain => Icons.pin_outlined,
       AuditAction.purchaseVoid || AuditAction.purchaseVoidAnyway => Icons.block,
+      AuditAction.purchaseCorrectAnyway => Icons.edit_outlined,
       AuditAction.purchaseReturn => Icons.assignment_return_outlined,
       AuditAction.supplierReversal => Icons.undo,
       AuditAction.supplierAdjustment => Icons.tune,
+      AuditAction.supplierMerge => Icons.call_merge,
+      AuditAction.supplierMergeUndo => Icons.call_split,
       AuditAction.costSet => Icons.price_change_outlined,
       AuditAction.purchaseSettings => Icons.local_shipping_outlined,
       AuditAction.syncSameDelivery => Icons.content_copy_outlined,
@@ -369,6 +378,7 @@ IconData auditActionIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.settingChange => Icons.settings_outlined,
       AuditAction.rateChange => Icons.currency_exchange,
       AuditAction.currencyChange => Icons.monetization_on_outlined,
+      AuditAction.drawerOpen => Icons.point_of_sale,
       null => Icons.info_outline,
     };
 
@@ -641,6 +651,9 @@ class ActivityText {
         }
       }
     }
+    if (key == SettingsKeys.cashDrawer) {
+      return drawerOpeningLabel(l10n, DrawerOpening.fromDb(text));
+    }
     if (text.isEmpty) return l10n.actValueNone;
     final fallback = SettingsKeys.defaults[key];
     if ((fallback == '0' || fallback == '1') &&
@@ -801,6 +814,8 @@ class ActivityText {
         if (text('from_name') case final from?)
           if (text('to_name') case final to?) arrow(from, to),
       ],
+      if (action == AuditAction.drawerOpen)
+        if (details['by_hand'] == 1) l10n.drwFactByHand,
       if (action == AuditAction.currencyChange) ?text('code'),
       if (details['added'] == 1 || details['account_added'] == 1)
         l10n.actFactNew,
@@ -1061,6 +1076,7 @@ String settingLabel(AppLocalizations l10n, String key) => switch (key) {
       SettingsKeys.cutPaper => l10n.cutPaperLabel,
       SettingsKeys.keepPrinterConnected => l10n.keepPrinterConnectedLabel,
       SettingsKeys.printerLanguages => l10n.printerLanguageLabel,
+      SettingsKeys.cashDrawer => l10n.drwTitle,
       SettingsKeys.printerMac ||
       SettingsKeys.printerName ||
       SettingsKeys.printerOffsets ||
@@ -1132,7 +1148,8 @@ String settingLabel(AppLocalizations l10n, String key) => switch (key) {
       SettingsKeys.docFormatReturn ||
       SettingsKeys.docFormatReceipt ||
       SettingsKeys.docFormatStatement ||
-      SettingsKeys.docFormatPurchase =>
+      SettingsKeys.docFormatPurchase ||
+      SettingsKeys.docFormatTransfer =>
         l10n.a4SectionTitle,
       SettingsKeys.a4Notes => l10n.a4NotesSettingLabel,
       SettingsKeys.a4SignatureLines => l10n.a4SignatureLinesLabel,
@@ -1170,6 +1187,7 @@ String settingLabel(AppLocalizations l10n, String key) => switch (key) {
       SettingsKeys.alertOffline => _alert(l10n, l10n.actSetOffline),
       SettingsKeys.alertPin => _alert(l10n, l10n.actSetPin),
       SettingsKeys.alertInSummary => _alert(l10n, l10n.actSetSummary),
+      SettingsKeys.alertNotify => _alert(l10n, l10n.actNotifyTitle),
       // Written by a newer version of the app — or one with no words here.
       _ => key,
     };

@@ -63,6 +63,8 @@ void main() {
           'approveStocktake',
           // app 2.0.4
           'viewActivityLog',
+          // app 2.0.5
+          'openDrawer',
         ],
       );
       // A name is what is stored: none twice.
@@ -249,6 +251,7 @@ void main() {
         '@v2.2',
         '@v2.3',
         '@v2.4',
+        '@v2.5',
         'sell',
         'viewArchive',
         'closeShift',
@@ -287,6 +290,16 @@ void main() {
         RoleGrants.decode('["@v2","scope.activity=group:4"]').activity,
         ActivityScope.own,
       );
+    });
+
+    test('nobody opens the drawer by the update (app 2.0.5), a new Manager '
+        'does, a Cashier asks', () {
+      final old = RoleGrants.decode(
+        '["@v2","@v2.1","@v2.2","@v2.3","@v2.4","sell","cashInOut"]',
+      );
+      expect(old.permissions.contains(Permission.openDrawer), isFalse);
+      expect(defaultManagerPermissions.contains(Permission.openDrawer), isTrue);
+      expect(defaultCashierPermissions.contains(Permission.openDrawer), isFalse);
     });
 
     test('nobody gains the activity log by the update: it was the owner\'s, '
@@ -569,10 +582,12 @@ void main() {
         presetKey: RolePreset.manager,
         discountMaxBp: fullDiscountBp,
       );
-      // (The stock permissions of 2.0.0 the owner gives: asked once.)
+      // (The stock permissions of 2.0.0 the owner gives: asked once. The
+      // cash drawer of 2.0.5 as well.)
       expect(
         manager.permissions,
-        defaultManagerPermissions.difference(stockPermissions),
+        defaultManagerPermissions
+            .difference({...stockPermissions, Permission.openDrawer}),
       );
       for (final area in ScopeArea.values) {
         expect(manager.scopeOf(area), DataScope.all, reason: area.name);

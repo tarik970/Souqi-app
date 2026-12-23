@@ -8,6 +8,7 @@ import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/customer_merge_repository.dart';
+import '../repositories/supplier_merge_repository.dart';
 import '../repositories/sync_repository.dart';
 import 'archive_mirror.dart';
 import 'code_leases.dart' show CodeLeases;
@@ -1385,11 +1386,15 @@ class _Receive {
     // chaos 28018): a counter that never heard of the merge, and whose
     // clock ran ahead when it made the customer, sends its whole row in a
     // reconcile with a later stamp. Its "active" is an old copy. Only taking
-    // the merge back switches such a customer on again.
-    final mergedAway = table.name == 'customers' &&
-        local['is_active'] == 0 &&
+    // the merge back switches such a customer on again. (A supplier
+    // likewise, app 2.0.5.)
+    final mergedAway = local['is_active'] == 0 &&
         incoming['is_active'] == 1 &&
-        await CustomerMergeRepository.isMergedAway(txn, uuid);
+        switch (table.name) {
+          'customers' => await CustomerMergeRepository.isMergedAway(txn, uuid),
+          'suppliers' => await SupplierMergeRepository.isMergedAway(txn, uuid),
+          _ => false,
+        };
     for (var i = 0; i < columns.length; i++) {
       final column = columns[i];
       if (!incoming.containsKey(column)) continue;

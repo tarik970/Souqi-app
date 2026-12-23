@@ -152,6 +152,7 @@ class _QuickItemSheetState extends ConsumerState<QuickItemSheet> {
                     controller: _price,
                     child: TextFormField(
                       controller: _price,
+                      textInputAction: TextInputAction.next,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
@@ -206,6 +207,11 @@ class _QuickItemSheetState extends ConsumerState<QuickItemSheet> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                // The last field: Enter is "Add".
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) {
+                  if (!_busy) _submit(currencyCode, decimals, locale, units);
+                },
                 decoration: InputDecoration(
                   labelText: l10n.quantityLabel,
                   border: const OutlineInputBorder(),
