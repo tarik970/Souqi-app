@@ -6,6 +6,7 @@ import 'package:souqi/data/repositories/location_repository.dart';
 import 'package:souqi/data/repositories/stock_ledger.dart';
 import 'package:souqi/data/repositories/stocktake_repository.dart';
 import 'package:souqi/data/repositories/transfer_repository.dart';
+import 'package:souqi/data/sync/field_copy.dart';
 import 'package:souqi/domain/models/hub_only.dart';
 import 'package:souqi/domain/models/stock.dart';
 import 'package:souqi/domain/models/stocktake.dart';
@@ -69,6 +70,13 @@ class PlaceOps {
       // Stock is switched off.
     }
   }
+
+  /// The one place a distributor's phone knows the stock of (app 2.0.7): it
+  /// sends from there and counts there, as its screens let it. Null on every
+  /// other device: any place.
+  Future<int?> _only() async => client && await FieldPhone.isOne(db)
+      ? await (await StockLedger.open(db))?.sellsFrom()
+      : null;
 
   Future<bool> get _on async =>
       await StockLedger.switchedOnAt(db) != null &&
@@ -153,7 +161,7 @@ class PlaceOps {
 
   Future<void> openStocktake() => allowed(() async {
     if (await StockLedger.switchedOnAt(db) == null) return;
-    final place = _one(await _places());
+    final place = await _only() ?? _one(await _places());
     if (place == null) return;
     final takes = StocktakeRepository(db);
     final scope = random.nextInt(3) == 0
@@ -217,7 +225,7 @@ class PlaceOps {
     if (!await _on) return;
     final places = await _places();
     if (places.length < 2) return;
-    final from = _one(places)!;
+    final from = await _only() ?? _one(places)!;
     final to = _one([
       for (final id in places)
         if (id != from) id,
@@ -498,9 +506,12 @@ abstract final class SimPlaces {
       final counts = await db.rawQuery(
         'SELECT product_id, COUNT(*) AS n FROM stock_movements '
         "WHERE stocktake_id = ? AND type IN ('COUNT', 'OPENING') "
-        'GROUP BY product_id HAVING COUNT(*) > 1',
+        'GROUP BY product_id, device_id HAVING COUNT(*) > 1',
         [take['id']],
       );
+      // (By one main device: one that takes over without having heard that
+      // the last one had finished the stocktake finishes it too. Both are
+      // counts with their dates, the later one says how many there are.)
       expect(
         counts,
         isEmpty,

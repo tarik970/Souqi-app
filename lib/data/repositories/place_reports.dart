@@ -227,6 +227,15 @@ class PlaceReports {
     );
   }
 
+  /// Where the ledger begins to be complete: the sales and returns from
+  /// before it were archived (app 2.0.7). Null = it is complete.
+  Future<DateTime?> archivedUntil() async {
+    final cut = await StockLedger.cutMs(_db);
+    return cut == 0
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(cut, isUtc: true);
+  }
+
   /// THE MOVEMENTS of [from] … [to] (end not included) by type, at
   /// [locationId] or (null) everywhere. A transfer between two places of
   /// the shop shows on both sides.

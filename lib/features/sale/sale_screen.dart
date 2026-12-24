@@ -804,7 +804,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       if (!mounted) return false;
       // Below cost: only where a cost is known, and only looked up for a
       // user who may not — everyone else goes straight on.
-      if (featureOn(Feature.profit) &&
+      if (costsOn &&
           !session.allows(Permission.sellBelowCost)) {
         final below = <String>[];
         for (final line in cart.lines) {
@@ -2251,7 +2251,7 @@ class _CartList extends ConsumerWidget {
     // PROFIT (1.2.0): the lines priced below their cost, when the owner
     // asked to be told. A note on the line — never a question: Save stays
     // one tap. Not even read while the feature is off.
-    final belowCost = featureOn(Feature.profit)
+    final belowCost = costsOn
         ? ref.watch(belowCostLinesProvider).value ?? const <int>{}
         : const <int>{};
     // STOCK (2.0.0): the products of which more is sold than there is. A

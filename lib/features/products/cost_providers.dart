@@ -120,7 +120,7 @@ bool isLineBelowCost({
 final belowCostLinesProvider = FutureProvider.autoDispose<Set<int>>((
   ref,
 ) async {
-  if (!featureOn(Feature.profit)) return const {};
+  if (!costsOn) return const {};
   if (!await ref.watch(warnBelowCostProvider.future)) return const {};
   final lines = ref.watch(cartProvider.select((cart) => cart.lines));
   if (lines.isEmpty) return const {};

@@ -20,6 +20,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../backup/backup_providers.dart';
 import '../settings/device_settings.dart' as device_page;
 import '../settings/storage_providers.dart' show followArchiveOf;
+import 'live_apply.dart';
 import 'sync_refresh.dart';
 
 /// The Android side of the sync (network info, mDNS, the Hub's
@@ -123,7 +124,16 @@ final syncRuntimeProvider = Provider<SyncRuntime?>((ref) {
               ..invalidate(device_page.deviceIdentityProvider);
           } on Object {
             // The scope is going away.
+            return;
           }
+          // …or made it a distributor's phone, or an ordinary counter again
+          // (app 2.0.7).
+          unawaited(
+            applyDeviceKindLive(container)
+                .catchError((Object error, StackTrace stack) {
+              reportError(error, stack, context: 'device kind');
+            }),
+          );
         },
       ),
       appVersion,

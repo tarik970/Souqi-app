@@ -10,19 +10,25 @@ import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/load_error_view.dart';
 import '../../core/widgets/sideways.dart';
 import '../../data/repositories/transfer_repository.dart';
+import '../../data/repositories/van_repository.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/permission.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/stock.dart';
 import '../../domain/models/transfer.dart';
+import '../../domain/models/van.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../customers/customers_providers.dart' show clockProvider;
 import '../debts/debt_output.dart';
+import '../debts/debt_widgets.dart' show formatDay;
 import '../invoice/invoice_providers.dart';
 import '../invoice/invoice_text.dart';
 import '../price_check/price_lookup.dart';
+import '../products/products_providers.dart' show unitMapProvider;
 import '../sale/sale_providers.dart';
 import '../sync/sync_providers.dart';
 import '../users/authorize.dart';
+import '../vans/van_providers.dart' show vanRepositoryProvider;
 import '../vouchers/code_scan_screen.dart';
 import 'location_providers.dart';
 import 'location_screens.dart';
@@ -232,10 +238,19 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
 
 /// "SEND": from, to, the goods. Pops the id of the transfer.
 class TransferFormScreen extends ConsumerStatefulWidget {
-  const TransferFormScreen({super.key, this.toId});
+  const TransferFormScreen({super.key, this.toId}) : loadsVan = false;
+
+  /// "LOAD VAN" [vanId] (app 2.0.7, §16): the same page with the van as its
+  /// end. The list can start from what the van sold today, on its last day
+  /// of work, or from its last load; each line says what is there at both
+  /// ends.
+  const TransferFormScreen.van({super.key, required int vanId})
+      : toId = vanId,
+        loadsVan = true;
 
   /// Where it goes, when it is known (the low stock's "move 24").
   final int? toId;
+  final bool loadsVan;
 
   @override
   ConsumerState<TransferFormScreen> createState() => _TransferFormScreenState();
@@ -253,6 +268,14 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
   int _request = 0;
   bool _saving = false;
 
+  /// "Load van": what was put on the list by hand and stays when it is
+  /// filled in from something else; the last day before today on which the
+  /// van sold; what is there at the two ends, by product.
+  final Set<int> _byHand = {};
+  DateTime? _lastDay;
+  Map<int, StockOnHand> _inVan = const {};
+  Map<int, StockOnHand> _atSender = const {};
+
   @override
   void initState() {
     super.initState();
@@ -260,7 +283,110 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
     container.read(stockPlaceProvider.future).then((here) {
       if (!mounted || _from != null || here == null) return;
       setState(() => _from = here.id == _to ? null : here.id);
+      if (widget.loadsVan) _readHave();
     });
+    if (widget.loadsVan) {
+      final now = container.read(clockProvider)();
+      container
+          .read(vanRepositoryProvider)
+          .lastSaleBefore(widget.toId!, DateTime(now.year, now.month, now.day))
+          .then((at) {
+        if (!mounted || at == null) return;
+        final day = at.toLocal();
+        setState(() => _lastDay = DateTime(day.year, day.month, day.day));
+      });
+    }
+  }
+
+  /// "Load van": what the van and the sender have of the products listed.
+  Future<void> _readHave() async {
+    if (!widget.loadsVan) return;
+    final ids = [for (final line in _lines) line.productId];
+    final from = _from;
+    final stock = ref.read(stockRepositoryProvider);
+    final inVan = await stock.stockOf(ids, locationId: widget.toId!);
+    final atSender = from == null
+        ? const <int, StockOnHand>{}
+        : await stock.stockOf(ids, locationId: from);
+    if (!mounted || from != _from) return;
+    setState(() {
+      _inVan = inVan;
+      _atSender = atSender;
+    });
+  }
+
+  /// Fills the list with [read]; what was added by hand stays as it is.
+  Future<void> _fill(Future<List<VanGoods>> Function(VanRepository) read)
+      async {
+    final l10n = AppLocalizations.of(context);
+    final language = ref.read(appLocaleProvider).languageCode;
+    final stock = ref.read(stockRepositoryProvider);
+    final unitsRead = ref.read(unitMapProvider.future);
+    final goods = await read(ref.read(vanRepositoryProvider));
+    // (Only what is counted at all can be sent.)
+    final tracked = await stock.stockOf(
+      [for (final item in goods) item.productId],
+      locationId: widget.toId!,
+    );
+    final units = await unitsRead;
+    if (!mounted) return;
+    final own = [
+      for (final line in _lines)
+        if (_byHand.contains(line.productId)) line,
+    ];
+    final filled = [
+      for (final item in goods)
+        if (tracked.containsKey(item.productId) &&
+            !_byHand.contains(item.productId))
+          TransferDraftLine(
+            productId: item.productId,
+            productName: item.name,
+            qtyThousandths: item.qtyThousandths,
+            baseQtyThousandths: item.qtyThousandths,
+            unitName: units[item.unitId]?.nameFor(language),
+            baseUnitName: units[item.unitId]?.nameFor(language),
+          ),
+    ];
+    if (filled.isEmpty) {
+      _say(context, l10n.vanFillNothing);
+      return;
+    }
+    _search.clear();
+    _request++;
+    setState(() {
+      _matches = const [];
+      _lines
+        ..clear()
+        ..addAll(own)
+        ..addAll(filled);
+    });
+    await _readHave();
+  }
+
+  void _fillDay(DateTime day) => _fill(
+        (vans) => vans.soldGoods(
+          widget.toId!,
+          from: day,
+          to: DateTime(day.year, day.month, day.day + 1),
+        ),
+      );
+
+  /// "in the van 3 · at the sender 40"; "–" = not counted there.
+  String _haveText(TransferDraftLine line, AppLocalizations l10n, String locale) {
+    String qty(StockOnHand? stock) => stock == null || !stock.isCounted
+        ? '–'
+        : formatQuantity(stock.qtyThousandths, locale: locale);
+    return l10n.vanLineHave(
+      qty(_inVan[line.productId]),
+      qty(_atSender[line.productId]),
+    );
+  }
+
+  bool _tooFew(TransferDraftLine line) {
+    final stock = _atSender[line.productId];
+    return stock != null &&
+        stock.isCounted &&
+        stock.qtyThousandths < line.baseQtyThousandths;
   }
 
   @override
@@ -268,6 +394,11 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
     _search.dispose();
     _note.dispose();
     super.dispose();
+  }
+
+  bool _isYesterday(DateTime day) {
+    final now = ref.read(clockProvider)();
+    return day == DateTime(now.year, now.month, now.day - 1);
   }
 
   Future<void> _typed(String raw) async {
@@ -351,7 +482,9 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
       } else if (qty > 0) {
         _lines.insert(0, line);
       }
+      qty > 0 ? _byHand.add(product.id!) : _byHand.remove(product.id);
     });
+    await _readHave();
   }
 
   Future<void> _save() async {
@@ -407,7 +540,7 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
         !isSidewaysPhone(context) ||
         MediaQuery.viewInsetsOf(context).bottom == 0;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.xfrSend)),
+      appBar: AppBar(title: Text(widget.loadsVan ? l10n.vanLoad : l10n.xfrSend)),
       body: FoldingColumn(
         children: [
           Padding(
@@ -417,10 +550,14 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
                 Expanded(
                   child: PlaceDropdown(
                     key: const ValueKey('transfer-from'),
+                    known: true,
                     label: l10n.xfrFrom,
                     value: _from,
                     except: _to,
-                    onChanged: (id) => setState(() => _from = id),
+                    onChanged: (id) {
+                      setState(() => _from = id);
+                      _readHave();
+                    },
                   ),
                 ),
                 const Padding(
@@ -433,12 +570,58 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
                     label: l10n.xfrTo,
                     value: _to,
                     except: _from,
+                    enabled: !widget.loadsVan,
                     onChanged: (id) => setState(() => _to = id),
                   ),
                 ),
               ],
             ),
           ),
+          if (widget.loadsVan)
+            SizedBox(
+              width: double.infinity,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: Row(
+                  children: [
+                    if (_lastDay case final day?) ...[
+                      ActionChip(
+                        key: const ValueKey('van-fill-day'),
+                        avatar: const Icon(Icons.history, size: 18),
+                        label: Text(
+                          _isYesterday(day)
+                              ? l10n.vanFillYesterday
+                              : l10n.vanFillDay(formatDay(day, locale)),
+                        ),
+                        onPressed: () => _fillDay(day),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    ActionChip(
+                      key: const ValueKey('van-fill-today'),
+                      avatar: const Icon(Icons.today_outlined, size: 18),
+                      label: Text(l10n.vanFillToday),
+                      onPressed: () {
+                        final now = ref.read(clockProvider)();
+                        _fillDay(DateTime(now.year, now.month, now.day));
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    ActionChip(
+                      key: const ValueKey('van-fill-last'),
+                      avatar: const Icon(
+                        Icons.local_shipping_outlined,
+                        size: 18,
+                      ),
+                      label: Text(l10n.vanFillLast),
+                      onPressed: () =>
+                          _fill((vans) => vans.lastLoad(widget.toId!)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Row(
@@ -492,7 +675,9 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
                         Padding(
                           padding: const EdgeInsets.all(24),
                           child: Text(
-                            l10n.xfrAddHint,
+                            widget.loadsVan
+                                ? l10n.vanLoadHint
+                                : l10n.xfrAddHint,
                             textAlign: TextAlign.center,
                             style: TextStyle(color: theme.colorScheme.outline),
                           ),
@@ -501,6 +686,17 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
                         ListTile(
                           key: ValueKey('transfer-line-${line.productId}'),
                           title: Text(line.productName),
+                          subtitle: widget.loadsVan
+                              ? Text(
+                                  _haveText(line, l10n, locale),
+                                  key: ValueKey('van-have-${line.productId}'),
+                                  style: _tooFew(line)
+                                      ? TextStyle(
+                                          color: theme.colorScheme.error,
+                                        )
+                                      : null,
+                                )
+                              : null,
                           trailing: StockQtyText(
                             stockQty(
                               line.baseQtyThousandths,

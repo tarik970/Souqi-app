@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/migrations/migration_v15.dart';
 import 'package:souqi/data/db/migrations/migration_v17.dart';
+import 'package:souqi/data/db/migrations/migration_v18.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -191,7 +192,10 @@ const Set<String> v13NewTables = {
 /// [row] of [table] as it was before version 13: without the columns that
 /// version added — and without those of version 15, which are empty on every
 /// row that was there before it.
-Map<String, Object?> pre13(String table, Map<String, Object?> row) {
+Map<String, Object?> pre13(String table, Map<String, Object?> today) {
+  final row = (v18AddedColumns[table] ?? const {}).keys.every(today.containsKey)
+      ? before18(table, today)
+      : today;
   for (final column in v15AddedColumns[table] ?? const <String>[]) {
     expect(row[column], anyOf(isNull, 0), reason: '$table.$column');
   }
@@ -232,7 +236,28 @@ final Set<String> v15NewTables = {
   ...MigrationV17.newTables,
   'import_runs',
   'import_rows',
+  // Version 18 (the archive of old movements, app 2.0.7).
+  ...MigrationV18.newTables,
 };
+
+/// The columns version 18 appended, with what they hold in every row that
+/// was there before it.
+const Map<String, Map<String, Object?>> v18AddedColumns = {
+  'devices': {'field_copy': 0},
+  'archive_runs': {'stock_cut': null},
+  'local_state': {'field_copy': 0},
+};
+
+/// [row] of [table] without what version 18 added to it.
+Map<String, Object?> before18(String table, Map<String, Object?> row) {
+  final out = Map.of(row);
+  for (final MapEntry(key: column, :value)
+      in (v18AddedColumns[table] ?? const <String, Object?>{}).entries) {
+    expect(out.containsKey(column), isTrue, reason: '$table.$column');
+    expect(out.remove(column), value, reason: '$table.$column');
+  }
+  return out;
+}
 
 /// The columns version 15 appended to the tables that were there: empty in
 /// every row a shop had.
@@ -253,6 +278,13 @@ const Map<String, List<String>> v16AddedColumns = {
   'audit_log': ['customer_id', 'amount_minor', 'search'],
 };
 
+/// The two rules version 18 made again: rows of the drawers are deleted by
+/// nobody — but by the sync, on a phone that becomes a distributor's.
+const Set<String> v18CashTriggers = {
+  'trg_shift_cash_no_delete',
+  'trg_cash_movement_no_delete',
+};
+
 /// The indexes of the audit log version 16 dropped or made anew.
 const Set<String> v16AuditIndexes = {
   'idx_audit_created',
@@ -263,6 +295,14 @@ const Set<String> v16AuditIndexes = {
 /// A CREATE TABLE text of today without what versions 15 and 16 appended.
 String tableSqlBefore15(String table, String sql) {
   var text = sql;
+  for (final column in (v18AddedColumns[table] ?? const {}).keys) {
+    final pattern = RegExp(
+      ', $column INTEGER'
+      r'( NOT NULL DEFAULT 0 CHECK \(.*?IN \(0,1\)\))?',
+    );
+    expect(pattern.hasMatch(text), isTrue, reason: '$table.$column in\n$sql');
+    text = text.replaceFirst(pattern, '');
+  }
   for (final column in v16AddedColumns[table] ?? const <String>[]) {
     final pattern = RegExp(
       ', $column (INTEGER|TEXT)'
@@ -285,7 +325,8 @@ String tableSqlBefore15(String table, String sql) {
 /// [sql] of the schema object [name] as version 14 had it.
 Object? sqlBefore15(Object? name, Object? sql) =>
     sql is String &&
-            (v15AddedColumns.containsKey(name) ||
+            (v18AddedColumns.containsKey(name) ||
+                v15AddedColumns.containsKey(name) ||
                 v16AddedColumns.containsKey(name))
         ? tableSqlBefore15(name! as String, sql)
         : sql;
@@ -396,6 +437,11 @@ void dropSchema15(Map<String, List<Map<String, Object?>>> dump) {
   }
   for (final table in v15NewTables) {
     expect(dump.remove(table), isEmpty, reason: table);
+  }
+  for (final table in v18AddedColumns.keys) {
+    final rows = dump[table];
+    if (rows == null) continue;
+    dump[table] = [for (final row in rows) before18(table, row)];
   }
   for (final MapEntry(key: table, value: columns) in v15AddedColumns.entries) {
     for (final row in dump[table] ?? const <Map<String, Object?>>[]) {

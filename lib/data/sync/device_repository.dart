@@ -11,9 +11,12 @@ import '../repositories/sync_repository.dart';
 import 'code_leases.dart';
 import 'correction_claims.dart';
 import 'hand_in.dart';
-import 'hub_change.dart' show ReplacedDevice;
+import 'field_copy.dart';
+import 'hub_change.dart'
+    show HubChange, MoveNotPossibleException, ReplacedDevice;
 import 'left_shop.dart';
 import 'sync_protocol.dart';
+import 'sync_reader.dart';
 import 'sync_receiver.dart';
 import 'sync_store.dart';
 
@@ -35,6 +38,8 @@ class ShopDevice {
     this.lastSyncAt,
     this.pendingUploads,
     this.waitingRows = 0,
+    this.isField = false,
+    this.locationId,
   });
 
   final int deviceNo;
@@ -61,6 +66,13 @@ class ShopDevice {
   final DateTime? lastSyncAt;
   final int? pendingUploads;
   final int waitingRows;
+
+  /// A distributor's phone (app 2.0.7): it holds the reduced copy of the
+  /// shop (`FieldCopy`).
+  final bool isField;
+
+  /// The place it sells from (app 2.0.2); null = the shop.
+  final int? locationId;
 
   bool get isActive => revokedAt == null;
 }
@@ -170,6 +182,8 @@ class DeviceRepository {
             SyncStore.devicePending,
           )] as int?,
           waitingRows: waits[row['device_no']] ?? 0,
+          isField: row['field_copy'] == 1,
+          locationId: row['location_id'] as int?,
         ),
     ];
   }
@@ -259,12 +273,16 @@ class DeviceRepository {
   ///
   /// A device that was a device of this shop before (the same install)
   /// keeps its number: its earlier sales stay its own.
+  ///
+  /// [field] (app 2.0.7): it is a distributor's phone; null = what it was,
+  /// or what the device it replaces is.
   Future<PairGrant> admit(
     PairRequest request, {
     required int maxDevices,
     required String shopName,
     DateTime? now,
     int? replaces,
+    bool? field,
   }) =>
       _db.transaction((txn) async {
         final identity = (await SyncRepository(txn).identity())!;
@@ -292,6 +310,11 @@ class DeviceRepository {
         }
         final int deviceNo;
         final String prefix;
+        final isField = field ??
+            (old != null
+                ? old.field
+                : returning && earlier.first['field_copy'] == 1);
+        final kind = {'field_copy': isField ? 1 : 0};
         if (old != null) {
           deviceNo = await _takeNextDevice(txn);
           prefix = old.prefix;
@@ -307,6 +330,9 @@ class DeviceRepository {
             'schema_version': request.schemaVersion,
             'license_id': request.licenseId,
             'paired_at': at,
+            ...kind,
+            // It sells from where the old one did.
+            'location_id': old.locationId,
           });
           // The replaced device stays as it is until the new phone has its
           // copy ([completeAdmission]).
@@ -325,6 +351,7 @@ class DeviceRepository {
               'license_id': request.licenseId,
               'paired_at': at,
               'revoked_at': null,
+              ...kind,
             },
             where: 'device_no = ?',
             whereArgs: [deviceNo],
@@ -344,6 +371,7 @@ class DeviceRepository {
             'schema_version': request.schemaVersion,
             'license_id': request.licenseId,
             'paired_at': at,
+            ...kind,
           });
         }
         // It starts from a new copy of the shop: nothing is kept for the
@@ -370,6 +398,7 @@ class DeviceRepository {
             'device_no': deviceNo,
             'name': request.name,
             'model': request.model,
+            if (isField) 'field': 1,
           },
         );
         final own = await txn.query(
@@ -389,8 +418,71 @@ class DeviceRepository {
           prefix: prefix,
           starts: old?.starts,
           name: old == null || old.name.isEmpty ? null : old.name,
+          field: isField,
         );
       });
+
+  /// HUB: device [deviceNo] IS A DISTRIBUTOR'S PHONE from now on, or none
+  /// any more (app 2.0.7, the owner's word). A connected one is cut off and
+  /// greets again at once; it sends what it has, then forgets — or gets —
+  /// the rest. Returns false when nothing changed.
+  Future<bool> setField(
+    int deviceNo, {
+    required bool field,
+    String approvedBy = '',
+  }) =>
+      _db.transaction((txn) async {
+        final identity = (await SyncRepository(txn).identity())!;
+        if (identity.role != DeviceRole.hub) {
+          throw WrongDeviceRoleException(identity.role);
+        }
+        if (await HubChange.moving(txn) == deviceNo) {
+          throw const MoveNotPossibleException('busy');
+        }
+        return _markField(txn, deviceNo, field: field, approvedBy: approvedBy);
+      });
+
+  /// HUB, at a greeting: the phone says that it holds the field copy, and
+  /// this main device never gave it one — it became the main device with an
+  /// old copy of the shop, or was put back from a backup of before. What the
+  /// owner had decided stands: the phone gets no more than it had.
+  Future<void> stillField(int deviceNo) => _db.transaction((txn) async {
+        if (await FieldCopy.given(txn, deviceNo) != FieldCopy.wholeShop) return;
+        await _markField(txn, deviceNo, field: true);
+      });
+
+  static Future<bool> _markField(
+    Transaction txn,
+    int deviceNo, {
+    required bool field,
+    String approvedBy = '',
+  }) async {
+    final rows = await txn.query(
+      'devices',
+      columns: ['name'],
+      where: 'device_no = ? AND is_hub = 0 AND field_copy != ?',
+      whereArgs: [deviceNo, field ? 1 : 0],
+      limit: 1,
+    );
+    if (rows.isEmpty) return false;
+    await txn.update(
+      'devices',
+      {'field_copy': field ? 1 : 0},
+      where: 'device_no = ?',
+      whereArgs: [deviceNo],
+    );
+    await AuditRepository(txn).log(
+      AuditAction.deviceField,
+      entityType: 'device',
+      details: {
+        'device_no': deviceNo,
+        'device_name': rows.first['name'],
+        'on': field ? 1 : 0,
+        if (approvedBy.isNotEmpty) 'approved_by': approvedBy,
+      },
+    );
+    return true;
+  }
 
   /// The adding of device [deviceNo] was never completed (the connection
   /// ended before the new device said it has its copy): it is no device of
@@ -521,10 +613,21 @@ class DeviceRepository {
         );
         final own = await txn.query(
           'devices',
-          columns: ['public_key'],
+          columns: ['public_key', 'uuid'],
           where: 'device_no = ?',
           whereArgs: [identity.deviceNo],
           limit: 1,
+        );
+        final mine = await SyncReader.rowsOf(
+          txn,
+          [
+            {
+              'tbl': SyncSchema.tableNo['devices'],
+              'row_uuid': own.first['uuid'],
+              'op': SyncSchema.opInsert,
+            },
+          ],
+          {},
         );
         return PairGrant(
           shopId: identity.shopId!,
@@ -534,6 +637,7 @@ class DeviceRepository {
           hubName: identity.deviceName,
           shopName: shopName,
           prefix: prefix,
+          hub: mine.values.firstOrNull?.toJson(),
         );
       });
 
@@ -864,6 +968,9 @@ class DeviceRepository {
         'role': DeviceRole.standalone.db,
         'shop_id': null,
         'ro_mask': 0,
+        // (What a distributor's phone did not hold it does not get any more
+        // either: the screen says so first.)
+        'field_copy': 0,
         'clock_offset_ms': 0,
         'paused': 1,
       },

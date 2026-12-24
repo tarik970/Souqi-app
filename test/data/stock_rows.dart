@@ -36,8 +36,16 @@ Future<int> _quietly(DatabaseExecutor db, Future<int> Function() make) async {
   return id;
 }
 
-/// A new row of [table] (one of `MigrationV15.newTables` or
-/// `MigrationV17.newTables`); its rowid.
+Future<int> _run(DatabaseExecutor db, int n) => db.insert('archive_runs', {
+      'created_at': 2000,
+      'range_from': 1000 * n,
+      'range_to': 1000 * n + 1,
+      'label': 'year $n',
+      'file_name': '$n.souqiarchive',
+    });
+
+/// A new row of [table] (one of `MigrationV15.newTables`,
+/// `MigrationV17.newTables` or `MigrationV18.newTables`); its rowid.
 Future<int> insertStockRow(DatabaseExecutor db, String table) async {
   final n = ++_n;
   Future<int> parent(Future<int> Function() make) => _quietly(db, make);
@@ -151,6 +159,22 @@ Future<int> insertStockRow(DatabaseExecutor db, String table) async {
         'currency_code': 'USD',
         'dated_at': 1000,
       });
+    case 'archived_stock':
+      return db.insert('archived_stock', {
+        'archive_id': await parent(() => _run(db, n)),
+        'product_id': await parent(() => insertProduct(db, name: 'Kept $n')),
+        'location_id': await parent(() => insertLocation(db)),
+        'qty_thousandths': -4000,
+        'sold_thousandths': 4000,
+      });
+    case 'archived_costs':
+      return db.insert('archived_costs', {
+        'archive_id': await parent(() => _run(db, n)),
+        'product_id': await parent(() => insertProduct(db, name: 'Cost $n')),
+        'average_e6': 500000000,
+        'cost_currency_code': 'SYP',
+        'made_at': 2000,
+      });
     case 'stock_movements':
       return insertMovement(
         db,
@@ -202,6 +226,8 @@ const Map<String, (String, Object?)> stockRowChange = {
   'transfer_receipt_items': ('sort_order', 3),
   'purchase_orders': ('cancelled_at', 3000),
   'purchase_order_items': ('sort_order', 3),
+  'archived_stock': ('qty_thousandths', -5000),
+  'archived_costs': ('average_e6', 600000000),
   'purchases': ('note', 'paid half'),
   'purchase_items': ('sort_order', 3),
   'purchase_returns': ('note', 'broken'),

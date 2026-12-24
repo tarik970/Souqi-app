@@ -10,6 +10,7 @@ import '../../domain/models/permission.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart' show baseMoneyProvider;
+import '../debts/debt_widgets.dart' show formatDay;
 import '../sync/sync_providers.dart';
 import '../sync/sync_text.dart';
 import '../users/authorize.dart';
@@ -45,9 +46,18 @@ typedef _PeriodKey = ({PlaceReportPeriod period, int? locationId});
   return (from: end.subtract(Duration(days: days)), to: end);
 }
 
-final _stockPerPlaceProvider = FutureProvider.autoDispose<List<PlaceStockLine>>(
-  (ref) => ref.watch(placeReportsProvider).stockPerPlace(),
-);
+final _stockPerPlaceProvider =
+    FutureProvider.autoDispose<List<PlaceStockLine>>((ref) async {
+  final lines = await ref.watch(placeReportsProvider).stockPerPlace();
+  if (!DeviceGate.isField) return lines;
+  // A distributor's phone knows its own place (app 2.0.7): the others are
+  // not shown as empty.
+  final known = await ref.watch(knownPlacesProvider.future);
+  return [
+    for (final line in lines)
+      if (known.any((place) => place.id == line.place.id)) line,
+  ];
+});
 
 final _movesProvider =
     FutureProvider.autoDispose.family<List<PlaceMoveLine>, _PeriodKey>((
@@ -60,6 +70,17 @@ final _movesProvider =
         to: range.to,
         locationId: key.locationId,
       );
+});
+
+/// The end of the last archived year, when it lies in the period.
+final _archivedProvider =
+    FutureProvider.autoDispose.family<DateTime?, PlaceReportPeriod>((
+  ref,
+  period,
+) async {
+  final range = _range(period, ref.watch(clockProvider)());
+  final until = await ref.watch(placeReportsProvider).archivedUntil();
+  return until != null && until.isAfter(range.from) ? until : null;
 });
 
 final _lossesProvider =
@@ -105,9 +126,13 @@ class _PlaceReportScreenState extends ConsumerState<PlaceReportScreen> {
     final costs = ref.watch(allowsProvider(Permission.viewCostProfit));
     final money = ref.watch(baseMoneyProvider);
     final places = ref.watch(allPlacesProvider).value ?? const {};
-    final choosable = ref.watch(stockPlacesProvider).value ?? const [];
+    final choosable = ref.watch(knownPlacesProvider).value ?? const [];
     String number(int value) => formatMinor(value, decimals: 0, locale: locale);
-    final key = (period: _period, locationId: _place);
+    final field = DeviceGate.isField;
+    final key = (
+      period: _period,
+      locationId: field ? choosable.firstOrNull?.id : _place,
+    );
     final stock = ref.watch(_stockPerPlaceProvider);
     final moves = ref.watch(_movesProvider(key));
     final losses = ref.watch(_lossesProvider(key));
@@ -220,22 +245,23 @@ class _PlaceReportScreenState extends ConsumerState<PlaceReportScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Row(
                 children: [
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: ChoiceChip(
-                      key: const ValueKey('place-report-all'),
-                      label: Text(l10n.locReportAllPlaces),
-                      selected: _place == null,
-                      onSelected: (_) => setState(() => _place = null),
+                  if (!field)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChoiceChip(
+                        key: const ValueKey('place-report-all'),
+                        label: Text(l10n.locReportAllPlaces),
+                        selected: _place == null,
+                        onSelected: (_) => setState(() => _place = null),
+                      ),
                     ),
-                  ),
                   for (final place in choosable)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ChoiceChip(
                         key: ValueKey('place-report-place-${place.id}'),
                         label: Text(placeName(l10n, place)),
-                        selected: _place == place.id,
+                        selected: key.locationId == place.id,
                         onSelected: (_) => setState(() => _place = place.id),
                       ),
                     ),
@@ -261,6 +287,16 @@ class _PlaceReportScreenState extends ConsumerState<PlaceReportScreen> {
               trailing: costs ? Text(money(line.valueBaseMinor)) : null,
             ),
           ),
+          if (ref.watch(_archivedProvider(key.period)).value
+              case final DateTime until)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                l10n.repMovesArchived(formatDay(until.toLocal(), locale)),
+                key: const ValueKey('place-report-archived'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           header(l10n.locReportLosses),
           section<PlaceLossLine>(
             losses,

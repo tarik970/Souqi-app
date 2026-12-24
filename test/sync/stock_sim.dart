@@ -112,7 +112,40 @@ abstract final class SimStock {
                   'sold ${row['last_sale_at']}',
       };
 
-  static Future<Map<String, String>> _averages(Database db) async {
+  /// LAW 3 on [device]: `stock_levels` is the sum of the movements it holds
+  /// and of what the archived years kept of theirs (app 2.0.7).
+  static Future<void> expectLevelsAreSums(
+    SimDevice device, {
+    String when = '',
+  }) async {
+    final sums = {
+      for (final row in await device.db.rawQuery(
+        'SELECT product_id, location_id, SUM(qty_thousandths) AS n FROM ('
+        'SELECT product_id, location_id, qty_thousandths '
+        'FROM stock_movements UNION ALL '
+        'SELECT product_id, location_id, qty_thousandths '
+        'FROM archived_stock) '
+        'WHERE product_id IS NOT NULL AND location_id IS NOT NULL '
+        'GROUP BY location_id, product_id',
+      ))
+        '${row['product_id']}@${row['location_id']}': row['n'],
+    };
+    final held = {
+      for (final row in await device.db.query('stock_levels'))
+        // (A place a distributor's phone sold from once and holds nothing of
+        // any more: 0 of nothing, never counted.)
+        if (sums.containsKey('${row['product_id']}@${row['location_id']}') ||
+            row['qty_thousandths'] != 0 ||
+            row['counted_at'] != null)
+          '${row['product_id']}@${row['location_id']}': row['qty_thousandths'],
+    };
+    expect(held, sums,
+        reason: '$when — ${device.name}: the stock is the sum of its '
+            'movements');
+  }
+
+  /// "product" → its average cost now.
+  static Future<Map<String, String>> averages(Database db) async {
     await db.transaction(StockLevels.refreshCosts);
     return {
       for (final row in await db.rawQuery(
@@ -156,40 +189,27 @@ abstract final class SimStock {
 
     // 3, on every device.
     for (final device in [main, ...others]) {
-      final sums = {
-        for (final row in await device.db.rawQuery(
-          'SELECT product_id, location_id, SUM(qty_thousandths) AS n '
-          'FROM stock_movements '
-          'WHERE product_id IS NOT NULL AND location_id IS NOT NULL '
-          'GROUP BY location_id, product_id',
-        ))
-          '${row['product_id']}@${row['location_id']}': row['n'],
-      };
-      final held = {
-        for (final row in await device.db.query('stock_levels'))
-          '${row['product_id']}@${row['location_id']}': row['qty_thousandths'],
-      };
-      expect(held, sums,
-          reason: '$when — ${device.name}: the stock is the sum of its '
-              'movements');
+      await expectLevelsAreSums(device, when: when);
     }
 
     // 1.
     final levels = await SimStock.levels(db);
-    final averages = await _averages(db);
+    final averaged = await averages(db);
     for (final device in others) {
       expect(await SimStock.levels(device.db), levels,
           reason: '$when — ${device.name} has the stock ${main.name} has');
-      expect(await _averages(device.db), averages,
+      expect(await averages(device.db), averaged,
           reason: '$when — ${device.name} has the averages ${main.name} has');
     }
     if (since == null) return;
 
-    // 2. (A count from before the last switch-on does not count any more.)
+    // 2. (A count from before the last switch-on does not count any more;
+    // one of an archived year is kept in the archive's figures.)
+    final cut = await StockLedger.cutMs(db);
     for (final level in await db.query(
       'stock_levels',
-      where: 'counted_at >= ?',
-      whereArgs: [since],
+      where: 'counted_at >= ? AND counted_at >= ?',
+      whereArgs: [since, cut],
     )) {
       final args = [
         level['product_id'],
@@ -208,8 +228,11 @@ abstract final class SimStock {
       ))
           .single;
       final upTo = (await db.rawQuery(
-        'SELECT SUM(qty_thousandths) AS n FROM stock_movements '
-        'WHERE product_id = ? AND location_id = ? AND moved_at <= ?',
+        'SELECT SUM(qty_thousandths) AS n FROM ('
+        'SELECT qty_thousandths FROM stock_movements '
+        'WHERE product_id = ?1 AND location_id = ?2 AND moved_at <= ?3 '
+        'UNION ALL SELECT qty_thousandths FROM archived_stock '
+        'WHERE product_id = ?1 AND location_id = ?2)',
         args,
       ))
           .single['n'];
@@ -332,6 +355,10 @@ class StockBook {
 
   int get length => _made.length;
 
+  /// The movements that went into an archive with their sales (app 2.0.7;
+  /// `ChaosVans` looks at each chunk that goes).
+  final Set<String> archived = {};
+
   static String _facts(Map<String, Object?> row) =>
       '${row['type']} ${row['qty_thousandths']} at ${row['moved_at']} '
       '(${row['counted_thousandths']})';
@@ -371,6 +398,7 @@ class StockBook {
       final row = held[id];
       if (row == null) {
         if (excused.contains(maker) || elsewhere.contains(id)) continue;
+        if (archived.contains(id)) continue;
         if (standing.contains(id)) {
           _refused[id] = maker;
         } else if (!_refused.containsKey(id)) {

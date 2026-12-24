@@ -70,7 +70,7 @@ class ProductsScreen extends ConsumerWidget {
               ),
               // Profit (1.2.0): the costs, by one percentage. Not there at
               // all while the feature is off.
-              if (featureOn(Feature.profit))
+              if (costsOn)
                 PopupMenuItem<void>(
                   key: const ValueKey('products-bulk-cost'),
                   enabled: !DeviceGate.isClient,

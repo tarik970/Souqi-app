@@ -1,4 +1,4 @@
-# Phone test: 2.0.5 and 2.0.6 (22), two phones
+# Phone test: 2.0.5, 2.0.6 and 2.0.7 (23), two phones
 
 This one list covers everything since 1.4.7 that was never tried on a phone:
 
@@ -6,18 +6,20 @@ This one list covers everything since 1.4.7 that was never tried on a phone:
   transfers and stocktakes** (2.0.2), the **activity log and alerts** (2.0.4)
 - what is new in 2.0.5: the cash drawer, keyboards and scanners,
   notifications, and some smaller things
-- and what is new in 2.0.6: what to order, orders, expiry dates, stock reports
-  and products from Excel (session 12).
+- what is new in 2.0.6: what to order, orders, expiry dates, stock reports
+  and products from Excel (session 12)
+- and what is new in 2.0.7: vans, a distributor's phone that does not get the
+  costs, and archiving a year with its stock (session 13).
 
 It replaces the lists `phone-test-2.0a`, `2.0b`, `2.0c` and `2.0.4`. You do
 not need those any more.
 
-There are **twelve sessions**. Do them in this order, because each one uses
+There are **thirteen sessions**. Do them in this order, because each one uses
 what the one before left behind. You can stop after any session and go on
 another day.
 
-**Already started with 2.0.5?** Go on with it. Before session 12 install 2.0.6
-on both phones: step 153.
+**Already started with 2.0.5 or 2.0.6?** Go on with it. Before session 12
+install 2.0.7 on both phones: step 153.
 
 ## What you need
 
@@ -54,10 +56,10 @@ on both phones: step 153.
 1. On A, print or share one invoice, the daily summary and the report of a
    closed shift. **Keep them.**
 2. Turn B offline and sell one Tea on B. Do not connect B again yet.
-3. Install `releases/2.0.6+22/souqi-2.0.6+22-arm64.apk` **on A only**, over
+3. Install `releases/2.0.7+23/souqi-2.0.7+23-arm64.apk` **on A only**, over
    the old version. (If a phone refuses it, use the `-universal.apk`.)
    *Expect:* A opens with its old data. Settings → About shows
-   **2.0.6 (22)**.
+   **2.0.7 (23)**.
 4. Turn B's Wi-Fi on. *Expect:* B says that the app has to be updated. Both
    phones still sell.
 5. Install the same file on B. *Expect:* B says "Synced", and the sale of
@@ -527,10 +529,10 @@ You need three users with a PIN each: you as the **owner**, a manager
 
 ### The update
 
-153. *Only if the phones still have 2.0.5:* install
-     `releases/2.0.6+22/souqi-2.0.6+22-arm64.apk` on A. *Expect:* B says that
+153. *Only if the phones still have 2.0.5 or 2.0.6:* install
+     `releases/2.0.7+23/souqi-2.0.7+23-arm64.apk` on A. *Expect:* B says that
      the app has to be updated, and both still sell. Install it on B.
-     *Expect:* "Synced", and Settings → About shows **2.0.6 (22)** on both.
+     *Expect:* "Synced", and Settings → About shows **2.0.7 (23)** on both.
 
 ### What to order
 
@@ -547,6 +549,8 @@ You need three users with a PIN each: you as the **owner**, a manager
      30 days.
 159. Change "Should last after it comes" from 7 to **30** days and open the
      supplier again. *Expect:* products that sell well ask for more.
+     *Expect also:* a product that was at 0 for some days says "Out of stock on
+     … of 30 days", and how many were sold in how many days in stock.
 160. Open the supplier of Tea, or add Tea with the search field: **2** cartons.
      *Expect:* "= 24 piece" below it.
 161. Tap Sugar and change the number. Go back without saving. *Expect:* it asks
@@ -623,6 +627,130 @@ You need three users with a PIN each: you as the **owner**, a manager
      on A **while it runs**. *Expect:* saving a sale is as fast as always. Close
      the app in the middle and open the page again. *Expect:* it offers to go
      on. Afterwards take it back.
+
+---
+
+## Session 13: vans, a distributor's phone, archiving a year (new in 2.0.7)
+
+**A is the shop, B is the distributor.** Both on the shop's Wi-Fi, both
+"Synced". You need "Several places" on and the place **Van 1** of session 7.
+
+### Before you start
+
+187. On A count Sugar **100**, Tea **50** and Oil **20** in the shop. Every one
+     of them needs a cost (receive one of each if it has none).
+188. On A: Stock → Van 1 → "Count" everything in it as **0**. (If something is
+     still on the way to it, receive it first.)
+189. On A look at Settings → Devices & sync. *Expect:* B is an ordinary device.
+
+### B becomes a distributor's phone
+
+190. **On B, offline:** sell 1 Tea. Leave the Wi-Fi off.
+191. On A: Settings → Stock → Places → "Where each device sells from" → B →
+     **Van 1**. *Expect:* the app offers to make B a distributor's phone and
+     says what it forgets and what it keeps. Say yes.
+192. Turn B's Wi-Fi on and wait for "Synced". *Expect:* the sale of step 190 is
+     on A. On B: **no** Purchases, no suppliers, no profit, no cost at any
+     product, also when you sign in as the Owner.
+193. On B open Stock. *Expect:* only Van 1. The stock of the shop and of the
+     Store is nowhere.
+194. On B open a customer with a debt, and an old invoice of A. *Expect:* both
+     are there, without a cost or a profit.
+195. On B open the activity log as the Owner. *Expect:* only what was done on B.
+196. On B: Settings → Devices & sync. *Expect:* it says that this is a
+     distributor's phone, and that it cannot become the main device. On A, B
+     has "Distributor's phone" under its name.
+197. On B: Settings → Backup & restore. *Expect:* a note that this backup is not
+     enough to bring the shop back.
+198. Close Souqi on B completely and open it again. *Expect:* everything as
+     before, and "Synced".
+
+### Load the van
+
+199. On A: Home → "Vans" → Van 1. *Expect:* B's name, "last contact" a moment
+     ago, and "The van is empty".
+200. "Load van" → "Today's sales" and then "Yesterday's sales". *Expect:* a list
+     from the sales of that day, or "There is nothing to fill in".
+201. Set the list to **20** Sugar, **10** Tea and **5** Oil. *Expect:* each line
+     says how many are in the van and how many the sender has. Send it.
+202. On B: Home. *Expect:* "A load waits for you to receive it". Try to sell a
+     Sugar **before** you receive it. *Expect:* it asks for the PIN, because
+     the van is empty. Do not sell.
+203. Receive everything on B. *Expect:* B has 20, 10 and 5. A has 80, 40 and 15
+     in the shop (or what it had, less the load).
+
+### A day on the road
+
+204. **Turn B's Wi-Fi off** for the whole part. If shifts are on, open one on B.
+205. On B sell **8** Sugar for cash, **3** Tea on credit to Ali, and take a
+     payment from Ali. *Expect:* each sale is saved in one tap.
+206. Try to sell **20** Sugar on B. *Expect:* refused without the PIN: there are
+     12. Do not sell.
+207. Return **1** Sugar on B. *Expect:* 13 Sugar in the van.
+208. On A open "Vans" → Van 1. *Expect:* the figures of before the drive, and
+     the time of the last contact.
+209. On A receive goods from a supplier, and change the **selling** price of Oil.
+
+### End of day
+
+210. On B, still offline: Home → "End of day". *Expect:* how much was sold and
+     the cash collected (or a note to count the cash first), and every product
+     with loaded, sold and "should be".
+211. Leave "Goes back" on. Tap Sugar: **2** damaged, **10** go back, so **1** is
+     missing. Leave Tea (7) and Oil (5) as they are.
+212. "End the day". *Expect:* it says what goes back, what is written off and
+     that one product has a difference. Confirm. *Expect:* the van is empty.
+     "Shift and drawer" leads to the shift.
+213. Turn B's Wi-Fi on. *Expect:* the new price of Oil is on B. **The supplier
+     and the purchase of step 209 are not.**
+214. On A open "Vans". *Expect:* "Goods brought back wait to be received".
+     Receive **10** Sugar, **7** Tea but only **4** Oil. *Expect:* the missing
+     Oil stays "on the way" until you say "Lost" or "Came later".
+215. On A: Van 1 → today. *Expect:* sales, returned, cash, "Damaged and missing"
+     and, with costs, the profit of the van after losses. The invoices of B
+     have a cost on A.
+216. On A, the activity log: *Expect:* "Van: end of day" once, with B's user.
+217. The next morning: "Load van" → "Last load". *Expect:* the goods of
+     step 201.
+
+### Back to an ordinary phone
+
+218. On A: Settings → Devices & sync → B → "Give it the whole shop again".
+     *Expect:* it asks, and says what B gets.
+219. Wait for "Synced" on B. *Expect:* costs, profit, suppliers, purchases and
+     every place are back, also the purchase of step 209. The costs of B's own
+     sales are the same as on A.
+220. Make it a distributor's phone again. **While it says it is syncing, close
+     Souqi on B** and open it again. *Expect:* it finishes, and there are no
+     costs and no suppliers.
+221. *Only if you have a third phone:* add it with the switch "Distributor's
+     phone" on. *Expect:* it has no suppliers and no costs from the first
+     second.
+
+### Merging products with an open order
+
+222. On A make a second product with the name **sugar** and order **10** of it.
+     Then merge the two (Products → ⋮ → "Merge duplicates"). *Expect:* the open order
+     names the Sugar that you kept, and "What to order" counts the 10.
+
+### Archiving a year
+
+You need sales of a past year. The phones have some if you used them last year.
+If not, skip this part and note it.
+
+223. On A write down the stock of Sugar, Tea and Oil in every place, their
+     costs, and the profit of last year. Make a backup.
+224. Settings → "Archive old years" → last year. **While it runs, sell on A.**
+     *Expect:* saving a sale is as fast as always.
+225. Compare with step 223. *Expect:* the same stock, the same costs, the same
+     profit.
+226. Wait for "Synced" on B. *Expect:* the same stock on B, and the old invoices
+     are gone there too.
+227. Stock → ⋮ → "Stock reports" → "Stock on a past date" → a day of last year.
+     *Expect:* it says that it cannot be told, because the sales were archived.
+     A day of this year works.
+228. On A, start the archive of another past period and close Souqi in the
+     middle. Open it again. *Expect:* it goes on, and the stock is right.
 
 ---
 

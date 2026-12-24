@@ -165,6 +165,12 @@ enum Feature {
 /// its state over (`appRestartProvider`), so no widget keeps an old answer.
 bool featureOn(Feature feature) => FeatureGate.isOn(feature);
 
+/// COSTS AND PROFIT ARE SHOWN ON THIS DEVICE (app 2.0.7): the profit
+/// feature is on, and this is not a distributor's phone, which holds none
+/// of them. The expenses go on asking [featureOn] for `Feature.profit`: a
+/// distributor records theirs.
+bool get costsOn => featureOn(Feature.profit) && !FeatureGate.withoutCosts;
+
 /// What the license allows, as [featureOn] reads it.
 ///
 /// Set from the checked license on every app start, on activation, and by
@@ -184,21 +190,23 @@ abstract final class FeatureGate {
   /// App 1.4.0 kept cash-drawer shifts on the Hub, so a CLIENT had none.
   /// SINCE APP 1.4.1 A CLIENT HAS ITS OWN SHIFTS (it opens, counts and
   /// closes them, and they go up to the main device with the rest of its
-  /// work): nothing is switched off for a client any more, and this mask
-  /// is empty on every device. The switch stays for the next feature that
-  /// only the main device has.
+  /// work): nothing is switched off for an ordinary client any more. A
+  /// DISTRIBUTOR'S PHONE (app 2.0.7) has no purchases: it does not hold
+  /// them.
   ///
   /// Set by `DeviceGate.apply` (lib/config/device_gate.dart) and by nothing
   /// else; [reset] leaves it alone — `DeviceGate.reset` clears it.
   static int _notOnThisDevice = 0;
 
-  /// Puts the device's role in force: [client] = this device is a client
-  /// of a shop. Only `DeviceGate` calls this.
-  static void applyDevice({required bool client}) =>
-      _notOnThisDevice = client ? _notOnAClient : 0;
+  /// This device holds no costs (a distributor's phone): see [costsOn].
+  static bool withoutCosts = false;
 
-  /// The features a client of a shop does not have: none since app 1.4.1.
-  static const int _notOnAClient = 0;
+  /// Puts the device's kind in force: [field] = this device is a
+  /// distributor's phone. Only `DeviceGate` calls this.
+  static void applyDevice({required bool field}) {
+    withoutCosts = field;
+    _notOnThisDevice = field ? Feature.purchases.bit : 0;
+  }
 
   /// The mask in force.
   static int get mask => _licensed;

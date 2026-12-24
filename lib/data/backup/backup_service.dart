@@ -17,6 +17,7 @@ import '../db/database_health.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/sync_repository.dart';
+import '../sync/field_copy.dart' show FieldPhone;
 import '../sync/hub_restore.dart';
 import 'database_snapshot.dart';
 import 'restore_journal.dart';
@@ -272,6 +273,9 @@ class BackupService {
         files: await (lockFree ? _describeAside : _describe)(files),
         kdf: BackupKdf(iterations: key.iterations, salt: key.salt),
         seal: seal,
+        // (Before schema 18 there was no such phone.)
+        ofFieldPhone: snapshot.schemaVersion >= 18 &&
+            await FieldPhone.holdsLess(db),
       );
       final bytes = manifest.toBytes();
       await File(outPath).parent.create(recursive: true);

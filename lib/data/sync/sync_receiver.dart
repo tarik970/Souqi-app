@@ -14,6 +14,8 @@ import 'archive_mirror.dart';
 import 'code_leases.dart' show CodeLeases;
 import 'correction_claims.dart';
 import 'customer_twins.dart';
+import 'field_copy.dart';
+import 'field_costs.dart';
 import 'hand_in.dart';
 import 'payment_intents.dart';
 import 'product_revival.dart';
@@ -215,7 +217,10 @@ class SyncReceiver {
             why[_key(row)] = refused;
           }
         }
-        // Those that waited: again and again while any of them gets in.
+        // Those that waited: again and again while any of them gets in —
+        // and, when none does any more, a row of a circle
+        // ([_Receive.openACircle]).
+        run.waiting = waiting;
         Future<void> retry() async {
           var progress = waiting.isNotEmpty;
           while (progress) {
@@ -230,7 +235,9 @@ class SyncReceiver {
                 why[key] = refused;
               }
             }
+            progress = progress || await run.openACircle() != null;
           }
+          await run.payLinks();
         }
 
         await retry();
@@ -439,6 +446,78 @@ class _Receive {
   /// (see [SyncReceiver.receive]).
   bool orphansAreGone = false;
 
+  /// The rows of the device that wait, by [SyncReceiver._key], as they are at
+  /// this moment. What one of them is waited for by is NOT gone, whatever
+  /// [orphansAreGone] says (app 2.0.7, chaos seed 30635: an old main device
+  /// handed in a cashier it had made, who had changed their own record; the
+  /// cashier waited for themselves, the shift for the cashier, the sale for
+  /// the shift — and the lines of the sale were given up as orphans, a moment
+  /// before the sale got in without them).
+  Map<String, WireRow> waiting = {};
+
+  /// The rows already let in by [openACircle].
+  final Set<String> _opened = {};
+
+  /// Links left empty by [openACircle], until [payLinks].
+  final List<
+      ({
+        String table,
+        Uint8List uuid,
+        String column,
+        String parent,
+        String to,
+        Object? none,
+      })> _links = [];
+  bool _opening = false;
+
+  /// ROWS THAT WAIT FOR EACH OTHER, or for themselves ([rowOfACircle]; what
+  /// `SyncApplier` does about rows that come down): one of them is written
+  /// without the link it cannot have yet. Returns that row; null = there is no
+  /// circle, or its rows are refused for another reason.
+  Future<WireRow?> openACircle() async {
+    while (waiting.isNotEmpty) {
+      final needs = <String, List<String>>{};
+      for (final MapEntry(:key, value: row) in waiting.entries) {
+        if (row.deleted || !SyncSchema.tableNo.containsKey(row.table)) continue;
+        final table = await _table(row.table);
+        for (final MapEntry(key: column, value: uuid) in row.parents.entries) {
+          if (uuid == null || !table.columns.contains(column)) continue;
+          final parent = table.parentOf(column, row.values);
+          if (parent == null || await _idOf(parent, uuid) != null) continue;
+          if (await _gone(parent, uuid)) continue;
+          (needs[key] ??= []).add('$parent:$uuid');
+        }
+      }
+      final key = rowOfACircle(needs, _opened);
+      if (key == null) return null;
+      _opened.add(key);
+      final owed = _links.length;
+      _opening = true;
+      try {
+        if (await apply(waiting[key]!) == null) return waiting.remove(key);
+      } finally {
+        _opening = false;
+      }
+      _links.removeRange(owed, _links.length);
+    }
+    return null;
+  }
+
+  /// The links [openACircle] left empty, now that what they point at is in.
+  Future<void> payLinks() async {
+    for (final link in _links) {
+      final id = await _idOf(link.parent, link.to);
+      if (id == null) continue;
+      // The row's own stamps stand: it is now what the device sent.
+      await txn.rawUpdate(
+        'UPDATE "${link.table}" SET "${link.column}" = ? '
+        'WHERE uuid = ? AND "${link.column}" IS ?',
+        [id, link.uuid, link.none],
+      );
+    }
+    _links.clear();
+  }
+
   /// The rows are a device's whole rows in a RECONCILE (app 1.4.3,
   /// `reconcile_receive.dart`), not its changes.
   bool reconcile = false;
@@ -640,6 +719,12 @@ class _Receive {
     final stamp = incoming['updated_at'];
     final latest = nowMs + SyncReceiver.maxAhead.inMilliseconds;
     if (stamp is int && stamp > latest) incoming['updated_at'] = latest;
+    if (reconcile && stamp is int && FieldCosts.unsaid(row)) {
+      // A FIELD PHONE'S COPY LACKS THE COSTS (app 2.0.7): it stands for the
+      // row until a device that has them brings its own — which then is the
+      // later one, by a hair.
+      incoming['updated_at'] = min(stamp, latest) - 1;
+    }
     for (final MapEntry(key: column, value: parentUuid)
         in row.parents.entries) {
       if (!table.columns.contains(column)) continue;
@@ -660,7 +745,22 @@ class _Receive {
         incoming[column] = id;
         continue;
       }
-      if (!orphansAreGone &&
+      if (_opening && !await _gone(parent, parentUuid)) {
+        if (table.cascade.contains(column) || !table.canBeEmpty(column)) {
+          return 'no $parent $parentUuid for $column';
+        }
+        _links.add((
+          table: table.name,
+          uuid: row.uuid,
+          column: column,
+          parent: parent,
+          to: parentUuid,
+          none: none,
+        ));
+        incoming[column] = none;
+        continue;
+      }
+      if ((!orphansAreGone || waiting.containsKey('$parent:$parentUuid')) &&
           !await _gone(parent, parentUuid) &&
           // A LINE OF AN INVOICE DELETED HERE leaves no tombstone of its own
           // (it went with its invoice — `SyncSchema.cascadeParents`): a row
@@ -670,17 +770,21 @@ class _Receive {
           !(parent == 'invoice_items' &&
               row.parents['invoice_id'] is String &&
               await _gone('invoices', row.parents['invoice_id']!)) &&
-          // An invoice that went with an archive the device had not heard
-          // of when it wrote this row (app 1.4.3): nothing waits for it —
+          // An invoice that went with an archive the device had not
+          // followed when it wrote this row (app 1.4.3): nothing waits for it —
           // but only once the device has sent everything ([allSent]). Until
           // then the invoice may simply come later in the batch: a row
           // travels at its newest line, so a sale corrected after it was
           // made comes AFTER its own ledger entry (chaos seed 1038: the
           // entry lost its link on the main device only).
+          // (Nor is it gone when the sale itself waits, in this very batch,
+          // for a place this device has not heard of: its lines were dropped
+          // and the sale stood without them, chaos 32058.)
           !(parent == 'invoices' &&
               !reconcile &&
               allSent &&
-              await ArchiveMirror.archivedSince(txn, cursor))) {
+              !waiting.containsKey('$parent:$parentUuid') &&
+              await ArchiveMirror.wentWithAnArchive(txn, parentUuid))) {
         return 'no $parent $parentUuid for $column';
       }
       // What it pointed at was deleted on the Hub while the device was
@@ -874,6 +978,9 @@ class _Receive {
       // OTHER STAMPS (a stamp from a wrong clock, taken here as "a moment
       // from now" when the row came another way — app 1.4.3, a reconcile)
       // is sent the Hub's: written once = the same everywhere, stamps too.
+      if (reconcile && await _costsAtLast(table, row, incoming, local)) {
+        return null;
+      }
       if (_compareStamps(row.values, local) != 0) {
         await _line(
           table.name,
@@ -888,6 +995,55 @@ class _Receive {
     return reconcile
         ? _reconciled(table, row, incoming, local)
         : _merge(table, row, incoming, local);
+  }
+
+  /// A ROW WRITTEN ONCE THAT IS HERE WITHOUT ITS COSTS, because a field phone
+  /// brought it (app 2.0.7, a main device restored from a backup), arrives
+  /// from a device that has them: they are taken — what a delivery cost is
+  /// said nowhere else. True when they were.
+  Future<bool> _costsAtLast(
+    SyncTable table,
+    WireRow row,
+    Map<String, Object?> incoming,
+    Map<String, Object?> local,
+  ) async {
+    final costs = {
+      for (final column in FieldCopy.columnsOf(table.name))
+        if (incoming[column] != null && local[column] == null)
+          column: incoming[column],
+    };
+    if (costs.isEmpty || FieldCosts.unsaid(row)) return false;
+    final uuid = local['uuid']! as Uint8List;
+    final later = _compareStamps(incoming, local) > 0;
+    await txn.update(
+      table.name,
+      {
+        ...costs,
+        'row_version': later
+            ? incoming['row_version']
+            : ((local['row_version'] as int?) ?? 0) + 1,
+        'updated_at': later ? incoming['updated_at'] : nowMs,
+        'device_id': later ? incoming['device_id'] : '$hubNo',
+      },
+      where: 'rowid = ?',
+      whereArgs: [local['@rowid']],
+    );
+    written++;
+    touched.add(table.name);
+    final columns = await _mergeColumns(table.name);
+    var mask = 0;
+    for (final column in costs.keys) {
+      final index = columns.indexOf(column);
+      if (index >= 0) mask |= 1 << SyncSchema.columnBit(index);
+    }
+    await _line(
+      table.name,
+      uuid,
+      SyncSchema.opUpdate,
+      cols: mask,
+      asSent: await _asSent(table, row),
+    );
+    return true;
   }
 
   Future<String?> _insert(
@@ -1407,10 +1563,24 @@ class _Receive {
           'suppliers' => await SupplierMergeRepository.isMergedAway(txn, uuid),
           _ => false,
         };
+    // THE SAME STAMPS, and a link that is empty there only: what it named
+    // was deleted on that device, and the link went without a word (an old
+    // main device that hands in: it had taken an import back, chaos 31765).
+    // Here the row it names is still there — so is the link.
+    final links = SyncSpec.references[table.name] ?? const <String, String>{};
+    final sameStamps = [
+      for (final column in const ['row_version', 'updated_at', 'device_id'])
+        incoming.containsKey(column) &&
+            SyncTable.same(local[column], incoming[column]),
+    ].every((same) => same);
     for (var i = 0; i < columns.length; i++) {
       final column = columns[i];
       if (!incoming.containsKey(column)) continue;
       if (SyncTable.same(local[column], incoming[column])) continue;
+      if (sameStamps && incoming[column] == null && links[column] != null) {
+        older = true;
+        continue;
+      }
       if (closedHere ||
           voidedHere && _voidColumns.contains(column) ||
           cancelledHere && _cancelColumns.contains(column) ||
@@ -1816,11 +1986,12 @@ class _Receive {
       'SELECT 1 FROM voucher_batches WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM customer_accounts WHERE default_product_id = ? UNION ALL '
       'SELECT 1 FROM stock_movements WHERE product_id = ? UNION ALL '
+      'SELECT 1 FROM archived_stock WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM purchase_items WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM purchase_order_items WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM stock_transfer_items WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM stocktake_lines WHERE product_id = ?) AS used',
-      [id, id, id, id, id, id, id, id],
+      [id, id, id, id, id, id, id, id, id],
     );
     return rows.first['used'] == 1;
   }

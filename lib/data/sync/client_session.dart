@@ -11,6 +11,7 @@ import '../repositories/sync_repository.dart';
 import 'code_leases.dart';
 import 'correction_claims.dart';
 import 'diagnostics.dart';
+import 'field_copy.dart';
 import 'hand_in.dart';
 import 'hub_change.dart';
 import 'reconcile.dart';
@@ -485,6 +486,9 @@ class ClientSession {
           // Which main device this device follows (app 1.4.3): `cursor` is
           // a position in THAT device's log.
           'epoch': identity.epoch,
+          // Whether it holds the field copy (app 2.0.7).
+          if (await FieldPhone.isOne(db)) 'field': 1,
+          if (await FieldPhone.mustCompare(db)) 'refill': 1,
           'cursor': await store.readInt(SyncStore.cursor),
           'pushed': await store.readInt(SyncStore.pushed),
           'pending': (await sync.pendingUploads()).shown,
@@ -558,6 +562,7 @@ class ClientSession {
         }
       }
       _mustReconcile = ok['reconcile'] == 1;
+      _field = ok['field'] == 1;
       // Greeted as a device of the shop — also one that believed it had
       // been removed (it was added again in place): it writes again.
       if (await RemovedDevice.welcomed(db)) events.onIdentity?.call();
@@ -598,6 +603,10 @@ class ClientSession {
       while (true) {
         // UP: everything this device has made…
         await _pushAll(inbox, sync);
+        // …THIS PHONE IS A FIELD PHONE NOW, or is none any more (app 2.0.7):
+        // it forgets what such a phone does not hold — once nothing of its
+        // own is unsent…
+        if (!await _keepToKind()) continue;
         // …EVERYTHING COMPARED, when this device's position means nothing
         // in the main device's log (or somebody asked for it)…
         await _reconcileIfDue(inbox);
@@ -678,6 +687,23 @@ class ClientSession {
         // The database was closed under the session (the app is leaving).
       }
     }
+  }
+
+  /// The main device said that this phone is a field phone.
+  bool _field = false;
+
+  /// False: something was made meanwhile that goes up first.
+  Future<bool> _keepToKind() async {
+    if (_field != await FieldPhone.isOne(db)) {
+      if (!_field) {
+        await FieldPhone.stop(db);
+      } else if (!await FieldPhone.become(db)) {
+        return false;
+      }
+      events.onIdentity?.call();
+    }
+    await FieldPhone.forget(db);
+    return true;
   }
 
   int _head = 0;

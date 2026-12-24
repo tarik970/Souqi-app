@@ -8,8 +8,10 @@ testing; 2.0.0+16 (schema 15, protocol 8) added stock, 2.0.1+17
 (protocol 9) purchases and 2.0.2+18 (protocol 10) several locations; 2.0.3+19
 (protocol 10) mends three chaos seeds, 2.0.4+20 (schema 16, protocol 11) is the
 activity log, 2.0.5+21 (protocol 12) two suppliers that are one and
-stocktakes opened on a counter, and 2.0.6+22 (schema 17, protocol 13) orders —
-see "What building 2.0.0 (stock) settled" and the six sections after it.** Where
+stocktakes opened on a counter, 2.0.6+22 (schema 17, protocol 13) orders, and
+2.0.7+23 (schema 18, protocol 14) distributors' phones and the stock of
+archived years — see "What building 2.0.0 (stock) settled" and the seven
+sections after it.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -1399,6 +1401,123 @@ not take the new rows: two new tables, and a count that is taken back.
   review list.
 - **A merge of two suppliers** takes the orders along, and undo brings them
   back.
+
+### What building 2.0.7 settled
+
+**Protocol 14, schema 18.** 2.0.6 and 2.0.7 refuse each other with "update the
+app"; each goes on selling meanwhile. An older app would show the stock of an
+archived year twice, and would not leave out what a distributor's phone must
+not get.
+
+**A device that holds less than the others.** Until now every device held the
+same rows. A distributor's phone (`devices.field_copy`, set on the main device)
+does not. `FieldCopy` is the one list of what is withheld, and every road a row
+can take reads it:
+
+- **The first copy** is written without the withheld rows and columns. They are
+  not in the file at any moment.
+- **The log**: a withheld row is skipped, not even its deletion is said. A
+  withheld column is **left out of the message**, not sent empty. So the phone
+  can tell "not said" from "there is none", and so can the main device.
+- **The comparison** checks the rows the phone should hold. Rows it holds and
+  should not are removed.
+- **What the phone sends** leaves the same columns out. The main device fills in
+  the cost of its sales, returns and cards itself (`FieldCosts`) and sends the
+  completed row to the other devices.
+- **"Equal stamps mean equal rows"** (the rule the engine rests on) still holds
+  between full devices. Towards a distributor's phone the comparison leaves the
+  withheld columns out on both sides.
+
+**Changing the kind, or the van.** The main device remembers which view a phone
+was last compared under. When it is another one now, the open connection is
+closed and the next greeting says the new kind.
+
+- *Becoming one:* the phone sends what it has, then shuts the withheld tables in
+  one transaction with "nothing is waiting", then forgets in small steps, then
+  compares. Killed anywhere in between, it goes on. A row that something unsent
+  still needs is left to the comparison.
+- *The whole shop again:* the comparison brings every row that lacks a withheld
+  column anew. Until it is through, the phone counts as one that holds less.
+
+**Who may lead.** A phone that holds less is never made the main device, neither
+by "Make this the main device" nor by a move; both sides check it. A phone that
+replaces a lost distributor's phone starts as one too. The hand-in of a removed one is taken like any other.
+
+**When the main device is lost** and another counter takes over that had not
+heard of the last change: a phone that is a distributor's says so and stays one.
+A phone that had been given the whole shop again is a distributor's phone again
+until the owner repeats the change; what only it knew of withheld things waits
+for the old main device's hand-in.
+
+A distributor's phone holds all sales but only the stock movements of its own
+place. When it brings sales back to a main device that never had them, that
+device writes their movements itself, from the lines, under the ids they had
+(`StockKeeper.broughtBack`). What such a sale of *another* device had cost is
+unknown, not guessed, until a full device brings it.
+
+A device that takes over in the middle of archiving a year drops the sums the
+old main device had sent so far and archives from its own invoices.
+
+A device that takes over and had **not followed a finished year yet** follows it
+before it compares invoices with anybody. The comparison therefore goes through
+the archive tables before the invoices: the new main device may hear of the year
+from the very device it compares with. Otherwise a counter that had followed the
+year was given its sales back, and kept them (chaos 30797).
+
+A phone that has **begun to forget** always compares at its next connection,
+whatever the main device believes it was given (`FieldPhone.compareKey`): with
+the rest it threw away what waited there of a year being archived (chaos 30820).
+
+A distributor's phone may **bring rows back** to a device that took over without
+having heard of its van. They are news there, and are kept. But that device may
+hold the phone for another place, and then they are not the phone's to keep: at
+the end of the comparison it asks which of them it does not hold (`unseen`), and
+removes those (chaos 31220).
+
+**A paper without its goods** (`CutPapers`). A counter takes the news in pieces,
+and may be cut between a paper and what it moved. If the main device is lost
+before the next connection, nobody has the other half (chaos 31467: a sale;
+31500: a transfer that was received). A counter therefore notes where its papers
+stood when a piece began that did not reach the end of the log, and drops the
+note when it has everything. When it takes over, it writes the goods of the
+papers that came since then, from their lines and under the ids they had. When
+another counter takes over, it names those papers at the end of the comparison
+and the new main device writes them. Sales, returns, deliveries, returns to a
+supplier, transfers, papers about a transfer and voids are covered. Older papers
+are never touched: a product that is counted today may not have been counted
+when it was sold. The one thing that cannot be known again is which returned
+goods went into the bin: they are back on the shelf until the next count.
+
+**A year that is half archived when the main device is lost.** The device that
+takes over finishes the year from the sales it holds, and does not take what
+another device had been told so far. It says so (`part` in the answer to `rows`),
+and that device lets go of those rows: kept beside the sales they would count
+twice (chaos 31960). And a day a counter added up by itself while it follows a
+year is its own business until it is done; it is never sent up in a comparison
+(`ArchiveMirror.ownRows`, chaos 31901).
+
+**A return taken on a distributor's phone** goes into the van, wherever the
+goods had been sold from: that phone does not see another place's stock.
+
+**Archived stock.** The main device adds the movements up and removes them in the
+same step as their invoices. `archived_stock` and `archived_costs` travel like
+other rows, and a counter puts the lines aside until it has all of the run, then
+swaps them for its own movements in the steps of `ArchiveMirror`. Its stock is
+right at every moment. A return of the next year keeps its movement without the
+link to the invoice. A distributor's phone gets the lines of its own place, and
+no average.
+
+**Merged products** take the open order lines along (`purchase_order_items` is
+no longer written once). A line that another device wrote for the old product
+meanwhile is counted for the kept one.
+
+**Rows that wait for each other** (a cashier who changed their own record; two
+who changed each other's) are opened on the receiving side too, in a push, a
+hand-in and a comparison: one is written without the link, the others follow,
+the link is set in the same transaction (`_Receive.openACircle`). Until now only
+the pulling side did this. And a row whose parent is itself waiting is never
+given up as an orphan: the lines of a sale were, a moment before the sale got in
+(chaos 30635).
 
 ---
 

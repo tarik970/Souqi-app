@@ -20,6 +20,7 @@ import 'ops_14d.dart';
 import 'shop_ops.dart';
 import 'sim_cards.dart';
 import 'simulator.dart';
+import 'van_sim.dart';
 
 /// CHAOS WITH CARD CODES: LEASED BLOCKS UNDER EVERYTHING THAT CAN GO WRONG
 /// (app 1.4.2).
@@ -92,7 +93,17 @@ void main() {
     test('cards, seed $seed', tags: asked == null ? null : 'slow', () async {
       final sim = await Sim.open(seed: seed);
       addTearDown(sim.close);
-      await _LeaseChaos(sim, Random(seed)).run();
+      final on = Platform.environment['SOUQI_VANS'] != 'off';
+      final chaos = _LeaseChaos(
+        sim,
+        Random(seed),
+        vanDice: Random(seed ^ 0x207),
+        vans: on && seed.isEven,
+        archives: on && (seed ~/ 2).isEven,
+      );
+      ShopOps.realArchives = chaos.vans.archives;
+      addTearDown(() => ShopOps.realArchives = false);
+      await chaos.run();
     }, timeout: const Timeout(Duration(minutes: 15)));
   }
 }
@@ -117,9 +128,27 @@ class _Lost {
 }
 
 class _LeaseChaos {
-  _LeaseChaos(this.sim, this.random) {
+  _LeaseChaos(
+    this.sim,
+    this.random, {
+    required Random vanDice,
+    bool vans = false,
+    bool archives = false,
+  }) {
+    this.vans = ChaosVans(
+      sim,
+      vanDice,
+      story.add,
+      vans: vans,
+      archives: archives,
+    );
     ops[sim.hub] = ShopOps(sim.hub.db, random, name: 'h');
   }
+
+  /// APP 2.0.7: in every other seed a counter that sells cards is a
+  /// distributor's phone with a van, now and then; in every other pair of
+  /// seeds the shop has a year behind it, which is archived meanwhile.
+  late final ChaosVans vans;
 
   final Sim sim;
   final Random random;
@@ -185,6 +214,7 @@ class _LeaseChaos {
   }
 
   Future<void> _run() async {
+    await vans.past(stock: false);
     await _works(sim.hub, 12);
     // One product with plenty, one the shop is always short of, one between.
     products
@@ -205,7 +235,12 @@ class _LeaseChaos {
     final backAt = loseAt + 1 + random.nextInt(4);
     for (var round = 0; round < rounds; round++) {
       story.add('--- round $round');
-      if (round == joinThirdAt) await _join('Counter 3');
+      if (round == joinThirdAt) {
+        await _join('Counter 3');
+        if (vans.vans) {
+          await vans.equip(active[vans.random.nextInt(active.length)]);
+        }
+      }
       if (round == removeAt) await _removeOneThatIsReached();
       if (round == loseAt) await _loseOne();
       if (round == decideAt) await _ownerDecides();
@@ -233,7 +268,9 @@ class _LeaseChaos {
           'book, '
           'grants ${(await _audit(AuditAction.codeLease)).length}, '
           'returns ${(await _audit(AuditAction.codeLeaseReturn)).length}, '
-          'late ${(await _audit(AuditAction.codeLateSale)).length}');
+          'late ${(await _audit(AuditAction.codeLateSale)).length}, '
+          'vans and archive ${vans.done}, ${vans.archived.length} sales '
+          'archived, ${vans.field.read} messages to distributors read');
     }
   }
 
@@ -243,6 +280,8 @@ class _LeaseChaos {
     // APP 1.4.3 — nothing is drawn for it while its features are off.
     if (_corrections && random.nextInt(6) == 0) return _takesBack();
     if (_handOver && random.nextInt(12) == 0) return _handsOver();
+    // (And the day goes on.)
+    if (vans.wants) await vans.step(active);
     final client = active[random.nextInt(active.length)];
     final product = products[random.nextInt(products.length)];
     // A phone that is lost goes on selling, more often than not.
@@ -737,7 +776,22 @@ class _LeaseChaos {
 
   Future<void> _allConverge(String when) async {
     story.add('everybody catches up ($when)');
-    await settleShop(sim, active, cuts: true, when: when);
+    if (vans.archives) {
+      do {
+        await settleShop(sim, active, cuts: true, when: when, compare: false);
+      } while (await vans.settleArchive(active));
+    }
+    await settleShop(
+      sim,
+      active,
+      cuts: true,
+      when: when,
+      compared: (device) async {
+        if (!await vans.isField(device)) return false;
+        await vans.expectField(device, when: when);
+        return true;
+      },
+    );
     await _expectOwners(when);
     // Every card is somewhere.
     final census = await cards.census();
@@ -801,6 +855,7 @@ class _LeaseChaos {
       },
       deletedInvoices: {
         for (final work in ops.values) ...work.deletedInvoices,
+        ...await vans.goneNow(),
       },
       deletedExpenses: {
         for (final work in ops.values) ...work.deletedExpenses,

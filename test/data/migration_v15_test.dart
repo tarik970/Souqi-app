@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/migrations/migration_v15.dart';
 import 'package:souqi/data/db/migrations/migration_v17.dart';
+import 'package:souqi/data/db/migrations/migration_v18.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -62,6 +63,8 @@ void main() {
     ...MigrationV17.newTables,
     'import_runs',
     'import_rows',
+    // Version 18 (the archive of old movements): migration_v18_test.dart.
+    ...MigrationV18.newTables,
   };
 
   Future<Map<String, String?>> normalised(Database db) async => {
@@ -98,7 +101,7 @@ void main() {
         final added = newColumns[table] ?? const <String>{};
         expect(after[table], hasLength(rows.length), reason: table);
         for (var i = 0; i < rows.length; i++) {
-          final row = Map.of(after[table]![i]);
+          final row = before18(table, after[table]![i]);
           for (final column in added) {
             expect(row.containsKey(column), isTrue, reason: '$table.$column');
             final value = row.remove(column);
@@ -154,7 +157,10 @@ void main() {
     for (final MapEntry(key: table, value: columns) in before.entries) {
       final now = await SyncSchema.mergeColumns(db, table);
       expect(now.take(columns.length), columns, reason: table);
-      expect(now.skip(columns.length).toSet(), newColumns[table],
+      expect(
+          now.skip(columns.length).toSet().difference(
+              {...?v18AddedColumns[table]?.keys}),
+          newColumns[table],
           reason: table);
     }
   });

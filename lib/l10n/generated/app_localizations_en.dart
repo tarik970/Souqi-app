@@ -6644,6 +6644,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The invoices of this period changed while the file was being written. Nothing was removed — try again.';
 
   @override
+  String get archiveYearRefusedStocktake =>
+      'A stocktake that was started in this period is still open. Finish or cancel it first.';
+
+  @override
   String archiveYearConfirmTitle(String label) {
     return 'Archive $label?';
   }
@@ -9910,6 +9914,334 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auditDeviceReplace => 'A device was replaced by a new phone';
 
   @override
+  String get auditDeviceField =>
+      'A device was made a distributor\'s phone, or an ordinary one again';
+
+  @override
+  String get fieldOn => 'Distributor\'s phone';
+
+  @override
+  String get fieldOff => 'Ordinary device';
+
+  @override
+  String get fieldNoFigures =>
+      'This is a distributor\'s phone: costs, profit and suppliers are only on the main device.';
+
+  @override
+  String get fieldSwitchHint =>
+      'Costs, profit, suppliers, purchases and the stock of other places never reach it.';
+
+  @override
+  String get fieldMakeButton => 'Make it a distributor\'s phone';
+
+  @override
+  String fieldMakeTitle(String name) {
+    return 'Make «$name» a distributor\'s phone?';
+  }
+
+  @override
+  String get fieldMakeText =>
+      'It forgets costs, profit, suppliers, purchases, the stock of other places and what others did, and never gets them again.\n\nIt keeps the products and their selling prices, the customers and what they owe, the invoices without their costs, and the names of users and places.\n\nIt happens when it is next connected, after it has sent everything it has.';
+
+  @override
+  String get fieldMakeConfirm => 'Distributor\'s phone';
+
+  @override
+  String get fieldStopButton => 'Give it the whole shop again';
+
+  @override
+  String fieldStopTitle(String name) {
+    return 'Give «$name» the whole shop again?';
+  }
+
+  @override
+  String get fieldStopText =>
+      'When it is next connected it gets costs, profit, suppliers, purchases and the stock of every place.';
+
+  @override
+  String get fieldStopConfirm => 'Give it everything';
+
+  @override
+  String fieldChanged(String name) {
+    return 'Saved. It takes effect when «$name» is connected.';
+  }
+
+  @override
+  String fieldNoMove(String name) {
+    return '«$name» is a distributor\'s phone and does not hold the whole shop, so it cannot become the main device. Give it the whole shop first and wait until it has synced.';
+  }
+
+  @override
+  String get fieldNoPromote =>
+      'A distributor\'s phone cannot become the main device: it does not hold the whole shop. If the main device is lost, use another device of the shop or a backup.';
+
+  @override
+  String get fieldNote =>
+      'Distributor\'s phone: it holds the products and their selling prices, the customers and what they owe, the invoices without their costs, and the stock of its own place only. No costs, no profit, no suppliers.';
+
+  @override
+  String get fieldBackupNote =>
+      'A backup of a distributor\'s phone is not enough to bring the shop back: it has no costs, suppliers or purchases. The complete backup is the main device\'s.';
+
+  @override
+  String get vanTitle => 'Vans';
+
+  @override
+  String get vanNone => 'No vans yet. Add one under Places in the settings.';
+
+  @override
+  String get vanNoPhone => 'No phone sells from it';
+
+  @override
+  String vanContact(String device, String when) {
+    return '$device · last contact $when';
+  }
+
+  @override
+  String vanContactNever(String device) {
+    return '$device · not connected yet';
+  }
+
+  @override
+  String get vanAsOf =>
+      'Everything here is as of the last contact. What was sold since then appears when the phone is on the shop\'s Wi-Fi.';
+
+  @override
+  String get vanEmpty => 'The van is empty';
+
+  @override
+  String vanLoadsWaiting(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count loads not received in the van',
+      one: '1 load not received in the van',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vanBackWaiting(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: 'Goods brought back $count times wait to be received',
+      one: 'Goods brought back wait to be received',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vanLoad => 'Load van';
+
+  @override
+  String get vanLoadHint =>
+      'Choose what the list starts from, or search and scan products.';
+
+  @override
+  String get vanFillToday => 'Today\'s sales';
+
+  @override
+  String get vanFillYesterday => 'Yesterday\'s sales';
+
+  @override
+  String vanFillDay(String day) {
+    return 'Sales of $day';
+  }
+
+  @override
+  String get vanFillLast => 'Last load';
+
+  @override
+  String get vanFillNothing => 'There is nothing to fill in.';
+
+  @override
+  String vanLineHave(String van, String shop) {
+    return 'in the van $van · at the sender $shop';
+  }
+
+  @override
+  String get vanOpenStock => 'Stock of the van';
+
+  @override
+  String vanFigInvoices(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count invoices',
+      one: '1 invoice',
+      zero: 'No invoices',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vanFigSold => 'Sold';
+
+  @override
+  String get vanFigReturns => 'Returned by customers';
+
+  @override
+  String get vanFigCash => 'Cash collected';
+
+  @override
+  String get vanFigCashToday => 'Cash collected today';
+
+  @override
+  String get vanFigCashHidden =>
+      'Count the cash first: the expected amount is shown after the shift is closed.';
+
+  @override
+  String get vanFigLosses => 'Damaged and missing';
+
+  @override
+  String get vanFigNet => 'Profit of the van after losses';
+
+  @override
+  String get vanFigNetHint =>
+      'Without expenses: those belong to the whole shop.';
+
+  @override
+  String get vanDayTitle => 'End of day';
+
+  @override
+  String get vanDayWaiting =>
+      'Receive the load first: what is not received is not in the van\'s stock.';
+
+  @override
+  String get vanDayGoods => 'What is left in the van';
+
+  @override
+  String get vanDayAllBack => 'Goes back';
+
+  @override
+  String get vanDayAllStays => 'Stays in the van';
+
+  @override
+  String get vanDayTo => 'Goes back to';
+
+  @override
+  String get vanDayHint =>
+      'Look at the goods and tap every product that is damaged or not as listed.';
+
+  @override
+  String get vanDayNothing => 'There are no goods in the van.';
+
+  @override
+  String vanDayShould(String qty) {
+    return 'should be $qty';
+  }
+
+  @override
+  String get vanDayUncounted => 'not counted in the van yet';
+
+  @override
+  String vanDayLoaded(String qty) {
+    return 'loaded $qty';
+  }
+
+  @override
+  String vanDaySold(String qty) {
+    return 'sold $qty';
+  }
+
+  @override
+  String vanDayBackQty(String qty) {
+    return 'back $qty';
+  }
+
+  @override
+  String vanDayStaysQty(String qty) {
+    return 'stays $qty';
+  }
+
+  @override
+  String vanDayDamagedQty(String qty) {
+    return 'damaged $qty';
+  }
+
+  @override
+  String vanDayMissingQty(String qty) {
+    return 'missing $qty';
+  }
+
+  @override
+  String vanDayExtraQty(String qty) {
+    return 'extra $qty';
+  }
+
+  @override
+  String get vanDayBackField => 'Goes back to the shop';
+
+  @override
+  String get vanDayDamagedField => 'Damaged';
+
+  @override
+  String get vanDayStaysField => 'Stays in the van';
+
+  @override
+  String get vanDayFinish => 'End the day';
+
+  @override
+  String get vanDayConfirm => 'End the day?';
+
+  @override
+  String vanDayConfirmBack(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other:
+          '$count products go back; the shop counts them when it receives them.',
+      one: '1 product goes back; the shop counts it when it receives it.',
+      zero: 'Nothing goes back to the shop.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vanDayConfirmDamaged(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products with damaged goods: written off.',
+      one: '1 product with damaged goods: written off.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vanDayConfirmMissing(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count products with a difference: recorded with your name.',
+      one: '1 product with a difference: recorded with your name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vanDayDone => 'The van\'s day is ended.';
+
+  @override
+  String get vanDayDoneBack =>
+      'The goods are on their way to the shop, which receives and counts them.';
+
+  @override
+  String get vanDayToShift => 'Shift and drawer';
+
+  @override
+  String vanHomeLoad(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count loads wait for you to receive them',
+      one: 'A load waits for you to receive it',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get auditCodeKeyImport => 'Card key taken over from a backup';
 
   @override
@@ -11356,6 +11688,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String stkLeft(String qty) {
     return '$qty left';
   }
+
+  @override
+  String get stkLeftArchived => 'Archived year';
 
   @override
   String get stkMoveOpening => 'First count';
@@ -13536,6 +13871,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actTransferCancel => 'Transfer cancelled';
 
   @override
+  String get actVanDayEnd => 'Van: end of day';
+
+  @override
+  String actFactVanBack(String count) {
+    return 'products back to the shop: $count';
+  }
+
+  @override
+  String actFactVanDamaged(String count) {
+    return 'products damaged: $count';
+  }
+
+  @override
+  String actFactVanMissing(String count) {
+    return 'products with a difference: $count';
+  }
+
+  @override
   String get actSupplierPayment => 'Supplier paid';
 
   @override
@@ -14345,7 +14698,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ordSoldHint =>
-      'Sold per day comes from the last 30 days. Days a product was out of stock lower it: look at those products yourself.';
+      'Sold per day comes from the last 30 days, over the days a product was in stock. One that is often out is suggested higher.';
 
   @override
   String get ordNotCountedHint =>
@@ -14383,6 +14736,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String ordSold(String qty, String days) {
     return '$qty sold in $days';
+  }
+
+  @override
+  String ordSoldInStock(String qty, String days) {
+    return '$qty sold in $days in stock';
   }
 
   @override
@@ -14658,6 +15016,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get repPastBefore =>
       'Stock was not kept yet on that day: what is shown is not complete.';
+
+  @override
+  String repPastArchived(String date) {
+    return 'The sales before $date were archived, so the stock on an earlier day cannot be told.';
+  }
+
+  @override
+  String repMovesArchived(String date) {
+    return 'Sales and returns before $date were archived and are not in this list.';
+  }
 
   @override
   String get repPastRates => 'Valued at today’s exchange rates';

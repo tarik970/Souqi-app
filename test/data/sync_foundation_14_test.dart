@@ -6,6 +6,7 @@ import 'package:souqi/core/format/document_number.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/migrations/migration_v15.dart';
 import 'package:souqi/data/db/migrations/migration_v17.dart';
+import 'package:souqi/data/db/migrations/migration_v18.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
@@ -292,7 +293,8 @@ class _World {
         return db.insert('audit_log', {'created_at': 6000, 'action': 'ZZ'});
     }
     if (MigrationV15.newTables.contains(table) ||
-        MigrationV17.newTables.contains(table)) {
+        MigrationV17.newTables.contains(table) ||
+        MigrationV18.newTables.contains(table)) {
       return insertStockRow(db, table);
     }
     throw ArgumentError.value(table, 'table', 'no row for this table');

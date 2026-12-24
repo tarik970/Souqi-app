@@ -12,6 +12,7 @@ import 'package:souqi/data/sync/review_list.dart';
 import 'package:souqi/core/sync/link.dart';
 import 'package:souqi/data/sync/sync_outbox.dart';
 import 'package:souqi/data/sync/sync_protocol.dart';
+import 'package:souqi/data/sync/sync_reader.dart';
 import 'package:souqi/domain/models/hub_only.dart';
 import 'package:souqi/domain/models/stock.dart';
 import 'package:souqi/domain/models/transfer.dart';
@@ -882,5 +883,85 @@ void main() {
       );
       await SimPlaces.expectPlaceLaw(two, const [], when: 'promoted');
     });
+  });
+
+  test(
+      'CUT BETWEEN A SALE AND ITS GOODS, and then the main device is lost: '
+      'the counter that takes over gets the sale from the other one, and its '
+      'goods leave the shelf (chaos seed 31467)', () async {
+    await SimStock.switchOn(sim.hub);
+    await SimStock.count(sim.hub, tea, 10);
+    await SimStock.count(sim.hub, sugar, 10);
+    await laws('counted');
+    await shop.sell(sim.hub, {tea: 2, sugar: 1});
+    // Counter 2 is away. Counter 3 gets the papers, and the line is cut
+    // before the first of the movements.
+    three.batchLimit = 1;
+    final cut = await sim.sync(
+      three,
+      cutHubBefore: (message) =>
+          message.type == SyncMessageType.rows &&
+          SyncBatch.fromJson(message.json)
+              .rows
+              .any((row) => row.table == 'stock_movements'),
+    );
+    expect(cut.cut, isTrue);
+    expect(await three.db.query('invoices'), hasLength(1));
+    expect(await movements(three), isEmpty);
+
+    final old = sim.hub;
+    await HubChange.promote(two.db, approvedBy: 'Owner');
+    sim.hub = two;
+    sim.clients.remove(two);
+    await HubMoves.followOverCode(sim, three, two);
+    await laws('the new main device');
+    expect(await movements(two), hasLength(2)); // (one per line)
+    expect(await SimStock.of(two, tea), 8);
+    expect(await SimStock.of(three, tea), 8);
+    expect(await SimStock.of(three, sugar), 9);
+    await old.close();
+  });
+
+  test(
+      'A PRODUCT DELETED ON THE OLD MAIN DEVICE AND SOLD ON THE COUNTER THAT '
+      'TOOK OVER, which never heard of the delete: the hand-in does not take '
+      'the product from the sold line (chaos seed 31765)', () async {
+    final rice = await shop.product(sim.hub, 'Rice');
+    await SimStock.switchOn(sim.hub);
+    await laws('begun');
+    expect(
+      await ProductRepository(sim.hub.db).delete(
+        (await SimShop.idOf(sim.hub, 'products', rice))!,
+      ),
+      ProductDeleteResult.deleted,
+    );
+    await shop.sell(two, {rice: 3, tea: 1});
+    // Its sale is on the main device; the delete has not come here yet.
+    await sim.sync(
+      two,
+      cutHubBefore: (message) => message.type == SyncMessageType.rows,
+    );
+    expect(await sim.hub.db.query('invoices'), hasLength(1));
+    final old = sim.hub;
+    await HubChange.promote(two.db, approvedBy: 'Owner');
+    sim.hub = two;
+    sim.clients.remove(two);
+    await HubMoves.followOverCode(sim, three, two);
+    await laws('the new main device');
+    expect(await HubMoves.tell(sim, two, old), isTrue);
+    await HubChange.retireReplaced(old.db);
+    expect((await sim.sync(old)).handedIn, isTrue);
+    await laws('the old one is back');
+    expect(await SimStock.of(two, rice), -3);
+    for (final device in [two, three]) {
+      final lines = await device.db.query('invoice_items');
+      expect(lines, hasLength(2), reason: device.name);
+      expect(
+        [for (final line in lines) line['product_id']],
+        everyElement(isNotNull),
+        reason: device.name,
+      );
+    }
+    await old.close();
   });
 }

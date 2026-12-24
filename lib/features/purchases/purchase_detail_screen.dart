@@ -475,7 +475,7 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
         ? ref.watch(unpaidOfPurchaseProvider(_id)).value ?? 0
         : 0;
     final changed =
-        costs && featureOn(Feature.profit) && !purchase.isVoided
+        costs && costsOn && !purchase.isVoided
             ? ref.watch(changedCostsProvider(_id)).value ?? const []
             : const <ChangedCost>[];
     final mayReturn = !purchase.isVoided &&

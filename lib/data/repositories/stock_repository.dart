@@ -328,6 +328,7 @@ class StockRepository {
       whereArgs: [productId, locationId],
     );
     var after = level.isEmpty ? 0 : level.first['qty_thousandths']! as int;
+    final cut = await StockLedger.cutMs(_db);
     final rows = await _db.rawQuery(
       'SELECT m.*, u.name AS user_name, '
       '(SELECT 1 FROM stock_movements b WHERE b.reverses_id = m.id) '
@@ -363,7 +364,8 @@ class StockRepository {
           reversed: row['reversed'] == 1,
           undoesCount: row['undoes_count'] == 1,
           userName: row['user_name'] as String?,
-          runningThousandths: after,
+          // (The sales between the lines of an archived year are gone.)
+          runningThousandths: (row['moved_at']! as int) < cut ? null : after,
         ),
       );
       after -= qty;
@@ -403,53 +405,77 @@ class StockRepository {
     String? note,
     DateTime? expiresAt,
   }) =>
-      _db.transaction((txn) async {
-        final ledger = await mayWrite(txn);
-        var total = countedThousandths;
-        final there = await txn.query(
-          'stock_levels',
-          columns: ['qty_thousandths'],
-          where: 'product_id = ? AND location_id = ?',
-          whereArgs: [productId, locationId],
-        );
-        if (add) {
-          if (there.isNotEmpty) {
-            total += there.first['qty_thousandths']! as int;
-          }
-          // (More sold than there was, and then found: never below none.)
-          if (total < 0) total = 0;
-        }
-        await ledger.count(
+      _db.transaction(
+        (txn) => countIn(
+          txn,
           productId: productId,
           locationId: locationId,
-          countedThousandths: total,
+          countedThousandths: countedThousandths,
+          add: add,
           note: note,
-          expiresAt: countedThousandths > 0 ? expiresAt : null,
-          // (Of a second shelf only what stands on it has the date.)
-          datedThousandths: add ? countedThousandths : null,
-        );
-        final product = (await txn.rawQuery(
-          'SELECT p.name, u.name_ar, u.name_en FROM products p '
-          'LEFT JOIN units u ON u.id = p.unit_id WHERE p.id = ?',
-          [productId],
-        ))
-            .firstOrNull;
-        await AuditRepository(txn).log(
-          AuditAction.stockCount,
-          entityType: 'product',
-          entityId: productId,
-          productName: product?['name'] as String?,
-          details: {
-            'qty_from': there.firstOrNull?['qty_thousandths'],
-            'qty_to': total,
-            'unit': product?['name_ar'],
-            'unit_en': product?['name_en'],
-            'location_name': await ActivityLog.place(txn, locationId),
-            'note': _said(note),
-          },
-        );
-        return total;
-      });
+          expiresAt: expiresAt,
+        ),
+      );
+
+  /// [count] inside a transaction of the caller's. [at]: when it was counted
+  /// — for papers that belong together and are dated one after another.
+  static Future<int> countIn(
+    DatabaseExecutor txn, {
+    required int productId,
+    required int locationId,
+    required int countedThousandths,
+    bool add = false,
+    String? note,
+    DateTime? expiresAt,
+    DateTime? at,
+  }) async {
+    final ledger = await mayWrite(txn);
+    var total = countedThousandths;
+    final there = await txn.query(
+      'stock_levels',
+      columns: ['qty_thousandths'],
+      where: 'product_id = ? AND location_id = ?',
+      whereArgs: [productId, locationId],
+    );
+    if (add) {
+      if (there.isNotEmpty) {
+        total += there.first['qty_thousandths']! as int;
+      }
+      // (More sold than there was, and then found: never below none.)
+      if (total < 0) total = 0;
+    }
+    await ledger.count(
+      productId: productId,
+      locationId: locationId,
+      countedThousandths: total,
+      at: at,
+      note: note,
+      expiresAt: countedThousandths > 0 ? expiresAt : null,
+      // (Of a second shelf only what stands on it has the date.)
+      datedThousandths: add ? countedThousandths : null,
+    );
+    final product = (await txn.rawQuery(
+      'SELECT p.name, u.name_ar, u.name_en FROM products p '
+      'LEFT JOIN units u ON u.id = p.unit_id WHERE p.id = ?',
+      [productId],
+    ))
+        .firstOrNull;
+    await AuditRepository(txn).log(
+      AuditAction.stockCount,
+      entityType: 'product',
+      entityId: productId,
+      productName: product?['name'] as String?,
+      details: {
+        'qty_from': there.firstOrNull?['qty_thousandths'],
+        'qty_to': total,
+        'unit': product?['name_ar'],
+        'unit_en': product?['name_en'],
+        'location_name': await ActivityLog.place(txn, locationId),
+        'note': _said(note),
+      },
+    );
+    return total;
+  }
 
   static String? _said(String? note) {
     final text = note?.trim() ?? '';
@@ -464,17 +490,40 @@ class StockRepository {
     String? note,
     String? approvedBy,
   }) =>
-      _db.transaction((txn) async {
-        final ledger = await mayWrite(txn);
-        final id = await ledger.writeOff(
+      _db.transaction(
+        (txn) => writeOffIn(
+          txn,
           productId: productId,
           locationId: locationId,
           qtyThousandths: qtyThousandths,
           reason: reason,
           note: note,
-        );
-        await _logMovement(txn, AuditAction.stockWriteOff, id, approvedBy);
-      });
+          approvedBy: approvedBy,
+        ),
+      );
+
+  /// [writeOff] inside a transaction of the caller's.
+  static Future<void> writeOffIn(
+    DatabaseExecutor txn, {
+    required int productId,
+    required int locationId,
+    required int qtyThousandths,
+    required WriteOffReason reason,
+    String? note,
+    String? approvedBy,
+    DateTime? at,
+  }) async {
+    final ledger = await mayWrite(txn);
+    final id = await ledger.writeOff(
+      productId: productId,
+      locationId: locationId,
+      qtyThousandths: qtyThousandths,
+      reason: reason,
+      note: note,
+      at: at,
+    );
+    await _logMovement(txn, AuditAction.stockWriteOff, id, approvedBy);
+  }
 
   /// Takes a write-off back. False when it was already.
   Future<bool> cancelWriteOff(int movementId, {String? approvedBy}) =>

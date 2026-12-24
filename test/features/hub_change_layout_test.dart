@@ -29,7 +29,7 @@ void main() {
     required String locale,
     Widget Function(BuildContext context)? open,
     HubChangeView? hubView,
-    ({PromoteInfo? info, bool handOverDue})? client,
+    ({PromoteInfo? info, bool handOverDue, bool holdsLess})? client,
   }) async {
     const dpr = 2.0;
     tester.view.devicePixelRatio = dpr;
@@ -50,7 +50,7 @@ void main() {
                 hubView ?? const HubChangeView(HubChangeState(), {}),
           ),
           hubChangeClientProvider.overrideWith(
-            (ref) async => client ?? (info: null, handOverDue: false),
+            (ref) async => client ?? (info: null, handOverDue: false, holdsLess: false),
           ),
         ],
         child: MaterialApp(
@@ -252,6 +252,7 @@ void main() {
             unsent: 3,
           ),
           handOverDue: true,
+          holdsLess: false,
         ),
       );
       expect(find.byKey(const ValueKey('hubm-handover-waiting')), findsOneWidget);

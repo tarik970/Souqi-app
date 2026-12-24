@@ -66,8 +66,8 @@ void main() {
   group('schema', () {
     test('user_version is the latest migration', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
-      expect(rows.first.values.first, 17);
-      expect(AppDatabase.schemaVersion, 17);
+      expect(rows.first.values.first, 18);
+      expect(AppDatabase.schemaVersion, 18);
     });
 
     test('foreign keys are enforced', () async {

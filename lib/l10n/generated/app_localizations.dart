@@ -10700,6 +10700,12 @@ abstract class AppLocalizations {
   /// **'The invoices of this period changed while the file was being written. Nothing was removed — try again.'**
   String get archiveYearRefusedChanged;
 
+  /// No description provided for @archiveYearRefusedStocktake.
+  ///
+  /// In en, this message translates to:
+  /// **'A stocktake that was started in this period is still open. Finish or cancel it first.'**
+  String get archiveYearRefusedStocktake;
+
   /// No description provided for @archiveYearConfirmTitle.
   ///
   /// In en, this message translates to:
@@ -15479,6 +15485,450 @@ abstract class AppLocalizations {
   /// **'A device was replaced by a new phone'**
   String get auditDeviceReplace;
 
+  /// No description provided for @auditDeviceField.
+  ///
+  /// In en, this message translates to:
+  /// **'A device was made a distributor\'s phone, or an ordinary one again'**
+  String get auditDeviceField;
+
+  /// No description provided for @fieldOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Distributor\'s phone'**
+  String get fieldOn;
+
+  /// No description provided for @fieldOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordinary device'**
+  String get fieldOff;
+
+  /// No description provided for @fieldNoFigures.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a distributor\'s phone: costs, profit and suppliers are only on the main device.'**
+  String get fieldNoFigures;
+
+  /// No description provided for @fieldSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs, profit, suppliers, purchases and the stock of other places never reach it.'**
+  String get fieldSwitchHint;
+
+  /// No description provided for @fieldMakeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it a distributor\'s phone'**
+  String get fieldMakeButton;
+
+  /// No description provided for @fieldMakeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make «{name}» a distributor\'s phone?'**
+  String fieldMakeTitle(String name);
+
+  /// No description provided for @fieldMakeText.
+  ///
+  /// In en, this message translates to:
+  /// **'It forgets costs, profit, suppliers, purchases, the stock of other places and what others did, and never gets them again.\n\nIt keeps the products and their selling prices, the customers and what they owe, the invoices without their costs, and the names of users and places.\n\nIt happens when it is next connected, after it has sent everything it has.'**
+  String get fieldMakeText;
+
+  /// No description provided for @fieldMakeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Distributor\'s phone'**
+  String get fieldMakeConfirm;
+
+  /// No description provided for @fieldStopButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it the whole shop again'**
+  String get fieldStopButton;
+
+  /// No description provided for @fieldStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give «{name}» the whole shop again?'**
+  String fieldStopTitle(String name);
+
+  /// No description provided for @fieldStopText.
+  ///
+  /// In en, this message translates to:
+  /// **'When it is next connected it gets costs, profit, suppliers, purchases and the stock of every place.'**
+  String get fieldStopText;
+
+  /// No description provided for @fieldStopConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it everything'**
+  String get fieldStopConfirm;
+
+  /// No description provided for @fieldChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It takes effect when «{name}» is connected.'**
+  String fieldChanged(String name);
+
+  /// No description provided for @fieldNoMove.
+  ///
+  /// In en, this message translates to:
+  /// **'«{name}» is a distributor\'s phone and does not hold the whole shop, so it cannot become the main device. Give it the whole shop first and wait until it has synced.'**
+  String fieldNoMove(String name);
+
+  /// No description provided for @fieldNoPromote.
+  ///
+  /// In en, this message translates to:
+  /// **'A distributor\'s phone cannot become the main device: it does not hold the whole shop. If the main device is lost, use another device of the shop or a backup.'**
+  String get fieldNoPromote;
+
+  /// No description provided for @fieldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Distributor\'s phone: it holds the products and their selling prices, the customers and what they owe, the invoices without their costs, and the stock of its own place only. No costs, no profit, no suppliers.'**
+  String get fieldNote;
+
+  /// No description provided for @fieldBackupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A backup of a distributor\'s phone is not enough to bring the shop back: it has no costs, suppliers or purchases. The complete backup is the main device\'s.'**
+  String get fieldBackupNote;
+
+  /// No description provided for @vanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vans'**
+  String get vanTitle;
+
+  /// No description provided for @vanNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No vans yet. Add one under Places in the settings.'**
+  String get vanNone;
+
+  /// No description provided for @vanNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone sells from it'**
+  String get vanNoPhone;
+
+  /// No description provided for @vanContact.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} · last contact {when}'**
+  String vanContact(String device, String when);
+
+  /// No description provided for @vanContactNever.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} · not connected yet'**
+  String vanContactNever(String device);
+
+  /// No description provided for @vanAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything here is as of the last contact. What was sold since then appears when the phone is on the shop\'s Wi-Fi.'**
+  String get vanAsOf;
+
+  /// No description provided for @vanEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The van is empty'**
+  String get vanEmpty;
+
+  /// No description provided for @vanLoadsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 load not received in the van} other{{count} loads not received in the van}}'**
+  String vanLoadsWaiting(int nCount, String count);
+
+  /// No description provided for @vanBackWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{Goods brought back wait to be received} other{Goods brought back {count} times wait to be received}}'**
+  String vanBackWaiting(int nCount, String count);
+
+  /// No description provided for @vanLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load van'**
+  String get vanLoad;
+
+  /// No description provided for @vanLoadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what the list starts from, or search and scan products.'**
+  String get vanLoadHint;
+
+  /// No description provided for @vanFillToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s sales'**
+  String get vanFillToday;
+
+  /// No description provided for @vanFillYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday\'s sales'**
+  String get vanFillYesterday;
+
+  /// No description provided for @vanFillDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales of {day}'**
+  String vanFillDay(String day);
+
+  /// No description provided for @vanFillLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last load'**
+  String get vanFillLast;
+
+  /// No description provided for @vanFillNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to fill in.'**
+  String get vanFillNothing;
+
+  /// No description provided for @vanLineHave.
+  ///
+  /// In en, this message translates to:
+  /// **'in the van {van} · at the sender {shop}'**
+  String vanLineHave(String van, String shop);
+
+  /// No description provided for @vanOpenStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock of the van'**
+  String get vanOpenStock;
+
+  /// No description provided for @vanFigInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =0{No invoices} =1{1 invoice} other{{count} invoices}}'**
+  String vanFigInvoices(int nCount, String count);
+
+  /// No description provided for @vanFigSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get vanFigSold;
+
+  /// No description provided for @vanFigReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned by customers'**
+  String get vanFigReturns;
+
+  /// No description provided for @vanFigCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash collected'**
+  String get vanFigCash;
+
+  /// No description provided for @vanFigCashToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash collected today'**
+  String get vanFigCashToday;
+
+  /// No description provided for @vanFigCashHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the cash first: the expected amount is shown after the shift is closed.'**
+  String get vanFigCashHidden;
+
+  /// No description provided for @vanFigLosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged and missing'**
+  String get vanFigLosses;
+
+  /// No description provided for @vanFigNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit of the van after losses'**
+  String get vanFigNet;
+
+  /// No description provided for @vanFigNetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Without expenses: those belong to the whole shop.'**
+  String get vanFigNetHint;
+
+  /// No description provided for @vanDayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End of day'**
+  String get vanDayTitle;
+
+  /// No description provided for @vanDayWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive the load first: what is not received is not in the van\'s stock.'**
+  String get vanDayWaiting;
+
+  /// No description provided for @vanDayGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left in the van'**
+  String get vanDayGoods;
+
+  /// No description provided for @vanDayAllBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes back'**
+  String get vanDayAllBack;
+
+  /// No description provided for @vanDayAllStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays in the van'**
+  String get vanDayAllStays;
+
+  /// No description provided for @vanDayTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes back to'**
+  String get vanDayTo;
+
+  /// No description provided for @vanDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the goods and tap every product that is damaged or not as listed.'**
+  String get vanDayHint;
+
+  /// No description provided for @vanDayNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no goods in the van.'**
+  String get vanDayNothing;
+
+  /// No description provided for @vanDayShould.
+  ///
+  /// In en, this message translates to:
+  /// **'should be {qty}'**
+  String vanDayShould(String qty);
+
+  /// No description provided for @vanDayUncounted.
+  ///
+  /// In en, this message translates to:
+  /// **'not counted in the van yet'**
+  String get vanDayUncounted;
+
+  /// No description provided for @vanDayLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'loaded {qty}'**
+  String vanDayLoaded(String qty);
+
+  /// No description provided for @vanDaySold.
+  ///
+  /// In en, this message translates to:
+  /// **'sold {qty}'**
+  String vanDaySold(String qty);
+
+  /// No description provided for @vanDayBackQty.
+  ///
+  /// In en, this message translates to:
+  /// **'back {qty}'**
+  String vanDayBackQty(String qty);
+
+  /// No description provided for @vanDayStaysQty.
+  ///
+  /// In en, this message translates to:
+  /// **'stays {qty}'**
+  String vanDayStaysQty(String qty);
+
+  /// No description provided for @vanDayDamagedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'damaged {qty}'**
+  String vanDayDamagedQty(String qty);
+
+  /// No description provided for @vanDayMissingQty.
+  ///
+  /// In en, this message translates to:
+  /// **'missing {qty}'**
+  String vanDayMissingQty(String qty);
+
+  /// No description provided for @vanDayExtraQty.
+  ///
+  /// In en, this message translates to:
+  /// **'extra {qty}'**
+  String vanDayExtraQty(String qty);
+
+  /// No description provided for @vanDayBackField.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes back to the shop'**
+  String get vanDayBackField;
+
+  /// No description provided for @vanDayDamagedField.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get vanDayDamagedField;
+
+  /// No description provided for @vanDayStaysField.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays in the van'**
+  String get vanDayStaysField;
+
+  /// No description provided for @vanDayFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'End the day'**
+  String get vanDayFinish;
+
+  /// No description provided for @vanDayConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'End the day?'**
+  String get vanDayConfirm;
+
+  /// No description provided for @vanDayConfirmBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =0{Nothing goes back to the shop.} =1{1 product goes back; the shop counts it when it receives it.} other{{count} products go back; the shop counts them when it receives them.}}'**
+  String vanDayConfirmBack(int nCount, String count);
+
+  /// No description provided for @vanDayConfirmDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product with damaged goods: written off.} other{{count} products with damaged goods: written off.}}'**
+  String vanDayConfirmDamaged(int nCount, String count);
+
+  /// No description provided for @vanDayConfirmMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{1 product with a difference: recorded with your name.} other{{count} products with a difference: recorded with your name.}}'**
+  String vanDayConfirmMissing(int nCount, String count);
+
+  /// No description provided for @vanDayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The van\'s day is ended.'**
+  String get vanDayDone;
+
+  /// No description provided for @vanDayDoneBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The goods are on their way to the shop, which receives and counts them.'**
+  String get vanDayDoneBack;
+
+  /// No description provided for @vanDayToShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift and drawer'**
+  String get vanDayToShift;
+
+  /// No description provided for @vanHomeLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'{nCount, plural, =1{A load waits for you to receive it} other{{count} loads wait for you to receive them}}'**
+  String vanHomeLoad(int nCount, String count);
+
   /// No description provided for @auditCodeKeyImport.
   ///
   /// In en, this message translates to:
@@ -17655,6 +18105,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{qty} left'**
   String stkLeft(String qty);
+
+  /// No description provided for @stkLeftArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived year'**
+  String get stkLeftArchived;
 
   /// No description provided for @stkMoveOpening.
   ///
@@ -21063,6 +21519,30 @@ abstract class AppLocalizations {
   /// **'Transfer cancelled'**
   String get actTransferCancel;
 
+  /// No description provided for @actVanDayEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Van: end of day'**
+  String get actVanDayEnd;
+
+  /// No description provided for @actFactVanBack.
+  ///
+  /// In en, this message translates to:
+  /// **'products back to the shop: {count}'**
+  String actFactVanBack(String count);
+
+  /// No description provided for @actFactVanDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'products damaged: {count}'**
+  String actFactVanDamaged(String count);
+
+  /// No description provided for @actFactVanMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'products with a difference: {count}'**
+  String actFactVanMissing(String count);
+
   /// No description provided for @actSupplierPayment.
   ///
   /// In en, this message translates to:
@@ -22326,7 +22806,7 @@ abstract class AppLocalizations {
   /// No description provided for @ordSoldHint.
   ///
   /// In en, this message translates to:
-  /// **'Sold per day comes from the last 30 days. Days a product was out of stock lower it: look at those products yourself.'**
+  /// **'Sold per day comes from the last 30 days, over the days a product was in stock. One that is often out is suggested higher.'**
   String get ordSoldHint;
 
   /// No description provided for @ordNotCountedHint.
@@ -22382,6 +22862,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{qty} sold in {days}'**
   String ordSold(String qty, String days);
+
+  /// No description provided for @ordSoldInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} sold in {days} in stock'**
+  String ordSoldInStock(String qty, String days);
 
   /// No description provided for @ordOut.
   ///
@@ -22814,6 +23300,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stock was not kept yet on that day: what is shown is not complete.'**
   String get repPastBefore;
+
+  /// No description provided for @repPastArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'The sales before {date} were archived, so the stock on an earlier day cannot be told.'**
+  String repPastArchived(String date);
+
+  /// No description provided for @repMovesArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales and returns before {date} were archived and are not in this list.'**
+  String repMovesArchived(String date);
 
   /// No description provided for @repPastRates.
   ///

@@ -154,6 +154,7 @@ class PastStock {
     this.belowZero = const [],
     this.unknownCost = 0,
     this.before = false,
+    this.archivedUntil,
   });
 
   final List<PastStockLine> lines;
@@ -166,6 +167,10 @@ class PastStock {
 
   /// Nothing was counted yet on that day.
   final bool before;
+
+  /// The day lies in a year whose sales were archived: what there was cannot
+  /// be told before this moment.
+  final DateTime? archivedUntil;
 
   int get valueBaseMinor =>
       lines.fold(0, (sum, line) => sum + (line.valueBaseMinor ?? 0));

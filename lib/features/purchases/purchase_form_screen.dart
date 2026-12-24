@@ -690,7 +690,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen>
       _received = true;
       client?.pushNow();
       refreshAfterPurchase(_container);
-      final changed = costs && featureOn(Feature.profit)
+      final changed = costs && costsOn
           ? await purchases.changedCosts(id)
           : const <ChangedCost>[];
       if (!navigator.mounted) return;

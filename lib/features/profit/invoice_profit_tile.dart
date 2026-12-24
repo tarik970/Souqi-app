@@ -51,7 +51,7 @@ class _InvoiceProfitTileState extends ConsumerState<InvoiceProfitTile> {
 
   @override
   Widget build(BuildContext context) {
-    if (!featureOn(Feature.profit)) return const SizedBox.shrink();
+    if (!costsOn) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     // Open only while the door is: with the lock on, a session that ran out

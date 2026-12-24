@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/format/document_number.dart';
 import '../../core/utils/shop_clock.dart';
+import '../../domain/models/stock.dart' show StockLocation;
 import '../../domain/models/transfer.dart';
 import '../../domain/models/voucher.dart';
 import '../db/sync_schema.dart';
@@ -60,54 +61,107 @@ class TransferRepository {
     required List<TransferDraftLine> lines,
     String? note,
   }) =>
-      _db.transaction((txn) async {
-        final ledger = await StockRepository.mayWrite(txn);
-        final wanted = [
-          for (final line in lines)
-            if (line.baseQtyThousandths > 0 && line.qtyThousandths > 0) line,
-        ];
-        if (wanted.isEmpty) throw const TransferException(TransferRefusal.empty);
-        final places = {
-          for (final row in await txn.query(
-            'stock_locations',
-            where: "id IN (?, ?) AND is_active = 1 AND kind != 'TRANSIT'",
-            whereArgs: [fromId, toId],
-          ))
-            row['id']! as int: row,
-        };
-        if (fromId == toId || places.length != 2) {
-          throw const TransferException(TransferRefusal.places);
-        }
-        final receipt = places[toId]!['needs_receipt'] == 1;
-        if (receipt) await _transit(txn);
-        final now = ShopClock.now();
-        final number = await _counters.next(txn, CounterRepository.transferNo);
-        final id = await txn.insert('stock_transfers', {
-          'transfer_no': number,
-          'from_location_id': fromId,
-          'to_location_id': toId,
-          'needs_receipt': receipt ? 1 : 0,
-          'sent_at': _ms(now),
-          'note': _blankToNull(note),
-        });
-        for (final (index, line) in wanted.indexed) {
-          await txn.insert('stock_transfer_items', {
-            'transfer_id': id,
-            'product_id': line.productId,
-            'sort_order': index,
-            'product_name': line.productName,
-            'unit_name': line.unitName,
-            'qty_thousandths': line.qtyThousandths,
-            'package_factor_thousandths': line.packageFactorThousandths,
-            'base_qty_thousandths': line.baseQtyThousandths,
-            'base_unit_name': line.baseUnitName ?? line.unitName,
-          });
-        }
-        final moved = await ledger.transferSent(id);
-        await ledger.settleAsMain(moved, movedAt: now);
-        await _say(txn, AuditAction.transferSend, id, wanted.length, note);
-        return id;
+      _db.transaction(
+        (txn) => sendIn(txn, fromId: fromId, toId: toId, lines: lines, note: note),
+      );
+
+  /// [send] inside a transaction of the caller's. [confirm]: somebody there
+  /// has to say what came, also at a place that receives in one step — what a
+  /// van brings back is counted at the shop (app 2.0.7).
+  static Future<int> sendIn(
+    DatabaseExecutor txn, {
+    required int fromId,
+    required int toId,
+    required List<TransferDraftLine> lines,
+    String? note,
+    bool confirm = false,
+    DateTime? at,
+  }) async {
+    final ledger = await StockRepository.mayWrite(txn);
+    final wanted = [
+      for (final line in lines)
+        if (line.baseQtyThousandths > 0 && line.qtyThousandths > 0) line,
+    ];
+    if (wanted.isEmpty) throw const TransferException(TransferRefusal.empty);
+    final places = {
+      for (final row in await txn.query(
+        'stock_locations',
+        where: "id IN (?, ?) AND is_active = 1 AND kind != 'TRANSIT'",
+        whereArgs: [fromId, toId],
+      ))
+        row['id']! as int: row,
+    };
+    if (fromId == toId || places.length != 2) {
+      throw const TransferException(TransferRefusal.places);
+    }
+    final receipt = confirm || places[toId]!['needs_receipt'] == 1;
+    if (receipt) await _transit(txn);
+    final now = at ?? ShopClock.now();
+    if (places[toId]!['kind'] == StockLocation.van) {
+      await _startAtNone(txn, ledger, toId, wanted, now);
+    }
+    final number = await _counters.next(txn, CounterRepository.transferNo);
+    final id = await txn.insert('stock_transfers', {
+      'transfer_no': number,
+      'from_location_id': fromId,
+      'to_location_id': toId,
+      'needs_receipt': receipt ? 1 : 0,
+      'sent_at': _ms(now),
+      'note': _blankToNull(note),
+    });
+    for (final (index, line) in wanted.indexed) {
+      await txn.insert('stock_transfer_items', {
+        'transfer_id': id,
+        'product_id': line.productId,
+        'sort_order': index,
+        'product_name': line.productName,
+        'unit_name': line.unitName,
+        'qty_thousandths': line.qtyThousandths,
+        'package_factor_thousandths': line.packageFactorThousandths,
+        'base_qty_thousandths': line.baseQtyThousandths,
+        'base_unit_name': line.baseUnitName ?? line.unitName,
       });
+    }
+    final moved = await ledger.transferSent(id);
+    await ledger.settleAsMain(moved, movedAt: now);
+    await _say(txn, AuditAction.transferSend, id, wanted.length, note);
+    return id;
+  }
+
+  /// A PRODUCT THE SHOP DID NOT HAVE YET WHEN THE VAN WAS SAID TO BE EMPTY is
+  /// not in the van: it starts there at none, so that what is loaded now is
+  /// what the van has (app 2.0.7). Only a product made after everything in
+  /// the van was known — of any other nobody can say it without counting —
+  /// and only on the main device: two devices that both said it would each
+  /// wipe out what the other sent.
+  static Future<void> _startAtNone(
+    DatabaseExecutor txn,
+    StockLedger ledger,
+    int vanId,
+    List<TransferDraftLine> lines,
+    DateTime sentAt,
+  ) async {
+    if (!await StockLedger.isMain(txn)) return;
+    for (final productId in {for (final line in lines) line.productId}) {
+      final fresh = await txn.rawQuery(
+        'SELECT 1 FROM products p WHERE p.id = ? '
+        'AND ${StockLedger.trackedSql('p')} '
+        'AND NOT EXISTS (SELECT 1 FROM stock_levels l '
+        'WHERE l.product_id = p.id AND l.location_id = ?) '
+        'AND p.created_at > (SELECT MIN(l.counted_at) FROM stock_levels l '
+        'WHERE l.location_id = ? AND l.counted_at >= ?)',
+        [productId, vanId, vanId, ledger.sinceMs],
+      );
+      if (fresh.isEmpty) continue;
+      await ledger.count(
+        productId: productId,
+        locationId: vanId,
+        countedThousandths: 0,
+        // (Before the goods, also in a van that receives in one step.)
+        at: sentAt.subtract(const Duration(milliseconds: 1)),
+      );
+    }
+  }
 
   /// The line of the log about transfer [id]: its number, from where to
   /// where, how many products it is about now.
@@ -542,6 +596,24 @@ class TransferRepository {
           _summary(row),
     ];
   }
+
+  /// Every transfer nobody has received or cancelled, the oldest first — the
+  /// ids and the two ends, and nothing of the ledger is read (the van
+  /// screens ask after every sale, app 2.0.7).
+  Future<List<({int id, int fromId, int toId})>> unreceived() async => [
+        for (final row in await _db.rawQuery(
+          'SELECT h.id, h.from_location_id, h.to_location_id '
+          'FROM stock_transfers h WHERE h.needs_receipt = 1 AND NOT EXISTS '
+          '(SELECT 1 FROM transfer_receipts r WHERE r.transfer_id = h.id '
+          "AND r.kind IN ('RECEIVED', 'CANCELLED') AND NOT $_undoneSql) "
+          'ORDER BY h.sent_at, h.id',
+        ))
+          (
+            id: row['id']! as int,
+            fromId: row['from_location_id']! as int,
+            toId: row['to_location_id']! as int,
+          ),
+      ];
 
   /// How many transfers wait to be received AT [locationId] (null: anywhere)
   /// — the badge of the transfers tile.

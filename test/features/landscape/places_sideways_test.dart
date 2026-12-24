@@ -10,6 +10,8 @@ import 'package:souqi/features/stock/stock_list_screen.dart';
 import 'package:souqi/features/stock/stock_settings.dart';
 import 'package:souqi/features/stock/stocktake_screens.dart';
 import 'package:souqi/features/stock/transfer_screens.dart';
+import 'package:souqi/features/vans/van_day_screen.dart';
+import 'package:souqi/features/vans/van_screens.dart';
 
 import 'landscape_kit.dart';
 import 'landscape_seed.dart';
@@ -61,6 +63,14 @@ void main() {
     screen('stock per place', () => const PlaceReportScreen()),
     screen('stock, several places', () => const StockListScreen()),
     screen('home, several places', () => const HomeScreen()),
+    screen('the vans', () => const VansScreen()),
+    screen('a van', () => const VanScreen(vanId: 4)),
+    screen('load a van', () => const TransferFormScreen.van(vanId: 4)),
+    screen('the end of the day of a van', () => const VanDayScreen(vanId: 4)),
+    screen(
+      'what became of a product of a van',
+      () => const Scaffold(body: VanCountDialog(count: longVanCount)),
+    ),
     screen(
       'the stock settings, several places',
       () => const Scaffold(

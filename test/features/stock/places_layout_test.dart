@@ -14,6 +14,8 @@ import 'package:souqi/features/stock/stock_list_screen.dart';
 import 'package:souqi/features/stock/stock_settings.dart';
 import 'package:souqi/features/stock/stocktake_screens.dart';
 import 'package:souqi/features/stock/transfer_screens.dart';
+import 'package:souqi/features/vans/van_day_screen.dart';
+import 'package:souqi/features/vans/van_screens.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../landscape/landscape_seed.dart';
@@ -123,6 +125,10 @@ void main() {
         ('stock per place', () => const PlaceReportScreen()),
         ('the stock list', () => const StockListScreen()),
         ('home', () => const HomeScreen()),
+        ('the vans', () => const VansScreen()),
+        ('a van', () => const VanScreen(vanId: 4)),
+        ('load a van', () => const TransferFormScreen.van(vanId: 4)),
+        ('the end of the day of a van', () => const VanDayScreen(vanId: 4)),
         (
           'the settings',
           () => const Scaffold(
@@ -185,6 +191,12 @@ void main() {
             have: '123,456.789 كرتونة كبيرة',
           ),
           const TransferCancelDialog(),
+          const VanCountDialog(count: longVanCount),
+          const VanDayConfirmDialog(
+            back: 123456,
+            damaged: 123456,
+            missing: 123456,
+          ),
           const StocktakeCancelDialog(),
           const StocktakeReplaceDialog(
             name: long,

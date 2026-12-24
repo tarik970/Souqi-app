@@ -2,11 +2,13 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/format/region_format.dart';
 import '../../core/providers.dart';
 import '../../data/repositories/settings_repository.dart';
+import '../../data/repositories/sync_repository.dart';
 import '../customers/customers_providers.dart';
 import '../debts/debt_providers.dart';
 import '../expenses/expense_providers.dart';
@@ -92,6 +94,22 @@ Future<void> applyShopChangesLive(
   // Users, roles, permissions — and the settings the session carries.
   await container.read(userSessionProvider.notifier).reload();
   if (rebuild) rebuildEverything();
+}
+
+/// THIS PHONE BECAME A DISTRIBUTOR'S PHONE, OR AN ORDINARY COUNTER AGAIN
+/// (app 2.0.7): what it does not hold any more leaves every open screen at
+/// once — also a page of figures that is open right now, which closes behind
+/// its gate — and the sale in progress stays as it is.
+Future<void> applyDeviceKindLive(ProviderContainer container) async {
+  final db = container.read(databaseProvider).db;
+  final identity = await SyncRepository(db).identity();
+  if (identity == null || !DeviceGate.isClient) return;
+  final field = identity.role == DeviceRole.client && identity.field;
+  if (field == DeviceGate.isField) return;
+  DeviceGate.applyKind(field: field);
+  refreshFeatureProviders(container);
+  await container.read(userSessionProvider.notifier).reload();
+  rebuildEverything();
 }
 
 /// Marks stale every provider whose value was READ FROM THE SHOP'S

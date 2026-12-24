@@ -175,7 +175,7 @@ class _DailySummarySettingsSectionState
               : Text(
                   !on
                       ? l10n.dailySummarySettingOff
-                      : featureOn(Feature.profit)
+                      : costsOn
                           ? l10n.dailySummarySettingOn(time)
                           : l10n.dailySummarySettingOnNoProfit(time),
                 ),

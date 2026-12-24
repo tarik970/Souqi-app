@@ -1108,6 +1108,19 @@ void main() {
       for (final MapEntry(key: name, value: sql) in schema13.entries) {
         if (remade.contains(name)) continue;
         if (v16AuditIndexes.contains(name)) continue;
+        if (v18CashTriggers.contains(name)) {
+          // The same rule, but for the sync's own transactions.
+          expect(
+            unnormalised[name]?.replaceFirst(
+              RegExp(r'\s+WHEN \(SELECT paused FROM local_state WHERE id = 1\)'
+                  ' = 0'),
+              '',
+            ),
+            sql,
+            reason: name,
+          );
+          continue;
+        }
         expect(sqlBefore15(name, unnormalised[name]), sql, reason: name);
       }
       for (final name in remade) {

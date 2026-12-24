@@ -210,14 +210,14 @@ void main() {
       return said;
     }
 
-    test('this is app 1.4.3, protocol 13 (app 1.4.4: a replaced old main '
+    test('this is app 1.4.3, protocol 14 (app 1.4.4: a replaced old main '
         'device hands in; app 1.4.5: permissions v2; app 1.4.6: a payment '
         'asks what the customer owes; app 2.0.0: stock; app 2.0.1: '
         'purchases; app 2.0.2: several places; app 2.0.4: the activity log; '
         'app 2.0.5: two suppliers that are one; app 2.0.6: orders)', () {
       expect(Sim.appVersion, '1.4.3+11');
-      expect(SyncProtocol.version, 13);
-      expect(AppDatabase.schemaVersion, 17);
+      expect(SyncProtocol.version, 14);
+      expect(AppDatabase.schemaVersion, 18);
     });
 
     test('app 1.4.2 (protocol 3) greets a 1.4.3 main device: "update the '

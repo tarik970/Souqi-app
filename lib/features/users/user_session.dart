@@ -155,6 +155,11 @@ class UserSession {
   /// on a counter, products and prices, and counting and writing off stock,
   /// while the main device has switched them off for the other devices.
   bool allows(Permission permission) {
+    // A DISTRIBUTOR'S PHONE (app 2.0.7) does not hold them: not the
+    // Owner's either.
+    if (DeviceGate.isField && fieldPhonePermissions.contains(permission)) {
+      return false;
+    }
     if (multiUser) return role?.allows(permission) ?? false;
     if (!DeviceGate.isClient) return true;
     return (countersCatalog || !catalogPermissions.contains(permission)) &&
@@ -178,9 +183,15 @@ class UserSession {
   /// HOW MUCH OF A LIST whoever is signed in sees. Without users: all of
   /// it. With users and nobody signed in: nothing but their own (there is
   /// nobody — the lists are behind the sign-in screen anyway).
-  DataScope scopeOf(ScopeArea area) => !multiUser
-      ? DataScope.all
-      : (role?.scopeOf(area) ?? DataScope.own);
+  ///
+  /// THE STOCK ON A DISTRIBUTOR'S PHONE (app 2.0.7) is its own place,
+  /// whoever looks: the others' never reached it.
+  DataScope scopeOf(ScopeArea area) =>
+      DeviceGate.isField && area == ScopeArea.stock
+          ? DataScope.device
+          : !multiUser
+              ? DataScope.all
+              : (role?.scopeOf(area) ?? DataScope.own);
 
   /// [scopeOf] as what a list's query needs.
   ListScope listScope(ScopeArea area) => switch (scopeOf(area)) {

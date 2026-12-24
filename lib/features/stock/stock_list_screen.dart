@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
@@ -237,7 +238,7 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
               onPressed: () => openTransfers(context),
             ),
           // What the goods are worth: only where a cost can be known.
-          if (featureOn(Feature.profit))
+          if (costsOn)
             IconButton(
               key: const ValueKey('stock-value'),
               tooltip: l10n.stkValueTitle,
@@ -266,11 +267,12 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
                 ),
               ],
               // (App 2.0.6.)
-              PopupMenuItem(
-                key: const ValueKey('stock-more-expiry'),
-                value: 'expiry',
-                child: Text(l10n.expTitle),
-              ),
+              if (!DeviceGate.isField)
+                PopupMenuItem(
+                  key: const ValueKey('stock-more-expiry'),
+                  value: 'expiry',
+                  child: Text(l10n.expTitle),
+                ),
               PopupMenuItem(
                 key: const ValueKey('stock-more-reports'),
                 value: 'reports',

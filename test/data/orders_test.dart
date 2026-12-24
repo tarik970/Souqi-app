@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/repositories/order_repository.dart';
+import 'package:souqi/data/repositories/product_merge_repository.dart';
 import 'package:souqi/data/repositories/purchase_repository.dart';
 import 'package:souqi/data/repositories/purchase_switch.dart';
 import 'package:souqi/data/repositories/stock_ledger.dart';
@@ -47,6 +48,72 @@ void main() {
       expect(wholePackages(2667, null), 3000);
       expect(wholePackages(0, 24000), 0);
       expect(wholePackages(-5, null), 0);
+    });
+
+    test('THE DAYS IT WAS IN STOCK: a day without goods lowers nothing', () {
+      const day = Duration.millisecondsPerDay;
+      const now = 100 * day;
+      StockStep step(num ago, int qty, {int place = 1, bool sale = false}) => (
+            at: now - (ago * day).round(),
+            place: place,
+            qty: qty,
+            sale: sale,
+          );
+      int out(
+        Map<int, int> levels,
+        List<StockStep> steps, {
+        num known = 60,
+      }) =>
+          daysWithoutStock(
+            levels: levels,
+            steps: steps,
+            start: now - (known * day).round(),
+            at: now,
+          );
+      // Never moved: with goods all along, or without.
+      expect(out({1: 5}, []), 0);
+      expect(out({1: 0}, []), 30);
+      expect(out({1: 0}, [], known: 12), 12);
+      // Came 10 days ago; before that there was nothing.
+      expect(out({1: 5}, [step(10, 5)]), 20);
+      // Sold out 12 days ago, came again 7 days ago.
+      expect(
+        out({1: 5}, [step(7, 5), step(12, -10, sale: true)]),
+        5,
+      );
+      // Out here, but there was some at another place.
+      expect(out({1: 0, 2: 3}, [step(12, -10, sale: true)]), 0);
+      expect(
+        out({1: 0, 2: 0},
+            [step(4, -3, place: 2, sale: true), step(12, -10, sale: true)]),
+        4,
+      );
+      // Sold below zero every second day: on those days it was there.
+      expect(
+        out({1: -15}, [
+          for (var i = 1; i < 30; i += 2) step(i + 0.5, -1, sale: true),
+        ]),
+        15,
+      );
+      // Half days: rounded.
+      expect(out({1: 0}, [step(1.5, -1, sale: true)]), 2);
+      expect(out({1: 0}, [step(0.4, -1, sale: true)]), 0);
+
+      expect(orderDaysInStock(knownDays: 30, daysOut: 0), 30);
+      expect(orderDaysInStock(knownDays: 30, daysOut: 12), 18);
+      expect(orderDaysInStock(knownDays: 30, daysOut: 30), 1);
+      // Out more often = never less.
+      var before = 0;
+      for (var out = 0; out <= 30; out++) {
+        final fill = suggestedFillTo(
+          soldThousandths: 60000,
+          days: orderDaysInStock(knownDays: 30, daysOut: out),
+          deliveryDays: 2,
+          coverDays: 7,
+        );
+        expect(fill, greaterThanOrEqualTo(before));
+        before = fill;
+      }
     });
 
     test('what is left is from the latest deliveries', () {
@@ -289,19 +356,95 @@ void main() {
       expect(now.counted, isTrue);
     });
 
-    test('days without stock are counted, for the page to say so', () async {
-      await count(sugar, 10000, at: ago(20));
-      await sold(sugar, 10000, ago(12));
-      expect((await orders.daysOut([sugar]))[sugar], 12);
-      await receive([line(sugar, 5000)], at: ago(7));
-      expect((await orders.daysOut([sugar]))[sugar], 5);
-      // (Ten sold in the 20 days it is known: lowered by those days.)
-      final now = await need();
-      expect(now.salesDays, 20);
-      expect(now.soldThousandths, 10000);
+    test('days without stock raise it: sold per day is that of the days it '
+        'was there', () async {
       final tea = await insertProduct(db, name: 'Tea', unitId: unit);
-      await count(tea, 5000, at: ago(20));
-      expect(await orders.daysOut([tea]), isEmpty);
+      Future<OrderSuggestion> of(int id) async =>
+          (await orders.suggestions(only: {id})).single;
+      await count(sugar, 10000, at: ago(20));
+      await count(tea, 50000, at: ago(20));
+      await sold(sugar, 10000, ago(12));
+      await sold(tea, 10000, ago(12));
+      expect((await need()).daysOut, 12);
+      expect((await need()).salesDays, 8);
+      await receive([line(sugar, 5000)], at: ago(7));
+      // Known for 20 days, out on 5 of them: ten sold in 15 days, and not in
+      // 20 — × (3 + 7) days.
+      final now = await need();
+      expect(now.daysOut, 5);
+      expect(now.salesDays, 15);
+      expect(now.soldThousandths, 10000);
+      expect(now.fillToThousandths, 6667);
+      // The same sales without a day out: less.
+      final steady = await of(tea);
+      expect(steady.daysOut, 0);
+      expect(steady.salesDays, 20);
+      expect(steady.fillToThousandths, lessThan(now.fillToThousandths));
+      // There at another place meanwhile: not out.
+      final store = await insertLocation(db, name: 'Store', kind: 'WAREHOUSE');
+      await db.transaction((txn) async => (await StockLedger.open(txn))!.count(
+            productId: sugar,
+            locationId: store,
+            countedThousandths: 1000,
+            at: ago(20),
+          ));
+      expect((await need()).daysOut, 0);
+      expect((await need()).salesDays, 20);
+    });
+
+    test('merging two products moves the lines of open orders, and what is '
+        'received for them', () async {
+      final twin = await insertProduct(db, name: 'sugar', unitId: unit);
+      final box = await carton(sugar, 12000);
+      final other = await carton(twin, 12000);
+      OrderLine want(int product, int qty, {int? package}) => OrderLine(
+            productId: product,
+            name: 'sugar',
+            packageId: package,
+            packageFactorThousandths: package == null ? null : 12000,
+            qtyThousandths: qty,
+          );
+      final open = await orders.save(
+          supplierId: ahmad,
+          lines: [want(twin, 2000, package: other), want(twin, 3000)]);
+      final gone = await orders.save(supplierId: ahmad, lines: [
+        want(twin, 1000),
+      ]);
+      await orders.cancel(gone);
+      final done = await orders.save(supplierId: ahmad, lines: [
+        want(twin, 1000),
+      ]);
+      final came = (await orders.order(done))!.items.single.id;
+      await receive([line(twin, 1000, orderItem: came)]);
+      // Begun before the merge, saved after it.
+      final late = await orders.draftToReceive(open, currencyCode: 'SYP');
+
+      await ProductMergeRepository(db).merge(keepId: sugar, mergeIds: [twin]);
+      final moved = (await orders.order(open))!;
+      expect(moved.items.map((i) => i.productId), [sugar, sugar]);
+      expect(moved.items.map((i) => i.packageId), [box, null]);
+      expect(moved.items.map((i) => i.name), ['sugar', 'sugar']);
+      expect((await orders.order(gone))!.items.single.productId, twin);
+      expect((await orders.order(done))!.items.single.productId, twin);
+      expect(await orders.orderedOpen(), {sugar: 27000});
+      final now = await need();
+      expect(now.orderedThousandths, 27000);
+
+      final draft = await orders.draftToReceive(open, currencyCode: 'SYP');
+      expect(draft.lines.map((l) => l.productId), [sugar, sugar]);
+      await purchases.receive(late.copyWith(lines: [late.lines.first]));
+      expect(await orders.orderedOpen(), {sugar: 3000});
+
+      // An order another device had made for the one merged away.
+      final offline = await orders.save(supplierId: ahmad, lines: [
+        want(twin, 4000),
+      ]);
+      expect((await orders.order(offline))!.items.single.productId, twin);
+      expect(await orders.orderedOpen(), {sugar: 7000});
+      final into = await orders.draftToReceive(offline, currencyCode: 'SYP');
+      expect(into.lines.single.productId, sugar);
+      await purchases.receive(into);
+      expect(await orders.orderedOpen(), {sugar: 3000});
     });
 
     test('cards are ordered by the codes that are left', () async {
@@ -312,6 +455,7 @@ void main() {
       final now = (await orders.suggestions(only: {card})).single;
       expect(now.fromCodeStock, isTrue);
       expect(now.orderThousandths, 6000);
+      expect(now.daysOut, 0);
     });
   });
 

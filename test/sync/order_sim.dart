@@ -212,8 +212,10 @@ class ChaosOrders {
       fileName: 'chaos.xlsx',
     );
     await repository.resume(id);
-    // What is imported is something to order, too.
-    final supplier = await _some(db, 'suppliers', 1, where: 'is_cash = 0');
+    // What is imported is something to order, too. (Only a supplier that is
+    // switched on can be chosen: one merged away is not.)
+    final supplier =
+        await _some(db, 'suppliers', 1, where: 'is_cash = 0 AND is_active = 1');
     for (final product in await _some(db, 'products', 2)) {
       await products.setSupplier(
         product['id']! as int,

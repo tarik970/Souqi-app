@@ -495,13 +495,15 @@ class StockMovementTile extends ConsumerWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      l10n.stkLeft(
-                        stockQty(
-                          line.runningThousandths ?? 0,
-                          own.isEmpty ? unitName : own,
-                          locale: locale,
-                        ),
-                      ),
+                      line.runningThousandths == null
+                          ? l10n.stkLeftArchived
+                          : l10n.stkLeft(
+                              stockQty(
+                                line.runningThousandths!,
+                                own.isEmpty ? unitName : own,
+                                locale: locale,
+                              ),
+                            ),
                       style: theme.textTheme.bodySmall,
                     ),
                   ),

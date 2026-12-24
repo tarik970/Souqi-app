@@ -2,9 +2,12 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/normalize.dart';
 import '../../core/utils/shop_clock.dart';
+import '../../domain/models/hub_only.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/voucher.dart';
+import '../sync/field_copy.dart' show FieldPhone;
 import 'audit_repository.dart';
+import 'order_repository.dart';
 import 'product_repository.dart';
 import 'stock_ledger.dart';
 
@@ -145,6 +148,9 @@ class ProductMergeRepository {
   /// - it is starred when any of them was;
   /// - customer accounts whose default package was one of them now have the
   ///   kept product;
+  /// - the lines of OPEN PURCHASE ORDERS are the kept product's (app 2.0.7):
+  ///   what is on its way from the supplier is not ordered again, and is
+  ///   received into the product that is sold ([_moveOrders]);
   /// - the others are deactivated (and unstarred). Nothing else is touched:
   ///   past invoices keep their lines, names, prices and links exactly as
   ///   they were, and so do returns, price history and card batches.
@@ -162,6 +168,9 @@ class ProductMergeRepository {
       throw ArgumentError.value(mergeIds, 'mergeIds', 'nothing to merge');
     }
     return _db.transaction((txn) async {
+      // A distributor's phone (app 2.0.7) knows the stock of its own van
+      // only: the rest of the goods would stay with the product put away.
+      if (await FieldPhone.isOne(txn)) throw const HubOnlyException();
       final products = ProductRepository(txn);
       final keep = await products.getById(keepId);
       if (keep == null) throw StateError('product $keepId does not exist');
@@ -228,18 +237,25 @@ class ProductMergeRepository {
           whereArgs: [product.id],
         );
       }
-      await txn.update(
-        'products',
-        {
-          'barcode': barcode,
-          'code': code,
-          'is_favorite': favorite ? 1 : 0,
-          'is_active': 1,
-          'updated_at': now,
-        },
-        where: 'id = ?',
-        whereArgs: [keepId],
-      );
+      // (Only when it takes something over: a change of the date alone would
+      // reach no other device, and leave the same row with two dates.)
+      if (barcode != keep.barcode ||
+          code != keep.code ||
+          favorite != keep.isFavorite ||
+          !keep.isActive) {
+        await txn.update(
+          'products',
+          {
+            'barcode': barcode,
+            'code': code,
+            'is_favorite': favorite ? 1 : 0,
+            'is_active': 1,
+            'updated_at': now,
+          },
+          where: 'id = ?',
+          whereArgs: [keepId],
+        );
+      }
 
       // Their stock is the kept product's now (app 2.0.0).
       final stock = await StockLedger.open(txn);
@@ -256,6 +272,7 @@ class ProductMergeRepository {
         'WHERE default_product_id IN ($marks)',
         [keepId, ...otherIds],
       );
+      await _moveOrders(txn, otherIds, keepId);
 
       await AuditRepository(txn).log(
         AuditAction.productMerge,
@@ -280,6 +297,39 @@ class ProductMergeRepository {
         codesLeft: codesLeft,
       );
     });
+  }
+
+  /// THE ORDER LINES OF [from] SOMETHING IS STILL EXPECTED OF become lines of
+  /// [to]. A line keeps what was written on it (name, unit, quantity, price):
+  /// that is what the supplier was sent. Its package is the kept product's
+  /// that holds as much, or none — the line says its factor itself. What has
+  /// come whole, or was cancelled, is history and stays.
+  static Future<void> _moveOrders(
+    Transaction txn,
+    List<int> from,
+    int to,
+  ) async {
+    final rows = await txn.rawQuery(
+      'SELECT o.id, o.package_id, (SELECT k.id FROM product_packages k '
+      'WHERE k.product_id = ? '
+      'AND k.factor_thousandths = o.package_factor_thousandths '
+      'ORDER BY k.id LIMIT 1) AS package '
+      'FROM purchase_order_items o JOIN purchase_orders h ON h.id = o.order_id '
+      'WHERE h.cancelled_at IS NULL AND o.product_id IN (${from.join(', ')}) '
+      'AND o.base_qty_thousandths > ${OrderRepository.received('o')}',
+      [to],
+    );
+    for (final row in rows) {
+      await txn.update(
+        'purchase_order_items',
+        {
+          'product_id': to,
+          'package_id': row['package_id'] == null ? null : row['package'],
+        },
+        where: 'id = ?',
+        whereArgs: [row['id']],
+      );
+    }
   }
 
   Future<int> _count(String sql, int id) async =>

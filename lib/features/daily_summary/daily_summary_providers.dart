@@ -44,7 +44,7 @@ final dailySummaryProvider =
       .watch(dailySummaryRepositoryProvider)
       .forDay(
         day,
-        withProfit: featureOn(Feature.profit),
+        withProfit: costsOn,
         withShifts: featureOn(Feature.shifts),
         withStock: featureOn(Feature.inventory),
         // Names and amounts out of the activity log: for who may read all of

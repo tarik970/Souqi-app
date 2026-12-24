@@ -4,20 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/core/sync/link.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/invoice_correction_repository.dart';
+import 'package:souqi/data/repositories/location_repository.dart';
 import 'package:souqi/data/repositories/year_archive_repository.dart';
 import 'package:souqi/data/sync/archive_mirror.dart';
+import 'package:souqi/data/sync/device_repository.dart';
+import 'package:souqi/data/sync/hub_change.dart';
 import 'package:souqi/data/sync/review_list.dart';
 import 'package:souqi/data/sync/sync_applier.dart';
 import 'package:souqi/data/sync/sync_reader.dart';
 import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/hub_only.dart';
 import 'package:souqi/domain/models/invoice_return.dart';
+import 'package:souqi/domain/models/stock.dart' show StockLocation;
 import 'package:souqi/domain/models/voucher.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../data/year_archive_test_kit.dart';
+import '../data/year_archive_test_kit.dart' hide figuresOf;
+import '../data/year_archive_test_kit.dart' as kit show figuresOf;
+import 'field_sim.dart';
 import 'ops_14d.dart';
 import 'simulator.dart';
+import 'stock_sim.dart';
 
 /// ARCHIVING A YEAR IN A SHOP OF SEVERAL DEVICES (app 1.4.3), against the
 /// simulator — the app's own archive, sync and removal, minus the network.
@@ -28,8 +35,29 @@ import 'simulator.dart';
 /// counter half way through removing its own copy; killed and started
 /// again) and AFTER it — to the minor unit, on EVERY device. A day is never
 /// counted twice and never not at all.
+///
+/// Told twice: of a shop without stock, and of one that keeps it (app 2.0.7)
+/// — there "every figure" is also what is on the shelf and what it cost.
 void main() {
   setUpAll(sqfliteFfiInit);
+  group('without stock:', () => _archiveOf(stock: false));
+  group('WITH STOCK:', () => _archiveOf(stock: true));
+}
+
+void _archiveOf({required bool stock}) {
+  Future<String> figuresOf(Database db) async => [
+        await kit.figuresOf(db),
+        if (stock) ...[
+          for (final MapEntry(:key, :value)
+              in (await SimStock.levels(db)).entries.toList()
+                ..sort((a, b) => a.key.compareTo(b.key)))
+            '$key: $value',
+          for (final MapEntry(:key, :value)
+              in (await SimStock.averages(db)).entries.toList()
+                ..sort((a, b) => a.key.compareTo(b.key)))
+            '$key: $value',
+        ],
+      ].join('\n');
 
   late Sim sim;
   late SimShop shop;
@@ -94,6 +122,8 @@ void main() {
     return {
       'archive_runs': rows['archive_runs'],
       'archived_days': rows['archived_days'],
+      'archived_stock': rows['archived_stock'],
+      'archived_costs': rows['archived_costs'],
     };
   }
 
@@ -134,6 +164,17 @@ void main() {
       "UPDATE products SET cost_minor = price_minor * 6 / 10, "
       "cost_currency_code = 'SYP'",
     );
+    if (stock) {
+      await SimStock.switchOn(sim.hub);
+      // Since before the first sale of these tests.
+      await hub().update(
+        'settings',
+        {'value': '${ms(DateTime(2024, 12, 1))}'},
+        where: "key = 'inventory_since'",
+      );
+      await SimStock.count(sim.hub, sugar, 40, at: DateTime(2024, 12, 2));
+      await SimStock.count(sim.hub, tea, 25, at: DateTime(2024, 12, 2));
+    }
     c2 = await sim.join('Counter 2');
     c3 = await sim.join('Counter 3');
 
@@ -187,6 +228,13 @@ void main() {
   });
 
   tearDown(() async {
+    if (stock) {
+      // Whatever a test did: the numbers are what their rows add up to, and
+      // no device was left with a movement of its own.
+      for (final device in [sim.hub, c2, c3]) {
+        await SimStock.expectLevelsAreSums(device);
+      }
+    }
     await sim.close();
     await bench.close();
   });
@@ -422,6 +470,18 @@ void main() {
           reason: device.name);
       expect(await archiveRows(device), await archiveRows(sim.hub),
           reason: device.name);
+      // The movements that stay read the same as well: what was sold in the
+      // archived year is gone everywhere.
+      expect((await shopRows(device))['stock_movements'],
+          (await shopRows(sim.hub))['stock_movements'],
+          reason: device.name);
+      expect(
+        await count(device.db, 'stock_movements',
+            "type IN ('SALE', 'SALE_VOID', 'RETURN') AND "
+            '${in2025.replaceAll('created_at', 'moved_at')}'),
+        0,
+        reason: device.name,
+      );
     }
   });
 
@@ -644,6 +704,374 @@ void main() {
     );
     expect(await count(c2.db, 'invoices', in2025), 8);
     expect(await count(c2.db, 'archive_runs'), 1);
+  });
+
+  test(
+      'THE MAIN DEVICE IS LOST HALF WAY THROUGH: the counter that takes over '
+      'archives the year from what it holds — also once it is a counter '
+      'again', () async {
+    final figures = await figuresOf(hub());
+    final run = await begin();
+    expect(await hubChunk(run, limit: 3), 3);
+    await settle();
+    final aside = await SyncStore(c2.db).readPrefix(ArchiveMirror.stashPrefix);
+    expect(aside, isNotEmpty, reason: 'days the old one had added up');
+
+    await HubChange.promote(c2.db, approvedBy: 'Owner');
+    expect(
+      await SyncStore(c2.db).readPrefix(ArchiveMirror.stashPrefix),
+      isEmpty,
+    );
+    final archive = YearArchiveRepository(c2.db);
+    final again = (await archive.pendingRun())!;
+    while (await archive.removeChunk(again, baseDecimals: 0, limit: 2) > 0) {}
+    expect(await archive.complete(again), isTrue);
+    expect(await figuresOf(c2.db), figures);
+    expect((await ArchiveMirror(c2.db).run()).removed, 0);
+    expect(await figuresOf(c2.db), figures);
+    // (What a counter does with a finished run: its days stay.)
+    await c2.db.rawUpdate("UPDATE local_state SET role = 'C'");
+    await SyncStore(c2.db).write(ArchiveMirror.headKey, null);
+    final cursor = await SyncStore(c2.db).readInt(SyncStore.cursor);
+    final pushed = await SyncStore(c2.db).readInt(SyncStore.pushed);
+    await SyncStore(c2.db).write(ArchiveMirror.headKey, '$cursor:$pushed');
+    await ArchiveMirror(c2.db).run();
+    await c2.db.rawUpdate("UPDATE local_state SET role = 'S'");
+    expect(await figuresOf(c2.db), figures);
+  });
+
+  test(
+      'HALF DONE, AND EVERYBODY COMPARES (a new epoch): what the archive has '
+      'taken so far is not brought back, and not added up a second time '
+      '(chaos seed 30357)', () async {
+    final figures = await figuresOf(hub());
+    final run = await begin();
+    // (A voided sale is in no day: it may come back, and goes again.)
+    final standing = '$in2025 AND voided_at IS NULL';
+    for (final limit in [3, 2]) {
+      expect(await hubChunk(run, limit: limit), limit);
+      final left = await count(hub(), 'invoices', standing);
+      await sim.raiseEpoch();
+      await settle();
+      expect(await count(hub(), 'invoices', standing), left);
+      for (final device in [sim.hub, c2, c3]) {
+        expect(await figuresOf(device.db), figures, reason: device.name);
+      }
+    }
+    await hubFinish(run);
+    await settle();
+    for (final device in [c2, c3]) {
+      expect((await ArchiveMirror(device.db).run()).wait, isNull);
+    }
+    final rows = await archiveRows(sim.hub);
+    for (final device in [sim.hub, c2, c3]) {
+      expect(await count(device.db, 'invoices', in2025), 0);
+      expect(await figuresOf(device.db), figures, reason: device.name);
+      expect(await archiveRows(device), rows, reason: device.name);
+    }
+  });
+
+  for (final heard in [false, true]) {
+  for (final followed in [false, true]) {
+  test(
+      'THE COUNTER THAT TAKES OVER ${heard ? 'HAD NOT FOLLOWED THE YEAR YET' : 'NEVER HEARD THAT THE YEAR WAS FINISHED'}: '
+      'another one ${followed ? 'had followed it already' : 'did, and has not '
+          'followed it yet'} — both end with the same '
+      'days, and no sale comes back (chaos seeds 30357, 30797)', () async {
+    final figures = await figuresOf(hub());
+    final run = await begin();
+    await hubChunk(run, limit: 3);
+    await settle();
+    await hubFinish(run);
+    await settle([c3, if (heard) c2]);
+    expect(
+      await SyncStore(c3.db).readPrefix(ArchiveMirror.stashPrefix),
+      isNotEmpty,
+    );
+    if (followed) {
+      expect((await ArchiveMirror(c3.db).run()).wait, isNull);
+      expect(await count(c3.db, 'invoices', in2025), 0);
+    }
+
+    final old = sim.hub;
+    await HubChange.promote(c2.db, approvedBy: 'Owner');
+    sim.hub = c2;
+    sim.clients.remove(c2);
+    await HubMoves.followOverCode(sim, c3, c2);
+    expect(await count(c2.db, 'invoices', in2025), 8);
+    expect(await ArchiveMirror(c2.db).hasWork(), heard);
+    await settle([c3]);
+    // It followed before the two compared their sales.
+    expect(await count(c2.db, 'invoices', in2025), 0);
+    expect(await ArchiveMirror(c2.db).hasWork(), isFalse);
+    if (followed) {
+      expect(await count(c3.db, 'invoices', in2025), 0);
+      expect(await figuresOf(c3.db), figures);
+    }
+    // The owner begins the year again: nothing of it is left to archive.
+    final facts = await YearArchiveRepository(c2.db)
+        .facts(ArchiveYears.from, ArchiveYears.to);
+    await expectLater(
+      YearArchiveRepository(c2.db).begin(
+        from: ArchiveYears.from,
+        to: ArchiveYears.to,
+        label: '2025',
+        fileName: 'again.souqiarchive',
+        exported: facts,
+      ),
+      throwsA(isA<ArchiveRefusedException>()),
+    );
+    expect(await count(c2.db, 'invoices', in2025), 0);
+    expect(await figuresOf(c2.db), figures);
+    await settle([c3]);
+    expect((await ArchiveMirror(c3.db).run()).wait, isNull);
+    await settle([c3]);
+    expect(await figuresOf(c3.db), figures);
+    expect(await archiveRows(c3), await archiveRows(c2));
+    await old.close();
+  });
+  }
+  }
+
+  test(
+      'MADE AN ORDINARY COUNTER AND A DISTRIBUTOR\'S PHONE AGAIN, the '
+      'connection cut in between: what waits here of a year that is being '
+      'archived comes again (chaos seed 30820)', () async {
+    final run = await begin();
+    expect(await hubChunk(run, limit: 3), 3);
+    final no = (await c2.identity()).deviceNo;
+    final devices = DeviceRepository(hub());
+    await devices.setField(no, field: true);
+    await settle([c2]);
+    Future<int> waiting() async => (await SyncStore(c2.db)
+            .readPrefix(ArchiveMirror.stashPrefix))
+        .length;
+    final days = await waiting();
+    expect(days, await count(hub(), 'archived_days'));
+    expect(days, greaterThan(0));
+    var forgot = 0;
+    for (var cut = 2; cut < 16; cut++) {
+      await devices.setField(no, field: false);
+      await sim.sync(c2, cutAfter: 4);
+      await devices.setField(no, field: true);
+      await sim.sync(c2, cutAfter: cut);
+      if (await waiting() == 0) forgot++;
+      await settle([c2]);
+      expect(await waiting(), days, reason: 'cut after $cut');
+    }
+    expect(forgot, greaterThan(0), reason: 'the case itself');
+    await hubFinish(run);
+    await settle([c2]);
+    expect((await ArchiveMirror(c2.db).run()).wait, isNull);
+    expect(await count(c2.db, 'invoices', in2025), 0);
+    expect(
+      [
+        for (final row in await c2.db.query('archived_days', orderBy: 'day_start'))
+          '${row['day_start']} ${row['total_base_minor']}',
+      ],
+      [
+        for (final row in await hub().query('archived_days', orderBy: 'day_start'))
+          '${row['day_start']} ${row['total_base_minor']}',
+      ],
+    );
+  });
+
+  test(
+      'A SALE VOIDED JUST BEFORE THE YEAR IS ARCHIVED, which a counter never '
+      'heard of: the day it adds up for it does not go to the counter that '
+      'takes over while it is still at work (chaos seed 31901)', () async {
+    // The only sale of 1 August is Counter 2's.
+    final sale = (await hub().query(
+      'invoices',
+      where: 'created_at = ?',
+      whereArgs: [ms(DateTime(2025, 8, 1, 12))],
+    ))
+        .single['id']! as int;
+    await InvoiceCorrectionRepository(hub(), codeCipher: sim.hub.cipher)
+        .voidInvoice(sale, reason: 'late', now: DateTime(2026, 3, 4, 9));
+    final run = await begin();
+    await hubFinish(run);
+    await settle();
+    // Counter 3 is done with the year, Counter 2 in the middle of it.
+    expect((await ArchiveMirror(c3.db).run()).wait, isNull);
+    Future<List<String>> own() async =>
+        (await SyncStore(c2.db).readPrefix(ArchiveMirror.ownPrefix))
+            .keys
+            .toList();
+    while ((await own()).isEmpty) {
+      expect((await ArchiveMirror(c2.db).step(limit: 1)).removed, 1,
+          reason: 'the case itself');
+    }
+    final rows = await archiveRows(c3);
+
+    final old = sim.hub;
+    await HubChange.promote(c3.db, approvedBy: 'Owner');
+    sim.hub = c3;
+    sim.clients.remove(c3);
+    await HubMoves.followOverCode(sim, c2, c3);
+    await settle([c2]);
+    expect((await archiveRows(c3))['archived_days'], rows['archived_days']);
+    expect((await ArchiveMirror(c2.db).run()).wait, isNull);
+    await settle([c2]);
+    expect(await count(c2.db, 'invoices', in2025), 0);
+    expect(await archiveRows(c2), await archiveRows(c3));
+    expect(await figuresOf(c2.db), await figuresOf(c3.db));
+    await old.close();
+  });
+
+  if (stock) {
+    test(
+        'A SALE FROM A PLACE THE COUNTER THAT TOOK OVER NEVER HEARD OF, in a '
+        'shop that has archived a year: the sale waits for the place, and its '
+        'lines with it (chaos seed 32058)', () async {
+      final run = await begin();
+      await hubFinish(run);
+      await settle();
+      for (final device in [c2, c3]) {
+        expect((await ArchiveMirror(device.db).run()).wait, isNull);
+      }
+      await settle();
+      final places = LocationRepository(hub());
+      await places.switchOn();
+      await settle();
+      // Only Counter 2 hears of its van.
+      await places.setDeviceLocation(
+        (await c2.identity()).deviceNo,
+        await places.add(name: 'Van', kind: StockLocation.van),
+      );
+      await settle([c2]);
+      final old = sim.hub;
+      await HubChange.promote(c3.db, approvedBy: 'Owner');
+      sim.hub = c3;
+      sim.clients.remove(c3);
+      await HubChange.follow(c2.db, await HubMoves.codeOf(c3));
+      // (One line: the whole sale goes in the last piece the counter sends.)
+      await shop.sell(c2, {sugar: 2});
+      await settle([c2]);
+      Future<int> lines(Database db) async => (await db.rawQuery(
+            'SELECT COUNT(*) AS n FROM invoice_items WHERE invoice_id = '
+            '(SELECT id FROM invoices ORDER BY created_at DESC LIMIT 1)',
+          ))
+              .single['n']! as int;
+      expect(await lines(c2.db), 1);
+      expect(await lines(c3.db), 1);
+      expect(await notes(c3.db, 'SYNC_DROPPED'), isEmpty);
+      await SimStock.expectSameShop(c3, [c2], when: 'the sale is there');
+      await old.close();
+    });
+
+    for (final (first, field) in const [(false, true), (true, true), (false, false)]) {
+    test(
+        'A PHONE ADDED WHILE THE YEAR IS HALF ARCHIVED, the main device lost: '
+        'the half year leaves it — ${field ? 'it is a distributor\'s in a van' : 'it stays a counter'}, '
+        'the new main device ${first ? 'has' : 'has not'} archived the year '
+        'itself (chaos seed 31960)',
+        () async {
+      final run = await begin();
+      await settle([c2]);
+      expect(await hubChunk(run, limit: 3), 3);
+      final phone = await sim.join('Phone');
+      expect(await count(phone.db, 'archived_stock'), greaterThan(0),
+          reason: 'the case itself');
+
+      // Counter 2 has heard nothing of the half year but its beginning.
+      final old = sim.hub;
+      await HubChange.promote(c2.db, approvedBy: 'Owner');
+      sim.hub = c2;
+      sim.clients.remove(c2);
+      if (first) {
+        final archive = YearArchiveRepository(c2.db);
+        final again = (await archive.pendingRun())!;
+        while (await archive.removeChunk(again, baseDecimals: 0) > 0) {}
+        expect(await archive.complete(again), isTrue);
+      }
+      final places = LocationRepository(c2.db);
+      await places.switchOn();
+      final van = await places.add(name: 'Van', kind: StockLocation.van);
+      await HubMoves.followOverCode(sim, phone, c2);
+      final no = (await phone.identity()).deviceNo;
+      if (!field) {
+        await settle([phone]);
+        expect(await figuresOf(phone.db), await figuresOf(c2.db));
+        expect(await archiveRows(phone), await archiveRows(c2));
+        await old.close();
+        return;
+      }
+      await places.setDeviceLocation(no, van);
+      await DeviceRepository(c2.db).setField(no, field: true);
+      await settle([phone]);
+      expect((await ArchiveMirror(phone.db).run()).wait, isNull);
+      await settle([phone]);
+      expect(await count(phone.db, 'archived_stock'), 0,
+          reason: 'nothing of the shop\'s stock');
+      await FieldSim.expectSame(c2, phone, when: 'a van\'s phone');
+      await SimStock.expectLevelsAreSums(phone);
+      await old.close();
+    });
+    }
+
+    test(
+        'A DISTRIBUTOR\'S PHONE THAT SOLD FROM THE SHOP GETS A VAN while the '
+        'year is being archived: what waits there of the shop\'s stock is not '
+        'written any more (chaos seed 30900)', () async {
+      final no = (await c2.identity()).deviceNo;
+      final run = await begin();
+      expect(await hubChunk(run, limit: 3), 3);
+      // (The comparison brings what the year came to so far.)
+      await DeviceRepository(hub()).setField(no, field: true);
+      await settle([c2]);
+      expect(
+        await SyncStore(c2.db).readPrefix(ArchiveMirror.stockPrefix),
+        isNotEmpty,
+        reason: 'the shop\'s stock of the year waits',
+      );
+      final places = LocationRepository(hub());
+      await places.switchOn();
+      await places.setDeviceLocation(
+        no,
+        await places.add(name: 'Van', kind: StockLocation.van),
+      );
+      await settle([c2]);
+      await hubFinish(run);
+      await settle([c2]);
+      expect((await ArchiveMirror(c2.db).run()).wait, isNull);
+      await settle([c2]);
+      expect(await count(c2.db, 'invoices', in2025), 0);
+      expect(await count(hub(), 'archived_stock'), greaterThan(0));
+      expect(await count(c2.db, 'archived_stock'), 0,
+          reason: 'nothing of the shop\'s stock');
+      await FieldSim.expectSame(sim.hub, c2, when: 'the year is done');
+    });
+  }
+
+  test(
+      'THE COUNTER THAT TAKES OVER HAD NOT FOLLOWED THE YEAR and is asked to '
+      'archive it again before anybody connects: what waits goes first',
+      () async {
+    final figures = await figuresOf(hub());
+    final run = await begin();
+    await hubFinish(run);
+    await settle([c2]);
+    final old = sim.hub;
+    await HubChange.promote(c2.db, approvedBy: 'Owner');
+    sim.hub = c2;
+    sim.clients.remove(c2);
+    expect(await count(c2.db, 'invoices', in2025), 8);
+    final facts = await YearArchiveRepository(c2.db)
+        .facts(ArchiveYears.from, ArchiveYears.to);
+    await expectLater(
+      YearArchiveRepository(c2.db).begin(
+        from: ArchiveYears.from,
+        to: ArchiveYears.to,
+        label: '2025',
+        fileName: 'again.souqiarchive',
+        exported: facts,
+      ),
+      throwsA(isA<ArchiveRefusedException>()),
+    );
+    expect(await count(c2.db, 'invoices', in2025), 0);
+    expect(await figuresOf(c2.db), figures);
+    await old.close();
   });
 
   test(

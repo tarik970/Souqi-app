@@ -367,8 +367,10 @@ class PurchaseRepository {
     return rows.isEmpty ? null : id;
   }
 
-  /// The line of the order [line] is received for: of the same product, and
-  /// still there (a list kept since before the shop was restored).
+  /// The line of the order [line] is received for: of the same product — or
+  /// of the one it was merged into since the list was begun, which has the
+  /// same name (app 2.0.7) —, and still there (a list kept since before the
+  /// shop was restored).
   static Future<int?> _orderLineStill(
     DatabaseExecutor txn,
     PurchaseLine line,
@@ -377,8 +379,11 @@ class PurchaseRepository {
     final rows = await txn.query(
       'purchase_order_items',
       columns: ['id'],
-      where: 'id = ? AND product_id = ?',
-      whereArgs: [line.orderItemId, line.productId],
+      where: 'id = ? AND (product_id = ? OR product_id IN ('
+          'SELECT k.id FROM products k JOIN products p '
+          'ON p.name_norm = k.name_norm WHERE p.id = ? '
+          'AND (p.is_active = 0 OR k.is_active = 0)))',
+      whereArgs: [line.orderItemId, line.productId, line.productId],
     );
     return rows.isEmpty ? null : line.orderItemId;
   }

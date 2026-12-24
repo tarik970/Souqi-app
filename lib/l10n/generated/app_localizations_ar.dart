@@ -6801,6 +6801,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تغيّرت فواتير هذه الفترة أثناء كتابة الملف. لم يُحذف شيء — حاول مرة أخرى.';
 
   @override
+  String get archiveYearRefusedStocktake =>
+      'ما زال هناك جرد بدأ في هذه الفترة ولم يُنهَ. أنهِه أو ألغِه أولًا.';
+
+  @override
   String archiveYearConfirmTitle(String label) {
     return 'أرشفة $label؟';
   }
@@ -10165,6 +10169,351 @@ class AppLocalizationsAr extends AppLocalizations {
   String get auditDeviceReplace => 'استُبدل جهاز بهاتف جديد';
 
   @override
+  String get auditDeviceField => 'تغيّر نوع جهاز: هاتف موزّع أو جهاز عادي';
+
+  @override
+  String get fieldOn => 'هاتف موزّع';
+
+  @override
+  String get fieldOff => 'جهاز عادي';
+
+  @override
+  String get fieldNoFigures =>
+      'هذا هاتف موزّع: التكاليف والأرباح والموردون على الجهاز الرئيسي فقط.';
+
+  @override
+  String get fieldSwitchHint =>
+      'لا تصل إليه التكاليف ولا الأرباح ولا الموردون ولا المشتريات ولا مخزون الأماكن الأخرى.';
+
+  @override
+  String get fieldMakeButton => 'اجعله هاتف موزّع';
+
+  @override
+  String fieldMakeTitle(String name) {
+    return 'جعل «$name» هاتف موزّع؟';
+  }
+
+  @override
+  String get fieldMakeText =>
+      'ينسى التكاليف والأرباح والموردين والمشتريات ومخزون الأماكن الأخرى وسجل ما فعله غيره، ولا تصل إليه بعد ذلك.\n\nيبقى عليه: المنتجات وأسعار بيعها، والزبائن وديونهم، والفواتير بدون تكاليفها، وأسماء المستخدمين والأماكن.\n\nيحدث هذا عند اتصاله القادم، بعد أن يرسل كل ما عنده.';
+
+  @override
+  String get fieldMakeConfirm => 'هاتف موزّع';
+
+  @override
+  String get fieldStopButton => 'أعطه نسخة المحل كاملة';
+
+  @override
+  String fieldStopTitle(String name) {
+    return 'إعطاء «$name» نسخة المحل كاملة؟';
+  }
+
+  @override
+  String get fieldStopText =>
+      'تصل إليه عند اتصاله القادم التكاليف والأرباح والموردون والمشتريات ومخزون كل الأماكن.';
+
+  @override
+  String get fieldStopConfirm => 'أعطه النسخة كاملة';
+
+  @override
+  String fieldChanged(String name) {
+    return 'تم الحفظ. يُطبَّق عند اتصال «$name».';
+  }
+
+  @override
+  String fieldNoMove(String name) {
+    return '«$name» هاتف موزّع وليس عليه كل ما في المحل، فلا يمكن أن يصبح الجهاز الرئيسي. أعطه أولاً نسخة المحل كاملة وانتظر حتى تكتمل المزامنة.';
+  }
+
+  @override
+  String get fieldNoPromote =>
+      'لا يمكن لهاتف الموزّع أن يصبح الجهاز الرئيسي لأنه لا يحمل كل ما في المحل. إذا ضاع الجهاز الرئيسي فاستعمل جهازاً آخر من المحل أو نسخة احتياطية.';
+
+  @override
+  String get fieldNote =>
+      'هاتف موزّع: عليه المنتجات وأسعار بيعها والزبائن وديونهم والفواتير بدون تكاليفها ومخزون مكانه فقط. لا تكاليف ولا أرباح ولا موردين.';
+
+  @override
+  String get fieldBackupNote =>
+      'نسخة احتياطية من هاتف موزّع لا تكفي لإعادة المحل: ليس فيها التكاليف ولا الموردون ولا المشتريات. النسخة الكاملة هي نسخة الجهاز الرئيسي.';
+
+  @override
+  String get vanTitle => 'السيارات';
+
+  @override
+  String get vanNone => 'لا توجد سيارات. أضف سيارة من «الأماكن» في الإعدادات.';
+
+  @override
+  String get vanNoPhone => 'لا يبيع منها أي هاتف';
+
+  @override
+  String vanContact(String device, String when) {
+    return '$device · آخر اتصال $when';
+  }
+
+  @override
+  String vanContactNever(String device) {
+    return '$device · لم يتصل بعد';
+  }
+
+  @override
+  String get vanAsOf =>
+      'كل ما هنا كما كان عند آخر اتصال. ما بيع بعد ذلك يظهر عندما يتصل الهاتف بشبكة المحل.';
+
+  @override
+  String get vanEmpty => 'السيارة فارغة';
+
+  @override
+  String vanLoadsWaiting(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count حمولة لم تُستلم في السيارة',
+      many: '$count حمولة لم تُستلم في السيارة',
+      few: '$count حمولات لم تُستلم في السيارة',
+      two: 'حمولتان لم تُستلما في السيارة',
+      one: 'حمولة واحدة لم تُستلم في السيارة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vanBackWaiting(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count دفعة عائدة تنتظر الاستلام في المحل',
+      many: '$count دفعة عائدة تنتظر الاستلام في المحل',
+      few: '$count دفعات عائدة تنتظر الاستلام في المحل',
+      two: 'بضاعتان عائدتان تنتظران الاستلام في المحل',
+      one: 'بضاعة عائدة تنتظر الاستلام في المحل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vanLoad => 'تحميل السيارة';
+
+  @override
+  String get vanLoadHint =>
+      'اختر من أين تبدأ القائمة، أو ابحث عن المنتجات أو امسحها.';
+
+  @override
+  String get vanFillToday => 'مبيعات اليوم';
+
+  @override
+  String get vanFillYesterday => 'مبيعات الأمس';
+
+  @override
+  String vanFillDay(String day) {
+    return 'مبيعات $day';
+  }
+
+  @override
+  String get vanFillLast => 'آخر حمولة';
+
+  @override
+  String get vanFillNothing => 'لا يوجد ما يُضاف.';
+
+  @override
+  String vanLineHave(String van, String shop) {
+    return 'في السيارة $van · عند المُرسِل $shop';
+  }
+
+  @override
+  String get vanOpenStock => 'مخزون السيارة';
+
+  @override
+  String vanFigInvoices(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count فاتورة',
+      many: '$count فاتورة',
+      few: '$count فواتير',
+      two: 'فاتورتان',
+      one: 'فاتورة واحدة',
+      zero: 'لا فواتير',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vanFigSold => 'المبيعات';
+
+  @override
+  String get vanFigReturns => 'المرتجعات';
+
+  @override
+  String get vanFigCash => 'النقد المحصّل';
+
+  @override
+  String get vanFigCashToday => 'النقد المحصّل اليوم';
+
+  @override
+  String get vanFigCashHidden =>
+      'عُدّ النقد أولاً: المبلغ المتوقع يظهر بعد إغلاق الوردية.';
+
+  @override
+  String get vanFigLosses => 'تالف وناقص';
+
+  @override
+  String get vanFigNet => 'ربح السيارة بعد الخسائر';
+
+  @override
+  String get vanFigNetHint => 'بدون المصاريف: المصاريف تخص المحل كله.';
+
+  @override
+  String get vanDayTitle => 'نهاية اليوم';
+
+  @override
+  String get vanDayWaiting =>
+      'استلم الحمولة أولاً: ما لم يُستلم ليس في مخزون السيارة.';
+
+  @override
+  String get vanDayGoods => 'ما بقي في السيارة';
+
+  @override
+  String get vanDayAllBack => 'يعود إلى المحل';
+
+  @override
+  String get vanDayAllStays => 'يبقى في السيارة';
+
+  @override
+  String get vanDayTo => 'يعود إلى';
+
+  @override
+  String get vanDayHint => 'انظر إلى البضاعة واضغط على كل صنف فيه فرق أو تلف.';
+
+  @override
+  String get vanDayNothing => 'لا بضاعة في السيارة.';
+
+  @override
+  String vanDayShould(String qty) {
+    return 'المفروض $qty';
+  }
+
+  @override
+  String get vanDayUncounted => 'لم يُعدّ في السيارة بعد';
+
+  @override
+  String vanDayLoaded(String qty) {
+    return 'حُمّل $qty';
+  }
+
+  @override
+  String vanDaySold(String qty) {
+    return 'بيع $qty';
+  }
+
+  @override
+  String vanDayBackQty(String qty) {
+    return 'يعود $qty';
+  }
+
+  @override
+  String vanDayStaysQty(String qty) {
+    return 'يبقى $qty';
+  }
+
+  @override
+  String vanDayDamagedQty(String qty) {
+    return 'تالف $qty';
+  }
+
+  @override
+  String vanDayMissingQty(String qty) {
+    return 'ناقص $qty';
+  }
+
+  @override
+  String vanDayExtraQty(String qty) {
+    return 'زائد $qty';
+  }
+
+  @override
+  String get vanDayBackField => 'يعود إلى المحل';
+
+  @override
+  String get vanDayDamagedField => 'تالف';
+
+  @override
+  String get vanDayStaysField => 'يبقى في السيارة';
+
+  @override
+  String get vanDayFinish => 'إنهاء اليوم';
+
+  @override
+  String get vanDayConfirm => 'إنهاء اليوم؟';
+
+  @override
+  String vanDayConfirmBack(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count صنف يعود إلى المحل، ويعدّه المحل عند الاستلام.',
+      many: '$count صنفاً يعود إلى المحل، ويعدّه المحل عند الاستلام.',
+      few: '$count أصناف تعود إلى المحل، ويعدّها المحل عند الاستلام.',
+      two: 'صنفان يعودان إلى المحل، ويعدّهما المحل عند الاستلام.',
+      one: 'صنف واحد يعود إلى المحل، ويعدّه المحل عند الاستلام.',
+      zero: 'لا يعود شيء إلى المحل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vanDayConfirmDamaged(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count صنف فيه تالف: يُشطب من المخزون.',
+      many: '$count صنفاً فيه تالف: يُشطب من المخزون.',
+      few: '$count أصناف فيها تالف: يُشطب من المخزون.',
+      two: 'صنفان فيهما تالف: يُشطب من المخزون.',
+      one: 'صنف واحد فيه تالف: يُشطب من المخزون.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vanDayConfirmMissing(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count صنف فيه فرق: يُسجّل باسمك.',
+      many: '$count صنفاً فيه فرق: يُسجّل باسمك.',
+      few: '$count أصناف فيها فرق: يُسجّل باسمك.',
+      two: 'صنفان فيهما فرق: يُسجّل باسمك.',
+      one: 'صنف واحد فيه فرق: يُسجّل باسمك.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vanDayDone => 'انتهى يوم السيارة.';
+
+  @override
+  String get vanDayDoneBack =>
+      'أُرسلت البضاعة إلى المحل، ويستلمها المحل ويعدّها.';
+
+  @override
+  String get vanDayToShift => 'الوردية والصندوق';
+
+  @override
+  String vanHomeLoad(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count حمولة تنتظر أن تستلمها',
+      many: '$count حمولة تنتظر أن تستلمها',
+      few: '$count حمولات تنتظر أن تستلمها',
+      two: 'حمولتان تنتظران أن تستلمهما',
+      one: 'حمولة تنتظر أن تستلمها',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get auditCodeKeyImport => 'استُلم مفتاح البطاقات من نسخة احتياطية';
 
   @override
@@ -11647,6 +11996,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String stkLeft(String qty) {
     return 'بقي $qty';
   }
+
+  @override
+  String get stkLeftArchived => 'سنة مؤرشفة';
 
   @override
   String get stkMoveOpening => 'الجرد الأول';
@@ -13870,6 +14222,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get actTransferCancel => 'إلغاء تحويل';
 
   @override
+  String get actVanDayEnd => 'نهاية يوم السيارة';
+
+  @override
+  String actFactVanBack(String count) {
+    return 'أصناف عادت إلى المحل: $count';
+  }
+
+  @override
+  String actFactVanDamaged(String count) {
+    return 'أصناف تالفة: $count';
+  }
+
+  @override
+  String actFactVanMissing(String count) {
+    return 'أصناف فيها فرق: $count';
+  }
+
+  @override
   String get actSupplierPayment => 'دفعة لمورّد';
 
   @override
@@ -14707,7 +15077,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ordSoldHint =>
-      'المبيع في اليوم من آخر 30 يوماً. الأيام التي نفد فيها المنتج تُنقصه: راجع هذه المنتجات.';
+      'المبيع في اليوم من آخر 30 يوماً، محسوباً على الأيام التي كان فيها المنتج متوفراً. المنتج الذي ينفد كثيراً يُقترح أكثر.';
 
   @override
   String get ordNotCountedHint =>
@@ -14745,6 +15115,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String ordSold(String qty, String days) {
     return 'بيع $qty في $days';
+  }
+
+  @override
+  String ordSoldInStock(String qty, String days) {
+    return 'بيع $qty في $days كان فيها متوفراً';
   }
 
   @override
@@ -15023,6 +15398,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get repPastBefore =>
       'في ذلك اليوم لم تكن تتابع المخزون بعد: ما يظهر ناقص.';
+
+  @override
+  String repPastArchived(String date) {
+    return 'أُرشفت مبيعات ما قبل $date، لذلك لا يمكن معرفة المخزون في يوم أقدم.';
+  }
+
+  @override
+  String repMovesArchived(String date) {
+    return 'المبيعات والمرتجعات قبل $date مؤرشفة وليست في هذه القائمة.';
+  }
 
   @override
   String get repPastRates => 'القيمة بأسعار صرف اليوم';

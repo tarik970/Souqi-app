@@ -33,6 +33,12 @@ abstract final class DeviceGate {
   /// Part of a shop with several devices (its Hub or a client).
   static bool get isPaired => role.isPaired;
 
+  /// A DISTRIBUTOR'S PHONE (app 2.0.7, `FieldCopy`): a client that holds no
+  /// costs, no suppliers and no other place's stock. The figures it does
+  /// not have are not shown as 0: their pages are not there
+  /// ([costsOn] in features.dart), and nobody's PIN opens them.
+  static bool isField = false;
+
   /// What the device's own database says about having been removed from its
   /// shop (app 1.4.3; `RemovedDevice.isRemoved`): set at every start, and
   /// by `removedStatusProvider` when the sync learns of it. Ask
@@ -57,12 +63,20 @@ abstract final class DeviceGate {
   static void apply(DeviceIdentity? identity) {
     role = identity?.role ?? DeviceRole.standalone;
     deviceNo = identity?.deviceNo ?? 0;
+    isField = isClient && (identity?.field ?? false);
     // (Whether it was removed is read from the database after this.)
     removed = false;
     formerMain = false;
-    // The features a client does not have (none since app 1.4.1 — it has
-    // its own shifts): every `featureOn` follows.
-    FeatureGate.applyDevice(client: isClient);
+    // What a distributor's phone does not have (purchases, costs): every
+    // `featureOn` and `costsOn` follows. (An ordinary client has it all.)
+    FeatureGate.applyDevice(field: isField);
+  }
+
+  /// This client became a distributor's phone, or stopped being one, while
+  /// the app runs; everything else about it stays.
+  static void applyKind({required bool field}) {
+    isField = isClient && field;
+    FeatureGate.applyDevice(field: isField);
   }
 
   /// Back to a standalone device (tests).

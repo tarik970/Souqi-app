@@ -689,6 +689,12 @@ class _DeviceRow extends StatelessWidget {
                   children: [
                     if (device.isHub) _Badge(text: l10n.syncMainDevice),
                     if (isThis) _Badge(text: l10n.syncThisDevice),
+                    if (device.isField)
+                      _Badge(
+                        key: ValueKey('field-badge-${device.deviceNo}'),
+                        text: l10n.fieldOn,
+                        muted: removed,
+                      ),
                     if (removed)
                       _Badge(text: l10n.syncDeviceRemoved, muted: true),
                   ],
@@ -772,6 +778,13 @@ class _DeviceRow extends StatelessWidget {
                     deviceNo: device.deviceNo,
                     name: name,
                     enabled: onRemove != null,
+                    field: device.isField,
+                  ),
+                  // A distributor's phone, or not (app 2.0.7).
+                  FieldPhoneAction(
+                    device: device,
+                    name: name,
+                    enabled: onRemove != null,
                   ),
                 ],
                 // A removed device (app 1.4.3): what became of the work it
@@ -821,7 +834,7 @@ class _DeviceRow extends StatelessWidget {
 
 /// "Main device", "This device", "Removed": a word in a small frame.
 class _Badge extends StatelessWidget {
-  const _Badge({required this.text, this.muted = false});
+  const _Badge({super.key, required this.text, this.muted = false});
 
   final String text;
   final bool muted;
@@ -986,6 +999,13 @@ class _ClientBodyState extends ConsumerState<_ClientBody> {
           key: const ValueKey('sync-status-card'),
           child: SyncStatusView(status: status),
         ),
+        // A distributor's phone (app 2.0.7): what it holds, said openly.
+        if (ref.watch(deviceIdentityProvider).value?.field ?? false)
+          Padding(
+            key: const ValueKey('field-note'),
+            padding: const EdgeInsets.only(top: 12),
+            child: _Panel(child: Text(l10n.fieldNote)),
+          ),
         const SizedBox(height: 16),
         if (mustRejoin) ...[
           leave,

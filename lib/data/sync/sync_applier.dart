@@ -6,6 +6,7 @@ import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import 'archive_mirror.dart';
+import 'cut_papers.dart';
 import 'product_revival.dart';
 import 'stock_keeper.dart';
 import 'sync_reader.dart';
@@ -85,6 +86,7 @@ class SyncApplier {
           return ApplyResult(accepted: false, cursor: cursor);
         }
         await txn.rawUpdate('UPDATE local_state SET paused = 1 WHERE id = 1');
+        await CutPapers.noted(txn, batch, before: true);
         final run = _Run(txn, _tables, _merge);
         // The rows that wait, by table and uuid: a row that arrives
         // again takes the place of its older self.
@@ -160,6 +162,7 @@ class SyncApplier {
         // Whether this device now has everything the main device has: what
         // an archived year may remove here is only known then.
         await ArchiveMirror.pulled(txn, batch);
+        await CutPapers.noted(txn, batch, before: false);
         // What a product costs on average, by the rows there are now.
         await StockKeeper.costs(txn, [...batch.rows, ...waited]);
         await txn.rawUpdate('UPDATE local_state SET paused = 0 WHERE id = 1');
@@ -326,35 +329,7 @@ class _Run {
       final missing = await _missing(row);
       if (missing.isNotEmpty) needs[key] = [for (final m in missing) m.$2];
     }
-    // What is left when every row that waits for something that is not
-    // even here has been taken away, again and again: rows that wait for
-    // each other only.
-    var changed = true;
-    while (changed) {
-      changed = false;
-      for (final key in needs.keys.toList()) {
-        if (needs[key]!.any((parent) => !needs.containsKey(parent))) {
-          needs.remove(key);
-          changed = true;
-        }
-      }
-    }
-    for (final start in needs.keys) {
-      // Follow the links until a row comes up again: that one is ON the
-      // circle (the start may only hang on to it).
-      final seen = <String>{};
-      var at = start;
-      while (seen.add(at)) {
-        at = needs[at]!.first;
-      }
-      // Once round the circle: the first of its rows not tried yet.
-      final first = at;
-      do {
-        if (!opened.contains(at)) return at;
-        at = needs[at]!.first;
-      } while (at != first);
-    }
-    return null;
+    return rowOfACircle(needs, opened);
   }
 
   /// [gone] was deleted on the Hub. A waiting row that points at it: goes
@@ -408,10 +383,9 @@ class _Run {
     if (!SyncSchema.tableNo.containsKey(row.table)) return null;
     // AN ARCHIVED DAY OF A YEAR THIS DEVICE STILL HOLDS THE INVOICES OF is
     // put aside, not written: the day is counted from the invoices until
-    // this device has removed them itself (`ArchiveMirror`, app 1.4.3).
-    if (row.table == 'archived_days' && await ArchiveMirror.divert(_txn, row)) {
-      return null;
-    }
+    // this device has removed them itself (`ArchiveMirror`, app 1.4.3). So
+    // is what that year's stock movements added up to (app 2.0.7).
+    if (await ArchiveMirror.divert(_txn, row)) return null;
     final table = await _table(row.table);
     try {
       return row.deleted

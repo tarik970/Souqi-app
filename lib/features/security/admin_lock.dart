@@ -4,9 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/settings_keys.dart';
 import '../../core/providers.dart';
-import '../../domain/models/permission.dart' show ownerAreaPermissions;
+import '../../config/device_gate.dart';
+import '../../domain/models/permission.dart'
+    show fieldPhonePermissions, ownerAreaPermissions;
 import '../../domain/models/voucher.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../users/authorize.dart' show refusedOnFieldPhone;
 import '../users/user_session.dart';
 import 'audit_providers.dart';
 import 'pin_dialogs.dart';
@@ -89,6 +92,7 @@ Future<bool> requireAdminAccess(
   required Permission permission,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  if (refusedOnFieldPhone(context, permission)) return false;
   if (!await container.read(adminGateProvider(permission).future)) return true;
   final session = adminSessionOf(
     permission,
@@ -204,7 +208,8 @@ class _AdminLockGateState extends ConsumerState<AdminLockGate> {
     if (required == null) {
       return Scaffold(appBar: AppBar(title: Text(widget.title)));
     }
-    final open = !required || unlocked;
+    // (A distributor's phone holds nothing of it: it says so.)
+    final open = (!required || unlocked) && !_notHere(widget.permission);
     if (open) _built = true;
 
     // ONE shape of tree whatever the state, so [child] keeps its place —
@@ -226,6 +231,11 @@ class _AdminLockGateState extends ConsumerState<AdminLockGate> {
   }
 }
 
+/// This is a distributor's phone, and what [permission] opens never reached
+/// it (app 2.0.7).
+bool _notHere(Permission permission) =>
+    DeviceGate.isField && fieldPhonePermissions.contains(permission);
+
 class _LockedScreen extends StatelessWidget {
   const _LockedScreen({required this.title, required this.permission});
 
@@ -236,6 +246,7 @@ class _LockedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final notHere = _notHere(permission);
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: Center(
@@ -251,17 +262,19 @@ class _LockedScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                l10n.adminLockedMessage,
+                notHere ? l10n.fieldNoFigures : l10n.adminLockedMessage,
                 key: const ValueKey('admin-locked'),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 12),
-              FilledButton.tonal(
-                key: const ValueKey('admin-unlock'),
-                onPressed: () =>
-                    requireAdminAccess(context, permission: permission),
-                child: Text(l10n.unlock),
-              ),
+              if (!notHere) ...[
+                const SizedBox(height: 12),
+                FilledButton.tonal(
+                  key: const ValueKey('admin-unlock'),
+                  onPressed: () =>
+                      requireAdminAccess(context, permission: permission),
+                  child: Text(l10n.unlock),
+                ),
+              ],
             ],
           ),
         ),

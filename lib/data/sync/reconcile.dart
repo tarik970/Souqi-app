@@ -6,10 +6,15 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
+import '../repositories/average_costs.dart';
 import '../repositories/counter_repository.dart';
 import '../repositories/sync_repository.dart';
+import 'archive_mirror.dart';
 import 'correction_claims.dart';
+import 'cut_papers.dart';
+import 'field_copy.dart';
 import 'hand_in.dart' show RemovedDevice;
+import 'stock_keeper.dart';
 import 'sync_applier.dart';
 import 'sync_outbox.dart';
 import 'sync_protocol.dart';
@@ -185,13 +190,25 @@ abstract final class Reconcile {
   /// rows of a shift the other side does not have yet wait for it, a
   /// moment, like any row whose parent is on its way; their insert into a
   /// closed shift passes with the triggers paused.)
+  ///
+  /// AND WHAT WAS ARCHIVED BEFORE THE INVOICES (app 2.0.7): a main device
+  /// that has not followed a finished year yet does so before it compares
+  /// invoices with anybody ([ReconcileHub._followed]) — also when it hears of
+  /// the year from this very device.
   static final List<String> tableOrder = List.unmodifiable([
     for (final table in SyncSchema.tables)
-      if (table != 'shift_cash') ...[
+      if (table != 'shift_cash' && !_archive.contains(table)) ...[
         if (table == 'shifts') 'shift_cash',
+        if (table == 'invoices') ..._archive,
         table,
       ],
   ]);
+  static const List<String> _archive = [
+    'archive_runs',
+    'archived_days',
+    'archived_stock',
+    'archived_costs',
+  ];
 
   // ---- Rows brought back: the links that point at them -------------------
   //
@@ -238,12 +255,14 @@ abstract final class Reconcile {
   /// THE ROWS OF [db] THAT POINT AT the rows [uuids] of [table] by a link
   /// that is set — each `[child table number, child uuid, column, parent
   /// table number, parent uuid, row_version, updated_at, device number]`
-  /// (the child's stamps). One query per link and 400 rows.
+  /// (the child's stamps). One query per link and 400 rows. [view]: only
+  /// what that field phone holds.
   static Future<List<List<Object?>>> pointingAt(
     DatabaseExecutor db,
     String table,
-    List<Uint8List> uuids,
-  ) async {
+    List<Uint8List> uuids, {
+    FieldView? view,
+  }) async {
     final out = <List<Object?>>[];
     final parentNo = SyncSchema.tableNo[table];
     if (parentNo == null || !_isParent(table)) return out;
@@ -275,10 +294,12 @@ abstract final class Reconcile {
             c['name']! as String,
         };
         if (!columns.contains(column)) return;
+        if (view?.columnsOf(child).contains(column) ?? false) return;
+        final seen = view?.where(child);
         for (final row in await db.rawQuery(
           'SELECT uuid, row_version, updated_at, device_id, "$column" AS link '
-          'FROM "$child" WHERE "$column" IN ($marks)$extra '
-          'AND uuid IS NOT NULL',
+          'FROM "$child" t WHERE "$column" IN ($marks)$extra '
+          'AND uuid IS NOT NULL${seen == null ? '' : ' AND $seen'}',
           [...ids.keys, ...args],
         )) {
           out.add([
@@ -636,24 +657,32 @@ abstract final class Reconcile {
   /// a reconcile deletes nothing) leaves two copies with the same stamps
   /// that say different things. Such a row is found here, and its links
   /// are compared by content (`same` of `known`).
+  ///
+  /// [view] (app 2.0.7): the rows, and the links, as that field phone holds
+  /// them. [salt]: every row in a state nobody else holds — so that all of
+  /// them come down again (`FieldPhone.mustRefill`).
   static Future<TableScan> scan(
     DatabaseExecutor db,
     String table, {
     Set<String> localKeys = const {},
     Set<int> skipRowids = const {},
     int page = 4000,
+    FieldView? view,
+    int salt = 0,
   }) async {
     final settings = table == 'settings';
     final hashes = _Int64Buffer();
     final rowids = _Int64Buffer();
     final buckets = BytesBuilder(copy: false);
-    final links = await linkMaskSql(db, table);
+    final links = await linkMaskSql(db, table, view: view);
+    final seen = view?.where(table);
     var after = -0x7fffffffffffffff;
     while (true) {
       final rows = await db.rawQuery(
         'SELECT rowid AS r, uuid, row_version, updated_at, device_id'
         '${settings ? ', "key"' : ''}, $links AS "@links" FROM "$table" t '
-        'WHERE rowid > ? ORDER BY rowid LIMIT $page',
+        'WHERE rowid > ?${seen == null ? '' : ' AND $seen'} '
+        'ORDER BY rowid LIMIT $page',
         [after],
       );
       for (final row in rows) {
@@ -669,7 +698,7 @@ abstract final class Reconcile {
             (row['row_version'] as int?) ?? 0,
             (row['updated_at'] as int?) ?? 0,
             '${row['device_id'] ?? ''}',
-            links: (row['@links'] as int?) ?? 0,
+            links: ((row['@links'] as int?) ?? 0) ^ salt,
           ),
         );
         rowids.add(rowid);
@@ -703,21 +732,38 @@ abstract final class Reconcile {
   /// column of [_linkColumns]. Set = it names a row: not NULL (not 0, where
   /// 0 means none) — and for an audit line's soft link, a row that is
   /// there (its table's ids never come back: a deleted row's id stays).
-  static Future<String> linkMaskSql(DatabaseExecutor db, String table) async {
+  /// [view]: a link a field phone does not hold is not set.
+  static Future<String> linkMaskSql(
+    DatabaseExecutor db,
+    String table, {
+    FieldView? view,
+  }) async {
     final columns = await _linkColumns(db, table);
+    final without = view?.columnsOf(table) ?? const <String>{};
+    final references = SyncSpec.referencesOf(table);
     final terms = <String>[];
     for (var i = 0; i < columns.length && i < 62; i++) {
       final column = columns[i];
+      if (without.contains(column)) continue;
       final String set;
+      final parent = references[column];
+      final seen = parent == null ? null : view?.where(parent, 'p');
       if (table == 'audit_log' && column == SyncSpec.auditEntityColumn) {
         final cases = [
           for (final MapEntry(key: type, value: parent)
               in SyncSpec.auditEntityTables.entries)
             "WHEN '$type' THEN EXISTS (SELECT 1 FROM \"$parent\" p "
-                'WHERE p.id = t."$column")',
+                'WHERE p.id = t."$column"'
+                '${switch (view?.where(parent, 'p')) {
+                  final String seen => ' AND $seen',
+                  _ => '',
+                }})',
         ].join(' ');
         set = '(t."$column" IS NOT NULL AND '
             '(CASE t.entity_type $cases ELSE 0 END))';
+      } else if (seen != null) {
+        set = 'EXISTS (SELECT 1 FROM "$parent" p '
+            'WHERE p.id = t."$column" AND $seen)';
       } else if (SyncSpec.zeroIsNone[table]?.contains(column) ?? false) {
         set = '(t."$column" IS NOT NULL AND t."$column" != 0)';
       } else {
@@ -734,20 +780,21 @@ abstract final class Reconcile {
   static Future<List<List<Object?>>> linksOf(
     DatabaseExecutor db,
     String table,
-    List<Uint8List> uuids,
-  ) async {
+    List<Uint8List> uuids, {
+    FieldView? view,
+  }) async {
     final out = <List<Object?>>[];
     final number = SyncSchema.tableNo[table];
     if (number == null || uuids.isEmpty) return out;
     final columns = await _linkColumns(db, table);
     if (columns.isEmpty) return out;
-    final sql = await SyncRowSql.of(db, table);
+    final sql = await SyncRowSql.of(db, table, view: view);
     for (var at = 0; at < uuids.length; at += 400) {
       final some =
           uuids.sublist(at, at + 400 < uuids.length ? at + 400 : uuids.length);
       final rows = await db.rawQuery(
         '${sql.select} WHERE t.uuid IN '
-        '(${List.filled(some.length, '?').join(', ')})',
+        '(${List.filled(some.length, '?').join(', ')})${sql.andVisible}',
         some,
       );
       for (final found in rows) {
@@ -996,6 +1043,11 @@ class ReconcileClient {
     // (Not on a check asked for here: a check that is cut is not done
     // again, and the log it follows would not bring them back.)
     if (!check) await store.deletePrefix(SyncStore.pendingPrefix);
+    // THIS PHONE WAS A FIELD PHONE AND HOLDS THE WHOLE SHOP AGAIN (app
+    // 2.0.7): its rows say what the main device's say but for what was
+    // withheld, and no stamp tells — every row of those tables comes anew.
+    final refill = await FieldPhone.mustRefill(db);
+    final omitCosts = await FieldPhone.omitsCosts(db);
     final sql = <String, SyncRowSql>{};
     final gone = <String, List<Uint8List>>{};
     final touched = <String>{};
@@ -1005,11 +1057,30 @@ class ReconcileClient {
 
     for (final table in Reconcile.tableOrder) {
       final number = SyncSchema.tableNo[table]!;
+      // What an archived year came to, as the last main device said it and
+      // as it waits here: this one may never have heard that the year was
+      // finished. It goes up in place of what this device holds of it.
+      final aside = mode == Reconcile.modeEpoch
+          ? await ArchiveMirror.waitingRows(db, table)
+          : const <WireRow>[];
+      for (var at = 0; at < aside.length; at += rowLimit) {
+        final rows = aside.skip(at).take(rowLimit).toList();
+        final answer = await _ask({
+          'op': 'rows',
+          't': number,
+          'rows': [for (final row in rows) row.toJson()],
+        });
+        if (((answer['back'] as int?) ?? 0) > 0) upBack = true;
+        up += rows.length;
+      }
+      final said = {for (final row in aside) ArchiveMirror.keyOf(row)};
+      final own = await ArchiveMirror.ownRows(db, table);
       final scan = await Reconcile.scan(
         db,
         table,
         localKeys: localKeys,
         skipRowids: table == 'debt_transactions' ? twins : const {},
+        salt: refill && FieldCopy.columnsOf(table).isNotEmpty ? 1 << 62 : 0,
       );
       final digest = await _ask({
         'op': 'digest',
@@ -1109,6 +1180,7 @@ class ReconcileClient {
               {'tbl': number, 'row_uuid': uuid, 'op': SyncSchema.opInsert},
           ],
           sql,
+          omitCosts: omitCosts,
         );
         final rows = <Map<String, Object?>>[];
         var bytes = 0;
@@ -1117,6 +1189,10 @@ class ReconcileClient {
           taken++;
           final row = found['$table:${SyncSchema.uuidText(uuid)}'];
           if (row == null) continue;
+          if (said.isNotEmpty && said.contains(ArchiveMirror.keyOf(row))) {
+            continue;
+          }
+          if (own(row)) continue;
           final json = row.toJson();
           rows.add(json);
           bytes += jsonEncode(json).length;
@@ -1126,12 +1202,17 @@ class ReconcileClient {
         if (rows.isEmpty) continue;
         final answer = await _ask({'op': 'rows', 't': number, 'rows': rows});
         if (((answer['back'] as int?) ?? 0) > 0) upBack = true;
+        if (answer['part'] case final Object part) {
+          (gone[table] ??= []).addAll(Reconcile._unpackUuids(part));
+        }
         up += rows.length;
       }
 
       // THE SAME STAMPS, OTHER LINKS: compared by content first; the main
       // device's row (now what both say) comes down below.
-      await _relinkSame(number, same);
+      if (!refill || FieldCopy.columnsOf(table).isEmpty) {
+        await _relinkSame(number, same);
+      }
 
       // DOWN: the main device's rows this device does not hold like that.
       var from = 0;
@@ -1160,6 +1241,20 @@ class ReconcileClient {
         }
         from = (part['next'] as int?) ?? from;
         if (part['more'] != 1) break;
+      }
+    }
+
+    // A DISTRIBUTOR'S PHONE THAT BROUGHT ROWS BACK to a main device which
+    // holds it for another place than the last one did (it took over and
+    // had not heard of the van): they were news there — and are not this
+    // phone's to keep (chaos 31220).
+    if (upBack && await FieldPhone.isOne(db)) {
+      final answer = await _ask({'op': 'unseen'});
+      for (final MapEntry(:key, :value)
+          in ((answer['rows'] as Map?) ?? const {}).entries) {
+        final table = SyncSchema.tableOf(int.tryParse('$key') ?? -1);
+        if (table == null) continue;
+        (gone[table] ??= []).addAll(Reconcile._unpackUuids(value));
       }
     }
 
@@ -1192,11 +1287,26 @@ class ReconcileClient {
       if (mode == Reconcile.modeEpoch) {
         await store.deletePrefix(CorrectionClaims.prefix);
       }
+      if (refill ||
+          touched.contains('stock_movements') ||
+          touched.contains('archived_stock')) {
+        await FieldPhone.dropEmptyLevels(txn);
+      }
+      if (refill) await FieldPhone.refilled(txn);
+      await FieldPhone.compared(txn);
+      await CutPapers.closed(txn);
+      // How many there were when a year was archived is what an average
+      // starts from: rows of `archived_stock` that came with this comparison
+      // (a phone that has the whole shop again) change it without a movement.
+      if (refill || touched.contains('archived_stock')) {
+        await AverageCosts.forgetAll(txn);
+      }
       // What an older version wrote when it could not go on by itself.
       if (await store.readString(SyncStore.problem) == 'behind') {
         await store.write(SyncStore.problem, null);
       }
     });
+    await AverageCosts.refreshInPieces(db);
     return ReconcileResult(
       mode: mode,
       up: up,
@@ -1318,7 +1428,10 @@ class ReconcileClient {
       }
       await store.deletePrefix(Reconcile.downPrefix);
     }
-    if (!upBack) return;
+    // What the last main device had not finished telling this one: the paper
+    // may be there already, and only its void is news.
+    final cut = CutPapers.toJson(await CutPapers.found(db));
+    if (!upBack && cut.isEmpty) return;
     final back = await _ask({'op': 'back'});
     final refs = <List<Object?>>[];
     for (final MapEntry(:key, :value)
@@ -1336,7 +1449,7 @@ class ReconcileClient {
       final answer = await _ask({
         'op': 'links',
         'refs': refs.sublist(at < end ? at : end, end),
-        if (end >= refs.length) 'done': 1,
+        if (end >= refs.length) ...{'done': 1, 'cut': cut},
       });
       await Reconcile.emptyLinks(
         db,
@@ -1349,8 +1462,30 @@ class ReconcileClient {
   /// Removes the rows [uuids] of [table] — each chunk one short
   /// transaction, with the sync triggers standing still (this is the main
   /// device's delete, not a change made here). A row this device has
-  /// changed and not sent stays; a row something here still needs stays.
+  /// changed and not sent stays; a row something here still needs stays; the
+  /// sales of an archived year go the way the main device's went
+  /// (`ArchiveMirror.following`).
   Future<int> _remove(String table, List<Uint8List> uuids) async {
+    var removed = 0;
+    // A row that another one of them names (a write-off, and what took it
+    // back) can only go after that one: what is refused is tried again for
+    // as long as something goes.
+    var left = uuids;
+    while (left.isNotEmpty) {
+      final refused = <Uint8List>[];
+      final n = await _removeOnce(table, left, refused);
+      removed += n;
+      if (n == 0) break;
+      left = refused;
+    }
+    return removed;
+  }
+
+  Future<int> _removeOnce(
+    String table,
+    List<Uint8List> uuids,
+    List<Uint8List> refused,
+  ) async {
     final number = SyncSchema.tableNo[table];
     var removed = 0;
     for (var at = 0; at < uuids.length; at += removeChunk) {
@@ -1359,9 +1494,11 @@ class ReconcileClient {
         at + removeChunk < uuids.length ? at + removeChunk : uuids.length,
       );
       removed += await db.transaction((txn) async {
+        final kept = await ArchiveMirror.following(txn, table, some);
         await txn.rawUpdate('UPDATE local_state SET paused = 1 WHERE id = 1');
         var n = 0;
         for (final uuid in some) {
+          if (kept.contains(SyncSchema.uuidText(uuid))) continue;
           final unsent = await txn.rawQuery(
             'SELECT 1 FROM change_log WHERE tbl = ? AND row_uuid = ? LIMIT 1',
             [number, uuid],
@@ -1374,6 +1511,7 @@ class ReconcileClient {
             );
           } on DatabaseException {
             // Something here still needs it (a rule of the database).
+            refused.add(uuid);
           }
         }
         await txn.rawUpdate('UPDATE local_state SET paused = 0 WHERE id = 1');
@@ -1403,17 +1541,28 @@ class ReconcileHub {
   /// [Reconcile.modeSame]); null = nothing to do.
   String? pending;
 
+  /// The device said at its greeting that it lacks a part of the shop's
+  /// books: it is a distributor's phone, or was one until now (the owner has
+  /// just ended that, perhaps here, on a main device that took over).
+  bool _holdsLess = false;
+
   _HubRun? _run;
   final Map<String, SyncRowSql> _sql = {};
 
   /// AT THE GREETING: what [hello] (the device's `epoch` and `cursor`)
   /// means on this main device. True = the answer must say `reconcile`.
   /// Throws `SyncRefusal.stale` when the device knows a newer main device.
+  ///
+  /// [view]: what the device holds of the shop (app 2.0.7; null = all). When
+  /// it is not what it was last given everything of — the owner made it a
+  /// field phone, or gave it another place —, the two compare everything.
   Future<bool> greet(
     int device,
     Map<String, Object?> hello,
-    DeviceIdentity identity,
-  ) async {
+    DeviceIdentity identity, {
+    FieldView? view,
+  }) async {
+    _holdsLess = hello['field'] == 1 || hello['refill'] == 1;
     final sync = SyncRepository(db);
     final his = (hello['epoch'] as int?) ?? identity.epoch;
     if (his > identity.epoch) {
@@ -1446,6 +1595,11 @@ class ReconcileHub {
       // is deleted on the strength of that.
       pending = Reconcile.modeEpoch;
     } else if (cursor < await sync.floor()) {
+      pending = Reconcile.modeSame;
+    } else if (await FieldCopy.given(db, device) !=
+            (view?.signature ?? FieldCopy.wholeShop) ||
+        (hello['field'] == 1) != (view != null) ||
+        hello['refill'] == 1) {
       pending = Reconcile.modeSame;
     } else {
       pending = null;
@@ -1611,6 +1765,7 @@ class ReconcileHub {
             db,
             table,
             Reconcile._unpackUuids(request['u']),
+            view: run.view,
           ),
         };
       case 'unlink':
@@ -1621,22 +1776,37 @@ class ReconcileHub {
         );
         return const {};
       case 'back':
-        final byTable = <String, List<Uint8List>>{};
-        for (final key in (await SyncStore(db)
-                .readPrefix(Reconcile.upKeyPrefix(device)))
-            .keys) {
-          final parts =
-              key.substring(Reconcile.upKeyPrefix(device).length).split(':');
-          final uuid =
-              parts.length == 2 ? SyncSchema.uuidFromText(parts[1]) : null;
-          if (uuid != null) (byTable[parts[0]] ??= []).add(uuid);
-        }
         return {
           'rows': {
-            for (final MapEntry(:key, :value) in byTable.entries)
+            for (final MapEntry(:key, :value)
+                in (await _broughtBack(device)).entries)
               key: Reconcile._packUuids(value),
           },
         };
+      case 'unseen':
+        // Of the rows it brought back, those a distributor's phone does not
+        // hold.
+        final unseen = <String, String>{};
+        for (final MapEntry(:key, value: uuids)
+            in (await _broughtBack(device)).entries) {
+          final table = SyncSchema.tableOf(int.tryParse(key) ?? -1);
+          final seen = table == null ? null : run.view?.where(table);
+          if (seen == null) continue;
+          final not = <Uint8List>[];
+          for (var at = 0; at < uuids.length; at += 400) {
+            final some = uuids.skip(at).take(400).toList();
+            for (final row in await db.rawQuery(
+              'SELECT uuid FROM "$table" t WHERE uuid IN '
+              '(${List.filled(some.length, '?').join(', ')}) '
+              'AND NOT COALESCE($seen, 0)',
+              some,
+            )) {
+              not.add(row['uuid']! as Uint8List);
+            }
+          }
+          if (not.isNotEmpty) unseen[key] = Reconcile._packUuids(not);
+        }
+        return {'rows': unseen};
       case 'links':
         final refused = await Reconcile.fillLinks(
           db,
@@ -1644,6 +1814,8 @@ class ReconcileHub {
           lineBy: run.hubNo,
         );
         if (request['done'] == 1) {
+          if (run.view != null || _holdsLess) await _goodsOfPapers(device);
+          await _goodsOfCutPapers(device, request['cut']);
           await SyncStore(db).deletePrefix(Reconcile.upKeyPrefix(device));
         }
         return {'refused': refused};
@@ -1655,6 +1827,7 @@ class ReconcileHub {
             db,
             _tableOf(request),
             Reconcile._unpackUuids(request['u']),
+            view: run.view,
           ),
         };
       case 'relink':
@@ -1700,6 +1873,9 @@ class ReconcileHub {
       for (final key in (await store.readPrefix(SyncStore.aliasPrefix)).keys)
         key.substring(SyncStore.aliasPrefix.length),
     };
+    // WHAT THE DEVICE IS TO HOLD, as it is now: the comparison is of that,
+    // and at its end the device has been given everything of it.
+    final view = await FieldView.of(db, device);
     // THE HEAD FIRST, then the tables: whatever changes here from now on
     // has a line after it.
     final head = await sync.head();
@@ -1712,6 +1888,7 @@ class ReconcileHub {
       localKeys: await Reconcile._localKeys(db),
       waitingPushed: waiting,
       aliases: aliases,
+      view: view,
     );
     return {
       'op': 'begin',
@@ -1722,6 +1899,58 @@ class ReconcileHub {
       // whose links are still to be compared.
       'back': await store.countPrefix(Reconcile.upKeyPrefix(device)),
     };
+  }
+
+  /// The rows device [device]'s reconcile wrote here that this device did
+  /// not hold: table number → uuids.
+  Future<Map<String, List<Uint8List>>> _broughtBack(int device) async {
+    final prefix = Reconcile.upKeyPrefix(device);
+    final byTable = <String, List<Uint8List>>{};
+    for (final key in (await SyncStore(db).readPrefix(prefix)).keys) {
+      final parts = key.substring(prefix.length).split(':');
+      final uuid = parts.length == 2 ? SyncSchema.uuidFromText(parts[1]) : null;
+      if (uuid != null) (byTable[parts[0]] ??= []).add(uuid);
+    }
+    return byTable;
+  }
+
+  /// PAPERS THE LAST MAIN DEVICE HAD NOT FINISHED TELLING device [device]
+  /// about ([cut], `CutPapers`), and it brought back here: they get the
+  /// goods nobody has any more.
+  Future<void> _goodsOfCutPapers(int device, Object? cut) async {
+    for (final MapEntry(key: table, value: papers)
+        in CutPapers.fromJson(cut).entries) {
+      for (var i = 0; i < papers.length; i += 100) {
+        final some = papers.skip(i).take(100).toList();
+        await db.transaction(
+          (txn) => StockKeeper.broughtBack(txn, device, table, some),
+        );
+      }
+    }
+  }
+
+  /// A distributor's phone holds every sale, but of the goods only what
+  /// moved at its own place ([FieldView.where]): the sales and returns it
+  /// has just brought back here get the movements it could not send (app
+  /// 2.0.7) — a few papers at a time, a sale waits for no more than those.
+  Future<void> _goodsOfPapers(int device) async {
+    final prefix = Reconcile.upKeyPrefix(device);
+    final store = SyncStore(db);
+    for (final table in const ['invoices', 'invoice_returns']) {
+      final papers = [
+        for (final key in (await store.readPrefix(
+          '$prefix${SyncSchema.tableNo[table]}:',
+        ))
+            .keys)
+          ?SyncSchema.uuidFromText(key.substring(key.lastIndexOf(':') + 1)),
+      ];
+      for (var i = 0; i < papers.length; i += 100) {
+        final some = papers.skip(i).take(100).toList();
+        await db.transaction(
+          (txn) => StockKeeper.broughtBack(txn, device, table, some),
+        );
+      }
+    }
   }
 
   /// The end of a waiting-list key: `table number:uuid`.
@@ -1739,12 +1968,30 @@ class ReconcileHub {
     return table;
   }
 
+  /// A YEAR THE MAIN DEVICE BEFORE THIS ONE HAD FINISHED and this one has not
+  /// followed yet (`ArchiveMirror`; it became the main device before it could)
+  /// is followed NOW. A device that has followed it already would be given its
+  /// sales back otherwise — on top of the days that hold them, and for good:
+  /// this device removes its own later without a word (chaos 30797). In the
+  /// steps of the archive; a sale made here meanwhile waits for one of them at
+  /// most, and what was done stays done when the connection is cut.
+  Future<void> _followed() async {
+    final mirror = ArchiveMirror(db);
+    if (await mirror.hasWork()) await mirror.run();
+  }
+
   Future<Map<String, Object?>> _digest(
     _HubRun run,
     Map<String, Object?> request,
   ) async {
     final table = _tableOf(request);
-    final scan = await Reconcile.scan(db, table, localKeys: run.localKeys);
+    if (table == 'invoices') await _followed();
+    final scan = await Reconcile.scan(
+      db,
+      table,
+      localKeys: run.localKeys,
+      view: run.view,
+    );
     final same = scan.count == request['n'] && scan.total == request['sum'];
     run.table = same ? null : _HubTable(table, scan);
     return {'same': same ? 1 : 0};
@@ -1802,6 +2049,7 @@ class ReconcileHub {
     final data = ByteData.sublistView(bytes);
     final number = SyncSchema.tableNo[table.name]!;
     final once = SyncSpec.writtenOnce.contains(table.name);
+    final seen = run.view?.where(table.name);
     final want = <Uint8List>[];
     final gone = <Uint8List>[];
     // THE SAME STAMPS, ANOTHER HASH: the links differ ([Reconcile.scan]).
@@ -1817,8 +2065,9 @@ class ReconcileHub {
       final marks = List.filled(uuids.length, '?').join(', ');
       final here = <String, Map<String, Object?>>{
         for (final row in await db.rawQuery(
-          'SELECT uuid, row_version, updated_at, device_id '
-          'FROM "${table.name}" WHERE uuid IN ($marks)',
+          'SELECT uuid, row_version, updated_at, device_id, '
+          '${seen == null ? '1' : 'COALESCE($seen, 0)'} AS seen '
+          'FROM "${table.name}" t WHERE uuid IN ($marks)',
           uuids,
         ))
           SyncSchema.uuidText(row['uuid']): row,
@@ -1851,6 +2100,11 @@ class ReconcileHub {
               !run.aliases.contains('${table.name}:$hex')) {
             gone.add(uuid);
           }
+          continue;
+        }
+        if (mine['seen'] != 1) {
+          // Here, and not for a field phone to hold: it goes there.
+          gone.add(uuid);
           continue;
         }
         // A ROW THAT IS WRITTEN ONCE says the same everywhere — but its
@@ -1925,10 +2179,20 @@ class ReconcileHub {
     run.up += taken.written;
     run.skipped += taken.skipped;
     run.touched.addAll(taken.tables);
+    // A YEAR THIS DEVICE HAS STILL TO FINISH: what the main device before it
+    // had added up so far is counted from the sales here, and said again when
+    // the year is done. The device does not keep it beside those sales.
+    final part = [
+      for (final row in rows)
+        if ((row.table == 'archived_days' || row.table == 'archived_stock') &&
+            await ArchiveMirror.unfinishedHere(db, row))
+          row.uuid,
+    ];
     return {
       'written': taken.written,
       'waiting': taken.waiting,
       'back': taken.back,
+      if (part.isNotEmpty) 'part': Reconcile._packUuids(part),
     };
   }
 
@@ -1950,11 +2214,13 @@ class ReconcileHub {
     var next = at;
     if (end > at) {
       final some = rowids.sublist(at, end);
-      final sql = _sql[table.name] ??= await SyncRowSql.of(db, table.name);
+      final view = run.view;
+      final sql = _sql['${view?.signature}/${table.name}'] ??=
+          await SyncRowSql.of(db, table.name, view: view);
       final found = await db.rawQuery(
         '${sql.select.replaceFirst('SELECT ', 'SELECT t.rowid AS "@rowid", ')} '
-        'WHERE t.rowid IN (${List.filled(some.length, '?').join(', ')}) '
-        'ORDER BY t.rowid',
+        'WHERE t.rowid IN (${List.filled(some.length, '?').join(', ')})'
+        '${sql.andVisible} ORDER BY t.rowid',
         some,
       );
       // The rows of this very reconcile that wait here must not be
@@ -2024,6 +2290,7 @@ class ReconcileHub {
         [run.head, device],
       );
       await store.write('${Reconcile.awaitPrefix}$device', null);
+      await FieldCopy.gave(txn, device, run.view);
       await store.write(
         SyncStore.deviceKey(device, SyncStore.deviceSyncAt),
         _now().toUtc().millisecondsSinceEpoch,
@@ -2073,7 +2340,11 @@ class _HubRun {
     required this.localKeys,
     required this.waitingPushed,
     required this.aliases,
+    this.view,
   });
+
+  /// What a field phone holds (null = the whole shop).
+  final FieldView? view;
 
   final String mode;
   final int head;

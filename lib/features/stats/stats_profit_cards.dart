@@ -30,7 +30,7 @@ class StatsProfitCards extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!featureOn(Feature.profit)) return const SizedBox.shrink();
+    if (!costsOn) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = ref.watch(appLocaleProvider).languageCode;

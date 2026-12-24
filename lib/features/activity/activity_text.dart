@@ -136,6 +136,7 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.hubMove => l10n.auditHubMove,
       AuditAction.hubPromote => l10n.auditHubPromote,
       AuditAction.deviceReplace => l10n.auditDeviceReplace,
+      AuditAction.deviceField => l10n.auditDeviceField,
       AuditAction.codeKeyImport => l10n.auditCodeKeyImport,
       AuditAction.hubRestore => l10n.auditHubRestore,
       AuditAction.codeWriteOff => l10n.auditCodeWriteOff,
@@ -192,6 +193,7 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.transferSend => l10n.actTransferSend,
       AuditAction.transferReceive => l10n.actTransferReceive,
       AuditAction.transferCancel => l10n.actTransferCancel,
+      AuditAction.vanDayEnd => l10n.actVanDayEnd,
       AuditAction.supplierPayment => l10n.actSupplierPayment,
       AuditAction.supplierSave => l10n.actSupplierSave,
       AuditAction.signIn => l10n.actSignIn,
@@ -318,6 +320,7 @@ IconData auditActionIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.hubMove => Icons.swap_horiz,
       AuditAction.hubPromote => Icons.star_outline,
       AuditAction.deviceReplace => Icons.phonelink_setup_outlined,
+      AuditAction.deviceField => Icons.local_shipping_outlined,
       AuditAction.codeKeyImport => Icons.key_outlined,
       AuditAction.hubRestore => Icons.settings_backup_restore,
       AuditAction.codeWriteOff => Icons.money_off_outlined,
@@ -374,6 +377,7 @@ IconData auditActionIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.transferSend => Icons.outbox_outlined,
       AuditAction.transferReceive => Icons.move_to_inbox_outlined,
       AuditAction.transferCancel => Icons.cancel_outlined,
+      AuditAction.vanDayEnd => Icons.local_shipping_outlined,
       AuditAction.supplierPayment => Icons.payments_outlined,
       AuditAction.supplierSave => Icons.store_outlined,
       AuditAction.signIn => Icons.login,
@@ -780,6 +784,8 @@ class ActivityText {
       if (number('unpaid') case final owed?) l10n.actFactUnpaid(amount(owed)),
       if (number('offline_minutes') case final away?)
         l10n.actFactOffline(minutes(away)),
+      if (action == AuditAction.deviceField)
+        details['on'] == 1 ? l10n.fieldOn : l10n.fieldOff,
       if (action == AuditAction.invoiceDelete) ...[
         if (number('from_at') case final from?)
           if (number('to_at') case final to?)
@@ -822,6 +828,15 @@ class ActivityText {
           isolateForRtl(l10n.localeName, localizeDigitShapes(doc, locale)),
         if (text('from_name') case final from?)
           if (text('to_name') case final to?) arrow(from, to),
+      ],
+      if (action == AuditAction.vanDayEnd) ...[
+        ?text('name'),
+        if (details['back'] case final int back when back > 0)
+          l10n.actFactVanBack(_number(back)),
+        if (details['damaged'] case final int damaged when damaged > 0)
+          l10n.actFactVanDamaged(_number(damaged)),
+        if (details['missing'] case final int missing when missing > 0)
+          l10n.actFactVanMissing(_number(missing)),
       ],
       if (action == AuditAction.drawerOpen)
         if (details['by_hand'] == 1) l10n.drwFactByHand,

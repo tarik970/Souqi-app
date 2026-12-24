@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
@@ -5,12 +7,16 @@ import '../../core/utils/date_ranges.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/voucher.dart';
+import '../db/migrations/migration_v18.dart';
+import '../db/sync_schema.dart';
 import '../sync/archive_mirror.dart';
 import '../sync/device_repository.dart';
 import 'archive_repository.dart';
 import 'audit_repository.dart';
+import 'average_costs.dart';
 import 'profit_repository.dart';
 import 'stats_repository.dart';
+import 'stock_ledger.dart';
 import 'sync_repository.dart';
 
 /// One "archive a year": the period, what it exported, the file — and
@@ -27,6 +33,7 @@ class ArchiveRun {
     required this.totalBaseMinor,
     required this.fileName,
     this.completedAt,
+    this.stockCutMs,
   });
 
   final int id;
@@ -53,6 +60,12 @@ class ArchiveRun {
 
   bool get isComplete => completedAt != null;
 
+  /// Whether the run takes the STOCK MOVEMENTS of its invoices as well
+  /// (`archive_runs.stock_cut`, app 2.0.7): null = begun by an older
+  /// version, its movements stay; 0 = the averages at its end are not all
+  /// kept yet; else its end.
+  final int? stockCutMs;
+
   static ArchiveRun fromMap(Map<String, Object?> map) {
     DateTime at(Object? ms) =>
         DateTime.fromMillisecondsSinceEpoch(ms as int, isUtc: true).toLocal();
@@ -68,6 +81,7 @@ class ArchiveRun {
       fileName: map['file_name'] as String,
       completedAt:
           map['completed_at'] == null ? null : at(map['completed_at']),
+      stockCutMs: map['stock_cut'] as int?,
     );
   }
 }
@@ -153,6 +167,11 @@ enum ArchiveRefusal {
   /// The invoices of the period are not what the written file holds (a
   /// return or a void landed in between): nothing is removed.
   changed,
+
+  /// A stocktake that was begun in the period is still open (app 2.0.7): it
+  /// compares what was counted with what there was THEN, which the archive
+  /// makes unknown.
+  stocktakeOpen,
 }
 
 class ArchiveRefusedException implements Exception {
@@ -174,10 +193,18 @@ class ArchiveRefusedException implements Exception {
 /// so the statistics and the profit of any period read the same before the
 /// archive, half way through it (also after a crash) and after it.
 ///
+/// THE SAME RULE FOR THE STOCK (app 2.0.7): a level is the stock movements
+/// plus the rows of `archived_stock`. The movements of the removed invoices
+/// — sold, voided, returned within the period — are added up there per
+/// product and place and go with their chunk; what a product cost on average
+/// at the period's end is kept in `archived_costs` BEFORE anything goes
+/// ([_keepCosts]). A return made after the period keeps its movement.
+///
 /// WHAT IS NEVER TOUCHED: the debt ledger (an entry only loses its link to
 /// the invoice row, as with any deleted invoice — it keeps its amount and
 /// the invoice NUMBER), the sold card codes (they keep their own sale
-/// snapshots), customers, products, expenses.
+/// snapshots), customers, products, expenses; and of the stock: deliveries,
+/// counts, losses and transfers.
 class YearArchiveRepository {
   YearArchiveRepository(this._db);
 
@@ -301,8 +328,17 @@ class YearArchiveRepository {
     }
     if (await pendingRun() != null) return ArchiveRefusal.runPending;
     if ((await facts(from, to)).invoices == 0) return ArchiveRefusal.empty;
+    if (await _countsFrom(_db, to)) return ArchiveRefusal.stocktakeOpen;
     return null;
   }
+
+  static Future<bool> _countsFrom(DatabaseExecutor db, DateTime to) async =>
+      (await db.rawQuery(
+        "SELECT 1 FROM stocktakes WHERE status = 'OPEN' AND opened_at < ? "
+        'LIMIT 1',
+        [_ms(to)],
+      ))
+          .isNotEmpty;
 
   // ---- Runs ---------------------------------------------------------------
 
@@ -395,6 +431,14 @@ class YearArchiveRepository {
     DateTime? now,
   }) async {
     final limit = await boundary(now: now);
+    // A year the main device before this one had finished may still wait
+    // here (`ArchiveMirror`): that first, or its sales would be added up
+    // twice. The file no longer fits then, and is made again.
+    final mirror = ArchiveMirror(_db);
+    if (await SyncRepository(_db).role() != DeviceRole.client &&
+        await mirror.hasWork()) {
+      await mirror.run();
+    }
     return _db.transaction((txn) async {
       await _notWhilePaired(txn);
       if (!to.isAfter(from) || to.isAfter(limit)) {
@@ -416,6 +460,9 @@ class YearArchiveRepository {
       if (live != exported) {
         throw const ArchiveRefusedException(ArchiveRefusal.changed);
       }
+      if (await _countsFrom(txn, to)) {
+        throw const ArchiveRefusedException(ArchiveRefusal.stocktakeOpen);
+      }
       final id = await txn.insert('archive_runs', {
         'created_at': _ms(now ?? ShopClock.now()),
         'range_from': _ms(from),
@@ -425,6 +472,7 @@ class YearArchiveRepository {
         'return_count': live.returns,
         'total_base_minor': live.totalBaseMinor,
         'file_name': fileName,
+        'stock_cut': 0,
       });
       return ArchiveRun.fromMap(
         (await txn.query('archive_runs', where: 'id = ?', whereArgs: [id]))
@@ -450,8 +498,9 @@ class YearArchiveRepository {
     ArchiveRun run, {
     required int baseDecimals,
     int limit = chunkSize,
-  }) =>
-      _db.transaction((txn) async {
+  }) async {
+    await _keepCosts(run);
+    return _db.transaction((txn) async {
         await _notWhilePaired(txn);
         final from = _ms(run.from);
         final to = _ms(run.to);
@@ -471,6 +520,119 @@ class YearArchiveRepository {
           },
         );
       });
+  }
+
+  /// Products per step of [_keepCosts].
+  static const int costBlock = 200;
+
+  /// WHAT EVERY PRODUCT COSTS ON AVERAGE AT THE END OF [run], kept before
+  /// its first movement goes: from then on the averages start there
+  /// (`AverageCosts`). In steps of [costBlock] products, each a short
+  /// transaction; the last one says where the movements are cut
+  /// (`stock_cut`). Killed in between, it starts again. Does nothing once
+  /// that is said, or for a run of an older version.
+  ///
+  /// A period that ends before one archived earlier needs no averages: they
+  /// start at the later end already.
+  Future<void> _keepCosts(ArchiveRun run) async {
+    Future<Map<String, Object?>?> state(DatabaseExecutor db) async {
+      final rows = await db.rawQuery(
+        'SELECT uuid, stock_cut, ${MigrationV18.cutSql} AS cut, '
+        '(SELECT COALESCE(MAX(m.id), 0) FROM stock_movements m) AS last_id '
+        'FROM archive_runs WHERE id = ?',
+        [run.id],
+      );
+      return rows.isEmpty ? null : rows.first;
+    }
+
+    final first = await state(_db);
+    if (first == null || first['stock_cut'] != 0) return;
+    final to = _ms(run.to);
+    final end = DateTime.fromMillisecondsSinceEpoch(to - 1, isUtc: true);
+    final since = await AverageCosts.since(_db);
+    final needed = since != null && (first['cut']! as int) < to;
+    await _notWhilePaired(_db);
+
+    Future<void> keep(Transaction txn, List<int> products) async {
+      final madeAt = _ms(ShopClock.now());
+      final averages = await AverageCosts.at(txn, products, end, since: since);
+      final uuids = {
+        for (final row in await txn.query(
+          'products',
+          columns: ['id', 'uuid'],
+          where: 'id IN (${products.join(', ')})',
+        ))
+          row['id']! as int: row['uuid'],
+      };
+      for (final id in products) {
+        final average = averages[id];
+        final where = [run.id, id];
+        if (average?.averageE6 == null || average!.currencyCode == null) {
+          await txn.delete(
+            'archived_costs',
+            where: 'archive_id = ? AND product_id = ?',
+            whereArgs: where,
+          );
+          continue;
+        }
+        final values = {
+          'average_e6': average.averageE6,
+          'cost_currency_code': average.currencyCode,
+          'made_at': madeAt,
+        };
+        final updated = await txn.update(
+          'archived_costs',
+          values,
+          where: 'archive_id = ? AND product_id = ?',
+          whereArgs: where,
+        );
+        if (updated > 0) continue;
+        await txn.insert('archived_costs', {
+          ...values,
+          'uuid': StockIds.archivedCost(first['uuid'], uuids[id]),
+          'archive_id': run.id,
+          'product_id': id,
+        });
+      }
+    }
+
+    if (needed) {
+      final products = [
+        for (final row in await _db.rawQuery(
+          'SELECT product_id FROM stock_costs ORDER BY product_id',
+        ))
+          row['product_id']! as int,
+      ];
+      for (var at = 0; at < products.length; at += costBlock) {
+        final some = products.skip(at).take(costBlock).toList();
+        await _db.transaction((txn) => keep(txn, some));
+      }
+    }
+    await _db.transaction((txn) async {
+      await _notWhilePaired(txn);
+      final now = await state(txn);
+      if (now == null || now['stock_cut'] != 0) return;
+      if (needed) {
+        // What a delivery that arrived meanwhile changed.
+        final again = [
+          for (final row in await txn.rawQuery(
+            'SELECT DISTINCT product_id FROM stock_movements '
+            'WHERE id > ? AND moved_at < ? AND product_id IS NOT NULL',
+            [first['last_id'], to],
+          ))
+            row['product_id']! as int,
+        ];
+        if (again.isNotEmpty) await keep(txn, again);
+      }
+      await txn.update(
+        'archive_runs',
+        {'stock_cut': to},
+        where: 'id = ?',
+        whereArgs: [run.id],
+      );
+      await AverageCosts.refresh(txn);
+    });
+  }
 
   /// THE BODY OF [removeChunk], for whoever removes a period's invoices in
   /// a transaction of its own: the main device ([removeChunk]) and a
@@ -480,6 +642,11 @@ class YearArchiveRepository {
   /// invoices. [quiet]: the sync triggers stand still for the days as well
   /// (a counter: nothing of this is a change of its own to send); the days
   /// it has no row for are made by [newDay] (with the uuid they must have).
+  ///
+  /// THE STOCK MOVEMENTS of the chunk — sold, voided, returned, dated within
+  /// the period — go with it into `archived_stock`, silently on every
+  /// device: the main device says those rows once, at the end ([complete]).
+  /// [newStock]: told of every row of it that is made here.
   static Future<int> foldChunk(
     Transaction txn, {
     required int runId,
@@ -490,6 +657,7 @@ class YearArchiveRepository {
     Iterable<int> keep = const [],
     bool quiet = false,
     Future<void> Function(int day)? newDay,
+    Future<void> Function(Uint8List uuid)? newStock,
   }) async {
         final not = _notIn(keep);
         final chunk = await txn.rawQuery(
@@ -626,6 +794,7 @@ class YearArchiveRepository {
         // tombstone and a change-log line for every invoice would hand back
         // the space the archive is made to free.
         await txn.update('local_state', {'paused': 1}, where: 'id = 1');
+        await _foldStock(txn, runId, to, inChunk, args, newStock);
         final removed = await txn.rawDelete(
           'DELETE FROM invoices WHERE id IN ('
           'SELECT i.id FROM invoices i WHERE $inChunk)',
@@ -641,13 +810,89 @@ class YearArchiveRepository {
         return removed;
   }
 
+  /// The movements of the invoices [inChunk] ([args]), added up into
+  /// `archived_stock` and removed. The sync triggers stand still.
+  static Future<void> _foldStock(
+    Transaction txn,
+    int runId,
+    int to,
+    String inChunk,
+    List<Object?> args,
+    Future<void> Function(Uint8List uuid)? newStock,
+  ) async {
+    final run = (await txn.rawQuery(
+      'SELECT uuid, stock_cut FROM archive_runs WHERE id = ?',
+      [runId],
+    ))
+        .first;
+    if (((run['stock_cut'] as int?) ?? 0) == 0) return;
+    // (What a return threw into the bin is a loss, and stays.)
+    final taken = "m.type IN ('SALE', 'SALE_VOID', 'RETURN') "
+        'AND m.moved_at < $to';
+    final ids = 'SELECT m.id FROM invoices i '
+        'JOIN stock_movements m ON m.invoice_id = i.id '
+        'WHERE $inChunk AND $taken '
+        'UNION SELECT m.id FROM invoices i '
+        'JOIN invoice_returns r ON r.invoice_id = i.id '
+        'JOIN stock_movements m ON m.return_id = r.id '
+        'WHERE $inChunk AND $taken';
+    final sums = await txn.rawQuery(
+      'SELECT m.product_id, m.location_id, p.uuid AS product, '
+      'k.uuid AS place, SUM(m.qty_thousandths) AS qty, '
+      "SUM(CASE WHEN m.type = 'RETURN' THEN 0 ELSE -m.qty_thousandths END) "
+      "AS sold, MAX(CASE WHEN m.type = 'SALE' THEN m.moved_at END) AS last "
+      'FROM stock_movements m JOIN products p ON p.id = m.product_id '
+      'JOIN stock_locations k ON k.id = m.location_id '
+      'WHERE m.id IN ($ids) GROUP BY m.product_id, m.location_id',
+      [...args, ...args],
+    );
+    for (final sum in sums) {
+      final key = [runId, sum['product_id'], sum['location_id']];
+      final updated = await txn.rawUpdate(
+        'UPDATE archived_stock SET qty_thousandths = qty_thousandths + ?, '
+        'sold_thousandths = sold_thousandths + ?, '
+        'last_sale_at = CASE WHEN last_sale_at IS NULL OR last_sale_at < ? '
+        'THEN ? ELSE last_sale_at END, row_version = row_version + 1, '
+        'updated_at = ${SyncSchema.shopNowSql} '
+        'WHERE archive_id = ? AND product_id = ? AND location_id = ?',
+        [sum['qty'], sum['sold'], sum['last'] ?? -1, sum['last'], ...key],
+      );
+      if (updated > 0) continue;
+      final uuid =
+          StockIds.archivedStock(run['uuid'], sum['product'], sum['place']);
+      await txn.rawInsert(
+        'INSERT INTO archived_stock (archive_id, product_id, location_id, '
+        'qty_thousandths, sold_thousandths, last_sale_at, uuid, device_id, '
+        'row_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, '
+        '${SyncSchema.deviceSql}, 1, ${SyncSchema.shopNowSql}, '
+        '${SyncSchema.shopNowSql})',
+        [...key, sum['qty'], sum['sold'], sum['last'], uuid],
+      );
+      await newStock?.call(uuid);
+    }
+    await txn.rawDelete(
+      'DELETE FROM stock_movements WHERE id IN ($ids)',
+      [...args, ...args],
+    );
+  }
+
   /// Marks [run] finished — once none of its invoices is left — and writes
   /// the audit line. Returns false (and changes nothing) while some remain.
   /// (A late sale is not one of its invoices: [remaining].)
+  ///
+  /// The other devices hear of what its movements added up to now: one line
+  /// for each row of `archived_stock`, before the line of the finished run.
   Future<bool> complete(ArchiveRun run, {DateTime? now}) =>
       _db.transaction((txn) async {
         if (await _left(txn, run) > 0) return false;
         final at = now ?? ShopClock.now();
+        final pending = await txn.query(
+          'archive_runs',
+          columns: ['id'],
+          where: 'id = ? AND completed_at IS NULL',
+          whereArgs: [run.id],
+        );
+        if (pending.isNotEmpty) await _tellStock(txn, run.id);
         final updated = await txn.update(
           'archive_runs',
           {'completed_at': _ms(at)},
@@ -669,6 +914,25 @@ class YearArchiveRepository {
         );
         return true;
       });
+
+  static Future<void> _tellStock(Transaction txn, int runId) async {
+    await txn.update('local_state', {'paused': 1}, where: 'id = 1');
+    await txn.rawUpdate(
+      'UPDATE archived_stock SET row_version = row_version + 1, '
+      'device_id = ${SyncSchema.deviceSql}, '
+      'updated_at = ${SyncSchema.shopNowSql} WHERE archive_id = ?',
+      [runId],
+    );
+    await txn.rawInsert(
+      'INSERT INTO change_log (tbl, row_uuid, op, at, device_no) '
+      'SELECT ${SyncSchema.tableNo['archived_stock']}, s.uuid, '
+      '${SyncSchema.opInsert}, ${SyncSchema.shopNowSql}, '
+      '${SyncSchema.deviceNoSql} FROM archived_stock s '
+      'WHERE s.archive_id = ? ORDER BY s.id',
+      [runId],
+    );
+    await txn.update('local_state', {'paused': 0}, where: 'id = 1');
+  }
 }
 
 /// What one local day of a chunk adds to `archived_days`.

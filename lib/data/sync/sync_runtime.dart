@@ -25,6 +25,7 @@ import 'code_leases.dart';
 import 'correction_claims.dart';
 import 'device_repository.dart';
 import 'diagnostics.dart';
+import 'field_copy.dart' show FieldPhone;
 import 'hub_change.dart';
 import 'hub_session.dart';
 import 'reconcile.dart';
@@ -234,6 +235,10 @@ class OpenPairing {
 
   /// The phone that takes this code REPLACES that device (app 1.4.3).
   final int? replaces;
+
+  /// The owner's answer to the phone that asked: it is a distributor's
+  /// phone (app 2.0.7). Null = not said: what the device was before.
+  bool? field;
 
   /// A device has opened a connection with it: it serves no second one.
   bool used = false;
@@ -601,6 +606,7 @@ class HubRuntime extends SyncRuntime {
       peerAddress: address,
       onPaired: used == null ? null : () => used.added = true,
       replaces: used?.replaces,
+      field: () => used?.field,
     );
     _sessions[session] = link;
     _publish();
@@ -899,6 +905,26 @@ class HubRuntime extends SyncRuntime {
     }
     _devicesChanged();
     return removed;
+  }
+
+  /// [deviceNo] is a distributor's phone from now on, or an ordinary device
+  /// again (app 2.0.7, `DeviceRepository.setField`). Its connection ends: it
+  /// comes back at once, and is greeted as what it is now.
+  Future<bool> setField(
+    int deviceNo, {
+    required bool field,
+    String approvedBy = '',
+  }) async {
+    final changed = await DeviceRepository(db)
+        .setField(deviceNo, field: field, approvedBy: approvedBy);
+    if (changed) {
+      for (final MapEntry(key: session, value: link)
+          in _sessions.entries.toList()) {
+        if (session.deviceNo == deviceNo) unawaited(link.close());
+      }
+      _devicesChanged();
+    }
+    return changed;
   }
 
   @override
@@ -1377,6 +1403,15 @@ class ClientRuntime extends SyncRuntime {
       } on Object {
         // Tried again at the next start.
       }
+    }
+    // A distributor's phone that was killed while it forgot what it no
+    // longer holds goes on with it, Wi-Fi or not (app 2.0.7).
+    if (identity.field) {
+      unawaited(
+        FieldPhone.forget(db).catchError((Object _) {
+          // Tried again at the next greeting.
+        }),
+      );
     }
     try {
       // The shop's Wi-Fi often has no internet; Android would send this

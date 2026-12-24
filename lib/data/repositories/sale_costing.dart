@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/money/exchange.dart';
 import '../../domain/models/invoice.dart';
 import '../../domain/models/profit.dart';
+import '../../domain/models/stock.dart' show AverageCost;
 
 /// THE COST SNAPSHOT OF A SALE (app 1.2.0): what the catalog says a line
 /// costs at the moment the invoice is saved, turned into the columns the
@@ -51,11 +52,13 @@ class SaleCosting {
   /// WHAT ONE PRODUCT COSTS — the one place that is asked (app 2.0.1): its
   /// AVERAGE where the shop enters what it buys (`AverageCosts`: empty on
   /// every device while it does not), otherwise the cost it was given, and
-  /// the one of [packageId].
+  /// the one of [packageId]. [then]: the average of another moment — or that
+  /// there was none — instead of today's (app 2.0.7).
   static Future<ProductCost> costOf(
     DatabaseExecutor db,
     int productId, {
     int? packageId,
+    ({AverageCost? average})? then,
   }) async {
     final rows = await db.rawQuery(
       'SELECT p.cost_minor, p.cost_currency_code, c.average_e6, '
@@ -64,8 +67,12 @@ class SaleCosting {
       [productId],
     );
     if (rows.isEmpty) return ProductCost.unknown;
-    final average = rows.first['average_e6'] as int?;
-    final averageCurrency = rows.first['average_currency'] as String?;
+    final average = then == null
+        ? rows.first['average_e6'] as int?
+        : then.average?.averageE6;
+    final averageCurrency = then == null
+        ? rows.first['average_currency'] as String?
+        : then.average?.currencyCode;
     if (average != null && averageCurrency != null) {
       return ProductCost.average(average, averageCurrency);
     }
@@ -93,8 +100,10 @@ class SaleCosting {
     DatabaseExecutor db, {
     required int productId,
     required InvoiceItem item,
+    ({AverageCost? average})? then,
   }) async {
-    final cost = await costOf(db, productId, packageId: item.packageId);
+    final cost =
+        await costOf(db, productId, packageId: item.packageId, then: then);
     final currency = _currencies[cost.currencyCode];
     if (currency == null || !currency.usable) return null;
     return snapshotCost(
@@ -105,6 +114,20 @@ class SaleCosting {
       costDecimals: currency.decimals,
       costRate: currency.rate,
       baseDecimals: _baseDecimals,
+    );
+  }
+
+  /// What one prepaid card of a batch cost, in the base currency; null =
+  /// unknown (`VoucherRepository.sellForItem` writes the same).
+  int? cardCostBaseMinor(int? costMinor, String? currencyCode) {
+    final currency = _currencies[currencyCode];
+    if (costMinor == null || currency == null) return null;
+    return convertMinor(
+      amountMinor: costMinor,
+      fromDecimals: currency.decimals,
+      fromRate: currency.rate,
+      toDecimals: _baseDecimals,
+      toRate: RateFraction.one,
     );
   }
 

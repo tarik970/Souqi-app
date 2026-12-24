@@ -722,6 +722,47 @@ void main() {
       );
     });
 
+    syncTest('a distributor\'s phone (2.0.7): the owner is asked with what it '
+        'means; then the device says so, cannot become the main device, and '
+        'the way back is there', (tester) async {
+      FeatureGate.switchOn([Feature.inventory, Feature.multiLocation]);
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: shell());
+      expect(syncKey('hubm-move-$counter2'), findsOneWidget);
+      expect(syncKey('field-badge-$counter2'), findsNothing);
+
+      await tap(tester, 'field-make-$counter2');
+      expect(syncKey('field-dialog'), findsOneWidget);
+      expect(find.text(en.fieldMakeTitle('Counter 2')), findsOneWidget);
+      expect(find.text(en.fieldMakeText), findsOneWidget);
+      await tap(tester, 'sync-confirm-cancel');
+      expect((await devices(tester)).any((d) => d.isField), isFalse);
+
+      await tap(tester, 'field-make-$counter2');
+      await tap(tester, 'sync-confirm-yes');
+      await settle(tester, 20);
+      expect(
+        [for (final d in await devices(tester)) if (d.isField) d.deviceNo],
+        [counter2],
+      );
+      expect(syncKey('field-badge-$counter2'), findsOneWidget);
+      expect(syncKey('hubm-move-$counter2'), findsNothing);
+
+      await tap(tester, 'field-stop-$counter2');
+      expect(find.text(en.fieldStopText), findsOneWidget);
+      await tap(tester, 'sync-confirm-yes');
+      await settle(tester, 20);
+      expect((await devices(tester)).any((d) => d.isField), isFalse);
+    });
+
+    syncTest('a shop with one place, and ordinary devices: nothing about '
+        'distributors', (tester) async {
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running());
+      expect(syncKey('field-make-$counter2'), findsNothing);
+      expect(find.text(en.fieldMakeButton), findsNothing);
+    });
+
     syncTest('removing a device while the sync is not running changes the '
         'list all the same — after the question about what it last said',
         (tester) async {
@@ -812,6 +853,24 @@ void main() {
           state.override,
           clientRuntimeProvider.overrideWith((ref) => client),
         ]);
+
+    syncTest('a distributor\'s phone says what it holds (2.0.7), and cannot be '
+        'made the main device', (tester) async {
+      await onDb(tester, () async {
+        await database.db.update('local_state', {'field_copy': 1});
+        return true;
+      });
+      await pumpSync(tester, database, const DevicesScreen(),
+          overrides: running());
+      await reach(tester, syncKey('field-note'));
+      expect(find.text(en.fieldNote), findsOneWidget);
+      await reach(tester, syncKey('hubm-promote'));
+      expect(find.text(en.fieldNoPromote), findsOneWidget);
+      expect(
+        tester.widget<OutlinedButton>(syncKey('hubm-promote')).onPressed,
+        isNull,
+      );
+    });
 
     syncTest('the main device, its address, the state and the last sync; '
         '"Sync now" asks the running sync', (tester) async {

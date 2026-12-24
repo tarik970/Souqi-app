@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/money/rounding.dart';
@@ -108,20 +109,24 @@ class StockReportsScreen extends StatelessWidget {
           bottom: 16 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          tile(
-            'expiry',
-            Icons.event_busy_outlined,
-            l10n.expTitle,
-            l10n.repExpiryHint,
-            () => openExpiry(context),
-          ),
-          tile(
-            'slow',
-            Icons.hourglass_bottom,
-            l10n.repSlow,
-            l10n.repSlowHint,
-            () => push(const SlowMoversScreen()),
-          ),
+          // (Both need the deliveries or the stock of the whole shop: a
+          // distributor's phone has neither, app 2.0.7.)
+          if (!DeviceGate.isField) ...[
+            tile(
+              'expiry',
+              Icons.event_busy_outlined,
+              l10n.expTitle,
+              l10n.repExpiryHint,
+              () => openExpiry(context),
+            ),
+            tile(
+              'slow',
+              Icons.hourglass_bottom,
+              l10n.repSlow,
+              l10n.repSlowHint,
+              () => push(const SlowMoversScreen()),
+            ),
+          ],
           tile(
             'past',
             Icons.history,
@@ -347,7 +352,7 @@ class _PastStockScreenState extends ConsumerState<PastStockScreen> {
     final locale = ref.watch(appLocaleProvider).languageCode;
     final costs = ref.watch(allowsProvider(Permission.viewCostProfit));
     final money = ref.watch(baseMoneyProvider);
-    final places = ref.watch(stockPlacesProvider).value ?? const [];
+    final places = ref.watch(knownPlacesProvider).value ?? const [];
     final place = places.where((place) => place.id == _place).firstOrNull;
 
     Widget row(PastStockLine line, {bool below = false}) => ListTile(
@@ -382,7 +387,13 @@ class _PastStockScreenState extends ConsumerState<PastStockScreen> {
 
     return ReportPage<PastStock>(
       title: l10n.repPast,
-      value: ref.watch(pastStockProvider((day: _day, locationId: _place))),
+      value: ref.watch(
+        pastStockProvider((
+          day: _day,
+          // A distributor's phone adds up its own place only.
+          locationId: DeviceGate.isField ? places.firstOrNull?.id : _place,
+        )),
+      ),
       isEmpty: (stock) => stock.lines.isEmpty && stock.belowZero.isEmpty,
       controls: [
         Padding(
@@ -409,11 +420,15 @@ class _PastStockScreenState extends ConsumerState<PastStockScreen> {
       head: (stock) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (stock.before)
+          if (stock.before || stock.archivedUntil != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
-                l10n.repPastBefore,
+                stock.archivedUntil == null
+                    ? l10n.repPastBefore
+                    : l10n.repPastArchived(
+                        formatDay(stock.archivedUntil!.toLocal(), locale),
+                      ),
                 key: const ValueKey('past-before'),
                 style: TextStyle(color: theme.colorScheme.error),
               ),

@@ -97,14 +97,24 @@ const String _schemaSql = "SELECT type, name, sql FROM sqlite_master "
 List<SqlStep> _copySteps(
   Map<String, List<String>> columns, {
   required bool hasSequence,
+  SnapshotFilter? filter,
 }) {
   final marks =
       List.filled(SettingsKeys.deviceBoundKeys.length, '?').join(', ');
   return [
     for (final MapEntry(key: table, value: names) in columns.entries)
-      if (!snapshotLocalTables.contains(table))
-        _do('INSERT INTO snap."$table" (${_quoted(names)}) '
-            'SELECT ${_quoted(names)} FROM main."$table"'),
+      if (!snapshotLocalTables.contains(table) &&
+          filter?.where(table) != '0')
+        _do(_copySql(
+          table,
+          filter == null
+              ? names
+              : [
+                  for (final name in names)
+                    if (!filter.without(table).contains(name)) name,
+                ],
+          filter?.where(table),
+        )),
     // AUTOINCREMENT counters: an id handed out before (and deleted since)
     // must never be handed out again after a restore.
     if (hasSequence) ...[
@@ -120,6 +130,23 @@ List<SqlStep> _copySteps(
       ),
   ];
 }
+
+String _copySql(String table, List<String> names, String? where) =>
+    'INSERT INTO snap."$table" (${_quoted(names)}) '
+    'SELECT ${_quoted(names)} FROM main."$table" t'
+    '${where == null ? '' : ' WHERE $where'}';
+
+/// WHAT A SNAPSHOT LEAVES OUT for whoever it is made for (app 2.0.7, the
+/// field copy): it is never written into the file — a row taken out of a
+/// file afterwards can still be read in it.
+typedef SnapshotFilter = ({
+  /// The columns of a table that keep their empty value.
+  Set<String> Function(String table) without,
+
+  /// The rows of a table that are copied: SQL over the alias `t`; null =
+  /// all, `'0'` = none.
+  String? Function(String table) where,
+});
 
 String _quoted(List<String> names) =>
     [for (final name in names) '"$name"'].join(', ');
@@ -252,6 +279,7 @@ Future<SnapshotInfo> snapshotDatabase(
   String targetPath, {
   required DatabaseFactory factory,
   Future<void> Function(Transaction txn)? alsoRead,
+  Future<SnapshotFilter?> Function(Transaction txn)? filterOf,
 }) async {
   await _makeRoom(targetPath);
 
@@ -296,6 +324,7 @@ Future<SnapshotInfo> snapshotDatabase(
       // the end, when every table is in.
       await txn.execute('PRAGMA defer_foreign_keys = ON');
       await alsoRead?.call(txn);
+      final filter = await filterOf?.call(txn);
       final columns = <String, List<String>>{
         for (final table in tables)
           table: [
@@ -308,7 +337,8 @@ Future<SnapshotInfo> snapshotDatabase(
         "SELECT 1 FROM main.sqlite_master WHERE name = 'sqlite_sequence'",
       ))
           .isNotEmpty;
-      for (final step in _copySteps(columns, hasSequence: hasSequence)) {
+      for (final step
+          in _copySteps(columns, hasSequence: hasSequence, filter: filter)) {
         await txn.execute(step.sql, step.args);
       }
       return _infoOf(version, [

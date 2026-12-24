@@ -408,6 +408,7 @@ class _StocktakeOpenScreenState extends ConsumerState<StocktakeOpenScreen> {
           if (featureOn(Feature.multiLocation)) ...[
             PlaceDropdown(
               key: const ValueKey('stocktake-place'),
+              known: true,
               label: l10n.sttPlace,
               value: _place,
               onChanged: (id) => setState(() => _place = id),

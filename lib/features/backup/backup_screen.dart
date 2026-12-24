@@ -699,6 +699,17 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             const BackupReminderBanner(openPage: false),
+            // A distributor's phone (app 2.0.7): what its backup lacks.
+            if (DeviceGate.isField)
+              Padding(
+                key: const ValueKey('backup-field-note'),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  l10n.fieldBackupNote,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: theme.colorScheme.error),
+                ),
+              ),
             ListTile(
               leading: const Icon(Icons.history),
               title: Text(

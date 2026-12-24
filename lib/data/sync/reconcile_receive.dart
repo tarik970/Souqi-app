@@ -37,8 +37,8 @@ class ReconcileGuard {
   /// hangs on one of them is not taken either.
   final Map<String, Set<String>> skipped = {};
 
-  /// The periods this device has archived (`archive_runs` that are
-  /// complete): [from, to) in epoch ms. Read once per reconcile.
+  /// The periods this device has archived ([ArchiveMirror.takenRanges]).
+  /// Read once per batch: a year may be on its way into the archive.
   List<(int, int)>? _archived;
   Set<String>? _localKeys;
 }
@@ -89,6 +89,7 @@ extension ReconcileReceive on SyncReceiver {
         final hubNo = (state.first['device_no'] as int?) ?? 0;
         final floor = await SyncRepository(txn).floor();
         await txn.rawUpdate('UPDATE local_state SET paused = 1 WHERE id = 1');
+        guard._archived = null;
         final store = SyncStore(txn);
         final run = _Receive(
           txn: txn,
@@ -170,7 +171,9 @@ extension ReconcileReceive on SyncReceiver {
             await _toldAgain(txn, run, row, mark);
           }
         }
-        var progress = waiting.isNotEmpty && run.written > 0;
+        run.waiting = waiting;
+        var progress =
+            waiting.isNotEmpty && (run.written > 0 || why.isNotEmpty);
         while (progress) {
           progress = false;
           for (final MapEntry(:key, value: row) in List.of(waiting.entries)) {
@@ -186,7 +189,20 @@ extension ReconcileReceive on SyncReceiver {
               why[key] = refused;
             }
           }
+          if (!progress) {
+            // Rows that wait for each other (a cashier who changed their own
+            // record): one gets in without the link, the others follow.
+            final opened = await run.openACircle();
+            if (opened != null) {
+              progress = true;
+              if (earlier.contains(SyncReceiver._key(opened))) {
+                late.add(opened);
+                await _toldAgain(txn, run, opened, mark);
+              }
+            }
+          }
         }
+        await run.payLinks();
         if (stored.isNotEmpty || waiting.isNotEmpty) {
           await store.deletePrefix(waitPrefix);
           var n = 0;
@@ -332,19 +348,22 @@ extension ReconcileReceive on SyncReceiver {
         );
         if (known.isNotEmpty) return null;
         values = {...values, 'is_hub': 0};
+      case 'archived_days' || 'archived_stock':
+        // Of a year whose sales this device still holds (it became the main
+        // device before it had followed the archive): the sales are counted
+        // from the invoices here, and these wait (`ArchiveMirror`).
+        // A year that is not finished here is this device's to finish, from
+        // its own invoices: what another one had been told so far is a part.
+        if (await ArchiveMirror.unfinishedHere(txn, row)) return null;
+        if (await ArchiveMirror.divert(txn, row)) return null;
       case 'invoices':
         // A SALE OF A PERIOD THIS DEVICE HAS ARCHIVED and no longer holds
         // as rows: the device's copy is the same sale, counted in the
         // archive's totals already. (A sale the shop has never seen goes up
         // with the device's own log, before the reconcile — that one is
         // taken.)
-        final archived = guard._archived ??= [
-          for (final r in await txn.rawQuery(
-            'SELECT range_from, range_to FROM archive_runs '
-            'WHERE completed_at IS NOT NULL',
-          ))
-            (r['range_from']! as int, r['range_to']! as int),
-        ];
+        final archived =
+            guard._archived ??= await ArchiveMirror.takenRanges(txn);
         final at = values['created_at'];
         if (at is int && archived.any((r) => at >= r.$1 && at < r.$2)) {
           final here = await txn.rawQuery(
@@ -366,7 +385,10 @@ extension ReconcileReceive on SyncReceiver {
       final parent = table.parentOf(column, values);
       if (parent == null) continue;
       if (!(guard.skipped[parent]?.contains(uuid) ?? false)) continue;
-      if (table.cascade.contains(column) || !table.canBeEmpty(column)) {
+      if (table.cascade.contains(column) ||
+          !table.canBeEmpty(column) ||
+          (row.table == 'stock_movements' &&
+              await ArchiveMirror.foldedMovement(txn, values))) {
         (guard.skipped[row.table] ??= {}).add(row.uuidHex);
         return null;
       }

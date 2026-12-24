@@ -156,13 +156,23 @@ class ProfitRepository {
   /// number, a return by the RETURN's — the same in every query here. The
   /// archived days of the period belong to no device and are then left out
   /// (`ProfitFigures.archivedLeftOut`).
+  ///
+  /// [locationId] (app 2.0.7, a van): what was sold FROM that place
+  /// (`invoices.location_id`), and what came back of it, wherever it came
+  /// back to. Archived days belong to no place either.
   Future<ProfitFigures> summary({
     required DateTime from,
     required DateTime to,
     int? deviceNo,
+    int? locationId,
   }) async {
-    final sale = DeviceScope.number('i.invoice_no', deviceNo);
-    final back = DeviceScope.number('r.return_no', deviceNo);
+    final sale = DeviceScope.number('i.invoice_no', deviceNo) +
+        (locationId == null ? '' : ' AND +i.location_id = $locationId');
+    final back = DeviceScope.number('r.return_no', deviceNo) +
+        (locationId == null
+            ? ''
+            : ' AND EXISTS (SELECT 1 FROM invoices v '
+                'WHERE v.id = r.invoice_id AND v.location_id = $locationId)');
     final range = [
       from.toUtc().millisecondsSinceEpoch,
       to.toUtc().millisecondsSinceEpoch,
@@ -214,7 +224,7 @@ class ProfitRepository {
         .first;
     int n(Map<String, Object?> from, String key) => (from[key] as int?) ?? 0;
     // One device's figures: an archived day is one sum for the whole shop.
-    final whole = deviceNo == null;
+    final whole = deviceNo == null && locationId == null;
     int kept(String key) => whole ? n(row, key) : 0;
     return ProfitFigures(
       netSalesBaseMinor:
@@ -240,6 +250,7 @@ class ProfitRepository {
   Future<List<int>> losses(
     List<({DateTime from, DateTime to})> periods, {
     int? deviceNo,
+    int? locationId,
   }) async {
     final out = <int>[];
     for (final period in periods) {
@@ -252,7 +263,8 @@ class ProfitRepository {
         'FROM stock_movements c WHERE c.product_id = m.product_id '
         'AND c.moved_at = m.moved_at AND c.location_id = m.location_id '
         "AND c.type = 'COUNT')))"
-        '${DeviceScope.stamp('m.device_id', deviceNo)}',
+        '${DeviceScope.stamp('m.device_id', deviceNo)}'
+        '${locationId == null ? '' : ' AND m.location_id = $locationId'}',
         [
           period.from.toUtc().millisecondsSinceEpoch,
           period.to.toUtc().millisecondsSinceEpoch,

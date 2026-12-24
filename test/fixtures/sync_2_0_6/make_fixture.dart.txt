@@ -1,0 +1,274 @@
+// Run INSIDE a checkout of app 2.0.6+22 (schema 17): makes the files of
+// test/fixtures/sync_2_0_6 — see README.md there.
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:souqi/core/money/exchange.dart';
+import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/repositories/audit_repository.dart';
+import 'package:souqi/data/repositories/debt_repository.dart';
+import 'package:souqi/data/repositories/invoice_correction_repository.dart';
+import 'package:souqi/data/repositories/invoice_repository.dart';
+import 'package:souqi/data/repositories/order_repository.dart';
+import 'package:souqi/data/repositories/pricing_repository.dart';
+import 'package:souqi/data/repositories/purchase_repository.dart';
+import 'package:souqi/data/repositories/settings_repository.dart';
+import 'package:souqi/data/repositories/stock_ledger.dart';
+import 'package:souqi/data/repositories/stock_repository.dart';
+import 'package:souqi/data/repositories/supplier_repository.dart';
+import 'package:souqi/data/repositories/sync_repository.dart';
+import 'package:souqi/core/constants/settings_keys.dart';
+import 'package:souqi/domain/models/cart.dart';
+import 'package:souqi/domain/models/currency.dart';
+import 'package:souqi/domain/models/invoice.dart';
+import 'package:souqi/domain/models/invoice_return.dart';
+import 'package:souqi/domain/models/purchase.dart';
+import 'package:souqi/domain/models/purchase_order.dart';
+import 'package:souqi/domain/models/supplier.dart';
+import 'package:souqi/domain/models/voucher.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'data/db_test_utils.dart';
+import 'sync/purchase_sim.dart';
+import 'sync/shop_ops.dart';
+import 'sync/simulator.dart';
+
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  final ctx = CurrencyContext.of(
+    [
+      Currency(
+        code: 'SYP',
+        nameAr: 'SYP',
+        nameEn: 'SYP',
+        decimalPlaces: 0,
+        rate: RateFraction.one,
+        rateUpdatedAt: DateTime.utc(2026),
+      ),
+    ],
+    baseCode: 'SYP',
+  );
+
+  Future<Invoice> sell(SimDevice on, Map<String, int> lines,
+      {int? customerId, DateTime? at}) async {
+    var cart = const Cart();
+    for (final MapEntry(key: name, value: qty) in lines.entries) {
+      final product =
+          (await on.db.query('products', where: 'name = ?', whereArgs: [name]))
+              .single;
+      cart = cart.add(CartLine(
+        productId: product['id']! as int,
+        name: name,
+        unitPriceMinor: product['price_minor']! as int,
+        priceCurrencyCode: 'SYP',
+        qtyThousandths: qty,
+      ));
+    }
+    return InvoiceRepository(on.db).save(Invoice.fromCart(
+      cart: cart,
+      ctx: ctx,
+      createdAt: at ?? DateTime.now(),
+      customerId: customerId,
+      customerName: customerId == null ? null : 'Ahmad',
+    ));
+  }
+
+  Future<int> there(SimDevice device, String table, String uuid) =>
+      SimPurchases.idOf(device, table, uuid);
+
+  test('make the 2.0.6+22 fixture', () async {
+    expect(File('pubspec.yaml').readAsStringSync(),
+        contains('version: 2.0.6+22'));
+    expect(AppDatabase.schemaVersion, 17);
+    final out = Directory(Platform.environment['SOUQI_FIXTURE_OUT']!);
+    await out.create(recursive: true);
+
+    final sim = await Sim.open(seed: 206);
+    final hub = sim.hub.db;
+    final hubOps = ShopOps(hub, Random(2061),
+        name: 'h', cipher: sim.hub.cipher, stock: true, places: true);
+    for (var i = 0; i < 160; i++) {
+      await hubOps.step();
+    }
+    await SyncRepository(hub).setCurrentUser(null);
+
+    final unit = await insertUnit(hub);
+    final tea = await insertProduct(hub, name: 'Tea', unitId: unit);
+    final sugar =
+        await insertProduct(hub, name: 'Sugar', code: 'SG', unitId: unit);
+    final ahmad = await insertCustomer(hub, name: 'Ahmad');
+    await SettingsRepository(hub).setMany({SettingsKeys.shopName: 'Al-Baraka'});
+    if (await StockLedger.switchedOnAt(hub) == null) {
+      await SimPurchases.switchOn(sim.hub);
+    }
+
+    // A DELIVERY WITH DATES, received in two currencies' worth of lines, and
+    // the shelves counted: opening stock, sales, a second count.
+    final mill = await SupplierRepository(hub)
+        .save(const Supplier(name: 'The mill', phone: '0944 1', deliveryDays: 3));
+    final shelf = (await StockLedger.open(hub))!;
+    final stock = StockRepository(hub);
+    final shop = (await hub.query('stock_locations',
+            where: "kind = 'SHOP'", orderBy: 'id', limit: 1))
+        .single['id']! as int;
+    for (final (id, qty) in [(tea, 9000), (sugar, 12000)]) {
+      await stock.count(
+          productId: id, locationId: shop, countedThousandths: qty);
+    }
+    expect(shelf.sinceMs, greaterThan(0));
+    await PurchaseRepository(hub).receive(PurchaseDraft(
+      supplierId: mill,
+      supplierDocNo: 'M-17',
+      currencyCode: 'SYP',
+      lines: [
+        PurchaseLine(
+          productId: tea,
+          name: 'Tea',
+          unitName: 'kg',
+          baseUnitName: 'kg',
+          qtyThousandths: 20000,
+          priceMinor: 700,
+          expiresAt: DateTime(2027, 3),
+        ),
+        PurchaseLine(
+          productId: sugar,
+          name: 'Sugar',
+          unitName: 'kg',
+          baseUnitName: 'kg',
+          qtyThousandths: 30000,
+          priceMinor: 400,
+        ),
+      ],
+    ));
+
+    // LAST YEAR, whose stock an archive of app 2.0.7 takes: a delivery, sales
+    // with a void and a return, a delivery between them.
+    for (final (day, price) in [(DateTime(2025, 2, 1), 500), (DateTime(2025, 6, 1), 800)]) {
+      await PurchaseRepository(hub).receive(PurchaseDraft(
+        supplierId: mill,
+        currencyCode: 'SYP',
+        purchasedAt: day,
+        lines: [
+          PurchaseLine(
+            productId: tea,
+            name: 'Tea',
+            unitName: 'kg',
+            baseUnitName: 'kg',
+            qtyThousandths: 10000,
+            priceMinor: price,
+          ),
+        ],
+      ));
+    }
+    await sell(sim.hub, {'Tea': 4000}, at: DateTime(2025, 3, 1, 12));
+    final back = await sell(sim.hub, {'Tea': 3000, 'Sugar': 2000},
+        at: DateTime(2025, 4, 1, 12));
+    await InvoiceCorrectionRepository(hub).saveReturn(
+      ReturnDraft(
+        invoiceId: back.id!,
+        method: RefundMethod.cash,
+        lines: [
+          ReturnLineRequest(
+              invoiceItemId: back.items.first.id!, qtyThousandths: 1000),
+        ],
+      ),
+      now: DateTime(2025, 4, 2),
+    );
+    final never =
+        await sell(sim.hub, {'Tea': 6000}, at: DateTime(2025, 7, 1, 12));
+    await InvoiceCorrectionRepository(hub).voidInvoice(never.id!,
+        reason: 'mistake', now: DateTime(2025, 7, 1, 13));
+    await sell(sim.hub, {'Sugar': 1000}, at: DateTime(2025, 12, 30, 12));
+    // WHAT IS ON ORDER.
+    await OrderRepository(hub).save(supplierId: mill, lines: [
+      OrderLine(productId: tea, name: 'Tea', qtyThousandths: 5000),
+    ]);
+
+    // THE LINES OF THE AUDIT LOG this version writes, by its own code: a
+    // void, a return, a payment taken back, a customer's own price, a
+    // delivery received and voided.
+    final wrong = await sell(sim.hub, {'Tea': 1000}, customerId: ahmad);
+    await InvoiceCorrectionRepository(hub)
+        .voidInvoice(wrong.id!, reason: 'wrong customer');
+    final first =
+        await sell(sim.hub, {'Tea': 2000, 'Sugar': 1500}, customerId: ahmad);
+    await InvoiceCorrectionRepository(hub).saveReturn(ReturnDraft(
+      invoiceId: first.id!,
+      method: RefundMethod.cash,
+      lines: [
+        ReturnLineRequest(
+            invoiceItemId: first.items.first.id!, qtyThousandths: 500),
+      ],
+    ));
+    await stock.count(
+        productId: sugar, locationId: shop, countedThousandths: 40000);
+    final debts = DebtRepository(hub);
+    await debts.addAdjustment(
+      customerId: ahmad,
+      amountBaseMinor: 2500,
+      increasesDebt: true,
+      reason: 'an old paper',
+    );
+    await PricingRepository(hub).setCustomerPrice(
+        customerId: ahmad, productId: sugar, priceMinor: 900);
+    // (The screen wrote this line.)
+    await AuditRepository(hub).log(
+      AuditAction.customerPriceSet,
+      productId: sugar,
+      productName: 'Sugar',
+      entityType: 'customer',
+      entityId: ahmad,
+      details: {'customer': 'Ahmad', 'price': 900, 'currency': 'SYP'},
+    );
+
+    final client = await sim.join('Counter 2');
+    expect((await sim.sync(client)).caughtUp, isTrue);
+
+    // The counter on its own: work it has not sent.
+    final ops = ShopOps(client.db, Random(2062),
+        client: true,
+        name: 'c',
+        cipher: client.cipher,
+        stock: true,
+        places: true);
+    for (var i = 0; i < 80; i++) {
+      await ops.step();
+    }
+    await SyncRepository(client.db).setCurrentUser(null);
+    for (final (name, id) in [('Tea', tea), ('Sugar', sugar)]) {
+      final here = await there(
+          client, 'products', await SimPurchases.uuidOf(hub, 'products', id));
+      await client.db.update(
+        'products',
+        {'name': name, 'name_norm': name.toLowerCase(), 'is_active': 1},
+        where: 'id = ?',
+        whereArgs: [here],
+      );
+    }
+    final here = await there(
+        client, 'customers', await SimPurchases.uuidOf(hub, 'customers', ahmad));
+    final mistaken = await sell(client, {'Tea': 5000}, customerId: here);
+    await InvoiceCorrectionRepository(client.db)
+        .voidInvoice(mistaken.id!, reason: 'mistake');
+
+    // …and the main device went on meanwhile.
+    final later = await sell(sim.hub, {'Sugar': 2500});
+    await InvoiceCorrectionRepository(hub)
+        .voidInvoice(later.id!, reason: 'came back');
+
+    for (final (name, db) in [('hub', hub), ('client', client.db)]) {
+      final kinds = await db.rawQuery(
+          'SELECT action, COUNT(*) AS n FROM audit_log GROUP BY action');
+      // ignore: avoid_print
+      print('$name: ${{for (final r in kinds) r['action']: r['n']}}');
+    }
+    final hubPath = sim.hub.path;
+    final clientPath = client.path;
+    await sim.hub.database.close();
+    await client.database.close();
+    await File(hubPath).copy('${out.path}/hub.db');
+    await File(clientPath).copy('${out.path}/client.db');
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}

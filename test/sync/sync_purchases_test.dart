@@ -3,6 +3,7 @@ import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/average_costs.dart';
 import 'package:souqi/data/repositories/order_repository.dart';
 import 'package:souqi/data/repositories/product_group_repository.dart';
+import 'package:souqi/data/repositories/product_merge_repository.dart';
 import 'package:souqi/data/repositories/purchase_repository.dart';
 import 'package:souqi/data/repositories/purchase_switch.dart';
 import 'package:souqi/data/repositories/stock_repository.dart';
@@ -508,6 +509,45 @@ void main() {
       expect((await read(three, uuid)).items.single.openThousandths, 6000);
       final lines = await waiting(AuditAction.syncHandedIn);
       expect([for (final line in lines) line.details['kind']], ['order']);
+    });
+
+    test('a product merged into another takes the open lines along, also of '
+        'an order made for it meanwhile — on every device', () async {
+      final twin = await shop.product(sim.hub, 'sugar');
+      await laws('two of one product');
+      final uuid = await order(two, {twin: 6, tea: 2});
+      final done = await order(three, {twin: 3});
+      await laws('ordered');
+      await comes(three, done, 3);
+      await laws('one has come');
+      // Ordered while the main device merges and cannot be reached.
+      final late = await order(three, {twin: 4});
+      await ProductMergeRepository(sim.hub.db).merge(
+        keepId: await SimPurchases.idOf(sim.hub, 'products', sugar),
+        mergeIds: [await SimPurchases.idOf(sim.hub, 'products', twin)],
+      );
+      await laws('merged');
+      for (final device in [sim.hub, two, three]) {
+        Future<List<String>> products(String order) async => [
+              for (final item in (await read(device, order)).items)
+                await SimPurchases.uuidOf(
+                    device.db, 'products', item.productId!),
+            ];
+        expect(await products(uuid), [sugar, tea], reason: device.name);
+        // What came stays with what it came for.
+        expect(await products(done), [twin], reason: device.name);
+        final open = await OrderRepository(device.db).orderedOpen();
+        expect(
+          open[await SimPurchases.idOf(device, 'products', sugar)],
+          10000,
+          reason: '${device.name}: ${await products(late)}',
+        );
+        expect(
+          open[await SimPurchases.idOf(device, 'products', twin)],
+          isNull,
+          reason: device.name,
+        );
+      }
     });
 
     test('a supplier merged into another takes its orders along', () async {

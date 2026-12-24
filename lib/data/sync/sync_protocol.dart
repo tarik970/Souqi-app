@@ -127,7 +127,18 @@ abstract final class SyncProtocol {
   /// REVERSAL that names it, also of quantity 0) — a 2.0.5 device would
   /// refuse such a row and keep the count. The two do not talk until both are
   /// updated ("update the app" on both); each goes on selling meanwhile.
-  static const int version = 13;
+  ///
+  /// 14 = app 2.0.7: THE FIELD COPY, and schema 18. No new message; the
+  /// greeting and the grant say whether the device is a field phone
+  /// (`field`), and to such a device columns, rows and whole tables are not
+  /// sent (`FieldCopy`) — a 2.0.6 counter would take a missing cost for a
+  /// product that has none and send it back; a 2.0.6 main device would send
+  /// everything. The stock movements of an archived year are added up in two
+  /// new tables (`archived_stock`, `archived_costs`), which a 2.0.6 device
+  /// does not know: its stock would be wrong by a year's sales. The two do
+  /// not talk until both are updated ("update the app" on both); each goes on
+  /// selling meanwhile.
+  static const int version = 14;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;
@@ -296,6 +307,8 @@ class PairGrant {
     this.prefix = '',
     this.starts,
     this.name,
+    this.field = false,
+    this.hub,
   });
 
   factory PairGrant.fromJson(Map<String, Object?> json) => PairGrant(
@@ -314,7 +327,21 @@ class PairGrant {
           _ => null,
         },
         name: json['name'] as String?,
+        field: json['field'] == 1,
+        hub: switch (json['hub']) {
+          final Map row => row.cast<String, Object?>(),
+          _ => null,
+        },
       );
+
+  /// THE MAIN DEVICE'S OWN ROW of the list of devices (app 2.0.7), for a
+  /// counter that follows it over its code: that one may never have heard of
+  /// it (`HubChange.followOver`).
+  final Map<String, Object?>? hub;
+
+  /// THE DEVICE IS A FIELD PHONE (app 2.0.7, `FieldCopy`): the copy it is
+  /// about to get, and everything after it, is the reduced one.
+  final bool field;
 
   final Uint8List shopId;
 
@@ -351,5 +378,7 @@ class PairGrant {
         'prefix': prefix,
         'starts': ?starts,
         'name': ?name,
+        if (field) 'field': 1,
+        'hub': ?hub,
       };
 }

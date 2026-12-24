@@ -68,6 +68,37 @@ abstract final class TransferRules {
     return moved;
   }
 
+  /// A device that takes over as the main device may have got HALF OF WHAT
+  /// A TRANSFER MOVED: its connection was cut between two rows, and the main
+  /// device that had the other half is gone (chaos 30558: the goods had
+  /// left the shop and were nowhere). What is missing is written from the
+  /// paper, under the id it had.
+  static Future<Set<StockKey>> completeAll(
+    DatabaseExecutor txn,
+    StockLedger ledger,
+  ) async {
+    final moved = <StockKey>{};
+    for (final row in await txn.rawQuery(
+      'SELECT DISTINCT t.transfer_id FROM stock_transfer_items t '
+      'JOIN stock_movements m ON m.transfer_item_id = t.id '
+      'GROUP BY t.id HAVING SUM(m.qty_thousandths) != 0 '
+      'ORDER BY t.transfer_id',
+    )) {
+      moved.addAll(await ledger.transferSent(row['transfer_id']! as int));
+    }
+    for (final row in await txn.rawQuery(
+      'SELECT DISTINCT ri.receipt_id FROM transfer_receipt_items ri '
+      'JOIN transfer_receipts r ON r.id = ri.receipt_id '
+      'JOIN stock_movements m ON m.receipt_item_id = ri.id '
+      "WHERE r.kind != '${ReceiptKind.lost.db}' "
+      'GROUP BY ri.id HAVING SUM(m.qty_thousandths) != 0 '
+      "AND SUM(m.type = 'REVERSAL') = 0 ORDER BY ri.receipt_id",
+    )) {
+      moved.addAll(await ledger.receiptWritten(row['receipt_id']! as int));
+    }
+    return moved;
+  }
+
   /// Every transfer with more than one paper about it, decided once more — a
   /// device that takes over as the main device.
   static Future<void> decideAll(

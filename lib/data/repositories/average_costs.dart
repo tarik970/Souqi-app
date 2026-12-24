@@ -6,6 +6,7 @@ import '../../core/constants/settings_keys.dart';
 import '../../core/utils/shop_clock.dart';
 import '../../domain/models/profit.dart';
 import '../../domain/models/stock.dart';
+import '../db/migrations/migration_v18.dart';
 
 /// THE MOVING AVERAGE COST (app 2.0.1, docs/inventory-design.md §7): what
 /// the shop paid, on average, for one base unit of a product.
@@ -23,6 +24,16 @@ import '../../domain/models/stock.dart';
 /// for a cost (`SaleCosting.costOf`, `StockLedger.costBook`) finds the
 /// product's own, as it always did. The shop's own SETTING decides, never a
 /// device's licence: two devices must not cost the same goods differently.
+/// And never on a distributor's phone (app 2.0.7, `FieldCopy`): it holds no
+/// cost to work with.
+///
+/// AN ARCHIVED YEAR (app 2.0.7) took its sales out of the ledger: before the
+/// cut (`MigrationV18.cutSql`) the movements say no longer how much there
+/// was. The replay then starts AT THE CUT: with the average kept in
+/// `archived_costs` and with what is in stock now minus everything that
+/// moved since. A cost event from before the cut that was written only after
+/// that average was made (a delivery that arrived late, a void) is taken as
+/// if it had happened at the cut — the same on every device.
 abstract final class AverageCosts {
   /// What moved goods and has nothing to do with the cost. (The opposite of
   /// a return to the supplier too: it is only written for a purchase that is
@@ -40,8 +51,16 @@ abstract final class AverageCosts {
     SettingsKeys.purchasesSince,
   };
 
-  /// Since when the shop works with averages (epoch ms); null = it does not.
+  /// Since when the shop works with averages (epoch ms); null = it does not
+  /// — or this is a distributor's phone.
   static Future<int?> since(DatabaseExecutor db) async {
+    final state = await db.query(
+      'local_state',
+      columns: ['field_copy'],
+      where: 'id = 1',
+      limit: 1,
+    );
+    if (state.isNotEmpty && state.first['field_copy'] == 1) return null;
     final rows = await db.query(
       'settings',
       columns: ['key', 'value'],
@@ -62,6 +81,12 @@ abstract final class AverageCosts {
   static Future<void> forgetAll(DatabaseExecutor db) =>
       db.execute('UPDATE stock_costs SET stale = 1 WHERE stale = 0');
 
+  /// [refresh] of many products, a few at a time: a sale waits for one piece
+  /// at most, and what is left when the app is closed stays marked.
+  static Future<void> refreshInPieces(Database db) async {
+    while (await db.transaction((txn) => refresh(txn, limit: 50)) > 0) {}
+  }
+
   /// The cost [productId] was given changed: it is what its average starts
   /// from.
   static Future<void> ownCostChanged(DatabaseExecutor db, Object? productId) =>
@@ -72,12 +97,18 @@ abstract final class AverageCosts {
 
   /// THE AVERAGES THAT NEED WORKING OUT AGAIN (`stale`). Nothing to do
   /// almost always — in a shop without purchases, always.
-  static Future<int> refresh(DatabaseExecutor db, {int? productId}) async {
+  /// [limit]: at most so many products.
+  static Future<int> refresh(
+    DatabaseExecutor db, {
+    int? productId,
+    int? limit,
+  }) async {
     final stale = await db.query(
       'stock_costs',
       columns: ['product_id'],
       where: 'stale = 1${productId == null ? '' : ' AND product_id = ?'}',
       whereArgs: [?productId],
+      limit: limit,
     );
     if (stale.isEmpty) return 0;
     final from = await since(db);
@@ -137,6 +168,7 @@ abstract final class AverageCosts {
     const block = 300;
     final out = <int, AverageCost>{};
     if (since == null) return out;
+    final cut = await _cut(db);
     for (var from = 0; from < products.length; from += block) {
       final some = products.skip(from).take(block).join(', ');
       final events = <int, List<Map<String, Object?>>>{};
@@ -144,8 +176,13 @@ abstract final class AverageCosts {
         db,
         'IN ($some)',
         upTo: at.toUtc().millisecondsSinceEpoch,
+        cut: cut,
       )) {
         (events[row['product_id']! as int] ??= []).add(row);
+      }
+      final starts = await _starts(db, 'IN ($some)', cut);
+      for (final MapEntry(key: id, value: start) in starts.entries) {
+        if (start.averageE6 != null) events[id] ??= [];
       }
       if (events.isEmpty) continue;
       final own = {
@@ -157,7 +194,12 @@ abstract final class AverageCosts {
           row['id']! as int: _ownIn(row),
       };
       for (final MapEntry(key: id, value: rows) in events.entries) {
-        final average = await _replay(rows, since, () => own[id] ?? _none);
+        final average = await _replay(
+          rows,
+          since,
+          () => own[id] ?? _none,
+          start: starts[id],
+        );
         if (average.averageE6 != null) out[id] = average;
       }
     }
@@ -174,24 +216,72 @@ abstract final class AverageCosts {
     int? withoutMovement,
   }) async {
     if (since == null) return _none;
+    final cut = await _cut(db);
     return _replay(
-      await _events(db, '= $productId'),
+      await _events(db, '= $productId', cut: cut),
       since,
       () => _own(db, productId),
+      start: (await _starts(db, '= $productId', cut))[productId],
       withoutLines: withoutLines,
       withoutMovement: withoutMovement,
     );
+  }
+
+  /// Where the movements begin to be complete (epoch ms); 0 = no year was
+  /// archived with its movements.
+  static Future<int> _cut(DatabaseExecutor db) async =>
+      (await db.rawQuery('SELECT ${MigrationV18.cutSql} AS cut'))
+          .first['cut']! as int;
+
+  /// WHAT EACH PRODUCT [which] STARTS FROM AT [cut]: how much there was
+  /// (everything there is minus what moved since), and what it had cost on
+  /// average when the year was archived. Empty without an archived year.
+  static Future<Map<int, _CutStart>> _starts(
+    DatabaseExecutor db,
+    String which,
+    int cut,
+  ) async {
+    if (cut == 0) return const {};
+    final kept = <int, Map<String, Object?>>{};
+    for (final row in await db.rawQuery(
+      'SELECT c.product_id, c.average_e6, c.cost_currency_code, c.made_at '
+      'FROM archived_costs c JOIN archive_runs r ON r.id = c.archive_id '
+      'WHERE r.stock_cut = ? AND c.product_id $which '
+      'ORDER BY c.made_at, c.uuid',
+      [cut],
+    )) {
+      kept[row['product_id']! as int] = row;
+    }
+    return {
+      for (final row in await db.rawQuery(
+        'SELECT p.id, (SELECT COALESCE(SUM(l.qty_thousandths), 0) '
+        'FROM stock_levels l WHERE l.product_id = p.id) - '
+        '(SELECT COALESCE(SUM(m.qty_thousandths), 0) FROM stock_movements m '
+        'WHERE m.product_id = p.id AND m.moved_at >= ?) AS qty '
+        'FROM products p WHERE p.id $which',
+        [cut],
+      ))
+        row['id']! as int: (
+          cut: cut,
+          qty: row['qty']! as int,
+          averageE6: kept[row['id']]?['average_e6'] as int?,
+          currencyCode: kept[row['id']]?['cost_currency_code'] as String?,
+          madeAt: kept[row['id']]?['made_at'] as int?,
+        ),
+    };
   }
 
   /// ONE STATEMENT reads the events of the products [which] and what moved
   /// between them: each event with the plain movements since the event
   /// before it (`between_qty`) and those of its own moment that come before
   /// it (`same_qty`). Everything but the latter is answered by the index on
-  /// (product, moment, location, type, quantity) alone.
+  /// (product, moment, location, type, quantity) alone. Nothing from before
+  /// [cut] is added up: the movements there are not complete.
   static Future<List<Map<String, Object?>>> _events(
     DatabaseExecutor db,
     String which, {
     int? upTo,
+    int cut = 0,
   }) =>
       db.rawQuery(
         'SELECT e.id, e.product_id, e.type, e.moved_at, '
@@ -203,8 +293,9 @@ abstract final class AverageCosts {
         'WHERE s.product_id = e.product_id AND s.moved_at < e.moved_at '
         'AND s.moved_at >= COALESCE((SELECT b.moved_at FROM stock_movements b '
         'WHERE b.product_id = e.product_id AND b.moved_at < e.moved_at '
+        '${cut == 0 ? '' : 'AND b.moved_at >= $cut '}'
         'AND b.type IN $_costed ORDER BY b.moved_at DESC LIMIT 1), '
-        '-9000000000000000) '
+        '${cut == 0 ? '-9000000000000000' : '$cut'}) '
         'AND $_plain) AS between_qty, '
         '(SELECT COALESCE(SUM(s.qty_thousandths), 0) FROM stock_movements s '
         'WHERE s.product_id = e.product_id AND s.moved_at = e.moved_at '
@@ -215,14 +306,34 @@ abstract final class AverageCosts {
       );
 
   /// The average the events of ONE product ([_events]) make, starting from
-  /// its [own] cost.
+  /// its [own] cost — or, after an archived year, from [start].
   static Future<AverageCost> _replay(
     List<Map<String, Object?>> rows,
     int since,
     FutureOr<AverageCost> Function() own, {
+    _CutStart? start,
     Set<int> withoutLines = const {},
     int? withoutMovement,
   }) async {
+    // (An average from before purchases were switched off and on again is
+    // none any more.)
+    final kept = start?.averageE6 != null && start!.madeAt! >= since
+        ? (averageE6: start.averageE6, currencyCode: start.currencyCode)
+        : null;
+    var inStock = start?.qty ?? 0;
+    if (start != null) {
+      rows = [
+        for (final row in rows)
+          if ((row['moved_at']! as int) >= start.cut ||
+              kept == null ||
+              ((row['created_at'] as int?) ?? 0) > start.madeAt!)
+            row,
+      ];
+      for (final row in rows) {
+        if ((row['moved_at']! as int) >= start.cut) continue;
+        inStock -= row['qty_thousandths']! as int;
+      }
+    }
     // A delivery from before purchases were switched on (again) moved goods
     // and says nothing about the cost any more.
     final old = {
@@ -239,18 +350,22 @@ abstract final class AverageCosts {
       );
     }
 
+    plain(inStock);
     int? moment;
     var before = 0; // everything plain before [moment]
     var told = 0; // of it, what [events] say already
-    var costs = false;
+    var costs = kept != null;
     for (final row in rows) {
-      if (row['moved_at'] != moment) {
-        moment = row['moved_at']! as int;
-        before += row['between_qty']! as int;
+      // (What is from before the cut is in [inStock].)
+      if (start == null || (row['moved_at']! as int) >= start.cut) {
+        if (row['moved_at'] != moment) {
+          moment = row['moved_at']! as int;
+          before += row['between_qty']! as int;
+        }
+        final here = before + (row['same_qty']! as int);
+        plain(here - told);
+        told = here;
       }
-      final here = before + (row['same_qty']! as int);
-      plain(here - told);
-      told = here;
       if (row['id'] == withoutMovement) continue;
       final type = StockMovementType.fromDb(row['type'])!;
       final line =
@@ -278,11 +393,11 @@ abstract final class AverageCosts {
       );
     }
     if (!costs) return _none;
-    final start = await own();
+    final first = kept ?? await own();
     return replayAverageCost(
       events,
-      start: start.averageE6,
-      startCurrency: start.currencyCode,
+      start: first.averageE6,
+      startCurrency: first.currencyCode,
     );
   }
 
@@ -358,6 +473,7 @@ abstract final class AverageCosts {
       limit: 1,
     );
     if (kept.isNotEmpty && kept.first['stale'] != 0) return null;
+    if (movedAtMs < await _cut(db)) return null;
     final rows = await db.rawQuery(
       'SELECT (SELECT COALESCE(SUM(l.qty_thousandths), 0) FROM stock_levels l '
       'WHERE l.product_id = ?) AS whole, '
@@ -456,8 +572,11 @@ abstract final class AverageCosts {
           'cost_currency_code': cost.currencyCode,
           'updated_at': at,
         },
-        where: 'id = ?',
-        whereArgs: [row['product_id']],
+        // (Not a product that has this cost already: a new stamp on nothing
+        // new is a change no other device is told of — chaos 31225.)
+        where: 'id = ? AND (cost_minor IS NOT ? '
+            'OR cost_currency_code IS NOT ?)',
+        whereArgs: [row['product_id'], cost.costMinor, cost.currencyCode],
       );
       // A package with a cost of its own was costed by its pieces all the
       // while: an old number must not come back to life.
@@ -471,6 +590,16 @@ abstract final class AverageCosts {
     return rows.length;
   }
 }
+
+/// What a product starts from after an archived year: how much there was at
+/// the cut, and its average then (null: it had none).
+typedef _CutStart = ({
+  int cut,
+  int qty,
+  int? averageE6,
+  String? currencyCode,
+  int? madeAt,
+});
 
 /// What [AverageCosts.stepBefore] read.
 class AverageStep {

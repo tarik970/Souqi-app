@@ -13,6 +13,7 @@ import 'package:souqi/data/repositories/stock_repository.dart';
 import 'package:souqi/data/repositories/sync_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
 import 'package:souqi/data/sync/code_leases.dart';
+import 'package:souqi/data/sync/field_copy.dart';
 import 'package:souqi/domain/models/shift.dart';
 import 'package:souqi/domain/models/stock.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -108,6 +109,14 @@ class ShopOps {
     deletedExpenses.add(SyncSchema.uuidText(uuid));
   }
 
+  /// This device is a distributor's phone now (app 2.0.7): it buys nothing
+  /// and enters no cost.
+  bool _field = false;
+
+  /// The day archives a real year (`ChaosVans`): the bare rows of
+  /// [archiveRun] would be archives that never finish.
+  static bool realArchives = false;
+
   int _serial = 0;
 
   /// What each step did, for the failure message of a chaos run.
@@ -197,10 +206,14 @@ class ShopOps {
 
   /// One random step.
   Future<void> step() async {
+    _field = client && await FieldPhone.isOne(db);
     final steps = client
         ? [
             ..._clientSteps,
-            if (stock) ...[..._stockSteps, ..._purchases.steps],
+            if (stock) ...[
+              ..._stockSteps,
+              if (!_field) ..._purchases.steps,
+            ],
             if (stock && places) ..._places.steps,
           ]
         : [
@@ -297,7 +310,7 @@ class ShopOps {
     final change = switch (random.nextInt(4)) {
       0 => {'price_minor': 100 * (1 + random.nextInt(500))},
       1 => {'is_favorite': random.nextInt(2)},
-      2 => {'cost_minor': 50 * (1 + random.nextInt(100))},
+      2 when !_field => {'cost_minor': 50 * (1 + random.nextInt(100))},
       _ => {'name': 'Renamed ${_tag()}'},
     };
     await db.update('products', change, where: 'id = ?', whereArgs: [id]);
@@ -1032,6 +1045,7 @@ class ShopOps {
   }
 
   Future<void> archiveRun() async {
+    if (realArchives) return;
     final id = await _pick('archive_runs');
     if (id == null || random.nextBool()) {
       final tag = _tag();

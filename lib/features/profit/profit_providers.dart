@@ -273,7 +273,7 @@ final profitBelowCostProvider =
 /// while the profit reports are off — a flag that is off reads nothing.
 final periodProfitProvider =
     FutureProvider.autoDispose<ProfitFigures?>((ref) async {
-  if (!featureOn(Feature.profit)) return null;
+  if (!costsOn) return null;
   _followSales(ref);
   final range = ref.watch(statsPeriodProvider).range;
   return ref.watch(profitRepositoryProvider).summary(
@@ -326,7 +326,7 @@ final profitClockProvider = Provider<DateTime Function()>(
 /// Empty while the profit reports are off.
 final netProfitMonthsProvider =
     FutureProvider.autoDispose<List<MonthNetProfit>>((ref) async {
-  if (!featureOn(Feature.profit)) return const [];
+  if (!costsOn) return const [];
   _followSales(ref);
   final months =
       lastMonths(ref.watch(profitClockProvider)(), count: netProfitChartMonths);

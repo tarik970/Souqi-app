@@ -123,6 +123,7 @@ Future<Approval?> authorizeBy(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final session = container.read(userSessionProvider);
+  if (refusedOnFieldPhone(context, permission)) return null;
   if (!session.multiUser) {
     if (permission == null || session.allows(permission)) return Approval.own;
     // A counter of a shop without users, and the main device keeps
@@ -159,6 +160,18 @@ Future<Approval?> authorizeBy(
       discountBp: discountBp,
     ),
   );
+}
+
+/// Says that this is a distributor's phone and holds nothing of what
+/// [permission] opens (app 2.0.7) — costs, profit, suppliers. False (and
+/// nothing is said) for every other permission and device. No PIN is
+/// offered: there is nothing to open.
+bool refusedOnFieldPhone(BuildContext context, Permission? permission) {
+  if (!DeviceGate.isField || !fieldPhonePermissions.contains(permission)) {
+    return false;
+  }
+  showDeviceRefusal(context, const HubOnlyException(HubOnlyReason.fieldPhone));
+  return true;
 }
 
 /// What a CLIENT never does, whatever the user's role says — the

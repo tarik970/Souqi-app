@@ -530,6 +530,11 @@ Future<void> settleShop(
   List<SimDevice> devices, {
   bool cuts = false,
   String when = '',
+  // Compares a device that does not hold everything (app 2.0.7) and says
+  // that it did.
+  Future<bool> Function(SimDevice device)? compared,
+  // False: everybody sends and takes, nothing is looked at yet.
+  bool compare = true,
 }) async {
   final hubLog = SyncRepository(sim.hub.db);
   for (var pass = 0;; pass++) {
@@ -548,9 +553,11 @@ Future<void> settleShop(
     if (moved == 0) break;
     expect(pass, lessThan(14), reason: 'the shop comes to rest $when');
   }
+  if (!compare) return;
   final shop = await shopRows(sim.hub);
   for (final device in devices) {
-    final mine = await shopRows(device);
+    final done = await compared?.call(device) ?? false;
+    final mine = done ? shop : await shopRows(device);
     for (final table in SyncSchema.tables) {
       expect(
         mine[table]!.keys.toSet(),

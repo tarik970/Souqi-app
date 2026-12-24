@@ -10,6 +10,8 @@ import '../repositories/audit_repository.dart';
 import '../repositories/average_costs.dart';
 import '../repositories/stock_ledger.dart';
 import '../repositories/stocktake_repository.dart';
+import 'cut_papers.dart';
+import 'field_costs.dart';
 import 'review_list.dart';
 import 'supplier_rules.dart';
 import 'sync_spec.dart';
@@ -51,6 +53,17 @@ abstract final class StockKeeper {
           'AND product_id = (SELECT id FROM products WHERE uuid = ?)',
           [row.uuid],
         );
+      } else if (row.table == 'archived_stock') {
+        // How many there were when the year was archived: what its average
+        // starts from (app 2.0.7).
+        if (SyncSchema.uuidFromText(row.parents['product_id'])
+            case final product?) {
+          await txn.rawUpdate(
+            'UPDATE stock_costs SET stale = 1 WHERE stale = 0 '
+            'AND product_id = (SELECT id FROM products WHERE uuid = ?)',
+            [product],
+          );
+        }
       }
     }
     await AverageCosts.refresh(txn);
@@ -62,6 +75,9 @@ abstract final class StockKeeper {
     Iterable<WireRow> rows,
   ) async {
     await costs(txn, rows);
+    // What a distributor's phone could not say (app 2.0.7) — before a
+    // movement is written from its lines.
+    await FieldCosts.afterBatch(txn, device, rows);
     await SupplierRules.afterBatch(txn, device, rows);
     final ledger = await StockLedger.open(txn);
     if (ledger == null) {
@@ -332,6 +348,31 @@ abstract final class StockKeeper {
     return ledger.returned(paper['id']! as int);
   }
 
+  /// PAPERS A DEVICE BROUGHT BACK to a main device that did not have them
+  /// (app 2.0.7, `Reconcile`): they name the place the goods left or came to,
+  /// but the device may not hold the movements (a distributor's phone: none
+  /// of another place; any counter: those of a paper its connection was cut
+  /// in). Written here from the lines, under the ids those movements had.
+  static Future<void> broughtBack(
+    Transaction txn,
+    int device,
+    String table,
+    Iterable<Uint8List> papers,
+  ) async {
+    final ledger = await StockLedger.open(txn);
+    if (ledger == null) return;
+    final moved = await CutPapers.complete(txn, ledger, table, papers);
+    if (table == 'transfer_receipts') {
+      // One that had been taken back is taken back with its goods.
+      await TransferRules.decideAll(txn, ledger);
+    }
+    if (moved.isEmpty) return;
+    await ledger.settle(moved);
+    for (final key in moved) {
+      await _oversold(txn, ledger, key, device);
+    }
+  }
+
   /// "«Sugar»: 2 more sold than there were" — only where selling below zero
   /// is forbidden, only for a counted product, and once until the owner has
   /// answered.
@@ -385,10 +426,20 @@ abstract final class StockKeeper {
   /// heard of the switch is nobody else's to complete any more, and the
   /// counts it holds are checked once, all of them. So are the transfers
   /// about which it holds more than one paper (its own may never have
-  /// reached the main device it replaces).
+  /// reached the main device it replaces). And the papers its connection was
+  /// cut in get their goods ([CutPapers]).
   static Future<void> settleAll(Transaction db) async {
-    await TransferRules.decideAll(db, await StockLedger.forPapers(db));
+    final papers = await StockLedger.forPapers(db);
     final ledger = await StockLedger.open(db);
+    if (ledger != null) {
+      for (final MapEntry(key: table, value: uuids)
+          in (await CutPapers.found(db)).entries) {
+        await CutPapers.complete(db, ledger, table, uuids);
+      }
+    }
+    await CutPapers.closed(db);
+    await TransferRules.completeAll(db, papers);
+    await TransferRules.decideAll(db, papers);
     if (ledger == null) return;
     final invoices = <String>{};
     final returns = <String>{};

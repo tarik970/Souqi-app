@@ -105,6 +105,8 @@ abstract final class SyncSchema {
     'expenses',
     'archive_runs',
     'archived_days',
+    'archived_stock',
+    'archived_costs',
     'audit_log',
   ];
 
@@ -143,8 +145,7 @@ abstract final class SyncSchema {
     'archived_days': 28,
     'audit_log': 29,
     'devices': 30,
-    // Schema 15 (stock). 48 and 49 are kept free for the archive of old
-    // movements.
+    // Schema 15 (stock).
     'stock_locations': 31,
     'stock_rules': 32,
     'suppliers': 33,
@@ -163,6 +164,10 @@ abstract final class SyncSchema {
     // Schema 17: what was ordered.
     'purchase_orders': 46,
     'purchase_order_items': 47,
+    // Schema 18: what the movements of an archived year added up to, and
+    // what the products cost on average at its end.
+    'archived_stock': 48,
+    'archived_costs': 49,
     'product_groups': 50,
   };
 
@@ -497,6 +502,14 @@ abstract final class SyncSchema {
             "|| ':' || OLD.currency_code",
     'archived_days': "(SELECT hex(p.uuid) FROM archive_runs p "
         "WHERE p.id = OLD.archive_id) || ':' || OLD.day_start",
+    'archived_stock': "(SELECT hex(p.uuid) FROM archive_runs p "
+        "WHERE p.id = OLD.archive_id) || ':' || "
+        "(SELECT hex(p.uuid) FROM products p WHERE p.id = OLD.product_id) "
+        "|| ':' || (SELECT hex(p.uuid) FROM stock_locations p "
+        "WHERE p.id = OLD.location_id)",
+    'archived_costs': "(SELECT hex(p.uuid) FROM archive_runs p "
+        "WHERE p.id = OLD.archive_id) || ':' || "
+        "(SELECT hex(p.uuid) FROM products p WHERE p.id = OLD.product_id)",
   };
 
   /// A SETTING THAT STAYS ON THIS DEVICE (its key is in the local table
@@ -865,6 +878,14 @@ abstract final class SyncSchema {
     ],
     'archived_days': [
       'EXISTS (SELECT 1 FROM archive_runs p WHERE p.id = OLD.archive_id)',
+    ],
+    'archived_stock': [
+      'EXISTS (SELECT 1 FROM archive_runs p WHERE p.id = OLD.archive_id)',
+      'EXISTS (SELECT 1 FROM products p WHERE p.id = OLD.product_id)',
+    ],
+    'archived_costs': [
+      'EXISTS (SELECT 1 FROM archive_runs p WHERE p.id = OLD.archive_id)',
+      'EXISTS (SELECT 1 FROM products p WHERE p.id = OLD.product_id)',
     ],
   };
 

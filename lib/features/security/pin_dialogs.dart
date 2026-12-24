@@ -55,6 +55,7 @@ Future<bool> requirePin(
   Permission? permission,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  if (refusedOnFieldPhone(context, permission)) return false;
   if (container.read(multiUserProvider)) {
     // (A PIN gate also stands in front of screens a client of a shop may
     // look at — the debts, the expenses: nothing is refused here because

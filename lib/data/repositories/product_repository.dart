@@ -625,6 +625,8 @@ class ProductRepository {
           '  UNION ALL'
           '  SELECT 1 FROM stock_movements WHERE product_id = ?'
           '  UNION ALL'
+          '  SELECT 1 FROM archived_stock WHERE product_id = ?'
+          '  UNION ALL'
           '  SELECT 1 FROM purchase_items WHERE product_id = ?'
           '  UNION ALL'
           '  SELECT 1 FROM purchase_order_items WHERE product_id = ?'
@@ -633,7 +635,7 @@ class ProductRepository {
           '  UNION ALL'
           '  SELECT 1 FROM stocktake_lines WHERE product_id = ?'
           ')',
-          [id, id, id, id, id, id, id, id],
+          [id, id, id, id, id, id, id, id, id],
         )) ==
         1;
     if (used) {

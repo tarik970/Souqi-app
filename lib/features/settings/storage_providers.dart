@@ -366,10 +366,11 @@ class HousekeepingController extends Notifier<HousekeepingState> {
     if (state.busy) return null;
     // A COUNTER (app 1.4.3) archives nothing itself: it follows the main
     // device's finished runs ([followArchive]).
-    if (await _role() == DeviceRole.client) {
-      await followArchive();
-      return null;
-    }
+    // A MAIN DEVICE THAT WAS A COUNTER goes on with a year the one before it
+    // had finished (app 2.0.7); there is nothing to follow on any other.
+    final role = await _role();
+    await followArchive();
+    if (role == DeviceRole.client) return null;
     final run = await ref.read(yearArchiveRepositoryProvider).pendingRun();
     if (run == null || state.busy) return null;
     return removeArchived(run);

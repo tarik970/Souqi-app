@@ -1003,7 +1003,9 @@ key early (Q14). It costs little and protects every existing customer.
 9. **Distributors carry a full copy of the shop, including cost prices and
    all debts?** (§13) — *Recommended: accept it at first and tell the
    customer.* Build the reduced "field copy" when a paying customer needs
-   it.
+   it. **Built in app 2.0.7, on the shop's Wi-Fi** (docs/inventory-design.md,
+   "What building 2.0e settled"): no costs, suppliers, purchases or stock of
+   other places. Customers and what they owe are still on it.
 
 10. **Erase the shop's data on a phone reported stolen, after its hand-in?**
     (§5.5) — *Recommended: yes, as the Owner's choice at removal, off by

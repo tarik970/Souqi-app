@@ -172,6 +172,9 @@ import 'package:souqi/features/stock/location_screens.dart';
 import 'package:souqi/features/stock/place_report_screen.dart';
 import 'package:souqi/features/stock/stocktake_screens.dart';
 import 'package:souqi/features/stock/transfer_screens.dart';
+import 'package:souqi/features/vans/van_day_screen.dart';
+import 'package:souqi/features/vans/van_screens.dart';
+import 'package:souqi/domain/models/van.dart';
 // ---- shifts (app 1.3.0) ----
 import 'package:souqi/data/repositories/shift_repository.dart';
 import 'package:souqi/domain/models/shift.dart';
@@ -4151,6 +4154,106 @@ void main() {
       open: openHost,
       shown: find.byKey(const ValueKey('transfer-cancel-dialog')),
       button: dialogCancel,
+    ),
+    // ---- Vans and distributors' phones (app 2.0.7) ---------------------------
+    Closable(
+      'vans: what became of a product',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const VanCountDialog(
+              count: VanCount(
+                productId: 1,
+                name: 'Sugar',
+                unitName: 'piece',
+                expectedThousandths: 5000,
+                backThousandths: 5000,
+              ),
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('van-count-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'vans: "End the day?"',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) =>
+                const VanDayConfirmDialog(back: 2, damaged: 1, missing: 1),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('van-day-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'vans: the list',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const VansScreen()),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(VansScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'vans: one van',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const VanScreen(vanId: 3)),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(VanScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'vans: load a van',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const TransferFormScreen.van(vanId: 3),
+            ),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(TransferFormScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'vans: the end of the day',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const VanDayScreen(vanId: 3),
+            ),
+          )),
+      seed: _placesShop,
+      open: openHost,
+      shown: find.byType(VanDayScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'a distributor\'s phone: the question',
+      home: host((context) => setFieldPhone(context, 2, 'Van phone', field: true)),
+      seed: makeHub,
+      open: openHost,
+      shown: find.byKey(const ValueKey('field-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'add a device: as a distributor\'s phone',
+      home: host((context) => showDialog<bool>(
+            context: context,
+            builder: (_) => ApproveDeviceDialog(
+              request: pairRequest(),
+              onField: (_) {},
+            ),
+          )),
+      open: openHost,
+      shown: find.byType(ApproveDeviceDialog),
+      button: find.byKey(const ValueKey('sync-approve-deny')),
     ),
     Closable(
       'stocktakes: cancel dialog',

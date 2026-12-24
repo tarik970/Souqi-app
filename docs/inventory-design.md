@@ -4,9 +4,10 @@ Status: **approved (2026-12-19; "Owner's decisions" at the end). Phase 2.0a
 is built (app 2.0.0+16, schema 15, protocol 8), phase 2.0b (app 2.0.1+17,
 schema 15, protocol 9) and phase 2.0c (app 2.0.2+18, schema 15, protocol
 10; 2.0.3+19 only mends, 2.0.4+20 adds "Void anyway", §8.3; 2.0.5+21 builds most of what was left
-over) and phase 2.0d (app 2.0.6+22, schema 17, protocol 13); what building them
-settled is in the last five sections, and where the text disagrees with them
-they are right.** 2.0e is not built.
+over), phase 2.0d (app 2.0.6+22, schema 17, protocol 13) and phase 2.0e (app
+2.0.7+23, schema 18, protocol 14); what building them settled is in the last
+six sections, and where the text disagrees with them they are right.** Scale
+labels (§13.3) are not built.
 Base of the design: app 1.4.7+15, schema 14, sync protocol 7. Read with
 `docs/sync-design.md` ("sync §n" below) and `docs/cloud-design.md`
 ("cloud §n").
@@ -671,8 +672,9 @@ Per supplier, for the whole shop:
 The supplier is the one it was last bought from, or the one chosen on the
 product. The list can be changed, then sent by WhatsApp, printed or saved. A
 sent order is kept, so "already ordered" is known and receiving starts from
-its lines. Days on which a product was out of stock lower "sold per day"; the
-page says so.
+its lines. "Sold per day" is worked out over the days a product was in stock,
+so one that was often out is suggested higher; the page says on how many days
+it was out (since 2.0.7).
 
 ### 11.3 Expiry
 
@@ -845,10 +847,10 @@ Screens, no tables: "Load van" from yesterday's sales, "End of day" on one
 page (sold, collected, brought back, missing), and the owner's view of all
 vans, always with the time of the last contact.
 
-**Say it openly:** a distributor's phone holds a full copy of the shop (cloud
-§13). With purchases on, that includes suppliers, purchase prices and what
-the shop owes. If that is not acceptable, the reduced "field copy" of cloud Q9
-has to come first.
+**Built in 2.0.7 together with the reduced "field copy" of cloud Q9:** a phone
+marked as a distributor's never gets costs, profit, suppliers, purchases or the
+stock of other places ("What building 2.0e settled"). A device that is not
+marked still holds a full copy of the shop.
 
 ---
 
@@ -876,8 +878,10 @@ Only on this device: `stock_levels`, `stock_costs` (empty in a backup, rebuilt
 after a restore and after joining), `stock_drafts` (kept in a backup).
 
 **Schema 17 (2.0d):** `purchase_orders` and `purchase_order_items` (46, 47),
-written once but for the cancelling, by counters too. **Later:**
-`archived_stock` and `archived_costs` (48, 49; §18.3).
+written once but for the cancelling, by counters too. **Schema 18 (2.0e):**
+`archived_stock` and `archived_costs` (48, 49; §18.3), written by the main
+device; `devices.field_copy` and `local_state.field_copy` (§16.3);
+`archive_runs.stock_cut`.
 
 ### 17.2 New columns
 
@@ -960,7 +964,7 @@ and a half. The first copy for a new device grows with it.
 ### 18.3 Archiving a year
 
 Archiving today removes the invoices. The movements stay, so the stock stays
-right from 2.0a on, but the space does not come back. In 2.0e the archive also
+right from 2.0a on, but the space does not come back. Since 2.0e the archive also
 removes the movements **of the invoices it removes** (sale, void, return), in
 the same transaction, and adds them up in `archived_stock` per product and
 location. The average at the end of the year is kept in `archived_costs`, and
@@ -1497,11 +1501,16 @@ Schema 17, protocol 13. Not in it, as decided: scale labels.
   nothing is typed it is the larger of the suggestion from sales and twice the
   minimum. The setting "Should last after it comes" (3, 7, 14, 30 days) belongs
   to the device. A supplier without delivery days counts as 1 day.
-- **Days out of stock lower the rate and are not corrected for.** 30 sold in 30
-  days with 10 days of empty shelf stays 1 per day. The app cannot know what
-  would have been sold, so the page says "Out of stock on 10 of 30 days" at the
-  product and the person decides. A product that is new divides by its own
-  days, at least 7.
+- **Days out of stock do not count (changed in 2.0.7).** 30 sold in 30 days with
+  10 days of empty shelf is 1.5 per day, not 1. A product that was often out is
+  suggested higher, never lower. The line says "Out of stock on 10 of 30 days".
+  - Out of stock means that **no place** of the shop had any. Hours are added
+    up and rounded to days.
+  - A day on which it was sold although the books said zero counts as a day
+    with goods: they were there, only not received yet.
+  - A product that is new divides by its own days, at least 7, less the days it
+    was out. It never divides by less than one day.
+  - Products sold from card codes: the same, from the dates of the codes.
 - **Places below zero** count as 0 there, so they hide nothing at another
   place, and the line says "count it first".
 - **Never counted** = not suggested, because nobody knows what is there. It can
@@ -1563,6 +1572,99 @@ On a counter every report says as of when.
   the product is "not counted yet" again.
 - At most 20,000 rows. Measured on the test PC: see README, "2.0.6".
 
-Not in 2.0d: scale labels, more than one import to undo, and moving the lines
-of open orders when two duplicate products are merged (they stay with the
-product that was merged away; cancel the order or receive it first).
+**Merging duplicate products (2.0.7)** moves the lines of open orders to the
+product that is kept. A line keeps its name, unit, quantity and price, because
+that is what the supplier was sent. Lines that came whole or were cancelled
+stay. An order that another device wrote for the merged product while it was
+offline counts for the kept one.
+
+Not in 2.0d: scale labels, and more than one import to undo.
+
+## What building 2.0e settled (app 2.0.7)
+
+Schema 18, protocol 14. No new permission. Without vans, distributor's phones
+and archiving nothing changes for a shop.
+
+**Vans (§16)**
+
+- **Nothing of their own is stored.** A van is a place of kind `VAN`, loading
+  it is a transfer, its sales are the invoices that name its place. Nobody
+  sells below zero there unless the owner changes it. That is exact, because
+  one phone sells from it.
+- **Load van** starts from today's sales, from the sales of the van's last
+  working day (after a day off "yesterday" sold nothing) or from the last load.
+  The list can be changed; each line says what the van has and what the sender
+  has. The goods are in the van when the distributor has received them.
+- **End of day** shows today, by the phone's own date: sales, cash collected,
+  and every product with loaded, sold, back, damaged and missing. All goods go
+  back unless "Stays in the van" is chosen; one tap changes a single product.
+  - It is one transaction: damaged goods are written off, a difference is a
+    count with the name of the person, the rest is a transfer to the shop.
+  - The shop always receives and counts it, also a shop that otherwise moves
+    goods in one step.
+  - It can only be ended when every load was received. A product that was
+    never counted in the van and that nobody says anything about stays
+    uncounted.
+  - It needs "move stock", for damaged goods also "adjust stock", for a
+    difference also "count stock".
+- **Expected cash is hidden** when the shop hides it until the shift is closed.
+  Shift and drawer are those of the phone, as before.
+- **The owner's view** shows each van with its phone and the last contact.
+  Everything on it is as of then. Profit per van needs "See costs and profit";
+  it takes off what was damaged and missing at the van, not the expenses.
+
+**The field copy (§16.3)**
+
+The owner marks a device as a distributor's phone when it is added, or later on
+the main device. The app offers it when a phone is given a van.
+
+| It never gets | It keeps |
+|---|---|
+| Suppliers, purchases, orders, what the shop owes, recurring expenses | Products, packages and selling prices |
+| Costs, everywhere: products, sold lines, card batches, movements, archived days | Customers and what they owe |
+| Stock, counts, transfers and minimum levels of other places | Invoices, **all of them**, without costs |
+| The activity log and expenses of other devices, the cash in their drawers | Names of users, roles and places; which shifts there were |
+
+- **On that phone** there is no profit, no suppliers and no purchases, for the
+  Owner too. A stock list shows its own place. "Sell below cost" cannot be
+  warned about, because the phone does not know the cost.
+- **What it sells still has a cost**: the main device adds it when the sale
+  arrives.
+- **A device that is made one** first sends everything it has. Then it forgets
+  the rest in small steps, so a sale never waits. Its file is rewritten at the
+  next start of the app, which ends the traces of what was deleted earlier.
+  That needs free storage of twice the database; without it the traces stay in
+  unused parts of the file, where no screen shows them.
+- **It never becomes the main device**, because it does not hold the whole
+  shop. If the main device is lost, use another device or a backup. The owner
+  can give it the whole shop again; it may become the main device after it
+  has synced.
+- **Given another van**, it forgets the old one and gets the new one at the
+  next contact.
+- **Its backup** is not a backup of the shop. The backup page says so; restoring
+  one is not refused.
+- **When the main device was lost just after a change** and the new one had not
+  heard of it: a phone made a distributor's stays one. A phone that had just
+  got the whole shop again becomes a distributor's phone once more, and the
+  owner switches it again.
+
+**Archiving a year (§18.3)**
+
+- With an invoice go its sale, void and return movements. `archived_stock` keeps
+  their sum per product and place, how many were sold and when last. **Stock =
+  movements + archived sums**, on every device.
+- **A movement dated after the period stays**, for example a return in January
+  of a sale in December. So the average cost and "stock on a past date" stay
+  exact from the end of the archived year on.
+- **The average cost** of the year's end is written first, before anything is
+  removed. Later calculations start there.
+- It runs in the small steps of the archive. Closed half-way, it goes on at the
+  next start.
+- **It is refused** while a stocktake that was started in the period is open.
+- **What cannot be told any more**: stock on a day before the end of the
+  archived year. The report starts after it, and the list of movements says
+  that sales and returns before it were archived. Archived days are not split
+  per van.
+- A year that was archived before 2.0.7 keeps its movements.
+
+**Not in 2.0e:** vans live from the field (cloud 3.0c), and a map or a route.

@@ -111,7 +111,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   /// The group it is in; null = none.
   int? _groupId;
 
-  bool get _profitOn => featureOn(Feature.profit);
+  bool get _profitOn => costsOn;
 
   late ProductKind _kind;
   int? _unitId;

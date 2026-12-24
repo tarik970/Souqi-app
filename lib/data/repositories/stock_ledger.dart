@@ -13,7 +13,9 @@ import '../../domain/models/purchase.dart' show unitCostE6;
 import '../../domain/models/stock.dart';
 import '../../domain/models/transfer.dart' show ReceiptKind;
 import '../db/migrations/migration_v17.dart';
+import '../db/migrations/migration_v18.dart';
 import '../db/sync_schema.dart';
+import '../sync/field_copy.dart' show FieldPhone;
 import 'average_costs.dart';
 
 /// THE STOCK LEDGER (app 2.0.0, docs/inventory-design.md §2, §5.3, §6.2):
@@ -202,16 +204,22 @@ class StockLedger {
   }
 
   /// Where the goods of each line of an invoice go when they are brought
-  /// back — where they had been sold from: line id → place.
-  Future<Map<int, int>> placesOf(int invoiceId) async => {
-        for (final row in await _db.rawQuery(
-          'SELECT t.id, COALESCE(t.location_id, i.location_id, ?) AS place '
-          'FROM invoice_items t JOIN invoices i ON i.id = t.invoice_id '
-          'WHERE t.invoice_id = ?',
-          [await sellsFrom(), invoiceId],
-        ))
-          if (row['place'] case final int place) row['id']! as int: place,
-      };
+  /// back — where they had been sold from: line id → place. On a
+  /// distributor's phone (app 2.0.7) that is its van: there they are,
+  /// wherever they had been sold.
+  Future<Map<int, int>> placesOf(int invoiceId) async {
+    final here = await sellsFrom();
+    final field = await FieldPhone.isOne(_db);
+    return {
+      for (final row in await _db.rawQuery(
+        'SELECT t.id, ${field ? '?' : 'COALESCE(t.location_id, i.location_id, ?)'} '
+        'AS place FROM invoice_items t JOIN invoices i ON i.id = t.invoice_id '
+        'WHERE t.invoice_id = ?',
+        [here, invoiceId],
+      ))
+        if (row['place'] case final int place) row['id']! as int: place,
+    };
+  }
 
   /// THE GOODS OF A RETURN CAME BACK, today, to [locationId] — or to where
   /// each line had been sold from. [damaged] = the sold lines (ids of
@@ -224,6 +232,11 @@ class StockLedger {
     String? note,
   }) async {
     final fallback = await sellsFrom();
+    // On a distributor's phone (app 2.0.7) the goods are in the van,
+    // wherever they had been sold from.
+    if (locationId == null && await FieldPhone.isOne(_db)) {
+      locationId = fallback;
+    }
     final lines = await _db.rawQuery(
       'SELECT t.id, t.uuid, t.product_id, t.invoice_item_id, '
       't.qty_thousandths, t.base_qty_thousandths, t.base_unit_name, '
@@ -635,6 +648,12 @@ class StockLedger {
     // that had run ahead would make an older count win (§6.2).
     final before = known?.countedAt ?? -1;
     if (at == null && when <= before) when = before + 1;
+    // What there was before an archived year ended is not known any more: a
+    // count from then counts from its end.
+    if (at != null) {
+      final cut = await cutMs(_db);
+      if (when < cut) when = cut;
+    }
     final first = (known?.countedAt ?? -1) < _sinceMs;
     final difference =
         countedThousandths - await _sumUpTo(productId, locationId, when);
@@ -941,7 +960,16 @@ class StockLedger {
         case ReceiptKind.received:
           await move(StockIds.receiptIn, StockMovementType.transferIn.db, to,
               qty);
-          final taken = qty < waiting ? qty : (waiting > 0 ? waiting : 0);
+          // (What left "on the way" already, when only a part of this paper
+          // was written: `TransferRules.completeAll`.)
+          final gone = Sqflite.firstIntValue(
+            await _db.rawQuery(
+              'SELECT -qty_thousandths FROM stock_movements WHERE uuid = ?',
+              [StockIds.of(line['uuid'], StockIds.receiptTransit)],
+            ),
+          );
+          final taken =
+              gone ?? (qty < waiting ? qty : (waiting > 0 ? waiting : 0));
           await move(StockIds.receiptTransit,
               StockMovementType.transferOut.db, transit, -taken);
           await move(StockIds.receiptExtra, StockMovementType.transferOut.db,
@@ -1011,16 +1039,21 @@ class StockLedger {
   ///
   /// [movedAt]: what has just moved is dated so — a count from before that
   /// cannot have become wrong (one small read, the usual case of a sale).
+  ///
+  /// A count from before the end of an archived year stays as it is: the
+  /// movements around it are not all there any more ([cutMs]).
   Future<Set<StockKey>> settle(
     Iterable<StockKey> keys, {
     DateTime? movedAt,
   }) async {
     final fixed = <StockKey>{};
     final from = movedAt == null ? null : _ms(movedAt);
+    int? cut;
     for (final key in keys) {
       final level = await _level(key.productId, key.locationId);
       final at = level?.countedAt;
       if (at == null || (from != null && at < from)) continue;
+      if (at < (cut ??= await cutMs(_db))) continue;
       final counts = await _db.rawQuery(
         'SELECT m.counted_thousandths, m.base_unit_name '
         'FROM stock_movements m '
@@ -1067,6 +1100,13 @@ class StockLedger {
     final rows = await db.query('local_state', columns: ['role'], limit: 1);
     return rows.isNotEmpty && rows.first['role'] != 'C';
   }
+
+  /// The end of the last year that was archived with its stock movements
+  /// (epoch ms; 0 = none): what there was at a moment before it cannot be
+  /// told any more (app 2.0.7).
+  static Future<int> cutMs(DatabaseExecutor db) async =>
+      (await db.rawQuery('SELECT ${MigrationV18.cutSql} AS cut'))
+          .first['cut']! as int;
 
   /// What there was of a product at a location at [at], by the movements
   /// this device has (that moment included).
@@ -1231,6 +1271,15 @@ abstract final class StockIds {
   /// Of a MOVEMENT: the sale or the purchase was voided, the write-off
   /// cancelled. Of an entry of a supplier's account: its reversal.
   static const String cancelled = 'void';
+
+  /// Of an ARCHIVE RUN (app 2.0.7): what the movements it took of one
+  /// product at one place added up to, and what the product cost at its
+  /// end — the same row whichever device adds it up.
+  static Uint8List archivedStock(Object? run, Object? product, Object? place) =>
+      of(run, 'stock ${SyncSchema.uuidText(product)} '
+          '${SyncSchema.uuidText(place)}');
+  static Uint8List archivedCost(Object? run, Object? product) =>
+      of(run, 'cost ${SyncSchema.uuidText(product)}');
 
   /// Of a line of a transfer (app 2.0.2): out of the sender, into "on the
   /// way" (or the place it was sent to).

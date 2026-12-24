@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../db/sync_schema.dart';
 import '../repositories/sync_repository.dart';
+import 'field_copy.dart';
 import 'sync_spec.dart';
 
 /// A piece of a device's change log, as rows.
@@ -166,10 +167,15 @@ class SyncReader {
   /// The rows changed after line [after], oldest first, at most [limit].
   /// [forDevice]: the device that asks. Throws [SyncLogCutException] when
   /// lines after [after] were cut.
+  ///
+  /// [view]: the device is a field phone (app 2.0.7, `FieldCopy`): rows it
+  /// does not hold are passed over without a word, and what is withheld of
+  /// the others is not in them.
   Future<SyncBatch> read({
     required int after,
     int limit = defaultLimit,
     int? forDevice,
+    FieldView? view,
   }) =>
       _db.transaction((txn) async {
         final floorRows = await txn.query(
@@ -205,7 +211,7 @@ class SyncReader {
                 false))
               line,
         ];
-        final found = await rowsOf(txn, wanted, _sql);
+        final found = await rowsOf(txn, wanted, _sql, view: view);
 
         final out = <WireRow>[];
         for (final line in wanted) {
@@ -213,6 +219,7 @@ class SyncReader {
           if (table == null) continue;
           final uuid = line['row_uuid']! as Uint8List;
           final seq = line['seq']! as int;
+          if (view?.withholds(table) ?? false) continue;
           if (line['op'] == SyncSchema.opDelete) {
             out.add(WireRow(table: table, uuid: uuid, seq: seq, deleted: true));
             continue;
@@ -220,7 +227,17 @@ class SyncReader {
           // No row: it went with its parent (no tombstone of its own — the
           // parent's says it all) or while the triggers stood still.
           final row = found['$table:${SyncSchema.uuidText(uuid)}'];
-          if (row == null) continue;
+          if (row == null) {
+            // Changed, and no longer the field phone's to hold.
+            if (view != null &&
+                line['op'] == SyncSchema.opUpdate &&
+                FieldCopy.leavingTables.contains(table)) {
+              out.add(
+                WireRow(table: table, uuid: uuid, seq: seq, deleted: true),
+              );
+            }
+            continue;
+          }
           out.add(
             row.copy(
               seq: seq,
@@ -233,12 +250,16 @@ class SyncReader {
 
   /// The rows the [lines] of a change log are about, as they are now: by
   /// `table:uuid`. A line that says "deleted", or whose row is gone, has
-  /// none.
+  /// none — nor one the field phone of [view] does not hold. [omitCosts]:
+  /// this device IS a field phone and leaves out what it never had.
   static Future<Map<String, WireRow>> rowsOf(
     DatabaseExecutor db,
     List<Map<String, Object?>> lines,
-    Map<String, SyncRowSql> cache,
-  ) async {
+    Map<String, SyncRowSql> cache, {
+    FieldView? view,
+    bool omitCosts = false,
+  }) async {
+    final kind = view?.signature ?? (omitCosts ? 'field' : '');
     // Table by table (one query per table and 200 rows).
     final wanted = <String, List<Uint8List>>{};
     for (final line in lines) {
@@ -249,7 +270,12 @@ class SyncReader {
     }
     final found = <String, WireRow>{};
     for (final MapEntry(key: table, value: uuids) in wanted.entries) {
-      final sql = cache[table] ??= await SyncRowSql.of(db, table);
+      final sql = cache['$kind/$table'] ??= await SyncRowSql.of(
+        db,
+        table,
+        view: view,
+        omit: omitCosts ? FieldCopy.columnsOf(table) : const {},
+      );
       for (var i = 0; i < uuids.length; i += 200) {
         final part = uuids.sublist(
           i,
@@ -257,7 +283,7 @@ class SyncReader {
         );
         final rows = await db.rawQuery(
           '${sql.select} WHERE t.uuid IN '
-          '(${List.filled(part.length, '?').join(', ')})',
+          '(${List.filled(part.length, '?').join(', ')})${sql.andVisible}',
           part,
         );
         for (final row in rows) {
@@ -272,7 +298,7 @@ class SyncReader {
 
 /// How the rows of one table are read for the wire.
 class SyncRowSql {
-  SyncRowSql(this.table, this.select, this.plain, this.links);
+  SyncRowSql(this.table, this.select, this.plain, this.links, [this._where]);
 
   final String table;
 
@@ -282,8 +308,26 @@ class SyncRowSql {
   final String select;
   final List<String> plain;
   final List<String> links;
+  final String? _where;
 
-  static Future<SyncRowSql> of(DatabaseExecutor db, String table) async {
+  /// ` AND …` — the rows of [select] the field phone holds; '' = all.
+  String get andVisible => _where == null ? '' : ' AND $_where';
+
+  /// [view]: as the field phone holds the rows — without the columns that are
+  /// withheld, a link to a row it does not hold empty. [omit]: columns that
+  /// are left out in any case.
+  static Future<SyncRowSql> of(
+    DatabaseExecutor db,
+    String table, {
+    FieldView? view,
+    Set<String> omit = const {},
+  }) async {
+    final without = {...omit, ...?view?.columnsOf(table)};
+    String seen(String parent) {
+      final where = view?.where(parent, 'p');
+      return where == null ? '' : ' AND $where';
+    }
+
     final columns = [
       for (final row in await db.rawQuery('PRAGMA table_info("$table")'))
         row['name']! as String,
@@ -293,20 +337,20 @@ class SyncRowSql {
     final links = <String>[];
     final terms = <String>[];
     for (final column in columns) {
-      if (column == 'uuid') continue;
+      if (column == 'uuid' || without.contains(column)) continue;
       if (column == 'id' && !SyncSpec.sharedIdTables.contains(table)) continue;
       final parent = references[column];
       if (parent != null) {
         links.add(column);
         terms.add('(SELECT lower(hex(p.uuid)) FROM "$parent" p '
-            'WHERE p.id = t."$column") AS "@$column"');
+            'WHERE p.id = t."$column"${seen(parent)}) AS "@$column"');
       } else if (table == 'audit_log' && column == SyncSpec.auditEntityColumn) {
         links.add(column);
         final cases = [
           for (final MapEntry(key: type, value: parent)
               in SyncSpec.auditEntityTables.entries)
             "WHEN '$type' THEN (SELECT lower(hex(p.uuid)) FROM \"$parent\" p "
-                'WHERE p.id = t."$column")',
+                'WHERE p.id = t."$column"${seen(parent)})',
         ].join(' ');
         terms.add('CASE t.entity_type $cases END AS "@$column"');
       } else {
@@ -319,6 +363,7 @@ class SyncRowSql {
       'SELECT t.uuid AS "@uuid", ${terms.join(', ')} FROM "$table" t',
       plain,
       links,
+      view?.where(table),
     );
   }
 

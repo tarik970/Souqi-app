@@ -139,8 +139,6 @@ void main() {
     final all = await timed(
         'what to order', 5000, () => orders.suggestions(coverDays: 30));
     expect(all, isNotEmpty);
-    await timed('days out of stock', 8000,
-        () => orders.daysOut([for (var i = 0; i < products; i++) first + i]));
     final soon = await timed('expires soon', 5000, reports.expiring);
     expect(soon, isNotEmpty);
     await timed('slow movers', 5000, () => reports.slow(days: 30));

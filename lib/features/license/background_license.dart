@@ -10,6 +10,7 @@ import '../../core/l10n/languages.dart';
 import '../../core/licensing/license_service.dart';
 import '../../core/platform/report_platform.dart';
 import '../../data/repositories/settings_repository.dart';
+import '../../data/sync/field_copy.dart' show FieldPhone;
 import '../debts/report/daily_job.dart';
 import '../debts/report/debt_report_pdf.dart';
 
@@ -102,5 +103,7 @@ Future<bool> _profitOn(Database db) async {
   } on Object {
     return false;
   }
-  return featureOn(Feature.profit);
+  // (A distributor's phone holds no costs, app 2.0.7: `costsOn` — asked of
+  // the database, `DeviceGate` is not set in this engine.)
+  return featureOn(Feature.profit) && !await FieldPhone.isOne(db);
 }

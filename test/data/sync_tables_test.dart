@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/migrations/migration_v15.dart';
 import 'package:souqi/data/db/migrations/migration_v17.dart';
+import 'package:souqi/data/db/migrations/migration_v18.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/pin_repository.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
@@ -366,10 +367,11 @@ final Map<String, _Case> _cases = {
     delete: _Delete.refused,
     why: 'the activity log is never deleted from',
   ),
-  // Stock (schemas 15 and 17, stock_rows.dart).
+  // Stock (schemas 15, 17 and 18, stock_rows.dart).
   for (final table in [
     ...MigrationV15.newTables,
     ...MigrationV17.newTables,
+    ...MigrationV18.newTables,
   ])
     table: _Case(
       (db, b) => insertStockRow(db, table),

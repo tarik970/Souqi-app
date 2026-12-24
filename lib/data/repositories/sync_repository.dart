@@ -7,6 +7,7 @@ import '../../core/constants/settings_keys.dart';
 import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../sync/correction_claims.dart';
+import '../sync/field_copy.dart';
 import '../sync/hand_in.dart';
 import '../sync/product_revival.dart';
 import '../sync/sync_store.dart';
@@ -52,6 +53,7 @@ class DeviceIdentity {
     this.role = DeviceRole.standalone,
     this.shopId,
     this.epoch = 0,
+    this.field = false,
   });
 
   /// A UUID made once, when the database first reached version 13 (or was
@@ -80,6 +82,10 @@ class DeviceIdentity {
 
   /// Which Hub is the Hub: goes up when the Hub changes.
   final int epoch;
+
+  /// A distributor's phone (app 2.0.7, `FieldCopy`): it holds no costs, no
+  /// suppliers, and of the stock only its own place.
+  final bool field;
 
   /// The short form of [deviceId] for a screen.
   String get shortId =>
@@ -264,6 +270,7 @@ class SyncRepository {
       role: DeviceRole.parse(row['role']),
       shopId: row['shop_id'] as Uint8List?,
       epoch: (row['epoch'] as int?) ?? 0,
+      field: row['field_copy'] == 1,
     );
   }
 
@@ -531,7 +538,7 @@ class SyncRepository {
       // leaves the shop (`RemovedDevice`).
       final wanted = await RemovedDevice.isRemoved(db)
           ? RemovedDevice.readOnlyMask
-          : SyncSchema.clientReadOnlyMask;
+          : await FieldCopy.clientMask(db);
       if (rows.first['ro_mask'] != wanted) {
         await db.update('local_state', {'ro_mask': wanted}, where: 'id = 1');
       }
@@ -706,6 +713,7 @@ class SyncRepository {
       'epoch': 0,
       'clock_offset_ms': 0,
       'ro_mask': 0,
+      'field_copy': 0,
     };
     if (rows.isEmpty) {
       await db.insert('local_state', {'id': 1, ...state});

@@ -15,9 +15,11 @@ import '../repositories/counter_repository.dart';
 import '../repositories/customer_merge_repository.dart';
 import '../repositories/supplier_merge_repository.dart';
 import '../repositories/sync_repository.dart';
+import 'archive_mirror.dart';
 import 'code_key_import.dart';
 import 'code_leases.dart';
 import 'device_repository.dart';
+import 'field_copy.dart';
 import 'hand_in.dart';
 import 'reconcile.dart';
 import 'review_list.dart';
@@ -127,11 +129,23 @@ class FollowException implements Exception {
   String toString() => 'FollowException(${problem.name})';
 }
 
+/// A DISTRIBUTOR'S PHONE IS NEVER MADE THE MAIN DEVICE (app 2.0.7): it holds
+/// no suppliers, no costs and no other place's stock (`FieldCopy`) — the
+/// shop would lose them. The owner first makes it an ordinary counter, on
+/// the main device; is that one gone, another counter or a backup takes its
+/// place.
+class FieldPhoneException implements Exception {
+  const FieldPhoneException();
+
+  @override
+  String toString() => 'FieldPhoneException';
+}
+
 /// The main device cannot be moved to that device now.
 class MoveNotPossibleException implements Exception {
   const MoveNotPossibleException(this.why);
 
-  /// 'not_hub', 'unknown', 'removed', 'busy', 'self'.
+  /// 'not_hub', 'unknown', 'removed', 'busy', 'self', 'field'.
   final String why;
 
   @override
@@ -464,6 +478,7 @@ abstract final class HubChange {
     if (await store.read(RemovedDevice.key) != null) {
       throw const WrongDeviceRoleException(DeviceRole.client);
     }
+    if (await FieldPhone.holdsLess(txn)) throw const FieldPhoneException();
     final own = identity.deviceNo;
     final hubRows = await txn.query(
       'devices',
@@ -538,6 +553,7 @@ abstract final class HubChange {
       'UPDATE devices SET is_hub = CASE WHEN device_no = ? THEN 1 ELSE 0 END',
       [own],
     );
+    await ArchiveMirror.takeOver(txn);
     // Customer merges, rebuilt from the audit log (app 1.4.3).
     await CustomerMergeRepository.rebuild(txn);
     // Supplier merges likewise (app 2.0.5).
@@ -822,9 +838,12 @@ abstract final class HubChange {
         whereArgs: [grant.hubKey],
         limit: 1,
       );
+      final no = rows.isEmpty
+          ? await _heardOf(txn, grant)
+          : rows.first['device_no']! as int;
       await _pin(
         txn,
-        no: rows.isEmpty ? -1 : rows.first['device_no']! as int,
+        no: no ?? -1,
         key: grant.hubKey,
         name: grant.hubName,
         address: '${offer.addresses.first}:${offer.port}',
@@ -834,7 +853,7 @@ abstract final class HubChange {
         AuditAction.hubMove,
         entityType: 'device',
         details: {
-          if (rows.isNotEmpty) 'to': rows.first['device_no'],
+          'to': ?no,
           'device_name': grant.hubName,
           'follow': 1,
           'over_code': 1,
@@ -842,6 +861,43 @@ abstract final class HubChange {
       );
     });
     return grant.hubName;
+  }
+
+  /// A MAIN DEVICE THIS COUNTER NEVER HEARD OF (it joined after this one's
+  /// last sync) is put on its list as it stands on its own ([PairGrant.hub]),
+  /// before anything else of the shop arrives: made the main device in turn
+  /// before that, this counter would not know which device it replaced, and
+  /// never tell it (chaos 32194). Its number; null = the answer says nothing
+  /// this list can hold (the list comes with the reconcile, as always).
+  static Future<int?> _heardOf(Transaction txn, PairGrant grant) async {
+    final json = grant.hub;
+    if (json == null) return null;
+    final row = WireRow.fromJson(json);
+    final no = row.values['device_no'];
+    if (row.table != 'devices' || no is! int) return null;
+    final key = row.values['public_key'];
+    if (key is! Uint8List || !_same(key, grant.hubKey)) return null;
+    final known = await txn.rawQuery(
+      'SELECT 1 FROM devices WHERE uuid = ? OR device_no = ? '
+      'OR install_id = ? LIMIT 1',
+      [row.uuid, no, row.values['install_id']],
+    );
+    if (known.isNotEmpty) return null;
+    final columns = {
+      for (final column in await txn.rawQuery('PRAGMA table_info(devices)'))
+        column['name']! as String,
+    };
+    // (With the triggers standing still, as [followsInList]: a counter writes
+    // no list of its own.)
+    await txn.update('local_state', {'paused': 1}, where: 'id = 1');
+    await txn.insert('devices', {
+      for (final MapEntry(key: column, :value) in row.values.entries)
+        if (columns.contains(column)) column: value,
+      'uuid': row.uuid,
+      'is_hub': 0,
+    });
+    await txn.update('local_state', {'paused': 0}, where: 'id = 1');
+    return no;
   }
 
   /// COUNTER: the main device said over this device's own session that it
@@ -1095,7 +1151,7 @@ abstract final class HubChange {
         }
         final rows = await txn.query(
           'devices',
-          columns: ['name', 'revoked_at'],
+          columns: ['name', 'revoked_at', 'field_copy'],
           where: 'device_no = ? AND is_hub = 0',
           whereArgs: [target],
           limit: 1,
@@ -1103,6 +1159,12 @@ abstract final class HubChange {
         if (rows.isEmpty) throw const MoveNotPossibleException('unknown');
         if (rows.first['revoked_at'] != null) {
           throw const MoveNotPossibleException('removed');
+        }
+        // (Also one that was a field phone a moment ago and has not got
+        // everything yet.)
+        if (rows.first['field_copy'] == 1 ||
+            await FieldCopy.given(txn, target) != FieldCopy.wholeShop) {
+          throw const MoveNotPossibleException('field');
         }
         if (await Reconcile.replaced(txn) != null) {
           throw const MoveNotPossibleException('busy');
@@ -1993,12 +2055,19 @@ class ReplacedDevice {
     required this.prefix,
     required this.active,
     required this.starts,
+    required this.field,
+    required this.locationId,
   });
 
   final int deviceNo;
   final String name;
   final String prefix;
   final bool active;
+
+  /// What kind of device it is, and where it sells from: the new phone is
+  /// the same (app 2.0.7).
+  final bool field;
+  final int? locationId;
 
   /// Counter name → the first number of the new phone's series.
   final Map<String, int> starts;
@@ -2017,7 +2086,7 @@ class ReplacedDevice {
   ) async {
     final rows = await txn.query(
       'devices',
-      columns: ['name', 'prefix', 'revoked_at'],
+      columns: ['name', 'prefix', 'revoked_at', 'field_copy', 'location_id'],
       where: 'device_no = ? AND is_hub = 0',
       whereArgs: [deviceNo],
       limit: 1,
@@ -2041,6 +2110,8 @@ class ReplacedDevice {
       prefix: (rows.first['prefix'] as String?) ?? '',
       active: rows.first['revoked_at'] == null,
       starts: starts,
+      field: rows.first['field_copy'] == 1,
+      locationId: rows.first['location_id'] as int?,
     );
   }
 

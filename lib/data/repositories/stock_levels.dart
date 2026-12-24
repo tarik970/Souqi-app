@@ -8,14 +8,27 @@ import 'stock_ledger.dart';
 /// `stock_costs`): kept by the triggers of `MigrationV15`, never sent, never
 /// in a backup — and so made again here, after a restore and on a device
 /// that joined a shop, and CHECKED at night (docs/inventory-design.md §2.6).
+///
+/// A LEVEL IS THE MOVEMENTS PLUS WHAT AN ARCHIVED YEAR TOOK OUT OF THEM
+/// (`archived_stock`, app 2.0.7).
 abstract final class StockLevels {
-  static final String _sums =
+  static const String _names =
+      'product_id, location_id, SUM(qty) AS qty, '
+      'MAX(counted_at) AS counted_at, MAX(last_sale_at) AS last_sale_at';
+
+  /// The numbers of the products [which] picks (an SQL condition on
+  /// `product_id`).
+  static String _sums(String which) => 'SELECT $_names FROM ('
       'SELECT m.product_id, m.location_id, SUM(m.qty_thousandths) AS qty, '
       'MAX(CASE WHEN ${MigrationV17.standingCount('m')} THEN m.moved_at END) '
       'AS counted_at, '
       "MAX(CASE WHEN m.type = 'SALE' THEN m.moved_at END) AS last_sale_at "
-      'FROM stock_movements m '
-      'WHERE m.product_id IS NOT NULL AND m.location_id IS NOT NULL';
+      'FROM stock_movements m WHERE m.$which AND m.location_id IS NOT NULL '
+      'GROUP BY m.product_id, m.location_id UNION ALL '
+      'SELECT a.product_id, a.location_id, SUM(a.qty_thousandths), NULL, '
+      'MAX(a.last_sale_at) FROM archived_stock a WHERE a.$which '
+      'GROUP BY a.product_id, a.location_id) '
+      'GROUP BY product_id, location_id';
 
   static const String _costed =
       "type IN ('PURCHASE', 'PURCHASE_VOID', 'PURCHASE_RETURN', 'COST')";
@@ -27,12 +40,13 @@ abstract final class StockLevels {
     await db.delete('stock_costs');
     await db.execute(
       'INSERT INTO stock_levels (product_id, location_id, qty_thousandths, '
-      'counted_at, last_sale_at) $_sums GROUP BY m.product_id, m.location_id',
+      'counted_at, last_sale_at) ${_sums('product_id IS NOT NULL')}',
     );
     await db.execute(
       'INSERT INTO stock_costs (product_id, stale) SELECT DISTINCT '
-      'product_id, 1 FROM stock_movements '
-      'WHERE product_id IS NOT NULL AND $_costed',
+      'product_id, 1 FROM (SELECT product_id FROM stock_movements '
+      'WHERE product_id IS NOT NULL AND $_costed '
+      'UNION SELECT product_id FROM archived_costs)',
     );
     await refreshCosts(db);
   }
@@ -59,7 +73,8 @@ abstract final class StockLevels {
     final top = Sqflite.firstIntValue(
           await db.rawQuery(
             'SELECT MAX(COALESCE((SELECT MAX(product_id) FROM stock_levels), '
-            '0), COALESCE((SELECT MAX(product_id) FROM stock_movements), 0))',
+            '0), COALESCE((SELECT MAX(product_id) FROM stock_movements), 0), '
+            'COALESCE((SELECT MAX(product_id) FROM archived_stock), 0))',
           ),
         ) ??
         0;
@@ -68,6 +83,7 @@ abstract final class StockLevels {
     final main = await StockLedger.isMain(db);
     for (var from = 0; from < top; from += block) {
       final args = [from, from + block];
+      final which = 'product_id BETWEEN ${from + 1} AND ${from + block}';
       await db.transaction((txn) async {
         final levels = await txn.rawQuery(
           'SELECT product_id, location_id, qty_thousandths AS qty, '
@@ -75,11 +91,7 @@ abstract final class StockLevels {
           'WHERE product_id > ? AND product_id <= ?',
           args,
         );
-        final sums = await txn.rawQuery(
-          '$_sums AND m.product_id > ? AND m.product_id <= ? '
-          'GROUP BY m.product_id, m.location_id',
-          args,
-        );
+        final sums = await txn.rawQuery(_sums(which));
         final held = {
           for (final row in levels)
             StockKey(row['product_id']! as int, row['location_id']! as int):

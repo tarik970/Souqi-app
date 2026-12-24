@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/features.dart';
 import '../../core/providers.dart';
 import '../../core/sync/pairing_code.dart';
 import '../../data/sync/device_repository.dart';
@@ -143,12 +144,21 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
   Future<bool> _approve(PairRequest request) async {
     if (!mounted) return false;
     setState(() => _asking = request);
+    final open = _open;
+    // A phone that takes another's place is what that one was.
+    var field = false;
     final yes = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => ApproveDeviceDialog(request: request),
+      builder: (_) => ApproveDeviceDialog(
+        request: request,
+        onField: widget.replaces == null && featureOn(Feature.multiLocation)
+            ? (value) => field = value
+            : null,
+      ),
     );
     if (!mounted) return false;
+    if (yes == true && widget.replaces == null) open?.field = field;
     final l10n = AppLocalizations.of(context);
     setState(() {
       _asking = null;
@@ -521,16 +531,28 @@ class _Notice extends StatelessWidget {
 
 /// "Add «Counter 2» (Samsung SM-A145F) to this shop?" — the owner's answer
 /// to a phone that took the code. Pops true for "Add"; anything else is no.
-class ApproveDeviceDialog extends StatelessWidget {
-  const ApproveDeviceDialog({super.key, required this.request});
+///
+/// [onField] (a shop with several places, app 2.0.7): the dialog also asks
+/// whether it is a distributor's phone, and says every change of the answer.
+class ApproveDeviceDialog extends StatefulWidget {
+  const ApproveDeviceDialog({super.key, required this.request, this.onField});
 
   final PairRequest request;
+  final ValueChanged<bool>? onField;
+
+  @override
+  State<ApproveDeviceDialog> createState() => _ApproveDeviceDialogState();
+}
+
+class _ApproveDeviceDialogState extends State<ApproveDeviceDialog> {
+  bool _field = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final name = request.name.trim();
-    final model = request.model.trim();
+    final name = widget.request.name.trim();
+    final model = widget.request.model.trim();
+    final onField = widget.onField;
     return AlertDialog(
       key: const ValueKey('sync-approve-dialog'),
       icon: const Icon(Icons.smartphone_outlined),
@@ -544,7 +566,27 @@ class ApproveDeviceDialog extends StatelessWidget {
                 : l10n.syncApproveTitleModel(name, model),
       ),
       scrollable: true,
-      content: Text(l10n.syncApproveText),
+      content: onField == null
+          ? Text(l10n.syncApproveText)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l10n.syncApproveText),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  key: const ValueKey('sync-approve-field'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.fieldOn),
+                  subtitle: Text(l10n.fieldSwitchHint),
+                  value: _field,
+                  onChanged: (value) {
+                    setState(() => _field = value);
+                    onField(value);
+                  },
+                ),
+              ],
+            ),
       actions: [
         TextButton(
           key: const ValueKey('sync-approve-deny'),

@@ -334,6 +334,15 @@ const Set<Permission> countersStockPermissions = {
   Permission.approveStocktake,
 };
 
+/// WHAT NOBODY MAY ON A DISTRIBUTOR'S PHONE (app 2.0.7), the Owner
+/// included: what these open never reaches such a phone (`FieldCopy`).
+const Set<Permission> fieldPhonePermissions = {
+  Permission.viewCostProfit,
+  Permission.receivePurchases,
+  Permission.manageSuppliers,
+  Permission.paySuppliers,
+};
+
 /// EVERY permission of app 2.0 (docs/inventory-design.md §15): a role
 /// somebody has gets none of them by itself.
 const Set<Permission> stockPermissions = {

@@ -8808,6 +8808,11 @@ const Map<String, List<String>> translationTable = {
     'The invoices of this period changed while the file was being written. Nothing was removed — try again.',
     'Dosya yazılırken bu dönemin fişleri değişti. Hiçbir şey silinmedi — tekrar deneyin.',
   ],
+  'archiveYearRefusedStocktake': [
+    'ما زال هناك جرد بدأ في هذه الفترة ولم يُنهَ. أنهِه أو ألغِه أولًا.',
+    'A stocktake that was started in this period is still open. Finish or cancel it first.',
+    'Bu dönemde başlatılan bir sayım hâlâ açık. Önce onu bitirin veya iptal edin.',
+  ],
   'archiveYearConfirmTitle': [
     'أرشفة {label}؟',
     'Archive {label}?',
@@ -12783,6 +12788,376 @@ const Map<String, List<String>> translationTable = {
     'A device was replaced by a new phone',
     'Bir cihazın yerine yeni bir telefon geçti',
   ],
+  'auditDeviceField': [
+    'تغيّر نوع جهاز: هاتف موزّع أو جهاز عادي',
+    'A device was made a distributor\'s phone, or an ordinary one again',
+    'Bir cihaz distribütör telefonu yapıldı veya normale döndürüldü',
+  ],
+  'fieldOn': [
+    'هاتف موزّع',
+    'Distributor\'s phone',
+    'Distribütör telefonu',
+  ],
+  'fieldOff': [
+    'جهاز عادي',
+    'Ordinary device',
+    'Normal cihaz',
+  ],
+  'fieldNoFigures': [
+    'هذا هاتف موزّع: التكاليف والأرباح والموردون على الجهاز الرئيسي فقط.',
+    'This is a distributor\'s phone: costs, profit and suppliers are only on the main device.',
+    'Bu bir distribütör telefonu: maliyetler, kâr ve tedarikçiler yalnızca ana cihazdadır.',
+  ],
+  'fieldSwitchHint': [
+    'لا تصل إليه التكاليف ولا الأرباح ولا الموردون ولا المشتريات ولا مخزون الأماكن الأخرى.',
+    'Costs, profit, suppliers, purchases and the stock of other places never reach it.',
+    'Maliyetler, kâr, tedarikçiler, alımlar ve diğer yerlerin stoku ona hiç gitmez.',
+  ],
+  'fieldMakeButton': [
+    'اجعله هاتف موزّع',
+    'Make it a distributor\'s phone',
+    'Distribütör telefonu yap',
+  ],
+  'fieldMakeTitle': [
+    'جعل «{name}» هاتف موزّع؟',
+    'Make «{name}» a distributor\'s phone?',
+    '«{name}» distribütör telefonu yapılsın mı?',
+  ],
+  'fieldMakeText': [
+    'ينسى التكاليف والأرباح والموردين والمشتريات ومخزون الأماكن الأخرى وسجل ما فعله غيره، ولا تصل إليه بعد ذلك.\n\nيبقى عليه: المنتجات وأسعار بيعها، والزبائن وديونهم، والفواتير بدون تكاليفها، وأسماء المستخدمين والأماكن.\n\nيحدث هذا عند اتصاله القادم، بعد أن يرسل كل ما عنده.',
+    'It forgets costs, profit, suppliers, purchases, the stock of other places and what others did, and never gets them again.\n\nIt keeps the products and their selling prices, the customers and what they owe, the invoices without their costs, and the names of users and places.\n\nIt happens when it is next connected, after it has sent everything it has.',
+    'Maliyetleri, kârı, tedarikçileri, alımları, diğer yerlerin stokunu ve başkalarının yaptıklarını unutur ve bunları bir daha almaz.\n\nÜzerinde kalanlar: ürünler ve satış fiyatları, müşteriler ve borçları, maliyetleri olmadan fişler, kullanıcı ve yer adları.\n\nBu, bir sonraki bağlantısında, elindeki her şeyi gönderdikten sonra olur.',
+  ],
+  'fieldMakeConfirm': [
+    'هاتف موزّع',
+    'Distributor\'s phone',
+    'Distribütör telefonu',
+  ],
+  'fieldStopButton': [
+    'أعطه نسخة المحل كاملة',
+    'Give it the whole shop again',
+    'Tüm dükkânı yeniden ver',
+  ],
+  'fieldStopTitle': [
+    'إعطاء «{name}» نسخة المحل كاملة؟',
+    'Give «{name}» the whole shop again?',
+    '«{name}» cihazına tüm dükkân verilsin mi?',
+  ],
+  'fieldStopText': [
+    'تصل إليه عند اتصاله القادم التكاليف والأرباح والموردون والمشتريات ومخزون كل الأماكن.',
+    'When it is next connected it gets costs, profit, suppliers, purchases and the stock of every place.',
+    'Bir sonraki bağlantısında maliyetleri, kârı, tedarikçileri, alımları ve bütün yerlerin stokunu alır.',
+  ],
+  'fieldStopConfirm': [
+    'أعطه النسخة كاملة',
+    'Give it everything',
+    'Hepsini ver',
+  ],
+  'fieldChanged': [
+    'تم الحفظ. يُطبَّق عند اتصال «{name}».',
+    'Saved. It takes effect when «{name}» is connected.',
+    'Kaydedildi. «{name}» bağlandığında uygulanır.',
+  ],
+  'fieldNoMove': [
+    '«{name}» هاتف موزّع وليس عليه كل ما في المحل، فلا يمكن أن يصبح الجهاز الرئيسي. أعطه أولاً نسخة المحل كاملة وانتظر حتى تكتمل المزامنة.',
+    '«{name}» is a distributor\'s phone and does not hold the whole shop, so it cannot become the main device. Give it the whole shop first and wait until it has synced.',
+    '«{name}» bir distribütör telefonu ve dükkânın tamamını taşımıyor; bu yüzden ana cihaz olamaz. Önce ona tüm dükkânı verin ve eşitlenmesini bekleyin.',
+  ],
+  'fieldNoPromote': [
+    'لا يمكن لهاتف الموزّع أن يصبح الجهاز الرئيسي لأنه لا يحمل كل ما في المحل. إذا ضاع الجهاز الرئيسي فاستعمل جهازاً آخر من المحل أو نسخة احتياطية.',
+    'A distributor\'s phone cannot become the main device: it does not hold the whole shop. If the main device is lost, use another device of the shop or a backup.',
+    'Distribütör telefonu ana cihaz olamaz: dükkânın tamamını taşımaz. Ana cihaz kaybolduysa dükkânın başka bir cihazını veya bir yedeği kullanın.',
+  ],
+  'fieldNote': [
+    'هاتف موزّع: عليه المنتجات وأسعار بيعها والزبائن وديونهم والفواتير بدون تكاليفها ومخزون مكانه فقط. لا تكاليف ولا أرباح ولا موردين.',
+    'Distributor\'s phone: it holds the products and their selling prices, the customers and what they owe, the invoices without their costs, and the stock of its own place only. No costs, no profit, no suppliers.',
+    'Distribütör telefonu: ürünler ve satış fiyatları, müşteriler ve borçları, maliyetleri olmadan fişler ve yalnızca kendi yerinin stoku vardır. Maliyet, kâr ve tedarikçi yoktur.',
+  ],
+  'fieldBackupNote': [
+    'نسخة احتياطية من هاتف موزّع لا تكفي لإعادة المحل: ليس فيها التكاليف ولا الموردون ولا المشتريات. النسخة الكاملة هي نسخة الجهاز الرئيسي.',
+    'A backup of a distributor\'s phone is not enough to bring the shop back: it has no costs, suppliers or purchases. The complete backup is the main device\'s.',
+    'Distribütör telefonunun yedeği dükkânı geri getirmeye yetmez: içinde maliyetler, tedarikçiler ve alımlar yoktur. Tam yedek, ana cihazın yedeğidir.',
+  ],
+  'vanTitle': [
+    'السيارات',
+    'Vans',
+    'Araçlar',
+  ],
+  'vanNone': [
+    'لا توجد سيارات. أضف سيارة من «الأماكن» في الإعدادات.',
+    'No vans yet. Add one under Places in the settings.',
+    'Henüz araç yok. Ayarlardaki Yerler bölümünden ekleyin.',
+  ],
+  'vanNoPhone': [
+    'لا يبيع منها أي هاتف',
+    'No phone sells from it',
+    'Hiçbir telefon buradan satış yapmıyor',
+  ],
+  'vanContact': [
+    '{device} · آخر اتصال {when}',
+    '{device} · last contact {when}',
+    '{device} · son bağlantı {when}',
+  ],
+  'vanContactNever': [
+    '{device} · لم يتصل بعد',
+    '{device} · not connected yet',
+    '{device} · henüz bağlanmadı',
+  ],
+  'vanAsOf': [
+    'كل ما هنا كما كان عند آخر اتصال. ما بيع بعد ذلك يظهر عندما يتصل الهاتف بشبكة المحل.',
+    'Everything here is as of the last contact. What was sold since then appears when the phone is on the shop\'s Wi-Fi.',
+    'Buradaki her şey son bağlantıdaki hâlidir. Sonraki satışlar, telefon dükkânın Wi-Fi ağına bağlanınca görünür.',
+  ],
+  'vanEmpty': [
+    'السيارة فارغة',
+    'The van is empty',
+    'Araç boş',
+  ],
+  'vanLoadsWaiting': [
+    '{nCount, plural, =1{حمولة واحدة لم تُستلم في السيارة} =2{حمولتان لم تُستلما في السيارة} few{{count} حمولات لم تُستلم في السيارة} many{{count} حمولة لم تُستلم في السيارة} other{{count} حمولة لم تُستلم في السيارة}}',
+    '{nCount, plural, =1{1 load not received in the van} other{{count} loads not received in the van}}',
+    '{nCount, plural, =1{1 yük araçta teslim alınmadı} other{{count} yük araçta teslim alınmadı}}',
+  ],
+  'vanBackWaiting': [
+    '{nCount, plural, =1{بضاعة عائدة تنتظر الاستلام في المحل} =2{بضاعتان عائدتان تنتظران الاستلام في المحل} few{{count} دفعات عائدة تنتظر الاستلام في المحل} many{{count} دفعة عائدة تنتظر الاستلام في المحل} other{{count} دفعة عائدة تنتظر الاستلام في المحل}}',
+    '{nCount, plural, =1{Goods brought back wait to be received} other{Goods brought back {count} times wait to be received}}',
+    '{nCount, plural, =1{Geri getirilen mal teslim alınmayı bekliyor} other{{count} kez geri getirilen mal teslim alınmayı bekliyor}}',
+  ],
+  'vanLoad': [
+    'تحميل السيارة',
+    'Load van',
+    'Aracı yükle',
+  ],
+  'vanLoadHint': [
+    'اختر من أين تبدأ القائمة، أو ابحث عن المنتجات أو امسحها.',
+    'Choose what the list starts from, or search and scan products.',
+    'Listenin neyle başlayacağını seçin ya da ürün arayın veya okutun.',
+  ],
+  'vanFillToday': [
+    'مبيعات اليوم',
+    'Today\'s sales',
+    'Bugünkü satışlar',
+  ],
+  'vanFillYesterday': [
+    'مبيعات الأمس',
+    'Yesterday\'s sales',
+    'Dünkü satışlar',
+  ],
+  'vanFillDay': [
+    'مبيعات {day}',
+    'Sales of {day}',
+    '{day} satışları',
+  ],
+  'vanFillLast': [
+    'آخر حمولة',
+    'Last load',
+    'Son yük',
+  ],
+  'vanFillNothing': [
+    'لا يوجد ما يُضاف.',
+    'There is nothing to fill in.',
+    'Eklenecek bir şey yok.',
+  ],
+  'vanLineHave': [
+    'في السيارة {van} · عند المُرسِل {shop}',
+    'in the van {van} · at the sender {shop}',
+    'araçta {van} · gönderende {shop}',
+  ],
+  'vanOpenStock': [
+    'مخزون السيارة',
+    'Stock of the van',
+    'Aracın stoku',
+  ],
+  'vanFigInvoices': [
+    '{nCount, plural, =0{لا فواتير} =1{فاتورة واحدة} =2{فاتورتان} few{{count} فواتير} many{{count} فاتورة} other{{count} فاتورة}}',
+    '{nCount, plural, =0{No invoices} =1{1 invoice} other{{count} invoices}}',
+    '{nCount, plural, =0{Fiş yok} =1{1 fiş} other{{count} fiş}}',
+  ],
+  'vanFigSold': [
+    'المبيعات',
+    'Sold',
+    'Satış',
+  ],
+  'vanFigReturns': [
+    'المرتجعات',
+    'Returned by customers',
+    'Müşteri iadeleri',
+  ],
+  'vanFigCash': [
+    'النقد المحصّل',
+    'Cash collected',
+    'Toplanan nakit',
+  ],
+  'vanFigCashToday': [
+    'النقد المحصّل اليوم',
+    'Cash collected today',
+    'Bugün toplanan nakit',
+  ],
+  'vanFigCashHidden': [
+    'عُدّ النقد أولاً: المبلغ المتوقع يظهر بعد إغلاق الوردية.',
+    'Count the cash first: the expected amount is shown after the shift is closed.',
+    'Önce nakdi sayın: beklenen tutar vardiya kapandıktan sonra görünür.',
+  ],
+  'vanFigLosses': [
+    'تالف وناقص',
+    'Damaged and missing',
+    'Hasarlı ve eksik',
+  ],
+  'vanFigNet': [
+    'ربح السيارة بعد الخسائر',
+    'Profit of the van after losses',
+    'Kayıplardan sonra araç kârı',
+  ],
+  'vanFigNetHint': [
+    'بدون المصاريف: المصاريف تخص المحل كله.',
+    'Without expenses: those belong to the whole shop.',
+    'Giderler hariç: onlar tüm dükkâna aittir.',
+  ],
+  'vanDayTitle': [
+    'نهاية اليوم',
+    'End of day',
+    'Gün sonu',
+  ],
+  'vanDayWaiting': [
+    'استلم الحمولة أولاً: ما لم يُستلم ليس في مخزون السيارة.',
+    'Receive the load first: what is not received is not in the van\'s stock.',
+    'Önce yükü teslim alın: teslim alınmayan mal aracın stokunda değildir.',
+  ],
+  'vanDayGoods': [
+    'ما بقي في السيارة',
+    'What is left in the van',
+    'Araçta kalanlar',
+  ],
+  'vanDayAllBack': [
+    'يعود إلى المحل',
+    'Goes back',
+    'Dükkâna döner',
+  ],
+  'vanDayAllStays': [
+    'يبقى في السيارة',
+    'Stays in the van',
+    'Araçta kalır',
+  ],
+  'vanDayTo': [
+    'يعود إلى',
+    'Goes back to',
+    'Döneceği yer',
+  ],
+  'vanDayHint': [
+    'انظر إلى البضاعة واضغط على كل صنف فيه فرق أو تلف.',
+    'Look at the goods and tap every product that is damaged or not as listed.',
+    'Mallara bakın; hasarlı veya listeden farklı olan her ürüne dokunun.',
+  ],
+  'vanDayNothing': [
+    'لا بضاعة في السيارة.',
+    'There are no goods in the van.',
+    'Araçta mal yok.',
+  ],
+  'vanDayShould': [
+    'المفروض {qty}',
+    'should be {qty}',
+    'olması gereken {qty}',
+  ],
+  'vanDayUncounted': [
+    'لم يُعدّ في السيارة بعد',
+    'not counted in the van yet',
+    'araçta henüz sayılmadı',
+  ],
+  'vanDayLoaded': [
+    'حُمّل {qty}',
+    'loaded {qty}',
+    'yüklenen {qty}',
+  ],
+  'vanDaySold': [
+    'بيع {qty}',
+    'sold {qty}',
+    'satılan {qty}',
+  ],
+  'vanDayBackQty': [
+    'يعود {qty}',
+    'back {qty}',
+    'dönen {qty}',
+  ],
+  'vanDayStaysQty': [
+    'يبقى {qty}',
+    'stays {qty}',
+    'kalan {qty}',
+  ],
+  'vanDayDamagedQty': [
+    'تالف {qty}',
+    'damaged {qty}',
+    'hasarlı {qty}',
+  ],
+  'vanDayMissingQty': [
+    'ناقص {qty}',
+    'missing {qty}',
+    'eksik {qty}',
+  ],
+  'vanDayExtraQty': [
+    'زائد {qty}',
+    'extra {qty}',
+    'fazla {qty}',
+  ],
+  'vanDayBackField': [
+    'يعود إلى المحل',
+    'Goes back to the shop',
+    'Dükkâna dönen',
+  ],
+  'vanDayDamagedField': [
+    'تالف',
+    'Damaged',
+    'Hasarlı',
+  ],
+  'vanDayStaysField': [
+    'يبقى في السيارة',
+    'Stays in the van',
+    'Araçta kalan',
+  ],
+  'vanDayFinish': [
+    'إنهاء اليوم',
+    'End the day',
+    'Günü bitir',
+  ],
+  'vanDayConfirm': [
+    'إنهاء اليوم؟',
+    'End the day?',
+    'Gün bitirilsin mi?',
+  ],
+  'vanDayConfirmBack': [
+    '{nCount, plural, =0{لا يعود شيء إلى المحل.} =1{صنف واحد يعود إلى المحل، ويعدّه المحل عند الاستلام.} =2{صنفان يعودان إلى المحل، ويعدّهما المحل عند الاستلام.} few{{count} أصناف تعود إلى المحل، ويعدّها المحل عند الاستلام.} many{{count} صنفاً يعود إلى المحل، ويعدّه المحل عند الاستلام.} other{{count} صنف يعود إلى المحل، ويعدّه المحل عند الاستلام.}}',
+    '{nCount, plural, =0{Nothing goes back to the shop.} =1{1 product goes back; the shop counts it when it receives it.} other{{count} products go back; the shop counts them when it receives them.}}',
+    '{nCount, plural, =0{Dükkâna dönen bir şey yok.} =1{1 ürün dönüyor; dükkân teslim alırken sayar.} other{{count} ürün dönüyor; dükkân teslim alırken sayar.}}',
+  ],
+  'vanDayConfirmDamaged': [
+    '{nCount, plural, =1{صنف واحد فيه تالف: يُشطب من المخزون.} =2{صنفان فيهما تالف: يُشطب من المخزون.} few{{count} أصناف فيها تالف: يُشطب من المخزون.} many{{count} صنفاً فيه تالف: يُشطب من المخزون.} other{{count} صنف فيه تالف: يُشطب من المخزون.}}',
+    '{nCount, plural, =1{1 product with damaged goods: written off.} other{{count} products with damaged goods: written off.}}',
+    '{nCount, plural, =1{1 üründe hasar var: stoktan düşülür.} other{{count} üründe hasar var: stoktan düşülür.}}',
+  ],
+  'vanDayConfirmMissing': [
+    '{nCount, plural, =1{صنف واحد فيه فرق: يُسجّل باسمك.} =2{صنفان فيهما فرق: يُسجّل باسمك.} few{{count} أصناف فيها فرق: يُسجّل باسمك.} many{{count} صنفاً فيه فرق: يُسجّل باسمك.} other{{count} صنف فيه فرق: يُسجّل باسمك.}}',
+    '{nCount, plural, =1{1 product with a difference: recorded with your name.} other{{count} products with a difference: recorded with your name.}}',
+    '{nCount, plural, =1{1 üründe fark var: adınızla kaydedilir.} other{{count} üründe fark var: adınızla kaydedilir.}}',
+  ],
+  'vanDayDone': [
+    'انتهى يوم السيارة.',
+    'The van\'s day is ended.',
+    'Aracın günü bitti.',
+  ],
+  'vanDayDoneBack': [
+    'أُرسلت البضاعة إلى المحل، ويستلمها المحل ويعدّها.',
+    'The goods are on their way to the shop, which receives and counts them.',
+    'Mallar dükkâna gönderildi; dükkân teslim alıp sayacak.',
+  ],
+  'vanDayToShift': [
+    'الوردية والصندوق',
+    'Shift and drawer',
+    'Vardiya ve kasa',
+  ],
+  'vanHomeLoad': [
+    '{nCount, plural, =1{حمولة تنتظر أن تستلمها} =2{حمولتان تنتظران أن تستلمهما} few{{count} حمولات تنتظر أن تستلمها} many{{count} حمولة تنتظر أن تستلمها} other{{count} حمولة تنتظر أن تستلمها}}',
+    '{nCount, plural, =1{A load waits for you to receive it} other{{count} loads wait for you to receive them}}',
+    '{nCount, plural, =1{Teslim almanızı bekleyen bir yük var} other{Teslim almanızı bekleyen {count} yük var}}',
+  ],
   'auditCodeKeyImport': [
     'استُلم مفتاح البطاقات من نسخة احتياطية',
     'Card key taken over from a backup',
@@ -14592,6 +14967,11 @@ const Map<String, List<String>> translationTable = {
     'بقي {qty}',
     '{qty} left',
     '{qty} kaldı',
+  ],
+  'stkLeftArchived': [
+    'سنة مؤرشفة',
+    'Archived year',
+    'Arşivlenen yıl',
   ],
   'stkMoveOpening': [
     'الجرد الأول',
@@ -17428,6 +17808,26 @@ const Map<String, List<String>> translationTable = {
     'Transfer cancelled',
     'Transfer iptal edildi',
   ],
+  'actVanDayEnd': [
+    'نهاية يوم السيارة',
+    'Van: end of day',
+    'Araç: gün sonu',
+  ],
+  'actFactVanBack': [
+    'أصناف عادت إلى المحل: {count}',
+    'products back to the shop: {count}',
+    'dükkâna dönen ürün: {count}',
+  ],
+  'actFactVanDamaged': [
+    'أصناف تالفة: {count}',
+    'products damaged: {count}',
+    'hasarlı ürün: {count}',
+  ],
+  'actFactVanMissing': [
+    'أصناف فيها فرق: {count}',
+    'products with a difference: {count}',
+    'farkı olan ürün: {count}',
+  ],
   'actSupplierPayment': [
     'دفعة لمورّد',
     'Supplier paid',
@@ -18479,9 +18879,9 @@ const Map<String, List<String>> translationTable = {
     'Doldurma miktarından eldeki, yoldaki ve daha önce sipariş edilen düşülür. Tam paket olarak.',
   ],
   'ordSoldHint': [
-    'المبيع في اليوم من آخر 30 يوماً. الأيام التي نفد فيها المنتج تُنقصه: راجع هذه المنتجات.',
-    'Sold per day comes from the last 30 days. Days a product was out of stock lower it: look at those products yourself.',
-    'Günlük satış son 30 günden hesaplanır. Ürünün bittiği günler onu düşürür: bu ürünlere kendiniz bakın.',
+    'المبيع في اليوم من آخر 30 يوماً، محسوباً على الأيام التي كان فيها المنتج متوفراً. المنتج الذي ينفد كثيراً يُقترح أكثر.',
+    'Sold per day comes from the last 30 days, over the days a product was in stock. One that is often out is suggested higher.',
+    'Günlük satış son 30 günden, ürünün stokta olduğu günlere göre hesaplanır. Sık biten ürün daha çok önerilir.',
   ],
   'ordNotCountedHint': [
     'ما لم يُجرد لا يُقترح. يمكنك إضافته إلى الطلب.',
@@ -18527,6 +18927,11 @@ const Map<String, List<String>> translationTable = {
     'بيع {qty} في {days}',
     '{qty} sold in {days}',
     '{days} içinde {qty} satıldı',
+  ],
+  'ordSoldInStock': [
+    'بيع {qty} في {days} كان فيها متوفراً',
+    '{qty} sold in {days} in stock',
+    'Stokta olduğu {days} içinde {qty} satıldı',
   ],
   'ordOut': [
     'نفد في {n} من {days}',
@@ -18887,6 +19292,16 @@ const Map<String, List<String>> translationTable = {
     'في ذلك اليوم لم تكن تتابع المخزون بعد: ما يظهر ناقص.',
     'Stock was not kept yet on that day: what is shown is not complete.',
     'O gün stok henüz tutulmuyordu: görünenler eksiktir.',
+  ],
+  'repPastArchived': [
+    'أُرشفت مبيعات ما قبل {date}، لذلك لا يمكن معرفة المخزون في يوم أقدم.',
+    'The sales before {date} were archived, so the stock on an earlier day cannot be told.',
+    '{date} tarihinden önceki satışlar arşivlendi; daha eski bir günün stoku söylenemez.',
+  ],
+  'repMovesArchived': [
+    'المبيعات والمرتجعات قبل {date} مؤرشفة وليست في هذه القائمة.',
+    'Sales and returns before {date} were archived and are not in this list.',
+    '{date} tarihinden önceki satış ve iadeler arşivlendi, bu listede yok.',
   ],
   'repPastRates': [
     'القيمة بأسعار صرف اليوم',

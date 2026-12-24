@@ -928,7 +928,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
         : entry.text.isEmpty
             ? '–'
             : '${localizeDigits(entry.text, locale)} ${package ?? unit}'.trim();
-    final costs = featureOn(Feature.profit) &&
+    final costs = costsOn &&
         ref.watch(
           userSessionProvider
               .select((session) => session.allows(Permission.viewCostProfit)),

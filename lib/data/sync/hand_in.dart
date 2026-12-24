@@ -8,6 +8,7 @@ import '../../domain/models/voucher.dart' show AuditAction;
 import '../db/sync_schema.dart';
 import '../repositories/audit_repository.dart';
 import '../repositories/sync_repository.dart';
+import 'field_copy.dart';
 import 'review_list.dart';
 import 'sync_outbox.dart';
 import 'sync_protocol.dart';
@@ -549,6 +550,8 @@ class HandIn {
     'devices',
     'archive_runs',
     'archived_days',
+    'archived_stock',
+    'archived_costs',
   };
 
   /// A CHANGE to a row of these the shop already has is not applied, and a
@@ -1497,7 +1500,7 @@ class RemovedDevice {
       await store.write(backlogKey, null);
       await txn.update(
         'local_state',
-        {'ro_mask': SyncSchema.clientReadOnlyMask},
+        {'ro_mask': await FieldCopy.clientMask(txn)},
         where: 'id = 1',
       );
     });

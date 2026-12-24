@@ -47,6 +47,10 @@ enum HubOnlyReason {
   /// after N days"): a client keeps the copy the Hub sends it.
   deleteInvoices,
 
+  /// This is a distributor's phone (app 2.0.7): costs, profit, suppliers and
+  /// purchases never reach it. Nobody's PIN brings them.
+  fieldPhone,
+
   /// Anything else that only the Hub changes (the catalog, customers,
   /// settings of the shop, expenses, users, deleting invoices…).
   generic,

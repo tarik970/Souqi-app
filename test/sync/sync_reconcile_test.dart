@@ -384,10 +384,13 @@ void main() {
       expect(audit.every((r) => r['entity_id'] != null), isTrue);
     });
 
-    test('BOTH SIDES MADE THE SAME CHANGE while apart (a codes swap on each): '
+    for (final own in [false, true]) {
+      test('BOTH SIDES MADE THE SAME CHANGE while apart (a codes swap on each): '
         'the same content under other stamps, rows that waited past the '
         "products' DOWN — after the reconcile there is one copy, stamps too "
-        '(chaos 1112)',
+        '(chaos 1112)'
+        '${own ? ' — and the user they waited for had changed their own '
+            'record (chaos 30635)' : ''}',
         () async {
       final coffee = await shop.product(sim.hub, 'Coffee');
       await settleShop(sim, [c2]);
@@ -425,6 +428,10 @@ void main() {
           'updated_at': later,
           'device_id': '1',
         });
+        if (own) {
+          await txn.update('users', {'updated_by_user_id': id},
+              where: 'id = ?', whereArgs: [id]);
+        }
         await txn.update('local_state', {'paused': 0});
         return id;
       });
@@ -450,8 +457,15 @@ void main() {
       final result = await sim.sync(c2);
       expect(result.reconciled?.mode, Reconcile.modeEpoch);
       await settleShop(sim, [c2]);
-      await expectSameRows(sim, c2, ['products']);
+      await expectSameRows(sim, c2, ['products', 'users']);
+      expect(
+        (await sim.hub.db.rawQuery('SELECT updated_by_user_id = id AS own '
+                "FROM users WHERE name = 'Away'"))
+            .single['own'],
+        own ? 1 : null,
+      );
     });
+    }
 
     test('the main device holds a row NEWER than any line of its log says (it '
         'came from another log: a promote) — a counter\'s change of another '

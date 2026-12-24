@@ -26,6 +26,7 @@ import 'shop_ops.dart';
 import 'sim_cards.dart';
 import 'simulator.dart';
 import 'stock_sim.dart';
+import 'van_sim.dart';
 
 /// CHAOS: A SHOP OF THREE DEVICES, A SEEDED RANDOM DAY (app 1.4b).
 ///
@@ -112,6 +113,16 @@ import 'stock_sim.dart';
 /// date; the owner imports products with opening stock and takes the whole
 /// import back later. What is still expected of the orders, and what
 /// expires soon, is the same everywhere.
+///
+/// APP 2.0.7 (`ChaosVans`; `set SOUQI_VANS=off` — none): with several places
+/// a counter is given a van and made a DISTRIBUTOR'S PHONE, which holds less
+/// than the shop: every message to it is read, and at every rest it holds
+/// the rows it should, no other, and no cost or supplier anywhere in its
+/// file. The van is loaded, its day is ended, the phone gets another place,
+/// is an ordinary counter and a distributor's again, and is refused as the
+/// main device. IN HALF OF THE SEEDS THE SHOP HAS A YEAR BEHIND IT, which is
+/// archived — stock movements included — a few invoices at a time, while
+/// everybody works; the laws above hold as if nothing had gone.
 /// The end of the day always has a device removed while it sends, that
 /// comes back and hands in (app 1.4.3 — 1.4.2 refused it for good).
 /// With every switch off a seed is the day it was in 1.4.2 up to that
@@ -147,15 +158,25 @@ void main() {
     test('seed $seed', tags: asked == null ? null : 'slow', () async {
       final sim = await Sim.open(seed: seed);
       addTearDown(sim.close);
+      final stock =
+          seed % 5 != 4 && Platform.environment['SOUQI_STOCK'] != 'off';
+      // Several places (app 2.0.2): in every other seed that keeps stock
+      // (`set SOUQI_PLACES=off` — none, every seed the day of 2.0.1).
+      final places =
+          seed.isEven && Platform.environment['SOUQI_PLACES'] != 'off';
+      final vans = Platform.environment['SOUQI_VANS'] != 'off';
       final chaos = _Chaos(
         sim,
         Random(seed),
-        stock: seed % 5 != 4 && Platform.environment['SOUQI_STOCK'] != 'off',
-        // Several places (app 2.0.2): in every other seed that keeps stock
-        // (`set SOUQI_PLACES=off` — none, every seed the day of 2.0.1).
-        places: seed.isEven && Platform.environment['SOUQI_PLACES'] != 'off',
+        stock: stock,
+        places: places,
         orderDice: Random(seed ^ 0x206),
+        vanDice: Random(seed ^ 0x207),
+        vans: vans && stock && places,
+        archives: vans && (seed ~/ 2).isEven,
       );
+      ShopOps.realArchives = chaos.vans.archives;
+      addTearDown(() => ShopOps.realArchives = false);
       await chaos.run();
     }, timeout: const Timeout(Duration(minutes: 15)));
   }
@@ -168,7 +189,17 @@ class _Chaos {
     required this.stock,
     required this._orderDice,
     this.places = false,
+    required Random vanDice,
+    bool vans = false,
+    bool archives = false,
   }) {
+    this.vans = ChaosVans(
+      sim,
+      vanDice,
+      story.add,
+      vans: vans,
+      archives: archives,
+    )..goods = goods;
     ops[sim.hub] = ShopOps(
       sim.hub.db,
       random,
@@ -195,6 +226,9 @@ class _Chaos {
   /// Orders, expiry dates and Excel files (app 2.0.6).
   late final ChaosOrders orders = ChaosOrders(sim, _orderDice, story.add);
   final Random _orderDice;
+
+  /// Vans, distributors' phones and the archived year (app 2.0.7).
+  late final ChaosVans vans;
 
   final Sim sim;
   final Random random;
@@ -486,8 +520,16 @@ class _Chaos {
   /// a counter that does not know the new main device follows over its
   /// Add-device code ([HubMoves.follow]); the old main device yields to an
   /// explicit claim whatever the epochs.) Null when none is connected.
-  SimDevice? _anyCounter() =>
-      active.isEmpty ? null : active[random.nextInt(active.length)];
+  ///
+  /// APP 2.0.7: a distributor's phone is not one of them ([asked]: a move,
+  /// where the main device has a say).
+  Future<SimDevice?> _anyCounter({required bool asked}) async {
+    final able = [
+      for (final counter in active)
+        if (await vans.mayLead(counter, asked: asked)) counter,
+    ];
+    return able.isEmpty ? null : able[random.nextInt(able.length)];
+  }
 
   /// THE HUB IS AWAY (broken, lost, at home) AND THE OWNER MAKES A COUNTER
   /// THE MAIN DEVICE ("Make this phone the main device"): one transaction
@@ -501,6 +543,11 @@ class _Chaos {
       // It had caught up a moment before the Hub went; mostly it had not.
       final last = await sim.syncThroughCuts(chosen);
       expect(last.refused, isNull, reason: chosen.name);
+      if (!await vans.mayLead(chosen, asked: false)) {
+        // (It heard only now that it is a distributor's phone.)
+        story.add('   ${chosen.name} is a distributor\'s phone: it cannot');
+        return;
+      }
     }
     expect(await HubChange.promoteInfo(chosen.db), isNotNull,
         reason: '${chosen.name} may be promoted');
@@ -530,12 +577,22 @@ class _Chaos {
     for (final (table, before, apart) in [
       ('invoices', _formerBefore!.deletedInvoices, ops[old]!.deletedInvoices),
       ('expenses', _formerBefore!.deletedExpenses, ops[old]!.deletedExpenses),
+      // (Or the main device before [old] deleted it, and [old] took the
+      // delete over with the move: seed 32194.)
+      for (final MapEntry(key: device, value: work) in ops.entries)
+        if (device != old) ...[
+          ('invoices', work.deletedInvoices, ops[old]!.deletedInvoices),
+          ('expenses', work.deletedExpenses, ops[old]!.deletedExpenses),
+        ],
     ]) {
       for (final uuid in before.toList()) {
         for (final device in active) {
           if (await SimShop.row(device, table, uuid) == null) continue;
           before.remove(uuid);
           apart.add(uuid);
+          if (table == 'invoices') {
+            await vans.mayGoWithTheYear(old, device, uuid);
+          }
           story.add('   ${device.name} never heard that ${old.name} deleted '
               '$table $uuid');
           break;
@@ -710,7 +767,10 @@ class _Chaos {
   }
 
   Future<void> _run() async {
-    // The shop has a past before anybody joins.
+    // The shop has a past before anybody joins (app 2.0.7: a whole year).
+    for (final uuid in await vans.past(stock: stock)) {
+      more.realSales[uuid] = sim.hub;
+    }
     await _works(sim.hub, 30 + random.nextInt(40));
     await _join('Counter 2');
 
@@ -733,7 +793,12 @@ class _Chaos {
         hubChange ? joinThirdAt + 1 + random.nextInt(rounds - joinThirdAt) : -1;
     for (var round = 0; round < rounds; round++) {
       story.add('--- round $round');
-      if (round == joinThirdAt) await _joinAfterAFailedTry('Counter 3');
+      if (round == joinThirdAt) {
+        await _joinAfterAFailedTry('Counter 3');
+        if (vans.vans && active.isNotEmpty) {
+          await vans.equip(active[vans.random.nextInt(active.length)]);
+        }
+      }
       if (round == removeAt && formerHub != null) {
         removeAt++;
         backAt++;
@@ -747,8 +812,9 @@ class _Chaos {
         }
       }
       if (round == promoteAt) {
-        final chosen =
-            away.isEmpty && formerHub == null ? _anyCounter() : null;
+        final chosen = away.isEmpty && formerHub == null
+            ? await _anyCounter(asked: false)
+            : null;
         if (chosen != null) {
           await _promoteWhileTheHubIsAway(chosen);
         } else {
@@ -760,8 +826,9 @@ class _Chaos {
         await _theFormerHubIsBack();
       }
       if (round == moveAt) {
-        final target =
-            away.isEmpty && formerHub == null ? _anyCounter() : null;
+        final target = away.isEmpty && formerHub == null
+            ? await _anyCounter(asked: true)
+            : null;
         if (target != null) {
           await _moveTheHub(target);
         } else {
@@ -808,7 +875,9 @@ class _Chaos {
           '${bought.book.count('supplier_transactions')}, with the main '
           'device\'s yes ${bought.done}, orders and files ${orders.done}, '
           '1.4d steps done ${more.done}, devices retired ${retired.length}, '
-          'main device changes $hubChanges');
+          'main device changes $hubChanges, vans and archive ${vans.done}, '
+          '${vans.archived.length} sales archived, ${vans.field.read} '
+          'messages to distributors read');
     }
   }
 
@@ -848,6 +917,13 @@ class _Chaos {
       await more.books.note(device);
       await goods.note(device);
       await bought.book.note(device);
+      // (And the day goes on.)
+    }
+    if (vans.wants) {
+      await vans.step(active);
+      for (final device in [sim.hub, ...active]) {
+        await goods.note(device);
+      }
       // (And the day goes on.)
     }
     if (stock && random.nextInt(6) == 0) {
@@ -1077,9 +1153,17 @@ class _Chaos {
     expect(await SyncRepository(sim.hub.db).head(), lines);
   }
 
-  /// Everybody sends and takes until nothing moves any more.
+  /// Everybody sends and takes until nothing moves any more — and until the
+  /// archive that was begun is finished and followed by everybody.
   Future<void> _allConverge(String when) async {
     story.add('everybody catches up ($when)');
+    do {
+      await _settle(when);
+    } while (await vans.settleArchive(active));
+    await _expectAtRest(when);
+  }
+
+  Future<void> _settle(String when) async {
     final hubLog = SyncRepository(sim.hub.db);
     for (var pass = 0;; pass++) {
       var moved = 0;
@@ -1103,7 +1187,6 @@ class _Chaos {
       if (moved == 0) break;
       if (pass > 12) fail('$when: the shop never comes to rest');
     }
-    await _expectAtRest(when);
   }
 
   Future<Map<String, int>> _balances(SimDevice device) async => {
@@ -1209,7 +1292,30 @@ class _Chaos {
       // for the main device's is read as the main device's.)
       final mine = await shopRows(client);
       await _readStandIns(client, mine, hub, reason);
-      for (final table in SyncSchema.tables) {
+      // (A distributor's phone holds less, on purpose.)
+      final isField = await vans.isField(client);
+      if (isField) {
+        try {
+          await vans.expectField(client, when: when, wanted: hub, mine: mine);
+        } on TestFailure catch (failure) {
+          // What the devices know about the rows it names.
+          final text = '$failure';
+          final uuids = {
+            for (final m in RegExp("'?([0-9a-f]{32})'?: ").allMatches(text))
+              m[1]!,
+          };
+          for (final table in SyncSchema.tables) {
+            for (final uuid in uuids.take(4)) {
+              if (mine[table]!.containsKey(uuid) ||
+                  hub[table]!.containsKey(uuid)) {
+                story.addAll(await _explain(table, uuid));
+              }
+            }
+          }
+          rethrow;
+        }
+      }
+      for (final table in isField ? const <String>[] : SyncSchema.tables) {
         final here = mine[table]!.keys.toSet();
         final there = hub[table]!.keys.toSet();
         for (final uuid in {
@@ -1284,8 +1390,11 @@ class _Chaos {
 
     // 2. Every sale a counter made: on the Hub, as it was made — or
     // deleted by the Hub's owner, and then nowhere.
-    final deleted =
-        await _deleted((work) => work.deletedInvoices, 'invoices');
+    // (What went into the archive is gone as well — `ChaosVans` saw it go.)
+    final deleted = {
+      ...await _deleted((work) => work.deletedInvoices, 'invoices'),
+      ...await vans.goneNow(),
+    };
     final onHub = {
       for (final row in await hubDb.query('invoices'))
         SyncSchema.uuidText(row['uuid']): row,
@@ -1349,8 +1458,10 @@ class _Chaos {
       apart: formerHub,
       when: when,
     );
-    // THE GOODS LAW (app 2.0.0), and no movement is lost.
-    await SimStock.expectGoodsLaw(sim.hub, active, when: when);
+    // THE GOODS LAW (app 2.0.0), and no movement is lost. (Between those who
+    // hold the whole shop.)
+    final whole = await vans.whole(active);
+    await SimStock.expectGoodsLaw(sim.hub, whole, when: when);
     // Law 4, transfers, and the stocktakes (app 2.0.2).
     await SimPlaces.expectPlaceLaw(sim.hub, active, when: when);
     await goods.expectOnMain(
@@ -1362,7 +1473,7 @@ class _Chaos {
     // (app 2.0.1).
     await SimPurchases.expectPurchaseLaw(
       sim.hub,
-      active,
+      whole,
       away: {...away, ?formerHub},
       when: when,
     );
@@ -1372,7 +1483,7 @@ class _Chaos {
       when: when,
     );
     // What is still expected of the orders, and what expires (app 2.0.6).
-    await ChaosOrders.expectOrderLaw(sim.hub, active, when: when);
+    await ChaosOrders.expectOrderLaw(sim.hub, whole, when: when);
     // The two laws of the cards: no two devices can sell the same card,
     // and none was sold twice (nobody released a removed device's cards).
     await cards.expectOneOwner([sim.hub, ...active]);

@@ -105,6 +105,7 @@ String _outsidePlurals(String message) {
 /// belongs here only when it is one of those; "{count} invoices" is not.
 const _countsSaidAsLabels = {
   'actExportCut', 'actAlertsNone',
+  'actFactVanBack', 'actFactVanDamaged', 'actFactVanMissing',
   'itemsCount', 'archiveItemsLabel', 'historyMoreItems', 'dueSectionOverdue',
   'dueSectionToday', 'dueSeeAll', 'auditDetailFound', 'stockCount',
   'stockLowWarning', 'importToAdd', 'importAdded', 'scanCount',
@@ -136,7 +137,7 @@ const _countsSaidAsLabels = {
   // a plural already ("Out of stock on 10 of 30 days").
   'impFactCreated', 'impFactUpdated', 'impFactCounted', 'impFactFailed',
   'impFactDeleted', 'impFactOff', 'impFactRestored', 'impFactKept',
-  'ordOrdersOpen', 'ordSold', 'ordOut', 'impCountNew', 'impCountUpdate',
+  'ordOrdersOpen', 'ordSold', 'ordSoldInStock', 'ordOut', 'impCountNew', 'impCountUpdate',
   'impCountSame', 'impCountError', 'impAndMore', 'impErrRows',
   // Which row, which package: not counts of anything.
   'impRow', 'impColPackageUnit', 'impColPackageFactor',

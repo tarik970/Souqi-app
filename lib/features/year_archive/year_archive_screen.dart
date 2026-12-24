@@ -138,6 +138,7 @@ class _YearArchiveScreenState extends ConsumerState<YearArchiveScreen> {
         ArchiveRefusal.empty => l10n.archiveYearRefusedEmpty,
         ArchiveRefusal.runPending => l10n.archiveYearRefusedPending,
         ArchiveRefusal.changed => l10n.archiveYearRefusedChanged,
+        ArchiveRefusal.stocktakeOpen => l10n.archiveYearRefusedStocktake,
       };
 
   // ---- Archive a period --------------------------------------------------

@@ -13,6 +13,7 @@ import '../products/product_groups.dart';
 import '../products/products_providers.dart';
 import '../sale/sale_providers.dart';
 import '../users/user_session.dart';
+import '../vans/van_providers.dart' show refreshVanData;
 import 'location_providers.dart';
 import 'stock_report_screens.dart' show refreshStockReports;
 
@@ -358,4 +359,6 @@ void refreshStockData(ProviderContainer container) {
   refreshPlaceData(container);
   // Expiry and the reports (app 2.0.6).
   refreshStockReports(container);
+  // The vans (app 2.0.7).
+  refreshVanData(container);
 }

@@ -96,3 +96,41 @@ class SyncTable {
     return a == b;
   }
 }
+
+/// ROWS THAT WAIT FOR EACH OTHER (a user who changed their own record; two
+/// users, each written by the other): none of them can ever be first.
+/// [needs]: the waiting rows that miss something and what each one misses
+/// ("table:uuid", both). Returns a row that is part of such a circle and was
+/// not [opened] yet — it is let in without the link it cannot have, and gets
+/// the link once the row it points at is in —, or null when there is none.
+String? rowOfACircle(Map<String, List<String>> needs, Set<String> opened) {
+  // What is left when every row that waits for something that is not even
+  // here has been taken away, again and again: rows that wait for each other
+  // only.
+  var changed = true;
+  while (changed) {
+    changed = false;
+    for (final key in needs.keys.toList()) {
+      if (needs[key]!.any((parent) => !needs.containsKey(parent))) {
+        needs.remove(key);
+        changed = true;
+      }
+    }
+  }
+  for (final start in needs.keys) {
+    // Follow the links until a row comes up again: that one is ON the circle
+    // (the start may only hang on to it).
+    final seen = <String>{};
+    var at = start;
+    while (seen.add(at)) {
+      at = needs[at]!.first;
+    }
+    // Once round the circle: the first of its rows not tried yet.
+    final first = at;
+    do {
+      if (!opened.contains(at)) return at;
+      at = needs[at]!.first;
+    } while (at != first);
+  }
+  return null;
+}

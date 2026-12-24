@@ -110,6 +110,9 @@ class Schema14Followup {
   /// [freeBytes]: the free storage where it lives; null = unknown.
   /// [vacuum]: does the rewrite; false = could not start now (another
   /// cleanup owns the database). Never throws.
+  ///
+  /// Asked for again by a phone that became a distributor's (app 2.0.7,
+  /// [askForRewrite]).
   Future<Schema14Vacuum> vacuumOnce({
     required Future<int> Function() databaseBytes,
     required Future<int?> Function() freeBytes,
@@ -160,6 +163,14 @@ class Schema14Followup {
     }
     return Schema14Vacuum.done;
   }
+
+  /// THE NEXT START REWRITES THE FILE: a phone that holds less of the shop
+  /// than it did (`FieldPhone.forget`, app 2.0.7). What it deletes now is
+  /// overwritten; what was deleted or changed in its file BEFORE — the name
+  /// of a supplier taken off the books last month — is still on the unused
+  /// parts of the pages, where no screen shows it and only a rewrite ends it.
+  static Future<void> askForRewrite(DatabaseExecutor db) =>
+      _write(db, vacuumCounter, due);
 
   /// "A share of the file is unused" — what a file that went through
   /// migration 14 shows, and a new one does not.

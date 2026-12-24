@@ -13,6 +13,7 @@ import '../repositories/audit_repository.dart';
 import '../repositories/counter_repository.dart';
 import '../repositories/stock_levels.dart';
 import '../repositories/sync_repository.dart';
+import 'field_copy.dart';
 import 'sync_protocol.dart';
 import 'sync_store.dart';
 
@@ -25,6 +26,7 @@ class ShopCopyInfo {
     required this.size,
     required this.sha256,
     required this.schemaVersion,
+    this.view,
   });
 
   factory ShopCopyInfo.fromJson(Map<String, Object?> json, String path) =>
@@ -44,6 +46,9 @@ class ShopCopyInfo {
   final int size;
   final String sha256;
   final int schemaVersion;
+
+  /// Main device: whose copy it is, when it is a field phone's.
+  final FieldView? view;
 
   Map<String, Object?> toJson() => {
         'seq': seq,
@@ -96,18 +101,36 @@ abstract final class ShopCopy {
     'import_runs',
   ];
 
-  /// HUB: writes the copy to [path].
+  /// HUB: writes the copy to [path]. [forDevice]: the device it is for — a
+  /// field phone's (app 2.0.7) is the reduced one, and what it leaves out was
+  /// never in the file.
   static Future<ShopCopyInfo> make(
     Database hub,
     String path, {
     required DatabaseFactory factory,
+    int? forDevice,
   }) async {
     var seq = 0;
+    FieldView? view;
     final info = await snapshotDatabase(
       hub,
       path,
       factory: factory,
       alsoRead: (txn) async => seq = await SyncRepository(txn).head(),
+      filterOf: (txn) async {
+        final seen = view =
+            forDevice == null ? null : await FieldView.of(txn, forDevice);
+        if (seen == null) return null;
+        final own = SettingsKeys.localKeys.map((key) => "'$key'").join(', ');
+        return (
+          without: seen.columnsOf,
+          where: (table) => _hubsOwn.contains(table)
+              ? '0'
+              : table == 'settings'
+                  ? 't.key NOT IN ($own)'
+                  : seen.where(table),
+        );
+      },
     );
     final copy = await factory.openDatabase(
       path,
@@ -137,6 +160,7 @@ abstract final class ShopCopy {
       size: await file.length(),
       sha256: await digestOf(file),
       schemaVersion: info.schemaVersion,
+      view: view,
     );
   }
 
@@ -215,7 +239,10 @@ abstract final class ShopCopy {
           'shop_id': grant.shopId,
           'epoch': grant.epoch,
           'clock_offset_ms': clockOffsetMs,
-          'ro_mask': SyncSchema.clientReadOnlyMask,
+          'ro_mask': grant.field
+              ? FieldCopy.readOnlyMask
+              : SyncSchema.clientReadOnlyMask,
+          'field_copy': grant.field ? 1 : 0,
         });
         for (final table in snapshotLocalTables) {
           if (table != 'local_state') await txn.delete(table);

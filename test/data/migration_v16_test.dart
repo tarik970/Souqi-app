@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/migrations/migration_v17.dart';
+import 'package:souqi/data/db/migrations/migration_v18.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/activity_index.dart';
 import 'package:souqi/data/repositories/audit_repository.dart';
@@ -83,6 +84,7 @@ void main() {
         ...MigrationV17.newTables,
         'import_runs',
         'import_rows',
+        ...MigrationV18.newTables,
       });
       const later = {
         'purchase_items': ['order_item_id'],
@@ -92,7 +94,7 @@ void main() {
       for (final MapEntry(key: table, value: rows) in before.entries) {
         expect(after[table], hasLength(rows.length), reason: table);
         for (var i = 0; i < rows.length; i++) {
-          final row = Map.of(after[table]![i]);
+          final row = before18(table, after[table]![i]);
           for (final column in later[table] ?? const <String>[]) {
             expect(row.remove(column), isNull);
           }

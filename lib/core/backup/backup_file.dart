@@ -188,7 +188,12 @@ class BackupManifest {
     required this.files,
     required this.kdf,
     required this.seal,
+    this.ofFieldPhone = false,
   });
+
+  /// It was made on a distributor's phone (app 2.0.7): the shop's costs,
+  /// suppliers and purchases are not in it. Said before it is restored.
+  final bool ofFieldPhone;
 
   /// 2 with a sealed database, 1 without.
   int get formatVersion => seal == null ? 1 : backupFormatVersion;
@@ -233,6 +238,7 @@ class BackupManifest {
           'checksum': checksum,
           'kdf': kdf.toJson(),
           if (seal != null) 'seal': seal!.toJson(),
+          if (ofFieldPhone) 'field': 1,
         }),
       );
 
@@ -308,6 +314,7 @@ class BackupManifest {
       counts: BackupCounts.fromJson(json['counts']),
       files: infos,
       kdf: BackupKdf(iterations: kdf['iterations'] as int, salt: salt),
+      ofFieldPhone: json['field'] == 1,
     );
     if (json['checksum'] != manifest.checksum) {
       throw const CorruptBackupException('checksum');

@@ -639,6 +639,10 @@ enum AuditAction {
   hubMove('HUB_MOVE'),
   hubPromote('HUB_PROMOTE'),
   deviceReplace('DEVICE_REPLACE'),
+
+  /// A device was made a distributor's phone, or an ordinary one again (app
+  /// 2.0.7): what it holds of the shop's books changes.
+  deviceField('DEVICE_FIELD'),
   syncReconcile('SYNC_RECONCILE'),
   codeKeyImport('CODE_KEY_IMPORT'),
   hubRestore('HUB_RESTORE'),
@@ -817,7 +821,12 @@ enum AuditAction {
   // ---- The cash drawer (app 2.0.5) ----------------------------------------
   /// The drawer was opened by the app: with a sale (`invoice_no`) or by hand
   /// (`by_hand`), on which device and by whom.
-  drawerOpen('DRAWER_OPEN');
+  drawerOpen('DRAWER_OPEN'),
+
+  // ---- Vans (app 2.0.7) -----------------------------------------------------
+  /// The day of a van ended: how many products went back to the shop, were
+  /// damaged, were missing.
+  vanDayEnd('VAN_DAY_END');
 
   const AuditAction(this.db);
 

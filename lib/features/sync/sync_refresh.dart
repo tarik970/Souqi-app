@@ -180,6 +180,8 @@ class SyncRefresher {
   static const Set<String> _archive = {
     'archive_runs',
     'archived_days',
+    'archived_stock',
+    'archived_costs',
     'invoices',
     'invoice_returns',
   };
@@ -194,6 +196,8 @@ class SyncRefresher {
     'purchase_orders',
     'purchase_order_items',
     'stock_movements',
+    'archived_stock',
+    'archived_costs',
   };
 
   static const Set<String> _catalog = {

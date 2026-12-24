@@ -462,7 +462,12 @@ class StockReports {
         .subtract(const Duration(milliseconds: 1));
     final to = _ms(end);
     if (to < since) return const PastStock(before: true);
+    // The sales of an archived year are not in the ledger any more: a day in
+    // it cannot be told; from its end on they are one number.
+    final cut = await StockLedger.cutMs(_db);
+    if (to < cut - 1) return PastStock(archivedUntil: _at(cut));
     final place = locationId == null ? '' : 'AND m.location_id = $locationId ';
+    final kept = locationId == null ? '' : 'WHERE a.location_id = $locationId ';
     // Only what was COUNTED by then at the place: before that the number
     // says nothing.
     final rows = await _db.rawQuery(
@@ -470,12 +475,17 @@ class StockReports {
       '(SELECT 1 FROM stock_costs c WHERE c.product_id = x.id '
       'AND c.average_e6 IS NOT NULL) AS averaged '
       'FROM (SELECT y.product_id AS id, SUM(y.qty) AS qty FROM ('
+      'SELECT z.product_id, z.location_id, SUM(z.qty) AS qty, '
+      'MAX(z.known) AS known FROM ('
       'SELECT m.product_id, m.location_id, SUM(m.qty_thousandths) AS qty, '
       "MAX(CASE WHEN m.type IN ('OPENING', 'COUNT') AND m.moved_at >= $since "
       "THEN 1 WHEN k.kind = 'TRANSIT' THEN 1 ELSE 0 END) AS known "
       'FROM stock_movements m JOIN stock_locations k ON k.id = m.location_id '
       'WHERE m.product_id IS NOT NULL AND m.moved_at <= ? $place'
-      'GROUP BY m.product_id, m.location_id) y '
+      'GROUP BY m.product_id, m.location_id UNION ALL '
+      'SELECT a.product_id, a.location_id, a.qty_thousandths, 0 '
+      'FROM archived_stock a $kept) z '
+      'GROUP BY z.product_id, z.location_id) y '
       'WHERE y.known = 1 GROUP BY y.product_id) x '
       'JOIN products p ON p.id = x.id LEFT JOIN units u ON u.id = p.unit_id '
       'WHERE x.qty != 0 AND ${StockLedger.trackedSql('p')} '

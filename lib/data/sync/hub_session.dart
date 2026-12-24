@@ -13,6 +13,7 @@ import 'code_leases.dart';
 import 'correction_claims.dart';
 import 'device_repository.dart';
 import 'diagnostics.dart';
+import 'field_copy.dart';
 import 'hand_in.dart';
 import 'hub_change.dart';
 import 'payment_intents.dart';
@@ -95,6 +96,7 @@ class HubSession {
     this.peerAddress,
     this.onPaired,
     this.replaces,
+    this.field,
   })  : _devices = DeviceRepository(db),
         _reader = SyncReader(db),
         _leases = CodeLeases(db),
@@ -116,6 +118,10 @@ class HubSession {
   /// A pairing link whose new phone REPLACES this device (app 1.4.3,
   /// "Replace with a new phone"): `DeviceRepository.admit(replaces:)`.
   final int? replaces;
+
+  /// A pairing link: whether the owner added the phone as a distributor's
+  /// (asked once they have said yes).
+  final bool? Function()? field;
 
   final DeviceRepository _devices;
   final SyncReader _reader;
@@ -322,6 +328,7 @@ class HubSession {
         shopName: await host.shopName(),
         now: host.now(),
         replaces: replaces,
+        field: field?.call(),
       );
     } on ShopFullException {
       throw SyncRefusedException(SyncRefusal.full, {'max': maxDevices});
@@ -368,9 +375,15 @@ class HubSession {
     await dir.create(recursive: true);
     final path = p.join(dir.path, 'shop-copy-$device.db');
     try {
-      final copy = await ShopCopy.make(db, path, factory: host.factory);
+      final copy = await ShopCopy.make(
+        db,
+        path,
+        factory: host.factory,
+        forDevice: device,
+      );
       // From here on the Hub keeps every line after the copy for it.
       await _devices.notePulled(device, copy.seq);
+      await FieldCopy.gave(db, device, copy.view);
       await link.send(
         SyncMessage.json(SyncMessageType.snapshotBegin, copy.toJson()),
       );
@@ -528,8 +541,13 @@ class HubSession {
     // that knows an older one, or whose position this log no longer
     // reaches, reconciles before anything else.
     final bool reconcile;
+    // A FIELD PHONE (app 2.0.7) is told that it is one, and gets no more —
+    // also by a main device that never heard of it (a counter made the main
+    // device with an old copy, a backup from before).
+    if (hello['field'] == 1) await _devices.stillField(device);
+    final view = await FieldView.of(db, device);
     try {
-      reconcile = await _recon.greet(device, hello, identity);
+      reconcile = await _recon.greet(device, hello, identity, view: view);
     } on SyncRefusedException catch (refusal) {
       if (refusal.reason == SyncRefusal.stale && higher) {
         // REPLACED (app 1.4.3), told by a COUNTER of a newer epoch. App
@@ -598,6 +616,7 @@ class HubSession {
         'prefix': prefix,
         if (await CodeLeases.isHeld(db, device)) 'recall': 1,
         if (reconcile) 'reconcile': 1,
+        if (view != null) 'field': 1,
       }),
     );
     _greetingSent = true;
@@ -893,6 +912,14 @@ class HubSession {
         {'floor': await SyncRepository(db).floor()},
       );
     }
+    // THE OWNER CHANGED WHAT THIS DEVICE HOLDS while it was connected (a
+    // field phone now, or not any more, or of another place): it greets
+    // again, and the two compare.
+    final view = await FieldView.of(db, device);
+    if ((view?.signature ?? FieldCopy.wholeShop) !=
+        await FieldCopy.given(db, device)) {
+      throw const SyncLinkClosed('view');
+    }
     // "Everything after N" also says: everything up to N is in.
     await _devices.notePulled(device, after);
     // It asks for news only when everything it sent was answered: from
@@ -906,6 +933,7 @@ class HubSession {
         after: after,
         // Not sent back what it sent itself.
         forDevice: device,
+        view: view,
         limit: limit == null || limit < 1 || limit > SyncReader.defaultLimit
             ? SyncReader.defaultLimit
             : limit,

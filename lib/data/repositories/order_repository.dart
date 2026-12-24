@@ -23,7 +23,7 @@ enum OrderFilter { open, all, cancelled }
 /// AN ORDER MOVES NOTHING AND OWES NOTHING. It is kept so that "already
 /// ordered" is known and receiving can start from its lines. How much of a
 /// line is still open is never stored: it is what was ordered, less what the
-/// purchases THAT STAND say came for it ([_received]) — so partial
+/// purchases THAT STAND say came for it ([received]) — so partial
 /// deliveries leave the rest open, a voided purchase opens it again, and two
 /// counters that both received for one order are both counted, in whatever
 /// order their rows arrive.
@@ -47,7 +47,7 @@ class OrderRepository {
   }
 
   /// What came for order line [alias], in base units.
-  static String _received(String alias) =>
+  static String received(String alias) =>
       '(SELECT COALESCE(SUM(ri.base_qty_thousandths), 0) '
       'FROM purchase_items ri JOIN purchases rp ON rp.id = ri.purchase_id '
       'WHERE ri.order_item_id = $alias.id AND rp.voided_at IS NULL)';
@@ -74,13 +74,17 @@ class OrderRepository {
     final at = _ms(now ?? ShopClock.now());
     const day = Duration.millisecondsPerDay;
     final from = at - orderSalesDays * day;
+    // The sales of an archived year are not in the ledger any more: its days
+    // are not looked at, instead of being days without a sale.
+    final cut = await StockLedger.cutMs(_db);
     final some = only == null ? '' : 'AND p.id IN (${only.join(', ')}) ';
 
     // The stock, place by place.
     final stock = <int, ({int stock, int way, bool below, bool counted})>{};
+    final places = <int, Map<int, int>>{};
     for (final row in await _db.rawQuery(
-      'SELECT l.product_id, l.qty_thousandths AS qty, l.counted_at, '
-      "k.kind = 'TRANSIT' AS way FROM stock_levels l "
+      'SELECT l.product_id, l.location_id, l.qty_thousandths AS qty, '
+      "l.counted_at, k.kind = 'TRANSIT' AS way FROM stock_levels l "
       'JOIN stock_locations k ON k.id = l.location_id',
     )) {
       final id = row['product_id']! as int;
@@ -95,6 +99,9 @@ class OrderRepository {
           counted: had.counted,
         );
       } else if (((row['counted_at'] as int?) ?? -1) >= ledgerSince) {
+        if (only == null || only.contains(id)) {
+          (places[id] ??= {})[row['location_id']! as int] = qty;
+        }
         stock[id] = (
           stock: had.stock + (qty > 0 ? qty : 0),
           way: had.way,
@@ -113,6 +120,7 @@ class OrderRepository {
       ))
         row['product_id']! as int: -(row['qty']! as int),
     };
+    final out = await _daysOut(places, since: ledgerSince, at: at, cut: cut);
     final ordered = await orderedOpen();
     final rules = {
       for (final row in await _db.rawQuery(
@@ -173,8 +181,16 @@ class OrderRepository {
       ))
         row['product_id']! as int: row,
     };
+    final cardsOut = await _cardDaysOut(
+      {
+        for (final MapEntry(:key, :value) in cards.entries)
+          if (only == null || only.contains(key))
+            key: (value['here'] as int?) ?? 0,
+      },
+      at: at,
+    );
 
-    final out = <OrderSuggestion>[];
+    final all = <OrderSuggestion>[];
     for (final row in await _db.rawQuery(
       'SELECT p.id, p.name, p.code, p.supplier_id, p.created_at, '
       'p.sold_from_code_stock AS codes, p.low_stock_threshold AS low, '
@@ -204,8 +220,14 @@ class OrderRepository {
           : (sold[id] ?? 0);
       final first =
           (codes ? row['created_at'] : row['first_at']) as int? ?? at;
-      final days = ((at - first + day ~/ 2) ~/ day)
+      var known = ((at - first + day ~/ 2) ~/ day)
           .clamp(orderSalesDaysMin, orderSalesDays);
+      if (!codes && cut > from) {
+        final looked = (at - cut + day ~/ 2) ~/ day;
+        if (looked < known) known = looked < 1 ? 1 : looked;
+      }
+      final without = (codes ? cardsOut[id] : out[id]) ?? 0;
+      final days = orderDaysInStock(knownDays: known, daysOut: without);
       final rule = rules[id];
       final min = codes
           ? ((row['low'] as int?) ?? 0) * 1000
@@ -221,7 +243,7 @@ class OrderRepository {
       // At least what it takes not to be low again at once.
       final floor = (min ?? 0) * 2;
       final package = _packageOf(packs[id], was);
-      out.add(
+      all.add(
         OrderSuggestion(
           productId: id,
           name: row['name']! as String,
@@ -237,6 +259,7 @@ class OrderRepository {
           orderedThousandths: ordered[id] ?? 0,
           soldThousandths: soldQty < 0 ? 0 : soldQty,
           salesDays: days,
+          daysOut: without,
           fillToThousandths:
               typed ?? (suggested > floor ? suggested : floor),
           fillToTyped: typed != null,
@@ -256,7 +279,7 @@ class OrderRepository {
         ),
       );
     }
-    return out;
+    return all;
   }
 
   /// The package it was last bought in; never bought: the largest it has.
@@ -287,11 +310,22 @@ class OrderRepository {
   static int? _priceFor(int? price, int? wasFactor, int? factor) =>
       wasFactor == factor ? price : null;
 
+  /// The product order line [alias] is of NOW: one that was merged away
+  /// ("Merge duplicates") stands for the active product of the same name.
+  /// (The merge moves the lines it finds; an order another device made while
+  /// it was offline comes later.)
+  static String _standing(String alias) =>
+      'COALESCE((SELECT n.id FROM products p JOIN products n '
+      'ON n.name_norm = p.name_norm AND n.is_active = 1 '
+      'WHERE p.id = $alias.product_id AND p.is_active = 0 '
+      'ORDER BY n.id LIMIT 1), $alias.product_id)';
+
   /// WHAT IS ORDERED AND HAS NOT COME: product → base units.
   Future<Map<int, int>> orderedOpen() async {
     final out = <int, int>{};
     for (final row in await _db.rawQuery(
-      'SELECT o.product_id, o.base_qty_thousandths - ${_received('o')} AS n '
+      'SELECT ${_standing('o')} AS product_id, '
+      'o.base_qty_thousandths - ${received('o')} AS n '
       'FROM purchase_order_items o JOIN purchase_orders h ON h.id = o.order_id '
       'WHERE h.cancelled_at IS NULL AND o.product_id IS NOT NULL',
     )) {
@@ -332,59 +366,134 @@ class OrderRepository {
     ];
   }
 
-  /// ON HOW MANY OF THE LAST 30 DAYS EACH OF [products] WAS OUT OF STOCK
-  /// (rounded; days before it was first counted are not looked at). What the
-  /// page says beside "sold per day", which such days lower. Products that
-  /// never were are not in it.
-  Future<Map<int, int>> daysOut(Iterable<int> products, {DateTime? now}) async {
-    final since = await StockLedger.switchedOnAt(_db);
-    final ids = products.toSet().toList();
-    if (since == null || ids.isEmpty) return const {};
-    final at = _ms(now ?? ShopClock.now());
-    const day = Duration.millisecondsPerDay;
-    final from = at - orderSalesDays * day;
+  /// ON HOW MANY OF THE LAST 30 DAYS EACH PRODUCT WAS OUT OF STOCK at all
+  /// of its [places] (product → place → what it has now), rounded; days
+  /// before it was first counted are not looked at. Products that never were
+  /// are not in it.
+  ///
+  /// Only those are read back that can have been: a product that has more
+  /// now than came in the 30 days was never without.
+  Future<Map<int, int>> _daysOut(
+    Map<int, Map<int, int>> places, {
+    required int since,
+    required int at,
+    int cut = 0,
+  }) async {
+    var from = at - orderSalesDays * Duration.millisecondsPerDay;
+    if (cut > from) from = cut;
+    final low = {
+      for (final MapEntry(:key, :value) in places.entries) key: {...value},
+    };
+    for (final row in await _db.rawQuery(
+      'SELECT m.product_id, m.location_id, SUM(m.qty_thousandths) AS came '
+      'FROM stock_movements m WHERE m.product_id IS NOT NULL '
+      'AND m.moved_at >= ? AND m.qty_thousandths > 0 '
+      'GROUP BY m.product_id, m.location_id',
+      [from],
+    )) {
+      final levels = low[row['product_id']];
+      final place = row['location_id'] as int?;
+      final had = levels?[place];
+      if (had != null) levels![place!] = had - (row['came']! as int);
+    }
+    final ids = [
+      for (final MapEntry(:key, :value) in low.entries)
+        if (!value.values.any((qty) => qty > 0)) key,
+    ];
     final out = <int, int>{};
     for (var i = 0; i < ids.length; i += 300) {
       final marks =
           ids.sublist(i, i + 300 < ids.length ? i + 300 : ids.length).join(', ');
-      final levels = await _db.rawQuery(
-        'SELECT l.product_id, SUM(l.qty_thousandths) AS qty, '
-        'MIN((SELECT MIN(m.moved_at) FROM stock_movements m '
-        'WHERE m.product_id = l.product_id AND m.location_id = l.location_id '
-        'AND m.moved_at >= $since)) AS first_at '
-        'FROM stock_levels l WHERE l.product_id IN ($marks) '
-        'AND l.counted_at >= $since GROUP BY l.product_id',
-      );
-      final moves = <int, List<Map<String, Object?>>>{};
+      final first = {
+        for (final row in await _db.rawQuery(
+          'SELECT m.product_id, MIN(m.moved_at) AS at FROM stock_movements m '
+          'WHERE m.product_id IN ($marks) AND m.moved_at >= $since '
+          "AND m.type IN ('OPENING', 'COUNT') GROUP BY m.product_id",
+        ))
+          row['product_id']! as int: row['at']! as int,
+      };
+      final steps = <int, List<StockStep>>{};
       for (final row in await _db.rawQuery(
-        'SELECT m.product_id, m.moved_at, m.qty_thousandths AS qty '
-        'FROM stock_movements m WHERE m.product_id IN ($marks) '
-        'AND m.moved_at >= ? AND EXISTS (SELECT 1 FROM stock_levels l '
-        'WHERE l.product_id = m.product_id AND l.location_id = m.location_id '
-        'AND l.counted_at >= $since) '
+        'SELECT m.product_id, m.location_id, m.moved_at, m.type, '
+        'm.qty_thousandths AS qty FROM stock_movements m '
+        'WHERE m.product_id IN ($marks) AND m.moved_at >= ? '
         'ORDER BY m.product_id, m.moved_at DESC',
         [from],
       )) {
-        (moves[row['product_id']! as int] ??= []).add(row);
+        final id = row['product_id']! as int;
+        final place = row['location_id'] as int?;
+        // (On the way, or at a place where nobody counted it.)
+        if (!places[id]!.containsKey(place)) continue;
+        (steps[id] ??= []).add((
+          at: row['moved_at']! as int,
+          place: place!,
+          qty: row['qty']! as int,
+          sale: row['type'] == 'SALE',
+        ));
       }
-      for (final level in levels) {
-        final id = level['product_id']! as int;
-        var qty = level['qty']! as int;
-        final begin = level['first_at'] as int? ?? at;
-        final start = begin > from ? begin : from;
-        var until = at;
-        var without = 0;
-        for (final move in moves[id] ?? const <Map<String, Object?>>[]) {
-          final moved = move['moved_at']! as int;
-          final edge = moved < start ? start : (moved > until ? until : moved);
-          if (qty <= 0) without += until - edge;
-          until = edge;
-          qty -= move['qty']! as int;
-        }
-        if (qty <= 0 && until > start) without += until - start;
-        final days = (without + day ~/ 2) ~/ day;
+      for (final id in ids.skip(i).take(300)) {
+        final days = daysWithoutStock(
+          levels: places[id]!,
+          steps: steps[id] ?? const [],
+          start: (first[id] ?? from) < cut ? cut : first[id] ?? from,
+          at: at,
+        );
         if (days > 0) out[id] = days;
       }
+    }
+    return out;
+  }
+
+  /// The same of the products sold from card codes: [here] = how many codes
+  /// each has now.
+  Future<Map<int, int>> _cardDaysOut(
+    Map<int, int> here, {
+    required int at,
+  }) async {
+    if (here.isEmpty) return const {};
+    final from = at - orderSalesDays * Duration.millisecondsPerDay;
+    final marks = here.keys.join(', ');
+    final steps = <int, List<StockStep>>{};
+    void add(Map<String, Object?> row, int sign) =>
+        (steps[row['product_id']! as int] ??= []).add((
+          at: row['at']! as int,
+          place: 0,
+          qty: sign * (row['n']! as int),
+          sale: false,
+        ));
+    for (final row in await _db.rawQuery(
+      'SELECT product_id, created_at AS at, COUNT(*) AS n FROM voucher_codes '
+      'WHERE product_id IN ($marks) AND created_at >= ? '
+      'GROUP BY product_id, created_at',
+      [from],
+    )) {
+      add(row, 1);
+    }
+    for (final row in await _db.rawQuery(
+      "SELECT product_id, CASE status WHEN 'SOLD' THEN sold_at "
+      'ELSE status_changed_at END AS at, COUNT(*) AS n FROM voucher_codes '
+      "WHERE product_id IN ($marks) AND status != 'AVAILABLE' "
+      'AND at >= ? GROUP BY product_id, at',
+      [from],
+    )) {
+      add(row, -1);
+    }
+    final first = {
+      for (final row in await _db.rawQuery(
+        'SELECT product_id, MIN(created_at) AS at FROM voucher_codes '
+        'WHERE product_id IN ($marks) GROUP BY product_id',
+      ))
+        row['product_id']! as int: row['at']! as int,
+    };
+    final out = <int, int>{};
+    for (final MapEntry(key: id, value: left) in here.entries) {
+      final days = daysWithoutStock(
+        levels: {0: left},
+        steps: (steps[id] ?? [])..sort((a, b) => b.at.compareTo(a.at)),
+        start: first[id] ?? from,
+        at: at,
+      );
+      if (days > 0) out[id] = days;
     }
     return out;
   }
@@ -539,9 +648,9 @@ class OrderRepository {
       '(SELECT COUNT(*) FROM purchase_order_items o WHERE o.order_id = h.id) '
       'AS line_count, '
       '(SELECT COUNT(*) FROM purchase_order_items o WHERE o.order_id = h.id '
-      'AND ${_received('o')} >= o.base_qty_thousandths) AS received_lines, '
+      'AND ${received('o')} >= o.base_qty_thousandths) AS received_lines, '
       '(SELECT COUNT(*) FROM purchase_order_items o WHERE o.order_id = h.id '
-      'AND ${_received('o')} > 0) AS touched_lines '
+      'AND ${received('o')} > 0) AS touched_lines '
       'FROM purchase_orders h LEFT JOIN suppliers s ON s.id = h.supplier_id';
 
   /// The orders, newest first.
@@ -557,7 +666,7 @@ class OrderRepository {
       if (filter == OrderFilter.open)
         'h.cancelled_at IS NULL AND EXISTS (SELECT 1 '
             'FROM purchase_order_items o WHERE o.order_id = h.id '
-            'AND ${_received('o')} < o.base_qty_thousandths)',
+            'AND ${received('o')} < o.base_qty_thousandths)',
     ];
     return [
       for (final row in await _db.rawQuery(
@@ -576,7 +685,7 @@ class OrderRepository {
           'SELECT COUNT(*) FROM purchase_orders h '
           'WHERE h.cancelled_at IS NULL AND EXISTS (SELECT 1 '
           'FROM purchase_order_items o WHERE o.order_id = h.id '
-          'AND ${_received('o')} < o.base_qty_thousandths)',
+          'AND ${received('o')} < o.base_qty_thousandths)',
         ),
       ) ??
       0;
@@ -590,7 +699,8 @@ class OrderRepository {
       rows.first,
       items: [
         for (final row in await db.rawQuery(
-          'SELECT o.*, ${_received('o')} AS received_thousandths '
+          'SELECT o.*, ${_standing('o')} AS standing_id, '
+          '${received('o')} AS received_thousandths '
           'FROM purchase_order_items o WHERE o.order_id = ? '
           'ORDER BY o.sort_order, o.id',
           [id],
@@ -639,11 +749,11 @@ class OrderRepository {
     final lines = <PurchaseLine>[];
     for (final item in order.items) {
       final open = item.openThousandths;
-      if (item.productId == null || open <= 0) continue;
+      if (item.standingId == null || open <= 0) continue;
       final product = (await _db.query(
         'products',
         where: 'id = ?',
-        whereArgs: [item.productId],
+        whereArgs: [item.standingId],
       ))
           .firstOrNull;
       if (product == null) continue;
@@ -652,12 +762,14 @@ class OrderRepository {
       final whole = factor != null && open % factor == 0;
       lines.add(
         PurchaseLine(
-          productId: item.productId!,
+          productId: item.standingId!,
           name: product['name']! as String,
           code: product['code'] as String?,
           kind: ProductKind.fromDb(product['kind']! as String),
           fromCodeStock: product['sold_from_code_stock'] == 1,
-          packageId: whole ? item.packageId : null,
+          packageId: whole && item.standingId == item.productId
+              ? item.packageId
+              : null,
           packageFactorThousandths: whole ? factor : null,
           unitName: factor == null || whole
               ? item.unitName

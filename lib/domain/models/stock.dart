@@ -336,7 +336,7 @@ class StockMovement {
   final bool undoesCount;
   final String? userName;
 
-  /// The stock after this movement.
+  /// The stock after this movement; null in a year whose sales were archived.
   final int? runningThousandths;
 }
 

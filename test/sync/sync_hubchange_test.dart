@@ -489,6 +489,41 @@ void main() {
       cards.expectNeverTwice();
     });
 
+    test('THE MAIN DEVICE IT JUST FOLLOWED IS LOST TOO (chaos seed 32194): the '
+        'counter never heard of that device before, and still knows which one '
+        'it replaces', () async {
+      final c4 = await sim.join('Counter 4');
+      final no = (await c4.identity()).deviceNo;
+      for (final device in [c1, c3, c4]) {
+        await sim.sync(device);
+      }
+      await HubChange.promote(c4.db, approvedBy: 'Owner');
+      seat(sim, c4, [c1, c2, c3]);
+      expect(await followOverCode(sim, c2, c4), 'Counter 4');
+      final row = (await c2.db.query('devices',
+              where: 'device_no = ?', whereArgs: [no]))
+          .single;
+      expect(row['is_hub'], 1);
+      expect(
+        SyncSchema.uuidText(row['uuid']),
+        SyncSchema.uuidText((await c4.db.query('devices',
+                where: 'device_no = ?', whereArgs: [no]))
+            .single['uuid']),
+      );
+      // Before they ever talk again, Counter 4 is gone.
+      final late = await shop.sell(c4, {tea: 2});
+      await HubChange.promote(c2.db, approvedBy: 'Owner');
+      seat(sim, c2, [c1, c3]);
+      for (final device in [c1, c3]) {
+        await followOverCode(sim, device, c2);
+      }
+      await settleShop(sim, [c1, c3]);
+      // It is back: told by the device that replaced it, it hands in.
+      seat(sim, c2, [c1, c3, c4]);
+      await comeBack(sim, c2, c4);
+      expect(await holds(c2, 'invoices', late.uuid), isTrue);
+    });
+
     test('THE SAME EPOCH TWICE (chaos seed 21021): the new main device had '
         'not heard that the old one went up — the follower reconciles all '
         'the same, and what only it and the old one had arrives', () async {
@@ -1456,6 +1491,85 @@ void main() {
           reason: '${device.name}: the owner signs in',
         );
       }
+    });
+
+    test('its new cashiers changed their own record, and each other\'s, after '
+        'they had sold: rows that wait for each other — the sale arrives WITH '
+        'ITS LINES, nothing is given up (chaos seed 30635)', () async {
+      await PinRepository(SettingsRepository(main.db)).set('1234');
+      await sim.sync(c1);
+      await HubChange.promote(c1.db, approvedBy: 'Owner');
+      seat(sim, c1, [c2, c3]);
+      for (final device in [c2, c3]) {
+        await HubChange.follow(device.db, await codeOf(c1));
+      }
+      final users = UserRepository(main.db);
+      await users.createPrimaryOwner(name: 'Rami');
+      final role = (await users.roles())
+          .firstWhere((r) => r.presetKey == RolePreset.cashier)
+          .id!;
+      final ids = <String, int>{};
+      final sales = <String, String>{};
+      for (final (name, pin) in [
+        ('Mona', '2222'),
+        ('Sami', '3333'),
+        ('Lina', '4444'),
+      ]) {
+        ids[name] =
+            (await users.createUser(name: name, roleId: role, pin: pin)).id!;
+        final sale = await shop.sell(main, {tea: 4});
+        sales[name] = sale.uuid;
+        await main.db.rawUpdate(
+          'UPDATE invoices SET created_by_user_id = ? WHERE uuid = ?',
+          [ids[name], SyncSchema.uuidFromText(sale.uuid)],
+        );
+      }
+      // Mona by herself; Sami and Lina, each by the other. (These rows now
+      // travel at their newest line: after the sales.)
+      final changedBy = {'Mona': 'Mona', 'Sami': 'Lina', 'Lina': 'Sami'};
+      for (final MapEntry(:key, :value) in changedBy.entries) {
+        // (Signed in there: the stamp says who.)
+        await main.db.update('local_state', {'user_id': ids[value]});
+        await main.db.update('users', {'name': '$key B'},
+            where: 'id = ?', whereArgs: [ids[key]]);
+      }
+      await main.db.update('local_state', {'user_id': null});
+
+      await comeBack(sim, c1, main);
+      await settleShop(sim, [c2, c3]);
+
+      for (final device in [c1, c2, c3]) {
+        expect(await SyncStore(device.db).pending(), isEmpty,
+            reason: '${device.name}: nothing waits');
+        for (final MapEntry(:key, :value) in changedBy.entries) {
+          expect(
+            (await device.db.rawQuery(
+              'SELECT b.name FROM users u '
+              'JOIN users b ON b.id = u.updated_by_user_id WHERE u.name = ?',
+              ['$key B'],
+            ))
+                .map((r) => r['name']),
+            ['$value B'],
+            reason: '${device.name}: who changed $key',
+          );
+          expect(
+            (await device.db.rawQuery(
+              'SELECT u.name, (SELECT COUNT(*) FROM invoice_items l '
+              'WHERE l.invoice_id = i.id) AS lines FROM invoices i '
+              'JOIN users u ON u.id = i.created_by_user_id WHERE i.uuid = ?',
+              [SyncSchema.uuidFromText(sales[key]!)],
+            ))
+                .single,
+            {'name': '$key B', 'lines': 1},
+            reason: '${device.name}: the sale of $key',
+          );
+        }
+      }
+      expect(
+        await c1.db.query('audit_log',
+            where: 'action = ?', whereArgs: [AuditAction.syncDropped.db]),
+        isEmpty,
+      );
     });
 
     test('the new main device deleted a role nobody had; the old one gave it '

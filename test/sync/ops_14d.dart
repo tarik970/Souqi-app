@@ -1138,6 +1138,15 @@ class ShopBooks {
           if (apart != null && await SimShop.row(apart, table, uuid) != null) {
             continue;
           }
+          // Deleted there, with its invoice, while it was away — after the
+          // return had come to it and to nobody else (chaos 31502). Once it
+          // is back, the review list must name it (above).
+          if (apart != null &&
+              table == 'invoice_returns' &&
+              deletedReturns.contains(uuid) &&
+              await SimShop.row(apart, 'invoices', entry.invoice!) == null) {
+            continue;
+          }
           missing.add('$uuid of ${entry.maker.name}: ${entry.fixed}');
           continue;
         }
@@ -1665,6 +1674,18 @@ class Chaos14d {
       }
       final row = await SimShop.row(sim.hub, 'invoices', uuid);
       if (row == null) continue;
+      // (Voided on the old main device and then DELETED there while it was
+      // apart: the void went with its row. The shop keeps the sale, and the
+      // owner has it on the review list — seed 32357.)
+      if (row['voided_at'] == null &&
+          (await hub.query(
+            'audit_log',
+            where: 'action = ? AND details LIKE ?',
+            whereArgs: [AuditAction.syncDeleteKept.db, '%"row":"$uuid"%'],
+          ))
+              .isNotEmpty) {
+        continue;
+      }
       expect(row['voided_at'], isNotNull,
           reason: '$when — the void ${by.name} made of sale '
               '${row['invoice_no']} is on the main device');
@@ -1740,6 +1761,8 @@ abstract final class HubMoves {
     SimDevice hub,
   ) async {
     final (clientEnd, hubEnd) = MemoryLink.pair();
+    hubEnd.onSend =
+        (message) => sim.onHubSends?.call(follower.name, message);
     final serving = HubSession(
       db: hub.db,
       link: hubEnd,

@@ -180,6 +180,15 @@ abstract final class SyncSpec {
       'shift_id': 'shifts',
     },
     'archived_days': {'archive_id': 'archive_runs'},
+    'archived_stock': {
+      'archive_id': 'archive_runs',
+      'product_id': 'products',
+      'location_id': 'stock_locations',
+    },
+    'archived_costs': {
+      'archive_id': 'archive_runs',
+      'product_id': 'products',
+    },
     'audit_log': {'product_id': 'products', 'customer_id': 'customers'},
   };
 
@@ -244,6 +253,8 @@ abstract final class SyncSpec {
     'stock_rules': ['product_id', 'location_id'],
     'shift_cash': ['shift_id', 'currency_code'],
     'archived_days': ['archive_id', 'day_start'],
+    'archived_stock': ['archive_id', 'product_id', 'location_id'],
+    'archived_costs': ['archive_id', 'product_id'],
   };
 
   /// Tables whose `id` is the same on every device and travels as it is.
@@ -295,8 +306,8 @@ abstract final class SyncSpec {
     // paper of its own.
     'stock_transfers',
     'stock_transfer_items',
-    // What was ordered (app 2.0.6). An order itself can be cancelled.
-    'purchase_order_items',
+    // (NOT the lines of an order: merging two products moves the open ones
+    // to the product that stays, app 2.0.7. Nothing else changes them.)
   };
 
   /// The references of [table], the common ones included.

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:sqflite/sqflite.dart';
 
 import '../db/sync_schema.dart';
+import 'field_copy.dart';
 import 'sync_reader.dart';
 import 'sync_rows.dart';
 import 'sync_spec.dart';
@@ -124,7 +125,7 @@ class SyncOutbox {
           '$_newestLines ORDER BY c.seq LIMIT ?',
           [from, limit],
         );
-        final upTo = base.length < limit ? head : base.last['seq']! as int;
+        var upTo = base.length < limit ? head : base.last['seq']! as int;
         final lines = [...base];
         final have = <String>{
           for (final line in base)
@@ -132,9 +133,15 @@ class SyncOutbox {
         };
         final found = <String, WireRow>{};
         final asked = <String>{};
+        final omitCosts = await FieldPhone.omitsCosts(txn);
         var added = base;
         while (true) {
-          found.addAll(await SyncReader.rowsOf(txn, added, _sql));
+          found.addAll(await SyncReader.rowsOf(
+            txn,
+            added,
+            _sql,
+            omitCosts: omitCosts,
+          ));
           // Everything after [upTo] is in the batch already, or the batch
           // is as large as a batch may be.
           if (upTo >= head || lines.length - base.length >= maxCompanions) {
@@ -150,6 +157,19 @@ class SyncOutbox {
           if (more.isEmpty) break;
           lines.addAll(more);
           added = more;
+        }
+        if (upTo < head) {
+          // ALL THAT IS LEFT RIDES ALONG: then this batch is the last one,
+          // and says so. (No other would follow it: chaos 30544, a row
+          // waited on the Hub for "the device has sent everything" for good.)
+          final left = await txn.rawQuery(
+            '$_newestLines LIMIT ?',
+            [upTo, lines.length - base.length + 1],
+          );
+          if (left.every((line) =>
+              have.contains(SyncLines.key(line['tbl'], line['row_uuid'])))) {
+            upTo = head;
+          }
         }
         lines.sort((a, b) => (a['seq']! as int).compareTo(b['seq']! as int));
         // Every line this device still holds about these rows — also the

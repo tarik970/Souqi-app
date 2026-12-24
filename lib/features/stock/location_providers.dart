@@ -42,6 +42,19 @@ final stockPlacesProvider = FutureProvider<List<StockLocation>>((ref) async {
   return ref.watch(locationRepositoryProvider).places();
 });
 
+/// The places whose stock this device can show, count and send from: every
+/// place — on a distributor's phone (app 2.0.7) its own, the only one whose
+/// numbers it holds.
+final knownPlacesProvider = FutureProvider<List<StockLocation>>((ref) async {
+  final places = await ref.watch(stockPlacesProvider.future);
+  if (!DeviceGate.isField) return places;
+  final here = await ref.watch(stockPlaceProvider.future);
+  return [
+    for (final place in places)
+      if (place.id == here?.id) place,
+  ];
+});
+
 /// Every place, switched-off ones too, and "on the way": for names.
 final allPlacesProvider = FutureProvider<Map<int, StockLocation>>((ref) async {
   if (!featureOn(Feature.inventory)) return const {};
@@ -147,6 +160,7 @@ final stocktakeMyLinesProvider =
 void refreshPlaceData(ProviderContainer container) {
   container
     ..invalidate(stockPlacesProvider)
+    ..invalidate(knownPlacesProvider)
     ..invalidate(allPlacesProvider)
     ..invalidate(transferListProvider)
     ..invalidate(transferProvider)

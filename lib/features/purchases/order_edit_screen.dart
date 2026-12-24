@@ -88,7 +88,6 @@ class _OrderEditScreenState extends ConsumerState<OrderEditScreen> {
 
   List<_Row>? _rows;
   Supplier? _supplier;
-  Map<int, int> _daysOut = const {};
   Map<int, Unit> _units = const {};
   bool _prices = false;
   bool _changed = false;
@@ -153,15 +152,11 @@ class _OrderEditScreenState extends ConsumerState<OrderEditScreen> {
                 line.supplierId == id)
               _rowOf(line, line.orderThousandths),
       ];
-      final out = await _container
-          .read(orderRepositoryProvider)
-          .daysOut([for (final row in rows) row.line.productId]);
       if (!mounted) return;
       setState(() {
         _supplier = supplier;
         _units = units;
         _rows = rows;
-        _daysOut = out;
       });
     } on Object catch (error, stack) {
       reportError(error, stack, context: 'order list');
@@ -326,16 +321,11 @@ class _OrderEditScreenState extends ConsumerState<OrderEditScreen> {
     final choice = await _ask(row, packages, isNew: true);
     if (choice == null || !mounted) return;
     if (choice.qtyThousandths <= 0) return;
-    final out = await _container
-        .read(orderRepositoryProvider)
-        .daysOut([product.id!]);
-    if (!mounted) return;
     setState(() {
       _rows = [
         ..._rows!,
         _inPackage(row, choice.package, choice.qtyThousandths),
       ];
-      _daysOut = {..._daysOut, ...out};
       _changed = true;
     });
   }
@@ -643,7 +633,6 @@ class _OrderEditScreenState extends ConsumerState<OrderEditScreen> {
                   key: ValueKey('order-line-${row.line.productId}'),
                   line: row.line,
                   why: row.why,
-                  daysOut: _daysOut[row.line.productId] ?? 0,
                   locale: locale,
                   price: switch (_priceOf(row, currency)) {
                     final int price => money(price, currency!),
@@ -771,7 +760,6 @@ class _RowTile extends StatelessWidget {
     super.key,
     required this.line,
     required this.why,
-    required this.daysOut,
     required this.locale,
     required this.price,
     required this.onTap,
@@ -779,7 +767,6 @@ class _RowTile extends StatelessWidget {
 
   final OrderLine line;
   final OrderSuggestion? why;
-  final int daysOut;
   final String locale;
   final String? price;
   final VoidCallback onTap;
@@ -800,16 +787,25 @@ class _RowTile extends StatelessWidget {
         if (why.orderedThousandths > 0)
           l10n.ordOrdered(qty(why.orderedThousandths)),
         if (why.fillToThousandths > 0) l10n.ordFill(qty(why.fillToThousandths)),
-        l10n.ordSold(qty(why.soldThousandths), l10n.daysCount(why.salesDays)),
+        // (Without days it was out: "in 30 days", as before.)
+        why.daysOut > 0
+            ? l10n.ordSoldInStock(
+                qty(why.soldThousandths),
+                l10n.daysCount(why.salesDays),
+              )
+            : l10n.ordSold(
+                qty(why.soldThousandths),
+                l10n.daysCount(why.salesDays),
+              ),
       ],
       ?price,
     ];
     final notes = [
       if (why != null && !why.counted) l10n.stkNotCounted,
       if (why?.belowZero ?? false) l10n.ordBelow,
-      if (why != null && daysOut > 0)
+      if (why != null && why.daysOut > 0)
         l10n.ordOut(
-          formatMinor(daysOut, decimals: 0, locale: locale),
+          formatMinor(why.daysOut, decimals: 0, locale: locale),
           l10n.daysCount(orderSalesDays),
         ),
     ];

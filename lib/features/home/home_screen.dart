@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/device_gate.dart';
 import '../../config/features.dart';
 import '../../config/wholesale.dart';
 import '../../core/money/money_format.dart';
@@ -47,6 +48,9 @@ import '../sync/review_list_screen.dart';
 import '../users/authorize.dart';
 import '../users/user_session.dart';
 import '../users/user_switch_button.dart';
+import '../vans/van_day_screen.dart';
+import '../vans/van_providers.dart';
+import '../vans/van_screens.dart';
 import '../vouchers/card_stock_screen.dart';
 import '../vouchers/voucher_providers.dart';
 
@@ -190,6 +194,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // …and so has the stock: its own permission in a shop with users.
     if (item.id == 'stock') return openStock(context);
     if (item.id == 'purchases') return openPurchases(context);
+    if (item.id == 'vans') return openVans(context);
+    if (item.id == 'van-day') return openVanDay(context);
     if (item.id == 'activity') return openActivityLog(context);
     final permission = _adminTiles[item.id];
     // (Asked for every one of them: which are locked is not one answer any
@@ -305,6 +311,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           // Opened by openStock (see _open), never by this builder alone.
           builder: (_) => const StockListScreen(),
         ),
+      // VANS (app 2.0.7): the owner's view of all of them in a shop that has
+      // one; on the phone that sells from a van, the end of its day.
+      if (ref.watch(ownVanProvider).value != null)
+        'van-day': _NavItem(
+          id: 'van-day',
+          label: l10n.vanDayTitle,
+          icon: Icons.nightlight_outlined,
+          // Opened by openVanDay (see _open).
+          builder: (_) => const VansScreen(),
+        ),
+      if (ref.watch(seesVansProvider) &&
+          (!DeviceGate.isClient || ref.watch(ownVanProvider).value == null))
+        'vans': _NavItem(
+          id: 'vans',
+          label: l10n.vanTitle,
+          icon: Icons.local_shipping_outlined,
+          builder: (_) => const VansScreen(),
+        ),
       // PURCHASES (app 2.0.1): only in a shop that enters them, and only for
       // whoever receives goods or pays suppliers.
       if (featureOn(Feature.purchases) &&
@@ -393,6 +417,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         if (id == 'products') ...[
           ?byId['priceCheck'],
           ?byId['stock'],
+          ?byId['vans'],
+          ?byId['van-day'],
           ?byId['purchases'],
         ],
         // …and Expenses follow Statistics.
@@ -444,6 +470,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         HomeLowStockCard(
           onOpen: () => openStock(context, filter: StockFilter.low),
         ),
+        // A load that waits in front of the van's own phone (2.0.7).
+        const HomeVanLoadCard(),
         // Transfers not received for three days (2.0.2): the main device
         // only; no height while there are none.
         const HomeForgottenTransfersCard(),

@@ -158,6 +158,30 @@ List<String> backupFacts(
   ];
 }
 
+/// "This backup is of a distributor's phone": what is missing from it, in
+/// front of its facts (app 2.0.7). No height for every other backup.
+class _FieldBackupNote extends StatelessWidget {
+  const _FieldBackupNote(this.manifest);
+
+  final BackupManifest manifest;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!manifest.ofFieldPhone) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        AppLocalizations.of(context).fieldBackupNote,
+        key: const ValueKey('backup-of-field-phone'),
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.error,
+        ),
+      ),
+    );
+  }
+}
+
 /// The password of the backup being restored. Tries it itself, so a wrong
 /// one is said in the dialog and can be typed again; nothing is written by
 /// a wrong password. Pops the [UnlockedBackup], a [CorruptBackupException]
@@ -223,6 +247,7 @@ class _BackupUnlockDialogState extends ConsumerState<BackupUnlockDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _FieldBackupNote(widget.manifest),
           for (final fact in backupFacts(l10n, widget.manifest, locale: locale))
             Text(fact, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 16),
@@ -305,6 +330,7 @@ class _RestoreConfirmDialogState extends ConsumerState<RestoreConfirmDialog> {
             ),
           ),
           const SizedBox(height: 12),
+          _FieldBackupNote(widget.manifest),
           for (final fact in backupFacts(l10n, widget.manifest, locale: locale))
             Text(fact),
           const SizedBox(height: 8),

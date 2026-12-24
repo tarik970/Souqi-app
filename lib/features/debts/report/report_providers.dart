@@ -113,7 +113,7 @@ final dailyReportJobProvider = Provider<DailyReportJob>((ref) {
     // The daily summary notification (app 1.2.0), with the day's profit
     // while the profit reports are on. Never of the demo shop's made-up day.
     summaryOn: featureOn(Feature.dailySummary) && !ref.watch(demoModeProvider),
-    profitOn: featureOn(Feature.profit),
+    profitOn: costsOn,
     // Read only when the daily backup is on: the rest of the job needs no
     // Keystore and no second database connection.
     backupOutput: (stored) async {

@@ -402,7 +402,7 @@ counter's own license says.)
 
 ## Database versions
 
-The schema is at **version 17**. Each version is one class in
+The schema is at **version 18**. Each version is one class in
 `lib/data/db/migrations/`, listed in `AppDatabase.migrations`.
 
 1. **A schema change is always a new version step**, added at the end.
@@ -459,6 +459,7 @@ What each version did:
 | 15 | Stock (2.0.0). **No row is touched and none is made**: new, empty tables and new, empty columns, so it takes as long in a shop with 50,000 invoices as in an empty one. Tables, synced: `stock_locations`, `stock_rules` (minimum levels), `stock_movements` (the ledger) and — empty until the version that has their screens — `suppliers`, `stocktakes` + `stocktake_lines`, `stock_transfers` + items, `transfer_receipts` + items, `purchases` + items, `purchase_returns` + items, `supplier_transactions`, `product_groups`. This device's own, never sent, empty in a backup and rebuilt: `stock_levels`, `stock_costs`; `stock_drafts`. Columns: `products.track_stock` / `supplier_id` / `group_id`, `invoices.location_id`, `invoice_items.location_id` (empty = the invoice's), `invoice_return_items.location_id` (empty = the sold line's), `devices.location_id`, `voucher_batches.purchase_item_id`, `shift_cash.suppliers_minor`. Tested on a populated version 14 database (`test/data/migration_v15_test.dart`) and with a counter's unsent 1.4.7 work (`test/sync/sync_upgrade_147_test.dart`) |
 | 16 | The activity log (2.0.4). No line is lost or changed for a person: `audit_log` gets `customer_id`, `amount_minor` and `search`, filled for the lines that are there (without a new row version and without a line in `change_log`: every device works out the same), four indexes for the filters, and two triggers that refuse every edit and delete. |
 | 17 | What to order, expiry dates and the Excel import (2.0.6). **No row is touched**: new, empty tables and columns. Synced: `purchase_orders`, `purchase_order_items`, `purchase_items.order_item_id` (what was received for an order line; what is still open is worked out, never stored), `expires_at` on `stock_movements` and `stocktake_lines`, `stock_movements.dated_thousandths` (how many of the counted ones carry the date; empty = all). This device's own, never sent: `import_runs`, `import_rows` (what "Undo the import" reads). A `REVERSAL` may now name a count. Tested on a populated version 16 database (`test/data/migration_v17_test.dart`) |
+| 18 | Vans, distributors' phones and archived stock (2.0.7). **No row is touched**: new, empty tables and columns. Synced: `archived_stock` (what the removed movements of an archived year add up to, per product and place), `archived_costs` (the average cost at its end), `devices.field_copy` (a distributor's phone), `archive_runs.stock_cut` (from when on the ledger is whole; empty = a run of an older app, whose movements stayed). This device's own: `local_state.field_copy`. The lines of an order may change their product (merging duplicates). Tested on a populated version 17 database (`test/data/migration_v18_test.dart`) |
 
 11. An ARCHIVED year is gone from `invoices` but not from the figures: a
     query that sums sales, tax, returns or profit of a period must add the
@@ -2014,6 +2015,63 @@ expires soon 0.14 s, stock on a past date 0.3 s and the other reports less.
 | Checking a file, importing, undo | `lib/domain/models/product_import.dart`, `lib/data/repositories/import_repository.dart` |
 | The import page and the template | `lib/features/products/import_*.dart` |
 
+### 2.0.7: vans, distributors' phones, archiving frees the stock too
+
+Schema 18 and **protocol version 14: 2.0.6 and 2.0.7 refuse each other**
+("update the app") until every phone of the shop has 2.0.7; each goes on
+selling meanwhile. The reasons are in `docs/sync-design.md` ("What building
+2.0.7 settled") and `docs/inventory-design.md` ("What building 2.0e settled").
+A shop without vans and distributors' phones sees nothing new.
+
+- **Vans** (Home, once there is a place of the kind "Van"): "Load van" from
+  today's sales, the last working day's sales or the last load; "End of day" on
+  the van's phone, on one page: sold, cash collected, goes back, damaged,
+  missing. The shop receives and counts what comes back. The owner sees all
+  vans, with the last contact and the profit of each.
+- **Distributor's phone** (when a device is added, or Settings → Devices): costs,
+  profit, suppliers, purchases and the stock of other places never reach it.
+  Products, selling prices, customers with what they owe, and all invoices
+  without costs are on it. It can never become the main device.
+- **Archiving a year** also removes the stock movements of its invoices and
+  keeps their sums and the average cost of the year's end. Stock numbers stay
+  as they were. Purchases, counts, losses and transfers stay.
+- **What to order** counts sales per day over the days a product was in stock:
+  one that is often out is suggested higher. Merging duplicate products moves
+  the lines of open orders.
+
+Mended on the way, found by new chaos seeds:
+
+- A year that was only half archived when a counter took over, or when a backup
+  was restored, could count its archived days twice; and a counter that took
+  over before it had followed a finished year gave the others its sales back
+  (both since 1.4.3).
+- An old main device that came back with a cashier it had made, who had changed
+  their own record since: sales of that cashier could arrive without their
+  lines (since 1.4.4; 30635).
+- The main device is lost while a counter was still receiving: a sale, return,
+  delivery, transfer or void whose stock movement had not arrived yet gets it
+  on the new main device (since 2.0.0; 30558, 31467, 31500).
+- An old main device that had deleted a product and hands in no longer takes
+  that product from the sales of the new one (since 2.0.0; 31765).
+- A counter that followed a new main device by its code without ever having
+  heard of it, and then took over itself, did not know which device it replaced:
+  that one could not hand in when it came back (since 1.4.3; 32194).
+- The average cost no longer marks a product as changed when it is the same
+  (since 2.0.1; 31225, 31257).
+
+Checked for 2.0.7: the full suite (8,756 tests), the timing tests (48), and
+chaos seeds 32100–32399 of both kinds, with vans, distributors' phones and
+archived years in them (the ones before, from 30150, while it was built). Two of
+these failed and pass now: 32194 was mended in the app, 32357 in the check.
+
+| What | Where |
+| --- | --- |
+| Vans | `lib/data/repositories/van_repository.dart`, `lib/features/vans/` |
+| What a distributor's phone never gets | `lib/data/sync/field_copy.dart` |
+| The cost of what it sold | `lib/data/sync/field_costs.dart` |
+| Archived stock | `lib/data/repositories/year_archive_repository.dart`, `lib/data/sync/archive_mirror.dart` |
+| Vans, distributor's phones and archives in the simulator | `test/sync/van_sim.dart`, `test/sync/field_sim.dart` |
+
 ## Printers
 
 Receipts are rendered as a picture and sent as ESC/POS raster or TSPL bitmap
@@ -2199,8 +2257,8 @@ On a real phone, with the APK from `releases/<version>/` (not a debug build):
       the scope "one user" sees only those lines; three voids are on Home and
       in the shared daily summary. The full list is
       `docs/phone-test-2.0.4.md`.
-- [ ] 2.0.5 and 2.0.6: everything since 1.4.7 on two phones, in sessions:
-      `docs/phone-test-2.0.5.md` (2.0.6 is session 12).
+- [ ] 2.0.5 to 2.0.7: everything since 1.4.7 on two phones, in sessions:
+      `docs/phone-test-2.0.5.md` (2.0.6 is session 12, 2.0.7 is session 13).
 - [ ] With the invoice language Türkçe: a receipt prints ç ğ ı İ ö ş ü and ₺
       as letters, not boxes, on the shop's printer.
 - [ ] Updated from the previous version: nothing new is visible until it is

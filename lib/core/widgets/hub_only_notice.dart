@@ -42,6 +42,7 @@ String deviceRefusalText(AppLocalizations l10n, Object? refusal) {
     HubOnlyReason.needsHub => l10n.hubOnlyNeedsHub,
     HubOnlyReason.beingCorrected => l10n.hubOnlyBeingCorrected,
     HubOnlyReason.deleteInvoices => l10n.hubOnlyDeleteInvoices,
+    HubOnlyReason.fieldPhone => l10n.fieldNoFigures,
     HubOnlyReason.generic => l10n.hubOnlyMessage,
   };
 }

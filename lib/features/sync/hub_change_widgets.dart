@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/features.dart';
 import '../../core/backup/backup_file.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/platform/native_bridge.dart';
@@ -15,6 +16,8 @@ import '../../core/widgets/save_guard.dart';
 import '../../data/backup/backup_service.dart';
 import '../../data/sync/code_key_import.dart';
 import '../../data/repositories/sync_repository.dart';
+import '../../data/sync/device_repository.dart';
+import '../../data/sync/field_copy.dart' show FieldPhone;
 import '../../data/sync/hub_change.dart';
 import '../../data/sync/sync_protocol.dart' show SyncRefusedException;
 import '../../data/sync/sync_runtime.dart' show ClientRuntime;
@@ -88,14 +91,17 @@ final hubmFollowDialProvider =
 /// A counter's side: whether it may be made the main device (null = not:
 /// removed, or not a counter) and whether its old card key still goes to
 /// the main device.
+/// — and whether it is a distributor's phone ([FieldPhone.holdsLess]), which
+/// is never made the main device.
 final hubChangeClientProvider = FutureProvider.autoDispose<
-    ({PromoteInfo? info, bool handOverDue})>((ref) async {
+    ({PromoteInfo? info, bool handOverDue, bool holdsLess})>((ref) async {
   ref.watch(syncStatusProvider.select((s) => s.value?.phase));
   ref.watch(syncStatusProvider.select((s) => s.value?.lastSyncAt));
   final db = ref.watch(databaseProvider).db;
   return (
     info: await HubChange.promoteInfo(db),
     handOverDue: (await HubChange.state(db)).handOverDue,
+    holdsLess: await FieldPhone.holdsLess(db),
   );
 });
 
@@ -560,11 +566,15 @@ class HubChangeDeviceActions extends ConsumerWidget {
     required this.deviceNo,
     required this.name,
     required this.enabled,
+    this.field = false,
   });
 
   final int deviceNo;
   final String name;
   final bool enabled;
+
+  /// It is a distributor's phone (app 2.0.7).
+  final bool field;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -580,15 +590,18 @@ class HubChangeDeviceActions extends ConsumerWidget {
     return Wrap(
       spacing: 4,
       children: [
-        TextButton.icon(
-          key: ValueKey('hubm-move-$deviceNo'),
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+        // (A distributor's phone does not hold the whole shop: it is never
+        // the main device.)
+        if (!field)
+          TextButton.icon(
+            key: ValueKey('hubm-move-$deviceNo'),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            onPressed: on ? () => hubmMove(context, deviceNo, name) : null,
+            icon: const Icon(Icons.swap_horiz, size: 18),
+            label: Text(l10n.hubmMoveButton),
           ),
-          onPressed: on ? () => hubmMove(context, deviceNo, name) : null,
-          icon: const Icon(Icons.swap_horiz, size: 18),
-          label: Text(l10n.hubmMoveButton),
-        ),
         TextButton.icon(
           key: ValueKey('hubm-replace-$deviceNo'),
           style: TextButton.styleFrom(
@@ -601,6 +614,92 @@ class HubChangeDeviceActions extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// A DISTRIBUTOR'S PHONE, OR NOT (app 2.0.7): the owner says it here, on the
+/// main device — what that means, then the Owner's gate. Nothing where the
+/// shop has no second place and the device is an ordinary one.
+class FieldPhoneAction extends ConsumerWidget {
+  const FieldPhoneAction({
+    super.key,
+    required this.device,
+    required this.name,
+    required this.enabled,
+  });
+
+  final ShopDevice device;
+  final String name;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!device.isField && !featureOn(Feature.multiLocation)) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context);
+    return TextButton.icon(
+      key: ValueKey('field-${device.isField ? 'stop' : 'make'}-${device.deviceNo}'),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      onPressed: enabled
+          ? () => setFieldPhone(
+                context,
+                device.deviceNo,
+                name,
+                field: !device.isField,
+              )
+          : null,
+      icon: const Icon(Icons.local_shipping_outlined, size: 18),
+      label: Text(device.isField ? l10n.fieldStopButton : l10n.fieldMakeButton),
+    );
+  }
+}
+
+/// Asks, and makes [deviceNo] a distributor's phone ([field]) or an ordinary
+/// device again. True when it was done.
+Future<bool> setFieldPhone(
+  BuildContext context,
+  int deviceNo,
+  String name, {
+  required bool field,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (_) => SyncConfirmDialog(
+      key: const ValueKey('field-dialog'),
+      icon: Icons.local_shipping_outlined,
+      title: field ? l10n.fieldMakeTitle(name) : l10n.fieldStopTitle(name),
+      message: field ? l10n.fieldMakeText : l10n.fieldStopText,
+      confirm: field ? l10n.fieldMakeConfirm : l10n.fieldStopConfirm,
+    ),
+  );
+  if (yes != true || !context.mounted) return false;
+  final approvedBy = await _ownerGate(
+    context,
+    field ? l10n.fieldMakeButton : l10n.fieldStopButton,
+  );
+  if (approvedBy == null || !context.mounted) return false;
+  final hub = container.read(hubRuntimeProvider);
+  final db = container.read(databaseProvider).db;
+  final done = await runSave<bool>(
+    context,
+    () async {
+      hub != null
+          ? await hub.setField(deviceNo, field: field, approvedBy: approvedBy)
+          : await DeviceRepository(db)
+              .setField(deviceNo, field: field, approvedBy: approvedBy);
+      return true;
+    },
+    what: 'distributor phone',
+  );
+  container
+    ..invalidate(shopDevicesProvider)
+    ..invalidate(hubChangeProvider);
+  if (done == true && context.mounted) _say(context, l10n.fieldChanged(name));
+  return done == true;
 }
 
 /// MOVE THE MAIN DEVICE to [deviceNo] (connected now; Owner PIN).
@@ -642,7 +741,12 @@ Future<void> hubmMove(BuildContext context, int deviceNo, String name) async {
   );
   container.invalidate(hubChangeProvider);
   if (result is MoveNotPossibleException && context.mounted) {
-    _say(context, l10n.hubmMoveNotConnected(name));
+    _say(
+      context,
+      result.why == 'field'
+          ? l10n.fieldNoMove(name)
+          : l10n.hubmMoveNotConnected(name),
+    );
   }
 }
 
@@ -878,11 +982,11 @@ class _HubChangeClientPanelState extends ConsumerState<HubChangeClientPanel> {
             button: OutlinedButton.icon(
               key: const ValueKey('hubm-promote'),
               style: _dangerOutline(context),
-              onPressed: _busy ? null : _promote,
+              onPressed: _busy || value.holdsLess ? null : _promote,
               icon: const Icon(Icons.star_outline),
               label: Text(l10n.hubmPromoteButton),
             ),
-            hint: l10n.hubmPromoteHint,
+            hint: value.holdsLess ? l10n.fieldNoPromote : l10n.hubmPromoteHint,
           ),
         ],
       ],

@@ -6627,6 +6627,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Dosya yazılırken bu dönemin fişleri değişti. Hiçbir şey silinmedi — tekrar deneyin.';
 
   @override
+  String get archiveYearRefusedStocktake =>
+      'Bu dönemde başlatılan bir sayım hâlâ açık. Önce onu bitirin veya iptal edin.';
+
+  @override
   String archiveYearConfirmTitle(String label) {
     return '$label arşivlensin mi?';
   }
@@ -9858,6 +9862,333 @@ class AppLocalizationsTr extends AppLocalizations {
   String get auditDeviceReplace => 'Bir cihazın yerine yeni bir telefon geçti';
 
   @override
+  String get auditDeviceField =>
+      'Bir cihaz distribütör telefonu yapıldı veya normale döndürüldü';
+
+  @override
+  String get fieldOn => 'Distribütör telefonu';
+
+  @override
+  String get fieldOff => 'Normal cihaz';
+
+  @override
+  String get fieldNoFigures =>
+      'Bu bir distribütör telefonu: maliyetler, kâr ve tedarikçiler yalnızca ana cihazdadır.';
+
+  @override
+  String get fieldSwitchHint =>
+      'Maliyetler, kâr, tedarikçiler, alımlar ve diğer yerlerin stoku ona hiç gitmez.';
+
+  @override
+  String get fieldMakeButton => 'Distribütör telefonu yap';
+
+  @override
+  String fieldMakeTitle(String name) {
+    return '«$name» distribütör telefonu yapılsın mı?';
+  }
+
+  @override
+  String get fieldMakeText =>
+      'Maliyetleri, kârı, tedarikçileri, alımları, diğer yerlerin stokunu ve başkalarının yaptıklarını unutur ve bunları bir daha almaz.\n\nÜzerinde kalanlar: ürünler ve satış fiyatları, müşteriler ve borçları, maliyetleri olmadan fişler, kullanıcı ve yer adları.\n\nBu, bir sonraki bağlantısında, elindeki her şeyi gönderdikten sonra olur.';
+
+  @override
+  String get fieldMakeConfirm => 'Distribütör telefonu';
+
+  @override
+  String get fieldStopButton => 'Tüm dükkânı yeniden ver';
+
+  @override
+  String fieldStopTitle(String name) {
+    return '«$name» cihazına tüm dükkân verilsin mi?';
+  }
+
+  @override
+  String get fieldStopText =>
+      'Bir sonraki bağlantısında maliyetleri, kârı, tedarikçileri, alımları ve bütün yerlerin stokunu alır.';
+
+  @override
+  String get fieldStopConfirm => 'Hepsini ver';
+
+  @override
+  String fieldChanged(String name) {
+    return 'Kaydedildi. «$name» bağlandığında uygulanır.';
+  }
+
+  @override
+  String fieldNoMove(String name) {
+    return '«$name» bir distribütör telefonu ve dükkânın tamamını taşımıyor; bu yüzden ana cihaz olamaz. Önce ona tüm dükkânı verin ve eşitlenmesini bekleyin.';
+  }
+
+  @override
+  String get fieldNoPromote =>
+      'Distribütör telefonu ana cihaz olamaz: dükkânın tamamını taşımaz. Ana cihaz kaybolduysa dükkânın başka bir cihazını veya bir yedeği kullanın.';
+
+  @override
+  String get fieldNote =>
+      'Distribütör telefonu: ürünler ve satış fiyatları, müşteriler ve borçları, maliyetleri olmadan fişler ve yalnızca kendi yerinin stoku vardır. Maliyet, kâr ve tedarikçi yoktur.';
+
+  @override
+  String get fieldBackupNote =>
+      'Distribütör telefonunun yedeği dükkânı geri getirmeye yetmez: içinde maliyetler, tedarikçiler ve alımlar yoktur. Tam yedek, ana cihazın yedeğidir.';
+
+  @override
+  String get vanTitle => 'Araçlar';
+
+  @override
+  String get vanNone =>
+      'Henüz araç yok. Ayarlardaki Yerler bölümünden ekleyin.';
+
+  @override
+  String get vanNoPhone => 'Hiçbir telefon buradan satış yapmıyor';
+
+  @override
+  String vanContact(String device, String when) {
+    return '$device · son bağlantı $when';
+  }
+
+  @override
+  String vanContactNever(String device) {
+    return '$device · henüz bağlanmadı';
+  }
+
+  @override
+  String get vanAsOf =>
+      'Buradaki her şey son bağlantıdaki hâlidir. Sonraki satışlar, telefon dükkânın Wi-Fi ağına bağlanınca görünür.';
+
+  @override
+  String get vanEmpty => 'Araç boş';
+
+  @override
+  String vanLoadsWaiting(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count yük araçta teslim alınmadı',
+      one: '1 yük araçta teslim alınmadı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vanBackWaiting(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count kez geri getirilen mal teslim alınmayı bekliyor',
+      one: 'Geri getirilen mal teslim alınmayı bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vanLoad => 'Aracı yükle';
+
+  @override
+  String get vanLoadHint =>
+      'Listenin neyle başlayacağını seçin ya da ürün arayın veya okutun.';
+
+  @override
+  String get vanFillToday => 'Bugünkü satışlar';
+
+  @override
+  String get vanFillYesterday => 'Dünkü satışlar';
+
+  @override
+  String vanFillDay(String day) {
+    return '$day satışları';
+  }
+
+  @override
+  String get vanFillLast => 'Son yük';
+
+  @override
+  String get vanFillNothing => 'Eklenecek bir şey yok.';
+
+  @override
+  String vanLineHave(String van, String shop) {
+    return 'araçta $van · gönderende $shop';
+  }
+
+  @override
+  String get vanOpenStock => 'Aracın stoku';
+
+  @override
+  String vanFigInvoices(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count fiş',
+      one: '1 fiş',
+      zero: 'Fiş yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vanFigSold => 'Satış';
+
+  @override
+  String get vanFigReturns => 'Müşteri iadeleri';
+
+  @override
+  String get vanFigCash => 'Toplanan nakit';
+
+  @override
+  String get vanFigCashToday => 'Bugün toplanan nakit';
+
+  @override
+  String get vanFigCashHidden =>
+      'Önce nakdi sayın: beklenen tutar vardiya kapandıktan sonra görünür.';
+
+  @override
+  String get vanFigLosses => 'Hasarlı ve eksik';
+
+  @override
+  String get vanFigNet => 'Kayıplardan sonra araç kârı';
+
+  @override
+  String get vanFigNetHint => 'Giderler hariç: onlar tüm dükkâna aittir.';
+
+  @override
+  String get vanDayTitle => 'Gün sonu';
+
+  @override
+  String get vanDayWaiting =>
+      'Önce yükü teslim alın: teslim alınmayan mal aracın stokunda değildir.';
+
+  @override
+  String get vanDayGoods => 'Araçta kalanlar';
+
+  @override
+  String get vanDayAllBack => 'Dükkâna döner';
+
+  @override
+  String get vanDayAllStays => 'Araçta kalır';
+
+  @override
+  String get vanDayTo => 'Döneceği yer';
+
+  @override
+  String get vanDayHint =>
+      'Mallara bakın; hasarlı veya listeden farklı olan her ürüne dokunun.';
+
+  @override
+  String get vanDayNothing => 'Araçta mal yok.';
+
+  @override
+  String vanDayShould(String qty) {
+    return 'olması gereken $qty';
+  }
+
+  @override
+  String get vanDayUncounted => 'araçta henüz sayılmadı';
+
+  @override
+  String vanDayLoaded(String qty) {
+    return 'yüklenen $qty';
+  }
+
+  @override
+  String vanDaySold(String qty) {
+    return 'satılan $qty';
+  }
+
+  @override
+  String vanDayBackQty(String qty) {
+    return 'dönen $qty';
+  }
+
+  @override
+  String vanDayStaysQty(String qty) {
+    return 'kalan $qty';
+  }
+
+  @override
+  String vanDayDamagedQty(String qty) {
+    return 'hasarlı $qty';
+  }
+
+  @override
+  String vanDayMissingQty(String qty) {
+    return 'eksik $qty';
+  }
+
+  @override
+  String vanDayExtraQty(String qty) {
+    return 'fazla $qty';
+  }
+
+  @override
+  String get vanDayBackField => 'Dükkâna dönen';
+
+  @override
+  String get vanDayDamagedField => 'Hasarlı';
+
+  @override
+  String get vanDayStaysField => 'Araçta kalan';
+
+  @override
+  String get vanDayFinish => 'Günü bitir';
+
+  @override
+  String get vanDayConfirm => 'Gün bitirilsin mi?';
+
+  @override
+  String vanDayConfirmBack(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count ürün dönüyor; dükkân teslim alırken sayar.',
+      one: '1 ürün dönüyor; dükkân teslim alırken sayar.',
+      zero: 'Dükkâna dönen bir şey yok.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vanDayConfirmDamaged(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count üründe hasar var: stoktan düşülür.',
+      one: '1 üründe hasar var: stoktan düşülür.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vanDayConfirmMissing(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: '$count üründe fark var: adınızla kaydedilir.',
+      one: '1 üründe fark var: adınızla kaydedilir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vanDayDone => 'Aracın günü bitti.';
+
+  @override
+  String get vanDayDoneBack =>
+      'Mallar dükkâna gönderildi; dükkân teslim alıp sayacak.';
+
+  @override
+  String get vanDayToShift => 'Vardiya ve kasa';
+
+  @override
+  String vanHomeLoad(int nCount, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nCount,
+      locale: localeName,
+      other: 'Teslim almanızı bekleyen $count yük var',
+      one: 'Teslim almanızı bekleyen bir yük var',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get auditCodeKeyImport => 'Kart anahtarı bir yedekten alındı';
 
   @override
@@ -11294,6 +11625,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String stkLeft(String qty) {
     return '$qty kaldı';
   }
+
+  @override
+  String get stkLeftArchived => 'Arşivlenen yıl';
 
   @override
   String get stkMoveOpening => 'İlk sayım';
@@ -13466,6 +13800,24 @@ class AppLocalizationsTr extends AppLocalizations {
   String get actTransferCancel => 'Transfer iptal edildi';
 
   @override
+  String get actVanDayEnd => 'Araç: gün sonu';
+
+  @override
+  String actFactVanBack(String count) {
+    return 'dükkâna dönen ürün: $count';
+  }
+
+  @override
+  String actFactVanDamaged(String count) {
+    return 'hasarlı ürün: $count';
+  }
+
+  @override
+  String actFactVanMissing(String count) {
+    return 'farkı olan ürün: $count';
+  }
+
+  @override
   String get actSupplierPayment => 'Tedarikçiye ödeme';
 
   @override
@@ -14274,7 +14626,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ordSoldHint =>
-      'Günlük satış son 30 günden hesaplanır. Ürünün bittiği günler onu düşürür: bu ürünlere kendiniz bakın.';
+      'Günlük satış son 30 günden, ürünün stokta olduğu günlere göre hesaplanır. Sık biten ürün daha çok önerilir.';
 
   @override
   String get ordNotCountedHint =>
@@ -14312,6 +14664,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String ordSold(String qty, String days) {
     return '$days içinde $qty satıldı';
+  }
+
+  @override
+  String ordSoldInStock(String qty, String days) {
+    return 'Stokta olduğu $days içinde $qty satıldı';
   }
 
   @override
@@ -14583,6 +14940,16 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get repPastBefore =>
       'O gün stok henüz tutulmuyordu: görünenler eksiktir.';
+
+  @override
+  String repPastArchived(String date) {
+    return '$date tarihinden önceki satışlar arşivlendi; daha eski bir günün stoku söylenemez.';
+  }
+
+  @override
+  String repMovesArchived(String date) {
+    return '$date tarihinden önceki satış ve iadeler arşivlendi, bu listede yok.';
+  }
 
   @override
   String get repPastRates => 'Değerler bugünkü kurlarla';

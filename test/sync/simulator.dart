@@ -54,6 +54,13 @@ class Sim {
   /// What the Hub's owner answers to "add this device?".
   bool approve = true;
 
+  /// Every message the main device sends, just before it goes: to whom (the
+  /// phone's name) and what (app 2.0.7: `FieldSim` reads along).
+  void Function(String to, SyncMessage message)? onHubSends;
+
+  /// Before every connection of a client ([sync]).
+  Future<void> Function(SimDevice client)? beforeSync;
+
   static const String appVersion = '1.4.3+11';
 
   /// A shop with a Hub (device 0) and no client yet.
@@ -129,17 +136,21 @@ class Sim {
     // The new phone REPLACES that device (app 1.4.3, "Replace with a new
     // phone").
     int? replaces,
+    // A distributor's phone (app 2.0.7); null = what it was before.
+    bool? field,
   }) async {
     final device = await SimDevice.open(this, name);
     await SyncRepository(device.db).setDeviceName(name);
     await before?.call(device);
     final (clientEnd, hubEnd) = MemoryLink.pair();
+    hubEnd.onSend = (message) => onHubSends?.call(name, message);
     onLink?.call(clientEnd, hubEnd);
     final serving = HubSession(
       db: hub.db,
       link: hubEnd,
       host: host,
       replaces: replaces,
+      field: () => field,
     ).run();
     try {
       final identity = (await SyncRepository(device.db).identity())!;
@@ -204,17 +215,18 @@ class Sim {
       // An answer nobody waits for must not fail the test by itself.
       ask.answer.ignore();
     }
+    await beforeSync?.call(client);
     final (clientEnd, hubEnd) = MemoryLink.pair();
     final result = SimSync();
-    if (cutAfter != null || cutHubBefore != null) {
-      hubEnd.onSend = (message) {
-        if ((cutAfter != null && hubEnd.sent >= cutAfter) ||
-            (cutHubBefore != null && cutHubBefore(message))) {
-          result.cut = true;
-          hubEnd.cut();
-        }
-      };
-    }
+    hubEnd.onSend = (message) {
+      if ((cutAfter != null && hubEnd.sent >= cutAfter) ||
+          (cutHubBefore != null && cutHubBefore(message))) {
+        result.cut = true;
+        hubEnd.cut();
+        return;
+      }
+      onHubSends?.call(client.name, message);
+    };
     if (cutClientAfter != null || cutClientBefore != null) {
       clientEnd.onSend = (message) {
         if ((cutClientAfter != null && clientEnd.sent >= cutClientAfter) ||

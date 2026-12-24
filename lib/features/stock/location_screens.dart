@@ -16,6 +16,7 @@ import '../../domain/models/stock.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../security/audit_providers.dart';
 import '../settings/wholesale_settings.dart';
+import '../sync/hub_change_widgets.dart' show setFieldPhone;
 import '../sync/sync_providers.dart';
 import '../users/user_session.dart';
 import 'location_providers.dart';
@@ -248,7 +249,22 @@ class _LocationsScreenState extends ConsumerState<LocationsScreen> {
   Future<void> _setDevice(int deviceNo, int? locationId) async {
     if (refusedOnClient(context)) return;
     final places = ref.read(locationRepositoryProvider);
-    await _run(() => places.setDeviceLocation(deviceNo, locationId));
+    var done = false;
+    await _run(() async {
+      await places.setDeviceLocation(deviceNo, locationId);
+      done = true;
+    });
+    // A PHONE THAT NOW SELLS FROM A VAN is a distributor's: the reduced copy
+    // is offered here (app 2.0.7), where the owner thinks of it.
+    final phone = (ref.read(shopDevicesProvider).value ?? const [])
+        .where((device) => device.deviceNo == deviceNo)
+        .firstOrNull;
+    final van = (ref.read(_everyPlaceProvider).value ?? const [])
+        .any((place) =>
+            place.id == locationId && place.kind == StockLocation.van);
+    if (!done || !van || phone == null || phone.isHub || phone.isField) return;
+    if (!mounted) return;
+    await setFieldPhone(context, deviceNo, phone.name, field: true);
   }
 
   @override
@@ -756,7 +772,7 @@ class TakeFromChip extends ConsumerWidget {
         !ref.watch(allowsProvider(Permission.transferStock))) {
       return const SizedBox.shrink();
     }
-    final places = ref.watch(stockPlacesProvider).value ?? const [];
+    final places = ref.watch(knownPlacesProvider).value ?? const [];
     if (places.length < 2) return const SizedBox.shrink();
     final here = ref.watch(stockPlaceProvider).value;
     return _TakeFromMenu(
@@ -788,7 +804,7 @@ class LineTakeFromChip extends ConsumerWidget {
         !ref.watch(allowsProvider(Permission.transferStock))) {
       return const SizedBox.shrink();
     }
-    final places = ref.watch(stockPlacesProvider).value ?? const [];
+    final places = ref.watch(knownPlacesProvider).value ?? const [];
     if (places.length < 2) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 4),
@@ -906,6 +922,8 @@ class PlaceDropdown extends ConsumerWidget {
     required this.onChanged,
     this.label,
     this.except,
+    this.known = false,
+    this.enabled = true,
   });
 
   final int? value;
@@ -915,21 +933,54 @@ class PlaceDropdown extends ConsumerWidget {
   /// A place that may not be chosen here (the other side of a transfer).
   final int? except;
 
+  /// Only places whose stock this device knows ([knownPlacesProvider]): where
+  /// goods are sent from, what is counted.
+  final bool known;
+
+  /// Off = the place is given and only shown (the van that is loaded).
+  final bool enabled;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final places = [
-      for (final place in ref.watch(stockPlacesProvider).value ?? const [])
+      for (final place in ref
+              .watch(known ? knownPlacesProvider : stockPlacesProvider)
+              .value ??
+          const <StockLocation>[])
         if (place.id != except) place,
     ];
     final shown =
         places.any((place) => place.id == value) ? value : null;
+    Widget named(StockLocation place) => Row(
+          children: [
+            Icon(placeIcon(place), size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                placeName(l10n, place),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        );
+    final decoration = InputDecoration(
+      labelText: label,
+      isDense: true,
+      border: const OutlineInputBorder(),
+    );
+    if (!enabled) {
+      return InputDecorator(
+        decoration: decoration,
+        isEmpty: shown == null,
+        child: shown == null
+            ? null
+            : named(places.firstWhere((place) => place.id == shown)),
+      );
+    }
     return InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        isDense: true,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: decoration,
       child: DropdownButton<int>(
         value: shown,
         isExpanded: true,
@@ -938,22 +989,7 @@ class PlaceDropdown extends ConsumerWidget {
         hint: Text(l10n.locChoose),
         items: [
           for (final place in places)
-            DropdownMenuItem(
-              value: place.id,
-              child: Row(
-                children: [
-                  Icon(placeIcon(place), size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      placeName(l10n, place),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            DropdownMenuItem(value: place.id, child: named(place)),
         ],
         onChanged: (id) {
           if (id != null) onChanged(id);

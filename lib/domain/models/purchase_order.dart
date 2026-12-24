@@ -7,7 +7,8 @@ import '../../core/money/quantity.dart';
 import '../../core/money/rounding.dart';
 import 'pricing.dart' show baseQuantityThousandths;
 
-/// How far back "sold per day" looks.
+/// How far back "sold per day" looks. It is worked out over the days of them
+/// the product WAS in stock ([daysWithoutStock]).
 const int orderSalesDays = 30;
 
 /// A product that is new is judged by the days it was there, but never by
@@ -20,9 +21,72 @@ const int orderDefaultDeliveryDays = 1;
 /// What a shop covers with one order unless it says otherwise.
 const int orderDefaultCoverDays = 7;
 
+/// OVER HOW MANY DAYS WHAT WAS SOLD WAS SOLD: the days the product is known
+/// ([knownDays], at least [orderSalesDaysMin]) less those it was out of
+/// stock. A day without goods says nothing about how much is wanted: a
+/// product that was often out is suggested HIGHER for it, never lower.
+int orderDaysInStock({required int knownDays, required int daysOut}) {
+  final days = knownDays - daysOut;
+  return days < 1 ? 1 : days;
+}
+
+/// One thing that moved a product, for [daysWithoutStock].
+typedef StockStep = ({int at, int place, int qty, bool sale});
+
+/// ON HOW MANY OF THE LAST [window] DAYS BEFORE [at] (epoch ms) A PRODUCT
+/// WAS NOWHERE TO BE HAD, rounded half up. [levels]: what each place has at
+/// [at]; [steps]: what moved it since, the newest first; [start]: nothing
+/// before it is looked at.
+///
+/// Out of stock = no place has any. A DAY ON WHICH SOMETHING WAS SOLD ALTHOUGH
+/// THE BOOK SAID ZERO COUNTS AS A DAY WITH GOODS: they were there, only
+/// nobody had typed them in.
+int daysWithoutStock({
+  required Map<int, int> levels,
+  required Iterable<StockStep> steps,
+  required int start,
+  required int at,
+  int window = orderSalesDays,
+}) {
+  const day = Duration.millisecondsPerDay;
+  final left = {...levels};
+  final without = List<int>.filled(window, 0);
+  final sold = <int>{};
+  final from = start > at - window * day ? start : at - window * day;
+  var there = left.values.where((qty) => qty > 0).length;
+  var until = at;
+  void stretch(int begin) {
+    // Day 0 is the last 24 hours.
+    while (until > begin) {
+      final index = (at - until) ~/ day;
+      final edge = at - (index + 1) * day;
+      final stop = edge > begin ? edge : begin;
+      if (there == 0 && index < window) without[index] += until - stop;
+      until = stop;
+    }
+  }
+
+  for (final step in steps) {
+    final moved = step.at < from ? from : (step.at > at ? at : step.at);
+    stretch(moved);
+    final after = left[step.place] ?? 0;
+    final before = after - step.qty;
+    left[step.place] = before;
+    if (after > 0 && before <= 0) there--;
+    if (after <= 0 && before > 0) there++;
+    if (step.sale && before <= 0) sold.add((at - moved) ~/ day);
+  }
+  stretch(from);
+  var sum = 0;
+  for (var i = 0; i < window; i++) {
+    if (!sold.contains(i)) sum += without[i];
+  }
+  return (sum + day ~/ 2) ~/ day;
+}
+
 /// THE SUGGESTED "FILL UP TO": sold per day × (days until delivery + days to
-/// cover). [soldThousandths] in [days] days; rounded half up. Days without
-/// stock are days without sales: they lower it, and the page says so.
+/// cover). [soldThousandths] in [days] days in stock ([orderDaysInStock]);
+/// rounded half up.
 int suggestedFillTo({
   required int soldThousandths,
   required int days,
@@ -78,6 +142,7 @@ class OrderSuggestion {
     this.orderedThousandths = 0,
     this.soldThousandths = 0,
     this.salesDays = orderSalesDays,
+    this.daysOut = 0,
     this.fillToThousandths = 0,
     this.fillToTyped = false,
     this.minThousandths,
@@ -106,9 +171,11 @@ class OrderSuggestion {
   final int onTheWayThousandths;
   final int orderedThousandths;
 
-  /// Sold (less returns) in the last [salesDays] days.
+  /// Sold (less returns) in the last 30 days, of which it was in stock on
+  /// [salesDays] and out of stock on [daysOut].
   final int soldThousandths;
   final int salesDays;
+  final int daysOut;
 
   /// What to fill up to, typed by hand or worked out.
   final int fillToThousandths;
@@ -322,6 +389,7 @@ class PurchaseOrderItem {
   const PurchaseOrderItem({
     required this.id,
     this.productId,
+    int? standingId,
     this.packageId,
     required this.name,
     this.code,
@@ -332,12 +400,16 @@ class PurchaseOrderItem {
     this.baseUnitName,
     this.unitPriceMinor,
     this.receivedThousandths = 0,
-  });
+  }) : standingId = standingId ?? productId;
 
   final int id;
 
   /// Null = the product was deleted since.
   final int? productId;
+
+  /// The product it is received into: [productId], or the one it was
+  /// merged into since.
+  final int? standingId;
   final int? packageId;
   final String name;
   final String? code;
@@ -368,6 +440,7 @@ class PurchaseOrderItem {
       PurchaseOrderItem(
         id: map['id']! as int,
         productId: map['product_id'] as int?,
+        standingId: map['standing_id'] as int?,
         packageId: map['package_id'] as int?,
         name: map['product_name']! as String,
         code: map['product_code'] as String?,

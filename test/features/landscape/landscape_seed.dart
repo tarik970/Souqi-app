@@ -25,6 +25,7 @@ import 'package:souqi/domain/models/stock.dart';
 import 'package:souqi/domain/models/stocktake.dart';
 import 'package:souqi/domain/models/supplier.dart';
 import 'package:souqi/domain/models/transfer.dart';
+import 'package:souqi/domain/models/van.dart';
 import 'package:souqi/features/stock/transfer_paper.dart';
 import 'package:souqi/features/stock/transfer_screens.dart';
 
@@ -501,6 +502,16 @@ Future<void> busyPlaces(AppDatabase database) async {
   await takes.count(done, productId: 1, countedThousandths: 5000);
   await takes.apply(done);
 }
+
+/// "End of day" of a van: one product with every number long.
+const longVanCount = VanCount(
+  productId: 1,
+  name: 'زيت دوار الشمس المستورد 5 لتر — عبوة اقتصادية كبيرة',
+  unitName: 'كرتونة كبيرة',
+  expectedThousandths: 123456789,
+  backThousandths: 100000000,
+  damagedThousandths: 3000500,
+);
 
 /// The paper of a transfer with everything long on it.
 TransferPaperScreen longTransferPaperScreen() => TransferPaperScreen(
