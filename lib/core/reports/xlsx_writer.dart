@@ -41,6 +41,10 @@ enum XlsxStyle {
 
   /// Bigger and bold: the title line of a sheet.
   title,
+
+  /// A cell Excel must not touch (app 2.0.6): a barcode typed into it stays
+  /// "0012345" instead of becoming the number 12345.
+  text,
 }
 
 sealed class XlsxCell {
@@ -76,6 +80,25 @@ class XlsxInt extends XlsxCell {
   final int value;
 }
 
+/// A number that is no amount of the base currency (app 2.0.6): a quantity
+/// in thousandths, a price in another currency. [scaled] has [decimals]
+/// places and is written exactly, without zeros at the end.
+class XlsxNumber extends XlsxCell {
+  const XlsxNumber(this.scaled, {required this.decimals, bool bold = false})
+      : super(bold ? XlsxStyle.bold : XlsxStyle.normal);
+
+  final int scaled;
+  final int decimals;
+
+  String get plain {
+    final text = minorToPlainText(scaled, decimals: decimals);
+    if (!text.contains('.')) return text;
+    return text
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+}
+
 /// A date (or date and time) on the local wall clock of [local]'s fields.
 class XlsxDate extends XlsxCell {
   const XlsxDate(this.local, {bool withTime = false})
@@ -89,6 +112,7 @@ class XlsxSheet {
     required this.name,
     this.rightToLeft = false,
     this.frozenRows = 1,
+    this.columnStyles = const {},
     List<List<XlsxCell?>>? rows,
   }) : rows = rows ?? [];
 
@@ -98,6 +122,10 @@ class XlsxSheet {
 
   /// Rows at the top that stay in place while scrolling.
   final int frozenRows;
+
+  /// How the EMPTY cells of a column are (app 2.0.6): what a person types
+  /// into a sheet that is there to be filled in.
+  final Map<int, XlsxStyle> columnStyles;
   final List<List<XlsxCell?>> rows;
 
   void add(List<XlsxCell?> row) => rows.add(row);
@@ -248,6 +276,8 @@ class XlsxWorkbook {
       XlsxStyle.dateTime: xf(165, 0, 0),
       XlsxStyle.date: xf(166, 0, 0),
       XlsxStyle.title: xf(0, 2, 0),
+      // (49 is Excel's built-in "@": text.)
+      XlsxStyle.text: xf(49, 0, 0),
     };
     assert(xfs.length == XlsxStyle.values.length);
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -299,7 +329,11 @@ class XlsxWorkbook {
       for (var i = 0; i < widths.length; i++) {
         out.write(
           '<col min="${i + 1}" max="${i + 1}" '
-          'width="${widths[i].toStringAsFixed(1)}" customWidth="1"/>',
+          'width="${widths[i].toStringAsFixed(1)}" customWidth="1"'
+          '${switch (sheet.columnStyles[i]) {
+            null => '',
+            final style => ' style="${style.index}"',
+          }}/>',
         );
       }
       out.write('</cols>');
@@ -327,6 +361,7 @@ class XlsxWorkbook {
       XlsxMoney(:final minor, :final decimals) =>
         '<c r="$ref"$style><v>${minorToPlainText(minor, decimals: decimals)}</v></c>',
       XlsxInt(:final value) => '<c r="$ref"$style><v>$value</v></c>',
+      XlsxNumber(:final plain) => '<c r="$ref"$style><v>$plain</v></c>',
       XlsxDate(:final local) =>
         '<c r="$ref"$style><v>${excelSerial(local)}</v></c>',
     };
@@ -365,6 +400,7 @@ class XlsxWorkbook {
             (moneySymbol.isEmpty ? 0 : moneySymbol.length + 1) +
             1,
         XlsxInt(:final value) => '$value'.length * 1.3,
+        XlsxNumber(:final plain) => plain.length + 1,
         XlsxDate(:final style) => style == XlsxStyle.dateTime ? 16 : 10,
       }
           .toDouble();

@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/data/repositories/audit_repository.dart';
 import 'package:souqi/data/repositories/average_costs.dart';
+import 'package:souqi/data/repositories/order_repository.dart';
 import 'package:souqi/data/repositories/product_group_repository.dart';
 import 'package:souqi/data/repositories/purchase_repository.dart';
 import 'package:souqi/data/repositories/purchase_switch.dart';
+import 'package:souqi/data/repositories/stock_repository.dart';
 import 'package:souqi/data/repositories/stock_ledger.dart';
 import 'package:souqi/data/repositories/supplier_merge_repository.dart';
 import 'package:souqi/data/repositories/supplier_repository.dart';
@@ -18,10 +20,12 @@ import 'package:souqi/data/sync/sync_store.dart';
 import 'package:souqi/domain/models/hub_only.dart';
 import 'package:souqi/domain/models/product_group.dart';
 import 'package:souqi/domain/models/purchase.dart';
+import 'package:souqi/domain/models/purchase_order.dart';
 import 'package:souqi/domain/models/voucher.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'ops_14d.dart';
+import 'order_sim.dart';
 import 'purchase_sim.dart';
 import 'simulator.dart';
 import 'stock_sim.dart';
@@ -241,6 +245,25 @@ void main() {
       expect(await waiting(AuditAction.syncSameDelivery), isEmpty);
     });
 
+    test('"it is one", answered after the shop stopped keeping stock: the '
+        'debt is right all the same, and the goods when it keeps stock again '
+        '(app 2.0.6, chaos 29967)', () async {
+      await SimPurchases.receive(two, ahmad, {tea: 5}, docNo: '77');
+      await SimPurchases.receive(three, ahmad, {tea: 5}, docNo: '77');
+      await laws('both are up');
+      final asked = (await waiting(AuditAction.syncSameDelivery)).single;
+      await StockRepository(sim.hub.db).switchOff();
+      expect(
+        await ReviewList(sim.hub.db).restore(asked),
+        ReviewRestore.done,
+      );
+      await laws('it was one');
+      expect(await owed(sim.hub), 5000);
+      expect(await owed(three), 5000);
+      expect(await SimStock.of(sim.hub, tea), 5);
+      expect(await waiting(AuditAction.syncSameDelivery), isEmpty);
+    });
+
     test('"they are two" leaves both, and is not asked again', () async {
       await SimPurchases.receive(two, ahmad, {tea: 5}, docNo: '77');
       await SimPurchases.receive(three, ahmad, {tea: 5}, docNo: '77');
@@ -371,6 +394,139 @@ void main() {
         line.details['kind'],
     ];
     expect(kinds, unorderedEquals(['purchase', 'supplier_entry']));
+  });
+
+  group('orders (app 2.0.6)', () {
+    Future<String> order(SimDevice device, Map<String, int> pieces) async {
+      final id = await OrderRepository(device.db).save(
+        supplierId: await SimPurchases.idOf(device, 'suppliers', ahmad),
+        lines: [
+          for (final MapEntry(:key, :value) in pieces.entries)
+            OrderLine(
+              productId: await SimPurchases.idOf(device, 'products', key),
+              name: 'Product',
+              qtyThousandths: value * 1000,
+            ),
+        ],
+      );
+      return SimPurchases.uuidOf(device.db, 'purchase_orders', id);
+    }
+
+    Future<PurchaseOrder> read(SimDevice device, String uuid) async =>
+        (await OrderRepository(device.db).order(
+          await SimPurchases.idOf(device, 'purchase_orders', uuid),
+        ))!;
+
+    /// Receives [pieces] of every line that is open.
+    Future<void> comes(SimDevice device, String uuid, int pieces) async {
+      final draft = await OrderRepository(device.db).draftToReceive(
+        await SimPurchases.idOf(device, 'purchase_orders', uuid),
+        currencyCode: 'SYP',
+      );
+      await PurchaseRepository(device.db).receive(
+        draft.copyWith(
+          lines: [
+            for (final line in draft.lines)
+              line.copyWith(
+                qtyThousandths: pieces * 1000,
+                priceMinor: () => 100,
+              ),
+          ],
+        ),
+      );
+    }
+
+    test('ordered at one counter, received in parts at two others: what is '
+        'still expected is the same everywhere', () async {
+      final uuid = await order(two, {tea: 30, sugar: 5});
+      await laws('ordered');
+      await ChaosOrders.expectOrderLaw(sim.hub, sim.clients);
+      // Nobody can be reached: both take a part of it in.
+      await comes(three, uuid, 10);
+      await comes(sim.hub, uuid, 4);
+      await laws('two parts');
+      await ChaosOrders.expectOrderLaw(sim.hub, sim.clients);
+      for (final device in [sim.hub, two, three]) {
+        final there = await read(device, uuid);
+        expect(there.state, OrderState.partly, reason: device.name);
+        expect(
+          {for (final item in there.items) item.openThousandths},
+          {16000, 0},
+          reason: device.name,
+        );
+      }
+      expect(await owed(two), 2 * 10 * 100 + 2 * 4 * 100);
+    });
+
+    test('cancelled at two devices while apart: the first word stands, and '
+        'nobody is asked anything', () async {
+      final uuid = await order(two, {tea: 30});
+      await laws('ordered');
+      for (final (device, reason) in [(two, 'late'), (sim.hub, 'dear')]) {
+        expect(
+          await OrderRepository(device.db).cancel(
+            await SimPurchases.idOf(device, 'purchase_orders', uuid),
+            reason: reason,
+          ),
+          isTrue,
+        );
+      }
+      await laws('cancelled');
+      for (final device in [sim.hub, two, three]) {
+        final there = await read(device, uuid);
+        expect(there.state, OrderState.cancelled, reason: device.name);
+        expect(there.cancelReason, 'dear', reason: device.name);
+        expect(await OrderRepository(device.db).orderedOpen(), isEmpty);
+      }
+      expect(await waiting(AuditAction.syncConflict), isEmpty);
+    });
+
+    test('received at one counter while another cancels: what came stands, '
+        'the rest is cancelled', () async {
+      final uuid = await order(sim.hub, {tea: 30});
+      await laws('ordered');
+      await comes(two, uuid, 12);
+      await OrderRepository(three.db).cancel(
+        await SimPurchases.idOf(three, 'purchase_orders', uuid),
+      );
+      await laws('both');
+      await ChaosOrders.expectOrderLaw(sim.hub, sim.clients);
+      expect((await read(two, uuid)).state, OrderState.restCancelled);
+      expect(await SimStock.of(three, tea), 12);
+    });
+
+    test('a removed counter hands in what it ordered: a line on the review '
+        'list', () async {
+      final uuid = await order(two, {tea: 6});
+      await book.note(two);
+      await DeviceRepository(sim.hub.db)
+          .revoke((await two.identity()).deviceNo, unsent: 0);
+      expect((await sim.sync(two)).handedIn, isTrue);
+      sim.clients.remove(two);
+      await laws('handed in');
+      await two.close();
+      expect((await read(three, uuid)).items.single.openThousandths, 6000);
+      final lines = await waiting(AuditAction.syncHandedIn);
+      expect([for (final line in lines) line.details['kind']], ['order']);
+    });
+
+    test('a supplier merged into another takes its orders along', () async {
+      final uuid = await order(two, {tea: 6});
+      await laws('ordered');
+      final kept = await SimPurchases.supplier(sim.hub, 'Ahmad & Sons');
+      await SupplierMergeRepository(sim.hub.db).merge(
+        keepId: await SimPurchases.idOf(sim.hub, 'suppliers', kept),
+        mergeId: await SimPurchases.idOf(sim.hub, 'suppliers', ahmad),
+      );
+      await laws('merged');
+      for (final device in [sim.hub, two, three]) {
+        expect(
+          (await read(device, uuid)).supplierId,
+          await SimPurchases.idOf(device, 'suppliers', kept),
+          reason: device.name,
+        );
+      }
+    });
   });
 
   test('a counter becomes the main device while the old one receives goods: '

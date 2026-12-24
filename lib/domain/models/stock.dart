@@ -305,6 +305,7 @@ class StockMovement {
     this.invoiceId,
     this.returnId,
     this.reversed = false,
+    this.undoesCount = false,
     this.userName,
     this.runningThousandths,
   });
@@ -329,6 +330,10 @@ class StockMovement {
 
   /// A write-off that was cancelled.
   final bool reversed;
+
+  /// A REVERSAL of a count — the undo of an import (app 2.0.6) —, not of a
+  /// write-off.
+  final bool undoesCount;
   final String? userName;
 
   /// The stock after this movement.

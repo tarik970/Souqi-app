@@ -311,6 +311,7 @@ class PurchaseRepository {
           'line_total_minor': line.totalMinor,
           'cost_total_minor': costs[index],
           'expires_at': line.expiresAt == null ? null : _ms(line.expiresAt!),
+          'order_item_id': await _orderLineStill(txn, line),
         });
       }
 
@@ -364,6 +365,22 @@ class PurchaseRepository {
       whereArgs: [id],
     );
     return rows.isEmpty ? null : id;
+  }
+
+  /// The line of the order [line] is received for: of the same product, and
+  /// still there (a list kept since before the shop was restored).
+  static Future<int?> _orderLineStill(
+    DatabaseExecutor txn,
+    PurchaseLine line,
+  ) async {
+    if (line.orderItemId == null) return null;
+    final rows = await txn.query(
+      'purchase_order_items',
+      columns: ['id'],
+      where: 'id = ? AND product_id = ?',
+      whereArgs: [line.orderItemId, line.productId],
+    );
+    return rows.isEmpty ? null : line.orderItemId;
   }
 
   /// The number of a paper as it is read ("B-12").
@@ -699,7 +716,10 @@ class PurchaseRepository {
           ),
       ];
 
-  /// The same inside [txn] (the owner's review list: "it is one delivery").
+  /// The same inside [txn] (the owner's review list: "it is one delivery"),
+  /// on the main device — also when the shop has stopped keeping stock since
+  /// it was asked: the debt and the goods were written down twice all the
+  /// same (app 2.0.6, chaos 29967).
   static Future<void> voidIn(
     Transaction txn,
     int purchaseId, {
@@ -708,7 +728,7 @@ class PurchaseRepository {
   }) async {
     await _voidIn(
       txn,
-      await StockRepository.mayWrite(txn),
+      await StockLedger.forPapers(txn),
       purchaseId,
       reason: reason,
       approvedBy: approvedBy,
@@ -1244,6 +1264,7 @@ class PurchaseRepository {
               priceMinor: item.unitPriceMinor,
               discountMinor: item.discountMinor,
               expiresAt: item.expiresAt,
+              orderItemId: item.orderItemId,
             ),
       ],
       discountMinor: purchase.discountMinor,

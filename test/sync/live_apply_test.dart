@@ -129,6 +129,8 @@ void main() {
       'debtReportSettingsProvider': 'the daily report of one device',
       'priceCheckEnabledProvider': 'the price checker of one device',
       'newItemUnitProvider': 'the unit this device used last',
+      'orderCoverDaysProvider': 'how many days an order should last: what '
+          'was chosen last on this device',
       'askPinOnOpenProvider': 'asked on this device only',
       'askWhoEveryTimeProvider': 'asked on this device only',
       'alertNotifyProvider': 'the notifications of one device',

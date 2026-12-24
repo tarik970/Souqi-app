@@ -18378,4 +18378,1059 @@ const Map<String, List<String>> translationTable = {
     'The average cost × what it holds. Correct it here by the package: the single piece follows.',
     'Ortalama maliyet × içindeki miktar. Burada paket olarak düzeltebilirsiniz; birim maliyeti ona uyar.',
   ],
+  'actOrderSend': [
+    'طلب بضاعة',
+    'Goods ordered',
+    'Sipariş verildi',
+  ],
+  'actOrderCancel': [
+    'إلغاء طلب بضاعة',
+    'Order cancelled',
+    'Sipariş iptal edildi',
+  ],
+  'actProductImport': [
+    'استيراد منتجات من Excel',
+    'Products imported from Excel',
+    'Ürünler Excel’den alındı',
+  ],
+  'actProductImportUndo': [
+    'تراجع عن استيراد منتجات',
+    'Product import undone',
+    'Ürün alımı geri alındı',
+  ],
+  'impFactCreated': [
+    'جديدة: {n}',
+    'New: {n}',
+    'Yeni: {n}',
+  ],
+  'impFactUpdated': [
+    'تغيّرت: {n}',
+    'Changed: {n}',
+    'Değişen: {n}',
+  ],
+  'impFactCounted': [
+    'مخزون افتتاحي: {n}',
+    'Opening stock: {n}',
+    'Açılış stoku: {n}',
+  ],
+  'impFactFailed': [
+    'لم تُستورد: {n}',
+    'Left out: {n}',
+    'Alınmayan: {n}',
+  ],
+  'impFactDeleted': [
+    'حُذفت: {n}',
+    'Deleted: {n}',
+    'Silinen: {n}',
+  ],
+  'impFactOff': [
+    'أُوقفت: {n}',
+    'Switched off: {n}',
+    'Kapatılan: {n}',
+  ],
+  'impFactRestored': [
+    'عادت كما كانت: {n}',
+    'Put back as they were: {n}',
+    'Eski hâline dönen: {n}',
+  ],
+  'impFactKept': [
+    'بقي فيها ما تغيّر بعد الاستيراد: {n}',
+    'Changed since, so partly kept: {n}',
+    'Sonradan değiştiği için kısmen kalan: {n}',
+  ],
+  'ordHandIn': [
+    'الطلب {doc} من «{supplier}»',
+    'Order {doc} to “{supplier}”',
+    '{doc} numaralı sipariş, «{supplier}»',
+  ],
+  'ordHandInCancel': [
+    'إلغاء الطلب {doc} من «{supplier}»',
+    'Order {doc} to “{supplier}” cancelled',
+    '{doc} numaralı sipariş iptal edildi, «{supplier}»',
+  ],
+  'stkMoveCountUndone': [
+    'إلغاء جرد',
+    'Count taken back',
+    'Sayım geri alındı',
+  ],
+  'ordWhatTitle': [
+    'ما يجب طلبه',
+    'What to order',
+    'Ne sipariş edilmeli',
+  ],
+  'ordOrders': [
+    'الطلبات',
+    'Orders',
+    'Siparişler',
+  ],
+  'ordOrdersOpen': [
+    'الطلبات ({count})',
+    'Orders ({count})',
+    'Siparişler ({count})',
+  ],
+  'ordCover': [
+    'يكفي بعد وصوله',
+    'Should last after it comes',
+    'Geldikten sonra yeteceği süre',
+  ],
+  'ordWhatHint': [
+    'التعبئة حتى، ناقص الموجود وما في الطريق وما طُلب من قبل. بعبوات كاملة.',
+    'Fill up to, less what is there, on the way and already ordered. In whole packages.',
+    'Doldurma miktarından eldeki, yoldaki ve daha önce sipariş edilen düşülür. Tam paket olarak.',
+  ],
+  'ordSoldHint': [
+    'المبيع في اليوم من آخر 30 يوماً. الأيام التي نفد فيها المنتج تُنقصه: راجع هذه المنتجات.',
+    'Sold per day comes from the last 30 days. Days a product was out of stock lower it: look at those products yourself.',
+    'Günlük satış son 30 günden hesaplanır. Ürünün bittiği günler onu düşürür: bu ürünlere kendiniz bakın.',
+  ],
+  'ordNotCountedHint': [
+    'ما لم يُجرد لا يُقترح. يمكنك إضافته إلى الطلب.',
+    'What was never counted is not suggested. You can add it to the order.',
+    'Hiç sayılmamış ürünler önerilmez. Siparişe siz ekleyebilirsiniz.',
+  ],
+  'ordNothing': [
+    'لا شيء يحتاج إلى طلب',
+    'Nothing needs ordering',
+    'Sipariş gereken bir şey yok',
+  ],
+  'ordNoSupplier': [
+    'بلا مورد',
+    'No supplier yet',
+    'Tedarikçisi yok',
+  ],
+  'ordNew': [
+    'طلب جديد',
+    'New order',
+    'Yeni sipariş',
+  ],
+  'ordHave': [
+    'الموجود {qty}',
+    '{qty} there',
+    'Elde {qty}',
+  ],
+  'ordWay': [
+    'في الطريق {qty}',
+    '{qty} on the way',
+    'Yolda {qty}',
+  ],
+  'ordOrdered': [
+    'مطلوب من قبل {qty}',
+    '{qty} already ordered',
+    'Daha önce sipariş edilen {qty}',
+  ],
+  'ordFill': [
+    'التعبئة حتى {qty}',
+    'Fill up to {qty}',
+    '{qty} miktarına kadar doldur',
+  ],
+  'ordSold': [
+    'بيع {qty} في {days}',
+    '{qty} sold in {days}',
+    '{days} içinde {qty} satıldı',
+  ],
+  'ordOut': [
+    'نفد في {n} من {days}',
+    'Out of stock on {n} of {days}',
+    '{days} içinde {n} gün yoktu',
+  ],
+  'ordBelow': [
+    'تحت الصفر: اجرده أولاً',
+    'Below zero: count it first',
+    'Sıfırın altında: önce sayın',
+  ],
+  'ordTo': [
+    'طلب من {supplier}',
+    'Order to {supplier}',
+    '{supplier} siparişi',
+  ],
+  'ordChooseSupplier': [
+    'اختر المورد',
+    'Choose the supplier',
+    'Tedarikçiyi seçin',
+  ],
+  'ordSendPrint': [
+    'إرسال أو طباعة',
+    'Send or print',
+    'Gönder ya da yazdır',
+  ],
+  'ordPrices': [
+    'إظهار الأسعار في الطلب',
+    'Show prices on the order',
+    'Siparişte fiyatları göster',
+  ],
+  'ordPricesHint': [
+    'آخر سعر اشتريت به كل منتج',
+    'What each product cost last time',
+    'Her ürünün son alış fiyatı',
+  ],
+  'ordDiscardTitle': [
+    'الخروج دون حفظ الطلب؟',
+    'Leave without saving the order?',
+    'Sipariş kaydedilmeden çıkılsın mı?',
+  ],
+  'ordDiscardText': [
+    'ما غيّرته في القائمة يضيع.',
+    'What you changed on the list is lost.',
+    'Listede yaptığınız değişiklikler kaybolur.',
+  ],
+  'ordDiscard': [
+    'خروج',
+    'Leave',
+    'Çık',
+  ],
+  'ordStay': [
+    'متابعة التعديل',
+    'Keep editing',
+    'Düzenlemeye devam et',
+  ],
+  'ordRemove': [
+    'إزالة من الطلب',
+    'Take off the order',
+    'Siparişten çıkar',
+  ],
+  'ordErrEmpty': [
+    'أضف منتجاً واحداً على الأقل',
+    'Add at least one product',
+    'En az bir ürün ekleyin',
+  ],
+  'ordEmpty': [
+    'لا منتجات في الطلب بعد',
+    'No products on the order yet',
+    'Siparişte henüz ürün yok',
+  ],
+  'ordSaved': [
+    'حُفظ الطلب {no}',
+    'Order {no} saved',
+    '{no} numaralı sipariş kaydedildi',
+  ],
+  'ordNone': [
+    'لا طلبات هنا',
+    'No orders here',
+    'Burada sipariş yok',
+  ],
+  'ordFilterOpen': [
+    'مفتوحة',
+    'Open',
+    'Açık',
+  ],
+  'ordFilterCancelled': [
+    'ملغاة',
+    'Cancelled',
+    'İptal edilen',
+  ],
+  'ordStateOpen': [
+    'لم يصل شيء بعد',
+    'Nothing came yet',
+    'Henüz bir şey gelmedi',
+  ],
+  'ordStatePartly': [
+    'وصل جزء منه',
+    'Partly received',
+    'Bir kısmı geldi',
+  ],
+  'ordStateReceived': [
+    'وصل كله',
+    'Received',
+    'Tamamı geldi',
+  ],
+  'ordStateCancelled': [
+    'ملغى',
+    'Cancelled',
+    'İptal edildi',
+  ],
+  'ordStateRest': [
+    'أُلغي الباقي',
+    'Rest cancelled',
+    'Kalanı iptal edildi',
+  ],
+  'ordNumber': [
+    'الطلب {no}',
+    'Order {no}',
+    'Sipariş {no}',
+  ],
+  'ordCancel': [
+    'إلغاء الطلب',
+    'Cancel the order',
+    'Siparişi iptal et',
+  ],
+  'ordCancelRest': [
+    'إلغاء الباقي',
+    'Cancel the rest',
+    'Kalanı iptal et',
+  ],
+  'ordCancelText': [
+    'لن يُنتظر منه شيء بعد الآن. ما وصل يبقى كما هو. لا يمكن التراجع عن ذلك.',
+    'Nothing more is expected from it. What came stays as it is. This cannot be undone.',
+    'Artık bu siparişten bir şey beklenmez. Gelenler olduğu gibi kalır. Bu işlem geri alınamaz.',
+  ],
+  'ordKeep': [
+    'إبقاء الطلب',
+    'Keep the order',
+    'Sipariş kalsın',
+  ],
+  'ordCame': [
+    'وصل {qty} من {total}',
+    '{qty} of {total} came',
+    '{total} siparişin {qty} kadarı geldi',
+  ],
+  'ordDeliveries': [
+    'ما استُلم منه',
+    'Received from it',
+    'Bu siparişten gelenler',
+  ],
+  'ordPaperTitle': [
+    'طلب بضاعة',
+    'Order',
+    'Sipariş',
+  ],
+  'ordPaperNo': [
+    'طلب رقم {no}',
+    'Order no. {no}',
+    'Sipariş no. {no}',
+  ],
+  'ordPaperTotal': [
+    'المجموع التقديري',
+    'Estimated total',
+    'Tahmini toplam',
+  ],
+  'ordUsualSupplier': [
+    'مورد هذا المنتج',
+    'Supplier of this product',
+    'Bu ürünün tedarikçisi',
+  ],
+  'ordSupplierAuto': [
+    'آخر من اشتريته منه',
+    'Whoever it was last bought from',
+    'En son kimden alındıysa',
+  ],
+  'ordQtyIn': [
+    'اطلبه بـ',
+    'Order it by',
+    'Sipariş birimi',
+  ],
+  'stkFillTo': [
+    'التعبئة حتى',
+    'Fill up to',
+    'Şu miktara kadar doldur',
+  ],
+  'stkFillToHint': [
+    'لصفحة «ما يجب طلبه». اتركه فارغاً ليُحسب من المبيعات.',
+    'For “What to order”. Leave it empty and it is worked out from the sales.',
+    '«Ne sipariş edilmeli» sayfası için. Boş bırakırsanız satışlardan hesaplanır.',
+  ],
+  'stkFillToLess': [
+    'لا يكون أقل من الحد الأدنى',
+    'It cannot be less than the minimum',
+    'Alt sınırdan küçük olamaz',
+  ],
+  'stkMinimumFill': [
+    '{min} · التعبئة حتى {fill}',
+    '{min} · fill up to {fill}',
+    '{min} · {fill} miktarına kadar doldur',
+  ],
+  'expTitle': [
+    'صلاحية تنتهي قريباً',
+    'Expires soon',
+    'Süresi yaklaşanlar',
+  ],
+  'expHint': [
+    'هذا تقدير: يُفترض أن الأقدم يُباع أولاً. للمحل كله، لا لكل مكان.',
+    'An estimate: the oldest goods are taken to be sold first. For the whole shop, not for each place.',
+    'Tahmindir: önce en eski malın satıldığı varsayılır. Her yer için ayrı değil, dükkânın tamamı için.',
+  ],
+  'expNone': [
+    'لا شيء تنتهي صلاحيته في هذه المدة',
+    'Nothing expires in this time',
+    'Bu süre içinde süresi dolan bir şey yok',
+  ],
+  'expWas': [
+    'انتهت في {date}',
+    'Expired on {date}',
+    '{date} tarihinde doldu',
+  ],
+  'expProbably': [
+    'بقي نحو {qty}',
+    'About {qty} left',
+    'Yaklaşık {qty} kaldı',
+  ],
+  'expWorth': [
+    'قيمتها {amount}',
+    'Worth {amount}',
+    'Değeri {amount}',
+  ],
+  'expWhere': [
+    'من أين؟',
+    'From where?',
+    'Nereden?',
+  ],
+  'repTitle': [
+    'تقارير المخزون',
+    'Stock reports',
+    'Stok raporları',
+  ],
+  'repSlow': [
+    'بضاعة لا تُباع',
+    'Slow movers',
+    'Satılmayan mallar',
+  ],
+  'repSlowHint': [
+    'موجودة ولم تُبع منذ 30 أو 60 أو 90 يوماً',
+    'In stock and not sold for 30, 60 or 90 days',
+    'Stokta olup 30, 60 veya 90 gündür satılmayanlar',
+  ],
+  'repExpiryHint': [
+    'ما كُتب له تاريخ صلاحية، وكم بقي منه تقريباً',
+    'Goods with an expiry date, and about how many are left',
+    'Son kullanma tarihi girilen mallar ve yaklaşık kalan miktar',
+  ],
+  'repPurchases': [
+    'المشتريات في فترة',
+    'Purchases of a period',
+    'Bir dönemin alışları',
+  ],
+  'repPurchasesHint': [
+    'حسب المورد أو المنتج أو الشهر',
+    'By supplier, product or month',
+    'Tedarikçiye, ürüne veya aya göre',
+  ],
+  'repPrices': [
+    'أسعار شراء منتج',
+    'Price history of a product',
+    'Bir ürünün alış fiyatları',
+  ],
+  'repPricesHint': [
+    'كل مرة اشتريته فيها، وممن، وبكم',
+    'Each time it was bought, from whom and for how much',
+    'Her alış: kimden ve kaça',
+  ],
+  'repOwed': [
+    'ما علينا حسب المدة',
+    'What we owe, by age',
+    'Borçlarımız, süresine göre',
+  ],
+  'repOwedHint': [
+    'لكل مورد، منذ متى لم يُدفع',
+    'For each supplier, how long it has been unpaid',
+    'Her tedarikçi için ne zamandır ödenmediği',
+  ],
+  'repPast': [
+    'المخزون في يوم سابق',
+    'Stock on a past date',
+    'Geçmiş bir gündeki stok',
+  ],
+  'repPastHint': [
+    'كم كان لديك من كل منتج في نهاية ذلك اليوم',
+    'How many of each product there were at the end of that day',
+    'O günün sonunda her üründen kaç tane vardı',
+  ],
+  'repNotSoldFor': [
+    'لم تُبع منذ',
+    'Not sold for',
+    'Satılmadığı süre',
+  ],
+  'repNeverSold': [
+    'لم يُبع بعد',
+    'Never sold',
+    'Hiç satılmadı',
+  ],
+  'repBySupplier': [
+    'حسب المورد',
+    'By supplier',
+    'Tedarikçiye göre',
+  ],
+  'repByProduct': [
+    'حسب المنتج',
+    'By product',
+    'Ürüne göre',
+  ],
+  'repByMonth': [
+    'حسب الشهر',
+    'By month',
+    'Aya göre',
+  ],
+  'repPurchaseCount': [
+    '{n, plural, =0{بلا مشتريات} =1{عملية شراء واحدة} =2{عمليتا شراء} few{{n} عمليات شراء} many{{n} عملية شراء} other{{n} عملية شراء}}',
+    '{n, plural, =0{No purchases} =1{1 purchase} other{{n} purchases}}',
+    '{n, plural, =0{Alış yok} other{{n} alış}}',
+  ],
+  'repSentBack': [
+    'أُعيد {amount}',
+    'Sent back {amount}',
+    'Geri gönderilen {amount}',
+  ],
+  'repPricesMissing': [
+    '{n, plural, =1{عملية بلا سعر} =2{عمليتان بلا سعر} few{{n} عمليات بلا سعر} many{{n} عملية بلا سعر} other{{n} عملية بلا سعر}}',
+    '{n, plural, =1{1 without prices} other{{n} without prices}}',
+    '{n, plural, other{{n} tanesinin fiyatı eksik}}',
+  ],
+  'repPickProduct': [
+    'اختر المنتج',
+    'Choose the product',
+    'Ürünü seçin',
+  ],
+  'repPriceNone': [
+    'لم يُشترَ هذا المنتج بعد',
+    'This product was not bought yet',
+    'Bu ürün henüz alınmadı',
+  ],
+  'repOverdue': [
+    'تأخر منها {amount}',
+    'Overdue: {amount}',
+    'Vadesi geçen: {amount}',
+  ],
+  'repDay': [
+    'اليوم',
+    'The day',
+    'Gün',
+  ],
+  'repPastBefore': [
+    'في ذلك اليوم لم تكن تتابع المخزون بعد: ما يظهر ناقص.',
+    'Stock was not kept yet on that day: what is shown is not complete.',
+    'O gün stok henüz tutulmuyordu: görünenler eksiktir.',
+  ],
+  'repPastRates': [
+    'القيمة بأسعار صرف اليوم',
+    'Valued at today’s exchange rates',
+    'Değerler bugünkü kurlarla',
+  ],
+  'repColProduct': [
+    'المنتج',
+    'Product',
+    'Ürün',
+  ],
+  'repColQty': [
+    'الكمية',
+    'Quantity',
+    'Miktar',
+  ],
+  'repColUnit': [
+    'الوحدة',
+    'Unit',
+    'Birim',
+  ],
+  'repColValue': [
+    'القيمة',
+    'Value',
+    'Değer',
+  ],
+  'repColLastSale': [
+    'آخر بيع',
+    'Last sale',
+    'Son satış',
+  ],
+  'repColExpires': [
+    'تاريخ الصلاحية',
+    'Expiry date',
+    'Son kullanma tarihi',
+  ],
+  'repColSupplier': [
+    'المورد',
+    'Supplier',
+    'Tedarikçi',
+  ],
+  'repColPurchases': [
+    'عدد المشتريات',
+    'Purchases',
+    'Alış sayısı',
+  ],
+  'repColBought': [
+    'المشترى',
+    'Bought',
+    'Alınan',
+  ],
+  'repColReturned': [
+    'المُعاد',
+    'Sent back',
+    'Geri gönderilen',
+  ],
+  'repColNet': [
+    'الصافي',
+    'Net',
+    'Net',
+  ],
+  'repColMonth': [
+    'الشهر',
+    'Month',
+    'Ay',
+  ],
+  'repColDate': [
+    'التاريخ',
+    'Date',
+    'Tarih',
+  ],
+  'repColPrice': [
+    'السعر',
+    'Price',
+    'Fiyat',
+  ],
+  'repColCurrency': [
+    'العملة',
+    'Currency',
+    'Para birimi',
+  ],
+  'repColCostOne': [
+    'تكلفة الواحدة',
+    'Cost of one',
+    'Birim maliyet',
+  ],
+  'repColChange': [
+    'التغير',
+    'Change',
+    'Değişim',
+  ],
+  'repColOverdue': [
+    'المتأخر',
+    'Overdue',
+    'Vadesi geçen',
+  ],
+  'impTitle': [
+    'استيراد منتجات من Excel',
+    'Import products from Excel',
+    'Ürünleri Excel’den al',
+  ],
+  'impIntro': [
+    'احفظ النموذج واملأه بمنتجاتك، ثم اختر الملف. لا يتغير شيء قبل أن ترى ما سيحدث وتوافق عليه.',
+    'Save the template, fill in your products, then choose the file. Nothing changes before you have seen what will happen and agreed.',
+    'Şablonu kaydedin, ürünlerinizi yazın, sonra dosyayı seçin. Ne olacağını görüp onaylamadan hiçbir şey değişmez.',
+  ],
+  'impRuleMatch': [
+    'المنتج الموجود لديك يُعرف بباركوده أو رمزه أو اسمه.',
+    'A product you already have is found by its barcode, its code or its name.',
+    'Sizde zaten olan ürün barkodundan, kodundan veya adından bulunur.',
+  ],
+  'impRuleEmpty': [
+    'الخلية الفارغة لا تغير شيئاً في منتج موجود.',
+    'An empty cell changes nothing on a product you have.',
+    'Boş hücre, var olan üründe hiçbir şeyi değiştirmez.',
+  ],
+  'impRuleStock': [
+    'المخزون الافتتاحي يُكتب فقط لما لم يُجرد بعد، بوحدة المنتج.',
+    'Opening stock is only written where a product was not counted yet, in the product’s own unit.',
+    'Açılış stoku yalnızca henüz sayılmamış ürüne, ürünün kendi birimiyle yazılır.',
+  ],
+  'impRuleNew': [
+    'المنتج الجديد يحتاج إلى اسم وسعر. بلا وحدة تُستعمل «{unit}»، وبلا عملة «{currency}».',
+    'A new product needs a name and a price. Without a unit it gets “{unit}”, without a currency “{currency}”.',
+    'Yeni ürün için ad ve fiyat gerekir. Birim yoksa «{unit}», para birimi yoksa «{currency}» kullanılır.',
+  ],
+  'impRulePackage': [
+    'العبوة: وحدتها، وكم من وحدة المنتج فيها، وباركودها وسعرها إن وُجدا.',
+    'A package: its unit, how many of the product’s unit it holds, and its barcode and price if it has them.',
+    'Paket: birimi, içinde ürün biriminden kaç tane olduğu, varsa barkodu ve fiyatı.',
+  ],
+  'impTemplate': [
+    'حفظ النموذج',
+    'Save the template',
+    'Şablonu kaydet',
+  ],
+  'impPick': [
+    'اختيار الملف',
+    'Choose the file',
+    'Dosyayı seç',
+  ],
+  'impReading': [
+    'تُقرأ محتويات الملف…',
+    'Reading the file…',
+    'Dosya okunuyor…',
+  ],
+  'impErrOld': [
+    'هذا ملف Excel قديم أو محمي بكلمة سر. احفظه بصيغة xlsx وبلا كلمة سر.',
+    'This is an old Excel file, or one with a password. Save it as .xlsx without a password.',
+    'Bu eski bir Excel dosyası ya da parola korumalı. Parolasız .xlsx olarak kaydedin.',
+  ],
+  'impErrNot': [
+    'هذا ليس ملف Excel، أو أنه تالف.',
+    'This is not an Excel file, or it is damaged.',
+    'Bu bir Excel dosyası değil ya da bozuk.',
+  ],
+  'impErrLarge': [
+    'الملف كبير جداً. قسّمه إلى ملفات أصغر.',
+    'The file is too large. Split it into smaller ones.',
+    'Dosya çok büyük. Daha küçük dosyalara bölün.',
+  ],
+  'impErrRows': [
+    'عدد الصفوف في الملف: {n}، والحد {max}. قسّمه إلى ملفات أصغر.',
+    'The file has {n} rows; at most {max} can be imported at once. Split it.',
+    'Dosyada {n} satır var; bir kerede en çok {max} satır alınabilir. Dosyayı bölün.',
+  ],
+  'impErrHeader': [
+    'لم نجد صف العناوين. استعمل عناوين النموذج كما هي.',
+    'No row of column headers was found. Use the headers of the template as they are.',
+    'Sütun başlıkları bulunamadı. Şablondaki başlıkları olduğu gibi kullanın.',
+  ],
+  'impErrEmpty': [
+    'لا منتجات في هذا الملف',
+    'No products in this file',
+    'Bu dosyada ürün yok',
+  ],
+  'impCountNew': [
+    'جديدة ({count})',
+    'New ({count})',
+    'Yeni ({count})',
+  ],
+  'impCountUpdate': [
+    'تتغير ({count})',
+    'Changed ({count})',
+    'Değişen ({count})',
+  ],
+  'impCountSame': [
+    'كما هي ({count})',
+    'Unchanged ({count})',
+    'Aynı kalan ({count})',
+  ],
+  'impCountError': [
+    'أخطاء ({count})',
+    'Errors ({count})',
+    'Hatalı ({count})',
+  ],
+  'impCreate': [
+    'إضافة المنتجات الجديدة',
+    'Add the new products',
+    'Yeni ürünleri ekle',
+  ],
+  'impUpdate': [
+    'تعديل المنتجات الموجودة',
+    'Change the products you have',
+    'Var olan ürünleri değiştir',
+  ],
+  'impSkipHint': [
+    'عند الإيقاف تُترك هذه الصفوف.',
+    'Switched off, these rows are skipped.',
+    'Kapatılırsa bu satırlar atlanır.',
+  ],
+  'impIgnored': [
+    'أعمدة غير معروفة لن تُقرأ: {names}',
+    'Columns that are not known and not read: {names}',
+    'Tanınmayan ve okunmayan sütunlar: {names}',
+  ],
+  'impNewGroups': [
+    'مجموعات ستُضاف: {names}',
+    'Groups that will be added: {names}',
+    'Eklenecek gruplar: {names}',
+  ],
+  'impNewSuppliers': [
+    'موردون سيُضافون: {names}',
+    'Suppliers that will be added: {names}',
+    'Eklenecek tedarikçiler: {names}',
+  ],
+  'impAndMore': [
+    '{names} و{n} غيرها',
+    '{names} and {n} more',
+    '{names} ve {n} tane daha',
+  ],
+  'impErrorsSkipped': [
+    '{n, plural, =1{صف واحد فيه خطأ ولن يُستورد. صححه في الملف واختره من جديد.} =2{صفان فيهما خطأ ولن يُستوردا. صححهما في الملف واختره من جديد.} few{{n} صفوف فيها أخطاء ولن تُستورد. صححها في الملف واختره من جديد.} many{{n} صفاً فيها أخطاء ولن تُستورد. صححها في الملف واختره من جديد.} other{{n} صف فيها أخطاء ولن تُستورد. صححها في الملف واختره من جديد.}}',
+    '{n, plural, =1{1 row has an error and is left out. Correct it in the file and choose it again.} other{{n} rows have errors and are left out. Correct them in the file and choose it again.}}',
+    '{n, plural, other{{n} satırda hata var; alınmayacak. Dosyada düzeltip dosyayı yeniden seçin.}}',
+  ],
+  'impRow': [
+    'الصف {n}',
+    'Row {n}',
+    'Satır {n}',
+  ],
+  'impOnAgain': [
+    'كان موقوفاً، وسيُعرض من جديد',
+    'It was switched off and will be offered again',
+    'Kapatılmıştı, yeniden açılacak',
+  ],
+  'impStockKept': [
+    'مجرود من قبل: يبقى مخزونه كما هو',
+    'Already counted: its stock stays as it is',
+    'Zaten sayılmış: stoku olduğu gibi kalır',
+  ],
+  'impStart': [
+    '{n, plural, =1{استيراد منتج واحد} =2{استيراد منتجين} few{استيراد {n} منتجات} many{استيراد {n} منتجاً} other{استيراد {n} منتج}}',
+    '{n, plural, =1{Import 1 product} other{Import {n} products}}',
+    '{n, plural, other{{n} ürünü al}}',
+  ],
+  'impNothing': [
+    'لا شيء يُستورد',
+    'Nothing to import',
+    'Alınacak bir şey yok',
+  ],
+  'impSureText': [
+    'يمكنك متابعة البيع أثناء الاستيراد، والتراجع عنه كله بعد ذلك.',
+    'You can go on selling meanwhile, and take the whole import back afterwards.',
+    'Bu sırada satışa devam edebilir, sonra tamamını geri alabilirsiniz.',
+  ],
+  'impSureOld': [
+    'لن يعود التراجع عن الاستيراد السابق ممكناً.',
+    'The import before this one can then no longer be taken back.',
+    'Önceki alım artık geri alınamaz.',
+  ],
+  'impRunning': [
+    'يُستورد: {done} من {total}',
+    'Importing: {done} of {total}',
+    'Alınıyor: {done} / {total}',
+  ],
+  'impUndoing': [
+    'يجري التراجع. بقي {left}',
+    'Taking it back: {left} left',
+    'Geri alınıyor: {left} kaldı',
+  ],
+  'impMeanwhile': [
+    'يمكنك متابعة البيع. لا تغلق التطبيق.',
+    'You can go on selling. Do not close the app.',
+    'Satışa devam edebilirsiniz. Uygulamayı kapatmayın.',
+  ],
+  'impDone': [
+    'اكتمل الاستيراد',
+    'The import is finished',
+    'Alım tamamlandı',
+  ],
+  'impLast': [
+    'آخر استيراد',
+    'The last import',
+    'Son alım',
+  ],
+  'impStopped': [
+    'توقف الاستيراد عند {done} من {total}',
+    'The import stopped at {done} of {total}',
+    'Alım {done} / {total} satırda durdu',
+  ],
+  'impUndoStopped': [
+    'توقف التراجع قبل أن يكتمل',
+    'The undo stopped before it was finished',
+    'Geri alma tamamlanmadan durdu',
+  ],
+  'impResume': [
+    'متابعة الاستيراد',
+    'Go on importing',
+    'Almaya devam et',
+  ],
+  'impUndo': [
+    'التراجع عن الاستيراد كله',
+    'Take the whole import back',
+    'Alımın tamamını geri al',
+  ],
+  'impUndoResume': [
+    'متابعة التراجع',
+    'Go on taking it back',
+    'Geri almaya devam et',
+  ],
+  'impUndoText': [
+    'المنتجات الجديدة تُحذف. ما كُتب له مخزون أو بيع منها يُوقف ولا يُحذف. ما تغيّر يعود كما كان، إلا ما غيّرته أنت بعد الاستيراد.',
+    'New products are deleted. Those with stock or sales are switched off instead. What was changed goes back to what it was, except what you changed since.',
+    'Yeni ürünler silinir. Stoku veya satışı olanlar silinmez, kapatılır. Değiştirilenler eski hâline döner; sonradan sizin değiştirdikleriniz kalır.',
+  ],
+  'impUndone': [
+    'تم التراجع عن الاستيراد',
+    'The import was taken back',
+    'Alım geri alındı',
+  ],
+  'impFailedText': [
+    'توقف العمل. ما استُورد حتى الآن باقٍ، ويمكنك المتابعة أو التراجع.',
+    'It stopped. What was imported so far stays. You can go on, or take it back.',
+    'İşlem durdu. Şimdiye kadar alınanlar duruyor. Devam edebilir ya da geri alabilirsiniz.',
+  ],
+  'impBadName': [
+    'الاسم ناقص',
+    'The name is missing',
+    'Ad eksik',
+  ],
+  'impBadPrice': [
+    'السعر ناقص',
+    'The price is missing',
+    'Fiyat eksik',
+  ],
+  'impBadNumber': [
+    '{column}: «{text}» ليس رقماً صالحاً',
+    '{column}: “{text}” is not a valid number',
+    '{column}: «{text}» geçerli bir sayı değil',
+  ],
+  'impBadUnit': [
+    '{column}: لا وحدة باسم «{text}»',
+    '{column}: there is no unit “{text}”',
+    '{column}: «{text}» diye bir birim yok',
+  ],
+  'impBadCurrency': [
+    '{column}: لا عملة باسم «{text}»',
+    '{column}: there is no currency “{text}”',
+    '{column}: «{text}» diye bir para birimi yok',
+  ],
+  'impBarcodeTwice': [
+    'الباركود {text} مكرر في الملف (الصف {row})',
+    'Barcode {text} is twice in the file (row {row})',
+    '{text} barkodu dosyada iki kez var (satır {row})',
+  ],
+  'impCodeTwice': [
+    'الرمز {text} مكرر في الملف (الصف {row})',
+    'Code {text} is twice in the file (row {row})',
+    '{text} kodu dosyada iki kez var (satır {row})',
+  ],
+  'impNameTwice': [
+    'الاسم مكرر في الملف (الصف {row})',
+    'The name is twice in the file (row {row})',
+    'Ad dosyada iki kez var (satır {row})',
+  ],
+  'impProductTwice': [
+    'هذا هو المنتج نفسه في الصف {row}',
+    'This is the same product as in row {row}',
+    'Bu, {row}. satırdaki ürünün aynısı',
+  ],
+  'impBarcodeTaken': [
+    'الباركود {text} لمنتج آخر: «{name}»',
+    'Barcode {text} belongs to “{name}”',
+    '{text} barkodu başka bir ürünün: «{name}»',
+  ],
+  'impCodeTaken': [
+    'الرمز {text} لمنتج آخر: «{name}»',
+    'Code {text} belongs to “{name}”',
+    '{text} kodu başka bir ürünün: «{name}»',
+  ],
+  'impBarcodeDiffers': [
+    'لديك منتج بهذا الاسم باركوده {barcode}. غيّر الاسم أو الباركود.',
+    'You have a product of this name with the barcode {barcode}. Change the name or the barcode.',
+    'Bu adda, barkodu {barcode} olan bir ürününüz var. Adı veya barkodu değiştirin.',
+  ],
+  'impNameAmbiguous': [
+    'لديك أكثر من منتج بهذا الاسم. اكتب الباركود أو الرمز.',
+    'You have several products of this name. Fill in the barcode or the code.',
+    'Bu adda birden çok ürününüz var. Barkodu veya kodu yazın.',
+  ],
+  'impUnitDiffers': [
+    'وحدة هذا المنتج «{name}». لا يغيّرها الاستيراد.',
+    'This product is kept in “{name}”. The import does not change that.',
+    'Bu ürünün birimi «{name}». Alım bunu değiştirmez.',
+  ],
+  'impCurrencyDiffers': [
+    '{column}: أسعار هذا المنتج بعملة {name}. لا يغيّرها الاستيراد.',
+    '{column}: this product is priced in {name}. The import does not change that.',
+    '{column}: bu ürünün fiyatları {name} cinsinden. Alım bunu değiştirmez.',
+  ],
+  'impPackageUnitMissing': [
+    '{column}: وحدة العبوة ناقصة',
+    '{column}: the package has no unit',
+    '{column}: paketin birimi eksik',
+  ],
+  'impPackageUnitTwice': [
+    '{column}: «{text}» هي وحدة المنتج، أو مكررة',
+    '{column}: “{text}” is the product’s own unit, or there twice',
+    '{column}: «{text}» ürünün kendi birimi ya da iki kez yazılmış',
+  ],
+  'impPackageFactorMissing': [
+    '{column}: كم في «{text}»؟ المحتوى ناقص',
+    '{column}: how many does “{text}” hold? That is missing',
+    '{column}: «{text}» içinde kaç tane var? Eksik',
+  ],
+  'impTooManyPackages': [
+    'العبوات أكثر من المسموح ({n})',
+    'More packages than a product can have ({n})',
+    'Bir üründe olabilecekten çok paket ({n})',
+  ],
+  'impNotGoods': [
+    '{column}: لا مخزون لهذا المنتج (خدمة أو بطاقات، أو لا يُتابع مخزونه)',
+    '{column}: no stock is kept of this product (a service, cards, or stock switched off)',
+    '{column}: bu ürünün stoku tutulmuyor (hizmet, kart ya da stok takibi kapalı)',
+  ],
+  'impColCode': [
+    'الرمز',
+    'Code',
+    'Kod',
+  ],
+  'impColName': [
+    'اسم المنتج',
+    'Product name',
+    'Ürün adı',
+  ],
+  'impColBarcode': [
+    'الباركود',
+    'Barcode',
+    'Barkod',
+  ],
+  'impColUnit': [
+    'الوحدة',
+    'Unit',
+    'Birim',
+  ],
+  'impColPrice': [
+    'السعر',
+    'Price',
+    'Fiyat',
+  ],
+  'impColCurrency': [
+    'العملة',
+    'Currency',
+    'Para birimi',
+  ],
+  'impColCost': [
+    'التكلفة',
+    'Cost',
+    'Maliyet',
+  ],
+  'impColCostCurrency': [
+    'عملة التكلفة',
+    'Cost currency',
+    'Maliyet para birimi',
+  ],
+  'impColGroup': [
+    'المجموعة',
+    'Group',
+    'Grup',
+  ],
+  'impColSupplier': [
+    'المورد',
+    'Supplier',
+    'Tedarikçi',
+  ],
+  'impColPackageUnit': [
+    'العبوة {n}',
+    'Package {n}',
+    'Paket {n}',
+  ],
+  'impColPackageFactor': [
+    'محتوى العبوة {n}',
+    'Package {n} holds',
+    'Paket {n} içeriği',
+  ],
+  'impColPackageBarcode': [
+    'باركود العبوة {n}',
+    'Package {n} barcode',
+    'Paket {n} barkodu',
+  ],
+  'impColPackagePrice': [
+    'سعر العبوة {n}',
+    'Package {n} price',
+    'Paket {n} fiyatı',
+  ],
+  'impColStock': [
+    'المخزون: {place}',
+    'Stock: {place}',
+    'Stok: {place}',
+  ],
+  'impSheet': [
+    'المنتجات',
+    'Products',
+    'Ürünler',
+  ],
+  'impSheetHelp': [
+    'شرح',
+    'Help',
+    'Açıklama',
+  ],
+  'impHelpUnits': [
+    'الوحدات',
+    'Units',
+    'Birimler',
+  ],
+  'impHelpCurrencies': [
+    'العملات',
+    'Currencies',
+    'Para birimleri',
+  ],
+  'impPinReason': [
+    'أدخل الرمز السري لاستيراد المنتجات.',
+    'Enter the PIN to import products.',
+    'Ürünleri almak için PIN girin.',
+  ],
+  'impUndoneMany': [
+    '{deleted} حُذفت · {off} أُوقفت · {restored} عادت كما كانت',
+    '{deleted} deleted · {off} switched off · {restored} put back',
+    '{deleted} silindi · {off} kapatıldı · {restored} geri alındı',
+  ],
+  'impUndoKept': [
+    '{n, plural, =1{منتج واحد تغيّر بعد الاستيراد وبقي فيه ما غيّرته} =2{منتجان تغيّرا بعد الاستيراد وبقي فيهما ما غيّرته} few{{n} منتجات تغيّرت بعد الاستيراد وبقي فيها ما غيّرته} many{{n} منتجاً تغيّر بعد الاستيراد وبقي فيه ما غيّرته} other{{n} منتج تغيّر بعد الاستيراد وبقي فيه ما غيّرته}}',
+    '{n, plural, =1{1 product was changed since and kept that} other{{n} products were changed since and kept that}}',
+    '{n, plural, other{{n} ürün sonradan değiştirildi ve bu değişiklikler kaldı}}',
+  ],
 };

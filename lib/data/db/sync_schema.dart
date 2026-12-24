@@ -83,6 +83,8 @@ abstract final class SyncSchema {
     'invoice_items',
     'invoice_returns',
     'invoice_return_items',
+    'purchase_orders',
+    'purchase_order_items',
     'purchases',
     'purchase_items',
     'purchase_returns',
@@ -141,8 +143,8 @@ abstract final class SyncSchema {
     'archived_days': 28,
     'audit_log': 29,
     'devices': 30,
-    // Schema 15 (stock). 46 to 49 are kept free for the prices of suppliers,
-    // purchase orders, batches and serial numbers (schema 16).
+    // Schema 15 (stock). 48 and 49 are kept free for the archive of old
+    // movements.
     'stock_locations': 31,
     'stock_rules': 32,
     'suppliers': 33,
@@ -158,6 +160,9 @@ abstract final class SyncSchema {
     'purchase_returns': 43,
     'purchase_return_items': 44,
     'supplier_transactions': 45,
+    // Schema 17: what was ordered.
+    'purchase_orders': 46,
+    'purchase_order_items': 47,
     'product_groups': 50,
   };
 
@@ -206,6 +211,9 @@ abstract final class SyncSchema {
     'stock_levels',
     'stock_costs',
     'stock_drafts',
+    // The last Excel import and what it changed (schema 17).
+    'import_runs',
+    'import_rows',
   ];
 
   /// The columns every table of [tables] has (added when missing). `uuid`
@@ -336,6 +344,9 @@ abstract final class SyncSchema {
     'purchase_returns',
     'purchase_return_items',
     'supplier_transactions',
+    // App 2.0.6: a counter orders goods and cancels an order.
+    'purchase_orders',
+    'purchase_order_items',
   };
 
   /// What app 1.4a let a client write: the tables whose rows a client that
@@ -421,6 +432,11 @@ abstract final class SyncSchema {
       'user_name': _userName,
       'series_prefix': _prefix,
       'series_no': 'NEW.purchase_no % $numberSpan',
+    },
+    'purchase_orders': {
+      'user_name': _userName,
+      'series_prefix': _prefix,
+      'series_no': 'NEW.order_no % $numberSpan',
     },
     'purchase_returns': {
       'user_name': _userName,
@@ -833,6 +849,9 @@ abstract final class SyncSchema {
     ],
     'purchase_items': [
       'EXISTS (SELECT 1 FROM purchases p WHERE p.id = OLD.purchase_id)',
+    ],
+    'purchase_order_items': [
+      'EXISTS (SELECT 1 FROM purchase_orders p WHERE p.id = OLD.order_id)',
     ],
     'purchase_return_items': [
       'EXISTS (SELECT 1 FROM purchase_returns p '

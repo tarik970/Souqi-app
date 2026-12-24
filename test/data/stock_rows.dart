@@ -36,7 +36,8 @@ Future<int> _quietly(DatabaseExecutor db, Future<int> Function() make) async {
   return id;
 }
 
-/// A new row of [table] (one of `MigrationV15.newTables`); its rowid.
+/// A new row of [table] (one of `MigrationV15.newTables` or
+/// `MigrationV17.newTables`); its rowid.
 Future<int> insertStockRow(DatabaseExecutor db, String table) async {
   final n = ++_n;
   Future<int> parent(Future<int> Function() make) => _quietly(db, make);
@@ -90,6 +91,19 @@ Future<int> insertStockRow(DatabaseExecutor db, String table) async {
       return db.insert('transfer_receipt_items', {
         'receipt_id': await parent(() => insertStockRow(db, 'transfer_receipts')),
         'product_name': 'Tea',
+        'base_qty_thousandths': 1000,
+      });
+    case 'purchase_orders':
+      return db.insert('purchase_orders', {
+        'order_no': 9000 + n,
+        'supplier_id': await parent(() => _supplier(db)),
+        'ordered_at': 1000,
+      });
+    case 'purchase_order_items':
+      return db.insert('purchase_order_items', {
+        'order_id': await parent(() => insertStockRow(db, 'purchase_orders')),
+        'product_name': 'Tea',
+        'qty_thousandths': 1000,
         'base_qty_thousandths': 1000,
       });
     case 'purchases':
@@ -186,6 +200,8 @@ const Map<String, (String, Object?)> stockRowChange = {
   'stock_transfer_items': ('sort_order', 3),
   'transfer_receipts': ('note', 'one carton open'),
   'transfer_receipt_items': ('sort_order', 3),
+  'purchase_orders': ('cancelled_at', 3000),
+  'purchase_order_items': ('sort_order', 3),
   'purchases': ('note', 'paid half'),
   'purchase_items': ('sort_order', 3),
   'purchase_returns': ('note', 'broken'),

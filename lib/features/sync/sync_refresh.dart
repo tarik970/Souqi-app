@@ -191,6 +191,8 @@ class SyncRefresher {
     'purchase_items',
     'purchase_returns',
     'purchase_return_items',
+    'purchase_orders',
+    'purchase_order_items',
     'stock_movements',
   };
 

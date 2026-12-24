@@ -20,6 +20,7 @@ import '../../domain/models/currency.dart';
 import '../../domain/models/debt.dart';
 import '../../domain/models/invoice_settings.dart';
 import '../../domain/models/purchase.dart';
+import '../../domain/models/purchase_order.dart';
 import '../../domain/models/stock.dart';
 import '../../domain/models/supplier.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -188,16 +189,68 @@ class GoodsPaper {
         note: document.reason,
       );
 
-  bool get isPurchase => kind == GoodsPaperKind.purchase;
+  /// AN ORDER (app 2.0.6): what the shop asks for. Prices only when the shop
+  /// put them on it, and only for whoever may see them.
+  factory GoodsPaper.order(
+    PurchaseOrder order, {
+    required bool prices,
+    Supplier? supplier,
+  }) =>
+      GoodsPaper(
+        kind: GoodsPaperKind.order,
+        no: order.seriesNo,
+        prefix: order.seriesPrefix,
+        at: order.orderedAt,
+        supplierName: order.supplierName,
+        supplierIsCash: false,
+        supplierPhone: supplier?.phone ?? order.supplierPhone,
+        supplierAddress: supplier?.address,
+        userName: order.userName,
+        currencyCode: order.currencyCode ?? '',
+        prices: prices && order.currencyCode != null,
+        lines: [
+          for (final item in order.items)
+            GoodsPaperLine(
+              name: item.name,
+              code: item.code,
+              unitName: item.unitName,
+              qtyThousandths: item.qtyThousandths,
+              packageFactorThousandths: item.packageFactorThousandths,
+              baseUnitName: item.baseUnitName,
+              unitPriceMinor: item.unitPriceMinor,
+              totalMinor: item.totalMinor,
+            ),
+        ],
+        subtotalMinor: order.totalMinor ?? 0,
+        totalMinor: order.totalMinor ?? 0,
+        note: order.note,
+        voided: order.state == OrderState.cancelled ||
+            order.state == OrderState.restCancelled,
+      );
+
+  bool get isBack => kind == GoodsPaperKind.goodsBack;
+
+  String title(AppLocalizations l10n) => switch (kind) {
+        GoodsPaperKind.purchase => l10n.purPaperPurchase,
+        GoodsPaperKind.goodsBack => l10n.purPaperReturn,
+        GoodsPaperKind.order => l10n.ordPaperTitle,
+      };
+
+  /// What the last line adds up to: an order only guesses.
+  String totalLabel(AppLocalizations l10n) => kind == GoodsPaperKind.order
+      ? l10n.ordPaperTotal
+      : l10n.totalLabel;
 
   String supplier(AppLocalizations l10n) =>
       supplierIsCash ? l10n.purCashSupplier : supplierName.trim();
 
   String number(AppLocalizations l10n, String shownNo) {
     final text = documentNumber(shownNo, prefix);
-    return isPurchase
-        ? l10n.purPaperPurchaseNo(text)
-        : l10n.purPaperReturnNo(text);
+    return switch (kind) {
+      GoodsPaperKind.purchase => l10n.purPaperPurchaseNo(text),
+      GoodsPaperKind.goodsBack => l10n.purPaperReturnNo(text),
+      GoodsPaperKind.order => l10n.ordPaperNo(text),
+    };
   }
 
   String? from(AppLocalizations l10n, String Function(int no) shown) =>
@@ -206,7 +259,7 @@ class GoodsPaper {
           : l10n.purPaperFromPurchase(documentNumber(shown(ofNo!), ofPrefix));
 }
 
-enum GoodsPaperKind { purchase, goodsBack }
+enum GoodsPaperKind { purchase, goodsBack, order }
 
 class GoodsPaperLine {
   const GoodsPaperLine({
@@ -345,7 +398,7 @@ class GoodsPaperView extends StatelessWidget {
       padding: padding,
       isCopy: isCopy,
       cancelled: p.voided,
-      title: p.isPurchase ? words.purPaperPurchase : words.purPaperReturn,
+      title: p.title(words),
       builder: (style) {
         final l10n = style.l10n;
         final gap = style.gap;
@@ -418,7 +471,7 @@ class GoodsPaperView extends StatelessWidget {
                     code: line.code,
                     text: InvoiceLineText(
                       quantity: line.quantity(s.language),
-                      unitPrice: !p.isPurchase
+                      unitPrice: p.isBack
                           ? null
                           : line.unitPriceMinor == null
                               ? '—'
@@ -445,7 +498,7 @@ class GoodsPaperView extends StatelessWidget {
                 total: l10n.a4ColTotal,
               ),
               showCode: s.showItemCode,
-              showPrice: p.isPurchase,
+              showPrice: !p.isBack,
               base: style.base,
               body: style.body,
               bold: style.bold,
@@ -478,7 +531,7 @@ class GoodsPaperView extends StatelessWidget {
               amount(l10n.purTransport, p.transportMinor),
             if (p.taxMinor > 0) amount(l10n.purTax, p.taxMinor),
             PaperPair(
-              label: l10n.totalLabel,
+              label: p.totalLabel(l10n),
               gap: gap,
               colon: false,
               labelStyle: style.bold.copyWith(fontSize: style.base * 1.3),
@@ -489,12 +542,12 @@ class GoodsPaperView extends StatelessWidget {
             ),
             if (p.paidMinor > 0 && !p.voided) ...[
               amount(
-                p.isPurchase ? l10n.invoicePaidLabel : l10n.purPaperCashBack,
+                p.isBack ? l10n.purPaperCashBack : l10n.invoicePaidLabel,
                 p.paidMinor,
               ),
               if (rest > 0)
                 amount(
-                  p.isPurchase ? l10n.purPaperRest : l10n.purPaperOffDebt,
+                  p.isBack ? l10n.purPaperOffDebt : l10n.purPaperRest,
                   rest,
                 ),
             ],
@@ -502,7 +555,7 @@ class GoodsPaperView extends StatelessWidget {
           if (note.isNotEmpty) ...[
             SizedBox(height: gap * 0.5),
             pair(
-              p.isPurchase ? l10n.receiptNoteLabel : l10n.reasonLabel,
+              p.isBack ? l10n.reasonLabel : l10n.receiptNoteLabel,
               Text(note),
             ),
           ],
@@ -996,7 +1049,7 @@ pw.Document buildA4Goods(
     A4Column(l10n.a4ColItem, flex: 5),
     A4Column(l10n.a4ColUnit, flex: 1.9),
     A4Column(l10n.a4ColQty, flex: 1.4, align: A4Align.end),
-    if (p.prices && p.isPurchase)
+    if (p.prices && !p.isBack)
       A4Column(l10n.a4ColUnitPrice, flex: 2.3, align: A4Align.end),
     if (p.prices) A4Column(l10n.a4ColTotal, flex: 2.5, align: A4Align.end),
   ];
@@ -1041,7 +1094,7 @@ pw.Document buildA4Goods(
           formatQuantity(line.qtyThousandths, locale: kit.language),
           align: A4Align.end,
         ),
-        if (p.prices && p.isPurchase) amount(line.unitPriceMinor),
+        if (p.prices && !p.isBack) amount(line.unitPriceMinor),
         if (p.prices) amount(line.totalMinor, bold: true),
       ],
   ];
@@ -1070,7 +1123,7 @@ pw.Document buildA4Goods(
     copy: copy,
     cancelled: p.voided,
     body: [kit.table(columns, rows)],
-    notesTitle: p.isPurchase ? l10n.receiptNoteLabel : l10n.reasonLabel,
+    notesTitle: p.isBack ? l10n.reasonLabel : l10n.receiptNoteLabel,
     notes: [p.note ?? ''],
     totals: [
       if (p.prices) ...[
@@ -1080,19 +1133,19 @@ pw.Document buildA4Goods(
         if (p.transportMinor > 0) pair(l10n.purTransport, p.transportMinor),
         if (p.taxMinor > 0) pair(l10n.purTax, p.taxMinor),
         kit.pair(
-          l10n.totalLabel,
+          p.totalLabel(l10n),
           kit.amount(p.totalMinor, code, size: 12.5, bold: true),
           bold: true,
           size: 12.5,
         ),
         if (p.paidMinor > 0 && !p.voided) ...[
           pair(
-            p.isPurchase ? l10n.invoicePaidLabel : l10n.purPaperCashBack,
+            p.isBack ? l10n.purPaperCashBack : l10n.invoicePaidLabel,
             p.paidMinor,
           ),
           if (rest > 0)
             pair(
-              p.isPurchase ? l10n.purPaperRest : l10n.purPaperOffDebt,
+              p.isBack ? l10n.purPaperOffDebt : l10n.purPaperRest,
               rest,
             ),
         ],
@@ -1268,8 +1321,11 @@ LedgerPaper goodsPaper(GoodsPaper paper) => LedgerPaper(
       kind: DocumentKind.purchase,
       a4: (context, {required copy}) =>
           buildA4Goods(paper, context: context, copy: copy),
-      fileName: '${paper.isPurchase ? 'purchase' : 'purchase-return'}-'
-          '${documentFileNumber(paper.no, paper.prefix)}',
+      fileName: '${switch (paper.kind) {
+        GoodsPaperKind.purchase => 'purchase',
+        GoodsPaperKind.goodsBack => 'purchase-return',
+        GoodsPaperKind.order => 'order',
+      }}-${documentFileNumber(paper.no, paper.prefix)}',
       caption: (l10n) =>
           '${paper.number(l10n, '${paper.no}')} — ${paper.supplier(l10n)}',
       customerPhone: paper.supplierPhone,

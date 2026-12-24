@@ -95,6 +95,7 @@ class ActivityRepository {
     'invoice': ('invoice_items', 'invoice_id'),
     'return': ('invoice_return_items', 'return_id'),
     'purchase': ('purchase_items', 'purchase_id'),
+    'order': ('purchase_order_items', 'order_id'),
     'transfer': ('stock_transfer_items', 'transfer_id'),
   };
 

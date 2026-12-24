@@ -132,6 +132,8 @@ void main() {
       'authorizeBy:adjustStock', // a write-off
       'authorizeBy:adjustStock', // …taken back
       'authorize:adjustStock', // the minimum
+      'authorize:manageProducts', // its supplier, chosen (2.0.6)…
+      'authorize:manageProducts', // …or none
     ],
     'stock/stock_count_screen.dart': [
       'authorize:manageProducts', // a barcode onto a saved product
@@ -154,6 +156,27 @@ void main() {
     ],
     'stock/place_report_screen.dart': ['authorize:viewStock'],
     'stock/location_screens.dart': [], // inside the settings
+    // ---- Orders, expiry, reports, the import (app 2.0.6) -------------------
+    'purchases/order_screens.dart': [
+      'authorize:receivePurchases', // "What to order"
+      'authorizeBy:receivePurchases', // an order cancelled
+    ],
+    'purchases/order_edit_screen.dart': [], // behind "What to order"
+    'stock/expiry_screen.dart': [
+      'authorize:viewStock', // "Expires soon"
+      'authorizeBy:adjustStock', // "Write off"
+    ],
+    'stock/stock_report_screens.dart': [
+      'authorize:viewStock', // the reports
+      'requireAdminAccess:viewCostProfit', // purchases, price history
+      'authorize:paySuppliers', // what is owed
+    ],
+    'products/import_screen.dart': [
+      'authorize:manageProducts', // the page
+      'requirePinIfSet:bulkPriceCost', // the import
+      'requirePinIfSet:bulkPriceCost', // …taken back
+      'requirePinIfSet:bulkPriceCost', // …gone on with
+    ],
     // ---- Groups, purchases, suppliers (app 2.0.1) --------------------------
     'products/product_groups_screen.dart': ['authorize:manageProducts'],
     'products/correct_cost.dart': [

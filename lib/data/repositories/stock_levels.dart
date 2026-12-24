@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../db/migrations/migration_v17.dart';
 import 'average_costs.dart';
 import 'stock_ledger.dart';
 
@@ -8,9 +9,9 @@ import 'stock_ledger.dart';
 /// in a backup — and so made again here, after a restore and on a device
 /// that joined a shop, and CHECKED at night (docs/inventory-design.md §2.6).
 abstract final class StockLevels {
-  static const String _sums =
+  static final String _sums =
       'SELECT m.product_id, m.location_id, SUM(m.qty_thousandths) AS qty, '
-      "MAX(CASE WHEN m.type IN ('OPENING', 'COUNT') THEN m.moved_at END) "
+      'MAX(CASE WHEN ${MigrationV17.standingCount('m')} THEN m.moved_at END) '
       'AS counted_at, '
       "MAX(CASE WHEN m.type = 'SALE' THEN m.moved_at END) AS last_sale_at "
       'FROM stock_movements m '

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/migrations/migration_v15.dart';
+import 'package:souqi/data/db/migrations/migration_v17.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -227,6 +228,10 @@ final Set<String> v15NewTables = {
   'stock_levels',
   'stock_costs',
   'stock_drafts',
+  // Version 17 (orders and the Excel import, app 2.0.6).
+  ...MigrationV17.newTables,
+  'import_runs',
+  'import_rows',
 };
 
 /// The columns version 15 appended to the tables that were there: empty in

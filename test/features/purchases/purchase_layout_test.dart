@@ -9,7 +9,9 @@ import 'package:souqi/data/repositories/supplier_merge_repository.dart';
 import 'package:souqi/data/repositories/supplier_repository.dart';
 import 'package:souqi/domain/models/pricing.dart';
 import 'package:souqi/domain/models/supplier.dart';
+import 'package:souqi/domain/models/product_import.dart';
 import 'package:souqi/features/home/home_screen.dart';
+import 'package:souqi/features/products/import_screen.dart';
 import 'package:souqi/features/products/correct_cost.dart';
 import 'package:souqi/features/products/package_edit_screen.dart';
 import 'package:souqi/features/products/product_form_screen.dart';
@@ -17,6 +19,8 @@ import 'package:souqi/features/products/product_groups_screen.dart';
 import 'package:souqi/features/products/products_screen.dart';
 import 'package:souqi/features/profit/profit_screen.dart';
 import 'package:souqi/features/purchases/changed_costs_screen.dart';
+import 'package:souqi/features/purchases/order_edit_screen.dart';
+import 'package:souqi/features/purchases/order_screens.dart';
 import 'package:souqi/features/purchases/purchase_detail_screen.dart';
 import 'package:souqi/features/purchases/purchase_form_screen.dart';
 import 'package:souqi/features/purchases/purchase_paper_screens.dart';
@@ -29,14 +33,32 @@ import 'package:souqi/features/purchases/supplier_payment_screen.dart';
 import 'package:souqi/features/purchases/suppliers_screen.dart';
 import 'package:souqi/features/purchases/to_pay_screen.dart';
 import 'package:souqi/features/stats/stats_screen.dart';
+import 'package:souqi/features/stock/expiry_screen.dart';
 import 'package:souqi/features/stock/stock_count_screen.dart';
 import 'package:souqi/features/stock/stock_list_screen.dart';
+import 'package:souqi/features/stock/stock_product_screen.dart';
+import 'package:souqi/features/stock/stock_report_screens.dart';
 import 'package:souqi/features/stock/stock_value_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../landscape/landscape_seed.dart';
 import '../turkish_test_kit.dart' show loadAppFonts;
 import 'purchase_test_kit.dart';
+
+/// What a file would do, its rows of [kind] on screen.
+Widget _preview(ImportKind kind) => Scaffold(
+      body: ImportPreview(
+        check: busyImport,
+        fileName: 'قائمة الأسعار الجديدة كانون الأول 2026 (النسخة الأخيرة).xlsx',
+        places: const {1: 'المستودع الكبير خلف سوق الهال'},
+        shown: kind,
+        create: false,
+        update: false,
+        onShown: (_) {},
+        onCreate: (_) {},
+        onUpdate: (_) {},
+      ),
+    );
 
 /// THE PURCHASE SCREENS ON THE SMALLEST PHONE (app 2.0.1): 360×640 at font
 /// scale 1.3 with the REAL fonts and the app's theme, in Arabic, English and
@@ -55,7 +77,7 @@ void main() {
     await shop.close();
   });
 
-  /// [busyPurchases], as a [StockShop].
+  /// [busyOrders], as a [StockShop].
   Future<void> seed(WidgetTester tester) async {
     shop = await onDb(
       tester,
@@ -66,7 +88,7 @@ void main() {
       await shop.db.rawDelete(
         "DELETE FROM sqlite_sequence WHERE name = 'products'",
       );
-      await busyPurchases(shop.database);
+      await busyOrders(shop.database);
       shop.place = (await shop.stock.here())!.id;
       return true;
     });
@@ -148,6 +170,31 @@ void main() {
         ('the stock', () => const StockListScreen()),
         ('counting', () => const StockCountScreen()),
         ('the stock value', () => const StockValueScreen()),
+        // App 2.0.6: what to order, the orders, expiry, the reports, Excel.
+        ('what to order', () => const WhatToOrderScreen()),
+        ('an order being made', () => const OrderEditScreen(supplierId: 2)),
+        ('an empty order', () => const OrderEditScreen(suggest: false)),
+        ('the orders', () => const OrdersScreen()),
+        ('an order, part of it here', () => const OrderScreen(orderId: 1)),
+        ('a cancelled order', () => const OrderScreen(orderId: 2)),
+        ('the paper of an order', () => const OrderPaperScreen(orderId: 1)),
+        ('expires soon', () => const ExpiryScreen()),
+        ('the reports', () => const StockReportsScreen()),
+        ('slow movers', () => const SlowMoversScreen()),
+        ('stock on a past day', () => const PastStockScreen()),
+        ('what was bought', () => const PurchasesReportView()),
+        (
+          'the prices of a product',
+          () => PriceHistoryView(product: sidewaysStockProduct),
+        ),
+        ('what is owed by age', () => const OwedReportScreen()),
+        ('importing', () => const ProductImportScreen()),
+        for (final kind in ImportKind.values)
+          ('a file, ${kind.name}', () => _preview(kind)),
+        (
+          'the page of a product',
+          () => StockProductScreen(product: sidewaysStockProduct),
+        ),
         ('the profit', () => const ProfitScreen()),
         ('the statistics', () => const StatsScreen()),
         ('the product form',

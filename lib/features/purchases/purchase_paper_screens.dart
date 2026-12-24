@@ -10,6 +10,7 @@ import '../debts/debt_output.dart';
 import '../debts/receipt_screen.dart' show StatementPeriod;
 import '../invoice/invoice_providers.dart';
 import '../stock/location_providers.dart';
+import 'order_providers.dart';
 import 'purchase_papers.dart';
 import 'purchase_providers.dart';
 
@@ -89,6 +90,34 @@ class PurchaseReturnPaperScreen extends ConsumerWidget {
                     place: place,
                     supplier:
                         ref.watch(supplierProvider(document.supplierId)).value,
+                  ),
+          ),
+      paper: goodsPaper,
+    );
+  }
+}
+
+/// An order (app 2.0.6): what is sent to the supplier. Never marked "copy" —
+/// it is the same request however often it is sent.
+class OrderPaperScreen extends ConsumerWidget {
+  const OrderPaperScreen({super.key, required this.orderId});
+
+  final int orderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prices = ref.watch(seesCostsProvider);
+    return _PaperPage<GoodsPaper>(
+      title: AppLocalizations.of(context).ordPaperTitle,
+      copy: false,
+      data: ref.watch(orderProvider(orderId)).whenData(
+            (order) => order == null
+                ? null
+                : GoodsPaper.order(
+                    order,
+                    prices: prices,
+                    supplier:
+                        ref.watch(supplierProvider(order.supplierId)).value,
                   ),
           ),
       paper: goodsPaper,

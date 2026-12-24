@@ -67,8 +67,8 @@ class SupplierMergeInfo {
 /// customers (`CustomerMergeRepository`, where every rule is explained), on
 /// the main device or a device on its own, in ONE transaction:
 ///
-/// - the merged supplier's PURCHASES, the GOODS SENT BACK to it and the
-///   PRODUCTS bought from it go to the supplier that is kept (what a paper
+/// - the merged supplier's PURCHASES, its ORDERS (app 2.0.6), the GOODS
+///   SENT BACK to it and the PRODUCTS bought from it go to the supplier that is kept (what a paper
 ///   printed — the name — never changes);
 /// - ITS BALANCE, CURRENCY BY CURRENCY, by ledger entries of type
 ///   ADJUSTMENT: one brings the merged account to zero, and on the kept one
@@ -106,6 +106,7 @@ class SupplierMergeRepository {
     ('products', 'products'),
     ('purchases', 'purchases'),
     ('returns', 'purchase_returns'),
+    ('orders', 'purchase_orders'),
   ];
 
   static const List<String> _facts = [

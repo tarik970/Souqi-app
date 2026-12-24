@@ -59,6 +59,7 @@ class PurchaseLine {
     this.discountMinor = 0,
     this.expiresAt,
     this.shelfThousandths,
+    this.orderItemId,
   });
 
   final int productId;
@@ -99,6 +100,9 @@ class PurchaseLine {
   /// "In the shop before this delivery": counts a product that was never
   /// counted, in base units; null = not asked.
   final int? shelfThousandths;
+
+  /// The line of an order it is received for (app 2.0.6); null = none.
+  final int? orderItemId;
 
   /// In base units: what is paid for…
   int get paidBaseThousandths =>
@@ -175,6 +179,7 @@ class PurchaseLine {
         shelfThousandths: shelfThousandths == null
             ? this.shelfThousandths
             : shelfThousandths(),
+        orderItemId: orderItemId,
       );
 
   Map<String, Object?> toJson() => {
@@ -194,6 +199,7 @@ class PurchaseLine {
         if (discountMinor != 0) 'discount': discountMinor,
         'expires': ?expiresAt?.millisecondsSinceEpoch,
         'shelf': ?shelfThousandths,
+        'order_item': ?orderItemId,
       };
 
   factory PurchaseLine.fromJson(Map<String, Object?> json) => PurchaseLine(
@@ -213,6 +219,7 @@ class PurchaseLine {
         discountMinor: (json['discount'] as int?) ?? 0,
         expiresAt: _at(json['expires']),
         shelfThousandths: json['shelf'] as int?,
+        orderItemId: json['order_item'] as int?,
       );
 }
 
@@ -675,6 +682,7 @@ class PurchaseItem {
     this.returnedThousandths = 0,
     this.fromCodeStock = false,
     this.codesLoaded = 0,
+    this.orderItemId,
   });
 
   final int id;
@@ -710,6 +718,9 @@ class PurchaseItem {
   final bool fromCodeStock;
   final int codesLoaded;
 
+  /// The line of the order it came for (app 2.0.6).
+  final int? orderItemId;
+
   int get returnableThousandths => baseThousandths - returnedThousandths;
 
   /// Cards bought and not loaded yet.
@@ -740,6 +751,7 @@ class PurchaseItem {
         returnedThousandths: (map['returned_thousandths'] as int?) ?? 0,
         fromCodeStock: map['from_code_stock'] == 1,
         codesLoaded: (map['codes_loaded'] as int?) ?? 0,
+        orderItemId: map['order_item_id'] as int?,
       );
 }
 

@@ -21,9 +21,18 @@ import 'supplier_form_screen.dart';
 /// With [pick] it is the picker of a delivery: a tap pops the [Supplier],
 /// and "New supplier" takes the name that was typed.
 class SuppliersScreen extends ConsumerStatefulWidget {
-  const SuppliersScreen({super.key, this.pick = false, this.mergeOf});
+  const SuppliersScreen({
+    super.key,
+    this.pick = false,
+    this.mergeOf,
+    this.withoutCash = false,
+  });
 
   final bool pick;
+
+  /// Picking whom something is ordered from (app 2.0.6): "Cash purchase" is
+  /// nobody to order from.
+  final bool withoutCash;
 
   /// Picking whom this supplier is merged into (app 2.0.5): neither itself
   /// nor the built-in one, and nobody new.
@@ -110,9 +119,10 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
         ),
         children: [
           for (final account in accounts)
-            if (widget.mergeOf == null ||
-                account.supplier.id != widget.mergeOf &&
-                    !account.supplier.isCash)
+            if (!(widget.withoutCash && account.supplier.isCash) &&
+                (widget.mergeOf == null ||
+                    account.supplier.id != widget.mergeOf &&
+                        !account.supplier.isCash))
               ListTile(
                 key: ValueKey('supplier-${account.supplier.id}'),
                 enabled: account.supplier.isActive || !widget.pick,

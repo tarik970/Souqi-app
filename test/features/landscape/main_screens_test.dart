@@ -7,11 +7,16 @@ import 'package:souqi/features/currencies/currencies_screen.dart';
 import 'package:souqi/features/customers/customers_screen.dart';
 import 'package:souqi/features/home/home_screen.dart';
 import 'package:souqi/features/invoice/invoice_settings_screen.dart';
+import 'package:souqi/domain/models/product_import.dart';
+import 'package:souqi/features/products/import_screen.dart';
 import 'package:souqi/features/products/product_groups_screen.dart';
 import 'package:souqi/features/products/products_screen.dart';
 import 'package:souqi/features/purchases/changed_costs_screen.dart';
+import 'package:souqi/features/purchases/order_edit_screen.dart';
+import 'package:souqi/features/purchases/order_screens.dart';
 import 'package:souqi/features/purchases/purchase_detail_screen.dart';
 import 'package:souqi/features/purchases/purchase_form_screen.dart';
+import 'package:souqi/features/purchases/purchase_paper_screens.dart';
 import 'package:souqi/features/purchases/purchase_return_screen.dart';
 import 'package:souqi/features/purchases/purchases_screen.dart';
 import 'package:souqi/features/purchases/supplier_account_screen.dart';
@@ -25,7 +30,9 @@ import 'package:souqi/features/setup/setup_screen.dart';
 import 'package:souqi/features/stats/stats_screen.dart';
 import 'package:souqi/features/stock/stock_count_screen.dart';
 import 'package:souqi/features/stock/stock_list_screen.dart';
+import 'package:souqi/features/stock/expiry_screen.dart';
 import 'package:souqi/features/stock/stock_product_screen.dart';
+import 'package:souqi/features/stock/stock_report_screens.dart';
 import 'package:souqi/features/stock/stock_value_screen.dart';
 import 'package:souqi/features/units/units_screen.dart';
 
@@ -244,6 +251,102 @@ void main() {
       seed: busyPurchases,
       features: everything,
       build: () => const StockListScreen(),
+    ),
+    SidewaysScreen(
+      'what to order',
+      seed: busyOrders,
+      features: everything,
+      build: () => const WhatToOrderScreen(),
+    ),
+    SidewaysScreen(
+      'an order being made',
+      seed: busyOrders,
+      features: everything,
+      build: () => const OrderEditScreen(supplierId: 2),
+    ),
+    SidewaysScreen(
+      'the orders',
+      seed: busyOrders,
+      features: everything,
+      build: () => const OrdersScreen(),
+    ),
+    SidewaysScreen(
+      'an order',
+      seed: busyOrders,
+      features: everything,
+      build: () => const OrderScreen(orderId: 1),
+    ),
+    SidewaysScreen(
+      'the paper of an order',
+      seed: busyOrders,
+      features: everything,
+      build: () => const OrderPaperScreen(orderId: 1),
+    ),
+    SidewaysScreen(
+      'expires soon',
+      seed: busyOrders,
+      features: everything,
+      build: () => const ExpiryScreen(),
+    ),
+    SidewaysScreen(
+      'the reports of stock',
+      seed: busyOrders,
+      features: everything,
+      build: () => const StockReportsScreen(),
+    ),
+    SidewaysScreen(
+      'slow movers',
+      seed: busyOrders,
+      features: everything,
+      build: () => const SlowMoversScreen(),
+    ),
+    SidewaysScreen(
+      'stock on a past day',
+      seed: busyOrders,
+      features: everything,
+      build: () => const PastStockScreen(),
+    ),
+    SidewaysScreen(
+      'what was bought',
+      seed: busyOrders,
+      features: everything,
+      build: () => const PurchasesReportView(),
+    ),
+    SidewaysScreen(
+      'the prices of a product',
+      seed: busyOrders,
+      features: everything,
+      build: () => PriceHistoryView(product: sidewaysStockProduct),
+    ),
+    SidewaysScreen(
+      'what is owed by age',
+      seed: busyOrders,
+      features: everything,
+      build: () => const OwedReportScreen(),
+    ),
+    SidewaysScreen(
+      'products from Excel',
+      seed: busyOrders,
+      features: everything,
+      build: () => const ProductImportScreen(),
+    ),
+    SidewaysScreen(
+      'what an Excel file would do',
+      seed: busyShop,
+      features: everything,
+      build: () => Scaffold(
+        body: ImportPreview(
+          check: busyImport,
+          fileName: 'list.xlsx',
+          places: const {1: 'المستودع'},
+          shown: ImportKind.update,
+          create: true,
+          update: true,
+          onShown: (_) {},
+          onCreate: (_) {},
+          onUpdate: (_) {},
+        ),
+      ),
     ),
     SidewaysScreen(
       'settings, a shop that keeps stock',

@@ -112,7 +112,9 @@ List<String> purchaseAuditFacts(
           AuditAction.purchaseCorrectAnyway ||
           AuditAction.purchaseReturn ||
           AuditAction.supplierReversal ||
-          AuditAction.supplierAdjustment:
+          AuditAction.supplierAdjustment ||
+          AuditAction.orderSend ||
+          AuditAction.orderCancel:
       return [
         ?doc('doc'),
         ?_named(l10n, details['supplier']),
@@ -197,6 +199,8 @@ String? purchaseHandInTitle(
     'purchase' => l10n.purHandInPurchase(doc, supplier),
     'purchase_void' => l10n.purHandInVoid(doc, supplier),
     'purchase_return' => l10n.purHandInReturn(doc, supplier),
+    'order' => l10n.ordHandIn(doc, supplier),
+    'order_cancel' => l10n.ordHandInCancel(doc, supplier),
     'supplier_entry' =>
       l10n.purHandInEntry(auditCash(line, money) ?? '', supplier),
     _ => null,

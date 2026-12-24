@@ -92,6 +92,8 @@ abstract final class ShopCopy {
     'counters',
     'local_setting_keys',
     'stock_drafts',
+    'import_rows',
+    'import_runs',
   ];
 
   /// HUB: writes the copy to [path].

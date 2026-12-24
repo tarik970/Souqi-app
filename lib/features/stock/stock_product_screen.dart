@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/device_gate.dart';
+import '../../config/features.dart';
 import '../../core/format/region_format.dart';
 import '../../core/logging/error_log.dart';
 import '../../core/money/money_format.dart';
@@ -13,11 +14,16 @@ import '../../domain/models/permission.dart';
 import '../../domain/models/hub_only.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/stock.dart';
+import '../../domain/models/supplier.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../purchases/order_providers.dart';
+import '../purchases/purchase_providers.dart';
+import '../purchases/suppliers_screen.dart';
 import '../security/audit_providers.dart';
 import '../users/authorize.dart';
 import 'stock_dialogs.dart';
 import 'stock_providers.dart';
+import 'stock_report_screens.dart' show openPriceHistory;
 import 'stock_text.dart';
 
 /// THE STOCK OF ONE PRODUCT (app 2.0.0, docs/inventory-design.md §6.3): how
@@ -79,7 +85,7 @@ class _StockProductScreenState extends ConsumerState<StockProductScreen> {
   Future<void> _count(StockOnHand? stock, String unit) async {
     if (!await authorize(context, Permission.adjustStock) || !mounted) return;
     final repository = ref.read(stockRepositoryProvider);
-    final counted = await showDialog<int>(
+    final counted = await showDialog<CountChoice>(
       context: context,
       builder: (_) => StockCountDialog(
         name: widget.product.name,
@@ -92,7 +98,8 @@ class _StockProductScreenState extends ConsumerState<StockProductScreen> {
       (place) => repository.count(
         productId: _id,
         locationId: place,
-        countedThousandths: counted,
+        countedThousandths: counted.qtyThousandths,
+        expiresAt: counted.expiresAt,
       ),
     );
   }
@@ -155,6 +162,8 @@ class _StockProductScreenState extends ConsumerState<StockProductScreen> {
         name: widget.product.name,
         unitName: unit,
         minThousandths: stock?.minThousandths,
+        fillToThousandths: stock?.fillToThousandths,
+        withFill: featureOn(Feature.purchases),
       ),
     );
     if (choice == null || !mounted) return;
@@ -163,8 +172,37 @@ class _StockProductScreenState extends ConsumerState<StockProductScreen> {
         productId: _id,
         locationId: place,
         minThousandths: choice.minThousandths,
+        fillToThousandths: () => choice.fillToThousandths,
       ),
     );
+  }
+
+  /// Whom it is ordered from: the shop's rule, like the minimum.
+  Future<void> _pickSupplier() async {
+    if (!await authorize(context, Permission.manageProducts) || !mounted) {
+      return;
+    }
+    final picked = await Navigator.of(context).push(
+      MaterialPageRoute<Supplier>(
+        builder: (_) => const SuppliersScreen(pick: true, withoutCash: true),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _writeSupplier(picked.id);
+  }
+
+  Future<void> _setSupplier(int? supplierId) async {
+    if (!await authorize(context, Permission.manageProducts) || !mounted) {
+      return;
+    }
+    await _writeSupplier(supplierId);
+  }
+
+  Future<void> _writeSupplier(int? supplierId) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final products = container.read(productRepositoryProvider);
+    await _change((_) => products.setSupplier(_id, supplierId));
+    refreshOrders(container);
   }
 
   @override
@@ -195,6 +233,17 @@ class _StockProductScreenState extends ConsumerState<StockProductScreen> {
       if (stock?.lastSaleAt case final at?)
         l10n.stkLastSale(paperDateTime(at.toLocal(), language: locale)),
     ];
+
+    final minimum = stock?.minThousandths == null
+        ? l10n.stkMinimumNone
+        : stockQty(stock!.minThousandths!, unit, locale: locale);
+    // Whom it is ordered from (app 2.0.6).
+    final buys = featureOn(Feature.purchases);
+    final supplierId =
+        buys ? ref.watch(productSupplierProvider(_id)).value : null;
+    final supplier = supplierId == null
+        ? null
+        : ref.watch(supplierProvider(supplierId)).value;
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.product.name)),
@@ -290,12 +339,16 @@ class _StockProductScreenState extends ConsumerState<StockProductScreen> {
                   leading: const Icon(Icons.notifications_none),
                   title: Text(l10n.stkMinimum),
                   subtitle: Text(
-                    stock?.minThousandths == null
-                        ? l10n.stkMinimumNone
-                        : stockQty(
-                            stock!.minThousandths!,
-                            unit,
-                            locale: locale,
+                    stock?.fillToThousandths == null ||
+                            !featureOn(Feature.purchases)
+                        ? minimum
+                        : l10n.stkMinimumFill(
+                            minimum,
+                            stockQty(
+                              stock!.fillToThousandths!,
+                              unit,
+                              locale: locale,
+                            ),
                           ),
                   ),
                   trailing: const Icon(Icons.edit_outlined),
@@ -303,6 +356,34 @@ class _StockProductScreenState extends ConsumerState<StockProductScreen> {
                   onTap: () => _minimum(stock, unit),
                 ),
               ),
+              if (buys)
+                HubOnly(
+                  child: ListTile(
+                    key: const ValueKey('stock-product-supplier'),
+                    leading: const Icon(Icons.local_shipping_outlined),
+                    title: Text(l10n.ordUsualSupplier),
+                    subtitle: Text(supplier?.name ?? l10n.ordSupplierAuto),
+                    trailing: supplierId == null || DeviceGate.isClient
+                        ? const Icon(Icons.edit_outlined)
+                        : IconButton(
+                            key: const ValueKey('stock-product-supplier-none'),
+                            tooltip: l10n.ordSupplierAuto,
+                            icon: const Icon(Icons.clear),
+                            onPressed: () => _setSupplier(null),
+                          ),
+                    enabled: !DeviceGate.isClient,
+                    onTap: _pickSupplier,
+                  ),
+                ),
+              if (buys && ref.watch(seesCostsProvider))
+                ListTile(
+                  key: const ValueKey('stock-product-prices'),
+                  leading: const Icon(Icons.trending_up),
+                  title: Text(l10n.repPrices),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      openPriceHistory(context, product: widget.product),
+                ),
               const Divider(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
@@ -364,7 +445,10 @@ class StockMovementTile extends ConsumerWidget {
       if (line.reversed) l10n.stkCancelled,
     ];
     final title = [
-      stockMovementText(l10n, line.type),
+      if (line.undoesCount)
+        l10n.stkMoveCountUndone
+      else
+        stockMovementText(l10n, line.type),
       if (line.docNo case final no?)
         isolateForRtl(l10n.localeName, localizeDigitShapes(no, locale)),
     ].join(' ');

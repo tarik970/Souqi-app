@@ -927,6 +927,10 @@ class SupplierBook {
         'h.total_minor, h.total_base_minor, h.paid_minor, h.currency_code, '
         'h.purchased_at FROM purchases h '
         'JOIN suppliers s ON s.id = h.supplier_id',
+    // (Orders, app 2.0.6: no money and no goods, but none may vanish.)
+    'purchase_orders': 'SELECT o.uuid, s.uuid AS supplier, o.order_no, '
+        'o.ordered_at, o.currency_code, o.note FROM purchase_orders o '
+        'JOIN suppliers s ON s.id = o.supplier_id',
     'purchase_returns': 'SELECT r.uuid, s.uuid AS supplier, r.return_no, '
         'r.total_minor, r.cash_minor, r.currency_code FROM purchase_returns r '
         'JOIN suppliers s ON s.id = r.supplier_id',
@@ -962,6 +966,51 @@ class SupplierBook {
         _made[table]!.putIfAbsent(key, () => (device, value));
       }
     }
+  }
+
+  /// WHAT NOBODY WROTE BUT THE SYNC: a purchase voided or corrected
+  /// "anyway", whose rest arrived afterwards, takes that rest back at once
+  /// (`PurchaseRepository.finishForcedVoids`) — the exact opposite of an
+  /// entry of such a purchase, or of one it corrected. Only those: any
+  /// other entry the book does not know still breaks the law. (Seed 30076:
+  /// it came with a hand-in, and nobody worked before the laws were asked.)
+  Future<List<Map<String, Object?>>> _takenBackBySync(Database db) async {
+    final purchases = {
+      for (final row in await db.query('purchases')) row['id']! as int: row,
+    };
+    final forced = <int>{};
+    for (final row in await db.query(
+      'audit_log',
+      where: "entity_type = 'purchase' AND action IN (?, ?)",
+      whereArgs: [
+        AuditAction.purchaseVoidAnyway.db,
+        AuditAction.purchaseCorrectAnyway.db,
+      ],
+    )) {
+      var id = row['entity_id'] as int?;
+      while (id != null && forced.add(id)) {
+        id = purchases[id]?['corrects_id'] as int?;
+      }
+    }
+    final entries = {
+      for (final row in await db.query('supplier_transactions'))
+        row['id']! as int: row,
+    };
+    final held = await _held(db, 'supplier_transactions');
+    return [
+      for (final row in entries.values)
+        if (entries[row['reverses_id']] case final entry?
+            when row['type'] == 'REVERSAL' &&
+                !_made['supplier_transactions']!
+                    .containsKey(SyncSchema.uuidText(row['uuid'])) &&
+                forced.contains(entry['purchase_id']) &&
+                purchases[entry['purchase_id']]?['voided_at'] != null &&
+                row['supplier_id'] == entry['supplier_id'] &&
+                row['currency_code'] == entry['currency_code'] &&
+                row['amount_minor'] == entry['amount_minor'] &&
+                row['direction'] == -(entry['direction']! as int))
+          held[SyncSchema.uuidText(row['uuid'])]!,
+    ];
   }
 
   /// Everything in the book is on the main device as it was written, and
@@ -1003,7 +1052,10 @@ class SupplierBook {
     }
     if (!whole) return;
     final sums = <String, int>{};
-    for (final (_, facts) in _made['supplier_transactions']!.values) {
+    for (final facts in [
+      for (final (_, facts) in _made['supplier_transactions']!.values) facts,
+      ...await _takenBackBySync(main.db),
+    ]) {
       final key = '${one('${facts['supplier']}')} ${facts['currency_code']}';
       sums[key] = (sums[key] ?? 0) +
           (facts['direction']! as int) * (facts['amount_minor']! as int);
@@ -1019,6 +1071,10 @@ class SupplierBook {
     there.removeWhere((_, owed) => owed == 0);
     expect(there, sums,
         reason: '$when — what is owed to every supplier is what was '
-            'recorded, on whatever device');
+            'recorded, on whatever device; entries nobody wrote down: ${{
+          for (final MapEntry(:key, :value)
+              in (await _held(main.db, 'supplier_transactions')).entries)
+            if (!_made['supplier_transactions']!.containsKey(key)) key: value,
+        }}');
   }
 }

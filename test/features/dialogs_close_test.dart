@@ -138,6 +138,10 @@ import 'package:souqi/features/products/correct_cost.dart';
 import 'package:souqi/features/products/product_groups.dart';
 import 'package:souqi/features/products/product_groups_screen.dart';
 import 'package:souqi/features/purchases/changed_costs_screen.dart';
+import 'package:souqi/domain/models/purchase_order.dart';
+import 'package:souqi/features/products/import_screen.dart';
+import 'package:souqi/features/purchases/order_edit_screen.dart';
+import 'package:souqi/features/purchases/order_screens.dart';
 import 'package:souqi/features/purchases/purchase_detail_screen.dart';
 import 'package:souqi/features/purchases/purchase_dialogs.dart';
 import 'package:souqi/features/purchases/purchase_form_screen.dart';
@@ -155,7 +159,9 @@ import 'package:souqi/domain/models/stock.dart';
 import 'package:souqi/features/stock/stock_count_screen.dart';
 import 'package:souqi/features/stock/stock_dialogs.dart';
 import 'package:souqi/features/stock/stock_list_screen.dart';
+import 'package:souqi/features/stock/expiry_screen.dart';
 import 'package:souqi/features/stock/stock_product_screen.dart';
+import 'package:souqi/features/stock/stock_report_screens.dart';
 import 'package:souqi/features/stock/stock_settings.dart';
 import 'package:souqi/features/stock/stock_value_screen.dart';
 import 'package:souqi/data/repositories/location_repository.dart';
@@ -3327,6 +3333,123 @@ void main() {
       shown: find.byType(ProductGroupsScreen),
       button: find.byType(BackButton),
       isPage: true,
+    ),
+    Closable(
+      'what to order page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const WhatToOrderScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(WhatToOrderScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'order page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const OrderEditScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(OrderEditScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'orders page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const OrdersScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(OrdersScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'expires soon page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ExpiryScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(ExpiryScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'stock reports page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const StockReportsScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(StockReportsScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'import page',
+      home: host((context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ProductImportScreen()),
+          )),
+      seed: _buyingShop,
+      open: openHost,
+      shown: find.byType(ProductImportScreen),
+      button: find.byType(BackButton),
+      isPage: true,
+    ),
+    Closable(
+      'order: how many dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const OrderQtyDialog(
+              line: OrderLine(
+                productId: 1,
+                name: 'Sugar',
+                baseUnitName: 'piece',
+                qtyThousandths: 3000,
+              ),
+              packages: [],
+              units: {},
+              isNew: false,
+            ),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('order-qty-dialog')),
+      button: dialogCancel,
+      keyboard: true,
+    ),
+    Closable(
+      'order: leave without saving dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const OrderDiscardDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('order-discard-dialog')),
+      button: find.byKey(const ValueKey('order-stay')),
+    ),
+    Closable(
+      'import: sure dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const ImportSureDialog(count: 3, forgets: true),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('import-sure-dialog')),
+      button: dialogCancel,
+    ),
+    Closable(
+      'import: undo dialog',
+      home: host((context) => showDialog<void>(
+            context: context,
+            builder: (_) => const ImportUndoDialog(),
+          )),
+      open: openHost,
+      shown: find.byKey(const ValueKey('import-undo-dialog')),
+      button: dialogCancel,
     ),
     Closable(
       'purchase: reason dialog',

@@ -313,6 +313,25 @@ void main() {
               reason: why);
         }
       }
+      // All of them read at once (app 2.0.6, stock on a past day): the same.
+      final all = [
+        for (final row in await db.query('products', columns: ['id']))
+          row['id']! as int,
+      ];
+      final together = await AverageCosts.at(
+        db,
+        all,
+        DateTime.now().add(const Duration(days: 1)),
+        since: await AverageCosts.since(db),
+      );
+      expect(together, isNotEmpty);
+      for (final id in all) {
+        final alone = await AverageCosts.of(db, id);
+        expect(together[id]?.averageE6, alone.averageE6, reason: 'product $id');
+        expect(together[id]?.currencyCode,
+            alone.averageE6 == null ? isNull : alone.currencyCode,
+            reason: 'product $id');
+      }
     });
 
     test('changed costs, with the price that keeps the margin', () async {

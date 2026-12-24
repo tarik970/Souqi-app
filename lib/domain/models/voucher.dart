@@ -701,6 +701,17 @@ enum AuditAction {
   purchaseCorrectAnyway('PURCHASE_CORRECT_ANYWAY'),
   purchaseReturn('PURCHASE_RETURN'),
 
+  /// An order kept as sent to a supplier (app 2.0.6): its number, how many
+  /// products; and an order, or what was still open of it, cancelled.
+  orderSend('ORDER_SEND'),
+  orderCancel('ORDER_CANCEL'),
+
+  /// Products and opening stock taken from an Excel file (app 2.0.6): the
+  /// file, how many were made, changed, skipped and counted — ONE line for
+  /// the whole file; and the undo of it.
+  productImport('PRODUCT_IMPORT'),
+  productImportUndo('PRODUCT_IMPORT_UNDO'),
+
   /// An entry of a supplier's account cancelled, a starting balance or a
   /// correction written.
   supplierReversal('SUPPLIER_REVERSAL'),

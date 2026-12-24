@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/widgets/numeric_input.dart';
 import '../../domain/models/stock.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../debts/debt_widgets.dart' show DateRow;
 import 'stock_text.dart';
 
 /// The dialogs of one product's stock (app 2.0.0). Each owns its fields and
@@ -61,7 +62,15 @@ int? _typed(String text) {
   return qty == null || qty < 0 ? null : qty;
 }
 
-/// "How many are there?" Pops the count in thousandths.
+/// What was counted, and the date on the packages.
+class CountChoice {
+  const CountChoice(this.qtyThousandths, {this.expiresAt});
+
+  final int qtyThousandths;
+  final DateTime? expiresAt;
+}
+
+/// "How many are there?" Pops a [CountChoice].
 class StockCountDialog extends ConsumerStatefulWidget {
   const StockCountDialog({
     super.key,
@@ -87,6 +96,7 @@ class StockCountDialog extends ConsumerStatefulWidget {
 
 class _StockCountDialogState extends ConsumerState<StockCountDialog> {
   final _qty = TextEditingController();
+  DateTime? _expires;
   String? _error;
 
   @override
@@ -101,7 +111,7 @@ class _StockCountDialogState extends ConsumerState<StockCountDialog> {
       setState(() => _error = AppLocalizations.of(context).stkQtyInvalid);
       return;
     }
-    Navigator.of(context).pop(qty);
+    Navigator.of(context).pop(CountChoice(qty, expiresAt: _expires));
   }
 
   @override
@@ -143,6 +153,18 @@ class _StockCountDialogState extends ConsumerState<StockCountDialog> {
             },
             onSubmitted: _save,
           ),
+          // The date on the packages (app 2.0.6, §11.3); nobody has to.
+          if (widget.message == null) ...[
+            const SizedBox(height: 16),
+            DateRow(
+              key: const ValueKey('stock-count-expires'),
+              label: l10n.purExpires,
+              value: _expires,
+              placeholder: l10n.purNoDate,
+              onChanged: (day) => setState(() => _expires = day),
+              onCleared: () => setState(() => _expires = null),
+            ),
+          ],
         ],
       ),
       actions: [
@@ -165,28 +187,54 @@ class WriteOffChoice {
     required this.qtyThousandths,
     required this.reason,
     this.note,
+    this.locationId,
   });
 
+  /// Where from, when the dialog asked.
+  final int? locationId;
   final int qtyThousandths;
   final WriteOffReason reason;
   final String? note;
 }
 
+/// A place goods are written off from, and how many are there as it is read.
+typedef WriteOffPlace = ({int id, String name, String have});
+
 /// "Write off": how many, why, and a note. Pops a [WriteOffChoice].
+///
+/// From "Expires soon" (app 2.0.6) it opens with the quantity and the
+/// reason, and — with goods at several [places] — asks from where.
 class WriteOffDialog extends StatefulWidget {
-  const WriteOffDialog({super.key, required this.name, required this.unitName});
+  const WriteOffDialog({
+    super.key,
+    required this.name,
+    required this.unitName,
+    this.qtyThousandths,
+    this.reason = WriteOffReason.damaged,
+    this.places = const [],
+  });
 
   final String name;
   final String unitName;
+  final int? qtyThousandths;
+  final WriteOffReason reason;
+
+  /// The first one is chosen; one or none = nothing is asked.
+  final List<WriteOffPlace> places;
 
   @override
   State<WriteOffDialog> createState() => _WriteOffDialogState();
 }
 
 class _WriteOffDialogState extends State<WriteOffDialog> {
-  final _qty = TextEditingController();
+  late final _qty = TextEditingController(
+    text: widget.qtyThousandths == null
+        ? ''
+        : quantityToInputText(widget.qtyThousandths!),
+  );
   final _note = TextEditingController();
-  WriteOffReason _reason = WriteOffReason.damaged;
+  late WriteOffReason _reason = widget.reason;
+  late int? _place = widget.places.firstOrNull?.id;
   String? _error;
 
   @override
@@ -208,6 +256,7 @@ class _WriteOffDialogState extends State<WriteOffDialog> {
         qtyThousandths: qty,
         reason: _reason,
         note: note.isEmpty ? null : note,
+        locationId: _place,
       ),
     );
   }
@@ -236,6 +285,24 @@ class _WriteOffDialogState extends State<WriteOffDialog> {
             },
           ),
           const SizedBox(height: 16),
+          if (widget.places.length > 1) ...[
+            Text(l10n.expWhere, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final place in widget.places)
+                  ChoiceChip(
+                    key: ValueKey('stock-write-off-place-${place.id}'),
+                    label: Text('${place.name} (${place.have})'),
+                    selected: _place == place.id,
+                    onSelected: (_) => setState(() => _place = place.id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
           Text(l10n.stkReason, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 4),
           Wrap(
@@ -309,23 +376,32 @@ class CancelWriteOffDialog extends StatelessWidget {
 
 /// The minimum that was chosen; null in it = none.
 class MinimumChoice {
-  const MinimumChoice(this.minThousandths);
+  const MinimumChoice(this.minThousandths, {this.fillToThousandths});
 
   final int? minThousandths;
+
+  /// "Fill up to" (app 2.0.6); null = worked out from the sales.
+  final int? fillToThousandths;
 }
 
-/// "Minimum": from how many on the shop is told. Pops a [MinimumChoice].
+/// "Minimum": from how many on the shop is told — and, where the shop orders
+/// with the app ([withFill]), how many it wants there. Pops a
+/// [MinimumChoice].
 class StockMinimumDialog extends StatefulWidget {
   const StockMinimumDialog({
     super.key,
     required this.name,
     required this.unitName,
     this.minThousandths,
+    this.fillToThousandths,
+    this.withFill = false,
   });
 
   final String name;
   final String unitName;
   final int? minThousandths;
+  final int? fillToThousandths;
+  final bool withFill;
 
   @override
   State<StockMinimumDialog> createState() => _StockMinimumDialogState();
@@ -337,21 +413,46 @@ class _StockMinimumDialogState extends State<StockMinimumDialog> {
         ? ''
         : quantityToInputText(widget.minThousandths!),
   );
+  late final _fill = TextEditingController(
+    text: widget.fillToThousandths == null
+        ? ''
+        : quantityToInputText(widget.fillToThousandths!),
+  );
   String? _error;
+  String? _fillError;
 
   @override
   void dispose() {
     _min.dispose();
+    _fill.dispose();
     super.dispose();
   }
 
   void _save() {
+    final l10n = AppLocalizations.of(context);
+    final filled = widget.withFill && _fill.text.trim().isNotEmpty;
+    // (Without a minimum "fill up to" stands alone.)
+    final none = _min.text.trim().isEmpty && filled;
     final min = _typed(_min.text);
-    if (min == null) {
-      setState(() => _error = AppLocalizations.of(context).stkQtyInvalid);
-      return;
-    }
-    Navigator.of(context).pop(MinimumChoice(min));
+    final fill = filled ? _typed(_fill.text) : null;
+    setState(() {
+      _error = min == null && !none ? l10n.stkQtyInvalid : null;
+      _fillError = !filled
+          ? null
+          : fill == null || fill == 0
+              ? l10n.stkQtyInvalid
+              : min != null && fill < min
+                  ? l10n.stkFillToLess
+                  : null;
+    });
+    if (_error != null || _fillError != null) return;
+    Navigator.of(context).pop(
+      MinimumChoice(
+        none ? null : min,
+        // (Not on the page: it stays what it is.)
+        fillToThousandths: widget.withFill ? fill : widget.fillToThousandths,
+      ),
+    );
   }
 
   @override
@@ -378,8 +479,28 @@ class _StockMinimumDialogState extends State<StockMinimumDialog> {
             onChanged: (_) {
               if (_error != null) setState(() => _error = null);
             },
-            onSubmitted: _save,
+            onSubmitted: widget.withFill ? null : _save,
           ),
+          if (widget.withFill) ...[
+            const SizedBox(height: 16),
+            StockQtyField(
+              key: const ValueKey('stock-fill-to-qty'),
+              controller: _fill,
+              label: l10n.stkFillTo,
+              unitName: widget.unitName,
+              errorText: _fillError,
+              autofocus: false,
+              onChanged: (_) {
+                if (_fillError != null) setState(() => _fillError = null);
+              },
+              onSubmitted: _save,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.stkFillToHint,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
         ],
       ),
       actions: [
@@ -387,7 +508,12 @@ class _StockMinimumDialogState extends State<StockMinimumDialog> {
           TextButton(
             key: const ValueKey('stock-minimum-none'),
             onPressed: () =>
-                Navigator.of(context).pop(const MinimumChoice(null)),
+                Navigator.of(context).pop(
+              MinimumChoice(
+                null,
+                fillToThousandths: widget.fillToThousandths,
+              ),
+            ),
             child: Text(l10n.stkMinimumRemove),
           ),
         TextButton(

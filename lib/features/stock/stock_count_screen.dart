@@ -8,6 +8,7 @@ import '../../core/logging/error_log.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/utils/barcode.dart';
+import '../../core/utils/shop_clock.dart';
 import '../../core/widgets/hardware_keys.dart';
 import '../../core/widgets/hub_only_notice.dart';
 import '../../core/widgets/number_pad.dart';
@@ -18,6 +19,7 @@ import '../../domain/models/product.dart';
 import '../../domain/models/stock.dart';
 import '../../domain/models/stocktake.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../debts/debt_widgets.dart' show formatDay;
 import '../price_check/price_lookup.dart';
 import '../../data/repositories/sale_costing.dart';
 import '../products/correct_cost.dart';
@@ -107,6 +109,9 @@ class _Entry {
 
   /// What was scanned so far in "+1 per scan", in base units.
   int tally = 0;
+
+  /// The date on the packages (app 2.0.6); nobody has to.
+  DateTime? expiresAt;
 
   /// What was counted, in base units; null = nothing yet.
   int? get qty {
@@ -431,6 +436,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
             locationId: place.id,
             countedThousandths: qty,
             add: entry.add,
+            expiresAt: entry.expiresAt,
           );
       _done
         ..removeWhere((line) => line.product.id == entry.product.id)
@@ -460,6 +466,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
             productId: entry.product.id!,
             countedThousandths: qty,
             place: _where.text,
+            expiresAt: qty > 0 ? entry.expiresAt : null,
           );
       _done
         ..removeWhere((line) => line.product.id == entry.product.id)
@@ -512,6 +519,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
             countedThousandths: qty,
             place: line.place,
             replacesId: line.id,
+            expiresAt: qty > 0 ? line.expiresAt : null,
           );
       refreshPlaceData(_container);
     } on StocktakeException {
@@ -576,6 +584,19 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
       currencyCode: currency.code,
     );
     refreshCosts(_container);
+  }
+
+  /// The date on the packages that are being counted.
+  Future<void> _expiry(_Entry entry) async {
+    final now = ShopClock.now().toLocal();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: entry.expiresAt ?? now,
+      firstDate: DateTime(now.year - 20),
+      lastDate: DateTime(now.year + 10),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => entry.expiresAt = picked);
   }
 
   // ---- The number pad ------------------------------------------------------
@@ -965,6 +986,16 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen>
               key: const ValueKey('count-drop'),
               onPressed: () => setState(() => _entry = null),
               child: Text(l10n.stkNotThisOne),
+            ),
+            TextButton.icon(
+              key: const ValueKey('count-expires'),
+              onPressed: () => _expiry(entry),
+              icon: const Icon(Icons.event_outlined, size: 18),
+              label: Text(
+                entry.expiresAt == null
+                    ? l10n.purExpires
+                    : l10n.purExpiresOn(formatDay(entry.expiresAt!, locale)),
+              ),
             ),
             if (costs)
               TextButton.icon(

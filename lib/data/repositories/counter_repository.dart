@@ -34,6 +34,9 @@ class CounterRepository {
   /// Purchases, returns to a supplier, payments to a supplier (app 2.0.1).
   static const purchaseNo = 'purchase_no';
   static const purchaseReturnNo = 'purchase_return_no';
+
+  /// Orders to a supplier (app 2.0.6).
+  static const purchaseOrderNo = 'purchase_order_no';
   static const supplierReceiptNo = 'supplier_receipt_no';
 
   /// Transfers between two places, and what became of one (app 2.0.2).
@@ -51,6 +54,7 @@ class CounterRepository {
     (shiftNo, 'shifts', 'shift_no'),
     (purchaseNo, 'purchases', 'purchase_no'),
     (purchaseReturnNo, 'purchase_returns', 'return_no'),
+    (purchaseOrderNo, 'purchase_orders', 'order_no'),
     (supplierReceiptNo, 'supplier_transactions', 'receipt_no'),
     (transferNo, 'stock_transfers', 'transfer_no'),
     (transferReceiptNo, 'transfer_receipts', 'receipt_no'),

@@ -618,10 +618,18 @@ class _Run {
       final kept = <String, Object?>{};
       final replaced = <String, Object?>{};
       var lost = 0;
+      // An order the main device knows as cancelled (app 2.0.6): its word
+      // stands, and this device's own "cancelled" is no conflict.
+      final cancelled = table.name == 'purchase_orders' &&
+          incoming['cancelled_at'] != null;
       for (var i = 0; i < columns.length; i++) {
         final column = columns[i];
         final bit = 1 << SyncSchema.columnBit(i);
         if (unsent & bit == 0 || !incoming.containsKey(column)) continue;
+        if (cancelled && column.startsWith('cancel')) {
+          lost |= bit;
+          continue;
+        }
         if (row.others & bit != 0 &&
             !SyncTable.same(current[column], incoming[column])) {
           if (theirsIsLater) {

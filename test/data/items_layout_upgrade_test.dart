@@ -104,7 +104,7 @@ void main() {
       final path = await oldShop('table', layout: 'table');
       final now = await update(tester, path);
       expect(await now.database.db.getVersion(), AppDatabase.schemaVersion);
-      expect(AppDatabase.schemaVersion, 16);
+      expect(AppDatabase.schemaVersion, 17);
       // The row went through every migration as it was.
       final row = (await now.database.db.query('settings',
               where: 'key = ?', whereArgs: [SettingsKeys.invoiceItemsLayout]))

@@ -40,9 +40,12 @@ enum ProductDeleteResult {
 }
 
 class ProductRepository {
-  ProductRepository(this._db);
+  /// [logs] false: whoever calls says in the activity log what was done
+  /// ("5,000 products imported" is one line, not 5,000).
+  ProductRepository(this._db, {this._logs = true});
 
   final DatabaseExecutor _db;
+  final bool _logs;
 
   /// "Most sold" everywhere in the app means the last 30 days.
   static const salesWindow = Duration(days: 30);
@@ -419,7 +422,7 @@ class ProductRepository {
       ActivityLog.atomic(_db, (db) async {
         final before = await ActivityLog.row(db, 'products', id);
         await write(db);
-        await ActivityLog.productChanged(db, id, before);
+        if (_logs) await ActivityLog.productChanged(db, id, before);
       });
 
   /// A short code as it is stored and looked up: [normalizeCode] (Western
@@ -456,7 +459,7 @@ class ProductRepository {
         'updated_at': now,
       });
       // (`ProductRevival` says what it does itself.)
-      if (revive) await ActivityLog.productMade(db, id);
+      if (revive && _logs) await ActivityLog.productMade(db, id);
       return id;
     });
     if (revive) await _revive();
@@ -559,6 +562,34 @@ class ProductRepository {
     );
   }
 
+  /// WHOM THIS PRODUCT IS ORDERED FROM (app 2.0.6); null = whoever it was
+  /// last bought from.
+  Future<void> setSupplier(int id, int? supplierId) => _change(
+        id,
+        (db) => db.update(
+          'products',
+          {
+            'supplier_id': supplierId,
+            'updated_at': ShopClock.now().toUtc().millisecondsSinceEpoch,
+          },
+          // (Already so: nothing is written, as in [setActive].)
+          where: supplierId == null
+              ? 'id = ? AND supplier_id IS NOT NULL'
+              : 'id = ? AND supplier_id IS NOT ?',
+          whereArgs: [id, ?supplierId],
+        ),
+      );
+
+  /// The supplier chosen for a product; null = none is.
+  Future<int?> supplierOf(int id) async => Sqflite.firstIntValue(
+        await _db.query(
+          'products',
+          columns: ['supplier_id'],
+          where: 'id = ?',
+          whereArgs: [id],
+        ),
+      );
+
   Future<void> setActive(int id, bool active) => _change(
         id,
         (db) => db.update(
@@ -596,11 +627,13 @@ class ProductRepository {
           '  UNION ALL'
           '  SELECT 1 FROM purchase_items WHERE product_id = ?'
           '  UNION ALL'
+          '  SELECT 1 FROM purchase_order_items WHERE product_id = ?'
+          '  UNION ALL'
           '  SELECT 1 FROM stock_transfer_items WHERE product_id = ?'
           '  UNION ALL'
           '  SELECT 1 FROM stocktake_lines WHERE product_id = ?'
           ')',
-          [id, id, id, id, id, id, id],
+          [id, id, id, id, id, id, id, id],
         )) ==
         1;
     if (used) {
@@ -615,7 +648,7 @@ class ProductRepository {
       final gone = await ActivityLog.row(db, 'products', id);
       await ProductRevival.rememberId(db, id);
       await db.delete('products', where: 'id = ?', whereArgs: [id]);
-      if (gone == null) return;
+      if (gone == null || !_logs) return;
       // (Without a link: the row is not there any more.)
       await AuditRepository(db).log(
         AuditAction.productDelete,
@@ -636,7 +669,9 @@ class ProductRepository {
   /// other device).
   Future<void> _revive() => ProductRevival.sweep(_db);
 
-  Map<String, Object?> _toRow(Product p) {
+  Map<String, Object?> _toRow(Product p) => rowOf(p);
+
+  static Map<String, Object?> rowOf(Product p) {
     final isService = p.kind == ProductKind.service;
     return {
       'name': p.name.trim(),

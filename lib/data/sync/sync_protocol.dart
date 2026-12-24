@@ -119,7 +119,15 @@ abstract final class SyncProtocol {
   /// of the activity log a 2.0.4 device has no words for. The two do not
   /// talk until both are updated ("update the app" on both); each goes on
   /// selling meanwhile.
-  static const int version = 12;
+  ///
+  /// 13 = app 2.0.6: WHAT TO ORDER. No new message, but schema 17: two new
+  /// tables (`purchase_orders`, `purchase_order_items`), which a counter
+  /// writes too; a purchase line names the order line it was received for; a
+  /// count carries the date on the packages; and a count can be taken back (a
+  /// REVERSAL that names it, also of quantity 0) — a 2.0.5 device would
+  /// refuse such a row and keep the count. The two do not talk until both are
+  /// updated ("update the app" on both); each goes on selling meanwhile.
+  static const int version = 13;
 
   /// How many bytes of the shop's copy one message carries.
   static const int snapshotChunkBytes = 192 * 1024;

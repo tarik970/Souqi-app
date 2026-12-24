@@ -110,8 +110,11 @@ class StocktakeLine {
     this.deviceNo = 0,
     this.userName,
     this.replaced = false,
+    this.expiresAt,
   });
 
+  /// The date on the packages (app 2.0.6).
+  final DateTime? expiresAt;
   final int id;
   final int? productId;
   final String productName;

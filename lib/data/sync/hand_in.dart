@@ -684,6 +684,11 @@ class HandIn {
         _part('purchases', incoming['purchase_id']);
       case 'purchase_return_items':
         _part('purchase_returns', incoming['purchase_return_id']);
+      // What it ordered (app 2.0.6).
+      case 'purchase_orders':
+        (await _own(table, uuid))?.kind = 'order';
+      case 'purchase_order_items':
+        _part('purchase_orders', incoming['order_id']);
       // Transfers, papers about them, stocktake lines (app 2.0.2).
       case 'stock_transfers':
         (await _own(table, uuid))?.kind = 'transfer';
@@ -789,6 +794,13 @@ class HandIn {
           paper
             ..kind = 'return'
             ..extra['changed'] = 1;
+        }
+      case 'purchase_orders':
+        final paper = _paper(table, id);
+        if (diff['cancelled_at'] != null && local['cancelled_at'] == null) {
+          paper.kind = 'order_cancel';
+        } else {
+          paper.kind ??= 'order';
         }
       case 'purchases':
         final paper = _paper(table, id);
@@ -951,6 +963,7 @@ class HandIn {
     'stock_movements': 'stock',
     'purchases': 'purchase',
     'purchase_returns': 'purchase_return',
+    'purchase_orders': 'order',
     'supplier_transactions': 'supplier_entry',
     'stock_transfers': 'transfer',
     'transfer_receipts': 'transfer_receipt',
@@ -1071,6 +1084,11 @@ class HandIn {
             ..['supplier'] = row['supplier_name']
             ..['cash_amount'] = row['total_minor']
             ..['currency'] = row['currency_code'];
+        case 'purchase_orders':
+          kind ??= row['cancelled_at'] != null ? 'order_cancel' : 'order';
+          details
+            ..['doc'] = _docOf(row['order_no'], row['series_prefix'])
+            ..['supplier'] = row['supplier_name'];
         case 'purchase_returns':
           kind ??= 'purchase_return';
           details

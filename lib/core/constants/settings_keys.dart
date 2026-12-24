@@ -504,6 +504,10 @@ abstract final class SettingsKeys {
   /// else).
   static const purchaseTaxInCost = 'purchase_tax_in_cost';
 
+  /// HOW MANY DAYS AN ORDER SHOULD LAST (app 2.0.6): what was chosen last on
+  /// this device's page "What to order".
+  static const orderCoverDays = 'order_cover_days';
+
   /// '1' once the owner was asked to give the managers the permissions of
   /// buying.
   static const purchasesRolesAsked = 'purchases_roles_asked';
@@ -663,6 +667,7 @@ abstract final class SettingsKeys {
     lastNewItemUnitId,
     autoDeleteLastRunAt,
     stockCheckedAt,
+    orderCoverDays,
     // The automatic backup, the daily debt report and the daily summary
     // are JOBS OF ONE DEVICE: each writes into that device's own folder,
     // with a password in that device's own Keystore, at the hour its owner
@@ -868,6 +873,7 @@ abstract final class SettingsKeys {
     purchasesEnabled: '0',
     purchasesSince: '',
     purchaseTaxInCost: '',
+    orderCoverDays: '7',
     purchasesRolesAsked: '0',
     multiLocationEnabled: '0',
     alertVoids: '3',

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/settings_keys.dart';
@@ -122,6 +124,46 @@ abstract final class AverageCosts {
         withoutMovement: withoutMovement,
       );
 
+  /// The averages of [products] as they were at the end of [at] (app 2.0.6,
+  /// stock on a past day); those nothing with a cost had moved by then are
+  /// not in it. Read in blocks: one question per product is seconds in a
+  /// shop with thousands of them.
+  static Future<Map<int, AverageCost>> at(
+    DatabaseExecutor db,
+    List<int> products,
+    DateTime at, {
+    required int? since,
+  }) async {
+    const block = 300;
+    final out = <int, AverageCost>{};
+    if (since == null) return out;
+    for (var from = 0; from < products.length; from += block) {
+      final some = products.skip(from).take(block).join(', ');
+      final events = <int, List<Map<String, Object?>>>{};
+      for (final row in await _events(
+        db,
+        'IN ($some)',
+        upTo: at.toUtc().millisecondsSinceEpoch,
+      )) {
+        (events[row['product_id']! as int] ??= []).add(row);
+      }
+      if (events.isEmpty) continue;
+      final own = {
+        for (final row in await db.query(
+          'products',
+          columns: ['id', 'cost_minor', 'cost_currency_code'],
+          where: 'id IN ($some)',
+        ))
+          row['id']! as int: _ownIn(row),
+      };
+      for (final MapEntry(key: id, value: rows) in events.entries) {
+        final average = await _replay(rows, since, () => own[id] ?? _none);
+        if (average.averageE6 != null) out[id] = average;
+      }
+    }
+    return out;
+  }
+
   static const AverageCost _none = (averageE6: null, currencyCode: null);
 
   static Future<AverageCost> _of(
@@ -132,30 +174,55 @@ abstract final class AverageCosts {
     int? withoutMovement,
   }) async {
     if (since == null) return _none;
-    // ONE STATEMENT reads the events and what moved between them: each
-    // event with the plain movements since the event before it
-    // (`between_qty`) and those of its own moment that come before it
-    // (`same_qty`). Everything but the latter is answered by the index on
-    // (product, moment, location, type, quantity) alone.
-    final rows = await db.rawQuery(
-      'SELECT e.id, e.type, e.moved_at, e.qty_thousandths, e.unit_cost_e6, '
-      'e.cost_currency_code, e.created_at, e.purchase_item_id, '
-      '(SELECT r.purchase_item_id FROM purchase_return_items r '
-      'WHERE r.id = e.purchase_return_item_id) AS returned_item_id, '
-      '(SELECT COALESCE(SUM(s.qty_thousandths), 0) FROM stock_movements s '
-      'WHERE s.product_id = e.product_id AND s.moved_at < e.moved_at '
-      'AND s.moved_at >= COALESCE((SELECT b.moved_at FROM stock_movements b '
-      'WHERE b.product_id = e.product_id AND b.moved_at < e.moved_at '
-      'AND b.type IN $_costed ORDER BY b.moved_at DESC LIMIT 1), '
-      '-9000000000000000) '
-      'AND $_plain) AS between_qty, '
-      '(SELECT COALESCE(SUM(s.qty_thousandths), 0) FROM stock_movements s '
-      'WHERE s.product_id = e.product_id AND s.moved_at = e.moved_at '
-      'AND s.uuid < e.uuid AND $_plain) AS same_qty '
-      'FROM stock_movements e WHERE e.product_id = ? AND e.type IN $_costed '
-      'ORDER BY e.moved_at, e.uuid',
-      [productId],
+    return _replay(
+      await _events(db, '= $productId'),
+      since,
+      () => _own(db, productId),
+      withoutLines: withoutLines,
+      withoutMovement: withoutMovement,
     );
+  }
+
+  /// ONE STATEMENT reads the events of the products [which] and what moved
+  /// between them: each event with the plain movements since the event
+  /// before it (`between_qty`) and those of its own moment that come before
+  /// it (`same_qty`). Everything but the latter is answered by the index on
+  /// (product, moment, location, type, quantity) alone.
+  static Future<List<Map<String, Object?>>> _events(
+    DatabaseExecutor db,
+    String which, {
+    int? upTo,
+  }) =>
+      db.rawQuery(
+        'SELECT e.id, e.product_id, e.type, e.moved_at, '
+        'e.qty_thousandths, e.unit_cost_e6, e.cost_currency_code, '
+        'e.created_at, e.purchase_item_id, '
+        '(SELECT r.purchase_item_id FROM purchase_return_items r '
+        'WHERE r.id = e.purchase_return_item_id) AS returned_item_id, '
+        '(SELECT COALESCE(SUM(s.qty_thousandths), 0) FROM stock_movements s '
+        'WHERE s.product_id = e.product_id AND s.moved_at < e.moved_at '
+        'AND s.moved_at >= COALESCE((SELECT b.moved_at FROM stock_movements b '
+        'WHERE b.product_id = e.product_id AND b.moved_at < e.moved_at '
+        'AND b.type IN $_costed ORDER BY b.moved_at DESC LIMIT 1), '
+        '-9000000000000000) '
+        'AND $_plain) AS between_qty, '
+        '(SELECT COALESCE(SUM(s.qty_thousandths), 0) FROM stock_movements s '
+        'WHERE s.product_id = e.product_id AND s.moved_at = e.moved_at '
+        'AND s.uuid < e.uuid AND $_plain) AS same_qty '
+        'FROM stock_movements e WHERE e.product_id $which AND e.type IN $_costed '
+        '${upTo == null ? '' : 'AND e.moved_at <= $upTo '}'
+        'ORDER BY e.product_id, e.moved_at, e.uuid',
+      );
+
+  /// The average the events of ONE product ([_events]) make, starting from
+  /// its [own] cost.
+  static Future<AverageCost> _replay(
+    List<Map<String, Object?>> rows,
+    int since,
+    FutureOr<AverageCost> Function() own, {
+    Set<int> withoutLines = const {},
+    int? withoutMovement,
+  }) async {
     // A delivery from before purchases were switched on (again) moved goods
     // and says nothing about the cost any more.
     final old = {
@@ -211,11 +278,11 @@ abstract final class AverageCosts {
       );
     }
     if (!costs) return _none;
-    final own = await _own(db, productId);
+    final start = await own();
     return replayAverageCost(
       events,
-      start: own.averageE6,
-      startCurrency: own.currencyCode,
+      start: start.averageE6,
+      startCurrency: start.currencyCode,
     );
   }
 
@@ -232,9 +299,12 @@ abstract final class AverageCosts {
       whereArgs: [productId],
       limit: 1,
     );
-    final cost = rows.isEmpty ? null : rows.first['cost_minor'] as int?;
-    final currency =
-        rows.isEmpty ? null : rows.first['cost_currency_code'] as String?;
+    return rows.isEmpty ? _none : _ownIn(rows.first);
+  }
+
+  static AverageCost _ownIn(Map<String, Object?> product) {
+    final cost = product['cost_minor'] as int?;
+    final currency = product['cost_currency_code'] as String?;
     if (cost == null || currency == null) return _none;
     return (
       averageE6: cost * ProductCost.averageScale,

@@ -498,8 +498,9 @@ class SyncRepository {
   /// client keeps its sales to itself), 2 = app 1.4b (it sends its work to
   /// the Hub and may write more tables), 3 = app 1.4.2 (it sells the card
   /// codes it was handed: a client writes card codes too), 4 = app 2.0.0
-  /// (what a client does moves stock: the new tables of schema 15).
-  static const int clientRules = 5;
+  /// (what a client does moves stock: the new tables of schema 15), 5 = app
+  /// 2.0.1 (it receives goods), 6 = app 2.0.6 (it orders them).
+  static const int clientRules = 6;
 
   /// MAKES A CLIENT'S DATABASE FOLLOW THE RULES OF THE APP THAT IS RUNNING
   /// — at every start (`AppStart.load`), never from the background sync.
@@ -605,6 +606,7 @@ class SyncRepository {
     // What a sale moved is part of it; a count is seen in the stock.
     'stock_movements',
     'purchase_items',
+    'purchase_order_items',
     'purchase_return_items',
     'stock_transfer_items',
     'transfer_receipt_items',

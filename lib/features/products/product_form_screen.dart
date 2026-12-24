@@ -809,7 +809,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       final stock = (await repository.stockOf([id], locationId: place.id))[id];
       if (stock == null || !stock.isCounted || !mounted) return;
       String unitName(int? unitId) => units[unitId]?.nameFor(locale) ?? '';
-      final counted = await showDialog<int>(
+      final counted = await showDialog<CountChoice>(
         context: context,
         builder: (_) => StockCountDialog(
           name: saved.name,
@@ -828,7 +828,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       await repository.count(
         productId: id,
         locationId: place.id,
-        countedThousandths: counted,
+        countedThousandths: counted.qtyThousandths,
       );
       refreshStockData(container);
     } on Object catch (error, stack) {

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:souqi/data/db/app_database.dart';
+import 'package:souqi/data/db/migrations/migration_v17.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/activity_index.dart';
 import 'package:souqi/data/repositories/audit_repository.dart';
@@ -75,13 +76,26 @@ void main() {
       await old.close();
 
       final db = await upgrade(path);
-      expect(await db.getVersion(), 16);
+      expect(await db.getVersion(), AppDatabase.schemaVersion);
       final after = await dumpDatabase(db);
-      expect(after.keys.toSet(), before.keys.toSet(), reason: 'no new table');
+      // (Version 17 brings its own: migration_v17_test.dart.)
+      expect(after.keys.toSet().difference(before.keys.toSet()), {
+        ...MigrationV17.newTables,
+        'import_runs',
+        'import_rows',
+      });
+      const later = {
+        'purchase_items': ['order_item_id'],
+        'stock_movements': ['expires_at', 'dated_thousandths'],
+        'stocktake_lines': ['expires_at'],
+      };
       for (final MapEntry(key: table, value: rows) in before.entries) {
         expect(after[table], hasLength(rows.length), reason: table);
         for (var i = 0; i < rows.length; i++) {
           final row = Map.of(after[table]![i]);
+          for (final column in later[table] ?? const <String>[]) {
+            expect(row.remove(column), isNull);
+          }
           if (table == 'audit_log') {
             for (final column in added) {
               expect(row.containsKey(column), isTrue, reason: column);

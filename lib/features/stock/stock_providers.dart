@@ -14,6 +14,7 @@ import '../products/products_providers.dart';
 import '../sale/sale_providers.dart';
 import '../users/user_session.dart';
 import 'location_providers.dart';
+import 'stock_report_screens.dart' show refreshStockReports;
 
 /// STOCK ON THE SCREENS (app 2.0.0). Everything here is empty — and reads
 /// nothing — while the shop does not keep stock.
@@ -355,4 +356,6 @@ void refreshStockData(ProviderContainer container) {
     ..invalidate(cartStockProvider);
   // Several places (app 2.0.2): transfers and stocktakes move goods too.
   refreshPlaceData(container);
+  // Expiry and the reports (app 2.0.6).
+  refreshStockReports(container);
 }

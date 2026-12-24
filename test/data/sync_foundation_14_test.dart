@@ -5,6 +5,7 @@ import 'package:souqi/core/constants/settings_keys.dart';
 import 'package:souqi/core/format/document_number.dart';
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/migrations/migration_v15.dart';
+import 'package:souqi/data/db/migrations/migration_v17.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/shift_repository.dart';
@@ -290,7 +291,8 @@ class _World {
       case 'audit_log':
         return db.insert('audit_log', {'created_at': 6000, 'action': 'ZZ'});
     }
-    if (MigrationV15.newTables.contains(table)) {
+    if (MigrationV15.newTables.contains(table) ||
+        MigrationV17.newTables.contains(table)) {
       return insertStockRow(db, table);
     }
     throw ArgumentError.value(table, 'table', 'no row for this table');
@@ -537,6 +539,8 @@ void main() {
           ('transfer_receipt_items', 'product_id', 'products'),
           ('purchase_items', 'product_id', 'products'),
           ('purchase_items', 'package_id', 'product_packages'),
+          ('purchase_order_items', 'product_id', 'products'),
+          ('purchase_order_items', 'package_id', 'product_packages'),
           ('purchase_return_items', 'product_id', 'products'),
         ])
           '$table.$column': () async {

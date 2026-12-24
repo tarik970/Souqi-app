@@ -14188,4 +14188,849 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get costPackageAverage =>
       'Ortalama maliyet × içindeki miktar. Burada paket olarak düzeltebilirsiniz; birim maliyeti ona uyar.';
+
+  @override
+  String get actOrderSend => 'Sipariş verildi';
+
+  @override
+  String get actOrderCancel => 'Sipariş iptal edildi';
+
+  @override
+  String get actProductImport => 'Ürünler Excel’den alındı';
+
+  @override
+  String get actProductImportUndo => 'Ürün alımı geri alındı';
+
+  @override
+  String impFactCreated(String n) {
+    return 'Yeni: $n';
+  }
+
+  @override
+  String impFactUpdated(String n) {
+    return 'Değişen: $n';
+  }
+
+  @override
+  String impFactCounted(String n) {
+    return 'Açılış stoku: $n';
+  }
+
+  @override
+  String impFactFailed(String n) {
+    return 'Alınmayan: $n';
+  }
+
+  @override
+  String impFactDeleted(String n) {
+    return 'Silinen: $n';
+  }
+
+  @override
+  String impFactOff(String n) {
+    return 'Kapatılan: $n';
+  }
+
+  @override
+  String impFactRestored(String n) {
+    return 'Eski hâline dönen: $n';
+  }
+
+  @override
+  String impFactKept(String n) {
+    return 'Sonradan değiştiği için kısmen kalan: $n';
+  }
+
+  @override
+  String ordHandIn(String doc, String supplier) {
+    return '$doc numaralı sipariş, «$supplier»';
+  }
+
+  @override
+  String ordHandInCancel(String doc, String supplier) {
+    return '$doc numaralı sipariş iptal edildi, «$supplier»';
+  }
+
+  @override
+  String get stkMoveCountUndone => 'Sayım geri alındı';
+
+  @override
+  String get ordWhatTitle => 'Ne sipariş edilmeli';
+
+  @override
+  String get ordOrders => 'Siparişler';
+
+  @override
+  String ordOrdersOpen(String count) {
+    return 'Siparişler ($count)';
+  }
+
+  @override
+  String get ordCover => 'Geldikten sonra yeteceği süre';
+
+  @override
+  String get ordWhatHint =>
+      'Doldurma miktarından eldeki, yoldaki ve daha önce sipariş edilen düşülür. Tam paket olarak.';
+
+  @override
+  String get ordSoldHint =>
+      'Günlük satış son 30 günden hesaplanır. Ürünün bittiği günler onu düşürür: bu ürünlere kendiniz bakın.';
+
+  @override
+  String get ordNotCountedHint =>
+      'Hiç sayılmamış ürünler önerilmez. Siparişe siz ekleyebilirsiniz.';
+
+  @override
+  String get ordNothing => 'Sipariş gereken bir şey yok';
+
+  @override
+  String get ordNoSupplier => 'Tedarikçisi yok';
+
+  @override
+  String get ordNew => 'Yeni sipariş';
+
+  @override
+  String ordHave(String qty) {
+    return 'Elde $qty';
+  }
+
+  @override
+  String ordWay(String qty) {
+    return 'Yolda $qty';
+  }
+
+  @override
+  String ordOrdered(String qty) {
+    return 'Daha önce sipariş edilen $qty';
+  }
+
+  @override
+  String ordFill(String qty) {
+    return '$qty miktarına kadar doldur';
+  }
+
+  @override
+  String ordSold(String qty, String days) {
+    return '$days içinde $qty satıldı';
+  }
+
+  @override
+  String ordOut(String n, String days) {
+    return '$days içinde $n gün yoktu';
+  }
+
+  @override
+  String get ordBelow => 'Sıfırın altında: önce sayın';
+
+  @override
+  String ordTo(String supplier) {
+    return '$supplier siparişi';
+  }
+
+  @override
+  String get ordChooseSupplier => 'Tedarikçiyi seçin';
+
+  @override
+  String get ordSendPrint => 'Gönder ya da yazdır';
+
+  @override
+  String get ordPrices => 'Siparişte fiyatları göster';
+
+  @override
+  String get ordPricesHint => 'Her ürünün son alış fiyatı';
+
+  @override
+  String get ordDiscardTitle => 'Sipariş kaydedilmeden çıkılsın mı?';
+
+  @override
+  String get ordDiscardText => 'Listede yaptığınız değişiklikler kaybolur.';
+
+  @override
+  String get ordDiscard => 'Çık';
+
+  @override
+  String get ordStay => 'Düzenlemeye devam et';
+
+  @override
+  String get ordRemove => 'Siparişten çıkar';
+
+  @override
+  String get ordErrEmpty => 'En az bir ürün ekleyin';
+
+  @override
+  String get ordEmpty => 'Siparişte henüz ürün yok';
+
+  @override
+  String ordSaved(String no) {
+    return '$no numaralı sipariş kaydedildi';
+  }
+
+  @override
+  String get ordNone => 'Burada sipariş yok';
+
+  @override
+  String get ordFilterOpen => 'Açık';
+
+  @override
+  String get ordFilterCancelled => 'İptal edilen';
+
+  @override
+  String get ordStateOpen => 'Henüz bir şey gelmedi';
+
+  @override
+  String get ordStatePartly => 'Bir kısmı geldi';
+
+  @override
+  String get ordStateReceived => 'Tamamı geldi';
+
+  @override
+  String get ordStateCancelled => 'İptal edildi';
+
+  @override
+  String get ordStateRest => 'Kalanı iptal edildi';
+
+  @override
+  String ordNumber(String no) {
+    return 'Sipariş $no';
+  }
+
+  @override
+  String get ordCancel => 'Siparişi iptal et';
+
+  @override
+  String get ordCancelRest => 'Kalanı iptal et';
+
+  @override
+  String get ordCancelText =>
+      'Artık bu siparişten bir şey beklenmez. Gelenler olduğu gibi kalır. Bu işlem geri alınamaz.';
+
+  @override
+  String get ordKeep => 'Sipariş kalsın';
+
+  @override
+  String ordCame(String qty, String total) {
+    return '$total siparişin $qty kadarı geldi';
+  }
+
+  @override
+  String get ordDeliveries => 'Bu siparişten gelenler';
+
+  @override
+  String get ordPaperTitle => 'Sipariş';
+
+  @override
+  String ordPaperNo(String no) {
+    return 'Sipariş no. $no';
+  }
+
+  @override
+  String get ordPaperTotal => 'Tahmini toplam';
+
+  @override
+  String get ordUsualSupplier => 'Bu ürünün tedarikçisi';
+
+  @override
+  String get ordSupplierAuto => 'En son kimden alındıysa';
+
+  @override
+  String get ordQtyIn => 'Sipariş birimi';
+
+  @override
+  String get stkFillTo => 'Şu miktara kadar doldur';
+
+  @override
+  String get stkFillToHint =>
+      '«Ne sipariş edilmeli» sayfası için. Boş bırakırsanız satışlardan hesaplanır.';
+
+  @override
+  String get stkFillToLess => 'Alt sınırdan küçük olamaz';
+
+  @override
+  String stkMinimumFill(String min, String fill) {
+    return '$min · $fill miktarına kadar doldur';
+  }
+
+  @override
+  String get expTitle => 'Süresi yaklaşanlar';
+
+  @override
+  String get expHint =>
+      'Tahmindir: önce en eski malın satıldığı varsayılır. Her yer için ayrı değil, dükkânın tamamı için.';
+
+  @override
+  String get expNone => 'Bu süre içinde süresi dolan bir şey yok';
+
+  @override
+  String expWas(String date) {
+    return '$date tarihinde doldu';
+  }
+
+  @override
+  String expProbably(String qty) {
+    return 'Yaklaşık $qty kaldı';
+  }
+
+  @override
+  String expWorth(String amount) {
+    return 'Değeri $amount';
+  }
+
+  @override
+  String get expWhere => 'Nereden?';
+
+  @override
+  String get repTitle => 'Stok raporları';
+
+  @override
+  String get repSlow => 'Satılmayan mallar';
+
+  @override
+  String get repSlowHint => 'Stokta olup 30, 60 veya 90 gündür satılmayanlar';
+
+  @override
+  String get repExpiryHint =>
+      'Son kullanma tarihi girilen mallar ve yaklaşık kalan miktar';
+
+  @override
+  String get repPurchases => 'Bir dönemin alışları';
+
+  @override
+  String get repPurchasesHint => 'Tedarikçiye, ürüne veya aya göre';
+
+  @override
+  String get repPrices => 'Bir ürünün alış fiyatları';
+
+  @override
+  String get repPricesHint => 'Her alış: kimden ve kaça';
+
+  @override
+  String get repOwed => 'Borçlarımız, süresine göre';
+
+  @override
+  String get repOwedHint => 'Her tedarikçi için ne zamandır ödenmediği';
+
+  @override
+  String get repPast => 'Geçmiş bir gündeki stok';
+
+  @override
+  String get repPastHint => 'O günün sonunda her üründen kaç tane vardı';
+
+  @override
+  String get repNotSoldFor => 'Satılmadığı süre';
+
+  @override
+  String get repNeverSold => 'Hiç satılmadı';
+
+  @override
+  String get repBySupplier => 'Tedarikçiye göre';
+
+  @override
+  String get repByProduct => 'Ürüne göre';
+
+  @override
+  String get repByMonth => 'Aya göre';
+
+  @override
+  String repPurchaseCount(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString alış',
+      zero: 'Alış yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repSentBack(String amount) {
+    return 'Geri gönderilen $amount';
+  }
+
+  @override
+  String repPricesMissing(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString tanesinin fiyatı eksik',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get repPickProduct => 'Ürünü seçin';
+
+  @override
+  String get repPriceNone => 'Bu ürün henüz alınmadı';
+
+  @override
+  String repOverdue(String amount) {
+    return 'Vadesi geçen: $amount';
+  }
+
+  @override
+  String get repDay => 'Gün';
+
+  @override
+  String get repPastBefore =>
+      'O gün stok henüz tutulmuyordu: görünenler eksiktir.';
+
+  @override
+  String get repPastRates => 'Değerler bugünkü kurlarla';
+
+  @override
+  String get repColProduct => 'Ürün';
+
+  @override
+  String get repColQty => 'Miktar';
+
+  @override
+  String get repColUnit => 'Birim';
+
+  @override
+  String get repColValue => 'Değer';
+
+  @override
+  String get repColLastSale => 'Son satış';
+
+  @override
+  String get repColExpires => 'Son kullanma tarihi';
+
+  @override
+  String get repColSupplier => 'Tedarikçi';
+
+  @override
+  String get repColPurchases => 'Alış sayısı';
+
+  @override
+  String get repColBought => 'Alınan';
+
+  @override
+  String get repColReturned => 'Geri gönderilen';
+
+  @override
+  String get repColNet => 'Net';
+
+  @override
+  String get repColMonth => 'Ay';
+
+  @override
+  String get repColDate => 'Tarih';
+
+  @override
+  String get repColPrice => 'Fiyat';
+
+  @override
+  String get repColCurrency => 'Para birimi';
+
+  @override
+  String get repColCostOne => 'Birim maliyet';
+
+  @override
+  String get repColChange => 'Değişim';
+
+  @override
+  String get repColOverdue => 'Vadesi geçen';
+
+  @override
+  String get impTitle => 'Ürünleri Excel’den al';
+
+  @override
+  String get impIntro =>
+      'Şablonu kaydedin, ürünlerinizi yazın, sonra dosyayı seçin. Ne olacağını görüp onaylamadan hiçbir şey değişmez.';
+
+  @override
+  String get impRuleMatch =>
+      'Sizde zaten olan ürün barkodundan, kodundan veya adından bulunur.';
+
+  @override
+  String get impRuleEmpty =>
+      'Boş hücre, var olan üründe hiçbir şeyi değiştirmez.';
+
+  @override
+  String get impRuleStock =>
+      'Açılış stoku yalnızca henüz sayılmamış ürüne, ürünün kendi birimiyle yazılır.';
+
+  @override
+  String impRuleNew(String unit, String currency) {
+    return 'Yeni ürün için ad ve fiyat gerekir. Birim yoksa «$unit», para birimi yoksa «$currency» kullanılır.';
+  }
+
+  @override
+  String get impRulePackage =>
+      'Paket: birimi, içinde ürün biriminden kaç tane olduğu, varsa barkodu ve fiyatı.';
+
+  @override
+  String get impTemplate => 'Şablonu kaydet';
+
+  @override
+  String get impPick => 'Dosyayı seç';
+
+  @override
+  String get impReading => 'Dosya okunuyor…';
+
+  @override
+  String get impErrOld =>
+      'Bu eski bir Excel dosyası ya da parola korumalı. Parolasız .xlsx olarak kaydedin.';
+
+  @override
+  String get impErrNot => 'Bu bir Excel dosyası değil ya da bozuk.';
+
+  @override
+  String get impErrLarge => 'Dosya çok büyük. Daha küçük dosyalara bölün.';
+
+  @override
+  String impErrRows(String n, String max) {
+    return 'Dosyada $n satır var; bir kerede en çok $max satır alınabilir. Dosyayı bölün.';
+  }
+
+  @override
+  String get impErrHeader =>
+      'Sütun başlıkları bulunamadı. Şablondaki başlıkları olduğu gibi kullanın.';
+
+  @override
+  String get impErrEmpty => 'Bu dosyada ürün yok';
+
+  @override
+  String impCountNew(String count) {
+    return 'Yeni ($count)';
+  }
+
+  @override
+  String impCountUpdate(String count) {
+    return 'Değişen ($count)';
+  }
+
+  @override
+  String impCountSame(String count) {
+    return 'Aynı kalan ($count)';
+  }
+
+  @override
+  String impCountError(String count) {
+    return 'Hatalı ($count)';
+  }
+
+  @override
+  String get impCreate => 'Yeni ürünleri ekle';
+
+  @override
+  String get impUpdate => 'Var olan ürünleri değiştir';
+
+  @override
+  String get impSkipHint => 'Kapatılırsa bu satırlar atlanır.';
+
+  @override
+  String impIgnored(String names) {
+    return 'Tanınmayan ve okunmayan sütunlar: $names';
+  }
+
+  @override
+  String impNewGroups(String names) {
+    return 'Eklenecek gruplar: $names';
+  }
+
+  @override
+  String impNewSuppliers(String names) {
+    return 'Eklenecek tedarikçiler: $names';
+  }
+
+  @override
+  String impAndMore(String names, String n) {
+    return '$names ve $n tane daha';
+  }
+
+  @override
+  String impErrorsSkipped(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$nString satırda hata var; alınmayacak. Dosyada düzeltip dosyayı yeniden seçin.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRow(String n) {
+    return 'Satır $n';
+  }
+
+  @override
+  String get impOnAgain => 'Kapatılmıştı, yeniden açılacak';
+
+  @override
+  String get impStockKept => 'Zaten sayılmış: stoku olduğu gibi kalır';
+
+  @override
+  String impStart(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString ürünü al',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impNothing => 'Alınacak bir şey yok';
+
+  @override
+  String get impSureText =>
+      'Bu sırada satışa devam edebilir, sonra tamamını geri alabilirsiniz.';
+
+  @override
+  String get impSureOld => 'Önceki alım artık geri alınamaz.';
+
+  @override
+  String impRunning(String done, String total) {
+    return 'Alınıyor: $done / $total';
+  }
+
+  @override
+  String impUndoing(String left) {
+    return 'Geri alınıyor: $left kaldı';
+  }
+
+  @override
+  String get impMeanwhile =>
+      'Satışa devam edebilirsiniz. Uygulamayı kapatmayın.';
+
+  @override
+  String get impDone => 'Alım tamamlandı';
+
+  @override
+  String get impLast => 'Son alım';
+
+  @override
+  String impStopped(String done, String total) {
+    return 'Alım $done / $total satırda durdu';
+  }
+
+  @override
+  String get impUndoStopped => 'Geri alma tamamlanmadan durdu';
+
+  @override
+  String get impResume => 'Almaya devam et';
+
+  @override
+  String get impUndo => 'Alımın tamamını geri al';
+
+  @override
+  String get impUndoResume => 'Geri almaya devam et';
+
+  @override
+  String get impUndoText =>
+      'Yeni ürünler silinir. Stoku veya satışı olanlar silinmez, kapatılır. Değiştirilenler eski hâline döner; sonradan sizin değiştirdikleriniz kalır.';
+
+  @override
+  String get impUndone => 'Alım geri alındı';
+
+  @override
+  String get impFailedText =>
+      'İşlem durdu. Şimdiye kadar alınanlar duruyor. Devam edebilir ya da geri alabilirsiniz.';
+
+  @override
+  String get impBadName => 'Ad eksik';
+
+  @override
+  String get impBadPrice => 'Fiyat eksik';
+
+  @override
+  String impBadNumber(String column, String text) {
+    return '$column: «$text» geçerli bir sayı değil';
+  }
+
+  @override
+  String impBadUnit(String column, String text) {
+    return '$column: «$text» diye bir birim yok';
+  }
+
+  @override
+  String impBadCurrency(String column, String text) {
+    return '$column: «$text» diye bir para birimi yok';
+  }
+
+  @override
+  String impBarcodeTwice(String text, String row) {
+    return '$text barkodu dosyada iki kez var (satır $row)';
+  }
+
+  @override
+  String impCodeTwice(String text, String row) {
+    return '$text kodu dosyada iki kez var (satır $row)';
+  }
+
+  @override
+  String impNameTwice(String row) {
+    return 'Ad dosyada iki kez var (satır $row)';
+  }
+
+  @override
+  String impProductTwice(String row) {
+    return 'Bu, $row. satırdaki ürünün aynısı';
+  }
+
+  @override
+  String impBarcodeTaken(String text, String name) {
+    return '$text barkodu başka bir ürünün: «$name»';
+  }
+
+  @override
+  String impCodeTaken(String text, String name) {
+    return '$text kodu başka bir ürünün: «$name»';
+  }
+
+  @override
+  String impBarcodeDiffers(String barcode) {
+    return 'Bu adda, barkodu $barcode olan bir ürününüz var. Adı veya barkodu değiştirin.';
+  }
+
+  @override
+  String get impNameAmbiguous =>
+      'Bu adda birden çok ürününüz var. Barkodu veya kodu yazın.';
+
+  @override
+  String impUnitDiffers(String name) {
+    return 'Bu ürünün birimi «$name». Alım bunu değiştirmez.';
+  }
+
+  @override
+  String impCurrencyDiffers(String column, String name) {
+    return '$column: bu ürünün fiyatları $name cinsinden. Alım bunu değiştirmez.';
+  }
+
+  @override
+  String impPackageUnitMissing(String column) {
+    return '$column: paketin birimi eksik';
+  }
+
+  @override
+  String impPackageUnitTwice(String column, String text) {
+    return '$column: «$text» ürünün kendi birimi ya da iki kez yazılmış';
+  }
+
+  @override
+  String impPackageFactorMissing(String column, String text) {
+    return '$column: «$text» içinde kaç tane var? Eksik';
+  }
+
+  @override
+  String impTooManyPackages(String n) {
+    return 'Bir üründe olabilecekten çok paket ($n)';
+  }
+
+  @override
+  String impNotGoods(String column) {
+    return '$column: bu ürünün stoku tutulmuyor (hizmet, kart ya da stok takibi kapalı)';
+  }
+
+  @override
+  String get impColCode => 'Kod';
+
+  @override
+  String get impColName => 'Ürün adı';
+
+  @override
+  String get impColBarcode => 'Barkod';
+
+  @override
+  String get impColUnit => 'Birim';
+
+  @override
+  String get impColPrice => 'Fiyat';
+
+  @override
+  String get impColCurrency => 'Para birimi';
+
+  @override
+  String get impColCost => 'Maliyet';
+
+  @override
+  String get impColCostCurrency => 'Maliyet para birimi';
+
+  @override
+  String get impColGroup => 'Grup';
+
+  @override
+  String get impColSupplier => 'Tedarikçi';
+
+  @override
+  String impColPackageUnit(String n) {
+    return 'Paket $n';
+  }
+
+  @override
+  String impColPackageFactor(String n) {
+    return 'Paket $n içeriği';
+  }
+
+  @override
+  String impColPackageBarcode(String n) {
+    return 'Paket $n barkodu';
+  }
+
+  @override
+  String impColPackagePrice(String n) {
+    return 'Paket $n fiyatı';
+  }
+
+  @override
+  String impColStock(String place) {
+    return 'Stok: $place';
+  }
+
+  @override
+  String get impSheet => 'Ürünler';
+
+  @override
+  String get impSheetHelp => 'Açıklama';
+
+  @override
+  String get impHelpUnits => 'Birimler';
+
+  @override
+  String get impHelpCurrencies => 'Para birimleri';
+
+  @override
+  String get impPinReason => 'Ürünleri almak için PIN girin.';
+
+  @override
+  String impUndoneMany(String deleted, String off, String restored) {
+    return '$deleted silindi · $off kapatıldı · $restored geri alındı';
+  }
+
+  @override
+  String impUndoKept(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString ürün sonradan değiştirildi ve bu değişiklikler kaldı',
+    );
+    return '$_temp0';
+  }
 }

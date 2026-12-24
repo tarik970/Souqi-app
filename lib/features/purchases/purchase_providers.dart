@@ -14,7 +14,9 @@ import '../../domain/models/supplier.dart';
 import '../products/cost_providers.dart';
 import '../shifts/shift_providers.dart';
 import '../stock/stock_providers.dart';
+import '../stock/stock_report_screens.dart' show refreshStockReports;
 import '../users/user_session.dart';
+import 'order_providers.dart';
 
 /// PURCHASES AND SUPPLIERS ON THE SCREENS (app 2.0.1,
 /// docs/inventory-design.md §8). Everything here is empty — and reads
@@ -238,6 +240,8 @@ void refreshPurchaseData(ProviderContainer container) {
     ..invalidate(unpaidOfPurchaseProvider)
     ..invalidate(changedCostsProvider)
     ..invalidate(purchaseTaxInCostProvider);
+  refreshOrders(container);
+  refreshStockReports(container);
 }
 
 /// [refreshPurchaseData] with everything a purchase changes elsewhere: the

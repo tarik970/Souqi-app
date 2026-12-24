@@ -331,7 +331,9 @@ class StockRepository {
     final rows = await _db.rawQuery(
       'SELECT m.*, u.name AS user_name, '
       '(SELECT 1 FROM stock_movements b WHERE b.reverses_id = m.id) '
-      'AS reversed FROM stock_movements m '
+      'AS reversed, (SELECT 1 FROM stock_movements o '
+      "WHERE o.id = m.reverses_id AND o.type IN ('OPENING', 'COUNT')) "
+      'AS undoes_count FROM stock_movements m '
       'LEFT JOIN users u ON u.id = m.created_by_user_id '
       'WHERE m.product_id = ? AND m.location_id = ? '
       'ORDER BY m.moved_at DESC, m.uuid DESC LIMIT ?',
@@ -359,6 +361,7 @@ class StockRepository {
           invoiceId: row['invoice_id'] as int?,
           returnId: row['return_id'] as int?,
           reversed: row['reversed'] == 1,
+          undoesCount: row['undoes_count'] == 1,
           userName: row['user_name'] as String?,
           runningThousandths: after,
         ),
@@ -398,6 +401,7 @@ class StockRepository {
     required int countedThousandths,
     bool add = false,
     String? note,
+    DateTime? expiresAt,
   }) =>
       _db.transaction((txn) async {
         final ledger = await mayWrite(txn);
@@ -420,6 +424,9 @@ class StockRepository {
           locationId: locationId,
           countedThousandths: total,
           note: note,
+          expiresAt: countedThousandths > 0 ? expiresAt : null,
+          // (Of a second shelf only what stands on it has the date.)
+          datedThousandths: add ? countedThousandths : null,
         );
         final product = (await txn.rawQuery(
           'SELECT p.name, u.name_ar, u.name_en FROM products p '
@@ -557,11 +564,14 @@ class StockRepository {
   }
 
   /// "Warn at or under [minThousandths]" of a product at a place; null takes
-  /// the rule away. Main device only.
+  /// the rule away. [fillToThousandths]: how much the shop wants there when
+  /// it orders (app 2.0.6; not given = it stays what it is, null = worked out
+  /// from the sales). Main device only.
   Future<void> setMinimum({
     required int productId,
     required int locationId,
     required int? minThousandths,
+    int? Function()? fillToThousandths,
   }) =>
       _db.transaction((txn) async {
         await _mainOnly(txn);
@@ -570,33 +580,41 @@ class StockRepository {
         final there =
             await txn.query('stock_rules', where: where, whereArgs: args);
         final was = there.firstOrNull?['min_thousandths'];
-        if (was != minThousandths) {
+        final filled = there.firstOrNull?['fill_to_thousandths'] as int?;
+        final fill =
+            fillToThousandths == null ? filled : fillToThousandths();
+        if (was != minThousandths || filled != fill) {
           await AuditRepository(txn).log(
             AuditAction.productEdit,
             entityType: 'product',
             entityId: productId,
             details: {
               'changes': {
-                'min_thousandths': [was, minThousandths],
+                if (was != minThousandths)
+                  'min_thousandths': [was, minThousandths],
+                if (filled != fill) 'fill_to_thousandths': [filled, fill],
               },
               'location_name': await ActivityLog.place(txn, locationId),
             },
           );
         }
         if (there.isEmpty) {
-          if (minThousandths == null) return;
+          if (minThousandths == null && fill == null) return;
           await txn.insert('stock_rules', {
             'product_id': productId,
             'location_id': locationId,
             'min_thousandths': minThousandths,
+            'fill_to_thousandths': fill,
           });
-        } else if (minThousandths == null &&
-            there.first['fill_to_thousandths'] == null) {
+        } else if (minThousandths == null && fill == null) {
           await txn.delete('stock_rules', where: where, whereArgs: args);
         } else {
           await txn.update(
             'stock_rules',
-            {'min_thousandths': minThousandths},
+            {
+              'min_thousandths': minThousandths,
+              'fill_to_thousandths': fill,
+            },
             where: where,
             whereArgs: args,
           );
@@ -718,9 +736,13 @@ class StockRepository {
       final some =
           ids.sublist(i, i + block < ids.length ? i + block : ids.length);
       for (final row in await _db.rawQuery(
-        'SELECT m.type, SUM(m.value_base_minor) AS value '
+        // (An opening count that was taken back never happened.)
+        "SELECT CASE WHEN m.type = 'REVERSAL' AND EXISTS (SELECT 1 "
+        'FROM stock_movements c WHERE c.id = m.reverses_id '
+        "AND c.type = 'OPENING') THEN 'OPENING' ELSE m.type END AS type, "
+        'SUM(m.value_base_minor) AS value '
         'FROM stock_movements m WHERE m.product_id IN (${some.join(', ')}) '
-        'AND m.location_id = ? GROUP BY m.type',
+        'AND m.location_id = ? GROUP BY 1',
         [locationId],
       )) {
         final type = StockMovementType.fromDb(row['type']);

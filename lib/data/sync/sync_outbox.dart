@@ -268,6 +268,7 @@ class SyncOutbox {
     // What a paper moved in the stock (app 2.0.0).
     ('invoices', 'stock_movements', 'invoice_id'),
     ('invoice_returns', 'stock_movements', 'return_id'),
+    ('purchase_orders', 'purchase_order_items', 'order_id'),
     ('purchases', 'purchase_items', 'purchase_id'),
     ('purchases', 'supplier_transactions', 'purchase_id'),
     ('purchase_returns', 'purchase_return_items', 'purchase_return_id'),

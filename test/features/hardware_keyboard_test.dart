@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:souqi/core/widgets/hardware_keys.dart';
 import 'package:souqi/domain/models/invoice.dart';
 import 'package:souqi/features/price_check/price_check_screen.dart';
+import 'package:souqi/features/purchases/order_edit_screen.dart';
 import 'package:souqi/features/returns/return_items_screen.dart';
 import 'package:souqi/features/sale/discount_sheet.dart';
 import 'package:souqi/features/sale/quantity_sheet.dart';
@@ -13,7 +14,7 @@ import 'package:souqi/features/stock/stock_count_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../data/correction_test_kit.dart';
-import 'stock/stock_test_kit.dart';
+import 'purchases/purchase_test_kit.dart';
 
 /// A KEYBOARD ON THE PHONE, AND A SCANNER IN KEYBOARD MODE (app 2.0.5): every
 /// screen with a number pad takes digits, the decimal separator, Backspace
@@ -260,6 +261,38 @@ void main() {
     await animated(tester);
     await scanner(tester, '6291000000024');
     expect(textOf(tester, 'count-product'), 'Tea');
+  });
+
+  permTest('an order (2.0.6): scanned without tapping a field, and again it is '
+      'the line it has', (tester) async {
+    final shop = await onDb(tester, () => BuyingShop.open());
+    addTearDown(shop.shop.close);
+    final tea = shop.shop.tea;
+    await onDb(
+      tester,
+      () => shop.shop.db.update(
+        'products',
+        {'barcode': '6291000000024'},
+        where: 'id = ?',
+        whereArgs: [tea],
+      ),
+    );
+    await pumpAs(
+      tester,
+      shop.shop.database,
+      const OrderEditScreen(suggest: false),
+    );
+    await scanner(tester, '6291000000024');
+    expect(key('order-qty-dialog'), findsOneWidget);
+    await tester.enterText(key('order-qty'), '4');
+    await tester.tap(key('order-qty-ok'));
+    await animated(tester);
+    expect(key('order-line-$tea'), findsOneWidget);
+    await scanner(tester, '6291000000024');
+    expect(key('order-qty-remove'), findsOneWidget);
+    await tester.tap(key('order-qty-ok'));
+    await animated(tester);
+    expect(key('order-line-$tea'), findsOneWidget);
   });
 
   testWidgets('a return: digits, the separator, Backspace; Enter goes on; a '

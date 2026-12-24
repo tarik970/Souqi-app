@@ -127,6 +127,12 @@ abstract final class ActivityLog {
         await _unit(db, now['unit_id'] as int?),
       ];
     }
+    if (before['supplier_id'] != now['supplier_id']) {
+      changed['supplier'] = [
+        (await row(db, 'suppliers', before['supplier_id'] as int?))?['name'],
+        (await row(db, 'suppliers', now['supplier_id'] as int?))?['name'],
+      ];
+    }
     if (changed.isNotEmpty) {
       await audit.log(
         AuditAction.productEdit,
@@ -465,6 +471,7 @@ abstract final class ActivityLog {
   static const Set<String> _quietSettings = {
     SettingsKeys.setupDone,
     SettingsKeys.lastNewItemUnitId,
+    SettingsKeys.orderCoverDays,
     SettingsKeys.autoDeleteLastRunAt,
     SettingsKeys.pinHash,
     SettingsKeys.pinSalt,

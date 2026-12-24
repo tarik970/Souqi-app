@@ -132,6 +132,16 @@ const _countsSaidAsLabels = {
   'stkValueUnknown', 'stkRestZeroText', 'stkRestZeroDone',
   // App 2.0.1, purchases ("Products: 12", "Prices missing (2)").
   'grpProducts', 'purFilterMissing',
+  // App 2.0.6 ("New: 5", "Orders (2)"); {days} of the last two comes in as
+  // a plural already ("Out of stock on 10 of 30 days").
+  'impFactCreated', 'impFactUpdated', 'impFactCounted', 'impFactFailed',
+  'impFactDeleted', 'impFactOff', 'impFactRestored', 'impFactKept',
+  'ordOrdersOpen', 'ordSold', 'ordOut', 'impCountNew', 'impCountUpdate',
+  'impCountSame', 'impCountError', 'impAndMore', 'impErrRows',
+  // Which row, which package: not counts of anything.
+  'impRow', 'impColPackageUnit', 'impColPackageFactor',
+  'impColPackageBarcode', 'impColPackagePrice',
+  'impTooManyPackages',
   // Lists of names / of document numbers, not counts.
   'stkForbidden', 'stkPinReason',
   'archCardsWait', 'hubrDeleteKeptReturns',

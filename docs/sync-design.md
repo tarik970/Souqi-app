@@ -7,9 +7,9 @@ Status: **APPROVED by the owner on 2026-12-06 with the answers in
 testing; 2.0.0+16 (schema 15, protocol 8) added stock, 2.0.1+17
 (protocol 9) purchases and 2.0.2+18 (protocol 10) several locations; 2.0.3+19
 (protocol 10) mends three chaos seeds, 2.0.4+20 (schema 16, protocol 11) is the
-activity log and 2.0.5+21 (protocol 12) two suppliers that are one and
-stocktakes opened on a counter — see "What building 2.0.0 (stock)
-settled" and the five sections after it.** Where
+activity log, 2.0.5+21 (protocol 12) two suppliers that are one and
+stocktakes opened on a counter, and 2.0.6+22 (schema 17, protocol 13) orders —
+see "What building 2.0.0 (stock) settled" and the six sections after it.** Where
 "Decisions" and a later section disagree, "Decisions" is right.
 Base of the design: app 1.3.0+7, schema version 13 (sync groundwork: `uuid` /
 `device_id` / `row_version` on every row, trigger-written `change_log`,
@@ -1367,6 +1367,38 @@ counter, the second count, and `openDrawer` in `roles.permissions` (`@v2.5`).
 - **Notifications** are worked out on each device from its own copy of the
   log. The main device hears of a counter's work when that counter connects,
   and no earlier.
+
+### What building 2.0.6 settled
+
+**Protocol 13, schema 17.** 2.0.5 and 2.0.6 refuse each other with "update the
+app"; each goes on selling meanwhile. No message changed. A 2.0.5 device could
+not take the new rows: two new tables, and a count that is taken back.
+
+- **`purchase_orders` and `purchase_order_items`** (46, 47) are written by
+  every device. The lines are written once. Of an order only the cancelling
+  changes, and **the first cancelling the main device hears of stands**. A
+  second one is no conflict and nobody is asked.
+- **What is still open is worked out, not sent.** Two devices that receive for
+  one order while apart both bring goods, and the open rest is the same on
+  every device once both have arrived. More than was ordered may come; the
+  rest is then 0.
+- **New columns are last** in their tables (`purchase_items.order_item_id`,
+  `stock_movements.expires_at` and `dated_thousandths`,
+  `stocktake_lines.expires_at`), so the column bits in unsent lines of a
+  counter keep their meaning.
+- **A count can be taken back** (the undo of an import): a `REVERSAL` with a
+  uuid made from the count's, dated like it, also of quantity 0. The count then
+  never happened: `counted_at` is that of the count before, or empty. What the
+  main device wrote to make later counts right is worked out again. Before
+  2.0.6 only a write-off could be reversed.
+- **An import is many small changes, not one message.** Only the main device
+  imports. The rows reach the counters like any others. `import_runs` and
+  `import_rows` never travel, so a counter that becomes the main device cannot
+  take the old one's import back.
+- **A removed device** hands in what it ordered: one line per order on the
+  review list.
+- **A merge of two suppliers** takes the orders along, and undo brings them
+  back.
 
 ---
 

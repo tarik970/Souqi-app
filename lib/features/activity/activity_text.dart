@@ -201,6 +201,10 @@ String auditActionLabel(AppLocalizations l10n, String action) =>
       AuditAction.rateChange => l10n.actRateChange,
       AuditAction.currencyChange => l10n.actCurrencyChange,
       AuditAction.drawerOpen => l10n.drwAuditOpen,
+      AuditAction.orderSend => l10n.actOrderSend,
+      AuditAction.orderCancel => l10n.actOrderCancel,
+      AuditAction.productImport => l10n.actProductImport,
+      AuditAction.productImportUndo => l10n.actProductImportUndo,
       // Written by a newer version of the app: show what was stored.
       null => action,
     };
@@ -379,6 +383,10 @@ IconData auditActionIcon(String action) => switch (AuditAction.fromDb(action)) {
       AuditAction.rateChange => Icons.currency_exchange,
       AuditAction.currencyChange => Icons.monetization_on_outlined,
       AuditAction.drawerOpen => Icons.point_of_sale,
+      AuditAction.orderSend => Icons.shopping_cart_checkout,
+      AuditAction.orderCancel => Icons.remove_shopping_cart_outlined,
+      AuditAction.productImport => Icons.upload_file_outlined,
+      AuditAction.productImportUndo => Icons.undo,
       null => Icons.info_outline,
     };
 
@@ -595,6 +603,7 @@ class ActivityText {
             : l10n.kindService,
         'tax_rate_bp' when value is int => percent(value),
         'min_thousandths' ||
+        'fill_to_thousandths' ||
         'package_factor' when value is int =>
           formatQuantity(value, locale: locale),
         'credit_limit_base_minor' when value is int => amount(value),
@@ -979,6 +988,20 @@ class ActivityText {
           number(details['invoices']),
         ),
       if (details['file'] is String) ltrIsolate(details['file'] as String),
+      // Products from an Excel file, and that taken back (app 2.0.6).
+      if (entry.action == AuditAction.productImport.db ||
+          entry.action == AuditAction.productImportUndo.db)
+        for (final (key, text) in [
+          ('created', l10n.impFactCreated),
+          ('updated', l10n.impFactUpdated),
+          ('counted', l10n.impFactCounted),
+          ('failed', l10n.impFactFailed),
+          ('deleted', l10n.impFactDeleted),
+          ('switched_off', l10n.impFactOff),
+          ('restored', l10n.impFactRestored),
+          ('kept', l10n.impFactKept),
+        ])
+          if (details[key] is int) text(number(details[key])),
       // The payment QR: what it says (shortened), or that it is a picture;
       // a changed line above or under it, as it now reads.
       if (details['qr'] is String) ltrIsolate(details['qr'] as String),
@@ -1031,6 +1054,8 @@ String fieldLabel(AppLocalizations l10n, String field) => switch (field) {
       'tax_rate_bp' => l10n.productTaxRateLabel,
       'low_stock_threshold' => l10n.actFieldLowStock,
       'min_thousandths' => l10n.actFieldMinStock,
+      'fill_to_thousandths' => l10n.stkFillTo,
+      'supplier' => l10n.ordUsualSupplier,
       'requires_account' => l10n.actFieldNeedsAccount,
       'sold_from_code_stock' => l10n.actFieldFromCodes,
       'track_stock' => l10n.actFieldTracked,

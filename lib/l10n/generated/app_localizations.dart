@@ -22202,6 +22202,1272 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The average cost × what it holds. Correct it here by the package: the single piece follows.'**
   String get costPackageAverage;
+
+  /// No description provided for @actOrderSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods ordered'**
+  String get actOrderSend;
+
+  /// No description provided for @actOrderCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled'**
+  String get actOrderCancel;
+
+  /// No description provided for @actProductImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Products imported from Excel'**
+  String get actProductImport;
+
+  /// No description provided for @actProductImportUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Product import undone'**
+  String get actProductImportUndo;
+
+  /// No description provided for @impFactCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {n}'**
+  String impFactCreated(String n);
+
+  /// No description provided for @impFactUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed: {n}'**
+  String impFactUpdated(String n);
+
+  /// No description provided for @impFactCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening stock: {n}'**
+  String impFactCounted(String n);
+
+  /// No description provided for @impFactFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out: {n}'**
+  String impFactFailed(String n);
+
+  /// No description provided for @impFactDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted: {n}'**
+  String impFactDeleted(String n);
+
+  /// No description provided for @impFactOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off: {n}'**
+  String impFactOff(String n);
+
+  /// No description provided for @impFactRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back as they were: {n}'**
+  String impFactRestored(String n);
+
+  /// No description provided for @impFactKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed since, so partly kept: {n}'**
+  String impFactKept(String n);
+
+  /// No description provided for @ordHandIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {doc} to “{supplier}”'**
+  String ordHandIn(String doc, String supplier);
+
+  /// No description provided for @ordHandInCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {doc} to “{supplier}” cancelled'**
+  String ordHandInCancel(String doc, String supplier);
+
+  /// No description provided for @stkMoveCountUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Count taken back'**
+  String get stkMoveCountUndone;
+
+  /// No description provided for @ordWhatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What to order'**
+  String get ordWhatTitle;
+
+  /// No description provided for @ordOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get ordOrders;
+
+  /// No description provided for @ordOrdersOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders ({count})'**
+  String ordOrdersOpen(String count);
+
+  /// No description provided for @ordCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Should last after it comes'**
+  String get ordCover;
+
+  /// No description provided for @ordWhatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill up to, less what is there, on the way and already ordered. In whole packages.'**
+  String get ordWhatHint;
+
+  /// No description provided for @ordSoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold per day comes from the last 30 days. Days a product was out of stock lower it: look at those products yourself.'**
+  String get ordSoldHint;
+
+  /// No description provided for @ordNotCountedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What was never counted is not suggested. You can add it to the order.'**
+  String get ordNotCountedHint;
+
+  /// No description provided for @ordNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs ordering'**
+  String get ordNothing;
+
+  /// No description provided for @ordNoSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'No supplier yet'**
+  String get ordNoSupplier;
+
+  /// No description provided for @ordNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New order'**
+  String get ordNew;
+
+  /// No description provided for @ordHave.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} there'**
+  String ordHave(String qty);
+
+  /// No description provided for @ordWay.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} on the way'**
+  String ordWay(String qty);
+
+  /// No description provided for @ordOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} already ordered'**
+  String ordOrdered(String qty);
+
+  /// No description provided for @ordFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill up to {qty}'**
+  String ordFill(String qty);
+
+  /// No description provided for @ordSold.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} sold in {days}'**
+  String ordSold(String qty, String days);
+
+  /// No description provided for @ordOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock on {n} of {days}'**
+  String ordOut(String n, String days);
+
+  /// No description provided for @ordBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Below zero: count it first'**
+  String get ordBelow;
+
+  /// No description provided for @ordTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order to {supplier}'**
+  String ordTo(String supplier);
+
+  /// No description provided for @ordChooseSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the supplier'**
+  String get ordChooseSupplier;
+
+  /// No description provided for @ordSendPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Send or print'**
+  String get ordSendPrint;
+
+  /// No description provided for @ordPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Show prices on the order'**
+  String get ordPrices;
+
+  /// No description provided for @ordPricesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What each product cost last time'**
+  String get ordPricesHint;
+
+  /// No description provided for @ordDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving the order?'**
+  String get ordDiscardTitle;
+
+  /// No description provided for @ordDiscardText.
+  ///
+  /// In en, this message translates to:
+  /// **'What you changed on the list is lost.'**
+  String get ordDiscardText;
+
+  /// No description provided for @ordDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get ordDiscard;
+
+  /// No description provided for @ordStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get ordStay;
+
+  /// No description provided for @ordRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off the order'**
+  String get ordRemove;
+
+  /// No description provided for @ordErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one product'**
+  String get ordErrEmpty;
+
+  /// No description provided for @ordEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No products on the order yet'**
+  String get ordEmpty;
+
+  /// No description provided for @ordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {no} saved'**
+  String ordSaved(String no);
+
+  /// No description provided for @ordNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders here'**
+  String get ordNone;
+
+  /// No description provided for @ordFilterOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get ordFilterOpen;
+
+  /// No description provided for @ordFilterCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get ordFilterCancelled;
+
+  /// No description provided for @ordStateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing came yet'**
+  String get ordStateOpen;
+
+  /// No description provided for @ordStatePartly.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly received'**
+  String get ordStatePartly;
+
+  /// No description provided for @ordStateReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get ordStateReceived;
+
+  /// No description provided for @ordStateCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get ordStateCancelled;
+
+  /// No description provided for @ordStateRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest cancelled'**
+  String get ordStateRest;
+
+  /// No description provided for @ordNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {no}'**
+  String ordNumber(String no);
+
+  /// No description provided for @ordCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the order'**
+  String get ordCancel;
+
+  /// No description provided for @ordCancelRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the rest'**
+  String get ordCancelRest;
+
+  /// No description provided for @ordCancelText.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing more is expected from it. What came stays as it is. This cannot be undone.'**
+  String get ordCancelText;
+
+  /// No description provided for @ordKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the order'**
+  String get ordKeep;
+
+  /// No description provided for @ordCame.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} of {total} came'**
+  String ordCame(String qty, String total);
+
+  /// No description provided for @ordDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from it'**
+  String get ordDeliveries;
+
+  /// No description provided for @ordPaperTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get ordPaperTitle;
+
+  /// No description provided for @ordPaperNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order no. {no}'**
+  String ordPaperNo(String no);
+
+  /// No description provided for @ordPaperTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated total'**
+  String get ordPaperTotal;
+
+  /// No description provided for @ordUsualSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier of this product'**
+  String get ordUsualSupplier;
+
+  /// No description provided for @ordSupplierAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever it was last bought from'**
+  String get ordSupplierAuto;
+
+  /// No description provided for @ordQtyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Order it by'**
+  String get ordQtyIn;
+
+  /// No description provided for @stkFillTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill up to'**
+  String get stkFillTo;
+
+  /// No description provided for @stkFillToHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For “What to order”. Leave it empty and it is worked out from the sales.'**
+  String get stkFillToHint;
+
+  /// No description provided for @stkFillToLess.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be less than the minimum'**
+  String get stkFillToLess;
+
+  /// No description provided for @stkMinimumFill.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} · fill up to {fill}'**
+  String stkMinimumFill(String min, String fill);
+
+  /// No description provided for @expTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires soon'**
+  String get expTitle;
+
+  /// No description provided for @expHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An estimate: the oldest goods are taken to be sold first. For the whole shop, not for each place.'**
+  String get expHint;
+
+  /// No description provided for @expNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing expires in this time'**
+  String get expNone;
+
+  /// No description provided for @expWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired on {date}'**
+  String expWas(String date);
+
+  /// No description provided for @expProbably.
+  ///
+  /// In en, this message translates to:
+  /// **'About {qty} left'**
+  String expProbably(String qty);
+
+  /// No description provided for @expWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth {amount}'**
+  String expWorth(String amount);
+
+  /// No description provided for @expWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'From where?'**
+  String get expWhere;
+
+  /// No description provided for @repTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock reports'**
+  String get repTitle;
+
+  /// No description provided for @repSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow movers'**
+  String get repSlow;
+
+  /// No description provided for @repSlowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock and not sold for 30, 60 or 90 days'**
+  String get repSlowHint;
+
+  /// No description provided for @repExpiryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods with an expiry date, and about how many are left'**
+  String get repExpiryHint;
+
+  /// No description provided for @repPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases of a period'**
+  String get repPurchases;
+
+  /// No description provided for @repPurchasesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'By supplier, product or month'**
+  String get repPurchasesHint;
+
+  /// No description provided for @repPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Price history of a product'**
+  String get repPrices;
+
+  /// No description provided for @repPricesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each time it was bought, from whom and for how much'**
+  String get repPricesHint;
+
+  /// No description provided for @repOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'What we owe, by age'**
+  String get repOwed;
+
+  /// No description provided for @repOwedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For each supplier, how long it has been unpaid'**
+  String get repOwedHint;
+
+  /// No description provided for @repPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock on a past date'**
+  String get repPast;
+
+  /// No description provided for @repPastHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many of each product there were at the end of that day'**
+  String get repPastHint;
+
+  /// No description provided for @repNotSoldFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sold for'**
+  String get repNotSoldFor;
+
+  /// No description provided for @repNeverSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Never sold'**
+  String get repNeverSold;
+
+  /// No description provided for @repBySupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'By supplier'**
+  String get repBySupplier;
+
+  /// No description provided for @repByProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'By product'**
+  String get repByProduct;
+
+  /// No description provided for @repByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get repByMonth;
+
+  /// No description provided for @repPurchaseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{No purchases} =1{1 purchase} other{{n} purchases}}'**
+  String repPurchaseCount(int n);
+
+  /// No description provided for @repSentBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent back {amount}'**
+  String repSentBack(String amount);
+
+  /// No description provided for @repPricesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 without prices} other{{n} without prices}}'**
+  String repPricesMissing(int n);
+
+  /// No description provided for @repPickProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the product'**
+  String get repPickProduct;
+
+  /// No description provided for @repPriceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This product was not bought yet'**
+  String get repPriceNone;
+
+  /// No description provided for @repOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue: {amount}'**
+  String repOverdue(String amount);
+
+  /// No description provided for @repDay.
+  ///
+  /// In en, this message translates to:
+  /// **'The day'**
+  String get repDay;
+
+  /// No description provided for @repPastBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock was not kept yet on that day: what is shown is not complete.'**
+  String get repPastBefore;
+
+  /// No description provided for @repPastRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Valued at today’s exchange rates'**
+  String get repPastRates;
+
+  /// No description provided for @repColProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get repColProduct;
+
+  /// No description provided for @repColQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get repColQty;
+
+  /// No description provided for @repColUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get repColUnit;
+
+  /// No description provided for @repColValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get repColValue;
+
+  /// No description provided for @repColLastSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sale'**
+  String get repColLastSale;
+
+  /// No description provided for @repColExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry date'**
+  String get repColExpires;
+
+  /// No description provided for @repColSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get repColSupplier;
+
+  /// No description provided for @repColPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get repColPurchases;
+
+  /// No description provided for @repColBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought'**
+  String get repColBought;
+
+  /// No description provided for @repColReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent back'**
+  String get repColReturned;
+
+  /// No description provided for @repColNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get repColNet;
+
+  /// No description provided for @repColMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get repColMonth;
+
+  /// No description provided for @repColDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get repColDate;
+
+  /// No description provided for @repColPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get repColPrice;
+
+  /// No description provided for @repColCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get repColCurrency;
+
+  /// No description provided for @repColCostOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of one'**
+  String get repColCostOne;
+
+  /// No description provided for @repColChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get repColChange;
+
+  /// No description provided for @repColOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get repColOverdue;
+
+  /// No description provided for @impTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import products from Excel'**
+  String get impTitle;
+
+  /// No description provided for @impIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the template, fill in your products, then choose the file. Nothing changes before you have seen what will happen and agreed.'**
+  String get impIntro;
+
+  /// No description provided for @impRuleMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'A product you already have is found by its barcode, its code or its name.'**
+  String get impRuleMatch;
+
+  /// No description provided for @impRuleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'An empty cell changes nothing on a product you have.'**
+  String get impRuleEmpty;
+
+  /// No description provided for @impRuleStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening stock is only written where a product was not counted yet, in the product’s own unit.'**
+  String get impRuleStock;
+
+  /// No description provided for @impRuleNew.
+  ///
+  /// In en, this message translates to:
+  /// **'A new product needs a name and a price. Without a unit it gets “{unit}”, without a currency “{currency}”.'**
+  String impRuleNew(String unit, String currency);
+
+  /// No description provided for @impRulePackage.
+  ///
+  /// In en, this message translates to:
+  /// **'A package: its unit, how many of the product’s unit it holds, and its barcode and price if it has them.'**
+  String get impRulePackage;
+
+  /// No description provided for @impTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the template'**
+  String get impTemplate;
+
+  /// No description provided for @impPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the file'**
+  String get impPick;
+
+  /// No description provided for @impReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the file…'**
+  String get impReading;
+
+  /// No description provided for @impErrOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an old Excel file, or one with a password. Save it as .xlsx without a password.'**
+  String get impErrOld;
+
+  /// No description provided for @impErrNot.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an Excel file, or it is damaged.'**
+  String get impErrNot;
+
+  /// No description provided for @impErrLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is too large. Split it into smaller ones.'**
+  String get impErrLarge;
+
+  /// No description provided for @impErrRows.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has {n} rows; at most {max} can be imported at once. Split it.'**
+  String impErrRows(String n, String max);
+
+  /// No description provided for @impErrHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'No row of column headers was found. Use the headers of the template as they are.'**
+  String get impErrHeader;
+
+  /// No description provided for @impErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No products in this file'**
+  String get impErrEmpty;
+
+  /// No description provided for @impCountNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New ({count})'**
+  String impCountNew(String count);
+
+  /// No description provided for @impCountUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed ({count})'**
+  String impCountUpdate(String count);
+
+  /// No description provided for @impCountSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged ({count})'**
+  String impCountSame(String count);
+
+  /// No description provided for @impCountError.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors ({count})'**
+  String impCountError(String count);
+
+  /// No description provided for @impCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the new products'**
+  String get impCreate;
+
+  /// No description provided for @impUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the products you have'**
+  String get impUpdate;
+
+  /// No description provided for @impSkipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off, these rows are skipped.'**
+  String get impSkipHint;
+
+  /// No description provided for @impIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns that are not known and not read: {names}'**
+  String impIgnored(String names);
+
+  /// No description provided for @impNewGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups that will be added: {names}'**
+  String impNewGroups(String names);
+
+  /// No description provided for @impNewSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers that will be added: {names}'**
+  String impNewSuppliers(String names);
+
+  /// No description provided for @impAndMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} and {n} more'**
+  String impAndMore(String names, String n);
+
+  /// No description provided for @impErrorsSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 row has an error and is left out. Correct it in the file and choose it again.} other{{n} rows have errors and are left out. Correct them in the file and choose it again.}}'**
+  String impErrorsSkipped(int n);
+
+  /// No description provided for @impRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Row {n}'**
+  String impRow(String n);
+
+  /// No description provided for @impOnAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'It was switched off and will be offered again'**
+  String get impOnAgain;
+
+  /// No description provided for @impStockKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Already counted: its stock stays as it is'**
+  String get impStockKept;
+
+  /// No description provided for @impStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Import 1 product} other{Import {n} products}}'**
+  String impStart(int n);
+
+  /// No description provided for @impNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to import'**
+  String get impNothing;
+
+  /// No description provided for @impSureText.
+  ///
+  /// In en, this message translates to:
+  /// **'You can go on selling meanwhile, and take the whole import back afterwards.'**
+  String get impSureText;
+
+  /// No description provided for @impSureOld.
+  ///
+  /// In en, this message translates to:
+  /// **'The import before this one can then no longer be taken back.'**
+  String get impSureOld;
+
+  /// No description provided for @impRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing: {done} of {total}'**
+  String impRunning(String done, String total);
+
+  /// No description provided for @impUndoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Taking it back: {left} left'**
+  String impUndoing(String left);
+
+  /// No description provided for @impMeanwhile.
+  ///
+  /// In en, this message translates to:
+  /// **'You can go on selling. Do not close the app.'**
+  String get impMeanwhile;
+
+  /// No description provided for @impDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The import is finished'**
+  String get impDone;
+
+  /// No description provided for @impLast.
+  ///
+  /// In en, this message translates to:
+  /// **'The last import'**
+  String get impLast;
+
+  /// No description provided for @impStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The import stopped at {done} of {total}'**
+  String impStopped(String done, String total);
+
+  /// No description provided for @impUndoStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The undo stopped before it was finished'**
+  String get impUndoStopped;
+
+  /// No description provided for @impResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on importing'**
+  String get impResume;
+
+  /// No description provided for @impUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the whole import back'**
+  String get impUndo;
+
+  /// No description provided for @impUndoResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on taking it back'**
+  String get impUndoResume;
+
+  /// No description provided for @impUndoText.
+  ///
+  /// In en, this message translates to:
+  /// **'New products are deleted. Those with stock or sales are switched off instead. What was changed goes back to what it was, except what you changed since.'**
+  String get impUndoText;
+
+  /// No description provided for @impUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'The import was taken back'**
+  String get impUndone;
+
+  /// No description provided for @impFailedText.
+  ///
+  /// In en, this message translates to:
+  /// **'It stopped. What was imported so far stays. You can go on, or take it back.'**
+  String get impFailedText;
+
+  /// No description provided for @impBadName.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is missing'**
+  String get impBadName;
+
+  /// No description provided for @impBadPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'The price is missing'**
+  String get impBadPrice;
+
+  /// No description provided for @impBadNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'{column}: “{text}” is not a valid number'**
+  String impBadNumber(String column, String text);
+
+  /// No description provided for @impBadUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{column}: there is no unit “{text}”'**
+  String impBadUnit(String column, String text);
+
+  /// No description provided for @impBadCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'{column}: there is no currency “{text}”'**
+  String impBadCurrency(String column, String text);
+
+  /// No description provided for @impBarcodeTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode {text} is twice in the file (row {row})'**
+  String impBarcodeTwice(String text, String row);
+
+  /// No description provided for @impCodeTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'Code {text} is twice in the file (row {row})'**
+  String impCodeTwice(String text, String row);
+
+  /// No description provided for @impNameTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is twice in the file (row {row})'**
+  String impNameTwice(String row);
+
+  /// No description provided for @impProductTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the same product as in row {row}'**
+  String impProductTwice(String row);
+
+  /// No description provided for @impBarcodeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode {text} belongs to “{name}”'**
+  String impBarcodeTaken(String text, String name);
+
+  /// No description provided for @impCodeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Code {text} belongs to “{name}”'**
+  String impCodeTaken(String text, String name);
+
+  /// No description provided for @impBarcodeDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a product of this name with the barcode {barcode}. Change the name or the barcode.'**
+  String impBarcodeDiffers(String barcode);
+
+  /// No description provided for @impNameAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'You have several products of this name. Fill in the barcode or the code.'**
+  String get impNameAmbiguous;
+
+  /// No description provided for @impUnitDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is kept in “{name}”. The import does not change that.'**
+  String impUnitDiffers(String name);
+
+  /// No description provided for @impCurrencyDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'{column}: this product is priced in {name}. The import does not change that.'**
+  String impCurrencyDiffers(String column, String name);
+
+  /// No description provided for @impPackageUnitMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{column}: the package has no unit'**
+  String impPackageUnitMissing(String column);
+
+  /// No description provided for @impPackageUnitTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'{column}: “{text}” is the product’s own unit, or there twice'**
+  String impPackageUnitTwice(String column, String text);
+
+  /// No description provided for @impPackageFactorMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{column}: how many does “{text}” hold? That is missing'**
+  String impPackageFactorMissing(String column, String text);
+
+  /// No description provided for @impTooManyPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'More packages than a product can have ({n})'**
+  String impTooManyPackages(String n);
+
+  /// No description provided for @impNotGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'{column}: no stock is kept of this product (a service, cards, or stock switched off)'**
+  String impNotGoods(String column);
+
+  /// No description provided for @impColCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get impColCode;
+
+  /// No description provided for @impColName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get impColName;
+
+  /// No description provided for @impColBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get impColBarcode;
+
+  /// No description provided for @impColUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get impColUnit;
+
+  /// No description provided for @impColPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get impColPrice;
+
+  /// No description provided for @impColCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get impColCurrency;
+
+  /// No description provided for @impColCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get impColCost;
+
+  /// No description provided for @impColCostCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost currency'**
+  String get impColCostCurrency;
+
+  /// No description provided for @impColGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get impColGroup;
+
+  /// No description provided for @impColSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get impColSupplier;
+
+  /// No description provided for @impColPackageUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Package {n}'**
+  String impColPackageUnit(String n);
+
+  /// No description provided for @impColPackageFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Package {n} holds'**
+  String impColPackageFactor(String n);
+
+  /// No description provided for @impColPackageBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Package {n} barcode'**
+  String impColPackageBarcode(String n);
+
+  /// No description provided for @impColPackagePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Package {n} price'**
+  String impColPackagePrice(String n);
+
+  /// No description provided for @impColStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock: {place}'**
+  String impColStock(String place);
+
+  /// No description provided for @impSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get impSheet;
+
+  /// No description provided for @impSheetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get impSheetHelp;
+
+  /// No description provided for @impHelpUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get impHelpUnits;
+
+  /// No description provided for @impHelpCurrencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Currencies'**
+  String get impHelpCurrencies;
+
+  /// No description provided for @impPinReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN to import products.'**
+  String get impPinReason;
+
+  /// No description provided for @impUndoneMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{deleted} deleted · {off} switched off · {restored} put back'**
+  String impUndoneMany(String deleted, String off, String restored);
+
+  /// No description provided for @impUndoKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 product was changed since and kept that} other{{n} products were changed since and kept that}}'**
+  String impUndoKept(int n);
 }
 
 class _AppLocalizationsDelegate

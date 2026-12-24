@@ -4,8 +4,9 @@ Status: **approved (2026-12-19; "Owner's decisions" at the end). Phase 2.0a
 is built (app 2.0.0+16, schema 15, protocol 8), phase 2.0b (app 2.0.1+17,
 schema 15, protocol 9) and phase 2.0c (app 2.0.2+18, schema 15, protocol
 10; 2.0.3+19 only mends, 2.0.4+20 adds "Void anyway", §8.3; 2.0.5+21 builds most of what was left
-over); what building them settled is in the last four sections, and where the
-text disagrees with them they are right.** 2.0d and 2.0e are not built.
+over) and phase 2.0d (app 2.0.6+22, schema 17, protocol 13); what building them
+settled is in the last five sections, and where the text disagrees with them
+they are right.** 2.0e is not built.
 Base of the design: app 1.4.7+15, schema 14, sync protocol 7. Read with
 `docs/sync-design.md` ("sync §n" below) and `docs/cloud-design.md`
 ("cloud §n").
@@ -874,7 +875,8 @@ Numbers are for `SyncSchema.tableNo`; the highest possible is 62.
 Only on this device: `stock_levels`, `stock_costs` (empty in a backup, rebuilt
 after a restore and after joining), `stock_drafts` (kept in a backup).
 
-**Later phases, schema 16:** `purchase_orders` and its items (46, 47),
+**Schema 17 (2.0d):** `purchase_orders` and `purchase_order_items` (46, 47),
+written once but for the cancelling, by counters too. **Later:**
 `archived_stock` and `archived_costs` (48, 49; §18.3).
 
 ### 17.2 New columns
@@ -1484,3 +1486,83 @@ Schema 16 as before, protocol 12.
   supplier" in the menu of an account, now merge the two accounts: every
   currency, purchases, goods sent back and products. It can be undone
   (docs/sync-design.md, "What building 2.0.5 settled").
+
+## What building 2.0d settled (app 2.0.6)
+
+Schema 17, protocol 13. Not in it, as decided: scale labels.
+
+**What to order (§11.2)**
+
+- **"Fill up to"** is the sum of what is typed for the product's places. When
+  nothing is typed it is the larger of the suggestion from sales and twice the
+  minimum. The setting "Should last after it comes" (3, 7, 14, 30 days) belongs
+  to the device. A supplier without delivery days counts as 1 day.
+- **Days out of stock lower the rate and are not corrected for.** 30 sold in 30
+  days with 10 days of empty shelf stays 1 per day. The app cannot know what
+  would have been sold, so the page says "Out of stock on 10 of 30 days" at the
+  product and the person decides. A product that is new divides by its own
+  days, at least 7.
+- **Places below zero** count as 0 there, so they hide nothing at another
+  place, and the line says "count it first".
+- **Never counted** = not suggested, because nobody knows what is there. It can
+  be added to an order by hand.
+- **The carton** is the package it was last bought in, else the largest one.
+- **Prices** are on an order only when somebody who sees costs switches them
+  on. They are the last ones paid. An order has one currency, the one most of
+  its products were bought in; the others stay without a price and are never
+  converted.
+
+**Orders**
+
+- An order moves no stock and writes no debt. **What is still open is never
+  stored**: it is what was ordered less what the purchases that stand brought
+  for that line (`purchase_items.order_item_id`). So a purchase that is voided
+  opens the line again, on every device, by itself.
+- Receiving from an order is a normal delivery that starts with its open
+  lines. What is taken off the list stays open.
+- Any device orders and cancels, connected or not. Cancelling is final. When
+  part has come it cancels the rest.
+- An order's number is of the device's own series, like every paper.
+
+**Expiry (§11.3)**
+
+- The date is on a purchase line and on a count, also a stocktake line. When a
+  second shelf is added to a count, only what was counted there carries the
+  date (`stock_movements.dated_thousandths`).
+- A dated count takes the place of what older deliveries say about as many
+  goods.
+- "Write off" is per place: the estimate is for the whole shop, so the dialog
+  names the places that have some, the fullest first.
+
+**Reports (§19.1)**: expires soon, slow movers, stock on a past date, purchases
+by supplier / product / month, price history, what we owe by age. Each goes to
+Excel. Values need "See costs and profit", what is owed needs "Pay suppliers".
+On a counter every report says as of when.
+
+- "Stock on a past date" is valued with the average cost of that day at
+  today's exchange rates.
+- Purchases in other currencies are added up at the rate each was saved with.
+
+**Import from Excel (Q20)**
+
+- On the main device, for shops that keep stock. A row is matched by barcode,
+  then code, then name. An empty cell changes nothing. The headers are
+  understood in all three languages.
+- **What it never changes** on a product the shop has: the unit, the currency
+  of its prices, and stock that was counted already. The first two are errors
+  in the preview; the last is said and left out.
+- A row with an error is left out, the others are imported. New groups and
+  suppliers are made by name.
+- **A sale never waits.** The rows go in 10 at a time, each step a transaction
+  of its own. If the app is closed half-way, the page offers to go on or to
+  take back what is there.
+- **Undo** covers the whole import, also days later, but only the last one.
+  New products are deleted; one with stock or sales is switched off instead.
+  Changed products go back to what they were, except where somebody changed
+  them again since. An opening count is taken back by a movement that names it:
+  the product is "not counted yet" again.
+- At most 20,000 rows. Measured on the test PC: see README, "2.0.6".
+
+Not in 2.0d: scale labels, more than one import to undo, and moving the lines
+of open orders when two duplicate products are merged (they stay with the
+product that was merged away; cancel the order or receive it first).

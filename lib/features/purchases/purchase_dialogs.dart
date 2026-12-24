@@ -255,12 +255,17 @@ class PurchaseReasonDialog extends StatefulWidget {
     required this.title,
     required this.message,
     required this.action,
+    this.back,
     this.optional = false,
   });
 
   final String title;
   final String message;
   final String action;
+
+  /// What the other button says instead of "Cancel" — where [action] itself
+  /// cancels something.
+  final String? back;
   final bool optional;
 
   @override
@@ -321,7 +326,7 @@ class _PurchaseReasonDialogState extends State<PurchaseReasonDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
+          child: Text(widget.back ?? l10n.cancel),
         ),
         FilledButton(
           key: const ValueKey('purchase-reason-ok'),

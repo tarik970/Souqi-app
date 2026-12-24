@@ -13,12 +13,14 @@ import '../products/product_groups.dart';
 import '../security/admin_lock.dart';
 import '../users/authorize.dart';
 import '../vouchers/code_scan_screen.dart';
+import 'expiry_screen.dart';
 import 'location_providers.dart';
 import 'location_screens.dart';
 import 'place_report_screen.dart';
 import 'stock_count_screen.dart';
 import 'stock_product_screen.dart';
 import 'stock_providers.dart';
+import 'stock_report_screens.dart';
 import 'stock_text.dart';
 import 'stock_value_screen.dart';
 import 'stock_widgets.dart';
@@ -234,14 +236,24 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
               ),
               onPressed: () => openTransfers(context),
             ),
-          if (places)
-            PopupMenuButton<String>(
-              key: const ValueKey('stock-more'),
-              onSelected: (what) => switch (what) {
-                'stocktakes' => openStocktakes(context),
-                _ => openPlaceReport(context),
-              },
-              itemBuilder: (_) => [
+          // What the goods are worth: only where a cost can be known.
+          if (featureOn(Feature.profit))
+            IconButton(
+              key: const ValueKey('stock-value'),
+              tooltip: l10n.stkValueTitle,
+              icon: const Icon(Icons.account_balance_outlined),
+              onPressed: _value,
+            ),
+          PopupMenuButton<String>(
+            key: const ValueKey('stock-more'),
+            onSelected: (what) => switch (what) {
+              'stocktakes' => openStocktakes(context),
+              'report' => openPlaceReport(context),
+              'expiry' => openExpiry(context),
+              _ => openStockReports(context),
+            },
+            itemBuilder: (_) => [
+              if (places) ...[
                 PopupMenuItem(
                   key: const ValueKey('stock-more-stocktakes'),
                   value: 'stocktakes',
@@ -253,15 +265,19 @@ class _StockListScreenState extends ConsumerState<StockListScreen> {
                   child: Text(l10n.locReportTitle),
                 ),
               ],
-            ),
-          // What the goods are worth: only where a cost can be known.
-          if (featureOn(Feature.profit))
-            IconButton(
-              key: const ValueKey('stock-value'),
-              tooltip: l10n.stkValueTitle,
-              icon: const Icon(Icons.account_balance_outlined),
-              onPressed: _value,
-            ),
+              // (App 2.0.6.)
+              PopupMenuItem(
+                key: const ValueKey('stock-more-expiry'),
+                value: 'expiry',
+                child: Text(l10n.expTitle),
+              ),
+              PopupMenuItem(
+                key: const ValueKey('stock-more-reports'),
+                value: 'reports',
+                child: Text(l10n.repTitle),
+              ),
+            ],
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

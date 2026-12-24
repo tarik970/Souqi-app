@@ -1293,6 +1293,12 @@ class _Receive {
     'void_shift_id',
   };
 
+  static const Set<String> _cancelColumns = {
+    'cancelled_at',
+    'cancel_reason',
+    'cancelled_by_user_id',
+  };
+
   Future<List<String>> _mergeColumns(String table) async =>
       merge[table] ??= await SyncSchema.mergeColumns(txn, table);
 
@@ -1347,6 +1353,8 @@ class _Receive {
       'shifts' => 'closed_at',
       'shift_cash' => 'counted_minor',
       'stocktakes' => 'applied_at',
+      // A CANCELLED ORDER STAYS CANCELLED (app 2.0.6).
+      'purchase_orders' => 'cancelled_at',
       _ => null,
     };
     final closedHere = closing != null &&
@@ -1379,6 +1387,10 @@ class _Receive {
     // it the place it was sold from) — sends the whole row in a reconcile:
     // its empty "voided" is an old copy, not a later change. (A purchase
     // likewise, app 2.0.1.)
+    // (An order cancelled twice: the first word stands, and that is no
+    // conflict anybody has to hear of.)
+    final cancelledHere =
+        table.name == 'purchase_orders' && local['cancelled_at'] != null;
     final voidedHere = const {'invoices', 'purchases'}.contains(table.name) &&
         local['voided_at'] != null &&
         incoming['voided_at'] == null;
@@ -1401,6 +1413,7 @@ class _Receive {
       if (SyncTable.same(local[column], incoming[column])) continue;
       if (closedHere ||
           voidedHere && _voidColumns.contains(column) ||
+          cancelledHere && _cancelColumns.contains(column) ||
           mergedAway && column == 'is_active') {
         older = true;
         continue;
@@ -1804,9 +1817,10 @@ class _Receive {
       'SELECT 1 FROM customer_accounts WHERE default_product_id = ? UNION ALL '
       'SELECT 1 FROM stock_movements WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM purchase_items WHERE product_id = ? UNION ALL '
+      'SELECT 1 FROM purchase_order_items WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM stock_transfer_items WHERE product_id = ? UNION ALL '
       'SELECT 1 FROM stocktake_lines WHERE product_id = ?) AS used',
-      [id, id, id, id, id, id, id],
+      [id, id, id, id, id, id, id, id],
     );
     return rows.first['used'] == 1;
   }

@@ -9,6 +9,11 @@ import 'package:souqi/features/returns/return_items_screen.dart';
 import 'package:souqi/features/sale/sale_providers.dart';
 import 'package:souqi/features/sale/sale_screen.dart';
 import 'package:souqi/features/stock/stock_count_screen.dart';
+import 'package:souqi/domain/models/pricing.dart';
+import 'package:souqi/domain/models/purchase_order.dart';
+import 'package:souqi/domain/models/unit.dart';
+import 'package:souqi/features/products/import_screen.dart';
+import 'package:souqi/features/purchases/order_edit_screen.dart';
 import 'package:souqi/features/stock/stock_dialogs.dart';
 import 'package:souqi/features/stock/stock_list_screen.dart';
 import 'package:souqi/features/stock/stock_product_screen.dart';
@@ -191,6 +196,48 @@ void main() {
           const StockSwitchOffDialog(),
           const StockRestZeroDialog(count: '123,456'),
           const CancelWriteOffDialog(qty: '123,456.789 كرتونة'),
+          // App 2.0.6: from "Expires soon", with fill-up-to, orders, Excel.
+          const WriteOffDialog(
+            name: long,
+            unitName: 'كرتونة كبيرة',
+            qtyThousandths: 123456789,
+            reason: WriteOffReason.expired,
+            places: [
+              (id: 1, name: 'المحل', have: '123,456.789 كرتونة'),
+              (id: 2, name: 'المستودع خلف سوق الهال', have: '9 كرتونة'),
+            ],
+          ),
+          const StockMinimumDialog(
+            name: long,
+            unitName: 'كرتونة كبيرة',
+            minThousandths: 123456789,
+            fillToThousandths: 987654321,
+            withFill: true,
+          ),
+          const OrderQtyDialog(
+            line: OrderLine(
+              productId: 1,
+              name: long,
+              baseUnitName: 'قطعة',
+              packageId: 1,
+              qtyThousandths: 123456789,
+            ),
+            packages: [
+              ProductPackage(
+                id: 1,
+                productId: 1,
+                unitId: 1,
+                factorThousandths: 1234567,
+              ),
+            ],
+            units: {
+              1: Unit(id: 1, nameAr: 'كرتونة كبيرة جداً', nameEn: 'Big carton'),
+            },
+            isNew: false,
+          ),
+          const OrderDiscardDialog(),
+          const ImportSureDialog(count: 12345, forgets: true),
+          const ImportUndoDialog(),
         ]) {
           await look(tester, Scaffold(body: dialog), locale);
         }

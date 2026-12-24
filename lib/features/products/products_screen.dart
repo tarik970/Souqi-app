@@ -18,6 +18,7 @@ import '../users/authorize.dart';
 import '../vouchers/voucher_providers.dart';
 import 'bulk_cost_screen.dart';
 import 'bulk_price_screen.dart';
+import 'import_screen.dart';
 import 'merge_duplicates_screen.dart';
 import 'product_enable.dart';
 import 'product_form_screen.dart';
@@ -82,6 +83,15 @@ class ProductsScreen extends ConsumerWidget {
                   key: const ValueKey('products-groups'),
                   child: Text(l10n.grpTitle),
                   onTap: () => openProductGroups(context),
+                ),
+              // Products from an Excel file (2.0.6), with what there is of
+              // them.
+              if (featureOn(Feature.inventory))
+                PopupMenuItem<void>(
+                  key: const ValueKey('products-import'),
+                  enabled: !DeviceGate.isClient,
+                  child: HubOnlyMenuLabel(l10n.impTitle),
+                  onTap: () => openProductImport(context),
                 ),
               PopupMenuItem<void>(
                 key: const ValueKey('products-merge-duplicates'),

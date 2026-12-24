@@ -1,18 +1,23 @@
-# Phone test: 2.0.5 (21), two phones
+# Phone test: 2.0.5 and 2.0.6 (22), two phones
 
 This one list covers everything since 1.4.7 that was never tried on a phone:
 
 - **stock** (2.0.0), **purchases and suppliers** (2.0.1), **several places,
   transfers and stocktakes** (2.0.2), the **activity log and alerts** (2.0.4)
-- and what is new in 2.0.5: the cash drawer, keyboards and scanners,
-  notifications, and some smaller things.
+- what is new in 2.0.5: the cash drawer, keyboards and scanners,
+  notifications, and some smaller things
+- and what is new in 2.0.6: what to order, orders, expiry dates, stock reports
+  and products from Excel (session 12).
 
 It replaces the lists `phone-test-2.0a`, `2.0b`, `2.0c` and `2.0.4`. You do
 not need those any more.
 
-There are **eleven sessions**. Do them in this order, because each one uses
+There are **twelve sessions**. Do them in this order, because each one uses
 what the one before left behind. You can stop after any session and go on
 another day.
+
+**Already started with 2.0.5?** Go on with it. Before session 12 install 2.0.6
+on both phones: step 153.
 
 ## What you need
 
@@ -31,6 +36,8 @@ another day.
 - For session 3: the receipt printer with the cash drawer plugged into it, a
   USB or Bluetooth keyboard, and a barcode scanner in keyboard mode. Without
   one of them, skip its steps and note that.
+- For session 12: a PC with Excel (or an app on the phone that edits Excel
+  files), and WhatsApp on A.
 
 **Words used here**
 
@@ -47,10 +54,10 @@ another day.
 1. On A, print or share one invoice, the daily summary and the report of a
    closed shift. **Keep them.**
 2. Turn B offline and sell one Tea on B. Do not connect B again yet.
-3. Install `releases/2.0.5+21/souqi-2.0.5+21-arm64.apk` **on A only**, over
+3. Install `releases/2.0.6+22/souqi-2.0.6+22-arm64.apk` **on A only**, over
    the old version. (If a phone refuses it, use the `-universal.apk`.)
    *Expect:* A opens with its old data. Settings → About shows
-   **2.0.5 (21)**.
+   **2.0.6 (22)**.
 4. Turn B's Wi-Fi on. *Expect:* B says that the app has to be updated. Both
    phones still sell.
 5. Install the same file on B. *Expect:* B says "Synced", and the sale of
@@ -513,6 +520,109 @@ You need three users with a PIN each: you as the **owner**, a manager
      the same cash.
 152. Restart both phones and open Souqi. *Expect:* "Synced" after a few
      seconds, and nothing is asked again.
+
+---
+
+## Session 12: ordering, expiry, reports, Excel (new in 2.0.6)
+
+### The update
+
+153. *Only if the phones still have 2.0.5:* install
+     `releases/2.0.6+22/souqi-2.0.6+22-arm64.apk` on A. *Expect:* B says that
+     the app has to be updated, and both still sell. Install it on B.
+     *Expect:* "Synced", and Settings → About shows **2.0.6 (22)** on both.
+
+### What to order
+
+154. Count again (session 10 left every product "Not counted yet"): Sugar
+     **5**, Tea **30**, Oil **3**. All in the shop.
+155. Stock → Sugar → "Minimum": minimum **10**, "Fill up to" **60**.
+     *Expect:* the line shows both numbers.
+156. Stock → Oil → "Supplier of this product" → your supplier from session 4.
+     Give Oil the minimum **10** and leave "Fill up to" empty.
+157. Purchases → "What to order". *Expect:* your suppliers with the number of
+     products, and what was never counted is not there.
+158. Open the supplier of Oil. *Expect:* Oil with at least **17** (twice the
+     minimum, less 3). Under it: how many are there, and how many were sold in
+     30 days.
+159. Change "Should last after it comes" from 7 to **30** days and open the
+     supplier again. *Expect:* products that sell well ask for more.
+160. Open the supplier of Tea, or add Tea with the search field: **2** cartons.
+     *Expect:* "= 24 piece" below it.
+161. Tap Sugar and change the number. Go back without saving. *Expect:* it asks
+     first.
+
+### An order
+
+162. Make an order with Sugar **20** and Tea **2 cartons**, and tap "Send or
+     print". Send it to yourself by WhatsApp, print it on the receipt printer,
+     then as A4. *Expect:* clean papers with the supplier, a number and the
+     goods, **without prices**.
+163. Make another order and switch on "Show prices on the order". *Expect:* the
+     last prices and "Estimated total" are on the paper.
+164. Purchases → "What to order" again. *Expect:* what you ordered is taken off
+     the suggestion ("already ordered").
+165. On B, offline: make a small order. Turn the Wi-Fi on. *Expect:* it is on A,
+     and its number has B's letter.
+166. On A: Purchases → "Orders" → the order of step 162 → receive it, but only
+     **12** Sugar and no Tea. *Expect:* "Partly received", "12 of 20 came", and
+     stock goes up by 12.
+167. Receive again from the same order. *Expect:* it starts with **8** Sugar and
+     the Tea. Go back without saving.
+168. Void the purchase of step 166 (its menu). *Expect:* the order says "Nothing
+     came yet", and Sugar is down by 12.
+169. Cancel the order. *Expect:* it is under "Cancelled", and "What to order"
+     suggests the goods again.
+
+### Expiry
+
+170. Receive **6** Oil with an expiry date **10 days** from today, and **6** more
+     with a date in **6 months**.
+171. Stock → ⋮ → "Expires soon". *Expect:* Oil with the first date and "About …
+     left". With "All" both dates are there.
+172. Sell 4 Oil. *Expect:* the number of the **first** date is smaller.
+173. Tap the line. *Expect:* "Write off" opens with that number and the reason
+     "Expired". Change it to 1 and save. *Expect:* one less in stock.
+174. Stock → Sugar → count it, and choose an expiry date in the same dialog.
+     *Expect:* Sugar is on "Expires soon".
+
+### Reports
+
+175. Stock → ⋮ → "Stock reports". Open every one: "Slow movers", "Stock on a
+     past date" (yesterday), "Purchases of a period", "Price history of a
+     product", "What we owe, by age". *Expect:* the numbers fit what you did.
+176. Export one of them to Excel and open it on the PC. *Expect:* the same
+     lines, amounts are numbers, and in Arabic the sheet runs from right to
+     left.
+177. Open "What we owe, by age" and compare it with "To pay". *Expect:* the same
+     total.
+178. On B sign in as Sami. *Expect:* no value and no purchase price in any
+     report, also not in the Excel file.
+
+### Products from Excel
+
+179. On A make a **backup** first.
+180. Products → ⋮ → "Import products from Excel" → "Save the template". Open the
+     file on the PC.
+181. Fill in five new products: name, barcode, price, unit. Give **three** of
+     them stock too. Write one barcode that starts with **0**. Add a row for **Sugar** with a new price.
+     Add two wrong rows: one with the barcode of another row, one with the unit
+     "xyz".
+182. Copy the file to A and choose it. *Expect:* 5 new, 1 changed, 2 errors, and
+     each error says what is wrong. The barcode still has its 0. Nothing has
+     changed in Products yet.
+183. Import. *Expect:* the five products with price and stock, the new price of
+     Sugar, and the same on B after a moment. The log has **one** line for the
+     import.
+184. Sell one of the three with stock on B.
+185. Back on the import page: "Take the whole import back". *Expect:* the two
+     without stock are gone. The three with stock are switched off (not
+     deleted, because their count stays in the history), and the sale is still
+     there. Sugar has its old price.
+186. If you have a price list with **thousands** of products: import it, and sell
+     on A **while it runs**. *Expect:* saving a sale is as fast as always. Close
+     the app in the middle and open the page again. *Expect:* it offers to go
+     on. Afterwards take it back.
 
 ---
 

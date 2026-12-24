@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:souqi/data/db/app_database.dart';
 import 'package:souqi/data/db/migrations/migration_v15.dart';
+import 'package:souqi/data/db/migrations/migration_v17.dart';
 import 'package:souqi/data/db/sync_schema.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -53,7 +54,15 @@ void main() {
     // there, see migration_v16_test.dart.
     'audit_log': {'customer_id', 'amount_minor', 'search'},
   };
-  const localTables = {'stock_levels', 'stock_costs', 'stock_drafts'};
+  const localTables = {
+    'stock_levels',
+    'stock_costs',
+    'stock_drafts',
+    // Version 17 (orders, the Excel import): see migration_v17_test.dart.
+    ...MigrationV17.newTables,
+    'import_runs',
+    'import_rows',
+  };
 
   Future<Map<String, String?>> normalised(Database db) async => {
         for (final MapEntry(key: name, value: sql)

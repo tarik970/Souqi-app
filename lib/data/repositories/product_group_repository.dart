@@ -54,34 +54,38 @@ class ProductGroupRepository {
     final text = name.trim();
     final norm = normalizeName(text);
     if (norm.isEmpty) throw ArgumentError.value(name, 'name');
-    return _db.transaction((txn) async {
-      final there = await _named(txn, norm);
-      if (there != null) {
-        final id = there['id']! as int;
-        if (there['is_active'] == 0) await _setActive(txn, id, true);
-        return id;
-      }
-      final shop = await txn.query(
-        'local_state',
-        columns: ['shop_id'],
-        where: 'id = 1',
-      );
-      final uuid = StockIds.group(
-        shop.isEmpty ? null : shop.first['shop_id'] as Uint8List?,
-        norm,
-      );
-      // Taken by a group that was renamed since: any id will do.
-      final taken = await txn.query(
-        'product_groups',
-        columns: ['id'],
-        where: 'uuid = ?',
-        whereArgs: [uuid],
-      );
-      return txn.insert('product_groups', {
-        if (taken.isEmpty) 'uuid': uuid,
-        'name': text,
-        'name_norm': norm,
-      });
+    return _db.transaction((txn) => createIn(txn, text));
+  }
+
+  /// [create] in the caller's transaction.
+  static Future<int> createIn(DatabaseExecutor txn, String text) async {
+    final norm = normalizeName(text);
+    final there = await _named(txn, norm);
+    if (there != null) {
+      final id = there['id']! as int;
+      if (there['is_active'] == 0) await _setActive(txn, id, true);
+      return id;
+    }
+    final shop = await txn.query(
+      'local_state',
+      columns: ['shop_id'],
+      where: 'id = 1',
+    );
+    final uuid = StockIds.group(
+      shop.isEmpty ? null : shop.first['shop_id'] as Uint8List?,
+      norm,
+    );
+    // Taken by a group that was renamed since: any id will do.
+    final taken = await txn.query(
+      'product_groups',
+      columns: ['id'],
+      where: 'uuid = ?',
+      whereArgs: [uuid],
+    );
+    return txn.insert('product_groups', {
+      if (taken.isEmpty) 'uuid': uuid,
+      'name': text,
+      'name_norm': norm,
     });
   }
 

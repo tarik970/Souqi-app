@@ -20,6 +20,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../data/db_test_utils.dart';
 import 'ops_14d.dart';
 import 'place_sim.dart';
+import 'order_sim.dart';
 import 'purchase_sim.dart';
 import 'shop_ops.dart';
 import 'sim_cards.dart';
@@ -105,6 +106,12 @@ import 'stock_sim.dart';
 /// once, WHAT IS OWED TO EVERY SUPPLIER IS THE SAME ON EVERY DEVICE and is
 /// what was recorded (`SupplierBook`), and the averages that are kept are
 /// the ones worked out from nothing.
+///
+/// APP 2.0.6: IN THE SAME SEEDS (`ChaosOrders`) every device orders goods,
+/// receives a part of an order, cancels one and counts goods with an expiry
+/// date; the owner imports products with opening stock and takes the whole
+/// import back later. What is still expected of the orders, and what
+/// expires soon, is the same everywhere.
 /// The end of the day always has a device removed while it sends, that
 /// comes back and hands in (app 1.4.3 — 1.4.2 refused it for good).
 /// With every switch off a seed is the day it was in 1.4.2 up to that
@@ -147,6 +154,7 @@ void main() {
         // Several places (app 2.0.2): in every other seed that keeps stock
         // (`set SOUQI_PLACES=off` — none, every seed the day of 2.0.1).
         places: seed.isEven && Platform.environment['SOUQI_PLACES'] != 'off',
+        orderDice: Random(seed ^ 0x206),
       );
       await chaos.run();
     }, timeout: const Timeout(Duration(minutes: 15)));
@@ -154,7 +162,13 @@ void main() {
 }
 
 class _Chaos {
-  _Chaos(this.sim, this.random, {required this.stock, this.places = false}) {
+  _Chaos(
+    this.sim,
+    this.random, {
+    required this.stock,
+    required this._orderDice,
+    this.places = false,
+  }) {
     ops[sim.hub] = ShopOps(
       sim.hub.db,
       random,
@@ -177,6 +191,10 @@ class _Chaos {
   /// The corrections of deliveries, and the book of what was bought and
   /// paid (app 2.0.1).
   late final ChaosPurchases bought = ChaosPurchases(sim, random, story.add);
+
+  /// Orders, expiry dates and Excel files (app 2.0.6).
+  late final ChaosOrders orders = ChaosOrders(sim, _orderDice, story.add);
+  final Random _orderDice;
 
   final Sim sim;
   final Random random;
@@ -788,7 +806,7 @@ class _Chaos {
           'purchases ${bought.book.count('purchases')}, returns '
           '${bought.book.count('purchase_returns')}, supplier entries '
           '${bought.book.count('supplier_transactions')}, with the main '
-          'device\'s yes ${bought.done}, '
+          'device\'s yes ${bought.done}, orders and files ${orders.done}, '
           '1.4d steps done ${more.done}, devices retired ${retired.length}, '
           'main device changes $hubChanges');
     }
@@ -822,6 +840,15 @@ class _Chaos {
       await more.step(device);
       await goods.note(device);
       return;
+    }
+    if (stock && orders.wants) {
+      final devices = [sim.hub, ...active];
+      final device = devices[_orderDice.nextInt(devices.length)];
+      await orders.step(device);
+      await more.books.note(device);
+      await goods.note(device);
+      await bought.book.note(device);
+      // (And the day goes on.)
     }
     if (stock && random.nextInt(6) == 0) {
       final devices = [sim.hub, ...active];
@@ -1296,6 +1323,7 @@ class _Chaos {
       ('debt_transactions', 'receipt_no'),
       ('purchases', 'purchase_no'),
       ('purchase_returns', 'return_no'),
+      ('purchase_orders', 'order_no'),
       ('supplier_transactions', 'receipt_no'),
     ]) {
       expect(
@@ -1343,6 +1371,8 @@ class _Chaos {
       excused: {...away, ?formerHub},
       when: when,
     );
+    // What is still expected of the orders, and what expires (app 2.0.6).
+    await ChaosOrders.expectOrderLaw(sim.hub, active, when: when);
     // The two laws of the cards: no two devices can sell the same card,
     // and none was sold twice (nobody released a removed device's cards).
     await cards.expectOneOwner([sim.hub, ...active]);

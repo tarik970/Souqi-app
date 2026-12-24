@@ -12,6 +12,7 @@ import '../../domain/models/profit.dart' show returnedShareMinor;
 import '../../domain/models/purchase.dart' show unitCostE6;
 import '../../domain/models/stock.dart';
 import '../../domain/models/transfer.dart' show ReceiptKind;
+import '../db/migrations/migration_v17.dart';
 import '../db/sync_schema.dart';
 import 'average_costs.dart';
 
@@ -614,8 +615,9 @@ class StockLedger {
   // ---- What a person does --------------------------------------------------
 
   /// "I COUNTED [countedThousandths]." Takes effect at once; the first one
-  /// of a product at a location is its opening stock. Returns the id of the
-  /// movement.
+  /// of a product at a location is its opening stock. [expiresAt]: the date
+  /// on the packages (app 2.0.6), of [datedThousandths] of them (null = of
+  /// all). Returns the id of the movement.
   Future<int> count({
     required int productId,
     required int locationId,
@@ -623,6 +625,8 @@ class StockLedger {
     DateTime? at,
     String? note,
     int? stocktakeId,
+    DateTime? expiresAt,
+    int? datedThousandths,
   }) async {
     final product = await _product(productId);
     final known = await _level(productId, locationId);
@@ -647,8 +651,52 @@ class StockLedger {
       'value_base_minor': await valueOf(productId, difference),
       'note': _blankToNull(note),
       'stocktake_id': stocktakeId,
+      'expires_at': expiresAt == null ? null : _ms(expiresAt),
+      'dated_thousandths': expiresAt == null ? null : datedThousandths,
     });
     return id;
+  }
+
+  /// A COUNT NEVER HAPPENED (app 2.0.6, the undo of an import): the opposite
+  /// of what it changed — and of what the main device corrected about it
+  /// since (`COUNT_FIX`, dated like it) —, dated like the count. The product
+  /// is then counted as it was before: by the count before this one, or not
+  /// at all; a count made SINCE stays right ([settle]). Main device only.
+  /// Null when it is no count, or was taken back before.
+  Future<StockKey?> uncount(int movementId) async {
+    final rows = await _db.query(
+      'stock_movements',
+      where: "id = ? AND type IN ('OPENING', 'COUNT')",
+      whereArgs: [movementId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final gone = rows.first;
+    final fixes = (await _db.rawQuery(
+      'SELECT COALESCE(SUM(qty_thousandths), 0) AS qty, '
+      'COALESCE(SUM(value_base_minor), 0) AS value FROM stock_movements '
+      "WHERE product_id = ? AND moved_at = ? AND location_id = ? "
+      "AND type = 'COUNT_FIX'",
+      [gone['product_id'], gone['moved_at'], gone['location_id']],
+    ))
+        .first;
+    final value = gone['value_base_minor'] as int?;
+    final key = await _write({
+      'uuid': StockIds.of(gone['uuid'], StockIds.cancelled),
+      'type': StockMovementType.reversal.db,
+      'moved_at': gone['moved_at'],
+      'location_id': gone['location_id'],
+      'product_id': gone['product_id'],
+      'qty_thousandths':
+          -(gone['qty_thousandths']! as int) - (fixes['qty']! as int),
+      'base_unit_name': gone['base_unit_name'],
+      'value_base_minor':
+          value == null ? null : -value - (fixes['value']! as int),
+      'reverses_id': movementId,
+    });
+    if (key == null) return null;
+    await settleAsMain({key});
+    return key;
   }
 
   /// [qtyThousandths] (more than 0) of a product are gone. Returns the id
@@ -974,9 +1022,10 @@ class StockLedger {
       final at = level?.countedAt;
       if (at == null || (from != null && at < from)) continue;
       final counts = await _db.rawQuery(
-        'SELECT counted_thousandths, base_unit_name FROM stock_movements '
-        'WHERE product_id = ? AND moved_at = ? AND location_id = ? '
-        "AND type IN ('OPENING', 'COUNT') ORDER BY uuid DESC LIMIT 1",
+        'SELECT m.counted_thousandths, m.base_unit_name '
+        'FROM stock_movements m '
+        'WHERE m.product_id = ? AND m.moved_at = ? AND m.location_id = ? '
+        'AND ${MigrationV17.standingCount('m')} ORDER BY m.uuid DESC LIMIT 1',
         [key.productId, at, key.locationId],
       );
       if (counts.isEmpty) continue;

@@ -200,6 +200,9 @@ abstract final class SimStock {
         'SELECT counted_thousandths AS n, hex(uuid) AS id '
         'FROM stock_movements WHERE product_id = ? '
         "AND location_id = ? AND moved_at = ? AND type IN ('COUNT', 'OPENING') "
+        // (One that was taken back with its import never happened.)
+        'AND id NOT IN (SELECT reverses_id FROM stock_movements '
+        'WHERE reverses_id IS NOT NULL) '
         'ORDER BY uuid DESC LIMIT 1',
         args,
       ))

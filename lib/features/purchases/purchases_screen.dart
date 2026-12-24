@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/features.dart';
 import '../../core/money/money_format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/load_error_view.dart';
@@ -13,6 +14,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../debts/debt_widgets.dart' show DebtBadge, formatDay;
 import '../users/authorize.dart';
 import '../users/user_session.dart';
+import 'order_providers.dart';
+import 'order_screens.dart';
 import 'purchase_detail_screen.dart';
 import 'purchase_form_screen.dart';
 import 'purchase_providers.dart';
@@ -80,6 +83,7 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
           .select((session) => session.allows(Permission.paySuppliers)),
     );
     final missing = ref.watch(pricesMissingCountProvider).value ?? 0;
+    final openOrders = ref.watch(openOrdersCountProvider).value ?? 0;
     final drafts =
         ref.watch(purchaseDraftsProvider).value ?? const <SavedDraft>[];
     final owed = mayPay
@@ -185,6 +189,30 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
                     onPressed: () => openToPay(context),
                     icon: const Icon(Icons.payments_outlined, size: 18),
                     label: Text(l10n.purToPay),
+                  ),
+                  // (Without stock there is nothing to work out.)
+                  if (featureOn(Feature.inventory))
+                    OutlinedButton.icon(
+                      key: const ValueKey('purchases-what-to-order'),
+                      onPressed: () => openWhatToOrder(context),
+                      icon: const Icon(Icons.playlist_add_check, size: 18),
+                      label: Text(l10n.ordWhatTitle),
+                    ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('purchases-orders'),
+                    onPressed: () => _push((_) => const OrdersScreen()),
+                    icon: const Icon(Icons.outbox_outlined, size: 18),
+                    label: Text(
+                      openOrders > 0
+                          ? l10n.ordOrdersOpen(
+                              formatMinor(
+                                openOrders,
+                                decimals: 0,
+                                locale: locale,
+                              ),
+                            )
+                          : l10n.ordOrders,
+                    ),
                   ),
                 ],
               ),

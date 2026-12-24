@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Directory;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,8 @@ import 'package:souqi/data/repositories/settings_repository.dart';
 import 'package:souqi/data/repositories/user_repository.dart';
 import 'package:souqi/domain/models/permission.dart';
 import 'package:souqi/features/debts/report/report_providers.dart';
+import 'package:souqi/features/invoice/invoice_output.dart'
+    show outputDirectoryProvider;
 import 'package:souqi/features/invoice/invoice_providers.dart';
 import 'package:souqi/features/users/user_session.dart';
 import 'package:souqi/l10n/generated/app_localizations.dart';
@@ -113,6 +116,7 @@ Future<ProviderContainer> pumpAs(
   double textScale = 1.0,
   bool realTheme = false,
   ReportPlatform? reports,
+  Directory? outputDir,
 }) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = size * 2;
@@ -133,6 +137,8 @@ Future<ProviderContainer> pumpAs(
         secretKeyStoreProvider.overrideWithValue(InMemoryKeyStore()),
         userSessionProvider.overrideWith(() => UserSessionNotifier(session)),
         if (reports != null) reportPlatformProvider.overrideWithValue(reports),
+        if (outputDir != null)
+          outputDirectoryProvider.overrideWithValue(() async => outputDir),
       ],
       child: MaterialApp(
         locale: Locale(locale),

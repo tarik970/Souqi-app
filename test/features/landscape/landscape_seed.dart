@@ -7,7 +7,9 @@ import 'package:souqi/data/repositories/location_repository.dart';
 import 'package:souqi/data/repositories/stocktake_repository.dart';
 import 'package:souqi/data/repositories/transfer_repository.dart';
 import 'package:souqi/data/repositories/debt_repository.dart';
+import 'package:souqi/data/repositories/order_repository.dart';
 import 'package:souqi/data/repositories/product_group_repository.dart';
+import 'package:souqi/data/repositories/product_repository.dart';
 import 'package:souqi/data/repositories/purchase_repository.dart';
 import 'package:souqi/data/repositories/purchase_switch.dart';
 import 'package:souqi/data/repositories/settings_repository.dart';
@@ -16,7 +18,9 @@ import 'package:souqi/data/repositories/supplier_repository.dart';
 import 'package:souqi/data/repositories/voucher_repository.dart';
 import 'package:souqi/domain/models/customer.dart';
 import 'package:souqi/domain/models/product.dart';
+import 'package:souqi/domain/models/product_import.dart';
 import 'package:souqi/domain/models/purchase.dart';
+import 'package:souqi/domain/models/purchase_order.dart';
 import 'package:souqi/domain/models/stock.dart';
 import 'package:souqi/domain/models/stocktake.dart';
 import 'package:souqi/domain/models/supplier.dart';
@@ -189,6 +193,113 @@ Future<void> busyPurchases(AppDatabase database) async {
   await groups.assign([1, 2, 3], await groups.create('Cleaning and household'));
   await groups.assign([4, 5], await groups.create('مشروبات غازية وعصائر'));
 }
+
+/// [busyPurchases] ORDERS (app 2.0.6): products 1–5 are to be filled up, the
+/// first four from supplier 2. Order 1 came in part (its prices on it), 2
+/// was cancelled, 3 is open.
+Future<void> busyOrders(AppDatabase database) async {
+  await busyPurchases(database);
+  final db = database.db;
+  final stock = StockRepository(db);
+  final place = (await stock.here())!.id;
+  for (var id = 1; id <= 5; id++) {
+    await stock.setMinimum(
+      productId: id,
+      locationId: place,
+      minThousandths: 24000,
+      fillToThousandths: () => 987654000,
+    );
+    if (id < 5) await ProductRepository(db).setSupplier(id, 2);
+  }
+  final orders = OrderRepository(db);
+  OrderLine line(int id, int qty, {int? price}) => OrderLine(
+        productId: id,
+        name: sidewaysProduct(id),
+        code: '${100 + id}',
+        packageFactorThousandths: 12000,
+        unitName: 'كرتونة كبيرة',
+        baseUnitName: 'قطعة',
+        qtyThousandths: qty * 1000,
+        priceMinor: price,
+      );
+  final first = await orders.save(
+    supplierId: 2,
+    currencyCode: 'SYP',
+    lines: [line(1, 1234, price: 49500000), line(2, 20, price: 50100000)],
+    note: 'قبل الظهر من فضلكم، والمخزن من الباب الخلفي',
+  );
+  final draft = await orders.draftToReceive(first, currencyCode: 'SYP');
+  await PurchaseRepository(db).receive(
+    draft.copyWith(
+      lines: [draft.lines.first.copyWith(qtyThousandths: 1000000)],
+    ),
+  );
+  final second = await orders.save(supplierId: 2, lines: [line(3, 5)]);
+  await orders.cancel(second, reason: 'السعر ارتفع كثيراً هذا الأسبوع');
+  await orders.save(supplierId: 2, lines: [line(4, 9)]);
+}
+
+/// What a file with everything in it would do to [busyShop].
+final ImportCheck busyImport = ImportCheck(
+  columns: const {},
+  ignoredColumns: const ['Colour of the package', 'ملاحظات قديمة', 'Raf no'],
+  newGroups: const ['مشروبات غازية وعصائر', 'Cleaning and household'],
+  newSuppliers: const [sidewaysSupplier],
+  rows: [
+    ImportRow(
+      number: 12345,
+      kind: ImportKind.error,
+      name: sidewaysProduct(1),
+      values: const ImportValues(),
+      issues: [
+        for (final problem in ImportProblem.values)
+          ImportIssue(
+            problem,
+            column: importColumn(ImportField.packageBarcode, 4),
+            text: '6211234567890',
+            otherRow: 19999,
+            otherName: sidewaysProduct(2),
+          ),
+      ],
+    ),
+    for (final kind in [ImportKind.fresh, ImportKind.update, ImportKind.same])
+      ImportRow(
+        number: 2 + kind.index,
+        kind: kind,
+        name: sidewaysProduct(3),
+        priceCurrency: 'SYP',
+        costCurrency: 'SYP',
+        switchesOn: kind == ImportKind.update,
+        stockKept: const [1],
+        values: const ImportValues(
+          priceMinor: 123456789000,
+          barcode: '6211234567890',
+          costMinor: 113456789000,
+          group: 'مشروبات غازية وعصائر',
+          stock: {1: 123456789},
+        ),
+        changes: [
+          if (kind == ImportKind.update) ...[
+            ImportChange(
+              importColumn(ImportField.price),
+              123456789000,
+              133456789000,
+            ),
+            ImportChange(
+              importColumn(ImportField.barcode),
+              '6211234567890',
+              '6211234567891',
+            ),
+            ImportChange(
+              importColumn(ImportField.group),
+              null,
+              'Cleaning and household',
+            ),
+          ],
+        ],
+      ),
+  ],
+);
 
 /// The name of product [i] of [busyShop] (1–12; its code is 100 + i).
 String sidewaysProduct(int i) => 'Sunflower oil $i L, imported';

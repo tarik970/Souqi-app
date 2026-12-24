@@ -130,7 +130,8 @@ class StocktakeRepository {
 
   /// ONE COUNTED LINE: [countedThousandths] of a product, now, on this
   /// device — added to the other lines of the product. [replacesId]: a
-  /// mistake this line takes the place of. Refused once the stocktake is
+  /// mistake this line takes the place of. [expiresAt]: the date on the
+  /// packages (app 2.0.6). Refused once the stocktake is
   /// applied or cancelled HERE (one that is applied on the main device and
   /// not here yet takes the line, and the main device puts it on the review
   /// list).
@@ -140,6 +141,7 @@ class StocktakeRepository {
     required int countedThousandths,
     String? place,
     int? replacesId,
+    DateTime? expiresAt,
   }) =>
       _db.transaction((txn) async {
         await StockRepository.mayWrite(txn);
@@ -173,6 +175,7 @@ class StocktakeRepository {
           'counted_at': _ms(ShopClock.now()),
           'place': _blankToNull(place),
           'replaces_id': replacesId,
+          'expires_at': expiresAt == null ? null : _ms(expiresAt),
         });
       });
 
@@ -203,7 +206,8 @@ class StocktakeRepository {
           throw const StocktakeException(StocktakeRefusal.closed);
         }
         final standing = await txn.rawQuery(
-          'SELECT l.id, l.product_name, l.base_unit_name, l.counted_at '
+          'SELECT l.id, l.product_name, l.base_unit_name, l.counted_at, '
+          'l.expires_at '
           'FROM stocktake_lines l '
           'WHERE l.stocktake_id = ? AND l.product_id = ? AND $_standingSql '
           'ORDER BY l.id',
@@ -217,6 +221,14 @@ class StocktakeRepository {
           final counted = line['counted_at']! as int;
           if (counted > at) at = counted;
         }
+        // (The earliest date that was on them is still on them.)
+        int? expires;
+        for (final line in standing) {
+          final date = line['expires_at'] as int?;
+          if (date != null && (expires == null || date < expires)) {
+            expires = date;
+          }
+        }
         for (final (index, line) in standing.indexed) {
           await txn.insert('stocktake_lines', {
             'stocktake_id': stocktakeId,
@@ -226,6 +238,7 @@ class StocktakeRepository {
             'counted_thousandths': index == 0 ? countedThousandths : 0,
             'counted_at': at,
             'replaces_id': line['id'],
+            'expires_at': index == 0 ? expires : null,
           });
         }
       });
@@ -336,6 +349,10 @@ class StocktakeRepository {
           deviceNo: (row['device_no'] as int?) ?? 0,
           userName: row['user_name'] as String?,
           replaced: row['replaced'] == 1,
+          expiresAt: switch (row['expires_at']) {
+            final int at => _at(at),
+            _ => null,
+          },
         ),
     ];
   }

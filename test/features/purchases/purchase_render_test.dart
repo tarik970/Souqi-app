@@ -4,6 +4,7 @@ import 'package:souqi/core/printing/raster.dart';
 import 'package:souqi/core/printing/widget_capture.dart';
 import 'package:souqi/domain/models/debt.dart' show PaymentMethod;
 import 'package:souqi/domain/models/invoice_settings.dart';
+import 'package:souqi/domain/models/purchase_order.dart';
 import 'package:souqi/domain/models/supplier.dart';
 import 'package:souqi/features/a4/a4_layout.dart';
 import 'package:souqi/features/debts/debt_output.dart';
@@ -130,7 +131,56 @@ void main() {
     );
   }
 
+  /// Order B-9 (app 2.0.6): 10 cartons of rice and 3 of something without a
+  /// price.
+  PurchaseOrder order({String? currency = 'SYP', DateTime? cancelled}) =>
+      PurchaseOrder(
+        id: 9,
+        orderNo: 9,
+        seriesPrefix: 'B',
+        supplierId: 2,
+        supplierName: ahmad.name,
+        supplierPhone: ahmad.phone,
+        orderedAt: DateTime(2026, 12, 20, 14, 35),
+        currencyCode: currency,
+        note: 'before noon please',
+        cancelledAt: cancelled,
+        lineCount: 2,
+        items: [
+          PurchaseOrderItem(
+            id: 1,
+            productId: 1,
+            name: 'Rice',
+            unitName: 'carton',
+            baseUnitName: 'piece',
+            qtyThousandths: 10000,
+            packageFactorThousandths: 12000,
+            baseThousandths: 120000,
+            unitPriceMinor: currency == null ? null : 60000,
+          ),
+          const PurchaseOrderItem(
+            id: 2,
+            productId: 2,
+            name: 'Tea',
+            unitName: 'piece',
+            baseUnitName: 'piece',
+            qtyThousandths: 3000,
+            baseThousandths: 3000,
+          ),
+        ],
+      );
+  LedgerPaper orderPaper({String? currency = 'SYP', DateTime? cancelled}) =>
+      goodsPaper(
+        GoodsPaper.order(
+          order(currency: currency, cancelled: cancelled),
+          supplier: ahmad,
+          prices: currency != null,
+        ),
+      );
+
   Map<String, LedgerPaper> papers() => {
+        'an order': orderPaper(),
+        'an order without prices': orderPaper(currency: null),
         'a purchase': goodsPaper(goods()),
         'a purchase without prices': goodsPaper(goods(prices: false)),
         'goods back': goodsPaper(goods(kind: GoodsPaperKind.goodsBack)),
@@ -219,6 +269,21 @@ void main() {
       expect(find.text('COPY'), findsNothing);
       await pump(tester, goodsPaper(goods()), english, copy: true);
       expect(find.text('COPY'), findsOneWidget);
+    });
+
+    testWidgets('an order: what is wanted, a price only where there is one, '
+        'nothing paid and nothing owed (app 2.0.6)', (tester) async {
+      await pump(tester, orderPaper(), english);
+      for (final text in ['Order', 'B-9', 'Ahmad Trading', '10 carton', '600,000', 'before noon please']) {
+        expect(saying(text), findsWidgets, reason: text);
+      }
+      expect(saying('Still owed'), findsNothing);
+      expect(saying('Goods received'), findsNothing);
+      await pump(tester, orderPaper(currency: null), english);
+      expect(saying('3 piece'), findsWidgets);
+      expect(saying('600,000'), findsNothing);
+      await pump(tester, orderPaper(cancelled: DateTime(2026, 12, 21)), english);
+      expect(find.text('CANCELLED'), findsOneWidget);
     });
 
     testWidgets('a paper without prices has no amount on it', (tester) async {

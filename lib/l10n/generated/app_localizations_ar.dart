@@ -14621,4 +14621,868 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get costPackageAverage =>
       'متوسط التكلفة × ما تحتويه العبوة. يمكنك تصحيحها هنا للعبوة كاملة، وتتبعها تكلفة الوحدة.';
+
+  @override
+  String get actOrderSend => 'طلب بضاعة';
+
+  @override
+  String get actOrderCancel => 'إلغاء طلب بضاعة';
+
+  @override
+  String get actProductImport => 'استيراد منتجات من Excel';
+
+  @override
+  String get actProductImportUndo => 'تراجع عن استيراد منتجات';
+
+  @override
+  String impFactCreated(String n) {
+    return 'جديدة: $n';
+  }
+
+  @override
+  String impFactUpdated(String n) {
+    return 'تغيّرت: $n';
+  }
+
+  @override
+  String impFactCounted(String n) {
+    return 'مخزون افتتاحي: $n';
+  }
+
+  @override
+  String impFactFailed(String n) {
+    return 'لم تُستورد: $n';
+  }
+
+  @override
+  String impFactDeleted(String n) {
+    return 'حُذفت: $n';
+  }
+
+  @override
+  String impFactOff(String n) {
+    return 'أُوقفت: $n';
+  }
+
+  @override
+  String impFactRestored(String n) {
+    return 'عادت كما كانت: $n';
+  }
+
+  @override
+  String impFactKept(String n) {
+    return 'بقي فيها ما تغيّر بعد الاستيراد: $n';
+  }
+
+  @override
+  String ordHandIn(String doc, String supplier) {
+    return 'الطلب $doc من «$supplier»';
+  }
+
+  @override
+  String ordHandInCancel(String doc, String supplier) {
+    return 'إلغاء الطلب $doc من «$supplier»';
+  }
+
+  @override
+  String get stkMoveCountUndone => 'إلغاء جرد';
+
+  @override
+  String get ordWhatTitle => 'ما يجب طلبه';
+
+  @override
+  String get ordOrders => 'الطلبات';
+
+  @override
+  String ordOrdersOpen(String count) {
+    return 'الطلبات ($count)';
+  }
+
+  @override
+  String get ordCover => 'يكفي بعد وصوله';
+
+  @override
+  String get ordWhatHint =>
+      'التعبئة حتى، ناقص الموجود وما في الطريق وما طُلب من قبل. بعبوات كاملة.';
+
+  @override
+  String get ordSoldHint =>
+      'المبيع في اليوم من آخر 30 يوماً. الأيام التي نفد فيها المنتج تُنقصه: راجع هذه المنتجات.';
+
+  @override
+  String get ordNotCountedHint =>
+      'ما لم يُجرد لا يُقترح. يمكنك إضافته إلى الطلب.';
+
+  @override
+  String get ordNothing => 'لا شيء يحتاج إلى طلب';
+
+  @override
+  String get ordNoSupplier => 'بلا مورد';
+
+  @override
+  String get ordNew => 'طلب جديد';
+
+  @override
+  String ordHave(String qty) {
+    return 'الموجود $qty';
+  }
+
+  @override
+  String ordWay(String qty) {
+    return 'في الطريق $qty';
+  }
+
+  @override
+  String ordOrdered(String qty) {
+    return 'مطلوب من قبل $qty';
+  }
+
+  @override
+  String ordFill(String qty) {
+    return 'التعبئة حتى $qty';
+  }
+
+  @override
+  String ordSold(String qty, String days) {
+    return 'بيع $qty في $days';
+  }
+
+  @override
+  String ordOut(String n, String days) {
+    return 'نفد في $n من $days';
+  }
+
+  @override
+  String get ordBelow => 'تحت الصفر: اجرده أولاً';
+
+  @override
+  String ordTo(String supplier) {
+    return 'طلب من $supplier';
+  }
+
+  @override
+  String get ordChooseSupplier => 'اختر المورد';
+
+  @override
+  String get ordSendPrint => 'إرسال أو طباعة';
+
+  @override
+  String get ordPrices => 'إظهار الأسعار في الطلب';
+
+  @override
+  String get ordPricesHint => 'آخر سعر اشتريت به كل منتج';
+
+  @override
+  String get ordDiscardTitle => 'الخروج دون حفظ الطلب؟';
+
+  @override
+  String get ordDiscardText => 'ما غيّرته في القائمة يضيع.';
+
+  @override
+  String get ordDiscard => 'خروج';
+
+  @override
+  String get ordStay => 'متابعة التعديل';
+
+  @override
+  String get ordRemove => 'إزالة من الطلب';
+
+  @override
+  String get ordErrEmpty => 'أضف منتجاً واحداً على الأقل';
+
+  @override
+  String get ordEmpty => 'لا منتجات في الطلب بعد';
+
+  @override
+  String ordSaved(String no) {
+    return 'حُفظ الطلب $no';
+  }
+
+  @override
+  String get ordNone => 'لا طلبات هنا';
+
+  @override
+  String get ordFilterOpen => 'مفتوحة';
+
+  @override
+  String get ordFilterCancelled => 'ملغاة';
+
+  @override
+  String get ordStateOpen => 'لم يصل شيء بعد';
+
+  @override
+  String get ordStatePartly => 'وصل جزء منه';
+
+  @override
+  String get ordStateReceived => 'وصل كله';
+
+  @override
+  String get ordStateCancelled => 'ملغى';
+
+  @override
+  String get ordStateRest => 'أُلغي الباقي';
+
+  @override
+  String ordNumber(String no) {
+    return 'الطلب $no';
+  }
+
+  @override
+  String get ordCancel => 'إلغاء الطلب';
+
+  @override
+  String get ordCancelRest => 'إلغاء الباقي';
+
+  @override
+  String get ordCancelText =>
+      'لن يُنتظر منه شيء بعد الآن. ما وصل يبقى كما هو. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get ordKeep => 'إبقاء الطلب';
+
+  @override
+  String ordCame(String qty, String total) {
+    return 'وصل $qty من $total';
+  }
+
+  @override
+  String get ordDeliveries => 'ما استُلم منه';
+
+  @override
+  String get ordPaperTitle => 'طلب بضاعة';
+
+  @override
+  String ordPaperNo(String no) {
+    return 'طلب رقم $no';
+  }
+
+  @override
+  String get ordPaperTotal => 'المجموع التقديري';
+
+  @override
+  String get ordUsualSupplier => 'مورد هذا المنتج';
+
+  @override
+  String get ordSupplierAuto => 'آخر من اشتريته منه';
+
+  @override
+  String get ordQtyIn => 'اطلبه بـ';
+
+  @override
+  String get stkFillTo => 'التعبئة حتى';
+
+  @override
+  String get stkFillToHint =>
+      'لصفحة «ما يجب طلبه». اتركه فارغاً ليُحسب من المبيعات.';
+
+  @override
+  String get stkFillToLess => 'لا يكون أقل من الحد الأدنى';
+
+  @override
+  String stkMinimumFill(String min, String fill) {
+    return '$min · التعبئة حتى $fill';
+  }
+
+  @override
+  String get expTitle => 'صلاحية تنتهي قريباً';
+
+  @override
+  String get expHint =>
+      'هذا تقدير: يُفترض أن الأقدم يُباع أولاً. للمحل كله، لا لكل مكان.';
+
+  @override
+  String get expNone => 'لا شيء تنتهي صلاحيته في هذه المدة';
+
+  @override
+  String expWas(String date) {
+    return 'انتهت في $date';
+  }
+
+  @override
+  String expProbably(String qty) {
+    return 'بقي نحو $qty';
+  }
+
+  @override
+  String expWorth(String amount) {
+    return 'قيمتها $amount';
+  }
+
+  @override
+  String get expWhere => 'من أين؟';
+
+  @override
+  String get repTitle => 'تقارير المخزون';
+
+  @override
+  String get repSlow => 'بضاعة لا تُباع';
+
+  @override
+  String get repSlowHint => 'موجودة ولم تُبع منذ 30 أو 60 أو 90 يوماً';
+
+  @override
+  String get repExpiryHint => 'ما كُتب له تاريخ صلاحية، وكم بقي منه تقريباً';
+
+  @override
+  String get repPurchases => 'المشتريات في فترة';
+
+  @override
+  String get repPurchasesHint => 'حسب المورد أو المنتج أو الشهر';
+
+  @override
+  String get repPrices => 'أسعار شراء منتج';
+
+  @override
+  String get repPricesHint => 'كل مرة اشتريته فيها، وممن، وبكم';
+
+  @override
+  String get repOwed => 'ما علينا حسب المدة';
+
+  @override
+  String get repOwedHint => 'لكل مورد، منذ متى لم يُدفع';
+
+  @override
+  String get repPast => 'المخزون في يوم سابق';
+
+  @override
+  String get repPastHint => 'كم كان لديك من كل منتج في نهاية ذلك اليوم';
+
+  @override
+  String get repNotSoldFor => 'لم تُبع منذ';
+
+  @override
+  String get repNeverSold => 'لم يُبع بعد';
+
+  @override
+  String get repBySupplier => 'حسب المورد';
+
+  @override
+  String get repByProduct => 'حسب المنتج';
+
+  @override
+  String get repByMonth => 'حسب الشهر';
+
+  @override
+  String repPurchaseCount(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString عملية شراء',
+      many: '$nString عملية شراء',
+      few: '$nString عمليات شراء',
+      two: 'عمليتا شراء',
+      one: 'عملية شراء واحدة',
+      zero: 'بلا مشتريات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repSentBack(String amount) {
+    return 'أُعيد $amount';
+  }
+
+  @override
+  String repPricesMissing(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString عملية بلا سعر',
+      many: '$nString عملية بلا سعر',
+      few: '$nString عمليات بلا سعر',
+      two: 'عمليتان بلا سعر',
+      one: 'عملية بلا سعر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get repPickProduct => 'اختر المنتج';
+
+  @override
+  String get repPriceNone => 'لم يُشترَ هذا المنتج بعد';
+
+  @override
+  String repOverdue(String amount) {
+    return 'تأخر منها $amount';
+  }
+
+  @override
+  String get repDay => 'اليوم';
+
+  @override
+  String get repPastBefore =>
+      'في ذلك اليوم لم تكن تتابع المخزون بعد: ما يظهر ناقص.';
+
+  @override
+  String get repPastRates => 'القيمة بأسعار صرف اليوم';
+
+  @override
+  String get repColProduct => 'المنتج';
+
+  @override
+  String get repColQty => 'الكمية';
+
+  @override
+  String get repColUnit => 'الوحدة';
+
+  @override
+  String get repColValue => 'القيمة';
+
+  @override
+  String get repColLastSale => 'آخر بيع';
+
+  @override
+  String get repColExpires => 'تاريخ الصلاحية';
+
+  @override
+  String get repColSupplier => 'المورد';
+
+  @override
+  String get repColPurchases => 'عدد المشتريات';
+
+  @override
+  String get repColBought => 'المشترى';
+
+  @override
+  String get repColReturned => 'المُعاد';
+
+  @override
+  String get repColNet => 'الصافي';
+
+  @override
+  String get repColMonth => 'الشهر';
+
+  @override
+  String get repColDate => 'التاريخ';
+
+  @override
+  String get repColPrice => 'السعر';
+
+  @override
+  String get repColCurrency => 'العملة';
+
+  @override
+  String get repColCostOne => 'تكلفة الواحدة';
+
+  @override
+  String get repColChange => 'التغير';
+
+  @override
+  String get repColOverdue => 'المتأخر';
+
+  @override
+  String get impTitle => 'استيراد منتجات من Excel';
+
+  @override
+  String get impIntro =>
+      'احفظ النموذج واملأه بمنتجاتك، ثم اختر الملف. لا يتغير شيء قبل أن ترى ما سيحدث وتوافق عليه.';
+
+  @override
+  String get impRuleMatch =>
+      'المنتج الموجود لديك يُعرف بباركوده أو رمزه أو اسمه.';
+
+  @override
+  String get impRuleEmpty => 'الخلية الفارغة لا تغير شيئاً في منتج موجود.';
+
+  @override
+  String get impRuleStock =>
+      'المخزون الافتتاحي يُكتب فقط لما لم يُجرد بعد، بوحدة المنتج.';
+
+  @override
+  String impRuleNew(String unit, String currency) {
+    return 'المنتج الجديد يحتاج إلى اسم وسعر. بلا وحدة تُستعمل «$unit»، وبلا عملة «$currency».';
+  }
+
+  @override
+  String get impRulePackage =>
+      'العبوة: وحدتها، وكم من وحدة المنتج فيها، وباركودها وسعرها إن وُجدا.';
+
+  @override
+  String get impTemplate => 'حفظ النموذج';
+
+  @override
+  String get impPick => 'اختيار الملف';
+
+  @override
+  String get impReading => 'تُقرأ محتويات الملف…';
+
+  @override
+  String get impErrOld =>
+      'هذا ملف Excel قديم أو محمي بكلمة سر. احفظه بصيغة xlsx وبلا كلمة سر.';
+
+  @override
+  String get impErrNot => 'هذا ليس ملف Excel، أو أنه تالف.';
+
+  @override
+  String get impErrLarge => 'الملف كبير جداً. قسّمه إلى ملفات أصغر.';
+
+  @override
+  String impErrRows(String n, String max) {
+    return 'عدد الصفوف في الملف: $n، والحد $max. قسّمه إلى ملفات أصغر.';
+  }
+
+  @override
+  String get impErrHeader =>
+      'لم نجد صف العناوين. استعمل عناوين النموذج كما هي.';
+
+  @override
+  String get impErrEmpty => 'لا منتجات في هذا الملف';
+
+  @override
+  String impCountNew(String count) {
+    return 'جديدة ($count)';
+  }
+
+  @override
+  String impCountUpdate(String count) {
+    return 'تتغير ($count)';
+  }
+
+  @override
+  String impCountSame(String count) {
+    return 'كما هي ($count)';
+  }
+
+  @override
+  String impCountError(String count) {
+    return 'أخطاء ($count)';
+  }
+
+  @override
+  String get impCreate => 'إضافة المنتجات الجديدة';
+
+  @override
+  String get impUpdate => 'تعديل المنتجات الموجودة';
+
+  @override
+  String get impSkipHint => 'عند الإيقاف تُترك هذه الصفوف.';
+
+  @override
+  String impIgnored(String names) {
+    return 'أعمدة غير معروفة لن تُقرأ: $names';
+  }
+
+  @override
+  String impNewGroups(String names) {
+    return 'مجموعات ستُضاف: $names';
+  }
+
+  @override
+  String impNewSuppliers(String names) {
+    return 'موردون سيُضافون: $names';
+  }
+
+  @override
+  String impAndMore(String names, String n) {
+    return '$names و$n غيرها';
+  }
+
+  @override
+  String impErrorsSkipped(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$nString صف فيها أخطاء ولن تُستورد. صححها في الملف واختره من جديد.',
+      many:
+          '$nString صفاً فيها أخطاء ولن تُستورد. صححها في الملف واختره من جديد.',
+      few:
+          '$nString صفوف فيها أخطاء ولن تُستورد. صححها في الملف واختره من جديد.',
+      two: 'صفان فيهما خطأ ولن يُستوردا. صححهما في الملف واختره من جديد.',
+      one: 'صف واحد فيه خطأ ولن يُستورد. صححه في الملف واختره من جديد.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRow(String n) {
+    return 'الصف $n';
+  }
+
+  @override
+  String get impOnAgain => 'كان موقوفاً، وسيُعرض من جديد';
+
+  @override
+  String get impStockKept => 'مجرود من قبل: يبقى مخزونه كما هو';
+
+  @override
+  String impStart(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'استيراد $nString منتج',
+      many: 'استيراد $nString منتجاً',
+      few: 'استيراد $nString منتجات',
+      two: 'استيراد منتجين',
+      one: 'استيراد منتج واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impNothing => 'لا شيء يُستورد';
+
+  @override
+  String get impSureText =>
+      'يمكنك متابعة البيع أثناء الاستيراد، والتراجع عنه كله بعد ذلك.';
+
+  @override
+  String get impSureOld => 'لن يعود التراجع عن الاستيراد السابق ممكناً.';
+
+  @override
+  String impRunning(String done, String total) {
+    return 'يُستورد: $done من $total';
+  }
+
+  @override
+  String impUndoing(String left) {
+    return 'يجري التراجع. بقي $left';
+  }
+
+  @override
+  String get impMeanwhile => 'يمكنك متابعة البيع. لا تغلق التطبيق.';
+
+  @override
+  String get impDone => 'اكتمل الاستيراد';
+
+  @override
+  String get impLast => 'آخر استيراد';
+
+  @override
+  String impStopped(String done, String total) {
+    return 'توقف الاستيراد عند $done من $total';
+  }
+
+  @override
+  String get impUndoStopped => 'توقف التراجع قبل أن يكتمل';
+
+  @override
+  String get impResume => 'متابعة الاستيراد';
+
+  @override
+  String get impUndo => 'التراجع عن الاستيراد كله';
+
+  @override
+  String get impUndoResume => 'متابعة التراجع';
+
+  @override
+  String get impUndoText =>
+      'المنتجات الجديدة تُحذف. ما كُتب له مخزون أو بيع منها يُوقف ولا يُحذف. ما تغيّر يعود كما كان، إلا ما غيّرته أنت بعد الاستيراد.';
+
+  @override
+  String get impUndone => 'تم التراجع عن الاستيراد';
+
+  @override
+  String get impFailedText =>
+      'توقف العمل. ما استُورد حتى الآن باقٍ، ويمكنك المتابعة أو التراجع.';
+
+  @override
+  String get impBadName => 'الاسم ناقص';
+
+  @override
+  String get impBadPrice => 'السعر ناقص';
+
+  @override
+  String impBadNumber(String column, String text) {
+    return '$column: «$text» ليس رقماً صالحاً';
+  }
+
+  @override
+  String impBadUnit(String column, String text) {
+    return '$column: لا وحدة باسم «$text»';
+  }
+
+  @override
+  String impBadCurrency(String column, String text) {
+    return '$column: لا عملة باسم «$text»';
+  }
+
+  @override
+  String impBarcodeTwice(String text, String row) {
+    return 'الباركود $text مكرر في الملف (الصف $row)';
+  }
+
+  @override
+  String impCodeTwice(String text, String row) {
+    return 'الرمز $text مكرر في الملف (الصف $row)';
+  }
+
+  @override
+  String impNameTwice(String row) {
+    return 'الاسم مكرر في الملف (الصف $row)';
+  }
+
+  @override
+  String impProductTwice(String row) {
+    return 'هذا هو المنتج نفسه في الصف $row';
+  }
+
+  @override
+  String impBarcodeTaken(String text, String name) {
+    return 'الباركود $text لمنتج آخر: «$name»';
+  }
+
+  @override
+  String impCodeTaken(String text, String name) {
+    return 'الرمز $text لمنتج آخر: «$name»';
+  }
+
+  @override
+  String impBarcodeDiffers(String barcode) {
+    return 'لديك منتج بهذا الاسم باركوده $barcode. غيّر الاسم أو الباركود.';
+  }
+
+  @override
+  String get impNameAmbiguous =>
+      'لديك أكثر من منتج بهذا الاسم. اكتب الباركود أو الرمز.';
+
+  @override
+  String impUnitDiffers(String name) {
+    return 'وحدة هذا المنتج «$name». لا يغيّرها الاستيراد.';
+  }
+
+  @override
+  String impCurrencyDiffers(String column, String name) {
+    return '$column: أسعار هذا المنتج بعملة $name. لا يغيّرها الاستيراد.';
+  }
+
+  @override
+  String impPackageUnitMissing(String column) {
+    return '$column: وحدة العبوة ناقصة';
+  }
+
+  @override
+  String impPackageUnitTwice(String column, String text) {
+    return '$column: «$text» هي وحدة المنتج، أو مكررة';
+  }
+
+  @override
+  String impPackageFactorMissing(String column, String text) {
+    return '$column: كم في «$text»؟ المحتوى ناقص';
+  }
+
+  @override
+  String impTooManyPackages(String n) {
+    return 'العبوات أكثر من المسموح ($n)';
+  }
+
+  @override
+  String impNotGoods(String column) {
+    return '$column: لا مخزون لهذا المنتج (خدمة أو بطاقات، أو لا يُتابع مخزونه)';
+  }
+
+  @override
+  String get impColCode => 'الرمز';
+
+  @override
+  String get impColName => 'اسم المنتج';
+
+  @override
+  String get impColBarcode => 'الباركود';
+
+  @override
+  String get impColUnit => 'الوحدة';
+
+  @override
+  String get impColPrice => 'السعر';
+
+  @override
+  String get impColCurrency => 'العملة';
+
+  @override
+  String get impColCost => 'التكلفة';
+
+  @override
+  String get impColCostCurrency => 'عملة التكلفة';
+
+  @override
+  String get impColGroup => 'المجموعة';
+
+  @override
+  String get impColSupplier => 'المورد';
+
+  @override
+  String impColPackageUnit(String n) {
+    return 'العبوة $n';
+  }
+
+  @override
+  String impColPackageFactor(String n) {
+    return 'محتوى العبوة $n';
+  }
+
+  @override
+  String impColPackageBarcode(String n) {
+    return 'باركود العبوة $n';
+  }
+
+  @override
+  String impColPackagePrice(String n) {
+    return 'سعر العبوة $n';
+  }
+
+  @override
+  String impColStock(String place) {
+    return 'المخزون: $place';
+  }
+
+  @override
+  String get impSheet => 'المنتجات';
+
+  @override
+  String get impSheetHelp => 'شرح';
+
+  @override
+  String get impHelpUnits => 'الوحدات';
+
+  @override
+  String get impHelpCurrencies => 'العملات';
+
+  @override
+  String get impPinReason => 'أدخل الرمز السري لاستيراد المنتجات.';
+
+  @override
+  String impUndoneMany(String deleted, String off, String restored) {
+    return '$deleted حُذفت · $off أُوقفت · $restored عادت كما كانت';
+  }
+
+  @override
+  String impUndoKept(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString منتج تغيّر بعد الاستيراد وبقي فيه ما غيّرته',
+      many: '$nString منتجاً تغيّر بعد الاستيراد وبقي فيه ما غيّرته',
+      few: '$nString منتجات تغيّرت بعد الاستيراد وبقي فيها ما غيّرته',
+      two: 'منتجان تغيّرا بعد الاستيراد وبقي فيهما ما غيّرته',
+      one: 'منتج واحد تغيّر بعد الاستيراد وبقي فيه ما غيّرته',
+    );
+    return '$_temp0';
+  }
 }

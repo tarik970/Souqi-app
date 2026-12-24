@@ -14259,4 +14259,857 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get costPackageAverage =>
       'The average cost × what it holds. Correct it here by the package: the single piece follows.';
+
+  @override
+  String get actOrderSend => 'Goods ordered';
+
+  @override
+  String get actOrderCancel => 'Order cancelled';
+
+  @override
+  String get actProductImport => 'Products imported from Excel';
+
+  @override
+  String get actProductImportUndo => 'Product import undone';
+
+  @override
+  String impFactCreated(String n) {
+    return 'New: $n';
+  }
+
+  @override
+  String impFactUpdated(String n) {
+    return 'Changed: $n';
+  }
+
+  @override
+  String impFactCounted(String n) {
+    return 'Opening stock: $n';
+  }
+
+  @override
+  String impFactFailed(String n) {
+    return 'Left out: $n';
+  }
+
+  @override
+  String impFactDeleted(String n) {
+    return 'Deleted: $n';
+  }
+
+  @override
+  String impFactOff(String n) {
+    return 'Switched off: $n';
+  }
+
+  @override
+  String impFactRestored(String n) {
+    return 'Put back as they were: $n';
+  }
+
+  @override
+  String impFactKept(String n) {
+    return 'Changed since, so partly kept: $n';
+  }
+
+  @override
+  String ordHandIn(String doc, String supplier) {
+    return 'Order $doc to “$supplier”';
+  }
+
+  @override
+  String ordHandInCancel(String doc, String supplier) {
+    return 'Order $doc to “$supplier” cancelled';
+  }
+
+  @override
+  String get stkMoveCountUndone => 'Count taken back';
+
+  @override
+  String get ordWhatTitle => 'What to order';
+
+  @override
+  String get ordOrders => 'Orders';
+
+  @override
+  String ordOrdersOpen(String count) {
+    return 'Orders ($count)';
+  }
+
+  @override
+  String get ordCover => 'Should last after it comes';
+
+  @override
+  String get ordWhatHint =>
+      'Fill up to, less what is there, on the way and already ordered. In whole packages.';
+
+  @override
+  String get ordSoldHint =>
+      'Sold per day comes from the last 30 days. Days a product was out of stock lower it: look at those products yourself.';
+
+  @override
+  String get ordNotCountedHint =>
+      'What was never counted is not suggested. You can add it to the order.';
+
+  @override
+  String get ordNothing => 'Nothing needs ordering';
+
+  @override
+  String get ordNoSupplier => 'No supplier yet';
+
+  @override
+  String get ordNew => 'New order';
+
+  @override
+  String ordHave(String qty) {
+    return '$qty there';
+  }
+
+  @override
+  String ordWay(String qty) {
+    return '$qty on the way';
+  }
+
+  @override
+  String ordOrdered(String qty) {
+    return '$qty already ordered';
+  }
+
+  @override
+  String ordFill(String qty) {
+    return 'Fill up to $qty';
+  }
+
+  @override
+  String ordSold(String qty, String days) {
+    return '$qty sold in $days';
+  }
+
+  @override
+  String ordOut(String n, String days) {
+    return 'Out of stock on $n of $days';
+  }
+
+  @override
+  String get ordBelow => 'Below zero: count it first';
+
+  @override
+  String ordTo(String supplier) {
+    return 'Order to $supplier';
+  }
+
+  @override
+  String get ordChooseSupplier => 'Choose the supplier';
+
+  @override
+  String get ordSendPrint => 'Send or print';
+
+  @override
+  String get ordPrices => 'Show prices on the order';
+
+  @override
+  String get ordPricesHint => 'What each product cost last time';
+
+  @override
+  String get ordDiscardTitle => 'Leave without saving the order?';
+
+  @override
+  String get ordDiscardText => 'What you changed on the list is lost.';
+
+  @override
+  String get ordDiscard => 'Leave';
+
+  @override
+  String get ordStay => 'Keep editing';
+
+  @override
+  String get ordRemove => 'Take off the order';
+
+  @override
+  String get ordErrEmpty => 'Add at least one product';
+
+  @override
+  String get ordEmpty => 'No products on the order yet';
+
+  @override
+  String ordSaved(String no) {
+    return 'Order $no saved';
+  }
+
+  @override
+  String get ordNone => 'No orders here';
+
+  @override
+  String get ordFilterOpen => 'Open';
+
+  @override
+  String get ordFilterCancelled => 'Cancelled';
+
+  @override
+  String get ordStateOpen => 'Nothing came yet';
+
+  @override
+  String get ordStatePartly => 'Partly received';
+
+  @override
+  String get ordStateReceived => 'Received';
+
+  @override
+  String get ordStateCancelled => 'Cancelled';
+
+  @override
+  String get ordStateRest => 'Rest cancelled';
+
+  @override
+  String ordNumber(String no) {
+    return 'Order $no';
+  }
+
+  @override
+  String get ordCancel => 'Cancel the order';
+
+  @override
+  String get ordCancelRest => 'Cancel the rest';
+
+  @override
+  String get ordCancelText =>
+      'Nothing more is expected from it. What came stays as it is. This cannot be undone.';
+
+  @override
+  String get ordKeep => 'Keep the order';
+
+  @override
+  String ordCame(String qty, String total) {
+    return '$qty of $total came';
+  }
+
+  @override
+  String get ordDeliveries => 'Received from it';
+
+  @override
+  String get ordPaperTitle => 'Order';
+
+  @override
+  String ordPaperNo(String no) {
+    return 'Order no. $no';
+  }
+
+  @override
+  String get ordPaperTotal => 'Estimated total';
+
+  @override
+  String get ordUsualSupplier => 'Supplier of this product';
+
+  @override
+  String get ordSupplierAuto => 'Whoever it was last bought from';
+
+  @override
+  String get ordQtyIn => 'Order it by';
+
+  @override
+  String get stkFillTo => 'Fill up to';
+
+  @override
+  String get stkFillToHint =>
+      'For “What to order”. Leave it empty and it is worked out from the sales.';
+
+  @override
+  String get stkFillToLess => 'It cannot be less than the minimum';
+
+  @override
+  String stkMinimumFill(String min, String fill) {
+    return '$min · fill up to $fill';
+  }
+
+  @override
+  String get expTitle => 'Expires soon';
+
+  @override
+  String get expHint =>
+      'An estimate: the oldest goods are taken to be sold first. For the whole shop, not for each place.';
+
+  @override
+  String get expNone => 'Nothing expires in this time';
+
+  @override
+  String expWas(String date) {
+    return 'Expired on $date';
+  }
+
+  @override
+  String expProbably(String qty) {
+    return 'About $qty left';
+  }
+
+  @override
+  String expWorth(String amount) {
+    return 'Worth $amount';
+  }
+
+  @override
+  String get expWhere => 'From where?';
+
+  @override
+  String get repTitle => 'Stock reports';
+
+  @override
+  String get repSlow => 'Slow movers';
+
+  @override
+  String get repSlowHint => 'In stock and not sold for 30, 60 or 90 days';
+
+  @override
+  String get repExpiryHint =>
+      'Goods with an expiry date, and about how many are left';
+
+  @override
+  String get repPurchases => 'Purchases of a period';
+
+  @override
+  String get repPurchasesHint => 'By supplier, product or month';
+
+  @override
+  String get repPrices => 'Price history of a product';
+
+  @override
+  String get repPricesHint =>
+      'Each time it was bought, from whom and for how much';
+
+  @override
+  String get repOwed => 'What we owe, by age';
+
+  @override
+  String get repOwedHint => 'For each supplier, how long it has been unpaid';
+
+  @override
+  String get repPast => 'Stock on a past date';
+
+  @override
+  String get repPastHint =>
+      'How many of each product there were at the end of that day';
+
+  @override
+  String get repNotSoldFor => 'Not sold for';
+
+  @override
+  String get repNeverSold => 'Never sold';
+
+  @override
+  String get repBySupplier => 'By supplier';
+
+  @override
+  String get repByProduct => 'By product';
+
+  @override
+  String get repByMonth => 'By month';
+
+  @override
+  String repPurchaseCount(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString purchases',
+      one: '1 purchase',
+      zero: 'No purchases',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repSentBack(String amount) {
+    return 'Sent back $amount';
+  }
+
+  @override
+  String repPricesMissing(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString without prices',
+      one: '1 without prices',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get repPickProduct => 'Choose the product';
+
+  @override
+  String get repPriceNone => 'This product was not bought yet';
+
+  @override
+  String repOverdue(String amount) {
+    return 'Overdue: $amount';
+  }
+
+  @override
+  String get repDay => 'The day';
+
+  @override
+  String get repPastBefore =>
+      'Stock was not kept yet on that day: what is shown is not complete.';
+
+  @override
+  String get repPastRates => 'Valued at today’s exchange rates';
+
+  @override
+  String get repColProduct => 'Product';
+
+  @override
+  String get repColQty => 'Quantity';
+
+  @override
+  String get repColUnit => 'Unit';
+
+  @override
+  String get repColValue => 'Value';
+
+  @override
+  String get repColLastSale => 'Last sale';
+
+  @override
+  String get repColExpires => 'Expiry date';
+
+  @override
+  String get repColSupplier => 'Supplier';
+
+  @override
+  String get repColPurchases => 'Purchases';
+
+  @override
+  String get repColBought => 'Bought';
+
+  @override
+  String get repColReturned => 'Sent back';
+
+  @override
+  String get repColNet => 'Net';
+
+  @override
+  String get repColMonth => 'Month';
+
+  @override
+  String get repColDate => 'Date';
+
+  @override
+  String get repColPrice => 'Price';
+
+  @override
+  String get repColCurrency => 'Currency';
+
+  @override
+  String get repColCostOne => 'Cost of one';
+
+  @override
+  String get repColChange => 'Change';
+
+  @override
+  String get repColOverdue => 'Overdue';
+
+  @override
+  String get impTitle => 'Import products from Excel';
+
+  @override
+  String get impIntro =>
+      'Save the template, fill in your products, then choose the file. Nothing changes before you have seen what will happen and agreed.';
+
+  @override
+  String get impRuleMatch =>
+      'A product you already have is found by its barcode, its code or its name.';
+
+  @override
+  String get impRuleEmpty =>
+      'An empty cell changes nothing on a product you have.';
+
+  @override
+  String get impRuleStock =>
+      'Opening stock is only written where a product was not counted yet, in the product’s own unit.';
+
+  @override
+  String impRuleNew(String unit, String currency) {
+    return 'A new product needs a name and a price. Without a unit it gets “$unit”, without a currency “$currency”.';
+  }
+
+  @override
+  String get impRulePackage =>
+      'A package: its unit, how many of the product’s unit it holds, and its barcode and price if it has them.';
+
+  @override
+  String get impTemplate => 'Save the template';
+
+  @override
+  String get impPick => 'Choose the file';
+
+  @override
+  String get impReading => 'Reading the file…';
+
+  @override
+  String get impErrOld =>
+      'This is an old Excel file, or one with a password. Save it as .xlsx without a password.';
+
+  @override
+  String get impErrNot => 'This is not an Excel file, or it is damaged.';
+
+  @override
+  String get impErrLarge =>
+      'The file is too large. Split it into smaller ones.';
+
+  @override
+  String impErrRows(String n, String max) {
+    return 'The file has $n rows; at most $max can be imported at once. Split it.';
+  }
+
+  @override
+  String get impErrHeader =>
+      'No row of column headers was found. Use the headers of the template as they are.';
+
+  @override
+  String get impErrEmpty => 'No products in this file';
+
+  @override
+  String impCountNew(String count) {
+    return 'New ($count)';
+  }
+
+  @override
+  String impCountUpdate(String count) {
+    return 'Changed ($count)';
+  }
+
+  @override
+  String impCountSame(String count) {
+    return 'Unchanged ($count)';
+  }
+
+  @override
+  String impCountError(String count) {
+    return 'Errors ($count)';
+  }
+
+  @override
+  String get impCreate => 'Add the new products';
+
+  @override
+  String get impUpdate => 'Change the products you have';
+
+  @override
+  String get impSkipHint => 'Switched off, these rows are skipped.';
+
+  @override
+  String impIgnored(String names) {
+    return 'Columns that are not known and not read: $names';
+  }
+
+  @override
+  String impNewGroups(String names) {
+    return 'Groups that will be added: $names';
+  }
+
+  @override
+  String impNewSuppliers(String names) {
+    return 'Suppliers that will be added: $names';
+  }
+
+  @override
+  String impAndMore(String names, String n) {
+    return '$names and $n more';
+  }
+
+  @override
+  String impErrorsSkipped(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$nString rows have errors and are left out. Correct them in the file and choose it again.',
+      one: '1 row has an error and is left out. Correct it in the file and choose it again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRow(String n) {
+    return 'Row $n';
+  }
+
+  @override
+  String get impOnAgain => 'It was switched off and will be offered again';
+
+  @override
+  String get impStockKept => 'Already counted: its stock stays as it is';
+
+  @override
+  String impStart(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Import $nString products',
+      one: 'Import 1 product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impNothing => 'Nothing to import';
+
+  @override
+  String get impSureText =>
+      'You can go on selling meanwhile, and take the whole import back afterwards.';
+
+  @override
+  String get impSureOld =>
+      'The import before this one can then no longer be taken back.';
+
+  @override
+  String impRunning(String done, String total) {
+    return 'Importing: $done of $total';
+  }
+
+  @override
+  String impUndoing(String left) {
+    return 'Taking it back: $left left';
+  }
+
+  @override
+  String get impMeanwhile => 'You can go on selling. Do not close the app.';
+
+  @override
+  String get impDone => 'The import is finished';
+
+  @override
+  String get impLast => 'The last import';
+
+  @override
+  String impStopped(String done, String total) {
+    return 'The import stopped at $done of $total';
+  }
+
+  @override
+  String get impUndoStopped => 'The undo stopped before it was finished';
+
+  @override
+  String get impResume => 'Go on importing';
+
+  @override
+  String get impUndo => 'Take the whole import back';
+
+  @override
+  String get impUndoResume => 'Go on taking it back';
+
+  @override
+  String get impUndoText =>
+      'New products are deleted. Those with stock or sales are switched off instead. What was changed goes back to what it was, except what you changed since.';
+
+  @override
+  String get impUndone => 'The import was taken back';
+
+  @override
+  String get impFailedText =>
+      'It stopped. What was imported so far stays. You can go on, or take it back.';
+
+  @override
+  String get impBadName => 'The name is missing';
+
+  @override
+  String get impBadPrice => 'The price is missing';
+
+  @override
+  String impBadNumber(String column, String text) {
+    return '$column: “$text” is not a valid number';
+  }
+
+  @override
+  String impBadUnit(String column, String text) {
+    return '$column: there is no unit “$text”';
+  }
+
+  @override
+  String impBadCurrency(String column, String text) {
+    return '$column: there is no currency “$text”';
+  }
+
+  @override
+  String impBarcodeTwice(String text, String row) {
+    return 'Barcode $text is twice in the file (row $row)';
+  }
+
+  @override
+  String impCodeTwice(String text, String row) {
+    return 'Code $text is twice in the file (row $row)';
+  }
+
+  @override
+  String impNameTwice(String row) {
+    return 'The name is twice in the file (row $row)';
+  }
+
+  @override
+  String impProductTwice(String row) {
+    return 'This is the same product as in row $row';
+  }
+
+  @override
+  String impBarcodeTaken(String text, String name) {
+    return 'Barcode $text belongs to “$name”';
+  }
+
+  @override
+  String impCodeTaken(String text, String name) {
+    return 'Code $text belongs to “$name”';
+  }
+
+  @override
+  String impBarcodeDiffers(String barcode) {
+    return 'You have a product of this name with the barcode $barcode. Change the name or the barcode.';
+  }
+
+  @override
+  String get impNameAmbiguous =>
+      'You have several products of this name. Fill in the barcode or the code.';
+
+  @override
+  String impUnitDiffers(String name) {
+    return 'This product is kept in “$name”. The import does not change that.';
+  }
+
+  @override
+  String impCurrencyDiffers(String column, String name) {
+    return '$column: this product is priced in $name. The import does not change that.';
+  }
+
+  @override
+  String impPackageUnitMissing(String column) {
+    return '$column: the package has no unit';
+  }
+
+  @override
+  String impPackageUnitTwice(String column, String text) {
+    return '$column: “$text” is the product’s own unit, or there twice';
+  }
+
+  @override
+  String impPackageFactorMissing(String column, String text) {
+    return '$column: how many does “$text” hold? That is missing';
+  }
+
+  @override
+  String impTooManyPackages(String n) {
+    return 'More packages than a product can have ($n)';
+  }
+
+  @override
+  String impNotGoods(String column) {
+    return '$column: no stock is kept of this product (a service, cards, or stock switched off)';
+  }
+
+  @override
+  String get impColCode => 'Code';
+
+  @override
+  String get impColName => 'Product name';
+
+  @override
+  String get impColBarcode => 'Barcode';
+
+  @override
+  String get impColUnit => 'Unit';
+
+  @override
+  String get impColPrice => 'Price';
+
+  @override
+  String get impColCurrency => 'Currency';
+
+  @override
+  String get impColCost => 'Cost';
+
+  @override
+  String get impColCostCurrency => 'Cost currency';
+
+  @override
+  String get impColGroup => 'Group';
+
+  @override
+  String get impColSupplier => 'Supplier';
+
+  @override
+  String impColPackageUnit(String n) {
+    return 'Package $n';
+  }
+
+  @override
+  String impColPackageFactor(String n) {
+    return 'Package $n holds';
+  }
+
+  @override
+  String impColPackageBarcode(String n) {
+    return 'Package $n barcode';
+  }
+
+  @override
+  String impColPackagePrice(String n) {
+    return 'Package $n price';
+  }
+
+  @override
+  String impColStock(String place) {
+    return 'Stock: $place';
+  }
+
+  @override
+  String get impSheet => 'Products';
+
+  @override
+  String get impSheetHelp => 'Help';
+
+  @override
+  String get impHelpUnits => 'Units';
+
+  @override
+  String get impHelpCurrencies => 'Currencies';
+
+  @override
+  String get impPinReason => 'Enter the PIN to import products.';
+
+  @override
+  String impUndoneMany(String deleted, String off, String restored) {
+    return '$deleted deleted · $off switched off · $restored put back';
+  }
+
+  @override
+  String impUndoKept(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nString products were changed since and kept that',
+      one: '1 product was changed since and kept that',
+    );
+    return '$_temp0';
+  }
 }

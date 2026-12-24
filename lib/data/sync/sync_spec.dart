@@ -92,6 +92,16 @@ abstract final class SyncSpec {
       'purchase_id': 'purchases',
       'product_id': 'products',
       'package_id': 'product_packages',
+      'order_item_id': 'purchase_order_items',
+    },
+    'purchase_orders': {
+      'supplier_id': 'suppliers',
+      'cancelled_by_user_id': 'users',
+    },
+    'purchase_order_items': {
+      'order_id': 'purchase_orders',
+      'product_id': 'products',
+      'package_id': 'product_packages',
     },
     'purchase_returns': {
       'purchase_id': 'purchases',
@@ -201,6 +211,7 @@ abstract final class SyncSpec {
     'stocktake': 'stocktakes',
     'transfer': 'stock_transfers',
     'purchase': 'purchases',
+    'order': 'purchase_orders',
     'purchase_return': 'purchase_returns',
     'supplier': 'suppliers',
     'supplier_entry': 'supplier_transactions',
@@ -284,6 +295,8 @@ abstract final class SyncSpec {
     // paper of its own.
     'stock_transfers',
     'stock_transfer_items',
+    // What was ordered (app 2.0.6). An order itself can be cancelled.
+    'purchase_order_items',
   };
 
   /// The references of [table], the common ones included.
